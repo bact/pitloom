@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -123,6 +123,7 @@ value, not just where it read it from:
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
+| `lfs_pointer` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved (e.g. `project.name` from

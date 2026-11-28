@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +40,7 @@ from pitloom.core.provenance import (
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import read_ai_model
+from tests._provenance_methods import source_methods
 from tests.assemble.test_fragments_generated import (
     _MODEL,
     _NS,
@@ -87,11 +87,7 @@ def test_the_generated_methods_are_the_ones_the_readers_write() -> None:
     """Every ``Method:`` a reader writes that says a value was generated or
     derived is a generated one, and each generated one is still written."""
     root = Path(__file__).resolve().parents[2] / "src" / "pitloom" / "extract"
-    written = {
-        m
-        for path in root.rglob("*.py")
-        for m in re.findall(r"Method: (\w+)", path.read_text(encoding="utf-8"))
-    }
+    written, _unseen = source_methods(root)
     says_generated = {m for m in written if "generated" in m or "derived" in m}
     assert says_generated == GENERATED_METHODS
 

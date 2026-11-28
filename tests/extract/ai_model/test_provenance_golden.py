@@ -1,0 +1,100 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Every provenance string a model reader writes for a fixture model is
+pinned, whole, in ``tests/fixtures/aimodels/provenance-golden.json``.
+
+The readers' own tests assert a few provenance strings each; this one holds
+all of them, so a change to any segment (``Source``, ``Field``, ``Method``,
+``Note``) of any fixture's record shows as a diff of that file. An intended
+change is recorded by writing the file again::
+
+    python tests/extract/ai_model/test_provenance_golden.py
+
+A segment no fixture reaches is not covered here. The source distribution
+leaves the model files out: a fixture that is not on disk is skipped.
+
+See also: tests/fixtures/README.md, tests/test_provenance_builders_lint.py.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract.ai_model import detect_ai_model_format, read_ai_model
+from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
+
+pytestmark = pytest.mark.platform  # files, a memory map
+
+_ROOT = Path(__file__).parents[2] / "fixtures" / "aimodels"
+_GOLDEN = _ROOT / "provenance-golden.json"
+#: Not model fixtures: files made to break a reader, notes on the fixtures.
+_SKIPPED_DIRS = {"hostile", "details"}
+_SKIPPED_NAMES = {".gitkeep", "generate_fixtures.py"}
+#: A library whose absence is no error but changes what a reader can state.
+_OPTIONAL = {AiModelFormat.PYTORCH: "fickling"}
+
+
+def _fixtures() -> list[str]:
+    """The model fixtures (the files of each format's folder), as POSIX
+    paths relative to the fixture folder."""
+    return sorted(
+        path.relative_to(_ROOT).as_posix()
+        for folder in sorted(_ROOT.iterdir())
+        if folder.is_dir() and folder.name not in _SKIPPED_DIRS
+        for path in folder.rglob("*")
+        if path.is_file() and path.name not in _SKIPPED_NAMES
+    )
+
+
+def _library(path: Path) -> str:
+    """The module the reader of *path* imports, ``""`` when it needs none."""
+    fmt = detect_ai_model_format(path)
+    if fmt in REQUIREMENTS:
+        return REQUIREMENTS[fmt].module
+    return _OPTIONAL.get(fmt, "")
+
+
+def _provenance(rel: str) -> dict[str, str]:
+    return dict(sorted(read_ai_model(_ROOT / rel).provenance.items()))
+
+
+def _golden() -> dict[str, dict[str, str]]:
+    loaded: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
+    return loaded
+
+
+def test_the_golden_file_lists_every_model_fixture() -> None:
+    """A fixture added is added to the file; in a checkout (every fixture
+    is on disk) one removed is removed from it too."""
+    golden = _golden()
+    assert set(_fixtures()) <= set(golden)
+    if (Path(__file__).parents[3] / ".git").exists():
+        assert sorted(golden) == _fixtures()
+    assert all(golden.values())  # a reader that wrote nothing pins nothing
+
+
+@pytest.mark.parametrize("rel", sorted(_golden()))
+def test_a_fixture_models_provenance_is_the_pinned_one(rel: str) -> None:
+    if not (_ROOT / rel).is_file():
+        pytest.skip(f"{rel} is not on disk")
+    library = _library(_ROOT / rel)
+    if library:
+        pytest.importorskip(library)
+    assert _provenance(rel) == _golden()[rel]
+
+
+if __name__ == "__main__":
+    logging.disable(logging.CRITICAL)
+    _GOLDEN.write_text(
+        json.dumps({rel: _provenance(rel) for rel in _fixtures()}, indent=1) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-06
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,8 +58,9 @@ follow-ups in #395), whose decisions are in
   surrogates become `\uXXXX`) and refuse an unknown key. An AST lint
   (`tests/test_provenance_builders_lint.py`) fails an f-string or `+`
   concatenation that interpolates a non-constant next to a segment key
-  (R1), external-looking names next to `Field:`/`Method:` (R2), and a raw
-  `" | ".join` (R3). A runtime test
+  (R1) and a raw `" | ".join` (R2). At first `Field:` and `Method:` had
+  a weaker rule, by the look of the interpolated name; once every such
+  segment went through the builder, R1 took them too. A runtime test
   (`tests/test_provenance_key_sets.py`) puts one hostile token into every
   external name of an input at once, runs every generating surface, and
   asserts each entry has the key set of the benign run. The join rule
