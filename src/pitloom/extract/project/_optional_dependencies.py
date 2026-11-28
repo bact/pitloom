@@ -20,12 +20,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
+from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_segment,
-    provenance_source,
-)
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.requirements import flatten_optional_dependencies
 
 OPTIONAL_DEPENDENCIES_FIELD = "project.optional-dependencies"
@@ -58,10 +55,21 @@ def add_optional_dependencies(
         quiet=quiet,
     )
     if declared:
-        prior = metadata.provenance.get("dependencies")
-        entry = parse_provenance_value(prior) if prior else {}
-        sources = dict.fromkeys(s for s in (entry.get("source"), own) if s)
-        fields = dict.fromkeys(f for f in (entry.get("location"), field) if f)
-        metadata.provenance["dependencies"] = provenance_segment(
-            provenance_source(", ".join(sources)), "Field", ", ".join(fields)
+        base = _base_origin(metadata)
+        sources = dict.fromkeys(s for s in (base[0], own) if s)
+        fields = dict.fromkeys(f for f in (base[1], field) if f)
+        metadata.record_dependencies_origin(
+            FieldOrigin(", ".join(sources), ", ".join(fields))
         )
+
+
+def _base_origin(metadata: ProjectMetadata) -> tuple[str | None, str | None]:
+    """``(source, field)`` the base list of *metadata* came from: the
+    origin its reader recorded, else (a provenance string set without one)
+    what that string names; ``None`` for what it does not name."""
+    origin = metadata.stated_dependencies_origin()
+    if origin is not None:
+        return origin.file, origin.field
+    prior = metadata.provenance.get("dependencies")
+    entry = parse_provenance_value(prior) if prior else {}
+    return entry.get("source"), entry.get("location")

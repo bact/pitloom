@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar, NamedTuple, TypedDict
 
+from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.file_hash import FileDigests, HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer
@@ -270,6 +271,10 @@ class ProjectMetadata:
     authors: list[dict[str, str]] = field(default_factory=list)
     urls: dict[str, str] = field(default_factory=dict)
     dependencies: list[str] = field(default_factory=list)
+    #: Where ``dependencies`` is stated (several files or fields joined by
+    #: ``", "``, as provenance shows them), set with its provenance by
+    #: :meth:`record_dependencies_origin`; ``None`` when no reader set it.
+    dependencies_origin: FieldOrigin | None = None
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
     #: ``[tool.setuptools.dynamic]`` or ``setup.cfg``'s ``file:`` names):
@@ -320,6 +325,22 @@ class ProjectMetadata:
         }
         return dataclasses.replace(self, **fresh_containers, **changes)
 
+    def record_dependencies_origin(self, origin: FieldOrigin) -> None:
+        """Record *origin* as where ``dependencies`` is stated: the typed
+        fact and its provenance string, together."""
+        self.dependencies_origin = origin
+        self.provenance["dependencies"] = field_provenance(origin)
+
+    def stated_dependencies_origin(self) -> FieldOrigin | None:
+        """:attr:`dependencies_origin` when the provenance string is still
+        the one recorded with it, else ``None`` (the string was set or
+        removed since)."""
+        origin = self.dependencies_origin
+        if origin is None:
+            return None
+        same = self.provenance.get("dependencies") == field_provenance(origin)
+        return origin if same else None
+
     def record_lock_origin(self, origin: LockOrigin) -> None:
         """Record *origin* as the source of ``locked_dependencies``: the
         typed fact and its provenance string, together."""
@@ -348,6 +369,7 @@ class ProjectMetadata:
 #:   sharing its ``provenance["locked_dependencies"]`` record so hashes stay
 #:   bound to the winning lock-derived dependency set and never drift.
 #: - ``locked_dependencies_origin``: the same record as typed facts.
+#: - ``dependencies_origin``: ``provenance["dependencies"]`` as typed facts.
 #:
 #: Consulted by :func:`merge_project_metadata`'s "explicitly declared" check
 #: so it looks up the key extractors actually use instead of a field name
@@ -356,6 +378,7 @@ _PROVENANCE_KEY_ALIASES: dict[str, str] = {
     "license_name": "license",
     "locked_dependency_hashes": "locked_dependencies",
     "locked_dependencies_origin": "locked_dependencies",
+    "dependencies_origin": "dependencies",
 }
 
 

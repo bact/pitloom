@@ -35,9 +35,6 @@ from typing import Any
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import (
-    provenance_segment,
-)
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
@@ -95,8 +92,8 @@ class SetuptoolsDynamic:
     dependencies: list[str] | None = None
     optional: dict[str, list[str]] | None = None
     files: tuple[str, ...] = ()
-    dependencies_source: str = provenance_segment(
-        _PYPROJECT, "Field", f"{DYNAMIC_TABLE}.dependencies"
+    dependencies_source: FieldOrigin = FieldOrigin(
+        _PYPROJECT_NAME, f"{DYNAMIC_TABLE}.dependencies"
     )
     optional_source: FieldOrigin = FieldOrigin(
         _PYPROJECT_NAME, f"{DYNAMIC_TABLE}.optional-dependencies"
@@ -111,7 +108,7 @@ class SetuptoolsDynamic:
         metadata.dependencies += [
             normalize_dependency_specifier(d) for d in self.dependencies
         ]
-        metadata.provenance["dependencies"] = self.dependencies_source
+        metadata.record_dependencies_origin(self.dependencies_source)
 
     def add_extras(
         self,
@@ -293,12 +290,12 @@ def _from_setup_files(
         unconditional, optional = split_extras(merged, quiet)
         optional_source = option_origin(merged["extras_require"])
         if unconditional and deps is None:
-            deps_source = merged["extras_require"].source
+            deps_source = optional_source
         if unconditional:
             deps = (deps or []) + unconditional
     if "install_requires" in merged:
         deps = list(merged["install_requires"].value) + (deps or [])
-        deps_source = merged["install_requires"].source
+        deps_source = option_origin(merged["install_requires"])
     return SetuptoolsDynamic(
         deps,
         optional,
