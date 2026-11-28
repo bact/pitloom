@@ -116,7 +116,7 @@ def metadata_from_pyproject(
         metadata,
         optional,
         declared=optional is not None,  # a non-table is ignored: not credited
-        source="Source: pyproject.toml",
+        own="pyproject.toml",
     )
     if license_prov or field_declared(proj, "license"):
         metadata.provenance["license"] = license_prov or _PYPROJECT_LICENSE_SOURCE

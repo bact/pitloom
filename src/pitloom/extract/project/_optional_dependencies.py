@@ -36,7 +36,7 @@ def add_optional_dependencies(
     optional: Mapping[str, Iterable[str]] | None,
     *,
     declared: bool,
-    source: str,
+    own: str,
     quiet: bool = False,
     field: str = OPTIONAL_DEPENDENCIES_FIELD,
 ) -> None:
@@ -44,8 +44,9 @@ def add_optional_dependencies(
     wheel's ``Requires-Dist`` has them, self-references expanded.
 
     *declared*: *field*, the extras' table, is in the raw data, even
-    empty; the ``dependencies`` provenance then names it, next to the
-    field and *source* (``Source: <file>``) the base list came from. The
+    empty; the ``dependencies`` provenance then names it and *own*, the
+    source it is in (``pyproject.toml``), next to the source and field the
+    base list came from. The
     ``WARNING:`` for an entry that cannot be used names *field* without
     its ``project.`` prefix; *quiet* silences it.
     """
@@ -59,7 +60,6 @@ def add_optional_dependencies(
     if declared:
         prior = metadata.provenance.get("dependencies")
         entry = parse_provenance_value(prior) if prior else {}
-        own = parse_provenance_value(source)["source"]
         sources = dict.fromkeys(s for s in (entry.get("source"), own) if s)
         fields = dict.fromkeys(f for f in (entry.get("location"), field) if f)
         metadata.provenance["dependencies"] = provenance_segment(

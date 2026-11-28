@@ -37,7 +37,8 @@ from pitloom.extract.project._pyproject_license import PEP_639_LICENSE_FIELD
 from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
-_PROVENANCE_SOURCE = "Source: Hatchling build backend"
+_SOURCE_NAME = "Hatchling build backend"
+_PROVENANCE_SOURCE = f"Source: {_SOURCE_NAME}"
 
 
 def _poetry_fallback_metadata(
@@ -220,7 +221,7 @@ def metadata_from_hatchling(
         core.optional_dependencies,
         declared=_hatchling_field_declared(core, "optional-dependencies")
         and not from_poetry,
-        source=_PROVENANCE_SOURCE,
+        own=_SOURCE_NAME,
     )
 
     return metadata

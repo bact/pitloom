@@ -111,6 +111,9 @@ def test_directory_routes_list_extras(
         assert cli.provenance["dependencies"] == (
             f"Source: pyproject.toml | Field: {fields}"
         )
+        assert hook.provenance["dependencies"] == (
+            f"Source: Hatchling build backend | Field: {fields}"
+        )
 
 
 @pytest.mark.parametrize(
@@ -305,6 +308,10 @@ def test_sdist_pyproject_fallback_lists_extras(
     meta = _sdist(tmp_path, _HEAD + lines)
     assert meta.dependencies == expected
     assert _fields(meta.provenance.get("dependencies")) == fields
+    if fields is not _NO_TABLE:  # one file, named once
+        assert meta.provenance["dependencies"] == (
+            f"Source: pyproject.toml | Field: {fields}"
+        )
 
 
 def test_sdist_pyproject_fallback_drops_invalid_extra(

@@ -184,8 +184,8 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
         classifiers = _resolve_cfg_file_directive(
             metadata["classifiers"].strip(), project_dir, "metadata.classifiers"
         )
-        options["classifiers"] = SetupOption(
-            _cfg_list(classifiers or ""), CFG_CLASSIFIER_LICENSE_SOURCE
+        options["classifiers"] = stated_option(
+            _cfg_list(classifiers or ""), cfg_origin("metadata.classifiers")
         )
     return options
 

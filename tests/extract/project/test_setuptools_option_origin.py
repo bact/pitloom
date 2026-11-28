@@ -67,7 +67,7 @@ setup(name="demo", version="2.0", description="d", license="MIT",
       install_requires=["requests"], extras_require={"test": ["pytest"]})
 """
 #: Built with a source of their own; nothing reads a file or field of them.
-_WITHOUT_ORIGIN = {"version", "classifiers"}
+_WITHOUT_ORIGIN = {"version"}
 
 
 def _options(tmp_path: Path) -> list[SetupOptions]:
