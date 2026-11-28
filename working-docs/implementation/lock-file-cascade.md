@@ -239,6 +239,11 @@ provenance string: a reader records a `LockOrigin` with
 changes no id. A `ProjectMetadata` built by a caller, with a provenance
 string and no origin, still seeds from that string.
 
+The cascade ranks an earlier result the same way
+(`cascade._previous_lock_source`): by the origin's `source`, and only for
+a caller-built `ProjectMetadata` with no origin by the `Source` of the
+provenance string.
+
 ## Adding a new format to the cascade
 
 1. Write `extract_<format>_dependencies(project_dir: Path) -> list[str] | None`
