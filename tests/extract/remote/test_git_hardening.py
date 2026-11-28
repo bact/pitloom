@@ -26,6 +26,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import bounded_run
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.extract.remote import (
     RemoteSourceError,
@@ -213,12 +214,12 @@ def test_ctrl_c_while_starting_the_reader_still_kills_git(
 
     # Patch the names the module under test uses, not the shared stdlib.
     monkeypatch.setattr(
-        _git_run,
+        bounded_run,
         "subprocess",
         types.SimpleNamespace(**{**vars(subprocess), "Popen": Recording}),
     )
     monkeypatch.setattr(
-        _git_run,
+        bounded_run,
         "threading",
         types.SimpleNamespace(**{**vars(threading), "Thread": _StartInterrupted}),
     )

@@ -107,7 +107,9 @@ ENDPOINT_REFUSED: Final = Message(
     lines=(ENDPOINT_REFUSED_LINE,),
     summary="huggingface_hub's HF_ENDPOINT names a Hub that is not an https "
     "URL, or one holding user information, a query or a fragment. The "
-    "Hugging Face token must not be sent over plain http.",
+    "Hugging Face token must not be sent over plain http. A Model Provenance "
+    "Kit run (--provenance-scan) follows the same refusal: the endpoint is "
+    "not passed on and the kit runs offline.",
     did="Sent no request to the Hub (huggingface_hub would send the token to "
     "the same endpoint): no file of the Hugging Face repository (config.json, "
     "the card, a licence file), no model_info() or dataset_info(). The "
@@ -166,7 +168,8 @@ DOWNLOAD_FAILED: Final = Message(
     "(model_info(), dataset_info()): any HTTP error status, or a connection "
     "that failed; for a dataset, a repository that does not exist or is "
     "private included (for the model a run reads, that is "
-    "input-not-found/hub, an error). Git: git could not reach "
+    "input-not-found/hub, an error; for a declared base model, "
+    "input-not-found/hub, a warning). Git: git could not reach "
     "the repository (a name that did not resolve, a refused, reset or "
     "timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure "
     "with any other cause is git-repository-unusable.",

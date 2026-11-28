@@ -66,6 +66,7 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
+from pitloom.core.base_model import has_dataset_facts
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import (
     _clear_doc_counters,
@@ -373,7 +374,7 @@ def build(
     # --- AI models (and their associated datasets) ---
     if doc.ai_models:
         spdx_doc.profileConformance.append(spdx3.ProfileIdentifierType.ai)
-        if any(m.datasets for m in doc.ai_models):
+        if any(has_dataset_facts(m) for m in doc.ai_models):
             spdx_doc.profileConformance.append(spdx3.ProfileIdentifierType.dataset)
         # Each model's key recorded for the id it got, as each file's is.
         model_hits.record(

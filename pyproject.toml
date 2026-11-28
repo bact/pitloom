@@ -221,6 +221,7 @@ exclude = [
     "tests/fixtures/aimodels/fasttext/*.bin",
     "tests/fixtures/aimodels/fasttext/*.ftz",
     "tests/fixtures/aimodels/gguf/*.gguf",
+    "tests/fixtures/aimodels/gguf-lineage/*.gguf",
     "tests/fixtures/aimodels/hdf5/*.h5",
     "tests/fixtures/aimodels/hdf5/*.hdf5",
     "tests/fixtures/aimodels/hostile/*.h5",

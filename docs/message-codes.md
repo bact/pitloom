@@ -26,9 +26,10 @@ is one of the code's lines on its page (the table links it), a value in place of
 each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
-- [AI models](message-codes-models.md): 13 codes
+- [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 6 codes
-- [Targets](message-codes-targets.md): 17 codes
+- [Model Provenance Kit reports](message-codes-provenance-kit.md): 9 codes
+- [Targets](message-codes-targets.md): 15 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 9 codes
@@ -59,6 +60,8 @@ the table of prefixes.
 | [`archive-member-unsafe`](message-codes-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](message-codes-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](message-codes-authors.md#author-invalid) | WARNING | 0.25.0 |
+| [`base-model-ambiguous`](message-codes-provenance-kit.md#base-model-ambiguous) | WARNING | 0.26.0 |
+| [`base-model-conflict`](message-codes-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](message-codes-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](message-codes-build.md#build-failed) | WARNING | 0.25.0 |
 | [`build-processes-unsafe`](message-codes-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
@@ -137,7 +140,7 @@ the table of prefixes.
 | [`index-path-no-effect`](message-codes-id-registry-ids.md#index-path-no-effect) | WARNING | 0.25.0 |
 | [`input-not-found`](message-codes-targets.md#input-not-found) | ERROR, WARNING | 0.23.4 |
 | [`input-not-found/fragment`](message-codes-targets.md#input-not-foundfragment) | WARNING | 0.25.0 |
-| [`input-not-found/hub`](message-codes-targets.md#input-not-foundhub) | ERROR | 0.25.0 |
+| [`input-not-found/hub`](message-codes-targets.md#input-not-foundhub) | ERROR, WARNING | 0.25.0 |
 | [`installed-metadata-ambiguous`](message-codes-metadata.md#installed-metadata-ambiguous) | WARNING | 0.25.0 |
 | [`installed-metadata-unusable`](message-codes-metadata.md#installed-metadata-unusable) | WARNING | 0.25.0 |
 | [`interrupted`](message-codes-build.md#interrupted) | ERROR, WARNING | 0.25.0 |
@@ -168,8 +171,9 @@ the table of prefixes.
 | [`metadata-invalid`](message-codes-metadata.md#metadata-invalid) | ERROR, WARNING | 0.25.0 |
 | [`metadata-malformed`](message-codes-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](message-codes-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
-| [`model-ambiguous`](message-codes-targets.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
-| [`model-ambiguous/over-cap`](message-codes-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-ambiguous`](message-codes-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
+| [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-unreadable`](message-codes-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
@@ -189,6 +193,12 @@ the table of prefixes.
 | [`project-not-found/model-files`](message-codes-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
 | [`project-or-model-not-found`](message-codes-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](message-codes-authors.md#project-unreadable) | WARNING | 0.25.0 |
+| [`provenance-kit-missing`](message-codes-provenance-kit.md#provenance-kit-missing) | WARNING | 0.26.0 |
+| [`provenance-report-malformed`](message-codes-provenance-kit.md#provenance-report-malformed) | ERROR, WARNING | 0.26.0 |
+| [`provenance-report-no-effect`](message-codes-provenance-kit.md#provenance-report-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-no-effect`](message-codes-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable`](message-codes-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](message-codes-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR, WARNING | 0.26.0 |
 | [`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
@@ -273,4 +283,5 @@ A line may start with one prefix before its text:
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |
+| `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory |
 <!-- END GENERATED -->

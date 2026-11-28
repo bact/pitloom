@@ -258,7 +258,7 @@ def test_an_unreadable_model_file_is_neither_hashed_nor_gated(
     # The SBOM route reads both digests at once, the gate-only route SHA-256.
     reader = "file_digests" if route == "model" else "sha256_digest"
     with patch(
-        f"pitloom.assemble._model_generator.{reader}",
+        f"pitloom.assemble._model_local.{reader}",
         autospec=True,
         side_effect=error,
     ):
@@ -283,12 +283,8 @@ def test_an_unreadable_model_file_is_neither_hashed_nor_gated(
 def test_enrich_without_a_registry_hashes_nothing(tmp_path: Path) -> None:
     """The fragment has no package to verify: the hash only gates a lookup."""
     with (
-        patch(
-            "pitloom.assemble._model_generator.sha256_digest", autospec=True
-        ) as digest,
-        patch(
-            "pitloom.assemble._model_generator.file_digests", autospec=True
-        ) as digests,
+        patch("pitloom.assemble._model_local.sha256_digest", autospec=True) as digest,
+        patch("pitloom.assemble._model_local.file_digests", autospec=True) as digests,
     ):
         enrich_model(_model_file(tmp_path, _OLD))
     digest.assert_not_called()

@@ -20,7 +20,10 @@ import json
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.dataset import add_datasets_for_model
+from pitloom.assemble.spdx3.dataset import (
+    ROLE_TO_RELATIONSHIP_V3_0_1,
+    add_datasets_for_model,
+)
 from pitloom.assemble.spdx3.document import build as build_doc
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
@@ -59,64 +62,49 @@ def _add(
     )
 
 
-def test_add_datasets_trained_on_relationship() -> None:
+#: Role -> (SPDX 3.0.1 type written, comment expected): finetunedOn and
+#: pretrainedOn are training, so trainedOn with the role in the comment;
+#: validatedOn and an unknown role are ``other`` with a comment.
+_ROLE_CASES = {
+    "trainedOn": ("trainedOn", None),
+    "testedOn": ("testedOn", None),
+    "finetunedOn": ("trainedOn", "dataset_role:finetunedOn"),
+    "pretrainedOn": ("trainedOn", "dataset_role:pretrainedOn"),
+    "validatedOn": ("other", "validatedOn"),
+    "someNewRole": ("other", "someNewRole"),
+}
+
+
+@pytest.mark.parametrize("role", list(_ROLE_CASES))
+def test_a_dataset_role_is_written_as_its_spdx_3_0_1_type(role: str) -> None:
     _clear_doc_counters(_DOC_UUID)
     exporter = _make_exporter()
-    ci = _make_ci()
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
-
-    datasets = [DatasetReference(role="trainedOn", metadata=_make_meta())]
-    _add(ai_spdx_id, datasets, ci, exporter)
-
-    # Inspect the exported graph for the relationship
-    data = json.loads(exporter.to_json())
-    graph = data["@graph"]
-    rels = [e for e in graph if e.get("type") == "Relationship"]
-    assert any("trainedOn" in str(r.get("relationshipType", "")) for r in rels)
-
-
-def test_add_datasets_tested_on_relationship() -> None:
-    _clear_doc_counters(_DOC_UUID)
-    exporter = _make_exporter()
-    ci = _make_ci()
-    ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
-
-    datasets = [DatasetReference(role="testedOn", metadata=_make_meta())]
-    _add(ai_spdx_id, datasets, ci, exporter)
-
-    data = json.loads(exporter.to_json())
-    rels = [e for e in data["@graph"] if e.get("type") == "Relationship"]
-    assert any("testedOn" in str(r.get("relationshipType", "")) for r in rels)
+    _add(
+        ai_spdx_id,
+        [DatasetReference(role=role, metadata=_make_meta())],
+        _make_ci(),
+        exporter,
+    )
+    graph = json.loads(exporter.to_json())["@graph"]
+    (rel,) = [e for e in graph if e.get("type") == "Relationship"]
+    rel_type, comment = _ROLE_CASES[role]
+    assert rel["relationshipType"].rsplit("/", 1)[-1] == rel_type
+    if comment is None:
+        assert "comment" not in rel
+    else:
+        assert comment in rel["comment"]
 
 
-def test_add_datasets_finetuned_on_falls_back_to_other() -> None:
-    _clear_doc_counters(_DOC_UUID)
-    exporter = _make_exporter()
-    ci = _make_ci()
-    ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
-
-    datasets = [DatasetReference(role="finetunedOn", metadata=_make_meta())]
-    _add(ai_spdx_id, datasets, ci, exporter)
-
-    data = json.loads(exporter.to_json())
-    rels = [e for e in data["@graph"] if e.get("type") == "Relationship"]
-    assert any("other" in str(r.get("relationshipType", "")) for r in rels)
-    # Comment should explain the fallback
-    assert any("finetunedOn" in str(r.get("comment", "")) for r in rels)
-
-
-def test_add_datasets_unknown_role_falls_back_to_other() -> None:
-    _clear_doc_counters(_DOC_UUID)
-    exporter = _make_exporter()
-    ci = _make_ci()
-    ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
-
-    datasets = [DatasetReference(role="someNewRole", metadata=_make_meta())]
-    _add(ai_spdx_id, datasets, ci, exporter)
-
-    data = json.loads(exporter.to_json())
-    rels = [e for e in data["@graph"] if e.get("type") == "Relationship"]
-    assert any("other" in str(r.get("relationshipType", "")) for r in rels)
+def test_the_role_table_keys_every_role_for_one_spdx_version() -> None:
+    """One table, keyed by role, so a later SPDX version switches a role on
+    by a table of its own; validatedOn has no 3.0.1 entry (``other``)."""
+    assert set(ROLE_TO_RELATIONSHIP_V3_0_1) == {
+        "trainedOn",
+        "testedOn",
+        "finetunedOn",
+        "pretrainedOn",
+    }
 
 
 def test_add_datasets_multiple_datasets() -> None:

@@ -65,6 +65,15 @@ _PYPROJECT = (
 #: The formats, sorted, as ``pytest.mark.parametrize`` values.
 FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(FORMAT_FIXTURES, key=str))
 
+#: The hand-written text sidecars of ``hf-folder/`` (its ``FIXTURE.md`` excluded).
+HF_FOLDER_SIDECARS: tuple[str, ...] = (
+    "config.json",
+    "generation_config.json",
+    "tokenizer_config.json",
+    "tokenizer.json",
+    "README.md",
+)
+
 
 def fixture_path(fmt: AiModelFormat) -> Path:
     """The absolute path of *fmt*'s fixture."""
@@ -80,6 +89,22 @@ def write_model_project(folder: Path, models: list[Path]) -> Path:
     for model in models:
         shutil.copy(model, folder / "demo")
     return folder
+
+
+def make_hf_folder(dest: Path, *, weights_name: str = "model.safetensors") -> Path:
+    """Build a local Hugging Face model folder in *dest* (created if missing).
+
+    Copies the sidecars in ``HF_FOLDER_SIDECARS`` from ``hf-folder/`` and one
+    small safetensors fixture as *weights_name*. Returns *dest*.
+    """
+    dest.mkdir(parents=True, exist_ok=True)
+    source = _ROOT / "hf-folder"
+    for name in HF_FOLDER_SIDECARS:
+        shutil.copyfile(source / name, dest / name)
+    shutil.copyfile(
+        _ROOT / "safetensors" / "phi-tiny-random.safetensors", dest / weights_name
+    )
+    return dest
 
 
 def has_reader_library(fmt: AiModelFormat) -> bool:

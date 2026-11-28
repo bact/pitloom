@@ -48,6 +48,8 @@ from pitloom.messages import (
     _model_stub,
     _options,
     _over_cap,
+    _provenance_report,
+    _provenance_scan,
     _pypi,
     _pypi_info,
     _registry_conflict,
@@ -148,6 +150,8 @@ MESSAGES: Final = _by_code(
         *_sbom_name.ENTRIES,
         *_datasets.ENTRIES,
         *_text_unsafe.ENTRIES,
+        *_provenance_report.ENTRIES,
+        *_provenance_scan.ENTRIES,
     )
 )
 
@@ -160,4 +164,6 @@ SUMMARIES: Final[tuple[Summary, ...]] = (
     *_fragments_merge.SUMMARIES,
     *_wheel_sboms.SUMMARIES,
     *_usage_unusable.SUMMARIES,
+    *_provenance_report.SUMMARIES,
+    *_provenance_scan.SUMMARIES,
 )

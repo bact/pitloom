@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import TypedDict
 
@@ -32,6 +33,7 @@ from pitloom.core.provenance import (
     require_max_source_metadata_bytes,
     require_provenance_choices,
 )
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
     Parameter,
@@ -212,6 +214,9 @@ class PitloomConfig:
     provenance_preserve_source_metadata: str = "auto"
     provenance_max_source_metadata_bytes: int = 0
     enrich_local: bool = False
+    #: ``provenance-report``: Model Provenance Kit report paths, as written
+    #: (a ``--config`` file's resolved against its directory).
+    provenance_reports: tuple[str | os.PathLike[str], ...] = ()
     extract_file_header: bool = True
     #: ``None`` = never given (treated as off, but the scan hints at the flag).
     scan_model_usage: bool | None = None
@@ -232,6 +237,12 @@ class PitloomConfig:
     #: ``url-credentials``: ``"warn"`` (write a credential found, with a
     #: ``WARNING:``) or ``"refuse"`` (write no SBOM while one is not accepted).
     url_credentials: str = MODE_WARN
+    #: ``--provenance-scan``: run the Model Provenance Kit on each local AI
+    #: model folder. No ``[tool.pitloom]`` key sets it, on purpose (a
+    #: project's own config must not opt in to running a program that loads
+    #: its weights): only :class:`~pitloom.core.config_cascade.ConfigOverrides`
+    #: (the CLI flag, the library argument) does.
+    provenance_scan: ProvenanceScanOptions | None = None
 
     def __post_init__(self) -> None:
         """Refuse a bad ``bool`` field, ``accept_url_credentials`` entry,
@@ -351,7 +362,12 @@ class PitloomConfig:
     @property
     def enrich(self) -> EnrichConfig:
         """Return EnrichConfig constructed from current config settings."""
-        return EnrichConfig(local=self.enrich_local)
+        return EnrichConfig(
+            local=self.enrich_local,
+            provenance_reports=self.provenance_reports,
+            provenance_scan=self.provenance_scan,
+            offline=self.offline,
+        )
 
     @property
     def creation_metadata(self) -> CreationMetadata:

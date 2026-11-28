@@ -323,6 +323,9 @@ _ARGPARSE_CASES = [
     _option(
         "positive_byte_ceiling", _OPTIONS, "project", "--max-model-extract-bytes", "0"
     ),
+    _option(
+        "scan_timeout_seconds", _OPTIONS, "project", "--provenance-scan-timeout", "0"
+    ),
     _option("creation_datetime", _OPTIONS, "project", "--creation-datetime", "now"),
     _option("non_empty_path", "src/pitloom/cli/_path_args.py", "wheel", "-o", ""),
     _option(

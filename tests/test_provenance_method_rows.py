@@ -24,9 +24,17 @@ _HEADING = "## What the `method`"
 _METHOD_RE = re.compile(r"Method: ([a-z][a-z_]*)")
 _ROW_RE = re.compile(r"^\| `([a-z_]+)`", re.M)
 #: Tags the scan cannot see because the name is not next to the ``Method:``
-#: text: ``deps_originator.py`` sets ``parsed_author_list`` in a variable, and
-#: ``extract/lock/cascade.py`` passes ``pinned_requirements`` as a bare string.
-_DYNAMIC = {"parsed_author_list", "pinned_requirements"}
+#: text: ``deps_originator.py`` sets ``parsed_author_list`` in a variable,
+#: ``extract/lock/cascade.py`` passes ``pinned_requirements`` as a bare string,
+#: and ``extract/ai_model/tokenizer_facts.py`` and ``core/base_model.py`` name
+#: theirs in constants passed to ``provenance_segment``.
+_DYNAMIC = {
+    "dataset_role_from_base_model_relation",
+    "entry_count",
+    "parsed_author_list",
+    "pinned_requirements",
+    "special_entry_count",
+}
 
 
 def _source_methods() -> set[str]:

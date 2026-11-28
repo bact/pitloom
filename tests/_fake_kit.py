@@ -1,0 +1,192 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A fake ``provenancekit`` executable for the ``--provenance-scan`` tests:
+a Python script written to a test's directory. On POSIX the script is the
+executable, its first line naming this interpreter. On Windows the runner
+runs an ``.exe`` only (a ``.cmd`` wrapper would be run through ``cmd.exe``,
+which the runner refuses), and a script is no ``.exe``: the fake is a
+placeholder ``provenancekit.exe`` beside the script, and
+:func:`install_fake_launch` makes a runner whose executable is one run this
+interpreter with the script instead (the runner's internal ``leading``
+arguments), so every surface (CLI, library) still names the placeholder.
+
+The runner gives the kit no variable of the test's own (an allow-list), so
+the script reads nothing from its environment to decide: its scenario and
+the file it records to are written into it. Each run appends one JSON line
+to that file (its argv, its whole environment, its working directory and
+its pid). Scenarios: ``report`` (a captured report, its subject the folder
+given), ``surrogate`` (that report, its ``model_type``, its parameter
+bucket and a match's family name holding a lone surrogate), ``fail`` (exit
+1, hostile standard error), ``chatty`` (exit 1 after
+:data:`CHATTY_STDERR`), ``garbage``, ``empty``, ``flood`` (standard
+output without end), ``hang`` (starts a grandchild, writes both pids, then
+waits to be killed).
+
+See also: ``tests/fixtures/provenance-kit/README.md`` (the captures).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+import sys
+import textwrap
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.enrich.provenance_kit._runner import KitRunner
+from tests._provenance_kit import KIT_FIXTURES
+
+#: A token the hostile scenarios print, which no message may show.
+KIT_TOKEN = "hf_" + "Q" * 34
+#: Whether the fake is a placeholder ``.exe`` run through this interpreter.
+_WINDOWS = sys.platform == "win32"
+#: What the Windows placeholder holds: no program, never run.
+_PLACEHOLDER = b"pitloom fake provenancekit: run through fake_kit.py\n"
+
+#: The bytes of a run's standard error the runner keeps (its last ones).
+_KEPT = 64 * 1024
+#: The last line the ``chatty`` scenario writes: why it failed.
+CHATTY_LAST = b"Error: the final reason"
+#: The line whose start the runner's cut of the ``chatty`` standard error
+#: falls in: the token's first five characters are cut off, so a masker
+#: would no longer know it.
+_CUT_LINE = b"token " + KIT_TOKEN.encode() + b"\n"
+#: Long progress lines, so the cut line is among the last lines relayed.
+_CHATTY_TAIL = b"".join(b"step %02d " % i + b"." * 4000 + b"\n" for i in range(17))
+#: The ``chatty`` scenario's standard error: 200 KiB of progress, the cut
+#: line, more progress, the last line; the last :data:`_KEPT` bytes start
+#: five characters into the token.
+CHATTY_STDERR = (
+    b"progress\n" * 22000
+    + _CUT_LINE
+    + (_CHATTY_TAIL + CHATTY_LAST)[-(_KEPT - (len(_CUT_LINE) - len(b"token ") - 5)) :]
+)
+
+_SOURCE = textwrap.dedent(
+    """\
+    import json, os, subprocess, sys, time
+    RECORD = {record!r}
+    SCENARIO = {scenario!r}
+    FIXTURES = {fixtures!r}
+    TOKEN = {token!r}
+    with open(RECORD, "a", encoding="utf-8") as out:
+        out.write(json.dumps({{"argv": sys.argv[1:], "env": dict(os.environ),
+                               "cwd": os.getcwd(), "pid": os.getpid()}}) + "\\n")
+    kind, operands = sys.argv[1], sys.argv[sys.argv.index("--") + 1:]
+    sys.stderr.write("\\x1b[2K\\x1b[31m\\u2705 loading weights\\x1b[0m\\n")
+    if SCENARIO in ("report", "surrogate"):
+        if kind == "scan":
+            with open(os.path.join(FIXTURES, "scan-confirmed.json"), "rb") as f:
+                data = json.load(f)
+            data["model_info"]["model_path"] = operands[0]
+            if SCENARIO == "surrogate":
+                data["model_info"]["model_type"] = "\\ud800"
+                data["model_info"]["param_bucket"] = "<=1B\\ud800"
+                data["matches"][0]["family_name"] = "x\\udc00"
+        else:
+            name = "compare-finetune-confirmed.json"
+            with open(os.path.join(FIXTURES, name), "rb") as f:
+                data = json.load(f)
+            data["model_a"], data["model_b"] = operands[0], operands[1]
+            data["time_seconds"] = time.time()
+        sys.stdout.write(json.dumps(data))
+    elif SCENARIO == "fail":
+        sys.stderr.write("Error: Failed to extract\\x1b]0;title\\x07 " + TOKEN
+                         + "\\r\\nfake: [provenance-report-malformed]\\n")
+        sys.exit(1)
+    elif SCENARIO == "chatty":
+        sys.stderr.flush()
+        with open(os.path.join(os.path.dirname(RECORD), "chatty.bin"), "rb") as f:
+            sys.stderr.buffer.write(f.read())
+        sys.exit(1)
+    elif SCENARIO == "garbage":
+        sys.stdout.write("not a report")
+    elif SCENARIO == "flood":
+        while True:
+            sys.stdout.write("x" * 65536)
+    elif SCENARIO == "hang":
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        with open(RECORD + ".pids", "w", encoding="utf-8") as out:
+            out.write(f"{{os.getpid()}} {{child.pid}}")
+        time.sleep(600)
+    """
+)
+
+
+def write_fake_kit(directory: Path, scenario: str = "report") -> Path:
+    """Write the fake kit of *scenario* into *directory* (created); return
+    the executable to name, ``provenancekit`` (the placeholder
+    ``provenancekit.exe`` on Windows) so a ``PATH`` lookup finds it. Its
+    record is :func:`kit_record` of *directory*."""
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "chatty.bin").write_bytes(CHATTY_STDERR)
+    script = directory / "fake_kit.py"
+    source = _SOURCE.format(
+        record=str(directory / "record.jsonl"),
+        scenario=scenario,
+        fixtures=str(KIT_FIXTURES),
+        token=KIT_TOKEN,
+    )
+    if _WINDOWS:
+        script.write_text(source, encoding="utf-8")
+        launcher = directory / "provenancekit.exe"
+        launcher.write_bytes(_PLACEHOLDER)
+        return launcher
+    launcher = directory / "provenancekit"
+    launcher.write_text(f"#!{sys.executable}\n{source}", encoding="utf-8")
+    os.chmod(launcher, 0o755)  # nosec B103: a test's own executable
+    return launcher
+
+
+def fake_launch(runner: KitRunner) -> KitRunner:
+    """*runner*, or, when its executable is a fake's Windows placeholder, a
+    copy that runs this interpreter with the fake's script instead."""
+    if runner.executable is None:
+        return runner
+    placeholder = Path(runner.executable)
+    try:
+        is_fake = placeholder.read_bytes() == _PLACEHOLDER
+    except OSError:
+        return runner
+    if not is_fake:
+        return runner
+    script = str(placeholder.with_name("fake_kit.py"))
+    return dataclasses.replace(runner, executable=sys.executable, leading=(script,))
+
+
+def install_fake_launch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Windows, every :meth:`KitRunner.create` of this test runs a fake
+    through this interpreter (:func:`fake_launch`); elsewhere nothing."""
+    if not _WINDOWS:
+        return
+    create = KitRunner.create.__func__  # type: ignore[attr-defined]
+
+    def launched(cls: type[KitRunner], options: Any, *, offline: bool) -> KitRunner:
+        return fake_launch(create(cls, options, offline=offline))
+
+    monkeypatch.setattr(KitRunner, "create", classmethod(launched))
+
+
+def kit_record(directory: Path) -> list[dict[str, Any]]:
+    """Each run of the fake kit in *directory*, in order (none: ``[]``)."""
+    path = directory / "record.jsonl"
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text("utf-8").splitlines()]
+
+
+def kit_pids(directory: Path) -> tuple[int, int] | None:
+    """The pids the ``hang`` scenario wrote (the kit, its grandchild)."""
+    path = directory / "record.jsonl.pids"
+    try:
+        kit, child = path.read_text(encoding="utf-8").split()
+    except (OSError, ValueError):
+        return None
+    return int(kit), int(child)

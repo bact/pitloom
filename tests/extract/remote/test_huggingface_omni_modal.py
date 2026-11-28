@@ -17,6 +17,9 @@ test_huggingface_vision.py, test_huggingface_vision_robotics.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_omni_modal import (
     _patch_aion,
     _patch_bagel,
@@ -192,7 +195,7 @@ def test_mlx_gemma4_mlx_library() -> None:
 def test_mlx_gemma4_quantized_relation() -> None:
     with _patch_mlx_gemma4():
         meta = read_huggingface("mlx-community/gemma-4-e2b-it-4bit")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
+    assert first_base_relation(meta) == "quantized"
 
 
 def test_mlx_gemma4_any_to_any_domain() -> None:
@@ -216,4 +219,4 @@ def test_onnx_gemma4_transformers_js_library() -> None:
 def test_onnx_gemma4_quantized_relation() -> None:
     with _patch_onnx_gemma4():
         meta = read_huggingface("onnx-community/gemma-4-E2B-it-ONNX")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
+    assert first_base_relation(meta) == "quantized"

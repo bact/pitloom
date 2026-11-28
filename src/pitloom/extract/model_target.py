@@ -72,12 +72,12 @@ from pitloom.messages.files import (
     warn_over_cap,
 )
 from pitloom.messages.models import (
+    MODEL_AMBIGUOUS,
+    MODEL_AMBIGUOUS_OVER_CAP,
     MODEL_WRONG_FORMAT,
     NOT_A_MODEL_LINE,
 )
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
-    MODEL_AMBIGUOUS_OVER_CAP,
     NAMED_NOT_A_MODEL_LINE,
     NO_PROJECT_ONE_MODEL_LINE,
     NO_SBOM_TARGET,

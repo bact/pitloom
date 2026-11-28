@@ -52,6 +52,7 @@ _FOLDER_FORMATS = {
     "crfsuite": AiModelFormat.CRFSUITE,
     "fasttext": AiModelFormat.FASTTEXT,
     "gguf": AiModelFormat.GGUF,
+    "gguf-lineage": AiModelFormat.GGUF,
     "hdf5": AiModelFormat.KERAS,
     "keras": AiModelFormat.KERAS,
     "numpy": AiModelFormat.NUMPY,
@@ -436,7 +437,8 @@ def test_every_model_format_has_a_case() -> None:
         for p in _AIMODELS.glob("*/*")
         if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
     }
-    assert model_folders - {"hostile"} == set(_FOLDER_FORMATS)
+    # hf-folder/ holds sidecar text files only, no model file.
+    assert model_folders - {"hostile", "hf-folder"} == set(_FOLDER_FORMATS)
 
 
 @pytest.mark.parametrize("depth", [500, 800], ids=["500", "800"])

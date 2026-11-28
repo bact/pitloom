@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,14 @@ drift is silent.
 - **Drift sweeps after a CLI change** (2026-10-19, 2026-10-28,
   2026-11-02, 2026-11-09, 2026-11-10, 2026-11-16): see
   [skills-trigger-coverage-sweeps.md](skills-trigger-coverage-sweeps.md).
+
+- **Model provenance (#79).** `sbom-generate` already triggers on "document
+  this model's provenance", so no trigger was added. Its "Flags" section
+  makes `--provenance-scan` never-unasked (it runs the kit, which loads the
+  weights) and `--provenance-report` on-request; lineage needs no flag.
+  `sbom-enrich`'s `references/deterministic-pass.md` carries the same rule
+  for `loom enrich`, and that a fine-tune's card datasets arrive as `trainedOn`
+  with `dataset_role:finetunedOn`.
 
 ## Portability across clients (2026-09-29, PR #235)
 

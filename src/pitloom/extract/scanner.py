@@ -27,12 +27,13 @@ See also: :mod:`pitloom.extract.scanner_project`,
 
 from __future__ import annotations
 
+import functools
 import logging
 import operator
 import os
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import IO, TypeVar
 
@@ -48,6 +49,11 @@ from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_source
+from pitloom.extract._hf_sidecar import (
+    SELF_DESCRIBING_FORMATS,
+    SidecarCache,
+    fill_from_sidecars,
+)
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._scanner_messages import (
@@ -215,8 +221,10 @@ class UsageSource:
 
 def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> None:
     """Rewrite the ``Source: <file name>`` prefix a reader derived from
-    *path* to *dist_name*, when a copy under another name was read: in the
-    model's provenance and in that of each dataset the reader found.
+    *path* to *dist_name*, when a copy under another name was read: in every
+    provenance map the reader filled (the model's, each dataset's, each base
+    model's, the converted-from model's and the tokenizer's), so both
+    routes give one record.
 
     Exact prefix only: a model's own metadata may contain the same text.
     """
@@ -224,12 +232,28 @@ def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> N
         return
     copied = provenance_source(path.name)
     real = provenance_source(dist_name)
+
+    def renamed(provenance: Mapping[str, str]) -> dict[str, str]:
+        return {
+            key: (
+                real + value[len(copied) :]
+                if value == copied or value.startswith(copied + " |")
+                else value
+            )
+            for key, value in provenance.items()
+        }
+
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
+    maps.extend(ref.provenance for ref in meta.base_models or [])
+    if meta.converted_from is not None:
+        maps.append(meta.converted_from.provenance)
     for provenance in maps:
-        for key, value in provenance.items():
-            if value == copied or value.startswith(copied + " |"):
-                provenance[key] = real + value[len(copied) :]
+        provenance.update(renamed(provenance))
+    if meta.tokenizer is not None:  # frozen: its map is replaced, not changed
+        meta.tokenizer = replace(
+            meta.tokenizer, provenance=renamed(meta.tokenizer.provenance)
+        )
 
 
 def _set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
@@ -310,12 +334,21 @@ def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
     )
 
 
-def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
+def read_model_candidate(
+    candidate: ModelCandidate, sidecars: SidecarCache | None = None
+) -> AiModelMetadata:
     """Detect and read one candidate, the one rule for every surface.
 
     Returns the model, or, when it is a confirmed model whose read fails or is
     over a limit, a format-only entry (one ``WARNING:`` for the failure kinds
-    that have one).
+    that have one). A model read from a file on disk (not an archive
+    member) has what its file leaves absent filled from the Hugging Face
+    config files beside it
+    (:func:`~pitloom.extract._hf_sidecar.fill_from_sidecars`, through the
+    scan's *sidecars*), before its entries are capped; not a format that
+    describes itself
+    (:data:`~pitloom.extract._hf_sidecar.SELF_DESCRIBING_FORMATS`: GGUF),
+    whose folder's files describe the checkpoint it was converted from.
 
     Raises:
         NotAModel: The header does not confirm a model format.
@@ -334,6 +367,11 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         with candidate.materialize() as path:
             meta = _read_materialized(candidate, fmt, path)
         _set_paths(meta.format_info, candidate)
+        # A file on disk (not a member) that does not describe itself.
+        if candidate.read_path is not None and fmt not in SELF_DESCRIBING_FORMATS:
+            fill_from_sidecars(
+                meta, candidate.read_path, candidate.physical_path, sidecars
+            )
         cap_and_warn(meta, fmt, where)
         log.debug(
             "Discovered AI model: %s (format: %s)",
@@ -388,12 +426,17 @@ def scan_step(
     return None
 
 
-def _discover_one(candidate: ModelCandidate) -> AiModelMetadata | None:
-    """:func:`read_model_candidate` for a scan (:func:`scan_step`); a
-    candidate whose suffix could not be a model is not even read."""
+def _discover_one(
+    candidate: ModelCandidate, sidecars: SidecarCache
+) -> AiModelMetadata | None:
+    """:func:`read_model_candidate` for a scan (:func:`scan_step`), through
+    the scan's *sidecars*; a candidate whose suffix could not be a model is
+    not even read."""
     if not is_model_candidate_name(candidate.distribution_path):
         return None
-    return scan_step(candidate, read_model_candidate)
+    return scan_step(
+        candidate, functools.partial(read_model_candidate, sidecars=sidecars)
+    )
 
 
 def discover_ai_models(candidates: Iterable[ModelCandidate]) -> list[AiModelMetadata]:
@@ -404,8 +447,9 @@ def discover_ai_models(candidates: Iterable[ModelCandidate]) -> list[AiModelMeta
     module docstring for what becomes an entry.
     """
     models: list[AiModelMetadata] = []
+    sidecars = SidecarCache()  # this scan's: each folder's files read once
     for candidate in sorted(candidates, key=_PATH_ORDER):
-        meta = _discover_one(candidate)
+        meta = _discover_one(candidate, sidecars)
         if meta is not None:
             models.append(meta)
     return models

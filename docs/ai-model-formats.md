@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -117,8 +117,8 @@ know:
 - The Hub's `author` is the account that owns the repository, recorded with
   `Method: repository_owner` for both `originators` and `supplier`. A
   re-upload, quantisation or fine-tune names the uploader, not the original
-  maker; the base model a card names is recorded separately as
-  `descendantOf`, which records lineage only.
+  maker; the base models a card or a GGUF file names are recorded
+  separately as `descendantOf`, which records lineage only.
 - GGUF, PT2 and Safetensors names are not split: `general.author`,
   `extra/author` and `modelspec.author` hold one name. The raw keys also
   stay in `properties`.

@@ -14,28 +14,36 @@ import functools
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import NamedTuple, TypeVar
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_lineage import (
+    LineageContext,
+    add_base_datasets,
+    add_base_model_lineage,
+    add_deferred_lineage,
+    lineage_context,
+)
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import (
     _SAFETY_RISK_VALUES,
-    _add_base_model_lineage,
     _add_external_identifiers_and_refs,
     _build_ai_package,
     _emit_source_metadata,
-    _LineageContext,
     _should_preserve_metadata,
     _source_metadata_blob,
     finish_ai_package,
     finish_display_text,
 )
+from pitloom.assemble.spdx3._ai_provenance_kit import add_kit_findings
+from pitloom.assemble.spdx3._ai_tokenizer import add_tokenizer_files
 from pitloom.assemble.spdx3._display_text import LICENSE
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import (
+    EnrichedFieldEntry,
     ProvenanceEncoder,
     build_enrichment_annotation,
     emit_provenance,
@@ -67,9 +75,7 @@ _V = TypeVar("_V")
 
 __all__ = [
     "ModelHits",
-    "_LineageContext",
     "_SAFETY_RISK_VALUES",
-    "_add_base_model_lineage",
     "_add_external_identifiers_and_refs",
     "_build_ai_package",
     "_emit_source_metadata",
@@ -254,6 +260,16 @@ def resolve_ai_model_entity_hits(
     return ModelHits(session, ids, lookups)
 
 
+class _Built(NamedTuple):
+    """One model as :func:`_add_single_ai_model` built it."""
+
+    package: spdx3.ai_AIPackage
+    #: The elements it brought in, labelled.
+    related: list[tuple[str, spdx3.Element]]
+    #: Each enrichment run's creation info and changes.
+    groups: list[tuple[spdx3.CreationInfo, list[EnrichedFieldEntry]]]
+
+
 # pylint: disable=too-many-arguments,too-many-positional-arguments
 def _add_ai_model_file_relationships(
     ai_model: AiModelMetadata,
@@ -311,10 +327,12 @@ def _add_single_ai_model(
     entity_spdx_id: str | None,
     config: ProvenanceConfig,
     encoder: ProvenanceEncoder | None,
-    lineage_ctx: _LineageContext,
-) -> str:
+    lineage_ctx: LineageContext,
+) -> _Built:
     """Assemble elements and relationships for a single AI model; return
-    its package's spdxId.
+    its package, the elements it brought in, labelled, for
+    :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package` once the
+    document's deferred lineage is drawn too, and its enrichment groups.
 
     *entity_spdx_id* is the pre-resolved registry hit from
     :func:`resolve_ai_model_entity_hits` (or ``None`` on a miss) -- never
@@ -336,8 +354,7 @@ def _add_single_ai_model(
     )
     exporter.add_package(ai_pkg)
     ai_pkg_id = require_spdx_id(ai_pkg)
-    related = _add_base_model_lineage(ai_pkg, ai_model, lineage_ctx)
-    related += add_model_originators(
+    related = add_model_originators(
         ai_pkg, ai_model, (creation_info, doc_name, doc_uuid), exporter
     )
 
@@ -366,6 +383,7 @@ def _add_single_ai_model(
     dataset_creation_info, annotation_groups = build_enrichment_elements(
         model_enrichment_results, creation_info, doc_name, doc_uuid, exporter
     )
+    related += add_base_model_lineage(ai_pkg, ai_model, lineage_ctx, annotation_groups)
 
     if ai_model.datasets:
         related += add_datasets_for_model(
@@ -379,6 +397,7 @@ def _add_single_ai_model(
             provenance_config=config,
             encoder=encoder,
             dataset_creation_info=dataset_creation_info,
+            registry=lineage_ctx.datasets,
         )
 
     for enrich_ci, changes in annotation_groups:
@@ -401,7 +420,6 @@ def _add_single_ai_model(
         config,
         encoder,
     )
-    finish_ai_package(ai_pkg, ai_model, related)
 
     rel = build_relationship(
         from_id=main_package_spdx_id,
@@ -423,7 +441,15 @@ def _add_single_ai_model(
         doc_uuid,
         exporter,
     )
-    return ai_pkg_id
+    add_tokenizer_files(
+        ai_model,
+        ai_pkg_id,
+        file_spdx_ids,
+        (creation_info, doc_name, doc_uuid),
+        exporter,
+        mint=False,  # a distribution's files only: never claim one it lacks
+    )
+    return _Built(ai_pkg, related, annotation_groups)
 
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -450,13 +476,13 @@ def add_ai_models(
     miss: a fresh id is minted.
     """
     config = provenance_config or ProvenanceConfig()
-    lineage_ctx = _LineageContext(
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
+    lineage_ctx = lineage_context(
+        (creation_info, doc_name, doc_uuid),
+        exporter,
+        ai_models,
+        provenance=(config, encoder),
     )
-    ids: list[str] = []
+    built: list[_Built] = []
     for index, ai_model in enumerate(ai_models):
         model_enrichment_results = (
             enrichment_results_by_model[index]
@@ -468,7 +494,7 @@ def add_ai_models(
             if resolved_entity_ids and index < len(resolved_entity_ids)
             else None
         )
-        ids.append(
+        built.append(
             _add_single_ai_model(
                 ai_model,
                 model_enrichment_results,
@@ -484,4 +510,20 @@ def add_ai_models(
                 lineage_ctx,
             )
         )
+    late = add_deferred_lineage(lineage_ctx)
+    # The datasets of each base model after every model's own, so a dataset
+    # a model and its base both name keeps the model's package.
+    for pkg_id, base_datasets in add_base_datasets(lineage_ctx).items():
+        late.setdefault(pkg_id, []).extend(base_datasets)
+    ids = [require_spdx_id(one.package) for one in built]
+    # The kit's findings after every model's declared lineage: a declared
+    # base model that is a model of the document has its package by now.
+    for ai_model, one, pkg_id in zip(ai_models, built, ids, strict=True):
+        late.setdefault(pkg_id, []).extend(
+            add_kit_findings(pkg_id, ai_model, lineage_ctx, one.groups)
+        )
+    # Each model's text is settled once, its deferred lineage included, so
+    # one model gives one warning.
+    for ai_model, one, pkg_id in zip(ai_models, built, ids, strict=True):
+        finish_ai_package(one.package, ai_model, [*one.related, *late.get(pkg_id, [])])
     return ids

@@ -24,9 +24,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c). | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
-| [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
-| [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files, and no file was named: one SBOM describes one model. | 0.23.4 |
-| [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
+| [`input-not-found/hub`](#input-not-foundhub) | ERROR, WARNING | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. As a WARNING: the same for a base model a model declares by a two-part Hub id or a Hub page address, looked up with enrichment on (a one-part name the Hub does not know is silent: it was only guessed to be a Hub id). | 0.25.0 |
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
 | [`project-or-model-not-found`](#project-or-model-not-found) | ERROR | A directory named for an SBOM holds neither a Python project (pyproject.toml, setup.cfg or setup.py) nor, directly in it, an AI model file of a supported format. | 0.23.4 |
@@ -181,17 +179,21 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 ### `input-not-found/hub`
 
-- **Level**: ERROR. As an ERROR, the command stops for that input and writes
-  nothing for it (exit 1).
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
 - **Means**: A Hugging Face model id (owner/name, no local path) or Hub model
   URL names no model the Hub lets this run read: model_info() said not found, or
   no model can have the id. Without a token the Hub answers so for a private
-  model too; a gated model is found.
+  model too; a gated model is found. As a WARNING: the same for a base model a
+  model declares by a two-part Hub id or a Hub page address, looked up with
+  enrichment on (a one-part name the Hub does not know is silent: it was only
+  guessed to be a Hub id).
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Fetched no file and wrote no SBOM: the command exits 1 (the
   Action step fails); generate and generate_model_sbom raise RemoteSourceError
   (huggingface.repository-not-found) carrying the code. Other Hub failures warn
-  (download-network-failed, download-timeout).
+  (download-network-failed, download-timeout). For a base model (the warning),
+  recorded none of its datasets and read the rest.
 - **Tell the user**: no local path or Hugging Face model was found, as the line
   names it. They check the path or the model id, or, for a private model, set
   HF_TOKEN or run 'hf auth login', and run again. Do not guess another model and
@@ -201,48 +203,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   ERROR: target not found: '<path>' is no local path, and the Hugging Face Hub knows no model <url>; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
   ERROR: URL=<url>: the Hugging Face Hub knows no such model; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
+  WARNING: URL=<url>: the Hugging Face Hub knows no such model; <outcome> [input-not-found/hub]
   ```
 
-### `model-ambiguous`
-
-- **Level**: ERROR, INFO. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A directory named for an AI model SBOM holds several AI model
-  files, and no file was named: one SBOM describes one model.
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote no SBOM. One INFO line per model file found names it,
-  in sorted order, before the error.
-- **Tell the user**: which model files the directory holds, as the INFO lines
-  name them. They name the one they want (its path, or for a Git URL the link to
-  the file's page) and generate again, once per model. Do not pick a file and
-  generate for them; ask first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  INFO: FILE=<file>: one of several AI model files [model-ambiguous]
-  ERROR: '<path>': several AI model files<count>; name one file [model-ambiguous]
-  ```
-
-### `model-ambiguous/over-cap`
-
-- **Level**: ERROR. As an ERROR, the command stops for that input and writes
-  nothing for it (exit 1).
-- **Means**: A directory named for an AI model SBOM holds more files whose names
-  could be AI models than its cap, and no file was named: which of them are
-  models is not known, and one SBOM describes one model.
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote no SBOM; no file of the directory was read, said first
-  in one over-cap WARNING.
-- **Tell the user**: the directory holds too many files that could be models for
-  Pitloom to look at. They name the one model file they want (its path, or for a
-  Git URL the link to the file's page), or a directory holding only it, and
-  generate again. Do not pick a file and generate for them; ask first, and with
-  nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  ERROR: '<path>': more than <limit> files that could be AI models, none read; name one file [model-ambiguous/over-cap]
-  ```
+- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `project-not-found`
 

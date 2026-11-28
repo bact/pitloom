@@ -50,6 +50,7 @@ from pitloom.messages._model_stub import (
     READER_UNSAFE_REMOTE,
     READER_UNSAFE_TWINS,
 )
+from pitloom.messages._sbom_target import MODEL_AMBIGUOUS, MODEL_AMBIGUOUS_OVER_CAP
 from pitloom.messages._usage_unparseable import (
     USAGE_UNPARSEABLE,
     USAGE_UNPARSEABLE_MENTION,
@@ -84,6 +85,8 @@ __all__ = [
     "LIMIT_GGUF_VERSION",
     "LIMIT_ZIP_MALFORMED",
     "LIMIT_ZIP_UNCHECKABLE",
+    "MODEL_AMBIGUOUS",
+    "MODEL_AMBIGUOUS_OVER_CAP",
     "MODEL_LIMIT_REASONS",
     "MODEL_UNREADABLE",
     "MODEL_WRONG_FORMAT",

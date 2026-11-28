@@ -25,6 +25,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`library-missing`](#library-missing) | ERROR, WARNING | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. | 0.22.0 |
 | [`library-unusable`](#library-unusable) | ERROR, WARNING | A library Pitloom needs for a step is installed but fails to import: a broken or partial install, a library it needs in turn missing, or a build for another Python or platform. The API line (since 0.25.0) is poetry-core, which Pitloom depends on, installed at a release that moved a function Pitloom calls. | 0.23.0 |
 | [`library-unusable/hatchling`](#library-unusablehatchling) | ERROR | The Hatchling that runs the build hook cannot embed an SBOM: its release predates the build_data sbom_files support PEP 770 embedding needs, or its version cannot be read (no package metadata: a broken install). | 0.25.0 |
+| [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files, and no file was named: one SBOM describes one model. | 0.23.4 |
+| [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
 | [`model-unreadable`](#model-unreadable) | WARNING | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. | 0.22.0 |
 | [`model-wrong-format`](#model-wrong-format) | ERROR, WARNING | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format. | 0.22.0 |
 | [`reader-unsafe`](#reader-unsafe) | INFO | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. | 0.22.0 |
@@ -183,6 +185,47 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   ERROR: Hatchling <version> cannot embed an SBOM (PEP 770 needs <minimum-version> or later); upgrade Hatchling [library-unusable/hatchling]
   ERROR: Hatchling version unknown (no package metadata found); PEP 770 needs <minimum-version> or later, reinstall Hatchling [library-unusable/hatchling]
+  ```
+
+### `model-ambiguous`
+
+- **Level**: ERROR, INFO. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: A directory named for an AI model SBOM holds several AI model
+  files, and no file was named: one SBOM describes one model.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote no SBOM. One INFO line per model file found names it,
+  in sorted order, before the error.
+- **Tell the user**: which model files the directory holds, as the INFO lines
+  name them. They name the one they want (its path, or for a Git URL the link to
+  the file's page) and generate again, once per model. Do not pick a file and
+  generate for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: one of several AI model files [model-ambiguous]
+  ERROR: '<path>': several AI model files<count>; name one file [model-ambiguous]
+  ```
+
+### `model-ambiguous/over-cap`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: A directory named for an AI model SBOM holds more files whose names
+  could be AI models than its cap, and no file was named: which of them are
+  models is not known, and one SBOM describes one model.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote no SBOM; no file of the directory was read, said first
+  in one over-cap WARNING.
+- **Tell the user**: the directory holds too many files that could be models for
+  Pitloom to look at. They name the one model file they want (its path, or for a
+  Git URL the link to the file's page), or a directory holding only it, and
+  generate again. Do not pick a file and generate for them; ask first, and with
+  nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: '<path>': more than <limit> files that could be AI models, none read; name one file [model-ambiguous/over-cap]
   ```
 
 ### `model-unreadable`

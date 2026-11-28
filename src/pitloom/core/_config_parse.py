@@ -32,6 +32,7 @@ from pitloom.core._config_parse_scan import (
     _read_max_download_bytes,
     _read_max_model_extract_bytes,
     _read_max_source_metadata_bytes,
+    _read_provenance_reports,
     _read_scan_model_usage,
 )
 from pitloom.core._config_read import (
@@ -400,6 +401,7 @@ def _parse_pitloom_config(
         provenance_preserve_source_metadata=provenance_preserve,
         provenance_max_source_metadata_bytes=provenance_max_metadata_bytes,
         enrich_local=enrich_local,
+        provenance_reports=_read_provenance_reports(pitloom_data),
         extract_file_header=extract_file_header,
         scan_model_usage=scan_model_usage,
         max_model_extract_bytes=max_model_extract_bytes,

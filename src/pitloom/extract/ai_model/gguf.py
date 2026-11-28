@@ -40,6 +40,8 @@ from pitloom.extract.ai_model._gguf_fields import (
     read_fields,
 )
 from pitloom.extract.ai_model._gguf_licence import read_gguf_license
+from pitloom.extract.ai_model._gguf_lineage import gguf_lineage
+from pitloom.extract.ai_model._gguf_tokenizer import gguf_tokenizer
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.formats.gguf_header import GgufStop
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
@@ -390,5 +392,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         **source_metadata(loaded.raw_metadata),
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
+        **gguf_lineage(fields, model_path.name, provenance, str(model_path)),
+        tokenizer=gguf_tokenizer(fields, loaded.derived, provenance),
         provenance=provenance,
     )

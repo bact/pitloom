@@ -28,9 +28,8 @@ from pitloom.messages import (
     emit,
     trusted_message,
 )
+from pitloom.messages.models import MODEL_AMBIGUOUS, MODEL_AMBIGUOUS_OVER_CAP
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
-    MODEL_AMBIGUOUS_OVER_CAP,
     MODEL_FILES_LINES,
     NO_SBOM_TARGET,
     ONE_MODEL_LINE,

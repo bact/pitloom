@@ -34,10 +34,10 @@ from pitloom.messages import (
 )
 from pitloom.messages.models import (
     LFS_POINTER,
+    MODEL_AMBIGUOUS,
     MODEL_WRONG_FORMAT,
 )
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
     NO_SBOM_TARGET,
     NO_TARGET_FOLDER_HINT_LINE,
     NO_TARGET_HINT_LINE,

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, Protocol
+from typing import Any, ClassVar, NamedTuple, Protocol, Union
 
 from pitloom.core.ai_metadata import AiModelMetadata
 
@@ -60,6 +60,19 @@ class EnrichedField:
     source: str
 
 
+class NamedTool(NamedTuple):
+    """Another tool whose output an enrichment run read, with what it
+    states of itself (a version read from its installation)."""
+
+    name: str
+    summary: str | None = None
+
+
+#: One of :attr:`EnrichmentResult.tools`: a tool's name, or a
+#: :class:`NamedTool`.
+OtherTool = Union[str, "NamedTool"]
+
+
 @dataclass(frozen=True)
 class EnrichmentResult:
     """What one enricher did on one run.
@@ -72,10 +85,16 @@ class EnrichmentResult:
             (e.g. no README found, or every candidate field was already
             populated) -- callers should not emit a ``CreationInfo`` or
             Annotation for an empty result.
+        tools: The other tools whose output the run read (the Model
+            Provenance Kit), each one more ``Tool`` in its
+            ``CreationInfo``'s ``createdUsing``: named, with a summary (a
+            :class:`NamedTool`) only when the tool's version was read, never
+            a version it does not state.
     """
 
     source_name: str
     fields: list[EnrichedField] = field(default_factory=list)
+    tools: tuple[OtherTool, ...] = ()
 
 
 # pylint: disable=too-few-public-methods
@@ -89,10 +108,14 @@ class Enricher(Protocol):
 
     name: ClassVar[str]
 
-    def enrich(self, model: AiModelMetadata, *, model_dir: Path) -> EnrichmentResult:
+    def enrich(
+        self, model: AiModelMetadata, *, model_dir: Path | None
+    ) -> EnrichmentResult:
         """Mutate *model* in place with whatever this source can add, and
         report exactly what changed. Must never raise for a missing/absent
         source (no README, no network, etc.) -- return an empty result
+        (*model_dir* is ``None`` for a model with no local folder, a Hugging
+        Face model)
         instead; :func:`~pitloom.enrich.run_enrichers` treats an actual
         exception as this source failing, not as "nothing to add"."""
         raise NotImplementedError

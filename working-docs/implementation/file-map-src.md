@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,7 +72,9 @@ pitloom/
 │       │   ├── _generators_merge.py  # Merged SBOM generator: a directory of fragments
 │       │   ├── _generators_shared.py # Helpers shared by every generator (_sync_registry)
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
-│       │   ├── _model_generator.py # Model SBOM generator and enrichment orchestration
+│       │   ├── _model_enrich.py  # enrich_model(), doc_identity_of(), project_document_id()
+│       │   ├── _model_generator.py # Model SBOM generator (generate_model_sbom)
+│       │   ├── _model_local.py  # Local model file steps both generators share (read, digests, registry id)
 │       │   └── __init__.py  # Public assemble facade and generate() entrypoint
 │       ├── cli/                    # CLI: argparse, options, dispatch
 │       │   ├── commands/  # One module per subcommand: _run_<verb>_command() + add_parser()
@@ -124,6 +126,8 @@ pitloom/
 │       │   ├── _models_wheel_types.py # IncludedFile, BackendDiscoverer protocol, shared helpers
 │       │   ├── ai_metadata.py  # AiModelMetadata, ModelFormat
 │       │   ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
+│       │   ├── base_model.py  # BaseModelReference: a declared base model, its identity and Hub id
+│       │   ├── bounded_run.py  # capture(): run a program with a time limit and bounded output (git, the kit)
 │       │   ├── build_options.py  # BuildOptions: --allow-build flags, validation, no-effect warnings
 │       │   ├── build_signals.py  # TerminationGuard: SIGTERM/SIGHUP cleanup of a build-and-read
 │       │   ├── canonical_json.py  # The one serialisation of JSON text embedded in an SBOM string
@@ -166,16 +170,21 @@ pitloom/
 │       │   ├── project.py  # ProjectMetadata, ProjectFile
 │       │   ├── provenance.py  # ProvenanceConfig, provenance-string parser, builders and sanitiser
 │       │   ├── scalar_text.py  # The one spelling of a scalar as text
+│       │   ├── provenance_finding.py  # KitReport, KitFinding: what a Model Provenance Kit report states
+│       │   ├── provenance_scan_options.py  # ProvenanceScanOptions: --provenance-scan command and time limit
 │       │   ├── purl.py  # pkg:huggingface and pkg:generic package URLs
 │       │   ├── quote_source.py  # Quote a path or file name for a message
 │       │   ├── untrusted_text.py  # Untrusted text shown to a reader, controls made visible
+│       │   ├── tokenizer_metadata.py  # TokenizerInfo, SpecialToken, TokenizerFile
 │       │   ├── temp_dirs.py  # registered_temp_dir(): temp dirs removed via TerminationGuard
 │       │   ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _params.py: secret parameters; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
 │       │   ├── walk_rules.py  # Rules shared by every project file walk
 │       │   ├── warning_capture.py  # The one lock on Python's warning state; per-thread warning recorder
 │       │   └── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
-│       ├── enrich/                 # Local README/model-card frontmatter enrichment
+│       ├── enrich/                 # Enrichment: README/model-card frontmatter, base-model datasets, kit reports
+│       │   ├── provenance_kit/  # Model Provenance Kit: report reader, binding to models, opt-in bounded runner
 │       │   ├── base.py  # Enricher protocol + run_enrichers_for_models()
+│       │   ├── base_datasets.py  # A declared base model's datasets, read from its Hub card
 │       │   └── readme.py  # README.md/MODEL_CARD.md YAML frontmatter enricher
 │       ├── export/                 # Layer 4 -- serialise to physical format
 │       │   ├── _spdx3_credentials/  # Warn of or refuse an SBOM whose URL-typed field holds a credential; __init__ re-exports

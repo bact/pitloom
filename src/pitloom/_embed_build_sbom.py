@@ -37,6 +37,7 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.internal_error import InternalError
@@ -428,8 +429,17 @@ def _build_sbom_from_project_and_wheel(
                 and cache.first_use(("scan-usage-hint", str(project_dir)))
             ),
         )
+        # Enrichment looks the models' base models up on the Hub under the
+        # config's policy (no check_url: embedding takes none).
         enrichment_results = run_enrichers_for_models(
-            ai_models, pitloom_config.enrich, project_dir
+            ai_models,
+            pitloom_config.enrich,
+            project_dir,
+            policy=(
+                resolve_fetch_policy(pitloom_config)
+                if pitloom_config.enrich.local
+                else None
+            ),
         )
     doc = DocumentModel(
         project=project_metadata,
