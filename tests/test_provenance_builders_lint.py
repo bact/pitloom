@@ -16,7 +16,7 @@ helpers live) for f-strings and ``+`` concatenations:
   :data:`~pitloom.core.provenance.PROVENANCE_SEGMENT_KEYS`, ``Evidence:``,
   ``Reason:``) or ``Fetched from`` interpolates only a literal, an
   ``UPPER_CASE`` constant or a call of an approved builder.
-- R3: a ``" | ".join(...)`` (a separator holding `` | ``, not a regex
+- R2: a ``" | ".join(...)`` (a separator holding `` | ``, not a regex
   alternation's ``"|"``) joins only what a comprehension passes through
   the sanitiser or an approved builder.
 
@@ -63,7 +63,7 @@ _APPROVED = frozenset(
     }
 )
 
-#: Calls that sanitise what a ``" | ".join(...)`` joins (R3).
+#: Calls that sanitise what a ``" | ".join(...)`` joins (R2).
 _SANITISING = _APPROVED | {"sanitize_provenance_text"}
 
 #: (file relative to src/pitloom, interpolated expression) -> why it is safe.
@@ -136,7 +136,7 @@ def _parts(node: ast.expr) -> tuple[str, list[ast.expr]] | None:
 
 
 def _unsanitised_join(node: ast.AST) -> str | None:
-    """R3: the joined argument of a ``"<...|...>".join(...)`` that does not
+    """R2: the joined argument of a ``"<...|...>".join(...)`` that does not
     pass each item through :data:`_SANITISING`, else ``None``."""
     if not (
         isinstance(node, ast.Call)
@@ -155,7 +155,7 @@ def _unsanitised_join(node: ast.AST) -> str | None:
 
 
 def _flagged(node: ast.AST) -> list[str]:
-    """What *node* interpolates or joins against R1 or R3."""
+    """What *node* interpolates or joins against R1 or R2."""
     joined = _unsanitised_join(node)
     if joined is not None:
         return [joined]
