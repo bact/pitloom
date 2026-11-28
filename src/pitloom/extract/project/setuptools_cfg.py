@@ -31,8 +31,8 @@ from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_version,
 )
 from pitloom.extract.project._setup_cfg_requirements import (
+    cfg_origin,
     cfg_requirements,
-    cfg_source,
     extras_option,
 )
 from pitloom.extract.project._setup_cfg_values import (
@@ -44,6 +44,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    stated_option,
 )
 from pitloom.extract.project.setup_cfg_interpolation import (
     interpolation_problem,
@@ -167,8 +168,8 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
         options["version"] = SetupOption(version, source or "", bool(version))
     description = metadata.get("description") or metadata.get("summary")
     if description is not None:
-        options["description"] = SetupOption(
-            _str_or_none(description), cfg_source("metadata.description")
+        options["description"] = stated_option(
+            _str_or_none(description), cfg_origin("metadata.description")
         )
     if "long_description" in metadata:
         readme = _resolve_cfg_file_directive(
@@ -176,8 +177,8 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
             project_dir,
             "metadata.long_description",
         )
-        options["long_description"] = SetupOption(
-            readme, cfg_source("metadata.long_description")
+        options["long_description"] = stated_option(
+            readme, cfg_origin("metadata.long_description")
         )
     if "classifiers" in metadata:
         classifiers = _resolve_cfg_file_directive(
@@ -237,15 +238,15 @@ def read_setup_cfg_options(
     options = _resolved_options(sections["metadata"], project_dir)
     for section, key, field, parse in _PLAIN_OPTIONS:
         if key in sections[section]:
-            options[key] = SetupOption(
+            options[key] = stated_option(
                 parse(sections[section][key]),
-                cfg_source(field),
+                cfg_origin(field),
                 declared=section_declares_key(cfg, section, key),
             )
     if "install_requires" in sections["options"]:
-        options["install_requires"] = SetupOption(
+        options["install_requires"] = stated_option(
             cfg_requirements(sections["options"]["install_requires"], project_dir),
-            cfg_source("options.install_requires"),
+            cfg_origin("options.install_requires"),
             declared=section_declares_key(cfg, "options", "install_requires"),
         )
     if extras is not None:

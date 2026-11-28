@@ -35,7 +35,6 @@ from typing import Any
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import (
-    parse_provenance_value,
     provenance_segment,
     provenance_source,
 )
@@ -52,6 +51,7 @@ from pitloom.extract.project._requirements_files import (
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     merge_setup_options,
+    option_origin,
     read_listed_requirements,
     split_extras,
 )
@@ -291,8 +291,8 @@ def _from_setup_files(
     optional, optional_source = found.optional, found.optional_source
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
-        option = parse_provenance_value(merged["extras_require"].source)
-        optional_source = (provenance_source(option["source"]), option["location"])
+        origin = option_origin(merged["extras_require"])
+        optional_source = (provenance_source(origin.file), origin.field)
         if unconditional and deps is None:
             deps_source = merged["extras_require"].source
         if unconditional:

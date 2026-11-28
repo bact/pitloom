@@ -33,13 +33,11 @@ from typing import Any, NamedTuple
 from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement
 
+from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.internal_error import InternalError
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ConflictCandidate, ProjectMetadata, provenance_key_for
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_segment,
-    provenance_source,
-)
+from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.requirements import (
     add_marker,
     flatten_optional_dependencies,
@@ -86,13 +84,37 @@ class SetupOption:
     overrides ``setup.cfg``. *declared* is whether the file itself states
     the option (``False`` for a ``setup.cfg`` value only inherited from
     ``[DEFAULT]``); it gates the provenance of a field whose empty value is
-    a statement (``install_requires = ``).
+    a statement (``install_requires = ``). *origin* is the file and field
+    *source* names, as typed facts (:func:`stated_option` sets both);
+    ``None`` for an option nothing reads them from (``version``,
+    ``classifiers``).
     """
 
     value: Any
     source: str
     given: bool = True
     declared: bool = True
+    origin: FieldOrigin | None = None
+
+
+def stated_option(
+    value: Any, origin: FieldOrigin, *, given: bool = True, declared: bool = True
+) -> SetupOption:
+    """*value* as the option *origin* states, its provenance made from
+    *origin*."""
+    return SetupOption(value, field_provenance(origin), given, declared, origin)
+
+
+def option_origin(option: SetupOption) -> FieldOrigin:
+    """The file and field of *option*.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *option* was built
+            without them (not through :func:`stated_option`).
+    """
+    if option.origin is None:
+        raise InternalError(f"setuptools option without an origin: {option.source}")
+    return option.origin
 
 
 #: A file's options, keyed by setuptools option name.
@@ -222,7 +244,7 @@ def read_listed_requirements(
     resolved = dict(merged)
     if base is not None:
         reqs = read(base.value, "install_requires")
-        field = parse_provenance_value(base.source)["location"]
+        field = option_origin(base).field
         resolved["install_requires"] = replace(
             base, value=pep508_only(reqs, field, quiet)
         )
@@ -304,10 +326,10 @@ def _joint_source(options: list[SetupOption]) -> str:
         return options[0].source
     by_file: dict[str, list[str]] = {}
     for option in options:
-        entry = parse_provenance_value(option.source)
-        fields = by_file.setdefault(entry["source"], [])
-        if entry["location"] not in fields:
-            fields.append(entry["location"])
+        origin = option_origin(option)
+        fields = by_file.setdefault(origin.file, [])
+        if origin.field not in fields:
+            fields.append(origin.field)
     names = [name for name in (SETUP_PY, SETUP_CFG) if name in by_file]
     fields = [field for name in names for field in by_file[name]]
     return provenance_segment(
