@@ -23,6 +23,10 @@ dependency is not installed or the file is absent.
 > to reduce download size. They are available in the GitHub repository.
 > Clone the repo to run the full test suite.
 
+`provenance-golden.json` pins every provenance string the readers write for
+these files; [test_provenance_golden.py](../../extract/ai_model/test_provenance_golden.py)
+compares them and says how to write the file again after an intended change.
+
 ## Hostile fixtures (`hostile/`)
 
 Not models to read: two 8 448-byte HDF5 files, each a one-to-27-byte mutation

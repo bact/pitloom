@@ -401,7 +401,7 @@ def test_read_pt2_meta_entry_model_name_and_invalid_json() -> None:
     )
     name, prov = _read_pt2_meta_entry(mock_zf, "METADATA.json", "Source: test.pt2")
     assert name == "exec_model"
-    assert prov is not None and "METADATA.json.model_name" in prov
+    assert prov == "Source: test.pt2 | Field: METADATA.json.model_name"
 
     # Non-dict JSON
     mock_zf.open.return_value.__enter__.return_value.read.return_value = (
