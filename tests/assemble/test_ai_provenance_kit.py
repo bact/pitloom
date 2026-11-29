@@ -279,3 +279,27 @@ def test_two_reports_of_one_pair_draw_one_edge(tmp_path: Path) -> None:
         for order in ([first, second], [second, first])
     ]
     assert edges == [[_AGREE], [_AGREE]]
+
+
+def test_no_kit_edge_is_added_when_no_relationship_is_built(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``build_relationship`` returning ``None`` (no valid ends) leaves the
+    finding without an edge."""
+    folder = make_hf_folder(tmp_path / "hf")
+    report = bound_copy(_COMPARE, tmp_path / "c.json", str(folder))
+
+    def run() -> str:
+        return generate_model_sbom(
+            folder / "model.safetensors",
+            enrich=True,
+            provenance_report=report,
+            creation_metadata=CREATED,
+        )
+
+    assert _kit_edges(run()) == [_AGREE]  # the input does draw one
+    monkeypatch.setattr(
+        "pitloom.assemble.spdx3._ai_provenance_kit.build_relationship",
+        lambda *_a, **_k: None,
+    )
+    assert _kit_edges(run()) == []

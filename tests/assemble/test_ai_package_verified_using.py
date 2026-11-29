@@ -44,6 +44,7 @@ from pitloom.export.hashes import sha256_of
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import MESSAGES
+from tests._model_fixtures import copy_directory_fixture
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.registry_helpers import make_registry
 
@@ -289,3 +290,32 @@ def test_enrich_without_a_registry_hashes_nothing(tmp_path: Path) -> None:
         enrich_model(_model_file(tmp_path, _OLD))
     digest.assert_not_called()
     digests.assert_not_called()
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("route", ["model", "enrich"])
+def test_a_model_directory_is_not_hashed_as_one_file(
+    route: str, tmp_path: Path
+) -> None:
+    """A model directory has no digest of its own (its files carry theirs):
+    neither route reads it as a file; its registry lookup is ungated, so an
+    entry that records no SHA-256 is hit (the SBOM route shows it)."""
+    folder = copy_directory_fixture(AiModelFormat.ORBAX, tmp_path / "d")
+    make_registry(
+        {(AI_PACKAGE_TYPE, f"d/{folder.name}"): (_PIN, None)},
+        path=tmp_path / "ids.json",
+    )
+    with (
+        patch("pitloom.assemble._model_local.sha256_digest", autospec=True) as one,
+        patch("pitloom.assemble._model_local.file_digests", autospec=True) as both,
+    ):
+        sbom = (
+            generate_model_sbom(folder, id_registry=_registry(tmp_path))
+            if route == "model"
+            else enrich_model(folder, id_registry=_registry(tmp_path))
+        )
+    one.assert_not_called()
+    both.assert_not_called()
+    if route == "model":  # a fragment with nothing to enrich names no id
+        assert _model_id(sbom) == _PIN
+        assert _package_sha(sbom) is None

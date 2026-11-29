@@ -258,3 +258,38 @@ def test_the_same_role_twice_gives_one_relationship() -> None:
         ]
     )
     assert len([e for e in graph if e.get("type") == "Relationship"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("by_name", "overridden"),
+    [
+        pytest.param(None, False, id="none"),
+        pytest.param((), False, id="empty"),
+        pytest.param(("other",), False, id="no-entry-for-it"),
+        pytest.param(("other", "a"), True, id="entry-after-a-miss"),
+        pytest.param(("a",), True, id="entry"),
+    ],
+)
+def test_a_dataset_takes_the_creation_info_of_the_run_that_made_it(
+    by_name: tuple[str, ...] | None, overridden: bool
+) -> None:
+    document_ci, run_ci = _make_ci(), _make_ci()
+    exporter = _make_exporter()
+    add_datasets_for_model(
+        "urn:ai",
+        [DatasetReference("trainedOn", DatasetMetadata(name="a"))],
+        document_ci,
+        _DOC_NAME,
+        _DOC_UUID,
+        exporter,
+        ai_model=AiModelMetadata(),
+        dataset_creation_info=(
+            None if by_name is None else dict.fromkeys(by_name, run_ci)
+        ),
+    )
+    (package,) = [
+        o
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.dataset_DatasetPackage)
+    ]
+    assert package.creationInfo is (run_ci if overridden else document_ci)

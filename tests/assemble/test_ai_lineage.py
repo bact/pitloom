@@ -21,8 +21,10 @@ from collections.abc import Sequence
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_lineage import add_enriched_lineage
 from pitloom.assemble.spdx3.ai import add_ai_models
 from pitloom.assemble.spdx3.document import build_enrichment_fragment, build_model
+from pitloom.assemble.spdx3.provenance import EnrichedFieldEntry
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata
@@ -362,3 +364,127 @@ def test_one_model_warns_once_with_its_deferred_lineage(
     unsafe = [r for r in caplog.records if getattr(r, CODE_ATTR, "") == "text-unsafe"]
     assert len(unsafe) == 1
     assert "comment" in unsafe[0].getMessage() and "name" in unsafe[0].getMessage()
+
+
+@pytest.mark.parametrize(
+    "reverse", [False, True], ids=["bare-first", "versioned-first"]
+)
+def test_one_model_naming_a_base_with_and_without_a_version_draws_one_edge(
+    reverse: bool,
+) -> None:
+    """Two keys (``org/x`` and ``org/x`` at 1.0) of one stub: the second
+    reference reaches the package already drawn to, so no second edge."""
+    refs = [BaseModelReference("org/x"), BaseModelReference("org/x", version="1.0")]
+    exporter = _project([_model("m", *(refs[::-1] if reverse else refs))])
+    stubs = [p for name, p in _named_all(exporter) if name == "x"]
+    assert [str(p.software_packageVersion) for p in stubs] == ["1.0"]
+    assert [_to(e) for e in _lineage(exporter)] == [str(stubs[0].spdxId)]
+
+
+@pytest.mark.parametrize(
+    ("reference", "expected"),
+    [
+        pytest.param(
+            BaseModelReference("https://hub.example/org/m", repo_url="https://r/x"),
+            (["https://hub.example/org/m"], "Base model repository"),
+            id="id-is-a-link",
+        ),
+        pytest.param(
+            BaseModelReference("my base", repo_url="https://git.example/b"),
+            (["https://git.example/b"], "Base model repository"),
+            id="repo-url",
+        ),
+        pytest.param(
+            BaseModelReference("my base", url="http://example.org/b"),
+            (["http://example.org/b"], "Base model page"),
+            id="page-url",
+        ),
+        pytest.param(
+            BaseModelReference(
+                "my base", repo_url="ftp://git.example/b", url="HTTPS://e.org/b"
+            ),
+            (["HTTPS://e.org/b"], "Base model page"),
+            id="repo-not-a-link-page-is",
+        ),
+        pytest.param(
+            BaseModelReference("my base", repo_url="git.example/b", url="b"),
+            None,
+            id="no-link-no-ref",
+        ),
+        pytest.param(
+            BaseModelReference(
+                "my base", repo_url="https://r.example/b", url="https://p"
+            ),
+            (["https://r.example/b"], "Base model repository"),
+            id="repo-beats-page",
+        ),
+    ],
+)
+def test_a_stub_points_to_the_link_a_reference_states(
+    reference: BaseModelReference, expected: tuple[list[str], str] | None
+) -> None:
+    exporter = _project([_model("owner", reference)])
+    stub = _named(exporter)[reference.model_id.rsplit("/", 1)[-1]]
+    refs = [
+        (list(r.locator), r.comment)
+        for r in stub.externalRef
+        if isinstance(r, spdx3.ExternalRef)
+    ]
+    assert refs == ([] if expected is None else [expected])
+
+
+def _groups(
+    *fields: str,
+) -> list[tuple[spdx3.CreationInfo, list[EnrichedFieldEntry]]]:
+    """One enrichment run of *fields* (each ``prefix<id>``, ``after`` the id)."""
+    entries: list[EnrichedFieldEntry] = [
+        {
+            "field": f,
+            "before": None,
+            "after": f.split(":", 1)[1],
+            "role": "declared",
+            "source": "Source: README.md",
+        }
+        for f in fields
+    ]
+    return [(_make_ci(), entries)]
+
+
+@pytest.mark.parametrize(
+    ("fields", "stubs", "edges"),
+    [
+        pytest.param(["base_models:org/a"], ["a"], 1, id="added-base"),
+        pytest.param(["base_model_datasets:org/a"], ["a"], 0, id="datasets-only"),
+        pytest.param([], [], 0, id="nothing-added"),
+        pytest.param(["base_models:org/zzz"], [], 0, id="id-not-a-base-of-model"),
+    ],
+)
+def test_add_enriched_lineage_makes_its_own_context(
+    fields: list[str], stubs: list[str], edges: int
+) -> None:
+    """Called with no ``ctx`` (the library seam), it seeds one: the added
+    base gets a stub and an edge; one whose datasets were read gets a stub
+    and no edge; nothing added makes no element."""
+    model = _model("m", BaseModelReference("org/a"))
+    exporter = Spdx3JsonExporter()
+    created = add_enriched_lineage(
+        "urn:m", model, _groups(*fields), (_DOC_NAME, _DOC_UUID), exporter
+    )
+    assert [name for name, _ in _named_all(exporter)] == stubs
+    assert len(_lineage(exporter)) == edges
+    assert len(created) == len(stubs) + edges
+    for edge in _lineage(exporter):
+        assert edge.from_ == "urn:m"
+
+
+def test_a_model_of_the_document_named_twice_is_drawn_once_from_the_first() -> None:
+    """A base that is a model built after this one is deferred; naming it
+    twice defers it once, with the first reference stated (no relation)."""
+    first = _model(
+        "a", BaseModelReference("org/b"), BaseModelReference("org/b", relation="merge")
+    )
+    base = AiModelMetadata(name="b", extra_data={"hf.model_id": "org/b"})
+    exporter = _project([first, base])
+    [edge] = _lineage(exporter)
+    assert _to(edge) == _named(exporter)["b"].spdxId
+    assert edge.comment is None
