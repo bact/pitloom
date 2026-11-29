@@ -28,7 +28,7 @@ the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 6 codes
-- [Model formats not read](message-codes-model-formats.md): 2 codes
+- [Model formats not read](message-codes-model-formats.md): 3 codes
 - [Model Provenance Kit reports](message-codes-provenance-kit.md): 9 codes
 - [Targets](message-codes-targets.md): 15 codes
 - [Options](message-codes-options.md): 6 codes
@@ -242,7 +242,8 @@ the table of prefixes.
 | [`sbom-name-conflict`](message-codes-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](message-codes-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
 | [`sbom-wrong-format`](message-codes-targets.md#sbom-wrong-format) | ERROR | 0.25.0 |
-| [`serialisation-ambiguous`](message-codes-model-formats.md#serialisation-ambiguous) | INFO | 0.26.0 |
+| [`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
+| [`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |

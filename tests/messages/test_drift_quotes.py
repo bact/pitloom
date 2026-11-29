@@ -475,7 +475,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
-    "serialisation-ambiguous": (
+    "serialization-ambiguous": (
         "other serialisation(s) of this model",
         "is its directory's model",
     ),
@@ -553,7 +553,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "project-unreadable",
         "reader-missing",
         "sbom-name-invalid",
-        "serialisation-ambiguous",
+        "serialization-ambiguous",
         "wheel-sbom-ambiguous",
         "wheel-sbom-conflict",
         "wheel-sbom-missing",

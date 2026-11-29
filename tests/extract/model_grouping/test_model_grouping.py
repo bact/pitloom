@@ -237,6 +237,6 @@ def test_a_container_left_unlisted_says_why(
             "d/1", _F.ORBAX, package=package, self_describing=self_describing
         )
     (record,) = caplog.records
-    assert getattr(record, CODE_ATTR) == "serialisation-ambiguous"
+    assert getattr(record, CODE_ATTR) == "serialization-ambiguous/marker"
     assert record.getMessage().startswith("FILE=d/1: holds a ")
     assert said in record.getMessage()

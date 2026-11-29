@@ -30,7 +30,10 @@ from tests._model_fixtures import (
 )
 
 #: The code of the grouping's ``INFO:`` lines.
-CODE = "serialisation-ambiguous"
+CODE = "serialization-ambiguous"
+#: The code of a SavedModel or Orbax marker's ``INFO:`` lines in a directory
+#: that is no model directory.
+MARKER_CODE = "serialization-ambiguous/marker"
 #: The unread files the tests put beside a read model, by format.
 UNREAD_NAMES = {fmt: Path(rel).name for fmt, rel in UNREAD_FIXTURES.items()}
 

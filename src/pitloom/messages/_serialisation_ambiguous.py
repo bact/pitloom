@@ -4,9 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """One model in several serialisations in one directory:
-``serialisation-ambiguous`` (which file is the model: the serialisations
+``serialization-ambiguous`` (which file is the model: the serialisations
 Pitloom does not read listed as files of the model's package, and a file
-named on its own whose directory's model is another serialisation).
+named on its own whose directory's model is another serialisation); with
+``/marker``, a SavedModel or Orbax marker in a directory that is no model
+directory.
 
 See also: :mod:`pitloom.extract._model_grouping` (the grouping rule and the
 one helper that says these lines).
@@ -72,24 +74,18 @@ CONTAINER_IN_PACKAGE_LINE: Final = Line(
     "or project directory; not listed as a model, its files left as they are",
 )
 SERIALISATION_AMBIGUOUS: Final = Message(
-    code="serialisation-ambiguous",
+    code="serialization-ambiguous",
     condition="ambiguous",
     lines=(
         SERIALISATIONS_LISTED_LINE,
         SERIALISATION_NOT_LISTED_LINE,
         SERIALISATIONS_NAMED_LINE,
-        CONTAINER_NOT_GROUPED_LINE,
-        CONTAINER_BESIDE_SELF_DESCRIBING_LINE,
-        CONTAINER_PRIMARY_NO_ENTRY_LINE,
-        CONTAINER_IN_PACKAGE_LINE,
     ),
     summary="A directory holds one model in several serialisations (model files "
     "of different formats in one directory whose config.json is a Hugging "
     "Face model config), some in a format Pitloom recognises but does not "
     "read (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a "
-    "model directory); or a SavedModel or Orbax marker is in a directory "
-    "that is no model directory (a model file Pitloom reads is in it, or it "
-    "is a Python package).",
+    "model directory).",
     did="Listed the model once, as the package of its primary serialisation "
     "(by format: safetensors, GGUF, ONNX, PyTorch, then the others by format "
     "name; then by path; a GGUF file, which describes itself, is not the "
@@ -101,14 +97,7 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     "be read) is not listed at all, its files left as they are, said in its "
     "own line with why. A serialisation that Pitloom reads stays its own model. A file "
     "named on its own that is not its directory's model is listed as its own "
-    "model, as named, and the line names the directory's model. A SavedModel "
-    "or Orbax marker in a Python package, or beside a model file Pitloom reads "
-    "with no such config.json, does not make its directory a model: the read "
-    "model file is listed as before and the marker's files are left as they "
-    "are (with the config.json, the marker's own files are files of that "
-    "model's package; not when the only model files read there are GGUF, which "
-    "the config does not describe, nor when that model file gave no entry, "
-    "each said in its own line).",
+    "model, as named, and the line names the directory's model.",
     effect="none",
     actor="none",
     advice="The model's facts come from the serialisation that was read (or, "
@@ -120,4 +109,32 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (SERIALISATION_AMBIGUOUS,)
+SERIALISATION_AMBIGUOUS_MARKER: Final = Message(
+    code="serialization-ambiguous/marker",
+    condition="ambiguous",
+    lines=(
+        CONTAINER_NOT_GROUPED_LINE,
+        CONTAINER_BESIDE_SELF_DESCRIBING_LINE,
+        CONTAINER_PRIMARY_NO_ENTRY_LINE,
+        CONTAINER_IN_PACKAGE_LINE,
+    ),
+    summary="A SavedModel or Orbax marker is in a directory that is no model "
+    "directory (a model file Pitloom reads is in it, or it is a Python "
+    "package).",
+    did="A SavedModel or Orbax marker in a Python package, or beside a model "
+    "file Pitloom reads with no Hugging Face config.json, does not make its "
+    "directory a model: the read model file is listed as before and the "
+    "marker's files are left as they are (with the config.json, the marker's "
+    "own files are files of that model's package; not when the only model "
+    "files read there are GGUF, which the config does not describe, nor when "
+    "that model file gave no entry, each said in its own line).",
+    effect="none",
+    actor="none",
+    advice="The read model file is listed as before and the marker's files are "
+    "left as they are; nothing is missing. Mention it only when the user asks "
+    "why the directory is not its own model.",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+ENTRIES: Final = (SERIALISATION_AMBIGUOUS, SERIALISATION_AMBIGUOUS_MARKER)

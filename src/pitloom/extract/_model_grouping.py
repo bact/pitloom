@@ -91,6 +91,7 @@ from pitloom.messages.model_formats import (
     CONTAINER_NOT_GROUPED_LINE,
     CONTAINER_PRIMARY_NO_ENTRY_LINE,
     SERIALISATION_AMBIGUOUS,
+    SERIALISATION_AMBIGUOUS_MARKER,
     SERIALISATION_NOT_LISTED_LINE,
     SERIALISATIONS_LISTED_LINE,
     SERIALISATIONS_NAMED_LINE,
@@ -438,7 +439,14 @@ def say_container_unlisted(
         line = CONTAINER_BESIDE_SELF_DESCRIBING_LINE
     else:
         line = CONTAINER_NOT_GROUPED_LINE
-    emit(log, SERIALISATION_AMBIGUOUS, logging.INFO, line=line, file=shown, format=fmt)
+    emit(
+        log,
+        SERIALISATION_AMBIGUOUS_MARKER,
+        logging.INFO,
+        line=line,
+        file=shown,
+        format=fmt,
+    )
 
 
 def say_unlisted_containers(demoted: Sequence[Demoted]) -> None:
@@ -465,7 +473,7 @@ def say_containers_left(plan: ScanPlan, listed: Set[Key]) -> None:
         directory = found.directory
         emit(
             log,
-            SERIALISATION_AMBIGUOUS,
+            SERIALISATION_AMBIGUOUS_MARKER,
             logging.INFO,
             line=CONTAINER_PRIMARY_NO_ENTRY_LINE,
             file=directory.physical_path,

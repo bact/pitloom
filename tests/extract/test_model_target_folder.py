@@ -106,7 +106,7 @@ def test_a_container_marker_in_a_python_package_is_not_the_folders_model(
     (record,) = [
         r
         for r in caplog.records
-        if getattr(r, CODE_ATTR, None) == "serialisation-ambiguous"
+        if getattr(r, CODE_ATTR, None) == "serialization-ambiguous/marker"
     ]
     assert record.getMessage().startswith("FILE=saved: holds a ")
     assert "Python package" in record.getMessage()

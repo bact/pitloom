@@ -68,8 +68,8 @@ entries or files, and says what it did.
   `commit_success.txt`, `d/`, `ocdbt.process_<n>/` and each item directory,
   one holding a `_METADATA`) are "another serialisation, not read" files of
   the read model when the evidence of ruling 5 holds, else left exactly as
-  before, with one `serialisation-ambiguous` `INFO:` naming the directory and
-  why. A bundle by suffix (`*.mlpackage`, `*.mlmodelc`) stays a model
+  before, with one `serialization-ambiguous/marker` `INFO:` naming the
+  directory and why. A bundle by suffix (`*.mlpackage`, `*.mlmodelc`) stays a model
   directory; a read-format file in it is still read as its own model, as
   before (a project scan listed an `.onnx` there; `loom model x.mlpackage/`
   read an `.onnx` directly in it). `__init__.py` and other project files are
@@ -111,7 +111,7 @@ tier handled, every element it produced keeps its id and content, and no
 - **No new warning beside a read model.** A model directory or container
   listed as another serialisation of a read model is listed quietly
   (`_model_directory_walk.walk_quietly`); a cap reached or a file that could
-  not be read lists none of its files, said in one `serialisation-ambiguous`
+  not be read lists none of its files, said in one `serialization-ambiguous`
   `INFO:` with why; an unread file grouped there is hashed quietly (its
   record says why it has no digest).
 - **F1 (names).** Step 4: a variant's name must be evidence too.
@@ -267,7 +267,7 @@ Moved to [model-sidecar-only-tier-measurements.md](model-sidecar-only-tier-measu
      serialisations of the model, not read`) and the file's own `comment`;
      a reused project or wheel file element gets the comment if it has none.
      Ledger FG-24.
-   - **Message**: a new code `serialisation-ambiguous` (INFO, effect none,
+   - **Message**: a new code `serialization-ambiguous` (INFO, effect none,
      topic page "Model formats not read", which `reader-missing` moved to so
      the models page stays under 30,000 bytes): one line per model naming the
      count and formats, one line when a named file is not its directory's

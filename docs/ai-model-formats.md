@@ -133,7 +133,7 @@ file list, as the wheel built from it does from its members.
   is listed with it. No `reader-missing` line is said for it: the model's
   facts come from the file that was read. One `INFO:` per model says how many
   were listed
-  ([`serialisation-ambiguous`](message-codes-model-formats.md#serialisation-ambiguous)).
+  ([`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous)).
 - **The model file that takes them** (the folder's primary) is the first by
   format, then by path: Safetensors, GGUF, ONNX, PyTorch, then the other
   formats by name. A GGUF file describes itself, not the folder's
@@ -199,7 +199,7 @@ step's `_CHECKPOINT_METADATA`, `_METADATA`, `manifest.ocdbt`,
 files of that model's package when its folder's `config.json` is a Hugging
 Face model config (and the model file is not GGUF, which describes itself),
 else left as they are, said in one
-[`serialisation-ambiguous`](message-codes-model-formats.md#serialisation-ambiguous)
+[`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker)
 `INFO:` naming why; so they are, said after the read, when that model file
 gives no entry. Listed beside a model file Pitloom reads, a model directory
 or a marker's files add no `WARNING:`: when a file cannot be read, or more

@@ -20,7 +20,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
-| [`serialisation-ambiguous`](#serialisation-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a model directory); or a SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
+| [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
+| [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
 
 ### `reader-missing`
 
@@ -47,15 +48,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it, their hashes and the files beside it only [reader-missing]
   ```
 
-### `serialisation-ambiguous`
+### `serialization-ambiguous`
 
 - **Level**: INFO.
 - **Means**: A directory holds one model in several serialisations (model files
   of different formats in one directory whose config.json is a Hugging Face
   model config), some in a format Pitloom recognises but does not read
   (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a model
-  directory); or a SavedModel or Orbax marker is in a directory that is no model
-  directory (a model file Pitloom reads is in it, or it is a Python package).
+  directory).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model once, as the package of its primary
   serialisation (by format: safetensors, GGUF, ONNX, PyTorch, then the others by
@@ -68,13 +68,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   all, its files left as they are, said in its own line with why. A
   serialisation that Pitloom reads stays its own model. A file named on its own
   that is not its directory's model is listed as its own model, as named, and
-  the line names the directory's model. A SavedModel or Orbax marker in a Python
-  package, or beside a model file Pitloom reads with no such config.json, does
-  not make its directory a model: the read model file is listed as before and
-  the marker's files are left as they are (with the config.json, the marker's
-  own files are files of that model's package; not when the only model files
-  read there are GGUF, which the config does not describe, nor when that model
-  file gave no entry, each said in its own line).
+  the line names the directory's model.
 - **Nothing to do**: The model's facts come from the serialisation that was read
   (or, with none read, from the files beside it), and its other serialisations
   are listed as its files; nothing is missing. Mention it only when the user
@@ -83,11 +77,32 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Lines**:
 
   ```text
-  INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read (<formats>); listed as files of its package [serialisation-ambiguous]
-  INFO: FILE=<file>: not listed as files of the model of <files>, its files left as they are: <why> [serialisation-ambiguous]
-  INFO: FILE=<file>: another serialisation of this model, <files>, is its directory's model; listed as its own model, as named [serialisation-ambiguous]
-  INFO: FILE=<file>: holds a <format> marker beside a model file of a format Pitloom reads, and no Hugging Face config.json makes them one model; not listed as a model, its files left as they are [serialisation-ambiguous]
-  INFO: FILE=<file>: holds a <format> marker beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are [serialisation-ambiguous]
-  INFO: FILE=<file>: holds a <format> marker beside <files>, whose model would list its files but gave no entry; not listed as a model, its files left as they are [serialisation-ambiguous]
-  INFO: FILE=<file>: holds a <format> marker but is a Python package or project directory; not listed as a model, its files left as they are [serialisation-ambiguous]
+  INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read (<formats>); listed as files of its package [serialization-ambiguous]
+  INFO: FILE=<file>: not listed as files of the model of <files>, its files left as they are: <why> [serialization-ambiguous]
+  INFO: FILE=<file>: another serialisation of this model, <files>, is its directory's model; listed as its own model, as named [serialization-ambiguous]
+  ```
+
+### `serialization-ambiguous/marker`
+
+- **Level**: INFO.
+- **Means**: A SavedModel or Orbax marker is in a directory that is no model
+  directory (a model file Pitloom reads is in it, or it is a Python package).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: A SavedModel or Orbax marker in a Python package, or beside a
+  model file Pitloom reads with no Hugging Face config.json, does not make its
+  directory a model: the read model file is listed as before and the marker's
+  files are left as they are (with the config.json, the marker's own files are
+  files of that model's package; not when the only model files read there are
+  GGUF, which the config does not describe, nor when that model file gave no
+  entry, each said in its own line).
+- **Nothing to do**: The read model file is listed as before and the marker's
+  files are left as they are; nothing is missing. Mention it only when the user
+  asks why the directory is not its own model.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: holds a <format> marker beside a model file of a format Pitloom reads, and no Hugging Face config.json makes them one model; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a <format> marker beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a <format> marker beside <files>, whose model would list its files but gave no entry; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  INFO: FILE=<file>: holds a <format> marker but is a Python package or project directory; not listed as a model, its files left as they are [serialization-ambiguous/marker]
   ```

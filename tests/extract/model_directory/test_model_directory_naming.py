@@ -212,7 +212,7 @@ def test_the_model_beside_a_directory_named_from_inside_is_its_parents(
     assert [
         r.getMessage()
         for r in caplog.records
-        if getattr(r, CODE_ATTR, None) == "serialisation-ambiguous"
+        if getattr(r, CODE_ATTR, None) == "serialization-ambiguous"
     ] == [
         f"FILE={named.rstrip('/') or named}: another serialisation of this "
         f"model, {beside}, is its "

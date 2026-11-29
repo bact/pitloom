@@ -40,6 +40,7 @@ from tests._model_fixtures import (
 )
 from tests._wheel_models import write_model_wheel
 from tests.extract.model_grouping._grouping_fixtures import (
+    MARKER_CODE,
     codes,
     project_files,
     put_read,
@@ -352,7 +353,11 @@ def test_a_container_beside_a_read_model_is_walked_once(
 
 
 def _container_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [r.getMessage() for r in caplog.records if "marker" in r.getMessage()]
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == MARKER_CODE
+    ]
 
 
 def test_a_saved_model_beside_only_gguf_says_why_it_is_left(

@@ -221,7 +221,7 @@ def test_beside_a_read_model_the_directory_is_another_serialisation(
         for f in files
     )
     assert _codes(caplog, "reader-missing") == 0
-    assert _codes(caplog, "serialisation-ambiguous") == 1
+    assert _codes(caplog, "serialization-ambiguous") == 1
     assert_spdx3_valid(out)
 
 
@@ -258,7 +258,7 @@ def test_a_named_directory_beside_a_read_model_is_listed_as_named(
     named = [
         r.getMessage()
         for r in caplog.records
-        if getattr(r, CODE_ATTR, None) == "serialisation-ambiguous"
+        if getattr(r, CODE_ATTR, None) == "serialization-ambiguous"
     ]
     assert len(named) == 1 and "model.safetensors" in named[0]
     # The sidecars beside the directory describe it: its parent's config.
