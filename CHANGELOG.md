@@ -26,33 +26,33 @@ and this project adheres to
 
 - A local model file (not GGUF) gets the model type, architecture,
   hyperparameters and tokenizer from the Hugging Face config files beside it,
-  as a Hub model does ([#79])
+  as a Hub model does ([#589])
 - A model's tokenizer is recorded as `tokenizer.*` hyperparameters, and the
-  model `contains` its hashed tokenizer files (a project reuses its own) ([#79])
+  model `contains` its hashed tokenizer files (a project reuses its own) ([#589])
 - Every base model a Hub card or tags, a local card or a GGUF file names is a
-  `descendantOf` with its kind; the model family is a hyperparameter ([#79])
+  `descendantOf` with its kind; the model family is a hyperparameter ([#589])
 - `--enrich` reads the datasets a Hub base model's own card states, as
-  `trainedOn` from the base package, under `--offline` and `--max-download-bytes` ([#79])
+  `trainedOn` from the base package, under `--offline` and `--max-download-bytes` ([#589])
 - `--provenance-report`/`provenance-report` read a Model Provenance Kit report:
-  confirmed weight matches as relationships, conflicts with the card warned ([#79])
+  confirmed weight matches as relationships, conflicts with the card warned ([#589])
 - `--provenance-scan` (opt-in, no config key) runs the Model Provenance Kit on local
-  model folders as a report; bounded, offline-aware, no batch-file kit ([#79])
+  model folders as a report; bounded, offline-aware, no batch-file kit ([#589])
 - TensorFlow Lite, Flax, Core ML `.mlmodel`, OpenVINO IR and `rust_model.ot` are
-  listed by file, digests and sidecars; weight facts `not_measured` (`reader-missing`) ([#79])
+  listed by file, digests and sidecars; weight facts `not_measured` (`reader-missing`) ([#589])
 - Beside a read model and a Hugging Face `config.json` they are files of its package;
-  read serialisations there stay their own, linked by `hasVariant` if named alike ([#79])
+  read serialisations there stay their own, linked by `hasVariant` if named alike ([#589])
 - Core ML `.mlpackage`/`.mlmodelc`, SavedModel and Orbax directories are models
-  (`loom model DIR`, scans); their package `contains` every file in them ([#79])
+  (`loom model DIR`, scans); their package `contains` every file in them ([#589])
 
 ### Changed
 
 - A fine-tune's card datasets are `finetunedOn`; `finetunedOn` and
   `pretrainedOn` are written as `trainedOn` with the role in a comment, not
-  `other` ([#79])
+  `other` ([#589])
 - A fragment merge keeps two relationships of one type between the same
-  elements when their comments differ ([#79])
+  elements when their comments differ ([#589])
 
-[#79]: https://github.com/bact/pitloom/issues/79
+[#589]: https://github.com/bact/pitloom/pull/589
 
 ## [0.25.1] - 2026-11-28
 
