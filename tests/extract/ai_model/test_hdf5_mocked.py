@@ -281,7 +281,9 @@ def test_read_hdf5_unparseable_model_config_stores_raw_text(
     assert meta.type_of_model is None
     assert meta.name is None
     assert meta.properties.get("model_config_raw") == "not valid json {{{"
-    assert "properties.model_config_raw" in meta.provenance
+    assert meta.provenance["properties.model_config_raw"].endswith(
+        " | Field: model_config attribute (unparsed)"
+    )
 
 
 _LAYERS_NOT_OBJECTS = _json.dumps(

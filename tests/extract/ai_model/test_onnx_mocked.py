@@ -170,6 +170,7 @@ def test_onnx_basic_extraction(tmp_path: Path) -> None:
     assert meta.format_info.model_format == AiModelFormat.ONNX
     assert meta.name == "ResNet50"
     assert meta.description == "Image classification model"
+    assert meta.provenance["description"] == "Source: model.onnx | Field: doc_string"
     assert meta.version == "2"
     # domain is the owner's namespace, not a model type
     assert meta.type_of_model == "neural network"

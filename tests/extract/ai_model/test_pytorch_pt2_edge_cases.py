@@ -178,6 +178,7 @@ def test_a_model_json_of_the_wrong_shape_warns_and_gives_nothing(
     with caplog.at_level(logging.WARNING):
         meta = read_pytorch_pt2(model_file)
     assert (meta.name, meta.inputs, meta.outputs) == ("m", [], [])
+    assert meta.provenance["name"] == "Source: model.pt2 | Field: extra/name"
     (message,) = [r.getMessage() for r in caplog.records]
     assert f"{what} is not a JSON object" in message
     assert "inputs, outputs" in message

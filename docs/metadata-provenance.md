@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,12 +121,18 @@ value, not just where it read it from:
 | `hub_model_id` | A GGUF base model's identifier: the Hub id its `repo_url` names as a Hugging Face model page (for the model it was converted from, the page its `general.source.url` or `repo_url` names), not an id the file states. |
 | `entry_count` | A tokenizer fact Pitloom counted from the entries it read (`tokenizer.vocab_size`, `merge_count`, `added_token_count`): the length of a list or table in `tokenizer.json` or `tokenizer_config.json`, measured, not stated. |
 | `special_entry_count` | `tokenizer.special_token_count`: the added tokens that state `"special": true`, counted as `entry_count` is. |
+| `magic_bytes` | An AI model's format, named for a format Pitloom recognises but does not read yet: the file's own leading bytes prove it (TensorFlow Lite's `TFL3`). |
+| `header_prefix_scan` | The same for OpenVINO: the start of the `.xml` file is an OpenVINO network description and a `.bin` of the same name lies beside it. |
+| `file_name_and_leading_bytes` | The same where the bytes alone do not prove the format (Flax, Core ML `.mlmodel`, a Rust `rust_model.ot`): the conventional file name and the leading bytes together; declared, not measured. |
+| `marker_file` | An AI model directory's format: the marker file the format requires is there with the keys it must hold (Core ML `Manifest.json` or `metadata.json`, Orbax `_CHECKPOINT_METADATA`). |
+| `marker_file_name_and_leading_bytes` | The same for a TensorFlow SavedModel: `saved_model.pb` or `saved_model.pbtxt` by name and its first field; declared, not measured. |
 | `dataset_role_from_base_model_relation` | A dataset's role `finetunedOn`: the model card names it and the model states a base model of kind `finetune`, so the card's datasets are its fine-tuning data; the tag follows the `Source` and `Field` of that kind. |
 | `hub_dataset_id` | A GGUF training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
+| `lfs_pointer` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved (e.g. `project.name` from
