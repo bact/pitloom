@@ -22,12 +22,14 @@ import json
 import logging
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model import BaseModelReference, hub_model_id
+from pitloom.core.bounded_run import capture
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _kit_executable, _runner
 from pitloom.enrich.provenance_kit._kit_executable import executable_refusal, find_kit
@@ -283,3 +285,30 @@ def test_a_lone_surrogate_in_a_report_reaches_a_valid_sbom_as_text(
     assert_spdx3_valid(out)
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes.count("text-malformed") == 1
+
+
+def test_a_program_that_cannot_be_started_is_one_line_and_leaves_nothing(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The system's text may hold a newline and a forged level: one
+    ``WARNING:`` line, the run directory removed."""
+    folder = make_hf_folder(tmp_path / "ft")
+    runner = KitRunner.create(
+        ProvenanceScanOptions(command=write_fake_kit(kit_dir, "report")),
+        offline=False,
+    )
+    failing = mock.create_autospec(
+        capture, side_effect=OSError(8, "bad format\nWARNING: forged")
+    )
+    monkeypatch.setattr(_runner, "capture", failing)
+    assert runner.reports_for(_model(), folder) == []
+    failing.assert_called_once()
+    (said,) = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
+    assert said.levelname == "WARNING"
+    assert said.pitloom_code == "provenance-scan-unusable"  # type: ignore[attr-defined]
+    assert "could not be started: " in said.getMessage()
+    assert "\n" not in said.getMessage()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["ft", "kit"]

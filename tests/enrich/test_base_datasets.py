@@ -26,10 +26,11 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model import BaseModelReference
 from pitloom.core.enrich_config import EnrichConfig
-from pitloom.enrich import run_enrichers, run_enrichers_for_models
+from pitloom.enrich import base_datasets, run_enrichers, run_enrichers_for_models
 from pitloom.enrich.base_datasets import BaseModelDatasetsEnricher
 from pitloom.extract.remote import huggingface_base as base
 from pitloom.logging_config import CODE_ATTR
+from pitloom.messages import CodedImportError, code_of
 from pitloom.messages.models import LIBRARY_MISSING
 
 pytestmark = pytest.mark.platform
@@ -147,3 +148,30 @@ def test_a_base_that_holds_its_datasets_is_not_asked_again(info: MagicMock) -> N
     assert len(enricher.enrich(model, model_dir=None).fields) == 1
     assert not enricher.enrich(model, model_dir=None).fields
     info.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ImportError("DLL load failed\nWARNING: forged"),
+        ModuleNotFoundError("No module named 'numpy'", name="numpy"),
+        RuntimeError("broken install"),
+    ],
+    ids=["import-error", "other-module-missing", "not-an-import-error"],
+)
+def test_a_hub_client_that_is_installed_but_broken_stops_the_run(
+    info: MagicMock, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    """Only the client itself being absent is a warning: a broken install
+    raises ``library-unusable``, its text on one line."""
+
+    def broken(_name: str) -> None:
+        raise error
+
+    monkeypatch.setattr(base_datasets, "__import__", broken, raising=False)
+    with pytest.raises(CodedImportError) as caught:
+        BaseModelDatasetsEnricher().enrich(_model("org/base"), model_dir=None)
+    assert code_of(caught.value) == "library-unusable"
+    assert "\n" not in str(caught.value)
+    assert caught.value.__cause__ is error
+    info.assert_not_called()

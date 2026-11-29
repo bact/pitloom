@@ -91,3 +91,22 @@ def test_a_binary_launcher_or_a_missing_file(tmp_path: Path) -> None:
     launcher = _script(tmp_path / "venv" / "Scripts" / "provenancekit.exe", "MZ\x00")
     assert kit_version(str(launcher)) == "1.2.0"  # the prefix of Scripts/
     assert kit_version(str(tmp_path / "absent" / "bin" / "kit")) is None
+
+
+def test_a_metadata_that_cannot_be_read_is_no_version(tmp_path: Path) -> None:
+    """A ``METADATA`` that is a directory (open fails on every OS): it states
+    nothing, the readable one beside it is the version."""
+    prefix = tmp_path / "venv"
+    _dist(prefix, "1.2.0")
+    bad = prefix.joinpath(*_SITE, "cisco_ai_provenance_kit-9.dist-info", "METADATA")
+    bad.mkdir(parents=True)
+    kit = _script(prefix / "bin" / "provenancekit", "#!/x/python\n")
+    assert kit_version(str(kit)) == "1.2.0"
+    # alone, it is no version either
+    assert kit_version(str(_alone(tmp_path / "other"))) is None
+
+
+def _alone(prefix: Path) -> Path:
+    bad = prefix.joinpath(*_SITE, "cisco_ai_provenance_kit-9.dist-info", "METADATA")
+    bad.mkdir(parents=True)
+    return _script(prefix / "bin" / "provenancekit", "#!/x/python\n")

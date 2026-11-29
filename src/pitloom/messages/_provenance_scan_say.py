@@ -108,9 +108,9 @@ def warn_scan_empty(log: logging.Logger, file: str) -> None:
     )
 
 
-def warn_scan_start(log: logging.Logger, file: str, error: BaseException) -> None:
+def warn_scan_start(log: logging.Logger, file: str, error: str) -> None:
     """The ``WARNING:`` for the run *file* whose program could not be
-    started (*error*)."""
+    started (*error*: the system's text, as one line)."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,

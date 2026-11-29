@@ -14,6 +14,7 @@ See also: :mod:`tests.enrich.provenance_kit.test_report`.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from pathlib import Path
 
@@ -103,3 +104,20 @@ def test_a_compare_binds_by_either_side(tmp_path: Path, side: str, other: str) -
 def test_a_subject_naming_neither_binds_nothing(tmp_path: Path) -> None:
     report = _scan(str(tmp_path / "elsewhere"), tmp_path)
     assert bind_report(report, "acme/m", tmp_path) is None
+
+
+@pytest.mark.parametrize("blank", ["", "  ", "\t\n"], ids=["empty", "spaces", "ws"])
+def test_a_blank_subject_names_no_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, blank: str
+) -> None:
+    """An empty path is the current directory: it must not bind to the model
+    held there; a compare's other side may still bind."""
+    monkeypatch.chdir(tmp_path)
+    scan = read_report(capture("scan-confirmed.json"), "r.json")
+    scan = dataclasses.replace(scan, subjects=(blank,))
+    assert bind_report(scan, "openai-community/gpt2", tmp_path) is None
+    both = read_report(capture("compare-finetune-confirmed.json"), "c.json")
+    both = dataclasses.replace(both, subjects=(blank, str(tmp_path)))
+    finding = bind_report(both, None, tmp_path)
+    assert finding is not None and finding.subject == str(tmp_path)
+    assert [c.other.model_id for c in finding.candidates] == [blank]

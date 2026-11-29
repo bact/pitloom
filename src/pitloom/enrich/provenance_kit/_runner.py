@@ -378,7 +378,7 @@ class KitRunner:
                     stderr_keep="tail",
                 )
             except OSError as exc:
-                warn_scan_start(log, run.shown(), exc)
+                warn_scan_start(log, run.shown(), one_line(exc))
                 return None
         err = _whole_lines(captured.stderr, captured.stderr_dropped)
         return self._report(run, captured.status, captured.stdout, err)

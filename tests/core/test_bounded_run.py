@@ -251,3 +251,110 @@ def test_the_timer_kills_a_program_that_runs_on_after_its_output() -> None:
         expiry = bounded_run._Expiry(proc, _finished_thread())
         expiry.expire()
         assert expiry.killed and proc.wait() != 0
+
+
+#: Where ``os.waitid`` and its constants exist (Linux; macOS from 3.13).
+_HAS_WAITID = POSIX and bounded_run.waitid is not None
+
+
+def _waitid_raising(*_args: object) -> None:
+    raise ChildProcessError("no such child")
+
+
+def _waitid_answering(*_args: object) -> object:
+    return object()
+
+
+def _waitid_not_yet(*_args: object) -> None:
+    return None
+
+
+@pytest.mark.parametrize(
+    ("fake", "waited", "exited"),
+    [
+        pytest.param(None, False, False, id="no-waitid"),
+        pytest.param(
+            _waitid_raising,
+            False,
+            True,
+            id="child-gone",
+            marks=pytest.mark.skipif(not _HAS_WAITID, reason="no os.waitid"),
+        ),
+        pytest.param(
+            _waitid_answering,
+            True,
+            True,
+            id="exited",
+            marks=pytest.mark.skipif(not _HAS_WAITID, reason="no os.waitid"),
+        ),
+        pytest.param(
+            _waitid_not_yet,
+            True,
+            False,
+            id="running",
+            marks=pytest.mark.skipif(not _HAS_WAITID, reason="no os.waitid"),
+        ),
+    ],
+)
+def test_the_unreaped_exit_is_asked_as_the_platform_answers(
+    monkeypatch: pytest.MonkeyPatch,
+    fake: Callable[..., object] | None,
+    waited: bool,
+    exited: bool,
+) -> None:
+    """Wait (a failed wait: not waited, the kill then reaches the group
+    while it runs) and ask (an id already reaped: nothing left to kill; a
+    still running child: not exited; no waitid: unknown, so not exited)."""
+    monkeypatch.setattr(bounded_run, "waitid", fake)
+    # pylint: disable=protected-access
+    assert bounded_run._await_exit_unreaped(1) is waited
+    assert bounded_run._exited_unreaped(1) is exited
+
+
+@pytest.mark.skipif(not _HAS_WAITID, reason="no os.waitid")
+def test_a_failing_waitid_does_not_fail_the_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(bounded_run, "waitid", _waitid_raising)
+    done = capture(
+        _python("print('out')"), 60, env=_ENV, stdout_limit=100, stderr_limit=100
+    )
+    assert done.status == 0
+    assert done.stdout is not None and done.stdout.strip() == b"out"
+
+
+class _Interrupt(BaseException):
+    """An interrupt of the caller (Ctrl-C) that is no ``Exception``."""
+
+
+@pytest.mark.parametrize("ended", [True, False], ids=["exited", "running"])
+def test_an_interrupt_kills_only_a_program_still_running(
+    monkeypatch: pytest.MonkeyPatch, ended: bool
+) -> None:
+    """Interrupted after the program was waited for, its id may be another
+    process's: no kill. Still running (its output closed): killed."""
+    kills: list[int] = []
+    real_kill = bounded_run.kill_tree
+
+    def spy(proc: subprocess.Popen[bytes]) -> None:
+        kills.append(proc.pid)
+        real_kill(proc)
+
+    def interrupted(expiry: bounded_run._Expiry, *, kill_group_after: bool) -> int:
+        assert not kill_group_after
+        if ended:
+            expiry.proc.wait()
+        raise _Interrupt
+
+    monkeypatch.setattr(bounded_run, "kill_tree", spy)
+    monkeypatch.setattr(bounded_run, "_collect", interrupted)
+    code = "import os, time; os.close(1); time.sleep(600)"
+    with pytest.raises(_Interrupt):
+        capture(
+            _python("pass" if ended else code),
+            60,
+            env=_ENV,
+            stdout_limit=100,
+            stderr_limit=100,
+        )
+    assert len(kills) == (0 if ended else 1)

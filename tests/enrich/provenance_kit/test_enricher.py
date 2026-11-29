@@ -154,6 +154,23 @@ _DISTIL = BaseModelReference("distilbert/distilgpt2")
             [_DISTIL],
             ["base-model-conflict"],
         ),
+        # A compare against another model than the declared base, or none.
+        (
+            [("compare-unrelated-not-matched.json", "model_b")],
+            [BaseModelReference("acme/other")],
+            [],
+        ),
+        (
+            [("compare-unrelated-not-matched.json", "model_b")],
+            [],
+            [],
+        ),
+        # The first declared base is another; the second is the one compared.
+        (
+            [("compare-unrelated-not-matched.json", "model_b")],
+            [BaseModelReference("acme/other"), _DISTIL],
+            ["base-model-conflict"],
+        ),
         # A short name the family id cannot tie to the declared owner.
         (
             [("scan-confirmed.json", "")],
@@ -174,6 +191,9 @@ _DISTIL = BaseModelReference("distilbert/distilgpt2")
         "agree-compare",
         "none-declared",
         "not-matched",
+        "not-matched-other-base",
+        "not-matched-no-bases",
+        "not-matched-second-base",
         "short-name",
         "local-path",
     ],
@@ -266,3 +286,22 @@ def test_the_order_reports_are_given_in_never_matters(
         seen.append((model.hyperparameters["num_hidden_layers"], first))
     assert seen[0] == seen[1]
     assert seen[0][1] < model.provenance_findings[1].report.sha256
+
+
+def test_a_field_held_at_a_higher_level_is_left_and_not_reported(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The value is absent but its entry says measured: the kit's declared
+    statement neither sets it nor is listed as an enrichment."""
+    folder = tmp_path / "hf"
+    folder.mkdir()
+    path = bound_copy("scan-confirmed.json", tmp_path / "r.json", str(folder))
+    held = "Source: the weights | Evidence: measured"
+    model = AiModelMetadata(provenance={"parameter_count": held})
+    kit = ProvenanceKitEnricher([read_report(path.read_bytes(), "r.json")])
+    with caplog.at_level(logging.WARNING, logger=_LOG):
+        result = kit.enrich(model, model_dir=folder)
+    assert model.parameter_count is None
+    assert model.provenance["parameter_count"] == held
+    assert "parameter_count" not in [f.field for f in result.fields]
+    assert "architecture" in [f.field for f in result.fields]  # the rest is filled

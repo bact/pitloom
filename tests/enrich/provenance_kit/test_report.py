@@ -14,6 +14,7 @@ See also: :mod:`tests.enrich.provenance_kit.test_binding` and
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import logging
@@ -23,7 +24,12 @@ from typing import Any
 
 import pytest
 
-from pitloom.enrich.provenance_kit import load_report, read_report
+from pitloom.enrich.provenance_kit import (
+    _report,
+    load_report,
+    load_reports,
+    read_report,
+)
 from pitloom.enrich.provenance_kit._report import (
     PROVENANCE_REPORT_MAX_BYTES,
     finding_provenance,
@@ -238,6 +244,20 @@ def test_bytes_that_are_no_report_are_refused(raw: bytes, code: str) -> None:
         ),
         (
             {
+                "model_info": {"model_path": "m", "has_weight_signals": "yes"},
+                "matches": [],
+            },
+            "model_info.has_weight_signals",
+        ),
+        (
+            {
+                "model_info": {"model_path": "m", "tie_word_embeddings": 1},
+                "matches": [],
+            },
+            "model_info.tie_word_embeddings",
+        ),
+        (
+            {
                 "model_info": {
                     "model_path": "m",
                     "config_inconsistent": [{"field": "x", "observed": 6}],
@@ -333,3 +353,84 @@ def test_a_lone_surrogate_is_written_as_text_numbers_kept(
     with pytest.raises(ValueError):
         _read({"model_info": {"model_path": "\ud800"}, "matches": "x"})
     assert [getattr(r, CODE_ATTR, None) for r in caplog.records] == []
+
+
+def test_a_config_entry_s_values_are_kept_as_json_text() -> None:
+    """A declared or observed list or object: its numbers as spelt (a huge
+    or non-finite one too), its keys sorted, a ``|`` or a newline escaped
+    by JSON, so one entry stays one line."""
+    raw = (
+        b'{"model_info": {"model_path": "m", "config_inconsistent": [{"field": "f",'
+        b' "declared": {"b": [1, 2.50, 1e999, NaN, null], "a|b\\n": "x"},'
+        b' "observed": [[1, "s"], {"k": null}, true, "t|u", -Infinity]}]},'
+        b' "matches": []}'
+    )
+    report = read_report(raw, "r.json")
+    (entry,) = report.config_inconsistent
+    assert entry.declared == '{"a|b\\n":"x","b":[1,2.50,1e999,NaN,null]}'
+    assert entry.observed == ('[1,"s"]', '{"k":null}', "true", '"t|u"', "-Infinity")
+    assert "\n" not in (entry.declared or "")
+
+
+def test_a_blank_declared_value_is_text_and_a_null_one_is_none() -> None:
+    entries = _read(
+        {
+            "model_info": {
+                "model_path": "m",
+                "config_inconsistent": [
+                    {"field": "a", "declared": None, "observed": []},
+                    {"field": "b", "declared": "", "observed": [""]},
+                ],
+            },
+            "matches": [],
+        }
+    ).config_inconsistent
+    assert [(e.declared, e.observed) for e in entries] == [
+        (None, ()),
+        ('""', ('""',)),
+    ]
+
+
+def test_a_report_over_the_cap_is_left_out_of_the_reports_given(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    big = tmp_path / "big.json"
+    with big.open("wb") as handle:
+        handle.write(b"{")
+        handle.truncate(PROVENANCE_REPORT_MAX_BYTES + 1)  # sparse
+    good = tmp_path / "good.json"
+    good.write_bytes(capture("scan-confirmed.json"))
+    with caplog.at_level(logging.WARNING):
+        reports = load_reports([big.name, good.name], base_dir=tmp_path)
+    assert [r.name for r in reports] == ["good.json"]
+    (record,) = caplog.records
+    assert getattr(record, CODE_ATTR) == "over-cap"
+    assert "big.json" in record.getMessage()
+
+
+@pytest.mark.parametrize(
+    ("number", "exc_type", "code"),
+    [
+        (errno.ENOENT, FileNotFoundError, "input-not-found"),
+        (errno.EIO, ValueError, "file-unreadable"),
+    ],
+    ids=["gone-since-the-look", "unreadable"],
+)
+def test_a_report_that_cannot_be_opened_is_said_by_why(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    number: int,
+    exc_type: type[Exception],
+    code: str,
+) -> None:
+    """It is a file when looked at, then the open fails."""
+    path = tmp_path / "r.json"
+    path.write_bytes(capture("scan-confirmed.json"))
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise OSError(number, "refused")
+
+    monkeypatch.setattr(_report, "open", fail, raising=False)
+    with pytest.raises(exc_type) as caught:
+        load_report(path)
+    assert code_of(caught.value) == code
