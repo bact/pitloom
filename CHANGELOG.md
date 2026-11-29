@@ -24,33 +24,20 @@ and this project adheres to
 
 ### Added
 
-- A local model file (not GGUF) gets the model type, architecture,
-  hyperparameters and tokenizer from the Hugging Face config files beside it,
-  as a Hub model does ([#589])
-- A model's tokenizer is recorded as `tokenizer.*` hyperparameters, and the
-  model `contains` its hashed tokenizer files (a project reuses its own) ([#589])
-- Every base model a Hub card or tags, a local card or a GGUF file names is a
-  `descendantOf` with its kind; the model family is a hyperparameter ([#589])
-- `--enrich` reads the datasets a Hub base model's own card states, as
-  `trainedOn` from the base package, under `--offline` and `--max-download-bytes` ([#589])
-- `--provenance-report`/`provenance-report` read a Model Provenance Kit report:
-  confirmed weight matches as relationships, conflicts with the card warned ([#589])
-- `--provenance-scan` (opt-in, no config key) runs the Model Provenance Kit on local
-  model folders as a report; bounded, offline-aware, no batch-file kit ([#589])
-- TensorFlow Lite, Flax, Core ML `.mlmodel`, OpenVINO IR and `rust_model.ot` are
-  listed by file, digests and sidecars; weight facts `not_measured` (`reader-missing`) ([#589])
-- Beside a read model and a Hugging Face `config.json` they are files of its package;
-  read serialisations there stay their own, linked by `hasVariant` if named alike ([#589])
-- Core ML `.mlpackage`/`.mlmodelc`, SavedModel and Orbax directories are models
-  (`loom model DIR`, scans); their package `contains` every file in them ([#589])
+- A local model file gets its type, architecture, hyperparameters and tokenizer
+  (`tokenizer.*`, files it `contains`) from the Hugging Face files beside it ([#589])
+- Base models from a card, Hub tags or GGUF are `descendantOf` with their kind;
+  `--enrich` adds a Hub base model's datasets as `trainedOn` ([#589])
+- `--provenance-report` reads a Model Provenance Kit report and `--provenance-scan`
+  (opt-in) runs the kit; confirmed weight matches become relationships ([#589])
+- TF Lite, Flax, Core ML, OpenVINO, `rust_model.ot`, SavedModel and Orbax are listed
+  unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
 
 ### Changed
 
-- A fine-tune's card datasets are `finetunedOn`; `finetunedOn` and
-  `pretrainedOn` are written as `trainedOn` with the role in a comment, not
-  `other` ([#589])
-- A fragment merge keeps two relationships of one type between the same
-  elements when their comments differ ([#589])
+- `finetunedOn` and `pretrainedOn` datasets are `trainedOn` with the role in a
+  comment, not `other` ([#589])
+- A fragment merge keeps two same-type relationships whose comments differ ([#589])
 
 [#589]: https://github.com/bact/pitloom/pull/589
 
