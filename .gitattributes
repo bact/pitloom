@@ -7,6 +7,7 @@ tests/fixtures/spdx-model/** -text
 tests/fixtures/conformance/** -text
 tests/fixtures/lfs-pointers/** -text
 tests/fixtures/aimodels/** -text
+tests/fixtures/provenance-kit/** -text
 tests/fixtures/message-catalogue/** -text
 docs/message-codes*.md text eol=lf
 skills/*/references/messages*.md text eol=lf

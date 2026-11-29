@@ -68,7 +68,8 @@ def test_a_config_files_relative_report_is_its_directorys(tmp_path: Path) -> Non
     config.parent.mkdir()
     absolute = str(tmp_path / "abs.json")
     config.write_text(
-        f'[tool.pitloom]\nprovenance-report = ["kit.json", {absolute!r}]\n',
+        # A TOML literal string: a Windows path's backslashes stay as written.
+        f"[tool.pitloom]\nprovenance-report = ['kit.json', '{absolute}']\n",
         encoding="utf-8",
     )
     relative, kept = load_config_file(config).provenance_reports
