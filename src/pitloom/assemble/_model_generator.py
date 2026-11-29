@@ -23,6 +23,7 @@ from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_enrich import enrich_model, project_document_id
 from pitloom.assemble._model_local import (
     model_file_digests,
+    model_folder,
     model_registry_id,
     read_local_model,
 )
@@ -295,7 +296,7 @@ def generate_model_sbom(
         enrichment_results = run_enrichers(
             model,
             cfg.enrich,
-            model_path.parent,
+            model_folder(model_path),
             reports=reports,
             policy=fetch_policy() if enriching else None,
         )

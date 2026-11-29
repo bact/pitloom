@@ -25,10 +25,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`library-missing`](#library-missing) | ERROR, WARNING | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. | 0.22.0 |
 | [`library-unusable`](#library-unusable) | ERROR, WARNING | A library Pitloom needs for a step is installed but fails to import: a broken or partial install, a library it needs in turn missing, or a build for another Python or platform. The API line (since 0.25.0) is poetry-core, which Pitloom depends on, installed at a release that moved a function Pitloom calls. | 0.23.0 |
 | [`library-unusable/hatchling`](#library-unusablehatchling) | ERROR | The Hatchling that runs the build hook cannot embed an SBOM: its release predates the build_data sbom_files support PEP 770 embedding needs, or its version cannot be read (no package metadata: a broken install). | 0.25.0 |
-| [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files, and no file was named: one SBOM describes one model. | 0.23.4 |
+| [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files (or model directories, such as a Core ML .mlpackage), and none was named: one SBOM describes one model. | 0.23.4 |
 | [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
 | [`model-unreadable`](#model-unreadable) | WARNING | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. | 0.22.0 |
-| [`model-wrong-format`](#model-wrong-format) | ERROR, WARNING | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format. | 0.22.0 |
+| [`model-wrong-format`](#model-wrong-format) | ERROR, WARNING | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. | 0.22.0 |
 | [`reader-unsafe`](#reader-unsafe) | INFO | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. | 0.22.0 |
 | [`reader-unsafe/remote`](#reader-unsaferemote) | INFO | A model file or a project's model files read from a Git URL, or the models of a wheel downloaded from a PyPI URL, are in a format whose reader Pitloom does not run on a downloaded file (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. | 0.23.4 |
 | [`usage-unparseable`](#usage-unparseable) | WARNING | A Python file that names an AI model file could not be parsed as Python of the version Pitloom runs on: it has a syntax error, it uses syntax a newer Python added (the line names this Python's version), it holds a null byte, or it nests too deeply to read. | 0.22.1 |
@@ -191,11 +191,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: ERROR, INFO. As an ERROR, the command stops for that input and
   writes nothing for it (exit 1).
-- **Means**: A directory named for an AI model SBOM holds several AI model
-  files, and no file was named: one SBOM describes one model.
+- **Means**: A directory named for an AI model SBOM holds several AI model files
+  (or model directories, such as a Core ML .mlpackage), and none was named: one
+  SBOM describes one model.
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote no SBOM. One INFO line per model file found names it,
-  in sorted order, before the error.
+- **Pitloom did**: Wrote no SBOM. One INFO line per model file or model
+  directory found names it, in sorted order, before the error.
 - **Tell the user**: which model files the directory holds, as the INFO lines
   name them. They name the one they want (its path, or for a Git URL the link to
   the file's page) and generate again, once per model. Do not pick a file and
@@ -204,8 +205,13 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: FILE=<file>: one of several AI model files [model-ambiguous]
+  INFO: FILE=<file>: one of several AI models, a model directory [model-ambiguous]
+  INFO: FILE=<file>: one of several AI models, a model file [model-ambiguous]
   ERROR: '<path>': several AI model files<count>; name one file [model-ambiguous]
+  ERROR: '<path>': several AI models (<number> files or model directories); name one [model-ambiguous]
   ```
+
+- **Since**: 0.23.4; lines 2-3, 5: 0.26.0
 
 ### `model-ambiguous/over-cap`
 
@@ -257,7 +263,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   writes nothing for it (exit 1).
 - **Means**: A file named as an AI model is not one: its header is not the
   format its suffix names, it is empty, or (a file named on its own) it is no
-  model of a supported format.
+  model of a supported format; or a directory named as an AI model is no model
+  directory and holds no model file directly in it.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: In a scan, listed it as a file with its hashes, not as an AI
   model. loom model, loom enrich and loom generate refuse a file named on its
@@ -274,7 +281,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: '<path>': header is not <format> [model-wrong-format]
   ERROR: '<path>': file is empty [model-wrong-format]
   ERROR: '<path>': not an AI model file of a supported format [model-wrong-format]
+  ERROR: '<path>': not an AI model directory of a supported format [model-wrong-format]
+  ERROR: '<path>': neither an AI model directory of a supported format nor holding an AI model file of one [model-wrong-format]
   ```
+
+- **Since**: 0.22.0; lines 5-6: 0.26.0
 
 ### `reader-unsafe`
 

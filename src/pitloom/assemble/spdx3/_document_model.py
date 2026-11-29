@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_contained_files import add_companion_files
 from pitloom.assemble.spdx3._ai_lineage import (
     add_base_datasets,
     add_base_model_lineage,
@@ -419,14 +420,16 @@ def build_model(
         prov_cfg,
         encoder,
     )
-    add_tokenizer_files(  # the folder is the subject: its files are minted
-        model,
-        require_spdx_id(ai_pkg),
-        {},
-        (spdx_ci, doc_name, doc_uuid),
-        exporter,
-        mint=True,
-    )
+    contained: dict[str, str] = {}  # the folder is the subject: its files are minted
+    for add_files in (add_tokenizer_files, add_companion_files):
+        add_files(
+            model,
+            require_spdx_id(ai_pkg),
+            contained,
+            (spdx_ci, doc_name, doc_uuid),
+            exporter,
+            mint=True,
+        )
     finish_ai_package(ai_pkg, model, related)
 
     sbom = spdx3.software_Sbom(

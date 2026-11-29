@@ -1,0 +1,213 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The grouping rule of :mod:`pitloom.extract._model_grouping` on its own:
+which file of a directory is the primary, which unread files are its files,
+and when nothing is grouped, whatever the order of the input.
+
+See also: test_model_grouping_scan.py (the rule on real files) and
+test_model_grouping_surfaces.py (every surface).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import itertools
+
+import pytest
+
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract._model_grouping import (
+    PRIMARY_ORDER,
+    Folder,
+    Grouping,
+    Member,
+    group_serialisations,
+    primary_rank,
+)
+
+_F = AiModelFormat
+
+
+def _m(name: str, fmt: AiModelFormat, folder: str = "d") -> Member:
+    return Member((name, f"{folder}/{name}"), (folder, f"{folder}/"), fmt)
+
+
+def _named(grouping: Grouping) -> dict[str, tuple[str, ...]]:
+    """*grouping*'s ``attached``, each file by its name."""
+    return {
+        primary[0]: tuple(key[0] for key in keys)
+        for primary, keys in grouping.attached.items()
+    }
+
+
+def _configured(_folder: Folder) -> bool:
+    return True
+
+
+def _unconfigured(_folder: Folder) -> bool:
+    return False
+
+
+def _every_order(members: list[Member]) -> list[Grouping]:
+    return [
+        group_serialisations(order, _configured)
+        for order in itertools.permutations(members)
+    ]
+
+
+def test_the_primary_order_is_the_fixed_formats_then_every_other_by_name() -> None:
+    formats = [f for f in AiModelFormat if f is not _F.UNKNOWN]
+    ranked = sorted(formats, key=primary_rank)
+    assert (
+        ranked[:4]
+        == list(PRIMARY_ORDER)
+        == [
+            _F.SAFETENSORS,
+            _F.GGUF,
+            _F.ONNX,
+            _F.PYTORCH,
+        ]
+    )
+    rest = [str(f) for f in ranked[4:]]
+    assert rest == sorted(rest)
+    assert rest.index("coreml") < rest.index("flax") < rest.index("tflite")
+
+
+@pytest.mark.parametrize(
+    ("primary", "other"),
+    [
+        (_F.SAFETENSORS, _F.ONNX),
+        (_F.SAFETENSORS, _F.PYTORCH),
+        (_F.ONNX, _F.PYTORCH),
+        (_F.PYTORCH, _F.KERAS),
+        (_F.HDF5, _F.NUMPY),
+    ],
+    ids=str,
+)
+def test_unread_files_go_to_the_first_read_file_by_format_not_by_path(
+    primary: AiModelFormat, other: AiModelFormat
+) -> None:
+    # the other read file sorts first by path: the format decides
+    members = [_m("a.other", other), _m("z.primary", primary), _m("x.ot", _F.RUST_OT)]
+    for grouping in _every_order(members):
+        assert _named(grouping) == {"z.primary": ("x.ot",)}
+        assert grouping.primary_of == {members[2].key: members[1].key}
+
+
+def test_a_format_tie_is_broken_by_path_and_every_unread_file_goes_there() -> None:
+    members = [
+        _m("model-00002.safetensors", _F.SAFETENSORS),
+        _m("model-00001.safetensors", _F.SAFETENSORS),
+        _m("tiny.tflite", _F.TFLITE),
+        _m("flax_model.msgpack", _F.FLAX),
+    ]
+    for grouping in _every_order(members):
+        assert _named(grouping) == {
+            "model-00001.safetensors": ("flax_model.msgpack", "tiny.tflite")
+        }
+
+
+def test_unread_files_alone_go_to_the_first_by_format_name() -> None:
+    members = [
+        _m("tiny.tflite", _F.TFLITE),
+        _m("rust_model.ot", _F.RUST_OT),
+        _m("openvino_model.xml", _F.OPENVINO),
+        _m("flax_model.msgpack", _F.FLAX),
+    ]
+    for grouping in _every_order(members):
+        assert _named(grouping) == {
+            "flax_model.msgpack": ("openvino_model.xml", "rust_model.ot", "tiny.tflite")
+        }
+    coreml = [*members, _m("z.mlmodel", _F.COREML)]
+    assert list(_named(group_serialisations(coreml, _configured))) == ["z.mlmodel"]
+
+
+def test_a_gguf_file_describes_itself_and_is_no_primary_of_the_unread_ones() -> None:
+    gguf = _m("a.gguf", _F.GGUF)
+    flax = _m("flax_model.msgpack", _F.FLAX)
+    onnx = _m("model.onnx", _F.ONNX)
+    tflite = _m("tiny.tflite", _F.TFLITE)
+    assert _named(group_serialisations([gguf, onnx, flax], _configured)) == {
+        "model.onnx": ("flax_model.msgpack",)
+    }
+    # beside a GGUF file only, a lone unread file is its own model...
+    assert group_serialisations([gguf, flax], _configured) == Grouping()
+    # ...and several group among themselves
+    assert _named(group_serialisations([gguf, flax, tflite], _configured)) == {
+        "flax_model.msgpack": ("tiny.tflite",)
+    }
+
+
+@pytest.mark.parametrize(
+    "members",
+    [
+        [_m("model.safetensors", _F.SAFETENSORS)],
+        [_m("flax_model.msgpack", _F.FLAX)],
+        [_m("model.safetensors", _F.SAFETENSORS), _m("model.onnx", _F.ONNX)],
+        [_m("model.safetensors", _F.SAFETENSORS), _m("x.ot", _F.RUST_OT, "e")],
+        [_m("flax_model.msgpack", _F.FLAX), _m("tiny.tflite", _F.TFLITE, "e")],
+        [
+            _m("model.safetensors", _F.SAFETENSORS),
+            Member(("x.ot", "elsewhere/x.ot"), ("d", "elsewhere/"), _F.RUST_OT),
+        ],
+    ],
+    ids=[
+        "lone-read",
+        "lone-unread",
+        "read-only",
+        "other-directory",
+        "unread-other-directory",
+        "same-distribution-directory-other-disk-directory",
+    ],
+)
+def test_nothing_is_grouped_without_an_unread_file_to_list_in_one_directory(
+    members: list[Member],
+) -> None:
+    assert group_serialisations(members, _configured) == Grouping()
+
+
+def test_nothing_is_grouped_without_a_config_and_it_is_asked_only_when_needed() -> None:
+    asked: list[Folder] = []
+
+    def configured(folder: Folder) -> bool:
+        asked.append(folder)
+        return False
+
+    read_only = [_m("model.safetensors", _F.SAFETENSORS), _m("m.onnx", _F.ONNX)]
+    assert group_serialisations(read_only, configured) == Grouping()
+    assert not asked  # nothing to list: no directory is looked at
+    grouped = [_m("z.safetensors", _F.SAFETENSORS), _m("flax_model.msgpack", _F.FLAX)]
+    assert group_serialisations(grouped, configured) == Grouping()
+    assert asked == [("d", "d/")]  # the directory, once
+    assert group_serialisations(grouped, _unconfigured) == Grouping()
+    assert group_serialisations(grouped, _configured) != Grouping()  # not vacuous
+
+
+@pytest.mark.parametrize("read", [True, False], ids=["beside-read", "unread-only"])
+def test_two_files_of_one_format_are_never_serialisations_of_each_other(
+    read: bool,
+) -> None:
+    """Two files of one format (a detector and a classifier, both TensorFlow
+    Lite) are two models, never one model's serialisations (ruling 2026-11-29
+    after review): neither is grouped, under a read file or the other; a
+    file of a format met once still is."""
+    detector = _m("detector.tflite", _F.TFLITE)
+    classifier = _m("classifier.tflite", _F.TFLITE)
+    flax = _m("flax_model.msgpack", _F.FLAX)
+    anchor = [_m("model.safetensors", _F.SAFETENSORS)] if read else []
+    assert group_serialisations([*anchor, detector, classifier], _configured) == (
+        Grouping()
+    )
+    expected = {"model.safetensors": ("flax_model.msgpack",)} if read else {}
+    assert (
+        _named(group_serialisations([*anchor, detector, classifier, flax], _configured))
+        == expected
+    )
+    with_rust = [*anchor, detector, classifier, flax, _m("rust_model.ot", _F.RUST_OT)]
+    primary = "model.safetensors" if read else "flax_model.msgpack"
+    others = ("flax_model.msgpack", "rust_model.ot") if read else ("rust_model.ot",)
+    assert _named(group_serialisations(with_rust, _configured)) == {primary: others}

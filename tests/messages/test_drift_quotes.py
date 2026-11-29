@@ -386,6 +386,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
+    "reader-missing": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",
@@ -474,6 +475,10 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
+    "serialisation-ambiguous": (
+        "other serialisation(s) of this model",
+        "is its directory's model",
+    ),
     "source-date-epoch-invalid": (
         "of seconds since the Unix epoch",
         "out of range for a date",
@@ -546,7 +551,9 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "environment-unreadable",
         "model-field-invalid",
         "project-unreadable",
+        "reader-missing",
         "sbom-name-invalid",
+        "serialisation-ambiguous",
         "wheel-sbom-ambiguous",
         "wheel-sbom-conflict",
         "wheel-sbom-missing",

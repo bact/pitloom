@@ -1,0 +1,263 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The files of a model directory on disk: every regular file under it,
+sorted, measured; the file-count and depth caps, each said once naming what
+was not listed; a link out of the directory, a dangling link, a link to a
+directory and an unreadable file listed with no digest and why (no digest is
+not no file).
+
+See also: test_model_directory_surfaces.py (where the files end up).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import errno
+import hashlib
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.core.file_hash import HexDigests
+from pitloom.extract import _model_directory_walk as walk_module
+from pitloom.extract._hf_sidecar import open_regular
+from pitloom.extract._model_directory_walk import (
+    DANGLING,
+    JUNCTION,
+    LINK_IN_CLONE,
+    LINK_TO_DIRECTORY,
+    ListedFile,
+    walk_directory,
+    walk_quietly,
+)
+from pitloom.logging_config import CODE_ATTR
+from tests._symlink import CAN_SYMLINK
+
+pytestmark = pytest.mark.platform
+
+_NO_SYMLINK = pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+
+
+def _tree(root: Path, files: dict[str, bytes]) -> Path:
+    for name, data in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return root
+
+
+def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
+
+
+def test_every_file_is_listed_sorted_and_measured(tmp_path: Path) -> None:
+    root = _tree(tmp_path / "m.mlpackage", {"b": b"2", "a/z": b"1", "a/b/c": b""})
+    listed = walk_directory(root, "m.mlpackage")
+    assert [f.name for f in listed] == ["a/b/c", "a/z", "b"]
+    assert listed[1] == ListedFile(
+        "a/z",
+        hashlib.sha256(b"1").hexdigest(),
+        hashlib.sha512(b"1").hexdigest(),
+        1,
+    )
+    assert listed[0].size == 0 and listed[0].sha256 == hashlib.sha256(b"").hexdigest()
+
+
+def test_a_digest_the_producer_measured_is_reused(tmp_path: Path) -> None:
+    root = _tree(tmp_path / "d", {"x": b"data"})
+    known = HexDigests("a" * 64, "b" * 128)
+    listed = walk_directory(root, "d", lambda name: known if name == "x" else None)
+    assert listed == [ListedFile("x", "a" * 64, "b" * 128, 4)]
+
+
+def test_the_file_cap_lists_the_first_files_and_says_so_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_FILES", 3)
+    root = _tree(tmp_path / "d", {f"{i}": b"" for i in range(5)})
+    listed = walk_directory(root, "d")
+    assert [f.name for f in listed] == ["0", "1", "2"]
+    assert _codes(caplog) == ["over-cap"]
+    message = caplog.records[0].getMessage()
+    assert "DIR=d:" in message and "the rest not" in message
+    caplog.clear()
+    exact = _tree(tmp_path / "e", {f"{i}": b"" for i in range(3)})
+    assert len(walk_directory(exact, "e")) == 3
+    assert not _codes(caplog)  # at the cap: nothing left out
+
+
+def test_the_depth_cap_names_the_first_directory_not_entered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_DEPTH", 2)
+    root = _tree(
+        tmp_path / "d",
+        {"top": b"", "a/b/at-two": b"", "a/b/c/deep": b"", "a/b/d/deep": b""},
+    )
+    listed = walk_directory(root, "d")
+    assert [f.name for f in listed] == ["a/b/at-two", "top"]
+    assert _codes(caplog) == ["over-cap"]
+    assert "DIR=d/a/b/c:" in caplog.records[0].getMessage()
+
+
+@_NO_SYMLINK
+def test_a_file_link_is_hashed_wherever_it_leads_a_directory_link_never(
+    tmp_path: Path,
+) -> None:
+    """A link to a file is hashed wherever its file is (a Hugging Face
+    cache's ``snapshots/<rev>/`` links into ``blobs/``), as the single-file
+    and sidecar reads follow it; a link to a directory is never followed."""
+    blobs = _tree(tmp_path / "blobs", {"36a1": b"outside"})
+    root = _tree(tmp_path / "snapshots" / "abc" / "d", {"real": b"in", "sub/x": b""})
+    (root / "in-link").symlink_to(root / "real")
+    (root / "out-link").symlink_to(blobs / "36a1")
+    (root / "dangling").symlink_to(root / "gone")
+    (root / "dir-link").symlink_to(root / "sub", target_is_directory=True)
+    (root / "loop").symlink_to(root, target_is_directory=True)
+    listed = {f.name: f for f in walk_directory(root, "d")}
+    assert listed["in-link"].sha256 == hashlib.sha256(b"in").hexdigest()
+    assert listed["out-link"] == ListedFile(
+        "out-link",
+        hashlib.sha256(b"outside").hexdigest(),
+        hashlib.sha512(b"outside").hexdigest(),
+        7,
+    )
+    assert listed["dangling"] == ListedFile("dangling", unmeasured=DANGLING)
+    assert listed["dir-link"] == ListedFile("dir-link", unmeasured=LINK_TO_DIRECTORY)
+    assert listed["loop"] == ListedFile("loop", unmeasured=LINK_TO_DIRECTORY)
+    assert "sub/x" in listed  # the real directory, once
+
+
+@_NO_SYMLINK
+def test_no_link_is_followed_in_a_git_urls_clone(tmp_path: Path) -> None:
+    """In a Git URL's clone a link out of the clone is never read: no link
+    is followed at all."""
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.core.clone_mark import reading_remote_clone
+
+    root = _tree(tmp_path / "clone" / "d", {"real": b"in"})
+    (root / "in-link").symlink_to(root / "real")
+    with reading_remote_clone(str(tmp_path / "clone")):
+        listed = {f.name: f for f in walk_directory(root, "d")}
+    assert listed["in-link"] == ListedFile("in-link", unmeasured=LINK_IN_CLONE)
+
+
+@pytest.mark.parametrize("vcs", [".git", ".hg", ".svn"])
+def test_a_version_control_directory_is_not_walked(tmp_path: Path, vcs: str) -> None:
+    """A clone root holds ``.git``: none of its files is a file of the
+    model; a directory of that name below the root is an ordinary one."""
+    root = _tree(tmp_path / "d", {f"{vcs}/HEAD": b"x", "m": b"", f"a/{vcs}/y": b""})
+    assert [f.name for f in walk_directory(root, "d")] == [f"a/{vcs}/y", "m"]
+
+
+@pytest.mark.parametrize("probe", ["isjunction", "realpath"])
+def test_a_junction_is_listed_not_entered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, probe: str
+) -> None:
+    """A Windows junction (a directory whose ``is_symlink()`` is false) is
+    not entered: found by ``os.path.isjunction`` (Python 3.12), else by its
+    real path not being where the walk found it (Windows cannot run here:
+    both are emulated)."""
+    root = _tree(tmp_path / "d", {"j/inside": b"", "k/kept": b""})
+    junction = os.path.join(root, "j")
+    # The walk module's own names, never the shared os.path's.
+    if probe == "isjunction":
+        monkeypatch.setattr(
+            walk_module, "isjunction", lambda path: os.fspath(path) == junction
+        )
+    else:
+        monkeypatch.setattr(walk_module, "isjunction", None)
+        real = os.path.realpath
+
+        def realpath(path: Any, **kwargs: Any) -> str:
+            if os.fspath(path) == junction:
+                return str(tmp_path / "elsewhere")
+            return str(real(path, **kwargs))
+
+        monkeypatch.setattr(walk_module, "realpath", realpath)
+    listed = walk_directory(root, "d")
+    assert listed == [
+        ListedFile("j", unmeasured=JUNCTION),
+        ListedFile("k/kept", *_hex(b""), 0),
+    ]
+
+
+def _hex(data: bytes) -> tuple[str, str]:
+    return hashlib.sha256(data).hexdigest(), hashlib.sha512(data).hexdigest()
+
+
+def test_an_unreadable_file_is_a_path_with_no_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _tree(tmp_path / "d", {"bad": b"x", "good": b"y"})
+    real = open_regular
+
+    def denied(path: Path) -> Any:
+        if path.name == "bad":
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        return real(path)
+
+    monkeypatch.setattr(walk_module, "open_regular", denied)
+    listed = walk_directory(root, "d")
+    assert [(f.name, f.sha256 is None, f.unmeasured) for f in listed] == [
+        ("bad", True, walk_module.UNREADABLE),
+        ("good", False, None),
+    ]
+    assert _codes(caplog) == ["file-unreadable"]
+    assert "FILE=d/bad:" in caplog.records[0].getMessage()
+
+
+def test_an_unlistable_subdirectory_is_said_and_passed_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _tree(tmp_path / "d", {"a/x": b"", "b": b""})
+    real = os.scandir
+    denied = os.path.abspath(root / "a")
+
+    def scandir(path: Any = ".") -> Any:
+        if os.path.abspath(path) == denied:
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        return real(path)
+
+    monkeypatch.setattr(walk_module, "scandir", scandir)  # never the shared os's
+    assert [f.name for f in walk_directory(root, "d")] == ["b"]
+    assert _codes(caplog) == ["dir-unlistable"]
+    caplog.clear()
+    # A quiet walk (another serialisation of a read model) says nothing and
+    # gives why.
+    assert walk_quietly(root, "d") == (
+        [ListedFile("b", *_hex(b""), 0)],
+        "a directory in it could not be listed",
+    )
+    assert not caplog.records
+
+
+def test_a_quiet_walk_gives_its_first_problem_and_says_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _tree(tmp_path / "d", {"a": b"1", "b": b"2", "c": b"3"})
+    assert walk_quietly(root, "d")[1] is None
+    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_FILES", 2)
+    files, problem = walk_quietly(root, "d")
+    assert ([f.name for f in files], problem) == (["a", "b"], "more than 2 files")
+
+    def denied(_path: Path) -> Any:
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+
+    monkeypatch.setattr(walk_module, "open_regular", denied)
+    assert walk_quietly(root, "d")[1] == "a file in it could not be read"
+    assert not caplog.records
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFO here")
+def test_a_fifo_is_listed_not_opened(tmp_path: Path) -> None:
+    root = _tree(tmp_path / "d", {"x": b""})
+    os.mkfifo(root / "pipe")  # an open would wait for a writer
+    listed = {f.name: f for f in walk_directory(root, "d")}
+    assert listed["pipe"] == ListedFile("pipe", unmeasured=walk_module.NOT_REGULAR)

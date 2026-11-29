@@ -226,14 +226,16 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     summary="The build configuration of a project fetched from a Git URL lists "
     "files outside the downloaded repository (an absolute or .. path, as in "
     "a Hatchling force-include, or its .git directory), or a model config "
-    "file beside a model in it is a symbolic link out of it, and Pitloom "
+    "file or another file of a model (an OpenVINO IR's weights, another "
+    "serialisation) beside a model in it is a symbolic link out of it, and Pitloom "
     "reads no file outside it: the repository is untrusted, and such a file "
     "is the host's. A setting entry left out before the files are listed is "
     "named as the configuration writes it, one line each; files left out "
     "once listed are only counted, never named.",
     did="Did not read them and left them out of the SBOM: no hash, no "
     "copyright or licence text from their headers, no AI model metadata; a "
-    "model config file sets none of the fields it states.",
+    "model config file sets none of the fields it states; another file of a "
+    "model is listed without its hashes.",
     effect="thinner",
     actor="user",
     advice="Tell the user that the repository's build configuration names "

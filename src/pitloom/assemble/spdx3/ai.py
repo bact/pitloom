@@ -18,6 +18,7 @@ from typing import NamedTuple, TypeVar
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_contained_files import add_companion_files
 from pitloom.assemble.spdx3._ai_lineage import (
     LineageContext,
     add_base_datasets,
@@ -38,6 +39,7 @@ from pitloom.assemble.spdx3._ai_package import (
 )
 from pitloom.assemble.spdx3._ai_provenance_kit import add_kit_findings
 from pitloom.assemble.spdx3._ai_tokenizer import add_tokenizer_files
+from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._display_text import LICENSE
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
@@ -449,6 +451,14 @@ def _add_single_ai_model(
         exporter,
         mint=False,  # a distribution's files only: never claim one it lacks
     )
+    add_companion_files(
+        ai_model,
+        ai_pkg_id,
+        file_spdx_ids,
+        (creation_info, doc_name, doc_uuid),
+        exporter,
+        mint=False,
+    )
     return _Built(ai_pkg, related, annotation_groups)
 
 
@@ -468,7 +478,9 @@ def add_ai_models(
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
 ) -> list[str]:
     """Build ``ai_AIPackage`` and ``contains`` relationship elements for AI
-    models; return each package's spdxId, in *ai_models* order.
+    models, and a ``hasVariant`` between the read serialisations of one
+    model (:mod:`pitloom.assemble.spdx3._ai_variants`); return each
+    package's spdxId, in *ai_models* order.
 
     *resolved_entity_ids*, when given, is one pre-resolved registry hit
     (or ``None``) per ``ai_models`` element, same order -- see
@@ -516,6 +528,9 @@ def add_ai_models(
     for pkg_id, base_datasets in add_base_datasets(lineage_ctx).items():
         late.setdefault(pkg_id, []).extend(base_datasets)
     ids = [require_spdx_id(one.package) for one in built]
+    add_variant_relationships(
+        ai_models, ids, (creation_info, doc_name, doc_uuid), exporter
+    )
     # The kit's findings after every model's declared lineage: a declared
     # base model that is a model of the document has its package by now.
     for ai_model, one, pkg_id in zip(ai_models, built, ids, strict=True):

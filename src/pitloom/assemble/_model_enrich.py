@@ -262,7 +262,8 @@ def enrich_model(
             project_dir, base_metadata, resolved_registry
         )
 
-    model = read_local_model(model_path)
+    # Not grouped: the fragment lists no file of the model, so it says none.
+    model = read_local_model(model_path, group=False)
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
     enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)

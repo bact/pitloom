@@ -169,6 +169,8 @@ def install_fake_launch(monkeypatch: pytest.MonkeyPatch) -> None:
     create = KitRunner.create.__func__  # type: ignore[attr-defined]
 
     def launched(cls: type[KitRunner], options: Any, *, offline: bool) -> KitRunner:
+        # The plain function under the classmethod: cls is its first argument.
+        # pylint: disable-next=too-many-function-args
         return fake_launch(create(cls, options, offline=offline))
 
     monkeypatch.setattr(KitRunner, "create", classmethod(launched))

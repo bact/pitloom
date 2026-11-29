@@ -354,7 +354,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   directory's one AI model file is read.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read what the line names: the directory, or its one model
-  file. The SBOM describes that file, or the directory's project.
+  file or model directory. A directory whose one model file of a format Pitloom
+  reads sits beside models of formats it recognises but does not read (nothing
+  making them one model: no Hugging Face config.json, or a GGUF file, which
+  describes itself) is read for that file, as before, and the line names the
+  others, which are not listed. The SBOM describes that model, or the
+  directory's project.
 - **Nothing to do**: the SBOM describes what the line names; to describe another
   file of the directory, name that file.
 - **Lines**:
@@ -363,9 +368,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: FILE=<file>: not an AI model file; reading its directory [target-ambiguous]
   INFO: FILE=<file>: no Python project; reading this AI model file [target-ambiguous]
   INFO: FILE=<file>: the one AI model file; reading it [target-ambiguous]
+  INFO: FILE=<file>: no Python project; reading this AI model directory [target-ambiguous]
+  INFO: FILE=<file>: the one AI model directory; reading it [target-ambiguous]
+  INFO: FILE=<file>: the one AI model file of a format Pitloom reads in its directory; <number> other model(s) there, recognised but not read (<files>), are no part of its model and not listed [target-ambiguous]
   ```
 
-- **Since**: 0.23.4; line 1: 0.25.0
+- **Since**: 0.23.4; line 1: 0.25.0; lines 4-6: 0.26.0
 
 ### `target-ambiguous/git-page`
 

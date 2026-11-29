@@ -52,6 +52,7 @@ the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 6 codes
+- [Model formats not read](messages-model-formats.md): 2 codes
 - [Model Provenance Kit reports](messages-provenance-kit.md): 9 codes
 - [Targets](messages-targets.md): 15 codes
 - [Options](messages-options.md): 6 codes
@@ -227,6 +228,7 @@ the table of prefixes.
 | [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
 | [`query-no-effect`](messages-network.md#query-no-effect) | INFO | 0.24.0 |
+| [`reader-missing`](messages-model-formats.md#reader-missing) | INFO | 0.26.0 |
 | [`reader-unsafe`](messages-models.md#reader-unsafe) | INFO | 0.22.0 |
 | [`reader-unsafe/remote`](messages-models.md#reader-unsaferemote) | INFO | 0.23.4 |
 | [`reference-not-found`](messages-fragments.md#reference-not-found) | ERROR, WARNING | 0.25.0 |
@@ -264,6 +266,7 @@ the table of prefixes.
 | [`sbom-name-conflict`](messages-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](messages-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
 | [`sbom-wrong-format`](messages-targets.md#sbom-wrong-format) | ERROR | 0.25.0 |
+| [`serialisation-ambiguous`](messages-model-formats.md#serialisation-ambiguous) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](messages-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |

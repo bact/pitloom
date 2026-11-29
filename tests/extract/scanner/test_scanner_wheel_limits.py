@@ -24,9 +24,12 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
+from pitloom.extract import scanner_wheel
 from pitloom.extract.scanner_wheel import BUDGET_FACTOR, scan_wheel_for_ai_models
 from pitloom.messages import code_of
+from tests._model_fixtures import directory_fixture
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.argument_errors import integer_refusal
 from tests.build_and_read_shared import (
@@ -261,3 +264,65 @@ def test_a_bad_ceiling_names_the_library_parameter_not_a_toml_table(
         _scan(tmp_path / "absent.whl", max_bytes=value)
     assert "[tool.pitloom]" not in str(err.value)
     assert code_of(err.value) == "option-invalid"
+
+
+def _manifest(size: int) -> bytes:
+    """The Core ML package fixture's ``Manifest.json``, padded with spaces
+    to *size* bytes (still the same JSON)."""
+    text = (
+        directory_fixture(AiModelFormat.COREML_PACKAGE) / "Manifest.json"
+    ).read_bytes()
+    return text + b" " * (size - len(text))
+
+
+def test_marker_reads_are_charged_and_refused_once_the_budget_is_spent(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A wheel's model directory markers are read within a budget of their
+    own: the read that spends it is said once, and no marker is read after
+    it."""
+    budget = BUDGET_FACTOR * _CEILING
+    members = {
+        "demo/a.mlpackage/Manifest.json": _manifest(budget + 1),
+        "demo/b.mlpackage/Manifest.json": _manifest(600),
+    }
+    models = _scan(write_model_wheel(tmp_path / "dist", members))
+    assert [m.format_info.file_path_relative for m in models] == ["demo/a.mlpackage"]
+    said = [m for m in logged_warnings(caplog) if "model-sidecar budget" in m]
+    assert len(said) == 1
+
+
+def test_a_config_read_is_charged_to_the_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = b'{"model_type": "bert"}\n'
+    members = {
+        "demo/m/config.json": config,
+        "demo/m/model.safetensors": _TINY,
+        "demo/m/flax_model.msgpack": b"\x80",
+    }
+    charged: list[int] = []
+    real = scanner_wheel._BesideBudget.spend
+
+    def spend(self: Any, size: int) -> None:
+        charged.append(size)
+        real(self, size)
+
+    monkeypatch.setattr(scanner_wheel._BesideBudget, "spend", spend)
+    _scan(write_model_wheel(tmp_path / "dist", members))
+    assert len(config) in charged
+
+
+def test_reads_beside_the_models_leave_their_budget(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Models totalling exactly the budget are all read with a model
+    ``config.json`` and an unread file beside them: the config's read is not
+    charged to the models' budget."""
+    members: dict[str, bytes] = dict.fromkeys(_NAMES[:BUDGET_FACTOR], _MODEL)
+    folder = _NAMES[0].rpartition("/")[0]
+    members[f"{folder}/config.json"] = b'{"model_type": "bert"}'
+    members[f"{folder}/flax_model.msgpack"] = b"\x80"
+    models = _scan(write_model_wheel(tmp_path, members), _SIZE)
+    assert _read_count(models) == BUDGET_FACTOR
+    assert logged_warnings(caplog) == []

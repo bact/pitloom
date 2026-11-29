@@ -350,7 +350,7 @@ def test_a_scan_reads_each_sidecar_once(
     opened: list[str] = []
     listed: list[Path] = []
     # pylint: disable-next=protected-access
-    real_open, real_listing = _hf_sidecar._open_regular, _hf_sidecar._listing
+    real_open, real_listing = _hf_sidecar.open_regular, _hf_sidecar._listing
 
     def spy_open(path: Path) -> Any:
         opened.append(path.name)
@@ -360,7 +360,7 @@ def test_a_scan_reads_each_sidecar_once(
         listed.append(where)
         return real_listing(where)
 
-    monkeypatch.setattr(_hf_sidecar, "_open_regular", spy_open)
+    monkeypatch.setattr(_hf_sidecar, "open_regular", spy_open)
     monkeypatch.setattr(_hf_sidecar, "_listing", spy_listing)
     for scan in (1, 2):
         models = discover_ai_models(local_model_candidate(folder / n) for n in names)

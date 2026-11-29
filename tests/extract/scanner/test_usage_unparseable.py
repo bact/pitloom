@@ -33,7 +33,8 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.extract._usage_attach import usage_models
 from pitloom.extract._usage_parse import parse_python, python_version
-from pitloom.extract.scanner import UsageSource, attach_usage_references
+from pitloom.extract.scan_candidates import UsageSource
+from pitloom.extract.scanner import attach_usage_references
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from pitloom.messages.models import (

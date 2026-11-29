@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -386,65 +386,9 @@ reproducible build pins a report file instead.
 
 Ruling (user, 2026-11-28): use every source that can be reached. A model
 whose weight format has no reader yet is still listed, with what the files
-around it say.
-
-The facts beside the weights (`config.json`, `generation_config.json`,
-tokenizer files, the model card) do not depend on the weight format. So a
-recognised but unread format gets a sidecar-only entry:
-
-- **Recognise**: the format is named by a file-name or magic-byte rule
-  only; no weight is parsed. First set: Flax (`flax_model.msgpack`),
-  TensorFlow Lite (`.tflite`, `TFL3` at offset 4), Core ML (`.mlmodel`,
-  an `.mlpackage` directory by its `Manifest.json`, a compiled
-  `.mlmodelc` directory), `rust_model.ot`, OpenVINO IR
-  (`openvino_model.xml` with its `.bin`), TensorFlow SavedModel (a
-  directory with `saved_model.pb`), Orbax (per
-  [jax-orbax-support.md](jax-orbax-support.md)). The probe below
-  corrected this list.
-  Already covered with no new code: MLX `.safetensors` and `tf_model.h5`
-  (supported formats, sidecars now read).
-- **Record**: the model file (or directory) with its measured digest and
-  size; config, tokenizer, family, base models and dataset roles through
-  the same sidecar and card path as a read format; the format name.
-- **Say what was not read**: every field that needs the weights
-  (parameter count, tensor types, the format's own metadata) is
-  `not_measured` with reason "no reader for this format", once per model,
-  through the existing unread-format message and evidence segment. Never
-  silent, never a guessed value.
-- **A lone file with no sidecars** is listed as today's unread stub: name,
-  format, digest.
-- **Directory-shaped models** (SavedModel, `.mlpackage`, Orbax) need the
-  directory-target branch the JAX and TensorFlow design docs already call
-  for; the tier defines what such a candidate records, that branch defines
-  how it is discovered. They ship second.
-- A later header reader for a format replaces `not_measured` facts with
-  measured ones and changes nothing else (precedence is unchanged: the
-  file's own statement, then sidecars, then the card).
-
-#### Probe of real repositories (Hub file listings, 2026-11-28)
-
-Listings only; no file was downloaded or parsed. Repositories:
-`google-bert/bert-base-uncased`, `openai-community/gpt2`,
-`distilbert/distilgpt2`, `cross-encoder/ms-marco-MiniLM-L6-v2`,
-`sentence-transformers/all-MiniLM-L6-v2`,
-`mlx-community/parakeet-tdt-0.6b-v3`,
-`lmstudio-community/Qwen3.8-27B-MLX-4bit`, `argmaxinc/whisperkit-coreml`,
-`Synaptics/MobileNetV2`, `Steenslid/ecg-ptbxl-classification`.
-
-| Seen | Consequence |
-|---|---|
-| One folder holds the same model in many formats: `model.safetensors`, `pytorch_model.bin`, `flax_model.msgpack`, `tf_model.h5`, `rust_model.ot`, `64.tflite`, `model.onnx`, `coreml_model.mlmodel` | The first set of names is right; add `rust_model.ot`. All share one `config.json`, so the tier fills them at once |
-| These are serialisations of **one** model, not several models | Open: one `ai_AIPackage` per file (today) says N models. Needs a ruling: one package with N files, or N packages linked `hasVariant`. Record the grouping fact internally either way (same folder, same config) |
-| Exports in subfolders: `onnx/` carries its own `config.json` and tokenizer files; `coreml/.../*.mlpackage/` and `openvino/` carry none | "Same directory only" is right for `onnx/`. For a subfolder with no sidecars the parent's `config.json` is a weaker source (same repository, export of the same model): record it as such, lower in precedence, with its path in the provenance |
-| MLX repositories are `.safetensors` (single or sharded with `model.safetensors.index.json`) plus `config.json`; none of the two used `.npz` | MLX needs no new code. Drop the `.npz` rule: a `.npz` beside a Keras model was normalisation parameters, not weights |
-| Tokenizer files beyond the list in 4.4: `tokenizer.model`, `tokenizer.vocab`, `vocab.txt`, `chat_template.jinja` | Add to the tokenizer file list (digest only; `tokenizer.model` is SentencePiece and is not parsed) |
-| More sidecars: `preprocessor_config.json`, `processor_config.json`, `config_sentence_transformers.json`, `modules.json`, `model.safetensors.index.json` | Candidate sources for a later pass; list them with digests now |
-| Core ML appears three ways: `.mlmodel` file, `.mlpackage` directory (`Manifest.json`), compiled `.mlmodelc` directory (`metadata.json`, `model.mil`) | Three recognisers; `.mlmodelc/metadata.json` is itself a readable metadata source |
-| OpenVINO pairs `openvino_model.xml` + `.bin`; `.mlir` beside `.tflite` | Add OpenVINO IR to the format list; `.mlir` is not a model file |
-| `base_model:quantized:` tags on MLX and ONNX-export repositories | The lineage work already records this relation |
-
-Still to do before building: download one small file per format to confirm
-the magic-byte rules, and settle the one-model-many-files question.
+around it say. The tier, the package model for a folder holding one model in
+several formats, the probes and the steps are in
+[model-sidecar-only-tier.md](model-sidecar-only-tier.md).
 
 ## 5. Work packages and file ownership
 

@@ -87,7 +87,11 @@ suffixes).
 A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
 entry `Source: <model file> | Field: ...`; its `name` is the file's stem
 (`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
-`Method: yaml_frontmatter`) does not make it read. The stderr line says why
+`Method: yaml_frontmatter`) does not make it read. A `[reader-missing]` model
+(a format recognised, not read) has a `Source: <model file>` entry for its
+`format` only, its weight facts `Reason: reader-missing`, and `ai_*` facts
+from the files beside it: say it was recognised, not read, and never present
+those facts as read from the weights. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
 

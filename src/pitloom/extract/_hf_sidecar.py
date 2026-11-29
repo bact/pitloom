@@ -103,7 +103,10 @@ __all__ = [
     "SELF_DESCRIBING_FORMATS",
     "SIDECAR_SOURCE",
     "SidecarCache",
+    "fill_from_folder",
     "fill_from_sidecars",
+    "open_regular",
+    "shown_beside",
 ]
 
 log = logging.getLogger(__name__)
@@ -135,14 +138,14 @@ _PARSED: Final = (*CONFIG_FILES, TOKENIZER_JSON)
 _SIDECARS: Final = tuple(sorted({*_PARSED, *TOKENIZER_FILE_NAMES}))
 
 
-def _beside(shown: str, name: str) -> str:
+def shown_beside(shown: str, name: str) -> str:
     """*name* in the directory of the model file named *shown*, as messages
     name the model (a separator of this system's kept as written)."""
     cut = max(shown.rfind(sep) for sep in ("/", os.sep, os.altsep) if sep)
     return shown[: cut + 1] + name
 
 
-def _open_regular(path: Path) -> BinaryIO:
+def open_regular(path: Path) -> BinaryIO:
     """*path* opened for binary reading when it is a regular file: a FIFO
     opens without waiting for a writer and, like a directory or a device,
     is refused before any read. In a Git URL's clone, through
@@ -174,7 +177,7 @@ def _with_file(
     read *use*); ``None`` when it is not read (one ``WARNING:``; a dangling
     link is absent, quietly). The caller checks it is there."""
     try:
-        with _open_regular(path) as handle:
+        with open_regular(path) as handle:
             return read(handle)
     except OutsideRootError:
         emit(
@@ -328,7 +331,7 @@ def _read_folder(folder: Path, shown: str) -> _Folder:
         hashed = name in TOKENIZER_FILE_NAMES and os.path.isfile(path)
         if not (name in _PARSED or hashed):
             continue  # a directory, a FIFO, a dangling link
-        data, listed = _read_one(path, _beside(shown, name), hashed)
+        data, listed = _read_one(path, shown_beside(shown, name), hashed)
         if name in _PARSED:
             parsed[name] = data
         if listed is not None:
@@ -419,7 +422,19 @@ def fill_from_sidecars(
     given: one model file). Called once per model, before its entries are
     capped and its text settled; never for a format of
     :data:`SELF_DESCRIBING_FORMATS` (the caller's choice)."""
-    folder = (cache or SidecarCache()).folder(model_file.parent, shown)
+    fill_from_folder(meta, model_file.parent, shown, cache)
+
+
+def fill_from_folder(
+    meta: AiModelMetadata,
+    folder_path: Path,
+    shown: str,
+    cache: SidecarCache | None = None,
+) -> None:
+    """:func:`fill_from_sidecars` from the files of the folder
+    *folder_path*: the one a model directory is in (its own name may not be
+    its name on disk: a Git URL's clone root)."""
+    folder = (cache or SidecarCache()).folder(folder_path, shown)
     parsed = folder.parsed
     _fill(
         meta,

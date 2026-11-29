@@ -23,7 +23,9 @@ from pitloom.core.base_model import BaseModelReference
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_companion import CompanionFile
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.model_variant import VariantSet
 from pitloom.core.provenance_finding import KitFinding
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
 from pitloom.core.tokenizer_metadata import TokenizerInfo
@@ -85,6 +87,21 @@ class AiModelFormat(str, Enum):
     PYTORCH = ("pytorch", (".pt", ".pth"))
     PYTORCH_PT2 = ("pytorch_pt2", (".pt2",))
     SAFETENSORS = ("safetensors", (".safetensors",))
+    # Recognised, not read (pitloom.extract.ai_model.sidecar_only): no
+    # extension, so a file of such a name that fails its second check is no
+    # model, as before, and a suffix filter never names it.
+    COREML = "coreml"
+    FLAX = "flax"
+    OPENVINO = "openvino"
+    RUST_OT = "rust_ot"
+    TFLITE = "tflite"
+    # Directories recognised, not read
+    # (pitloom.extract.ai_model.directory_formats): the directory is the
+    # model; no file suffix names one.
+    COREML_COMPILED = "coreml_compiled"
+    COREML_PACKAGE = "coreml_package"
+    ORBAX = "orbax"
+    TF_SAVEDMODEL = "tf_savedmodel"
 
 
 # Suffixes several formats share; a file with one is a model only when its
@@ -480,6 +497,17 @@ class AiModelMetadata:
     # The tokenizer as its sources state it (None: none stated); see
     # pitloom.core.tokenizer_metadata
     tokenizer: TokenizerInfo | None = None
+
+    # The files beside the model file that belong to the same model (the
+    # weights of an OpenVINO IR pair), name-sorted, each with its measured
+    # digests. Maps to SPDX 3: a software_File the model package contains.
+    companion_files: list[CompanionFile] = field(default_factory=list)
+
+    # The read model files that are serialisations of the same model, each
+    # its own entry, when the scan found this one among them (None: none);
+    # set only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: hasVariant from the primary's package (assembly decides).
+    variant_set: VariantSet | None = None
 
     # What each Model Provenance Kit report bound to this model states of it
     # (pitloom.core.provenance_finding), sorted by the report's SHA-256; set

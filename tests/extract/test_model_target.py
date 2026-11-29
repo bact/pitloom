@@ -27,7 +27,8 @@ from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
-from pitloom.extract import model_target
+from pitloom.extract import _model_folder, model_target
+from pitloom.extract._model_directory_disk import recognise_on_disk
 from pitloom.extract.ai_model import (
     detect_ai_model_format_from_header,
     read_ai_model_header,
@@ -56,7 +57,18 @@ from pitloom.messages.models import (
     LFS_PULL_ERROR_LINE,
 )
 from tests._lfs import lfs_pointer_bytes
-from tests._model_fixtures import FORMAT_FIXTURES, FORMATS, NEEDS_SUFFIX, fixture_path
+from tests._model_fixtures import (
+    DIRECTORY_FIXTURES,
+    FORMAT_FIXTURES,
+    FORMATS,
+    NEEDS_SUFFIX,
+    UNREAD_FIXTURES,
+    UNREAD_FORMATS,
+    UNREAD_NEEDS_NAME,
+    directory_fixture,
+    fixture_path,
+    unread_files,
+)
 from tests._symlink import CAN_SYMLINK
 
 _PINNED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -79,7 +91,13 @@ def _codes(caplog: pytest.LogCaptureFixture, level: int) -> list[str | None]:
 def test_every_format_has_a_fixture_that_sniffs_as_it() -> None:
     """A new format fails here until it has a fixture; the formats a copy
     named ``x.dat`` loses are exactly :data:`NEEDS_SUFFIX`."""
-    assert set(FORMAT_FIXTURES) == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    assert not set(FORMAT_FIXTURES) & set(UNREAD_FIXTURES)
+    assert not (set(FORMAT_FIXTURES) | set(UNREAD_FIXTURES)) & set(DIRECTORY_FIXTURES)
+    assert set(FORMAT_FIXTURES) | set(UNREAD_FIXTURES) | set(DIRECTORY_FIXTURES) == (
+        set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    )
+    for fmt in DIRECTORY_FIXTURES:
+        assert recognise_on_disk(directory_fixture(fmt), "x") == fmt
     by_content = set()
     for fmt in FORMATS:
         header = read_ai_model_header(fixture_path(fmt))
@@ -87,6 +105,78 @@ def test_every_format_has_a_fixture_that_sniffs_as_it() -> None:
         if detect_ai_model_format_from_header(header, "x.dat") == fmt:
             by_content.add(fmt)
     assert set(FORMATS) - by_content == NEEDS_SUFFIX
+
+
+def _copy_unread(fmt: AiModelFormat, folder: Path) -> Path:
+    """The files of the unread format *fmt*'s fixture copied into *folder*;
+    its model file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, source in unread_files(fmt).items():
+        shutil.copyfile(source, folder / name)
+    return folder / Path(UNREAD_FIXTURES[fmt]).name
+
+
+@pytest.mark.parametrize("fmt", UNREAD_FORMATS, ids=str)
+def test_an_unread_format_is_sniffed_by_content_and_name(
+    fmt: AiModelFormat, tmp_path: Path
+) -> None:
+    path = _copy_unread(fmt, tmp_path)
+    assert named_model_file(path, "m") == ModelFile(path, "m", fmt)
+    assert is_model_file_target(path)
+    renamed = tmp_path / "x.dat"
+    shutil.copyfile(path, renamed)
+    found = named_model_file(renamed, "x.dat")
+    assert (found is None) is (fmt in UNREAD_NEEDS_NAME)
+    assert is_model_file_target(renamed) is (found is not None)
+
+
+@pytest.mark.parametrize("fmt", UNREAD_FORMATS, ids=str)
+@pytest.mark.parametrize(
+    ("config", "named"),
+    [(None, True), (b'{"theme": "dark"}', True), (b'{"model_type": "bert"}', False)],
+    ids=["no-config", "app-config", "model-config"],
+)
+def test_a_folder_finds_an_unread_format_and_its_one_read_model_wins(
+    fmt: AiModelFormat,
+    config: bytes | None,
+    named: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A folder target finds a format recognised but not read, as a scan
+    does; beside the folder's one model file of a format Pitloom reads,
+    that file is the target, as before the tier (ruling 2026-11-29 after
+    review), and the other is named in one ``INFO:`` unless a Hugging Face
+    ``config.json`` makes the two one model
+    (tests/extract/model_grouping/test_model_grouping_surfaces.py)."""
+    path = _copy_unread(fmt, tmp_path)
+    assert named_model_file(path, path.name) == ModelFile(path, path.name, fmt)
+    assert model_files_in(tmp_path) == [ModelFile(path, path.name, fmt)]
+    assert resolve_sbom_target(tmp_path, subject="here").model == ModelFile(
+        path, path.name, fmt
+    )
+    safetensors = fixture_path(AiModelFormat.SAFETENSORS)
+    shutil.copyfile(safetensors, tmp_path / safetensors.name)
+    if config is not None:
+        (tmp_path / "config.json").write_bytes(config)
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        target = resolve_sbom_target(tmp_path, subject="here").model
+    assert target == ModelFile(
+        tmp_path / safetensors.name, safetensors.name, AiModelFormat.SAFETENSORS
+    )
+    unlisted = [
+        r.getMessage() for r in caplog.records if "no part of" in r.getMessage()
+    ]
+    assert unlisted == (
+        [
+            f"FILE={safetensors.name}: the one AI model file of a format Pitloom "
+            f"reads in its directory; 1 other model(s) there, recognised but not "
+            f"read ({path.name}), are no part of its model and not listed"
+        ]
+        if named
+        else []
+    )
 
 
 @pytest.mark.parametrize("fmt", FORMATS, ids=str)
@@ -327,7 +417,8 @@ def test_a_named_file_that_is_no_model_reads_the_folder_under_auto_only(
         (
             MODEL,
             "model-wrong-format",
-            "'d': not an AI model file of a supported format",
+            "'d': neither an AI model directory of a supported format nor "
+            "holding an AI model file of one",
         ),
     ],
     ids=["auto", "model"],
@@ -346,7 +437,7 @@ def test_a_folder_with_neither_is_refused(
 def test_a_folder_over_the_candidate_cap_is_refused_unread(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(model_target, "MAX_FOLDER_CANDIDATES", 2)
+    monkeypatch.setattr(_model_folder, "MAX_FOLDER_CANDIDATES", 2)
     for name in ("a.bin", "b.bin"):
         (tmp_path / name).write_bytes(b"x")
     (tmp_path / "c.txt").write_bytes(b"x")  # not a candidate: not counted
@@ -412,7 +503,7 @@ def test_a_link_in_a_git_url_s_folder_is_not_followed(tmp_path: Path) -> None:
 def test_the_cap_names_the_folder_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(model_target, "MAX_FOLDER_CANDIDATES", 0)
+    monkeypatch.setattr(_model_folder, "MAX_FOLDER_CANDIDATES", 0)
     (tmp_path / "a.bin").write_bytes(b"x")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         with pytest.raises(ValueError) as caught:

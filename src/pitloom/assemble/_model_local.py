@@ -13,6 +13,7 @@ See also: :mod:`pitloom.assemble._model_generator` (the SBOM) and
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from pitloom.assemble.spdx3.ai import lookup_model_id
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.file_hash import HexDigests, file_digests, sha256_digest
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._model_directory_disk import sidecar_folder
 from pitloom.extract.model_target import read_model_file
 from pitloom.id_registry import (
     Alias,
@@ -34,7 +36,9 @@ from pitloom.messages.id_registry_ids import info_name_key
 log = logging.getLogger(__name__)
 
 
-def read_local_model(model_path: Path, shown: str | None = None) -> AiModelMetadata:
+def read_local_model(
+    model_path: Path, shown: str | None = None, *, group: bool = True
+) -> AiModelMetadata:
     """Read a local model file by the rule a project or wheel scan applies
     (:func:`~pitloom.extract.scanner.read_model_candidate`): a confirmed model
     whose read fails or is over a limit keeps a format-only entry and one
@@ -43,7 +47,9 @@ def read_local_model(model_path: Path, shown: str | None = None) -> AiModelMetad
     whatever its suffix (``x.dat`` with GGUF magic is a GGUF model); see
     :func:`~pitloom.extract.model_target.read_model_file`.
 
-    Messages name the file *shown* (default: *model_path*).
+    Messages name the file *shown* (default: *model_path*). With
+    ``group=False`` the files beside it are not grouped with it (``loom
+    enrich``: its fragment lists none, so it claims none).
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: *model_path* does not exist
@@ -52,7 +58,19 @@ def read_local_model(model_path: Path, shown: str | None = None) -> AiModelMetad
             :func:`~pitloom.extract.model_target.refuse_not_a_model`.
         OSError: The header cannot be read.
     """
-    return read_model_file(model_path, shown=shown)
+    return read_model_file(model_path, shown=shown, group=group)
+
+
+def model_folder(model_path: Path) -> Path | None:
+    """The folder whose files (a model card) describe the local model at
+    *model_path*: a model file's own folder; a model directory's parent,
+    resolved lexically, so ``.`` and its name are one
+    (:func:`~pitloom.extract._model_directory_disk.sidecar_folder`; none
+    for a Git URL's clone root, whose parent is no part of the
+    repository)."""
+    if os.path.isdir(model_path):
+        return sidecar_folder(model_path)
+    return model_path.parent
 
 
 def warn_hash_unread(model_path: Path, exc: OSError) -> None:
@@ -68,7 +86,10 @@ def model_file_digests(model_path: Path) -> HexDigests | None:
     ``verifiedUsing``), from one chunked read; ``None`` and one ``WARNING:``
     when it cannot be read. Called after :func:`read_local_model` only, so
     the file is a confirmed model, never a Git LFS pointer (the gate refuses
-    that unhashed): its raw and its stated digest are one."""
+    that unhashed): its raw and its stated digest are one. A model
+    directory has none: its files carry theirs."""
+    if os.path.isdir(model_path):
+        return None
     try:
         return file_digests(model_path).hex()
     except OSError as exc:
@@ -79,6 +100,8 @@ def model_file_digests(model_path: Path) -> HexDigests | None:
 def model_file_sha256(model_path: Path) -> str | None:
     """The SHA-256 alone of the model file at *model_path*, to gate a
     registry lookup; ``None`` as :func:`model_file_digests`."""
+    if os.path.isdir(model_path):
+        return None
     try:
         return sha256_digest(model_path).hex()
     except OSError as exc:

@@ -23,11 +23,13 @@ See also: :mod:`pitloom.extract._hf_sidecar` (the local reader) and
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from collections.abc import Mapping
 from typing import Any, Final, NamedTuple
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -42,6 +44,7 @@ __all__ = [
     "ConfigFields",
     "Stated",
     "config_fields",
+    "is_model_config",
 ]
 
 _log = logging.getLogger(__name__)
@@ -60,6 +63,27 @@ MODEL_CONFIG_MAX_BYTES: Final = 16 * 1024 * 1024
 #: :data:`MODEL_CONFIG_MAX_BYTES` as an ``over-cap`` line names it for a
 #: local model folder's file (the Hub's copy is the ``Hub-JSON`` cap).
 MODEL_CONFIG_CAP: Final = Cap(MODEL_CONFIG_MAX_BYTES, "byte", "model-config")
+
+
+def is_model_config(raw: bytes | None) -> bool:
+    """Whether *raw*, the bytes of a ``config.json`` read at most
+    :data:`MODEL_CONFIG_MAX_BYTES` plus one, is a Hugging Face model's
+    config: a JSON object (a UTF-8 BOM allowed) holding a string
+    ``model_type`` or a list ``architectures``. Quiet: a file that is
+    absent (``None``), over the cap or does not parse is no such config (its
+    sidecar read says what is wrong with it)."""
+    if raw is None or len(raw) > MODEL_CONFIG_MAX_BYTES:
+        return False
+    try:
+        data = json.loads(raw)
+    except (ValueError, RecursionError) as exc:  # UnicodeDecodeError: ValueError
+        reraise_internal(exc)
+        return False
+    return isinstance(data, dict) and (
+        isinstance(data.get("model_type"), str)
+        or isinstance(data.get("architectures"), list)
+    )
+
 
 #: ``config.json`` keys that map directly to SPDX AI hyperparameters.
 _HYPER_KEYS: Final = (

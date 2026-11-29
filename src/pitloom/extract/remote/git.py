@@ -69,6 +69,7 @@ from pitloom.extract.remote.git_url import (
     GitPage,
     GitTarget,
     parse_git_page,
+    repository_name,
     scheme_allowed,
     split_ref,
 )
@@ -159,6 +160,13 @@ class GitCheckout:
         depth = len(self.subdir.split("/")) if self.subdir else 0
         return str(Path(self.folder).parents[depth - 1]) if depth else self.folder
 
+    @property
+    def name(self) -> str:
+        """The repository's name (:func:`~pitloom.extract.remote.git_url.
+        repository_name` of :attr:`repo_url`): what names the checkout's
+        root, never its temporary directory's name."""
+        return repository_name(self.repo_url)
+
     @contextmanager
     def reading(self) -> Iterator[None]:
         """The context in which a caller reads :attr:`folder`: failures are
@@ -167,7 +175,9 @@ class GitCheckout:
         nothing is read
         (:func:`~pitloom.core.clone_mark.reading_remote_clone`)."""
         with (
-            reading_remote_clone(self.root, trust_model_files=self.trust_model_files),
+            reading_remote_clone(
+                self.root, trust_model_files=self.trust_model_files, name=self.name
+            ),
             self.explaining_failures(),
         ):
             yield
@@ -231,7 +241,9 @@ def fetch_git_project(
     with temp_dir(CHECKOUT_DIR_PREFIX, frame=GIT_FRAME) as work:
         checkout = _prepare(url, str(work), runner, policy)
         checkout = replace(checkout, trust_model_files=trust_model_files)
-        with reading_remote_clone(checkout.root, trust_model_files=trust_model_files):
+        with reading_remote_clone(
+            checkout.root, trust_model_files=trust_model_files, name=checkout.name
+        ):
             yield checkout
 
 

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,12 @@ and this project adheres to
   confirmed weight matches as relationships, conflicts with the card warned ([#79])
 - `--provenance-scan` (opt-in, no config key) runs the Model Provenance Kit on local
   model folders as a report; bounded, offline-aware, no batch-file kit ([#79])
+- TensorFlow Lite, Flax, Core ML `.mlmodel`, OpenVINO IR and `rust_model.ot` are
+  listed by file, digests and sidecars; weight facts `not_measured` (`reader-missing`) ([#79])
+- Beside a read model and a Hugging Face `config.json` they are files of its package;
+  read serialisations there stay their own, linked by `hasVariant` if named alike ([#79])
+- Core ML `.mlpackage`/`.mlmodelc`, SavedModel and Orbax directories are models
+  (`loom model DIR`, scans); their package `contains` every file in them ([#79])
 
 ### Changed
 

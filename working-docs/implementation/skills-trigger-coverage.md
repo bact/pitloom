@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,6 +177,18 @@ drift is silent.
   `sbom-enrich`'s `references/deterministic-pass.md` carries the same rule
   for `loom enrich`, and that a fine-tune's card datasets arrive as `trainedOn`
   with `dataset_role:finetunedOn`.
+
+- **Recognised, not read formats and model directories (2026-11-29).**
+  User decision: `sbom-generate`'s description names TF Lite, Flax, Core ML,
+  OpenVINO, SavedModel and Orbax as listed unread, and a model directory as
+  a target. Room came from trimming: "the build is taking too long" (the
+  `--build-timeout` flag name stays), "create or update an ID registry" to
+  "ID registry", "local", "or AIBOM" to "/AIBOM", "wheel embedding" to
+  "embedding", "Combined asks (hand off to ...)" to "Hand off to ...";
+  1022 of 1024 characters (YAML parsed). The stub definition in
+  `sbom-enrich` step 3, `model-stub-diagnosis.md` and `known-limitations.md`
+  gained the `reader-missing` case (recognised, not read: its `ai_*` facts
+  are from the files beside it, never the weights).
 
 ## Portability across clients (2026-09-29, PR #235)
 

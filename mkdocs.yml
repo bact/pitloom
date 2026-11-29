@@ -61,6 +61,7 @@ nav:
           - Index: message-codes.md
           - AI models: message-codes-models.md
           - Model fields: message-codes-model-fields.md
+          - Model formats not read: message-codes-model-formats.md
           - Model Provenance Kit reports: message-codes-provenance-kit.md
           - Targets: message-codes-targets.md
           - Options: message-codes-options.md

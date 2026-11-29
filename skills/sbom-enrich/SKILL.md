@@ -143,13 +143,13 @@ Steps:
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
    `ai_AIPackage` is a **stub** (no `ai_*` property and no `comment` entry
-   `Source: <the model file> | Field: ...`: Pitloom did not read the file), a
-   name ends `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no
-   `labels`, or `\uXXXX` appears in a name or description, read
-   `references/model-stub-diagnosis.md` and tell the user the cause before
-   inferring what the file itself would give. Never add `--trust-model-files` or
-   raise a model-scan cap yourself; never write a cut name, dropped label or
-   unescaped control back into a fragment.
+   `Source: <the model file> | Field: ...`) or `reader-missing` (recognised,
+   not read), a name ends `...~<hex>`, a CRFsuite/fastText model has
+   `num_labels` but no `labels`, or `\uXXXX` appears in a name or
+   description, read `references/model-stub-diagnosis.md` and tell the user
+   the cause before inferring what the file itself would give. Never add
+   `--trust-model-files` or raise a model-scan cap yourself; never write a cut
+   name, dropped label or unescaped control back into a fragment.
 4. **Interactive session only -- ask the SBOM author about remaining gaps
    they're plausibly positioned to know** (intended use, training-data
    provenance/consent, deployment restrictions; not facts derivable from
