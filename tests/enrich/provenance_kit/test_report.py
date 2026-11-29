@@ -26,6 +26,7 @@ import pytest
 from pitloom.enrich.provenance_kit import load_report, read_report
 from pitloom.enrich.provenance_kit._report import (
     PROVENANCE_REPORT_MAX_BYTES,
+    finding_provenance,
     read_run_report,
 )
 from pitloom.enrich.provenance_kit._shape import REPORT_ENTRIES_MAX
@@ -77,6 +78,47 @@ def test_a_capture_reads_as_stated(name: str) -> None:
     timing = data.get("time_seconds", data.get("elapsed_ms"))
     assert timing is not None
     assert str(timing) not in repr(report)
+
+
+_SCAN_SHA = "9e7bb626f5a639f5847af396fb04110bb8cae551fb53bd8c53e66ac89100fcbf"
+_RUN_SHA = "c96122cdc5f04b90ae9cbd2c6a8b926ca268ae0877b9e68566128b6902e2b56f"
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        pytest.param(
+            "1.2.0",
+            "Source: Model Provenance Kit | Method: provenancekit scan m"
+            " | Tool: cisco-ai-provenance-kit==1.2.0 | Value: sha256:" + _RUN_SHA,
+            id="run-with-version",
+        ),
+        pytest.param(
+            None,
+            "Source: Model Provenance Kit | Method: provenancekit scan m"
+            " | Value: sha256:" + _RUN_SHA,
+            id="run-no-version-no-tool",
+        ),
+    ],
+)
+def test_a_run_s_provenance_string_is_pinned(
+    version: str | None, expected: str
+) -> None:
+    run = read_run_report(
+        capture("scan-confirmed.json"),
+        "run",
+        command="provenancekit scan m",
+        version=version,
+    )
+    assert finding_provenance(run) == expected
+
+
+def test_a_read_report_s_provenance_string_is_pinned() -> None:
+    report = read_report(capture("scan-confirmed.json"), "reports/scan-confirmed.json")
+    assert finding_provenance(report) == (
+        "Source: Model Provenance Kit | File: scan-confirmed.json"
+        " | Value: sha256:" + _SCAN_SHA
+    )
 
 
 def test_the_two_spellings_of_the_fingerprint_match_kind_are_one_field() -> None:

@@ -27,7 +27,6 @@ import pytest
 
 from pitloom.core.base_model import BaseModelReference
 from pitloom.core.dataset_names import MAX_CARD_DATASETS
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.remote import huggingface_base as base
 from pitloom.extract.remote.huggingface_base import add_base_model_datasets
 from pitloom.logging_config import CODE_ATTR
@@ -184,10 +183,15 @@ def test_the_revision_read_is_in_the_provenance_of_the_datasets() -> None:
         add_base_model_datasets([reference], "m", fake_hub())
         stated_info.return_value = {"sha": None, "tags": []}
         add_base_model_datasets([unpinned], "m", fake_hub())
-    stated = parse_provenance_value(reference.provenance["datasets"])
-    assert stated["value"] == f"model_info sha {_SHA}"
-    assert "base model org/base" in stated["location"]
-    assert "value" not in parse_provenance_value(unpinned.provenance["datasets"])
+    assert reference.provenance["datasets"] == (
+        "Source: Hugging Face Hub | Field: base model org/base model card YAML"
+        " (datasets) | Value: model_info sha"
+        " 0123456789abcdef0123456789abcdef01234567 | Evidence: declared"
+    )
+    assert unpinned.provenance["datasets"] == (
+        "Source: Hugging Face Hub | Field: base model org/other model card YAML"
+        " (datasets) | Evidence: declared"
+    )
 
 
 def test_two_bases_over_a_cap_are_two_distinct_lines(

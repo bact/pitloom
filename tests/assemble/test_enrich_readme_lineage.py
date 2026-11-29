@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model import DATASET_ROLE_METHOD, BaseModelReference
+from pitloom.core.base_model import BaseModelReference
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.remote.huggingface_field import (
     _parse_info_tags,
@@ -66,8 +66,14 @@ def test_a_card_states_the_base_models_and_fine_tuning_data(tmp_path: Path) -> N
     assert dataset.role == "finetunedOn"
     assert dataset.metadata.provenance["role"] == (
         "Source: README.md | Field: base_model_relation"
-        f" | Method: {DATASET_ROLE_METHOD}"
+        " | Method: dataset_role_from_base_model_relation"
     )
+    assert model.base_models[0].provenance == {
+        "model_id": "Source: README.md | Field: base_model | Method: yaml_frontmatter",
+        "relation": (
+            "Source: README.md | Field: base_model_relation | Method: yaml_frontmatter"
+        ),
+    }
 
 
 def test_the_file_statement_comes_first_and_the_card_fills_its_gaps(

@@ -22,7 +22,6 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model import BaseModelReference
 from pitloom.enrich.provenance_kit import ProvenanceKitEnricher, read_report
-from pitloom.enrich.provenance_kit._report import report_provenance
 from pitloom.logging_config import CODE_ATTR
 from tests._provenance_kit import bound_copy
 
@@ -81,7 +80,10 @@ def test_model_info_fills_only_what_is_absent(
     assert "hidden_act" not in model.hyperparameters  # null in the report
     assert model.hyperparameters["intermediate_size"] == 0  # as the report states it
     (finding,) = model.provenance_findings
-    source = report_provenance("r0.json", finding.report.sha256)
+    # the bound copy holds this test's folder, so the digest is data, not literal
+    digest = finding.report.sha256
+    assert len(digest) == 64
+    source = f"Source: Model Provenance Kit | File: r0.json | Value: sha256:{digest}"
     assert model.provenance["hyperparameters.hidden_size"] == (
         f"{source} | Field: model_info.hidden_size | Evidence: declared"
     )

@@ -27,7 +27,6 @@ import pytest
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract import _hf_sidecar
 from pitloom.extract.ai_model.hf_config import CONFIG_FILES
 from pitloom.extract.model_target import read_model_file
@@ -93,14 +92,16 @@ def test_a_folder_fills_the_fields_as_declared(
     assert meta.extra_data == {}
     assert meta.tokenizer is not None
     assert [f for f in meta.tokenizer.facts() if f in _TOKENIZER] == _TOKENIZER
-    assert parse_provenance_value(meta.provenance["type_of_model"]) == {
-        "source": "Hugging Face model folder",
-        "file": "config.json",
-        "location": "model_type",
-        "evidence": "declared",
-    }
-    entry = parse_provenance_value(meta.provenance["hyperparameters.generation.top_p"])
-    assert (entry["file"], entry["location"]) == ("generation_config.json", "top_p")
+    folder = "Source: Hugging Face model folder"
+    assert meta.provenance["type_of_model"] == (
+        f"{folder} | File: config.json | Field: model_type | Evidence: declared"
+    )
+    assert meta.provenance["hyperparameters.vocab_size"] == (
+        f"{folder} | File: config.json | Field: vocab_size | Evidence: declared"
+    )
+    assert meta.provenance["hyperparameters.generation.top_p"] == (
+        f"{folder} | File: generation_config.json | Field: top_p | Evidence: declared"
+    )
 
 
 def _hub_and_local(

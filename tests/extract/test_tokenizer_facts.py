@@ -78,14 +78,31 @@ def test_a_folder_gives_the_facts_the_files_state(tmp_path: Path) -> None:
         assert tokenizer_file.sha256 == hashlib.sha256(data).hexdigest()
         assert tokenizer_file.sha512 == hashlib.sha512(data).hexdigest()
     provenance = info.provenance
-    assert parse_provenance_value(provenance["class"])["evidence"] == "declared"
-    counted = parse_provenance_value(provenance["vocab_size"])
-    assert (counted["file"], counted["location"], counted["method"]) == (
-        "tokenizer.json",
-        "model.vocab",
-        "entry_count",
-    )
-    assert "evidence" not in counted  # counted from the bytes read: measured
+    folder_src = "Source: Hugging Face model folder"
+    assert {
+        name: provenance[name]
+        for name in (
+            "class",
+            "vocab_size",
+            "special_token_count",
+            "model_max_length",
+            "bos_token",
+            "model_type",
+        )
+    } == {
+        "class": f"{folder_src} | File: tokenizer_config.json"
+        " | Field: tokenizer_class | Evidence: declared",
+        "vocab_size": f"{folder_src} | File: tokenizer.json"
+        " | Field: model.vocab | Method: entry_count",
+        "special_token_count": f"{folder_src} | File: tokenizer.json"
+        " | Field: added_tokens | Method: special_entry_count",
+        "model_max_length": f"{folder_src} | File: tokenizer_config.json"
+        " | Field: model_max_length | Evidence: declared",
+        "bos_token": f"{folder_src} | File: tokenizer_config.json"
+        " | Field: bos_token | Evidence: declared",
+        "model_type": f"{folder_src} | File: tokenizer.json"
+        " | Field: model.type | Evidence: declared",
+    }
     assert meta.provenance["tokenizer.vocab_size"] == provenance["vocab_size"]
     assert not [v for v in meta.provenance.values() if str(tmp_path) in v]
 
@@ -234,6 +251,13 @@ def test_the_hub_and_the_folder_map_one_config_alike(tmp_path: Path) -> None:
     assert hub.tokenizer.facts() == local.tokenizer.facts()
     assert hub.tokenizer.facts()  # not vacuous
     assert hub.tokenizer.files == ()  # the Hub route fetches no tokenizer file
+    hub_src = "Source: Hugging Face Hub | File: tokenizer_config.json"
+    assert hub.tokenizer.provenance["class"] == (
+        f"{hub_src} | Field: tokenizer_class | Evidence: declared"
+    )
+    assert hub.tokenizer.provenance["special_token_count"] == (
+        f"{hub_src} | Field: added_tokens_decoder | Method: special_entry_count"
+    )
     for name, entry in hub.tokenizer.provenance.items():
         assert parse_provenance_value(entry)["source"] == "Hugging Face Hub"
         assert (

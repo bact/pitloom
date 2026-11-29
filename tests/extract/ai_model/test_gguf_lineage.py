@@ -117,6 +117,12 @@ def test_an_entry_without_a_hub_page_is_named_by_its_name(tmp_path: Path) -> Non
         "Org",
         "https://example.org/paper",
     )
+    assert meta.base_models[0].provenance["model_id"] == (
+        "Source: m.gguf | Field: general.base_model.0.name"
+    )
+    assert meta.base_models[0].provenance["organization"] == (
+        "Source: m.gguf | Field: general.base_model.0.organization"
+    )
 
 
 @pytest.mark.parametrize(
@@ -152,19 +158,33 @@ def test_a_hostile_count_reads_no_more_than_the_file_states(
 def test_basename_is_the_declared_model_family(tmp_path: Path) -> None:
     meta = _read(tmp_path, _text("general.basename", "Llama-3.2"))
     assert meta.model_family == "Llama-3.2"
-    assert meta.provenance["model_family"].startswith(
-        f"{_SOURCE} | Field: general.basename"
+    assert meta.provenance["model_family"] == (
+        "Source: m.gguf | Field: general.basename"
     )
 
 
+_CONV = "Source: m.gguf | Field: general.source"
+_NO_PROVENANCE: dict[str, str] = {}
+
+
 @pytest.mark.parametrize(
-    ("pairs", "expected"),
+    ("pairs", "expected", "provenance", "meta_provenance"),
     [
-        ((_text("general.source.url", "not a link"),), None),
-        ((_text("general.source.url", "https://a.example/x y"),), None),
+        ((_text("general.source.url", "not a link"),), None, _NO_PROVENANCE, None),
+        (
+            (_text("general.source.url", "https://a.example/x y"),),
+            None,
+            _NO_PROVENANCE,
+            None,
+        ),
         (
             (_text("general.source.repo_url", "https://github.com/o/r"),),
             ("https://github.com/o/r", None, "https://github.com/o/r"),
+            {
+                "model_id": f"{_CONV}.repo_url",
+                "repo_url": f"{_CONV}.repo_url",
+            },
+            f"{_CONV}.*",
         ),
         (
             (
@@ -172,6 +192,12 @@ def test_basename_is_the_declared_model_family(tmp_path: Path) -> None:
                 _text("general.source.repo_url", "https://huggingface.co/o/m"),
             ),
             ("o/m", "https://example.org/paper", "https://huggingface.co/o/m"),
+            {
+                "model_id": f"{_CONV}.repo_url | Method: hub_model_id",
+                "url": f"{_CONV}.url",
+                "repo_url": f"{_CONV}.repo_url",
+            },
+            f"{_CONV}.*",
         ),
     ],
     ids=["no-link", "space", "repo-only", "hub-repo"],
@@ -180,7 +206,12 @@ def test_the_converted_from_model_keeps_each_link_as_written(
     tmp_path: Path,
     pairs: tuple[bytes, ...],
     expected: tuple[str, str | None, str | None] | None,
+    provenance: dict[str, str],
+    meta_provenance: str | None,
 ) -> None:
-    source = _read(tmp_path, *pairs).converted_from
+    meta = _read(tmp_path, *pairs)
+    source = meta.converted_from
     got = None if source is None else (source.model_id, source.url, source.repo_url)
     assert got == expected
+    assert (None if source is None else source.provenance) == (provenance or None)
+    assert meta.provenance.get("converted_from") == meta_provenance
