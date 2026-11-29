@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -228,6 +228,31 @@ The prompt orders the work in five pull requests. Ruled by the user on
 
 The prompt itself:
 [findings-to-fix-first-prompts.md](findings-to-fix-first-prompts.md#prompt-for-the-pitloom-fixes-written-2026-11-23).
+
+### State of the groundwork, 2026-11-29
+
+On `main` f5291274. The rows above say what was found; this says what
+is done.
+
+| # | State |
+| --- | --- |
+| PIT-3 | Done (pull request 582). The document id is seeded from the lock's typed origin (`pitloom.core.lock_origin`); ids unchanged, pinned per lock route in `tests/core/test_lock_origin.py`. A `ProjectMetadata` built by a caller with a provenance string and no origin still seeds from that string: the target, typed facts only, is the code stage's (hazard 1) |
+| PIT-1 | Done for every interpolated segment (pull request 583): each `Field`, `Method` and `Note` value goes through `provenance_segment`, and the lint is strict for all keys. Every provenance string the readers write for the fixture models is pinned whole (`tests/extract/ai_model/test_provenance_golden.py`): the file to compare before and after the code stage. Open: the whole literals with no interpolation (about 61), and two hand-built writers (`extract/_license.py:236`, `core/evidence.py:195`) |
+| PIT-2 | Kind A (a string built and read again in one process) is built and waits for its pull requests: the lock cascade, the setuptools options, the kept licence, the extras note. Kind B (provenance read from another document) is the code stage's |
+
+Ruled 2026-11-29, for PIT-2:
+
+- The `Normalized-From` test of `_license_elements.py` (`_is_noted`)
+  stays until the code stage. Its one writer is
+  `_deps_license_files.with_dist_license_files`; a typed flag would
+  pass through three functions of the dependency licence path, and
+  the test is a key lookup, not a reading of wording.
+- `ProjectMetadata` may carry typed origins beside its provenance
+  strings in the groundwork (`locked_dependencies_origin`, then one
+  for `dependencies`). Each keeps one fallback, for a caller-built
+  `ProjectMetadata` that set a string and no origin: the string is
+  parsed as before. The code stage removes the fallbacks with the
+  strings.
 
 ## What is not here
 
