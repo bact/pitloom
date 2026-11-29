@@ -76,6 +76,7 @@ log = logging.getLogger("pitloom.extract._model_directory")
 
 #: ``os.path.isjunction`` (Python 3.12), else ``None``: a junction is then
 #: found by its real path (:meth:`_Walk.is_junction`).
+# pylint: disable-next=invalid-name
 isjunction: Callable[[str], bool] | None = getattr(os.path, "isjunction", None)
 
 #: Most files of a model directory listed from a walk on disk.
@@ -210,6 +211,7 @@ class _Walk:
         ``os.path.isjunction`` (Python 3.12), else by its real path, which
         for any directory the walk may enter is the root's real path joined
         with *name*."""
+        # pylint: disable-next=not-callable
         if isjunction is not None and isjunction(entry.path):
             return True
         expected = os.path.normcase(os.path.join(self.real_root, *name.split("/")))
