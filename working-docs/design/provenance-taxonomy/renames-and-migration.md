@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -196,6 +196,10 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    hand-built segment lines, 58 under `extract/ai_model/`, the same at
    6cb6183f and dfa11c14 (grep); the lint test is still loose for
    `Field:` and `Method:` (`tests/test_provenance_builders_lint.py:44,57`).
+   Since pull request 583 (2026-11-29): every interpolated segment goes
+   through the builder and the lint is strict for all keys; the whole
+   literals are still to route
+   ([state](findings-to-fix-first.md#state-of-the-groundwork-2026-11-29)).
 4. **Licence output changes.** Dependency licences from PyPI and the
    installed copy move from concluded to declared; a `LICENSE` match beside
    a manifest licence moves from concluded to declared, and two that differ
