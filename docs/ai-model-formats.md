@@ -101,7 +101,8 @@ What the entry records, and what it does not:
   provenance entry says `Evidence: declared`: the format comes from the file
   name and a few leading bytes, never from the weights.
 - **Not read from a wheel's members**: as for every format, the files beside a
-  model inside a wheel are not read, so a wheel entry has no sidecar facts;
+  model inside a wheel are not read, so a wheel entry has no
+  [sidecar](ai-model-formats-hugging-face.md#sidecar-files) facts;
   its `.bin` is the one the wheel lists. A `.bin` that is a Git LFS pointer is
   listed with no hash, its `comment` saying so.
 

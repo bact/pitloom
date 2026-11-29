@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,6 +173,54 @@ path in the local cache); the dataset keeps its name and download URL. A card
 that cannot be read or parsed is one `WARNING:` of its own, as a local card is.
 These requests run only when the model itself is looked up, so `--offline`
 stops them too.
+
+## Sidecar files
+
+A sidecar is a file beside a model's weight file that describes the model
+without being part of the weights. A value taken from one is recorded as
+declared, with the file and the key that state it, never as measured: the
+file only says something about the model.
+
+Pitloom follows the Hugging Face convention:
+
+| Rule | What counts |
+| :--- | :---------- |
+| Name | A fixed, exact file name (below), whatever the model file is called. The model card's name is matched in any letter case. |
+| Place | The model file's own directory: never a parent, never a subdirectory. |
+| Extension | Means nothing alone: another `.json` beside a model is not a sidecar. |
+
+| Read for | Files |
+| :------- | :---- |
+| Model type, architecture, hyperparameters | `config.json`, `generation_config.json` |
+| The tokenizer's facts | `tokenizer_config.json`, `tokenizer.json` |
+| The tokenizer's files, listed with their digests | those two and `vocab.json`, `merges.txt`, `special_tokens_map.json`, `added_tokens.json`, `spiece.model` |
+| Base models, datasets and licence, with `--enrich` | `README.md`, else `MODEL_CARD.md` |
+
+Not every model has one, and an absent sidecar is not an error: the fields it
+would fill stay absent.
+
+| The model file | Example | Sidecars |
+| :------------- | :------ | :------- |
+| States everything itself | GGUF | Not read: the file's own statement is the only one. |
+| States some facts | ONNX, Keras, PyTorch PT2 | Fill only what the file leaves absent. |
+| Holds weights only | Safetensors, PyTorch, Flax, NumPy | The main source of the model type and the tokenizer. |
+| Lies alone, outside a model folder | a copied `.tflite` | None to read. |
+
+These are not sidecars:
+
+- A file that is part of the format: the `.bin` of an OpenVINO `.xml`, or the
+  marker file of a
+  [model directory](ai-model-formats.md#directory-formats).
+- The check that a folder holds one model in several files, which reads
+  `config.json` for a `model_type` or `architectures` key: see
+  [beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads).
+- Another ecosystem's description file, such as MLflow's `MLmodel`: not read.
+
+See [a local Hugging Face model folder](#a-local-hugging-face-model-folder)
+and [the tokenizer](#the-tokenizer) for the fields,
+[metadata provenance](metadata-provenance.md) for how a declared value is
+marked, and [the caps](ai-model-scan-limits-caps.md) on how much of a file is
+read.
 
 ## A local Hugging Face model folder
 
