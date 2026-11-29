@@ -9,18 +9,18 @@ name: sbom-generate
 description: >-
   Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
   wheel, installed environment, AI model file (GGUF, ONNX,
-  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite; TF Lite,
-  Flax, Core ML, OpenVINO, SavedModel, Orbax listed unread) or model
-  directory, Hugging Face model, Git URL (repo, folder, model page) or PyPI
-  URL (wheel/sdist). Triggers:
+  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite; unread:
+  TF Lite, Flax, Core ML, OpenVINO, SavedModel, Orbax) or directory,
+  Hugging Face model, Git URL (repo, folder, model) or PyPI URL. Triggers:
   "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "AIBOM", "document this model's
+  "dependency inventory", "document this model's
   provenance". Hand off to sbom-enrich: "generate SBOM and enrich it",
   "complete/full SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum
-  elements". PEP 770 embedding ("embed the SBOM in this wheel",
+  elements". PEP 770 ("embed the SBOM in this wheel",
   "signed wheel/RECORD.jws", "--allow-signed-wheel"),
-  --allow-build/--build-timeout ("generate with a real build"), stable ids
-  ("pin ids", "keep ids stable", "ID registry", "loom id generate/import"),
+  --allow-build/--build-timeout ("generate with a real build", "the build is
+  taking too long"), stable ids ("pin ids", "keep ids stable", "create or
+  update an ID registry", "loom id generate/import"),
   usage scan ("which files use this model"), "warns about a
   credential"/"holds a credential" lines.
   Checking: sbom-validate.

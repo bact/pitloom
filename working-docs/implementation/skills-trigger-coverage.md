@@ -181,11 +181,15 @@ drift is silent.
 - **Recognised, not read formats and model directories (2026-11-29).**
   User decision: `sbom-generate`'s description names TF Lite, Flax, Core ML,
   OpenVINO, SavedModel and Orbax as listed unread, and a model directory as
-  a target. Room came from trimming: "the build is taking too long" (the
-  `--build-timeout` flag name stays), "create or update an ID registry" to
-  "ID registry", "local", "or AIBOM" to "/AIBOM", "wheel embedding" to
-  "embedding", "Combined asks (hand off to ...)" to "Hand off to ...";
-  1022 of 1024 characters (YAML parsed). The stub definition in
+  a target. Room came from trimming: "local", "or AIBOM" to "/AIBOM",
+  "wheel embedding" to "embedding", "Combined asks (hand off to ...)" to
+  "Hand off to ...". The same day's first cut had also dropped "the build
+  is taking too long" and shortened "create or update an ID registry" to
+  "ID registry"; user decision: both are back. Their room came from the
+  trigger "AIBOM" (the first sentence says SBOM/AIBOM), "listed unread" to
+  "unread:", "model directory" to "directory", "model page" to "model",
+  "(wheel/sdist)" and "embedding"; 1024 of 1024 characters (YAML parsed), so
+  the next addition needs a cut first. The stub definition in
   `sbom-enrich` step 3, `model-stub-diagnosis.md` and `known-limitations.md`
   gained the `reader-missing` case (recognised, not read: its `ai_*` facts
   are from the files beside it, never the weights).
