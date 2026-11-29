@@ -48,7 +48,7 @@ class ReadBudget(Protocol):
     @property
     def exhausted(self) -> bool:
         """Whether the budget is spent: nothing more is read."""
-        raise NotImplementedError
+        raise NotImplementedError  # pragma: no cover
 
     def spend(self, size: int) -> None:
         """Charge *size* bytes read.
@@ -57,7 +57,7 @@ class ReadBudget(Protocol):
             pitloom.extract.ai_model.limits.ScanBudgetExceeded: The budget
                 is spent (said once).
         """
-        raise NotImplementedError
+        raise NotImplementedError  # pragma: no cover
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments

@@ -153,13 +153,15 @@ class Table:
         """Whether the table holds *key*, whatever its value."""
         return key in self._data
 
-    def table(self, key: str, *, required: bool = False) -> Table | None:
-        """The object at *key*; ``None`` for ``null`` or absent, unless
-        *required*."""
-        value = self._data.get(key)
-        if value is None and not required:
+    def table(self, key: str) -> Table | None:
+        """The object at *key*; ``None`` for ``null`` or absent."""
+        if self._data.get(key) is None:
             return None
-        return Table(value, self.key(key), self.shown)
+        return self.required_table(key)
+
+    def required_table(self, key: str) -> Table:
+        """The object at *key*, which the report must hold."""
+        return Table(self._data.get(key), self.key(key), self.shown)
 
     def text(self, key: str, *, required: bool = False) -> str | None:
         """The string at *key* (a required one not empty)."""

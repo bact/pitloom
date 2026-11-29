@@ -282,9 +282,7 @@ def _match(entry: object, path: str, shown: str) -> KitCandidate:
 
 def _scan(top: Table, name: str, digest: str, shown: str) -> KitReport:
     """A ``scan`` report."""
-    info = top.table("model_info", required=True)
-    if info is None:  # required: Table() raised already
-        raise not_a_report_error(shown, top.place("model_info"))
+    info = top.required_table("model_info")
     matches = top.items("matches", required=True)
     return KitReport(
         kind="scan",
@@ -306,9 +304,7 @@ def _compare(top: Table, name: str, digest: str, shown: str) -> KitReport:
     until a binding names the subject."""
     model_a = str(top.text("model_a", required=True))
     model_b = str(top.text("model_b", required=True))
-    scores = top.table("scores", required=True)
-    if scores is None:  # required: Table() raised already
-        raise not_a_report_error(shown, top.place("scores"))
+    scores = top.required_table("scores")
     interpretation = top.table("interpretation")
     candidate = KitCandidate(
         other=KitModel(model_id=model_b),
