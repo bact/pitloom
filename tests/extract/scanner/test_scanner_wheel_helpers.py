@@ -13,8 +13,10 @@ See also: :mod:`tests.extract.scanner.test_scanner_wheel_limits`.
 from __future__ import annotations
 
 import logging
+import lzma
 import os
 import zipfile
+import zlib
 from pathlib import Path
 from unittest import mock
 from unittest.mock import Mock
@@ -23,6 +25,8 @@ import pytest
 
 from pitloom.core.lfs_pointer import LFS_POINTER_MAX_BYTES
 from pitloom.extract import scanner_wheel
+from pitloom.extract._scanner_wheel_directories import member_bytes
+from pitloom.extract.ai_model.limits import ScanBudgetExceeded
 from tests._lfs import lfs_pointer_bytes
 
 
@@ -77,3 +81,69 @@ def test_wheel_pointer_reader_reads_small_readable_members_only(
             pointer = scanner_wheel._pointer_reader(zf, info)()
     assert (pointer is not None) is found
     assert opened.called is (len(data) < LFS_POINTER_MAX_BYTES)
+
+
+# pylint: disable-next=too-few-public-methods
+class _Budget:
+    """A read budget that records what it is charged."""
+
+    def __init__(self, *, exhausted: bool = False, exceeded: bool = False) -> None:
+        self.exhausted = exhausted
+        self.exceeded = exceeded
+        self.charged: list[int] = []
+
+    def spend(self, size: int) -> None:
+        self.charged.append(size)
+        if self.exceeded:
+            raise ScanBudgetExceeded
+
+
+def _wheel_with_members(tmp_path: Path) -> Path:
+    path = tmp_path / "w.whl"
+    with zipfile.ZipFile(path, "w") as out:
+        out.writestr(zipfile.ZipInfo("a/data"), b"0123456789")
+        out.writestr(zipfile.ZipInfo("a/dir/"), b"")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("name", "budget", "expected", "charged"),
+    [
+        ("a/data", None, b"0123", None),
+        ("a/data", _Budget(), b"0123", [4]),
+        ("a/data", _Budget(exceeded=True), b"0123", [4]),  # said once, used
+        ("a/data", _Budget(exhausted=True), None, []),
+        ("a/dir", _Budget(), None, []),
+        ("a/absent", _Budget(), None, []),
+    ],
+    ids=["no-budget", "charged", "spent-by-it", "exhausted", "directory", "absent"],
+)
+def test_a_member_is_read_to_a_limit_and_charged(
+    tmp_path: Path,
+    name: str,
+    budget: _Budget | None,
+    expected: bytes | None,
+    charged: list[int] | None,
+) -> None:
+    with zipfile.ZipFile(_wheel_with_members(tmp_path)) as archive:
+        by_name = {info.filename.rstrip("/"): info for info in archive.infolist()}
+        assert member_bytes(archive, by_name, name, 4, budget) == expected
+    if budget is not None:
+        assert budget.charged == charged
+
+
+@pytest.mark.parametrize(
+    "error",
+    [RuntimeError("encrypted"), zlib.error("bad"), lzma.LZMAError("bad")],
+    ids=["encrypted", "zlib", "lzma"],
+)
+def test_a_member_that_cannot_be_read_is_none_and_not_charged(
+    error: Exception,
+) -> None:
+    archive = mock.create_autospec(zipfile.ZipFile, instance=True)
+    archive.open.side_effect = error
+    info = zipfile.ZipInfo("a/data")
+    budget = _Budget()
+    assert member_bytes(archive, {"a/data": info}, "a/data", 4, budget) is None
+    archive.open.assert_called_once_with(info)
+    assert not budget.charged

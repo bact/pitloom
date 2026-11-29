@@ -28,6 +28,7 @@ from pitloom.extract.ai_model import (
 from pitloom.extract.ai_model.sidecar_only import (
     PREFIX_BYTES,
     SIDECAR_ONLY_FORMATS,
+    beside,
     format_only_entry,
     pair_name,
     recognise,
@@ -172,23 +173,48 @@ def test_every_recognised_format_has_a_format_only_entry() -> None:
         assert not meta.raw_metadata
 
 
+_BY_NAME = "Method: file_name_and_leading_bytes | Evidence: declared"
+
+
 @pytest.mark.parametrize(
-    ("fmt", "name", "evidence"),
+    ("fmt", "name", "expected"),
     [
-        (AiModelFormat.TFLITE, "a.tflite", False),
-        (AiModelFormat.OPENVINO, "ov.xml", False),
-        (AiModelFormat.FLAX, "flax_model.msgpack", True),
-        (AiModelFormat.COREML, "m.mlmodel", True),
-        (AiModelFormat.RUST_OT, "rust_model.ot", True),
+        (
+            AiModelFormat.TFLITE,
+            "a.tflite",
+            "Source: a.tflite | Field: TFL3 at byte offset 4 | Method: magic_bytes",
+        ),
+        (
+            AiModelFormat.OPENVINO,
+            "ov.xml",
+            "Source: ov.xml | Field: XML root net with a version number, then"
+            " layers, and a same-stem .bin | Method: header_prefix_scan",
+        ),
+        (
+            AiModelFormat.FLAX,
+            "flax_model.msgpack",
+            "Source: flax_model.msgpack | Field: file name and first byte"
+            f" | {_BY_NAME}",
+        ),
+        (
+            AiModelFormat.COREML,
+            "m.mlmodel",
+            f"Source: m.mlmodel | Field: file name and first bytes | {_BY_NAME}",
+        ),
+        (
+            AiModelFormat.RUST_OT,
+            "rust_model.ot",
+            f"Source: rust_model.ot | Field: file name and ZIP signature | {_BY_NAME}",
+        ),
     ],
+    ids=str,
 )
 def test_a_format_named_only_is_declared_never_measured(
-    fmt: AiModelFormat, name: str, evidence: bool
+    fmt: AiModelFormat, name: str, expected: str
 ) -> None:
-    entry = format_only_entry(fmt, name).provenance["format"]
-    assert entry.startswith(f"Source: {name} | Field: ")
-    assert ("Evidence: declared" in entry) is evidence
-    assert "measured" not in entry
+    # Literal text: a format the file's own bytes prove carries no evidence
+    # segment; one taken partly from the name is declared.
+    assert format_only_entry(fmt, name).provenance["format"] == expected
 
 
 def test_every_weight_fact_is_not_measured_with_the_reason_no_reader() -> None:
@@ -272,3 +298,20 @@ def test_the_bin_must_be_spelt_exactly_and_be_a_file(tmp_path: Path, make: str) 
     else:  # a case-insensitive file system lists the name it holds
         (tmp_path / "OV.BIN").write_bytes(b"w")
     assert detect_ai_model_format(tmp_path / "ov.xml") is AiModelFormat.UNKNOWN
+
+
+def test_beside_finds_a_regular_file_spelt_exactly(tmp_path: Path) -> None:
+    model = tmp_path / "ov.xml"
+    (tmp_path / "ov.bin").write_bytes(b"w")
+    (tmp_path / "dir.bin").mkdir()
+    exists = beside(model)
+    assert exists("ov.bin")
+    assert not exists("OV.BIN")  # every file system answers alike
+    assert not exists("dir.bin")  # a directory is no file
+    assert not exists("absent.bin")
+
+
+def test_beside_finds_nothing_in_a_directory_that_cannot_be_listed(
+    tmp_path: Path,
+) -> None:
+    assert not beside(tmp_path / "gone" / "ov.xml")("ov.bin")

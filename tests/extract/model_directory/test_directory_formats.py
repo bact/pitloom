@@ -24,22 +24,43 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.provenance import parse_provenance_value
-from pitloom.extract._model_directory_disk import recognise_on_disk
+from pitloom.extract._model_directory_disk import (
+    child_directories,
+    listed_names,
+    model_directory_name,
+    recognise_on_disk,
+)
 from pitloom.extract.ai_model.directory_formats import (
     MAX_MARKER_BYTES,
     Marker,
     MarkerOverCap,
     compiled_metadata_facts,
+    container_part,
     directory_entry,
+    directory_reader_for,
     recognise_directory,
 )
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import DIRECTORY_FORMATS, directory_fixture
+from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
 
 _F = AiModelFormat
+# The literal text of how each directory format was recognised.
+_FORMAT_BASIS = {
+    _F.TF_SAVEDMODEL: "Source: m | Field: saved_model.pb or saved_model.pbtxt and"
+    " its first field | Method: marker_file_name_and_leading_bytes"
+    " | Evidence: declared",
+    _F.ORBAX: "Source: m | Field: _CHECKPOINT_METADATA with item_handlers"
+    " | Method: marker_file",
+    _F.COREML_PACKAGE: "Source: m | Field: Manifest.json with fileFormatVersion,"
+    " itemInfoEntries and rootModelIdentifier | Method: marker_file",
+    _F.COREML_COMPILED: "Source: m | Field: metadata.json with"
+    " metadataOutputVersion | Method: marker_file",
+}
 _MANIFEST = {
     "fileFormatVersion": "1.0.0",
     "itemInfoEntries": {"a": {"path": "com.apple.CoreML/model.mlmodel"}},
@@ -275,16 +296,24 @@ def test_a_compiled_model_states_few_facts(
         if getattr(info, name) is not None
     }
     assert stated == expected
+    tool = "userDefinedMetadata.com.github.apple.coremltools.version"
+    keys = {
+        "format_version": "specificationVersion",
+        "writing_tool": tool,
+        "writing_tool_version": tool,
+    }
     for name in expected:
-        parsed = parse_provenance_value(entry.provenance[name])
-        assert parsed["evidence"] == "declared"
-        assert parsed["source"] == "m.mlmodelc/metadata.json"
+        assert entry.provenance[name] == (
+            f"Source: m.mlmodelc/metadata.json | Field: {keys[name]}"
+            " | Evidence: declared"
+        )
     assert entry.description is None and entry.license is None
 
 
 @pytest.mark.parametrize("fmt", DIRECTORY_FORMATS, ids=str)
 def test_the_entry_says_what_was_not_read(fmt: AiModelFormat) -> None:
     entry = directory_entry(fmt, "m")
+    assert entry.provenance["format"] == _FORMAT_BASIS[fmt]
     for field in ("parameter_count", "quantization", "raw_metadata"):
         parsed = parse_provenance_value(entry.provenance[field])
         assert (parsed["evidence"], parsed["reason"]) == (
@@ -293,3 +322,129 @@ def test_the_entry_says_what_was_not_read(fmt: AiModelFormat) -> None:
         )
     declared = "Evidence: declared" in entry.provenance["format"]
     assert declared is (fmt == _F.TF_SAVEDMODEL)  # by name and three bytes
+
+
+def test_an_unlistable_folder_lists_no_names(tmp_path: Path) -> None:
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "Manifest.json").write_bytes(b"")
+    assert listed_names(tmp_path / "d") == frozenset({"Manifest.json"})
+    assert listed_names(tmp_path / "missing") == frozenset()
+    assert listed_names(tmp_path / "d" / "Manifest.json") == frozenset()  # a file
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_linked_directory_is_recognised_except_in_a_git_urls_clone(
+    tmp_path: Path,
+) -> None:
+    link = tmp_path / "link.mlpackage"
+    link.symlink_to(directory_fixture(_F.COREML_PACKAGE), target_is_directory=True)
+    assert recognise_on_disk(link, "link.mlpackage") == _F.COREML_PACKAGE
+    with reading_remote_clone(str(tmp_path)):
+        assert recognise_on_disk(link, "link.mlpackage") is None
+
+
+@pytest.mark.parametrize(
+    ("root_is_path", "name_is_set", "expected"),
+    [(True, True, "repo"), (False, True, "d"), (True, False, "d")],
+    ids=["clone-root", "root-unknown", "no-name"],
+)
+def test_only_a_known_clone_root_takes_the_repositorys_name(
+    tmp_path: Path, root_is_path: bool, name_is_set: bool, expected: str
+) -> None:
+    path = tmp_path / "d"
+    path.mkdir()
+    with reading_remote_clone(
+        str(path) if root_is_path else None, name="repo" if name_is_set else None
+    ):
+        assert model_directory_name(path) == expected
+
+
+def _bundles(folder: Path, names: list[str]) -> Path:
+    for name in names:
+        (folder / name).mkdir(parents=True)
+    return folder
+
+
+def test_a_bundle_with_no_marker_is_no_candidate(tmp_path: Path) -> None:
+    folder = _bundles(tmp_path / "f", ["empty.mlpackage", "plain"])
+    good = folder / "good.mlpackage"
+    good.mkdir()
+    (good / "Manifest.json").write_bytes(json.dumps(_MANIFEST).encode())
+    found = child_directories(folder, lambda name: f"f/{name}", 5, "f")
+    assert [c.physical_path for c in found] == ["f/good.mlpackage"]
+    assert [c.model_format for c in found] == [_F.COREML_PACKAGE]
+
+
+@pytest.mark.parametrize("where", [None, "f"], ids=["quiet", "said"])
+def test_over_the_limit_no_subdirectory_is_looked_into(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, where: str | None
+) -> None:
+    folder = _bundles(tmp_path / "f", ["a.mlpackage", "b.mlpackage", "c.mlpackage"])
+    for bundle in folder.iterdir():
+        (bundle / "Manifest.json").write_bytes(json.dumps(_MANIFEST).encode())
+    assert len(child_directories(folder, str, 3, where)) == 3  # at the limit
+    caplog.clear()
+    assert child_directories(folder, str, 2, where) == []
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert codes == ([] if where is None else ["over-cap"])
+    if where is not None:
+        assert "DIR=f:" in caplog.records[0].getMessage()
+
+
+@pytest.mark.parametrize(
+    ("fmt", "rel", "item", "expected"),
+    [
+        (_F.TF_SAVEDMODEL, "saved_model.pb", False, True),
+        (_F.TF_SAVEDMODEL, "variables/v.index", False, True),
+        (_F.TF_SAVEDMODEL, "README.md", False, False),
+        (_F.TF_SAVEDMODEL, "other/v.index", False, False),
+        (_F.ORBAX, "_CHECKPOINT_METADATA", False, True),
+        (_F.ORBAX, "manifest.ocdbt", False, True),
+        (_F.ORBAX, "d/0a1b", False, True),
+        (_F.ORBAX, "ocdbt.process_3/x", False, True),
+        (_F.ORBAX, "ocdbt.process_x/x", False, False),
+        (_F.ORBAX, "state/array", True, True),
+        (_F.ORBAX, "state/array", False, False),
+        (_F.ORBAX, "README.md", False, False),
+        (_F.ORBAX, "saved_model.pb", False, False),
+        (_F.COREML_PACKAGE, "Manifest.json", True, False),
+    ],
+    ids=[
+        "saved-marker",
+        "saved-variables",
+        "saved-readme",
+        "saved-other-dir",
+        "orbax-checkpoint",
+        "orbax-manifest",
+        "orbax-d",
+        "orbax-process",
+        "orbax-process-not-digits",
+        "orbax-item",
+        "orbax-not-item",
+        "orbax-readme",
+        "orbax-other-marker",
+        "not-a-container",
+    ],
+)
+def test_a_file_is_part_of_a_container_by_a_fixed_list_of_names(
+    fmt: AiModelFormat, rel: str, item: bool, expected: bool
+) -> None:
+    asked: list[str] = []
+
+    def listed(path: str) -> bool:
+        asked.append(path)
+        return item
+
+    assert container_part(fmt, rel, listed) is expected
+    if rel == "state/array":
+        assert asked == ["state/_METADATA"]  # an item directory holds a _METADATA
+
+
+@pytest.mark.parametrize("fmt", [_F.COREML_PACKAGE, _F.ORBAX], ids=str)
+def test_a_directory_reader_gives_the_entry_of_its_name_and_opens_nothing(
+    fmt: AiModelFormat,
+) -> None:
+    path = Path("no") / "such" / "m.dir"
+    meta = directory_reader_for(fmt)(path)
+    assert meta == directory_entry(fmt, "m.dir")
+    assert (meta.format_info.model_format, meta.format_info.file_name) == (fmt, "m.dir")

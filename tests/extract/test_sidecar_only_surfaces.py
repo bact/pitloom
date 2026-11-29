@@ -17,6 +17,7 @@ tests/extract/test_hf_sidecar.py (the same surfaces for a read format).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
@@ -30,6 +31,10 @@ from pitloom.assemble import (
     generate_wheel_sbom,
 )
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.file_hash import HexDigests
+from pitloom.extract._model_directory_walk import ListedFile
+from pitloom.extract._sidecar_only_entry import measure_beside
+from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import run_loom
 from tests._model_fixtures import make_hf_folder, write_model_project
@@ -190,3 +195,19 @@ def test_a_project_scan_says_the_no_reader_line_once_per_model(
         generate_project_sbom(project, output_path=out, offline=True)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
     assert codes.count("reader-missing") == len(_MODELS)
+
+
+def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(
+    tmp_path: Path,
+) -> None:
+    candidate = local_model_candidate(tmp_path / "m.tflite")
+    known = HexDigests("a" * 64, "b" * 128)
+    candidate = dataclasses.replace(candidate, measured=lambda _name: known)
+    (tmp_path / "here.bin").write_bytes(b"1234")
+    assert measure_beside(candidate, "here.bin") == ListedFile(
+        "here.bin", "a" * 64, "b" * 128, 4
+    )
+    # Gone since the producer measured it: still its digests, no size.
+    assert measure_beside(candidate, "gone.bin") == ListedFile(
+        "gone.bin", "a" * 64, "b" * 128, None
+    )

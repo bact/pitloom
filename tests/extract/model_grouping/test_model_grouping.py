@@ -16,6 +16,7 @@ test_model_grouping_surfaces.py (every surface).
 from __future__ import annotations
 
 import itertools
+import logging
 
 import pytest
 
@@ -27,7 +28,9 @@ from pitloom.extract._model_grouping import (
     Member,
     group_serialisations,
     primary_rank,
+    say_container_unlisted,
 )
+from pitloom.logging_config import CODE_ATTR
 
 _F = AiModelFormat
 
@@ -211,3 +214,29 @@ def test_two_files_of_one_format_are_never_serialisations_of_each_other(
     primary = "model.safetensors" if read else "flax_model.msgpack"
     others = ("flax_model.msgpack", "rust_model.ot") if read else ("rust_model.ot",)
     assert _named(group_serialisations(with_rust, _configured)) == {primary: others}
+
+
+@pytest.mark.parametrize(
+    ("package", "self_describing", "said"),
+    [
+        (True, False, "is a Python package or project directory"),
+        (True, True, "is a Python package or project directory"),
+        (False, True, "a format that describes itself (GGUF)"),
+        (False, False, "no Hugging Face config.json makes them one model"),
+    ],
+    ids=["package", "package-first", "self-describing", "not-grouped"],
+)
+def test_a_container_left_unlisted_says_why(
+    package: bool,
+    self_describing: bool,
+    said: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        say_container_unlisted(
+            "d/1", _F.ORBAX, package=package, self_describing=self_describing
+        )
+    (record,) = caplog.records
+    assert getattr(record, CODE_ATTR) == "serialisation-ambiguous"
+    assert record.getMessage().startswith("FILE=d/1: holds a ")
+    assert said in record.getMessage()

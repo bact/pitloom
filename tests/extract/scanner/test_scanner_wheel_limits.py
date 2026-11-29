@@ -27,6 +27,7 @@ from pitloom.assemble import generate_wheel_sbom
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.extract import scanner_wheel
+from pitloom.extract.ai_model.limits import ScanBudgetExceeded
 from pitloom.extract.scanner_wheel import BUDGET_FACTOR, scan_wheel_for_ai_models
 from pitloom.messages import code_of
 from tests._model_fixtures import directory_fixture
@@ -326,3 +327,18 @@ def test_reads_beside_the_models_leave_their_budget(
     models = _scan(write_model_wheel(tmp_path, members), _SIZE)
     assert _read_count(models) == BUDGET_FACTOR
     assert logged_warnings(caplog) == []
+
+
+def test_a_spent_beside_budget_is_said_once_and_refuses_every_later_read(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    budget = scanner_wheel._BesideBudget(10, "w.whl")
+    budget.spend(10)  # at the limit: not spent
+    at_limit = budget.exhausted
+    assert not at_limit
+    for size in (1, 5):
+        with pytest.raises(ScanBudgetExceeded):
+            budget.spend(size)
+    assert budget.exhausted and budget.spent == 16
+    said = [m for m in logged_warnings(caplog) if "model-sidecar budget" in m]
+    assert len(said) == 1

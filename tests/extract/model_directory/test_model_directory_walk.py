@@ -24,9 +24,13 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._hf_sidecar import open_regular
+from pitloom.extract._model_directory import directory_serialisation_files
+from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.extract._model_directory_walk import (
     DANGLING,
     JUNCTION,
@@ -261,3 +265,115 @@ def test_a_fifo_is_listed_not_opened(tmp_path: Path) -> None:
     os.mkfifo(root / "pipe")  # an open would wait for a writer
     listed = {f.name: f for f in walk_directory(root, "d")}
     assert listed["pipe"] == ListedFile("pipe", unmeasured=walk_module.NOT_REGULAR)
+
+
+def test_a_deep_quiet_walk_gives_the_depth_as_its_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_DEPTH", 1)
+    root = _tree(tmp_path / "d", {"top": b"", "a/b/deep": b""})
+    files, problem = walk_quietly(root, "d")
+    assert [f.name for f in files] == ["top"]
+    assert problem == "more than 1 levels of directories"
+    assert not caplog.records
+
+
+def test_the_file_cap_reached_in_a_subdirectory_stops_the_parent_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_FILES", 2)
+    root = _tree(tmp_path / "d", {"a/x": b"", "a/y": b"", "a/z": b"", "b": b""})
+    assert [f.name for f in walk_directory(root, "d")] == ["a/x", "a/y"]
+    assert _codes(caplog) == ["over-cap"]  # said once, nothing after the cap
+
+
+def test_a_directory_gone_since_it_was_found_is_absent_not_unlistable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _tree(tmp_path / "d", {"a/x": b"", "b": b""})
+    real = os.scandir
+    gone = os.path.abspath(root / "a")
+
+    def scandir(path: Any = ".") -> Any:
+        if os.path.abspath(path) == gone:
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT))
+        return real(path)
+
+    monkeypatch.setattr(walk_module, "scandir", scandir)
+    assert [f.name for f in walk_directory(root, "d")] == ["b"]
+    assert not caplog.records
+    assert walk_quietly(root, "d")[1] is None  # not a problem either
+
+
+@pytest.mark.parametrize(
+    ("raised", "unmeasured", "code"),
+    [
+        (NotRegularFileError(), walk_module.NOT_REGULAR, None),
+        (
+            OutsideRootError(),
+            walk_module.OUTSIDE_CLONE,
+            "file-unreadable/outside-repository",
+        ),
+        (
+            FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT)),
+            walk_module.DANGLING,
+            None,
+        ),
+    ],
+    ids=["not-regular", "outside-root", "gone"],
+)
+def test_a_file_the_open_refuses_is_listed_with_why(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    raised: OSError,
+    unmeasured: str,
+    code: str | None,
+) -> None:
+    root = _tree(tmp_path / "d", {"f": b"x"})
+
+    def refused(_path: Path) -> Any:
+        raise raised
+
+    monkeypatch.setattr(walk_module, "open_regular", refused)
+    assert walk_directory(root, "d") == [ListedFile("f", unmeasured=unmeasured)]
+    assert _codes(caplog) == ([code] if code else [])
+    caplog.clear()
+    quiet = walk_quietly(root, "d")  # says nothing, gives the first problem
+    assert quiet[0] == [ListedFile("f", unmeasured=unmeasured)]
+    assert (quiet[1] is not None) == (unmeasured == walk_module.OUTSIDE_CLONE)
+    assert not caplog.records
+
+
+def test_a_file_that_vanishes_after_its_digest_is_known_has_no_size(
+    tmp_path: Path,
+) -> None:
+    root = _tree(tmp_path / "d", {"x": b"data"})
+
+    def measured(name: str) -> HexDigests:
+        (root / name).unlink()  # between the digest and the size
+        return HexDigests("a" * 64, "b" * 128)
+
+    assert walk_directory(root, "d", measured) == [ListedFile("x", "a" * 64, "b" * 128)]
+
+
+def test_a_serialisation_directory_with_a_listing_problem_lists_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2"})
+    candidate = local_directory_candidate(
+        root, "m.mlpackage", AiModelFormat.COREML_PACKAGE
+    )
+    files, problem = directory_serialisation_files(candidate)
+    assert problem is None
+    assert [f.name for f in files] == ["m.mlpackage/a", "m.mlpackage/b"]
+
+    def denied(_path: Path) -> Any:
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+
+    monkeypatch.setattr(walk_module, "open_regular", denied)
+    assert directory_serialisation_files(candidate) == (
+        [],
+        "a file in it could not be read",
+    )
+    assert not caplog.records  # said by the caller, not here
