@@ -384,7 +384,7 @@ def test_over_the_limit_no_subdirectory_is_looked_into(
         (bundle / "Manifest.json").write_bytes(json.dumps(_MANIFEST).encode())
     assert len(child_directories(folder, str, 3, where)) == 3  # at the limit
     caplog.clear()
-    assert child_directories(folder, str, 2, where) == []
+    assert not child_directories(folder, str, 2, where)
     codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
     assert codes == ([] if where is None else ["over-cap"])
     if where is not None:

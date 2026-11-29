@@ -212,6 +212,7 @@ class _Scratch:
         raise ScanBudgetExceeded
 
 
+# pylint: disable-next=too-few-public-methods
 class _BesideBudget:
     """A wheel scan's budget of bytes read beside its models (a
     ``config.json``, a model directory's marker): its own count, so these
