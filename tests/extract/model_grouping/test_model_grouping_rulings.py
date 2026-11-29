@@ -252,6 +252,29 @@ def test_files_grouped_under_a_primary_with_no_entry_are_listed_on_their_own(
     assert "reader-missing" in codes(caplog.records)
 
 
+def test_files_under_a_primary_that_also_give_no_entry_are_dropped_not_repeated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The primary gives no entry, so the file it would list is read on its
+    own; it gives none either: no model, and each unreadable file said once."""
+    folder = tmp_path / "hf"
+    put_read(_F.SAFETENSORS, folder, "model.safetensors")
+    put_unread(_F.FLAX, folder)
+    (folder / "config.json").write_bytes(_HF)
+    read: list[str] = []
+
+    def fail(candidate: object, **kwargs: object) -> AiModelMetadata:
+        del kwargs  # the real call's keywords
+        read.append(getattr(candidate, "distribution_path", ""))
+        raise OSError(5, "Input/output error")
+
+    monkeypatch.setattr(scanner, "_read_confirmed", fail)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert not scan(folder)
+    assert sorted(read) == ["flax_model.msgpack", "model.safetensors"]  # not vacuous
+    assert codes(caplog.records).count("file-unreadable") == 2
+
+
 def test_the_registry_walk_shares_the_scans_grouping(tmp_path: Path) -> None:
     """``loom id generate`` registers a model package for exactly what a
     scan lists: none for a model directory or a file listed under a read

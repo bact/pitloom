@@ -374,3 +374,24 @@ def test_an_lfs_pointer_is_listed_without_a_digest(tmp_path: Path) -> None:
     info = _read(folder).tokenizer
     assert info is not None
     assert TokenizerFile("tokenizer.json") in info.files
+
+
+@pytest.mark.parametrize(
+    ("decoder", "said"),
+    [
+        pytest.param(5, True, id="number"),
+        pytest.param("text", True, id="string"),
+        pytest.param(False, True, id="false-is-not-absent"),
+        pytest.param(None, False, id="null-is-absent"),
+    ],
+)
+def test_an_added_tokens_decoder_of_the_wrong_type_counts_nothing_and_says_so(
+    caplog: pytest.LogCaptureFixture, decoder: Any, said: bool
+) -> None:
+    with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model"):
+        info = _info({"tokenizer_class": "T", "added_tokens_decoder": decoder})
+    assert info is not None and info.facts() == [("class", "T")]
+    lines = [r.getMessage() for r in caplog.records if "decoder" in r.getMessage()]
+    assert lines == (
+        ["tokenizer_config.json added_tokens_decoder is not an object"] if said else []
+    )

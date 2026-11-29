@@ -14,6 +14,7 @@ See also: tests/extract/test_model_target.py (the rule).
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -22,10 +23,10 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract import _model_folder
-from pitloom.extract.model_target import model_files_in
+from pitloom.extract.model_target import model_files_in, resolve_model_file
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
-from tests._model_fixtures import fixture_path, unread_files
+from tests._model_fixtures import copy_directory_fixture, fixture_path, unread_files
 
 pytestmark = pytest.mark.platform
 
@@ -83,3 +84,29 @@ def test_a_folder_whose_only_candidate_is_unreadable_is_refused_as_it(
     assert "only.gguf" in str(caught.value)
     assert "Permission denied" in str(caught.value)
     assert [getattr(r, CODE_ATTR, None) for r in caplog.records] == ["file-unreadable"]
+
+
+def test_a_container_marker_in_a_python_package_is_not_the_folders_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A folder named as the model that holds a container's marker (a
+    SavedModel) is that model directory, unless it is a Python package: then
+    it is none (said once, why) and the folder holds no model."""
+    folder = copy_directory_fixture(_F.TF_SAVEDMODEL, tmp_path)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = resolve_model_file(folder, subject="saved")
+    assert found.model_format is _F.TF_SAVEDMODEL  # the control: no package marker
+    assert os.path.samefile(found.path, folder)
+    caplog.clear()
+    (folder / "__init__.py").write_bytes(b"")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        with pytest.raises(ValueError) as caught:
+            resolve_model_file(folder, subject="saved")
+    assert code_of(caught.value) == "model-wrong-format"
+    (record,) = [
+        r
+        for r in caplog.records
+        if getattr(r, CODE_ATTR, None) == "serialisation-ambiguous"
+    ]
+    assert record.getMessage().startswith("FILE=saved: holds a ")
+    assert "Python package" in record.getMessage()

@@ -247,3 +247,27 @@ def test_a_failed_model_info_is_one_coded_warning_and_stays_unread(
     message = record.getMessage()
     assert message.startswith("URL=https://huggingface.co/org/base: timed out")
     assert message.endswith(base.BASE_INFO_OUTCOME)
+
+
+@pytest.mark.parametrize(
+    ("tags", "names"),
+    [(["dataset:o/t", "arxiv:1"], ["o/t"]), (None, [])],
+    ids=["tags", "none-stated"],
+)
+def test_the_revision_and_tags_the_hub_states_are_what_the_base_is_read_at(
+    tags: list[str] | None, names: list[str]
+) -> None:
+    """``model_info()``'s answer, unpatched but for the request itself: its
+    ``sha`` pins the card, and its ``tags`` (``None``: none) stand when the
+    card names no dataset."""
+    reference = BaseModelReference("org/base")
+    answer = MagicMock(sha=_SHA, tags=tags)
+    with (
+        patch("huggingface_hub.model_info", return_value=answer) as asked,
+        patch.object(base, "read_base_card", return_value={}) as card,
+        patch.object(base, "add_hub_dataset_metadata"),
+    ):
+        _read(reference)
+    assert asked.call_args.args == ("org/base",)
+    assert card.call_args.args[1:] == ("org/base", _SHA)
+    assert _names(reference) == names
