@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
-  load(P)`) as a use of `P`, not a mention ([#TBD])
+  load(P)`) as a use of `P`, not a mention ([#600])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#600]: https://github.com/bact/pitloom/pull/600
 
 ## [0.25.1] - 2026-11-28
 

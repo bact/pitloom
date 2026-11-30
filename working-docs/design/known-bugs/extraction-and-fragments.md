@@ -294,7 +294,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
-  Fixed by #TBD: only the raised exception's call (`Raise.exc`) is a
+  Fixed by #600: only the raised exception's call (`Raise.exc`) is a
   mention; its `from` cause is read like any other call.
   *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
