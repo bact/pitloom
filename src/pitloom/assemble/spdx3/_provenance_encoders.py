@@ -11,12 +11,16 @@ emission, and :func:`pitloom.core.provenance.parse_provenance_value`.
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.untrusted_text import (
+    escape_display_controls,
+    escape_display_controls_in_json,
+)
 
 #: Transparent, re-readable manifest sources.
 TRANSPARENT_SOURCES: frozenset[str] = frozenset(
@@ -37,6 +41,23 @@ INSTALLED_DEPENDENCY_SOURCE = "installed metadata"
 #: A deployed package's own installed metadata (``loom env``): that copy is
 #: the package the SBOM describes.
 DEPLOYED_PACKAGE_SOURCE = "deployed package metadata"
+
+
+def display_statement(statement: dict[str, Any]) -> str:
+    """*statement* as the RFC 8785 text of an Annotation shown to a reader:
+    each string, key or value, display-escaped
+    (:func:`~pitloom.core.untrusted_text.escape_display_controls_in_json`),
+    so a key read from a model cannot reorder what a reader sees. Maps
+    keyed by such text stay raw for lookups; the escape is here only. Two
+    keys of one object that escape to the same text are one entry, the
+    later in key order (that function's rule)."""
+    return escape_display_controls_in_json(canonical_json(statement))
+
+
+def fields_statement_key(field: str) -> str:
+    """*field* as :func:`display_statement` spells it as a key of a
+    ``fields`` statement: what a reader of the statement looks up."""
+    return escape_display_controls(field)
 
 
 def _source_name(entry: dict[str, str]) -> str:
@@ -113,7 +134,7 @@ class PitloomV1Encoder:
             field: parse_provenance_value(src) for field, src in provenance.items()
         }
         envelope = {"schema": self.schema_url, "kind": "fields", "fields": fields}
-        return canonical_json(envelope)
+        return display_statement(envelope)
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {

@@ -19,6 +19,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3.provenance import EnrichedFieldEntry
+from pitloom.core.ai_metadata import cap_model_name
 from pitloom.core.creation import (
     VALID_CREATOR_TYPES,
     CreationMetadata,
@@ -33,6 +34,10 @@ from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.config import Parameter, invalid_value
+
+#: What starts the ``field`` of an enrichment's new dataset
+#: (:class:`~pitloom.enrich.base.EnrichedField`), before its name.
+_DATASET_FIELD = "datasets:"
 
 #: Pitloom's own PURL, stable/known ahead of time (no PyPI lookup needed --
 #: name and running version are always known locally). SPDX 3.0.1's ``Tool``
@@ -350,18 +355,23 @@ def build_enrichment_elements(
         exporter.object_set.add(enrich_tool)
         changes: list[EnrichedFieldEntry] = []
         for enriched_field in result.fields:
+            field, after = enriched_field.field, enriched_field.after
+            if field.startswith(_DATASET_FIELD):
+                dataset_name = field.removeprefix(_DATASET_FIELD)
+                dataset_creation_info[dataset_name] = enrich_ci  # as read
+                # The statement names the dataset as its package does.
+                field = _DATASET_FIELD + cap_model_name(dataset_name)
+                if isinstance(after, str):
+                    after = cap_model_name(after)
             changes.append(
                 EnrichedFieldEntry(
-                    field=enriched_field.field,
+                    field=field,
                     before=enriched_field.before,
-                    after=enriched_field.after,
+                    after=after,
                     role=enriched_field.role,
                     source=enriched_field.source,
                 )
             )
-            if enriched_field.field.startswith("datasets:"):
-                dataset_name = enriched_field.field.removeprefix("datasets:")
-                dataset_creation_info[dataset_name] = enrich_ci
         annotation_groups.append((enrich_ci, changes))
     return dataset_creation_info, annotation_groups
 

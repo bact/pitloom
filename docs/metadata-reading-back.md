@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,10 +82,12 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    and the comments of their relationships. One `WARNING: FORMAT=<fmt>
    FILE=<path>: invisible or bidi control characters written as \uXXXX
    in <properties> [text-unsafe]` per model names them. Provenance text quoting a file or
-   key name (`Source:`, `Field:`) is escaped the same way, but not yet a
-   key name in a provenance annotation's `fields` object, nor an
-   enrichment annotation's `changes` (`field`, `after`), which keep the
-   text as read. In the provenance `comment`, `;`, CR and LF in a field or
+   key name (`Source:`, `Field:`) is escaped the same way, and so is every
+   string, key or value, of a provenance annotation's `fields` statement
+   and of an enrichment annotation's `changes` (`field`, `after`), where a
+   new dataset is named as its package is, cut to the name cap. Two keys
+   of one `fields` object that differ only in a code point and its escape
+   are one entry. In the provenance `comment`, `;`, CR and LF in a field or
    source, and `:` in a field, are written as `\u003b`, `\u000d`,
    `\u000a` and `\u003a`, so a key cannot forge an entry. The
    artifact-metadata annotation is not escaped: it keeps the text as read.
