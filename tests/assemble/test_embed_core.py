@@ -28,11 +28,8 @@ import pytest
 from installer.sources import WheelFile
 
 from pitloom import __main__
-from pitloom.embed import (
-    _validate_sbom_filename,
-    embed_sbom_in_wheel,
-    embed_wheel_sbom,
-)
+from pitloom._embed_wheel_checks import validate_sbom_filename
+from pitloom.embed import embed_sbom_in_wheel, embed_wheel_sbom
 from pitloom.messages import code_of
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.kv_helpers import records
@@ -358,11 +355,11 @@ def test_cli_wheel_embed_flag(
         wf.validate_record()
 
 
-def test_validate_sbom_filename_edge_cases() -> None:
-    """Test _validate_sbom_filename rejects null bytes, traversal, and whitespace."""
+def testvalidate_sbom_filename_edge_cases() -> None:
+    """Test validate_sbom_filename rejects null bytes, traversal, and whitespace."""
     for bad in ("", "   ", "\x00", "a/b", "a\\b", "..", ".", "C:x", "a:b"):
         with pytest.raises(ValueError, match="sbom_filename: must be a file name"):
-            _validate_sbom_filename(bad)
+            validate_sbom_filename(bad)
 
 
 def test_embed_wheel_sbom_basename_with_extension_normalized(tmp_path: Path) -> None:

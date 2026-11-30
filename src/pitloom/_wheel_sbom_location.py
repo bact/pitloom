@@ -8,7 +8,7 @@
 
 Shared by every command that needs to find where a wheel's SBOM lives,
 not just the ones that write one: :func:`pitloom._embed_wheel.embed_sbom_in_wheel`
-uses :func:`_find_dist_info_prefix` to plant a *new* entry; `verify-wheel`/
+uses :func:`find_dist_info_prefix` to plant a *new* entry; `verify-wheel`/
 `validate-wheel` (`pitloom.cli.commands.verify_wheel`/`validate_wheel`) use
 :func:`find_embedded_sbom` to read an *existing* one. See also
 :mod:`pitloom._sbom_format` for format detection once an entry's bytes are
@@ -45,7 +45,7 @@ from pitloom.messages.wheels import DIST_INFO_NONE, refuse_dist_info, warn_dist_
 log = logging.getLogger(__name__)
 
 
-def _find_dist_info_prefix(
+def find_dist_info_prefix(
     zf: zipfile.ZipFile,
     wheel_path: Path,
     *,
@@ -153,13 +153,13 @@ def read_wheel_name_version_from_path(
     site. See :func:`read_wheel_name_version` for the lower-level,
     already-open-``ZipFile`` variant this wraps (used where a caller
     already has one open for another reason, e.g. `find_embedded_sbom`).
-    *report* is :func:`_find_dist_info_prefix`'s, and also says whether a
+    *report* is :func:`find_dist_info_prefix`'s, and also says whether a
     ``METADATA`` that cannot be read is warned about: a caller that reports
     the wheel's identity itself leaves it off.
     """
     with open_wheel_zip(wheel_path) as zf:
         members = wheel_members(zf, wheel_path.name)
-        dist_info = _find_dist_info_prefix(
+        dist_info = find_dist_info_prefix(
             zf, wheel_path, report=report, members=members
         )
         return read_wheel_name_version(zf, dist_info, members=members, report=report)
@@ -178,7 +178,7 @@ def find_embedded_sbom(
         ValueError: The wheel's *content* is bad -- refused as a whole
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`: not a ZIP
             archive, a member that cannot be read, a duplicate or NUL name),
-            missing/ambiguous ``.dist-info`` (see :func:`_find_dist_info_prefix`),
+            missing/ambiguous ``.dist-info`` (see :func:`find_dist_info_prefix`),
             or *sbom_filename* is unset and more than one file exists
             under ``sboms/`` (``wheel-sbom-ambiguous``: the caller must
             name one), or it is given as empty (``option-invalid``).
@@ -199,7 +199,7 @@ def find_embedded_sbom(
         raise invalid_value(Parameter("sbom_filename"), "non-empty", got="")
     with open_wheel_zip(wheel_path) as zf:
         listed = wheel_members(zf, wheel_path.name)
-        dist_info = _find_dist_info_prefix(zf, wheel_path, members=listed)
+        dist_info = find_dist_info_prefix(zf, wheel_path, members=listed)
         sboms_prefix = f"{dist_info}sboms/"
         members = dict(listed)
         if sbom_filename is not None:
