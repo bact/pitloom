@@ -64,8 +64,18 @@ def run_git(args: list[str]) -> str:
     return done.stdout.strip()
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: urllib would follow one to any scheme and host,
+    the ``Authorization`` header with it."""
+
+    def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
+        return None  # the 3xx then raises as an HTTPError
+
+
 def make_fetch_json(token: str) -> FetchJson:
-    """Return a GET-JSON function authenticated with *token*."""
+    """Return a GET-JSON function authenticated with *token*; a redirect is
+    an error, so the token reaches only the URL checked."""
+    opener = urllib.request.build_opener(_NoRedirect)
 
     def fetch(url: str) -> Any:
         if not url.startswith("https://") and not url.startswith("http://127."):
@@ -78,9 +88,7 @@ def make_fetch_json(token: str) -> FetchJson:
                 "X-GitHub-Api-Version": "2022-11-28",
             },
         )
-        with urllib.request.urlopen(  # noqa: S310  # nosec B310
-            request, timeout=API_TIMEOUT
-        ) as response:
+        with opener.open(request, timeout=API_TIMEOUT) as response:
             return json.loads(response.read())
 
     return fetch
