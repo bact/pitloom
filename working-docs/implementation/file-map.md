@@ -26,6 +26,7 @@ pitloom/
 ├── docs/  # Published site (mkdocs.yml at repo root); flat, user-facing
 │   ├── agent-skills.md
 │   ├── ai-model-formats.md
+│   ├── ai-model-formats-recognised.md  # recognised-not-read formats, grouping, directory formats; split from ai-model-formats.md
 │   ├── ai-model-scan-limits.md
 │   ├── ai-model-scan-limits-known-limitations.md
 │   ├── allow-build.md  # --allow-build/--no-build-isolation/--build-timeout, split from cli.md

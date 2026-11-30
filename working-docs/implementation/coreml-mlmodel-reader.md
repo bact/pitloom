@@ -8,18 +8,18 @@ SPDX-License-Identifier: CC0-1.0
 
 # Core ML `.mlmodel` reader
 
-See also: [issue-79-follow-up-decisions.md](../implementation/issue-79-follow-up-decisions.md)
-(U4, B0-B7), [model-metadata-readers.md](model-metadata-readers.md) (the
-stdlib readers; step 5, ONNX, reuses the wire reader),
-[model-sidecar-only-tier-format-roles.md](model-sidecar-only-tier-format-roles.md)
+See also: [issue-79-follow-up-decisions.md](issue-79-follow-up-decisions.md)
+(U4, B0-B21), [model-metadata-readers.md](../design/model-metadata-readers.md)
+(the stdlib readers; step 5, ONNX, reuses the wire reader),
+[model-sidecar-only-tier-format-roles.md](../design/model-sidecar-only-tier-format-roles.md)
 (the sets the registration changes),
-[model-format-mapping-parity.md](../implementation/model-format-mapping-parity.md),
-[evidence-levels.md](evidence-levels.md).
+[model-format-mapping-parity.md](model-format-mapping-parity.md),
+[evidence-levels.md](../design/evidence-levels.md).
 
-Status: built and **registered** (branch `coreml-reader`, 2026-11-30): the
-parser, its adapter, their tests, and the registration below, on the
-TensorFlow Lite branch's mechanisms. The user docs pass (listed at the end)
-is not done yet; the note moves to `implementation/` with it.
+Status: built, **registered** and documented (branch `coreml-reader`,
+2026-11-30): the parser, its adapter, their tests, the registration below, on
+the TensorFlow Lite branch's mechanisms, and the user docs pass (listed at the
+end).
 
 ## Schema pin
 
@@ -213,23 +213,22 @@ What the registration changed, against the list this note held before it:
 The parity rows are in
 [model-format-mapping-parity.md](../implementation/model-format-mapping-parity.md).
 
-### The user docs pass (not done)
+### The user docs pass (done 2026-11-30)
 
-- `docs/ai-model-formats.md`: the "Recognised, not read" table row for Core
-  ML (line 84) and "Declared by name" (line 100: no longer Core ML for a
-  parsed file), the name list (line 110), the grouping order (lines
-  158-160: Core ML is read, first among the others), the variant formats
-  (lines 152-154: add TensorFlow Lite and Core ML), the model-directory
-  paragraph (lines 180-182: the `model.mlmodel` of an `.mlpackage` is read
-  elsewhere but a file of its directory), "Not yet supported" (lines
-  397-402).
-- `docs/ai-model-formats-fields.md`: a "What each format holds" row (before
-  line 28, CRFsuite), the "Filled by" cells of `description`, `version`, `license`,
-  `originators`, `type_of_model`, `parameter_count` (lines 243-252).
-- `docs/metadata-provenance.md`: the `tensor_element_sum` row (line 120):
-  "Core ML ML Program `const` tensors".
-- `skills/sbom-generate/SKILL.md` description (lines 11-13: Core ML, and TF
-  Lite, move from "unread" to the read list),
-  `skills/sbom-enrich/references/model-stub-diagnosis.md` (lines 24-26, out
-  of its generated block: drop Core ML, and TF Lite, from the formats with
-  no reader); `CHANGELOG.md`; the roadmap bullet.
+The pages changed, with the TensorFlow Lite pass's list as the model:
+
+- `docs/ai-model-formats.md` (recognition table row, failed-read paragraph,
+  producer and parameter-count rows, "What the count counts", "Not yet
+  supported") and its new sibling `docs/ai-model-formats-recognised.md`, which
+  took "Recognised, not read", "Beside a model Pitloom reads" and "Directory
+  formats" out of it (the first was 29,892 bytes, the hard limit being 30,000).
+- `docs/ai-model-formats-fields.md` (a row and note 32; the "Filled by" cells),
+  `-hugging-face.md` (sidecar table, links to the moved anchors),
+  `ai-model-scan-limits*.md`, `metadata-provenance.md`, `cli.md`,
+  `git-urls.md`, `python-api-remote.md`, `README.md`.
+- `skills/sbom-generate/SKILL.md` (description: Core ML `.mlmodel` read,
+  `.mlpackage` unread), `references/known-limitations.md`, split into it and
+  `known-limitations-ai-models.md`, `references/git-url.md`;
+  `skills/sbom-enrich/SKILL.md` (step 3 routes `weight-reader-missing`,
+  `model-unreadable` and `over-cap` too) and
+  `references/model-stub-diagnosis.md`; `CHANGELOG.md`.

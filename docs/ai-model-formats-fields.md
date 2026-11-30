@@ -25,6 +25,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
 
 | Format | Name | Description | Version | Licence | Type, architecture | Hyperparameters | Inputs, outputs | Labels | Training, evaluation | Other keys |
 | :----- | :--- | :---------- | :------ | :------ | :----------------- | :-------------- | :-------------- | :----- | :-------------- | :--------- |
+| Core ML | -- | Yes [32] | Yes [32] | Yes [32] | Yes [32] | -- | Yes [32] | -- | -- | Kept [32] |
 | CRFsuite | -- | Part [1] | -- | -- | Fixed | -- | Part [2] | Kept | -- | Kept |
 | fastText | -- | -- | -- | -- | Yes [3] | Part [4] | Part [2] | Kept | Kept (loss) | -- |
 | GGUF | Yes | Yes | Yes | Yes [5] | Yes | Part [6] | -- | Kept [7] | Part [29] | Kept |
@@ -241,6 +242,28 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     graph may be no neural network; per-tensor quantisation is not read).
     Parameter count: [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count).
 
+32. Core ML `.mlmodel`. The format has no name (the file's stem is used).
+    Description, version, licence and producer (`originators`: the `author`,
+    one name, not split) are the `Metadata` message's `shortDescription`,
+    `versionString`, `license` and `author`, trimmed; the licence is free text,
+    kept as written. The format version is the specification version
+    (`specificationVersion`), not the model's. The type of model is which
+    member of the `Type` oneof is set, through a fixed table of labels
+    (`neuralNetworkClassifier` is `neural network classifier`, `mlProgram` is
+    `neural network`; `Method: coreml_model_type`); a custom, linked or
+    serialised model, or a member the schema does not know, gets none. Inputs
+    and outputs (the model's, or the default function's) give name,
+    `description` and `feature_type`, and what the feature states: a
+    multi-array's `dtype` and `shape` (as stored), a
+    scalar's `dtype`, an image's `width`, `height` and `color_space`. The
+    writing tool is `coremltools` with the version in `userDefined`
+    (`com.github.apple.coremltools.version`). Properties:
+    `specification_version`, `model_type`, `is_updatable`,
+    `predicted_feature_name`, `predicted_probabilities_name`, `functions`,
+    `default_function_name`, and each `userDefined` entry as
+    `user_defined.<key>`, sorted by key. `quantization` is not set. Parameter
+    count, an ML Program only: [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count).
+
 A `.keras` archive member that cannot be read (not valid JSON, its top level
 no object, nested too deeply) is one `WARNING:`
 (`model-field-unreadable`); the other member is still read. A value of the
@@ -259,16 +282,16 @@ folder](ai-model-formats-hugging-face.md#a-local-hugging-face-model-folder)),
 | Field | Filled by | SPDX 3.0.1 JSON-LD |
 | :---- | :-------- | :----------------- |
 | `name` | GGUF, ONNX, Keras, HDF5, PT2, Safetensors, TF Lite, HF | `ai_AIPackage.name`; without one, the file name's stem (`Method: file_name_stem`), else the format |
-| `description` | GGUF, ONNX, PT2, Safetensors, CRFsuite, TF Lite, HF | `ai_AIPackage.description` |
-| `version` | GGUF, ONNX, PT2, Safetensors, TF Lite, HF (the revision's 40-digit commit hash) | `ai_AIPackage.software_packageVersion` |
+| `description` | Core ML, GGUF, ONNX, PT2, Safetensors, CRFsuite, TF Lite, HF | `ai_AIPackage.description` |
+| `version` | Core ML, GGUF, ONNX, PT2, Safetensors, TF Lite, HF (the revision's 40-digit commit hash) | `ai_AIPackage.software_packageVersion` |
 | `release_time` | HF (the revision's last-modified time) | `ai_AIPackage.releaseTime`, in UTC; a time that is not ISO 8601 is left out with a `WARNING:` |
-| `license` | GGUF, ONNX, PT2, Safetensors, TF Lite, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence with no source named); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `originators` | GGUF, ONNX, PT2, Safetensors, TF Lite, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
+| `license` | Core ML, GGUF, ONNX, PT2, Safetensors, TF Lite, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence with no source named); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `originators` | Core ML, GGUF, ONNX, PT2, Safetensors, TF Lite, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
-| `type_of_model` | CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF, folder | `ai_typeOfModel`, first entry |
+| `type_of_model` | Core ML, CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF, folder | `ai_typeOfModel`, first entry |
 | `architecture` | GGUF, Safetensors, HF, folder | `ai_typeOfModel`, after `type_of_model`; one `INFO:` line per model says it has no property of its own |
 | `quantization` | GGUF, Safetensors | `ai_hyperparameter`, key `quantization`, first |
-| `parameter_count` | GGUF, ONNX, PT2, Safetensors, CRFsuite, TF Lite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |
+| `parameter_count` | Core ML (an ML Program), GGUF, ONNX, PT2, Safetensors, CRFsuite, TF Lite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |
 | `hyperparameters` | GGUF, fastText, HDF5, Keras, HF, folder | `ai_hyperparameter`, one `DictionaryEntry` per key, sorted by key, value as text |
 | `domain`, `usage.domains` | fastText, HF | `ai_domain` |
 | `inputs`, `outputs` | see the table above | `ai_informationAboutApplication`, JSON keys `inputs`, `outputs` |
@@ -290,11 +313,11 @@ folder](ai-model-formats-hugging-face.md#a-local-hugging-face-model-folder)),
 | `provenance` | every format | `ai_AIPackage.comment` (`Metadata provenance: ...`) and/or a provenance `Annotation`, by `[tool.pitloom.provenance] format` |
 | `format_info.model_format` | every format | the artifact-metadata annotation's `format` |
 | `format_info.format_version`, `framework`, `framework_version` | most formats | not written: cited in the provenance only |
-| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |
+| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`), Core ML (`coremltools` and its version from `userDefined`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |
 | `format_info.file_path_relative` | project and wheel scans | `Relationship` `contains` from the `ai_AIPackage` to the model's `software_File` (which has the SHA-256 and SHA-512) |
 | `tokenizer` | GGUF, HF, folder | `ai_hyperparameter` entries `tokenizer.<fact>` among the sorted entries (`class`, `model_type`, `pre_tokenizer`, `model_max_length`, `vocab_size`, `added_token_count`, `special_token_count`, `merge_count`, `<bos\|eos\|unk\|pad>_token`, `<role>_token_id`; a fact the sources do not state is left out, an empty list is `0`); the tokenizer files beside a local model file (`tokenizer.json`, `tokenizer_config.json`, `vocab.json`, `merges.txt`, `spiece.model`, `special_tokens_map.json`, `added_tokens.json`) become `software_File` elements with a SHA-256 and SHA-512, one `Relationship` `contains` from the `ai_AIPackage` to them (comment `Tokenizer files of the model`; SPDX 3.0.1 has no tokenizer relationship). `loom model` makes these elements; a project scan or build hook only reuses its own file elements and claims no other. A GGUF file takes nothing from its folder; see [the tokenizer](ai-model-formats-hugging-face.md#the-tokenizer) |
 | `usage_files` | `--scan-model-usage` | `LifecycleScopedRelationship` `hasDataFile`, scope `runtime`, `comment` `read access` / `write access` / `read and write access` / `unknown access`, from each `.py` `software_File` to the model's |
-| `variant_set` | project and wheel scans | one `Relationship` `hasVariant` from the primary's `ai_AIPackage` to each variant's, its `comment` saying it is inferred, not measured, with both formats and the basis; see [Beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads) |
+| `variant_set` | project and wheel scans | one `Relationship` `hasVariant` from the primary's `ai_AIPackage` to each variant's, its `comment` saying it is inferred, not measured, with both formats and the basis; see [Beside a model Pitloom reads](ai-model-formats-recognised.md#beside-a-model-pitloom-reads) |
 
 The artifact-metadata annotation is written when
 `preserve-source-metadata` says so: by default (`auto`) only for a model

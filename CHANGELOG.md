@@ -30,12 +30,14 @@ and this project adheres to
   `--enrich` adds a Hub base model's datasets as `trainedOn` ([#589])
 - `--provenance-report` reads a Model Provenance Kit report and `--provenance-scan`
   (opt-in) runs the kit; confirmed weight matches become relationships ([#589])
-- Flax, Core ML, OpenVINO, `rust_model.ot`, SavedModel and Orbax are listed
-  unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
+- Flax, OpenVINO, `rust_model.ot`, Core ML `.mlpackage` and `.mlmodelc`, SavedModel and
+  Orbax are listed unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
 - `--provenance-scan` stops with an error when the kit is missing, refused or cannot
   start; a kit version not tested warns ([#618])
 - TensorFlow Lite files are read (inputs, outputs, parameter count, operators, Model
   Metadata), with no extra, and linked as variants ([#620])
+- Core ML `.mlmodel` files are read (type, inputs, outputs, ML Program parameter count),
+  with no extra, and linked as variants ([#NNN])
 
 ### Changed
 
@@ -46,6 +48,7 @@ and this project adheres to
 [#589]: https://github.com/bact/pitloom/pull/589
 [#618]: https://github.com/bact/pitloom/pull/618
 [#620]: https://github.com/bact/pitloom/pull/620
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.1] - 2026-11-28
 

@@ -21,18 +21,21 @@ An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
 has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
-A model of a format Pitloom recognises but has no reader for (Flax, Core ML,
-OpenVINO IR, `rust_model.ot`, a SavedModel or Orbax directory; stderr
-`[reader-missing]`) is **recognised, not read**, though it
+A model of a format Pitloom recognises but has no reader for (Flax,
+OpenVINO IR, `rust_model.ot`, a Core ML `.mlpackage` or `.mlmodelc`, a
+SavedModel or Orbax directory; stderr `[reader-missing]`) is **recognised, not read**, though it
 may have both: its only `Source: <the model file>` entries are its `format`
 (by name or first bytes) and `Evidence: not_measured | Reason:
 reader-missing` for `parameter_count`, `quantization` and `raw_metadata`. Its
 `ai_*` properties come from `config.json`, the tokenizer files and the card
 beside it (`Source: Hugging Face model folder | File: config.json`). Tell
 the user so: never present those facts as read from the weights, nor infer
-a parameter count or data type for it. A `.tflite` is read; one that does not
-parse (`[model-unreadable]`, or `[over-cap]`) looks the same, with that code as
-the `Reason`: relay the line, never say it is an unread format.
+a parameter count or data type for it. A `.tflite` and a Core ML `.mlmodel`
+are read; one that does not parse (`[model-unreadable]`, or `[over-cap]`)
+looks the same, with that code as the `Reason`: relay the line, never say it is
+an unread format. A `.mlmodel` that is not an ML Program is read but has no
+parameter count (`Reason: weight-reader-missing`, `INFO:`
+`[weight-reader-missing]`): relay it, never infer a count.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the

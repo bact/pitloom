@@ -31,7 +31,8 @@ it free. Figures are approximate, from measurements on one machine.
   its largest model's, not the sum of its models'. A TensorFlow Lite file is
   memory-mapped, never read whole; its read costs about 60 bytes a tensor
   (some 6 MiB for 100,000), and its work budget bounds a hostile file to
-  about 3 s.
+  about 3 s. A Core ML `.mlmodel` is memory-mapped too, its weight files
+  never opened; its work budget bounds a hostile file to about 8 s.
 - **Unbounded native parsers** (fastText, HDF5, ONNX). They are not
   bounded, only gated in wheels and for a model file or a project read from
   a Git URL. Where the gate is off (`--trust-model-files` on a wheel or a

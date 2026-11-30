@@ -141,15 +141,16 @@ Steps:
    If `loom enrich` prints a `WARNING:` or `ERROR:`, the model is a stub, or
    the frontmatter has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
-   Propose only fields for gaps step 2 left untouched. If the model's
-   `ai_AIPackage` is a **stub** (no `ai_*` property and no `comment` entry
-   `Source: <the model file> | Field: ...`) or `reader-missing` (recognised,
-   not read), a name ends `...~<hex>`, a CRFsuite/fastText model has
-   `num_labels` but no `labels`, or `\uXXXX` appears in a name or
-   description, read `references/model-stub-diagnosis.md` and tell the user
-   the cause before inferring what the file itself would give. Never add
-   `--trust-model-files` or raise a model-scan cap yourself; never write a cut
-   name, dropped label or unescaped control back into a fragment.
+   Propose only fields for gaps step 2 left untouched. If the `ai_AIPackage`
+   is a **stub** (no `ai_*` property and no `comment` entry `Source: <the model
+   file> | Field: ...`), has `not_measured` weight facts (`reader-missing`,
+   `weight-reader-missing`, `model-unreadable`, `over-cap`), a name ends
+   `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no `labels`, or
+   `\uXXXX` appears in a name or description, read
+   `references/model-stub-diagnosis.md` and tell the user the cause before
+   inferring anything the file would give. Never add `--trust-model-files` or
+   raise a model-scan cap yourself; never write a cut name, dropped label or
+   unescaped control into a fragment.
 4. **Interactive session only -- ask the SBOM author about remaining gaps
    they're plausibly positioned to know** (intended use, training-data
    provenance/consent, deployment restrictions; not facts derivable from
@@ -183,8 +184,7 @@ Steps:
    prose clearly contradicts it (e.g. a stale frontmatter `license:`): record
    *both* values and your reason in that entry's provenance comment (the
    `Overrides:`/`Reason:` form is in `references/provenance-roles.md`) and say
-   so in your final report (step 11) -- never silently. For a complete example,
-   read `references/examples.md`.
+   so in your final report (step 11) -- never silently.
 7. **Pre-merge check (mandatory):** read every drafted fragment (step 2's and
    step 6's) with the JSON-LD deserialiser `merge_fragments()` uses, run with
    the interpreter Pitloom is installed in, not whichever `python3` is on

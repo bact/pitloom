@@ -182,8 +182,8 @@ entry template and the index of every entry).
   `software_contentType` (no registered media type for Flax, TensorFlow Lite,
   Core ML, OpenVINO IR or `rust_model.ot`)
 - Fact to record: that a file beside the model file (`flax_model.msgpack`,
-  `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`; a `.tflite` in a
-  `loom model` SBOM, which lists one model) is the
+  `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`; a `.tflite` or
+  `.mlmodel` in a `loom model` SBOM, which lists one model) is the
   same model in another serialisation, not read; its format; whether the
   format was measured (a magic) or declared by its name; and why it is the
   same model (same directory, a `config.json` that is a Hugging Face model
@@ -195,10 +195,10 @@ entry template and the index of every entry).
   comment `Other serialisations of the model, not read`; each file's own
   `comment` names its format, that it was not read and how the format was
   recognised (`declared by its name` or `measured`); an OpenVINO `.bin` says
-  which `.xml` it is the weights of. A `.tflite`, a format Pitloom reads, is
-  such a file only in a `loom model` SBOM (its `comment` says it is of a
-  format Pitloom reads, not read there); a scan reads it as its own package
-  (FG-26). The precise record keeps the format,
+  which `.xml` it is the weights of. A `.tflite` or Core ML `.mlmodel`, formats
+  Pitloom reads, is such a file only in a `loom model` SBOM (its `comment` says
+  it is of a format Pitloom reads, not read there); a scan reads it as its own
+  package (FG-26). The precise record keeps the format,
   evidence, basis, pair and grouping reason per file
   (`pitloom.core.model_companion.Serialisation`) and its size
 - Why imprecise: `contains` says only that the package holds the file; no

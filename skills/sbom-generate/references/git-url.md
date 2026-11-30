@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -168,7 +168,8 @@ generate <url>`. Rules to state:
   these formats are listed without metadata ... [reader-unsafe/remote]` per
   SBOM): their readers (a C/C++ library, a pickle parser, GGUF's parsing
   loop) are not run on a download. Keras, Safetensors (its Rust library, on
-  purpose), NumPy, CRFsuite and PT2 are read in full. Offer, never do
+  purpose), NumPy, CRFsuite and PT2 are read in full, and so are TensorFlow Lite
+  and Core ML `.mlmodel` (Pitloom's own bounded readers). Offer, never do
   unasked, generating again with `--trust-model-files` for a repository the
   user trusts (it lifts only this gate; the repository's own configuration is
   still ignored). Cloning and running `loom model <file>` or `loom project

@@ -120,7 +120,7 @@ Generate an **Analyzed SBOM** for a single AI model file (a Python project
 is not needed, and one beside the file is not read; also a folder that holds
 exactly one model file). Supported formats: GGUF, ONNX, Safetensors, PyTorch
 (`.pt`/`.pth`, PT2 `.pt2`), Keras, HDF5, NumPy, fastText,
-CRFsuite; see [AI model formats](ai-model-formats.md) for extensions and
+CRFsuite, TensorFlow Lite and Core ML `.mlmodel`; see [AI model formats](ai-model-formats.md) for extensions and
 install extras:
 
 ```bash
@@ -138,10 +138,10 @@ not a model. A folder's one model file of a format Pitloom reads is its
 model, as always; a file or model directory of a format Pitloom recognises
 but does not read beside it is listed with it when a Hugging Face
 `config.json` makes them one model (Safetensors with Flax copies), else named
-in one `INFO:` and not listed. A `.tflite` there is treated alike, though
-Pitloom reads it: the SBOM lists one model, so name the `.tflite` to read it.
-See [AI model formats](ai-model-formats.md#how-a-file-is-recognised) and
-[beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads).
+in one `INFO:` and not listed. A `.tflite` or `.mlmodel` there is treated
+alike, though Pitloom reads both: the SBOM lists one model, so name the file to
+read it. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised) and
+[beside a model Pitloom reads](ai-model-formats-recognised.md#beside-a-model-pitloom-reads).
 
 A folder with no model file Pitloom reads that is itself a model directory (a
 Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel, an Orbax
@@ -150,7 +150,7 @@ that model: `loom model DIR` lists it and the files in it, the same SBOM for
 `.`, its name or its absolute path. Any other folder is read as above, a model
 directory in it counting as one of its models (`loom model coreml/fill-mask/`
 with one `.mlpackage` in it reads that directory). See
-[directory formats](ai-model-formats.md#directory-formats).
+[directory formats](ai-model-formats-recognised.md#directory-formats).
 
 A model file, or a folder holding one, in a **Git repository** is read the same
 way from its web address (a `blob`, `raw` or `tree` page, or the repository):
@@ -167,9 +167,9 @@ with name, format and hash only, with one `INFO:`: their readers open the
 file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
 run a parsing loop a crafted file can make very slow or very large (GGUF).
 Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite and PT2 files are read in full, and TensorFlow Lite files by Pitloom's
-own bounded reader. Clone the repository and run `loom
-model <file>` on a file you trust to read the others. The same formats are
+CRFsuite and PT2 files are read in full, and TensorFlow Lite and Core ML
+`.mlmodel` files by Pitloom's own bounded readers. Clone the repository and
+run `loom model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on
 a folder with a project): each model file in its build file list is listed by
 the same rule, with one `INFO:` per SBOM; `loom project <dir>` on the clone

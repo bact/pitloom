@@ -206,6 +206,26 @@ drift is silent.
   lines. `sbom-enrich`'s body is at its 16,384-byte cap, so its step 3 still
   names `reader-missing` only.
 
+- **Core ML `.mlmodel` moved to the read list (2026-11-30).** `sbom-generate`'s
+  description now reads `..., CRFsuite, TF Lite, Core ML .mlmodel; unread:
+  Flax, OpenVINO, SavedModel, Orbax, .mlpackage)`: `.mlmodel` is read, the
+  `.mlpackage` and `.mlmodelc` directories are not, so "Core ML" alone would
+  mislead. Room came from "AI model file" to "AI model" and "or directory"
+  (the unread list names the directory formats), "an" before SPDX 3; length
+  1024 of 1024 (YAML parsed), no trigger phrase dropped. `known-limitations.md`
+  was 29,950 of 30,000 bytes: its AI-model part moved to
+  `known-limitations-ai-models.md` (one pointer section stays, so
+  `messages.md`'s link still reaches the stub model), and the
+  `--update-id-registry` fact, the LFS pointer, name-cap and architecture
+  wordings shortened for TF Lite were restored. `sbom-generate`'s body points
+  to the new file in its "Known limitations" sentence and says a failed
+  `.tflite` or `.mlmodel` read keeps its file entry (16,384 of 16,384 bytes).
+  `sbom-enrich` step 3 now routes `weight-reader-missing`, `model-unreadable`
+  and `over-cap` to `model-stub-diagnosis.md` as well as `reader-missing`
+  (made room by dropping a repeated "for a complete example" sentence in step 6,
+  16,379 of 16,384 bytes); `model-stub-diagnosis.md` says a read `.mlmodel`
+  that is not an ML Program has no count (`weight-reader-missing`).
+
 ## Portability across clients (2026-09-29, PR #235)
 
 Review against the Agent Skills specification (agentskills.io) and other

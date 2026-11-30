@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-11-21
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -116,10 +116,11 @@ The three build backends give the same result for the same project.
 - **No hash for a Hugging Face model.** A repository has many files; hashing them
   needs a request each. A local file always gets its SHA-256 and SHA-512.
 - **A model's inputs and outputs are only what its format states or implies.**
-  ONNX, Keras, HDF5 and PT2 state a signature. A fastText or CRFsuite model has a
-  fixed kind of output (label probabilities, a label sequence), which Pitloom
-  names itself; its provenance says `derived_from_format`. Safetensors and NumPy
-  hold weights and arrays, which are not inputs, so none is written.
+  ONNX, Keras, HDF5, PT2, TensorFlow Lite and Core ML state a signature. A
+  fastText or CRFsuite model has a fixed kind of output (label probabilities,
+  a label sequence), which Pitloom names itself; its provenance says
+  `derived_from_format`. Safetensors and NumPy hold weights and arrays, which
+  are not inputs, so none is written.
 - **A producer is a generic agent**, not a person or an organisation, because a
   name does not say which. A Hugging Face owner is the repository owner, recorded
   as such.

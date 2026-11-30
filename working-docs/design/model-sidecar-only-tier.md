@@ -17,9 +17,9 @@ design this was section 4.9 of; work package 10),
 (section 6: one predicate per ruling).
 
 Status: steps 1 to 4 built 2026-11-29 (section 5), revised the same day
-after review (sections 1a and 1b). TensorFlow Lite has a reader since
-2026-11-30 and is no longer unread: where this document says otherwise it
-records 2026-11-29 (see
+after review (sections 1a and 1b). TensorFlow Lite and Core ML `.mlmodel` have
+a reader since 2026-11-30 and are no longer unread: where this document says
+otherwise it records 2026-11-29 (see
 [model-sidecar-only-tier-format-roles.md](model-sidecar-only-tier-format-roles.md)).
 
 ## 1. Package model (ruling, user, 2026-11-29)
@@ -44,7 +44,7 @@ model folder often holds one model serialised several ways. Ruling:
 - **The primary** of a folder is chosen by a fixed format order, then by
   path, never by scan order: safetensors, GGUF, ONNX, PyTorch, then the
   rest by format name.
-- **An unread format with no read sibling** (a lone `.mlmodel`, a folder
+- **An unread format with no read sibling** (a lone `rust_model.ot`, a folder
   with only `flax_model.msgpack`) is its own package: the sidecar-only
   entry of section 2 (built, section 5 step 1).
 - **Record precisely**: the grouping fact (which files are serialisations
@@ -261,8 +261,8 @@ Moved to [model-sidecar-only-tier-measurements.md](model-sidecar-only-tier-measu
      `flax_model.msgpack` beside it is the GGUF model. Such files group among
      themselves (or stay alone) as if no read file were there. GGUF stays
      second in the order, which step 4 uses.
-   - **Unread only**: the same order applies (by format name: Core ML, Flax,
-     OpenVINO IR, `rust_model.ot`), then path; the primary
+   - **Unread only**: the same order applies (by format name: Flax,
+     OpenVINO IR, `rust_model.ot`; Core ML `.mlmodel`, read since 2026-11-30, sorts first), then path; the primary
      keeps its step 1 entry and its one `reader-missing` line.
    - **Record**: each grouped file is a `CompanionFile` (role
      `serialisation`) on the primary, with a `Serialisation` (format value,

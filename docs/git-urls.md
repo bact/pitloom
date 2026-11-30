@@ -192,7 +192,7 @@ model file (also a `src/<ref>/<file>` page of Forgejo, Codeberg or Bitbucket,
 and a SourceHut `blob` page), or a `tree` page (or the repository itself) of a
 folder that holds one. The SBOM is then the model SBOM `loom model` writes for a local file,
 whatever the format (CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX,
-PyTorch, PT2, Safetensors, TensorFlow Lite). Which command reads which URL:
+PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command reads which URL:
 
 | Command | A model file URL | A folder URL (or the repository) |
 | :------ | :--------------- | :------------------------------- |
@@ -254,8 +254,8 @@ PyTorch, PT2, Safetensors, TensorFlow Lite). Which command reads which URL:
   file list of a project from a Git URL holds, is listed with its name,
   format and hash only, and one `INFO:` per SBOM says so. Keras, Safetensors
   (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
-  files are read in full, and TensorFlow Lite files by Pitloom's own bounded
-  reader. To read the others from a repository you trust, pass
+  files are read in full, and TensorFlow Lite and Core ML `.mlmodel` files by
+  Pitloom's own bounded readers. To read the others from a repository you trust, pass
   `--trust-model-files` (library `trust_model_files=True`, Action input
   `trust-model-files`): it lifts only this gate, and the repository's own
   `[tool.pitloom]` is still ignored. Cloning the repository (with Git LFS,

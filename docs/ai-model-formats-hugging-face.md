@@ -202,7 +202,7 @@ would fill stay absent.
 | The model file | Example | Sidecars |
 | :------------- | :------ | :------- |
 | States everything itself | GGUF | Not read: the file's own statement is the only one. |
-| States some facts | ONNX, Keras, PyTorch PT2, TensorFlow Lite | Fill only what the file leaves absent. |
+| States some facts | ONNX, Keras, PyTorch PT2, TensorFlow Lite, Core ML | Fill only what the file leaves absent. |
 | Holds weights only | Safetensors, PyTorch, Flax, NumPy | The main source of the model type and the tokenizer. |
 | Lies alone, outside a model folder | a copied model file of any format | None to read. |
 
@@ -210,10 +210,10 @@ These are not sidecars:
 
 - A file that is part of the format: the `.bin` of an OpenVINO `.xml`, or the
   marker file of a
-  [model directory](ai-model-formats.md#directory-formats).
+  [model directory](ai-model-formats-recognised.md#directory-formats).
 - The check that a folder holds one model in several files, which reads
   `config.json` for a `model_type` or `architectures` key: see
-  [beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads).
+  [beside a model Pitloom reads](ai-model-formats-recognised.md#beside-a-model-pitloom-reads).
 - Another ecosystem's description file, such as MLflow's `MLmodel`: not read.
 
 See [a local Hugging Face model folder](#a-local-hugging-face-model-folder)

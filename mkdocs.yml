@@ -31,6 +31,7 @@ nav:
   - G7 SBOM for AI: g7-sbom-for-ai.md
   - AI model formats: ai-model-formats.md
   - AI model formats, fields read: ai-model-formats-fields.md
+  - AI model formats, recognised and grouped: ai-model-formats-recognised.md
   - AI model formats, Hugging Face Hub: ai-model-formats-hugging-face.md
   - Model Provenance Kit reports: model-provenance-kit.md
   - AI model scan limits: ai-model-scan-limits.md
