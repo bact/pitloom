@@ -115,7 +115,8 @@ def test_an_unread_file_beside_a_read_model_is_a_file_of_it(
 def test_several_unread_files_each_say_their_format_and_how_it_was_known(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.TFLITE, _F.OPENVINO, _F.RUST_OT)
+    # three unread formats (TensorFlow Lite, read since choice U4, was one)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.OPENVINO, _F.RUST_OT)
     with caplog.at_level(logging.INFO):
         meta = read_model_file(folder / "model.safetensors")
     found = {f.name: f for f in meta.companion_files}
@@ -123,10 +124,10 @@ def test_several_unread_files_each_say_their_format_and_how_it_was_known(
     assert {
         n: (f.serialisation and f.serialisation.evidence) for n, f in found.items()
     } == {
+        "flax_model.msgpack": "declared",
         "openvino_model.bin": "measured_read",
         "openvino_model.xml": "measured_read",
         "rust_model.ot": "declared",
-        "tiny.tflite": "measured_read",
     }
     weights = found["openvino_model.bin"]
     assert weights.serialisation is not None
@@ -201,12 +202,17 @@ def test_two_read_files_stay_two_models_and_only_the_primary_lists_the_unread(
 def test_unread_files_alone_with_a_config_are_one_model_under_the_first_by_format(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.TFLITE, _F.RUST_OT, _F.FLAX, weights=False)
+    # unread formats only (U4: TensorFlow Lite no longer one)
+    folder = hf_folder(tmp_path / "hf", _F.OPENVINO, _F.RUST_OT, _F.FLAX, weights=False)
     with caplog.at_level(logging.INFO):
         meta = _one(scan(folder))
     assert meta.format_info.model_format is _F.FLAX
     assert meta.type_of_model is not None  # the folder's config, as in step 1
-    assert [n for n, _, _ in _companions(meta)] == ["rust_model.ot", "tiny.tflite"]
+    assert [n for n, _, _ in _companions(meta)] == [
+        "openvino_model.bin",
+        "openvino_model.xml",
+        "rust_model.ot",
+    ]
     assert codes(caplog.records).count("reader-missing") == 1  # the model's own
     assert codes(caplog.records).count(CODE) == 1
 
@@ -214,8 +220,9 @@ def test_unread_files_alone_with_a_config_are_one_model_under_the_first_by_forma
 @pytest.mark.parametrize(
     ("config", "unread"),
     [
-        (False, (_F.TFLITE, _F.RUST_OT, _F.FLAX)),
-        (True, (_F.TFLITE,)),
+        # unread formats (U4: TensorFlow Lite no longer one)
+        (False, (_F.OPENVINO, _F.RUST_OT, _F.FLAX)),
+        (True, (_F.OPENVINO,)),
     ],
     ids=["no-config", "lone-unread"],
 )
@@ -229,7 +236,9 @@ def test_without_a_config_or_with_one_unread_file_nothing_is_grouped(
     with caplog.at_level(logging.INFO):
         models = scan(folder)
     assert sorted(m.format_info.model_format for m in models) == sorted(unread)
-    assert all(not m.companion_files for m in models)
+    # nothing grouped: no serialisation listed (an OpenVINO IR's own .bin is
+    # its weights file, not another serialisation)
+    assert all(f.role != SERIALISATION_ROLE for m in models for f in m.companion_files)
     assert codes(caplog.records).count("reader-missing") == len(unread)
     assert CODE not in codes(caplog.records)
 
@@ -266,11 +275,11 @@ def test_a_read_model_and_an_unread_file_without_a_model_config_are_two_models(
 def test_files_in_different_directories_are_never_grouped(tmp_path: Path) -> None:
     hf_folder(tmp_path / "a", _F.FLAX)
     hf_folder(tmp_path / "b", _F.FLAX, weights=False)  # the same name, alone
-    hf_folder(tmp_path / "a" / "sub", _F.TFLITE, weights=False)
+    hf_folder(tmp_path / "a" / "sub", _F.RUST_OT, weights=False)  # unread (U4)
     rels = (
         "a/flax_model.msgpack",
         "a/model.safetensors",
-        "a/sub/tiny.tflite",
+        "a/sub/rust_model.ot",
         "b/flax_model.msgpack",
     )
     # a file named on its own has its name as its distribution path: two
@@ -298,15 +307,16 @@ def test_a_gguf_beside_an_unread_file_does_not_take_it(tmp_path: Path) -> None:
 def test_an_unread_file_named_on_its_own_is_its_own_model_as_named(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.TFLITE, _F.FLAX)
-    shown = "hf/tiny.tflite"
+    # an unread format (U4: TensorFlow Lite no longer one)
+    folder = hf_folder(tmp_path / "hf", _F.RUST_OT, _F.FLAX)
+    shown = "hf/rust_model.ot"
     with caplog.at_level(logging.INFO):
-        meta = read_model_file(folder / "tiny.tflite", shown=shown)
-    assert meta.format_info.model_format is _F.TFLITE
+        meta = read_model_file(folder / "rust_model.ot", shown=shown)
+    assert meta.format_info.model_format is _F.RUST_OT
     assert not meta.companion_files
     assert codes(caplog.records)[-2:] == ["reader-missing", CODE]
     assert _info(caplog) == [
-        "FILE=hf/tiny.tflite: another serialisation of this model, "
+        "FILE=hf/rust_model.ot: another serialisation of this model, "
         "hf/model.safetensors, is its directory's model; listed as its own model, "
         "as named"
     ]
@@ -330,7 +340,7 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
     listed exactly as before the tier, with no new line (ruling 2026-11-29
     after review); a file of a format it does not read says the cap once,
     naming the folder as the user named it."""
-    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.TFLITE)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.RUST_OT)  # unread (U4)
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 1)
     with caplog.at_level(logging.INFO):
         meta = read_model_file(
@@ -342,7 +352,7 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
     caplog.clear()
     with caplog.at_level(logging.INFO):
         for _ in range(2):
-            read_model_file(folder / "tiny.tflite", shown="hf/tiny.tflite")
+            read_model_file(folder / "rust_model.ot", shown="hf/rust_model.ot")
     [over] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert codes([over]) == ["over-cap"] and "DIR=hf:" in over.getMessage()
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 2)  # at the cap: grouped
@@ -359,7 +369,7 @@ def test_the_primary_named_on_its_own_lists_what_a_scan_lists(tmp_path: Path) ->
 def test_a_folder_holding_one_model_in_several_serialisations_is_one_target(
     tmp_path: Path,
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.TFLITE)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.RUST_OT)  # unread (U4)
     assert [m.path.name for m in model_files_in(folder)] == ["model.safetensors"]
     target = resolve_sbom_target(folder, subject="hf")
     assert target.model is not None and target.model.path.name == "model.safetensors"
@@ -373,7 +383,7 @@ def test_a_folder_with_two_read_files_is_refused_as_before(
     folder = hf_folder(tmp_path / "hf")
     put_read(_F.ONNX, folder, "a-model.onnx")
     said: list[list[str]] = []
-    for unread in ((), (_F.FLAX, _F.TFLITE)):
+    for unread in ((), (_F.FLAX, _F.RUST_OT)):  # unread (U4: not TF Lite)
         for fmt in unread:
             put_unread(fmt, folder)
         caplog.clear()
@@ -390,7 +400,8 @@ def test_a_folder_with_two_read_files_is_refused_as_before(
 
 
 def test_the_entries_do_not_depend_on_the_order_of_the_files(tmp_path: Path) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.TFLITE, _F.OPENVINO)
+    # unread formats (U4: TensorFlow Lite no longer one)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.RUST_OT, _F.OPENVINO)
     put_read(_F.ONNX, folder, "a-model.onnx")
     names = sorted(p.name for p in folder.iterdir())
     seen = []

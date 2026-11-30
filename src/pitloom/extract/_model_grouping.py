@@ -52,7 +52,7 @@ of the primary
 
 **The primary** is the first by :func:`primary_rank` (safetensors, GGUF,
 ONNX, PyTorch, then every other format by name: of the unread ones Core ML,
-Flax, OpenVINO IR, ``rust_model.ot``, TensorFlow Lite), then by distribution
+Flax, OpenVINO IR, ``rust_model.ot``), then by distribution
 path, then by the stable physical path (:data:`Key`): never by scan order.
 
 A file grouped under a primary gives no entry and no ``reader-missing``

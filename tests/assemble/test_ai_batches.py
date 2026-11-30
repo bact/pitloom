@@ -77,13 +77,16 @@ def _assert_only_added(before: Path, after: Path) -> int:
 
 
 def _project(tmp_path: Path) -> Path:
-    """A project whose models are, by path: ``a/model.tflite`` (recognised,
-    not read: its name ``model`` is the read ones'), ``b/tiny.mlpackage`` (a
-    model directory) and ``m/`` (``model.safetensors``, its tokenizer files
-    and a Flax file beside a Hugging Face config), then ``z/model.onnx``."""
+    """A project whose models are, by path: ``a/model.xml`` (an OpenVINO IR
+    and its ``model.bin``, recognised, not read: its name ``model`` is the
+    read ones'; TensorFlow Lite was this case until its reader, choice U4),
+    ``b/tiny.mlpackage`` (a model directory) and ``m/`` (``model.safetensors``,
+    its tokenizer files and a Flax file beside a Hugging Face config), then
+    ``z/model.onnx``."""
     project = write_model_project(tmp_path / "proj", [])
     demo = project / "demo"
-    put_unread(_F.TFLITE, demo / "a").rename(demo / "a" / "model.tflite")
+    put_unread(_F.OPENVINO, demo / "a").rename(demo / "a" / "model.xml")
+    (demo / "a" / "openvino_model.bin").rename(demo / "a" / "model.bin")
     copy_directory_fixture(_F.COREML_PACKAGE, demo / "b")
     hf_folder(demo / "m", _F.FLAX)
     put_read(_F.ONNX, demo / "z", "model.onnx")

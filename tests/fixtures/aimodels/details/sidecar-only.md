@@ -20,7 +20,7 @@ read. All were made by
 
 | File | Bytes | What the recogniser checks |
 | :--- | :--- | :--- |
-| `tflite/tiny.tflite` | 32: `1c 00 00 00` `TFL3`, 24 zero bytes | `TFL3` at offset 4 |
+| `tflite/tiny.tflite` | 32: `1c 00 00 00` `TFL3`, 24 zero bytes | `TFL3` at offset 4; TensorFlow Lite is read since, and this file does not parse (its root table's vtable has size 0): it is the file that keeps the format-only entry with one warning ([real files](tflite.md)) |
 | `flax/flax_model.msgpack` | 12: `81 a6` `params` `81 a1` `w` `01` | file name, and a first byte opening a MessagePack map (`0x81`) |
 | `coreml/tiny.mlmodel` | 4: `08 04 12 00` | extension, and `0x08`, a byte under `0x80`, `0x12` |
 | `openvino/openvino_model.xml` | 81: XML declaration, `<net name="tiny" version="11">`, empty `layers` and `edges` | extension, root element `net`, and the `.bin` beside it |

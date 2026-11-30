@@ -53,7 +53,7 @@ the table of prefixes.
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 6 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
-- [Model Provenance Kit reports](messages-provenance-kit.md): 9 codes
+- [Model Provenance Kit reports](messages-provenance-kit.md): 11 codes
 - [Targets](messages-targets.md): 15 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
@@ -218,12 +218,14 @@ the table of prefixes.
 | [`project-not-found/model-files`](messages-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
 | [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING | 0.25.0 |
-| [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | WARNING | 0.26.0 |
+| [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
+| [`provenance-kit-untested`](messages-provenance-kit.md#provenance-kit-untested) | WARNING | 0.26.0 |
 | [`provenance-report-malformed`](messages-provenance-kit.md#provenance-report-malformed) | ERROR, WARNING | 0.26.0 |
 | [`provenance-report-no-effect`](messages-provenance-kit.md#provenance-report-no-effect) | WARNING | 0.26.0 |
 | [`provenance-scan-no-effect`](messages-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable`](messages-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
-| [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR, WARNING | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
+| [`provenance-scan-unusable/start`](messages-provenance-kit.md#provenance-scan-unusablestart) | ERROR | 0.26.0 |
 | [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |

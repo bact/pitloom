@@ -7,9 +7,10 @@
 FOLDER``, a Git URL's folder): its model files of a format Pitloom reads
 first, as every release found them (one is the folder's model, the models of
 formats it does not read beside it named in one ``INFO:`` unless grouped
-with it); with none, its files of the formats recognised but not read and
-its model directories, counting one model in several serialisations once
-(:mod:`pitloom.extract._model_grouping`).
+with it, and those of a format it reads but knows by content alone,
+TensorFlow Lite, in another); with none, its files of the formats
+recognised but not read and its model directories, counting one model in
+several serialisations once (:mod:`pitloom.extract._model_grouping`).
 
 See also: :mod:`pitloom.extract.model_target` (the rule that uses it, and
 re-exports :func:`model_files_in`).
@@ -37,13 +38,18 @@ from pitloom.extract._model_named import (
 )
 from pitloom.extract._model_scan_plan import plan_scan, quiet_format
 from pitloom.extract.ai_model import detect_ai_model_format_from_name
+from pitloom.extract.ai_model.format_roles import is_unread
 from pitloom.extract.scan_candidates import ModelCandidate, is_model_candidate_name
 from pitloom.extract.scanner import scan_step, sniff_model_format
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.messages import CodedValueError, emit, escaped_name
 from pitloom.messages.files import Cap, file_unreadable_error, warn_over_cap
 from pitloom.messages.models import MODEL_AMBIGUOUS_OVER_CAP
-from pitloom.messages.targets import OTHER_MODELS_UNLISTED_LINE, TARGET_AMBIGUOUS
+from pitloom.messages.targets import (
+    OTHER_MODELS_UNLISTED_LINE,
+    OTHER_READ_MODELS_UNLISTED_LINE,
+    TARGET_AMBIGUOUS,
+)
 
 __all__ = [
     "MAX_FOLDER_CANDIDATES",
@@ -150,19 +156,22 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
     its model (not grouped with it as its read groups it:
     :func:`~pitloom.extract._model_named.named_plan`), so none is listed: a
     file, a model directory in it, or the folder itself when a container's
-    marker (a SavedModel's) is in it. Nothing when there is none; each file
-    is sniffed quietly."""
+    marker (a SavedModel's) is in it; and in a second ``INFO:`` the files
+    there of a format Pitloom reads but finds by its content alone
+    (TensorFlow Lite: no suffix names it, so it is not one of the folder's
+    read model files), each a model of its own, not listed either. Nothing
+    when there is none; each file is sniffed quietly."""
     if len(folder.unread_names) > MAX_FOLDER_CANDIDATES:
         log.debug("over %d other model files: none named", MAX_FOLDER_CANDIDATES)
         return  # the model file is read exactly as it always was
     candidate, model = read
     plan = named_plan(model.path, candidate, model.model_format)
-    unlisted = [
-        other.physical_path
-        for other in map(folder.candidate, folder.unread_names)
-        if (plan.format_of(other) or quiet_format(other)) is not None
-        and not plan.is_attached(other)
-    ]
+    unlisted: list[str] = []
+    read_too: list[str] = []
+    for other in map(folder.candidate, folder.unread_names):
+        fmt = plan.format_of(other) or quiet_format(other)
+        if fmt is not None and not plan.is_attached(other):
+            (unlisted if is_unread(fmt) else read_too).append(other.physical_path)
     unlisted.extend(
         d.physical_path
         for d in folder.directories(quiet=True)
@@ -171,16 +180,20 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
     fmt = recognise_on_disk(folder.folder, folder.shown_where)
     if fmt is not None and not any(d.primary is not None for d in plan.demoted):
         unlisted.append(folder.shown_where)
-    if unlisted:
-        emit(
-            log,
-            TARGET_AMBIGUOUS,
-            logging.INFO,
-            line=OTHER_MODELS_UNLISTED_LINE,
-            file=model.shown,
-            number=len(unlisted),
-            files=_names(unlisted),
-        )
+    for names, line in (
+        (unlisted, OTHER_MODELS_UNLISTED_LINE),
+        (read_too, OTHER_READ_MODELS_UNLISTED_LINE),
+    ):
+        if names:
+            emit(
+                log,
+                TARGET_AMBIGUOUS,
+                logging.INFO,
+                line=line,
+                file=model.shown,
+                number=len(names),
+                files=_names(names),
+            )
 
 
 def _names(names: list[str]) -> str:

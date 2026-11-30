@@ -6,7 +6,8 @@
 """The Model Provenance Kit's version, read from the installation behind its
 executable without running anything: a virtual environment's ``bin/`` or
 ``Scripts/``, a script naming its interpreter (pip's ``/bin/sh`` trampoline
-too), and ``None`` for none, several that disagree or one no version.
+too), and ``None`` for none, several that disagree or one no version; and
+the check of that version against the range Pitloom was tested with.
 
 See also: :mod:`tests.enrich.provenance_kit.test_runner`.
 """
@@ -15,11 +16,16 @@ See also: :mod:`tests.enrich.provenance_kit.test_runner`.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
 
-from pitloom.enrich.provenance_kit._kit_version import kit_version
+from pitloom.enrich.provenance_kit._kit_version import (
+    SUPPORTED_KIT_VERSIONS,
+    kit_version,
+    warn_if_untested,
+)
 
 pytestmark = pytest.mark.platform  # paths of an installation
 
@@ -110,3 +116,71 @@ def _alone(prefix: Path) -> Path:
     bad = prefix.joinpath(*_SITE, "cisco_ai_provenance_kit-9.dist-info", "METADATA")
     bad.mkdir(parents=True)
     return _script(prefix / "bin" / "provenancekit", "#!/x/python\n")
+
+
+_UNCONFIRMED = (
+    "provenancekit version could not be read; tested with ==1.2.*; support unconfirmed"
+)
+
+
+def _uncomparable(version: str) -> str:
+    return (
+        f"provenancekit {version} is not a version Pitloom can compare; "
+        "tested with ==1.2.*; support unconfirmed"
+    )
+
+
+@pytest.mark.parametrize(
+    ("version", "said"),
+    [
+        ("1.2.0", None),
+        ("1.2.3", None),
+        ("1.2.0rc1", None),
+        ("1.2.post1", None),
+        (
+            "1.3.0",
+            "provenancekit 1.3.0 is not a version Pitloom was tested with "
+            "(==1.2.*); its report is read as that shape",
+        ),
+        (
+            "2.0",
+            "provenancekit 2.0 is not a version Pitloom was tested with "
+            "(==1.2.*); its report is read as that shape",
+        ),
+        (
+            "1.1.9",
+            "provenancekit 1.1.9 is not a version Pitloom was tested with "
+            "(==1.2.*); its report is read as that shape",
+        ),
+        (None, _UNCONFIRMED),
+        ("1.2.0-not_pep440!", _uncomparable("1.2.0-not_pep440!")),
+        ("1." + "9" * 700, _uncomparable("1." + "9" * 700)),
+    ],
+    ids=[
+        "tested",
+        "patch",
+        "pre-release",
+        "post-release",
+        "minor-above",
+        "major-above",
+        "below",
+        "not-read",
+        "not-pep-440",
+        "overlong",
+    ],
+)
+def test_a_version_outside_the_tested_range_is_one_warning(
+    caplog: pytest.LogCaptureFixture, version: str | None, said: str | None
+) -> None:
+    warn_if_untested(version)
+    records = [r for r in caplog.records if r.levelno >= logging.INFO]
+    if said is None:
+        assert records == []
+        return
+    (record,) = records
+    assert (record.levelname, record.getMessage()) == ("WARNING", said)
+    assert getattr(record, "pitloom_code", None) == "provenance-kit-untested"
+
+
+def test_the_tested_range_is_the_one_measured_minor() -> None:
+    assert str(SUPPORTED_KIT_VERSIONS) == "==1.2.*"

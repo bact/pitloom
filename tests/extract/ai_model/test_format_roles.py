@@ -5,8 +5,10 @@
 
 """Each ruling of the recognised-not-read tier asks its own set
 (:mod:`pitloom.extract.ai_model.format_roles`): every predicate answers, for
-every format, what the one expression it replaced answered, and each is the
-one its call site consults, so a format leaves one ruling and no other.
+every format, what the one expression it replaced answered, but where a
+choice of the decision log moved a format (each row says which), and each
+is the one its call site consults, so a format moves in one ruling and no
+other.
 
 See also: tests/extract/ai_model/test_sidecar_only.py (the recognisers).
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -34,11 +37,11 @@ from pitloom.extract.model_target import read_model_file
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.extract.scanner_wheel import WHEEL_GATED_FORMATS
-from tests._model_fixtures import copy_directory_fixture
+from tests._model_fixtures import TFLITE_UNREADABLE, copy_directory_fixture
 from tests.extract.model_grouping._grouping_fixtures import (
     codes,
     hf_folder,
-    put_unread,
+    put_read,
     scan,
 )
 
@@ -51,24 +54,37 @@ _DIRECTORY_AT_B0 = frozenset(
     {_F.COREML_COMPILED, _F.COREML_PACKAGE, _F.ORBAX, _F.TF_SAVEDMODEL}
 )
 
-#: One row per ruling: the expression its call site used before the split.
-#: A format given a reader leaves the row of each ruling it changes, here
-#: and in that ruling's set, and in no other row.
+#: TensorFlow Lite, given a reader (choice U4).
+_READ_SINCE = frozenset({_F.TFLITE})
+
+#: One row per ruling: the expression its call site used before the split,
+#: then each format a choice moved. A format given a reader leaves the row
+#: of each ruling it changes, here and in that ruling's set, and no other.
 _RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
-    # scanner._read_confirmed: fmt in SIDECAR_ONLY_FORMATS
-    "is_unread": lambda f: f in _UNREAD_AT_B0,
-    # _model_scan_plan._files: _is_read(fmt)
+    # scanner._read_confirmed: fmt in SIDECAR_ONLY_FORMATS; TensorFlow Lite
+    # read (U4)
+    "is_unread": lambda f: f in _UNREAD_AT_B0 - _READ_SINCE,
+    # _model_scan_plan._files: _is_read(fmt); TensorFlow Lite still a file of
+    # its model directory (B2's sibling)
     "inner_file_is_own_model": lambda f: f not in _UNREAD_AT_B0,
-    # _model_scan_plan._settle_containers and _model_named.named_plan: _is_read
+    # _model_scan_plan._settle_containers and _model_named.named_plan: _is_read;
+    # TensorFlow Lite still lets its container stand (B2's sibling)
     "demotes_container": lambda f: f not in _UNREAD_AT_B0,
-    # _model_grouping.anchors: not in SIDECAR_ONLY_FORMATS
-    "may_anchor": lambda f: f not in _UNREAD_AT_B0,
-    # _model_grouping.group_serialisations: in SIDECAR_ONLY_FORMATS
-    "attached_as_serialisation": lambda f: f in _UNREAD_AT_B0,
-    # _model_named.named_plan: read = fmt not in SIDECAR_ONLY_FORMATS
-    "probes_beside_quietly": lambda f: f not in _UNREAD_AT_B0,
-    # _ai_batches.RECOGNISED_ONLY_FORMATS
-    "built_late": lambda f: f in _UNREAD_AT_B0 | _DIRECTORY_AT_B0,
+    # _model_grouping.anchors: not in SIDECAR_ONLY_FORMATS; TensorFlow Lite
+    # may be the primary (U4)
+    "may_anchor": lambda f: f not in _UNREAD_AT_B0 - _READ_SINCE,
+    # _model_grouping.group_serialisations: in SIDECAR_ONLY_FORMATS;
+    # TensorFlow Lite its own package, a variant (B4)
+    "attached_as_serialisation": lambda f: f in _UNREAD_AT_B0 - _READ_SINCE,
+    # _model_named.named_plan: read = fmt not in SIDECAR_ONLY_FORMATS;
+    # TensorFlow Lite probes as a read format (U4)
+    "probes_beside_quietly": lambda f: f not in _UNREAD_AT_B0 - _READ_SINCE,
+    # _ai_batches.RECOGNISED_ONLY_FORMATS; TensorFlow Lite built with the read
+    # models (B7)
+    "built_late": lambda f: f in (_UNREAD_AT_B0 - _READ_SINCE) | _DIRECTORY_AT_B0,
+    # scanner._read_confirmed's failure: new with the first reader (B3): a
+    # recognised format keeps its format-only entry, read or not
+    "keeps_format_only_entry": lambda f: f in _UNREAD_AT_B0,
 }
 
 
@@ -97,7 +113,7 @@ def test_no_unread_format_is_gated() -> None:
 
 # -- Each ruling is the one its call site consults ---------------------------
 
-#: Each predicate's set, which the probe test takes TensorFlow Lite out of.
+#: Each predicate's set, in which the probe test moves TensorFlow Lite.
 _SETS = {
     "is_unread": "UNREAD_FORMATS",
     "inner_file_is_own_model": "DIRECTORY_FILE_FORMATS",
@@ -106,6 +122,7 @@ _SETS = {
     "attached_as_serialisation": "SERIALISATION_FORMATS",
     "probes_beside_quietly": "PROBED_ALOUD_FORMATS",
     "built_late": "LATE_BATCH_FORMATS",
+    "keeps_format_only_entry": "FALLBACK_ENTRY_FORMATS",
 }
 
 
@@ -125,17 +142,27 @@ def _candidate(path: Path, distribution_path: str) -> ModelCandidate:
     )
 
 
-def _tflite_as(folder: Path, name: str) -> Path:
-    """The TensorFlow Lite fixture in *folder*, named *name*."""
-    return put_unread(_F.TFLITE, folder).rename(folder / name)
+def _tflite_as(folder: Path, name: str = "model.tflite") -> Path:
+    """The (readable) TensorFlow Lite fixture in *folder*, named *name*."""
+    return put_read(_F.TFLITE, folder, name)
 
 
 def _unread(folder: Path, caplog: pytest.LogCaptureFixture) -> object:
     """A lone ``.tflite`` named: whether it says ``reader-missing``."""
-    path = put_unread(_F.TFLITE, folder)
+    path = _tflite_as(folder)
     caplog.clear()
     read_model_file(path)
     return "reader-missing" in codes(caplog.records)
+
+
+def _fallback(folder: Path, _: pytest.LogCaptureFixture) -> object:
+    """A lone ``.tflite`` that does not parse (the 32-byte placeholder)
+    named: whether it keeps the format-only entry (its ``format``
+    provenance), not a bare stub."""
+    folder.mkdir(parents=True)
+    path = folder / "tiny.tflite"
+    shutil.copyfile(TFLITE_UNREADABLE, path)
+    return "format" in read_model_file(path).provenance
 
 
 def _inner(folder: Path, _: pytest.LogCaptureFixture) -> object:
@@ -173,32 +200,35 @@ def _models(folder: Path) -> list[tuple[str, list[str]]]:
 
 def _anchor(folder: Path, _: pytest.LogCaptureFixture) -> object:
     """A ``.tflite`` and a Core ML package beside a Hugging Face config,
-    no read model: whether the package is listed under the ``.tflite``."""
-    hf_folder(folder, _F.TFLITE, weights=False)
+    no other model: whether the package is listed under the ``.tflite``."""
+    hf_folder(folder, weights=False)
+    _tflite_as(folder)
     bundle = copy_directory_fixture(_F.COREML_PACKAGE, folder)
     directory = local_directory_candidate(
         bundle, "h/b", _F.COREML_PACKAGE, distribution_path="h/b"
     )
-    tflite = _candidate(folder / "tiny.tflite", "h/tiny.tflite")
+    tflite = _candidate(folder / "model.tflite", "h/model.tflite")
     plan = plan_scan([tflite], directories=[directory])
     return {k: [d.distribution_path for d in v] for k, v in plan.directories.items()}
 
 
 def _attach(folder: Path, _: pytest.LogCaptureFixture) -> object:
     """A ``.tflite`` beside ``model.safetensors`` and its config: whether
-    it is listed under the read model."""
-    hf_folder(folder, _F.TFLITE)
+    it is listed under the other model."""
+    hf_folder(folder)
+    _tflite_as(folder)
     return _models(folder)
 
 
 def _probe(folder: Path, caplog: pytest.LogCaptureFixture) -> object:
     """A ``.tflite`` named beside more files than the cap: whether the cap
     is said."""
-    hf_folder(folder, _F.TFLITE, _F.FLAX)
+    hf_folder(folder, _F.FLAX)
+    _tflite_as(folder)
     caplog.clear()
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(_model_named, "MAX_SIBLINGS", 0)
-        read_model_file(folder / "tiny.tflite")
+        read_model_file(folder / "model.tflite")
     return codes(r for r in caplog.records if r.levelno >= logging.WARNING)
 
 
@@ -232,6 +262,7 @@ _PROBES: dict[str, Callable[[Path, pytest.LogCaptureFixture], object]] = {
     "attached_as_serialisation": _attach,
     "probes_beside_quietly": _probe,
     "built_late": _late,
+    "keeps_format_only_entry": _fallback,
 }
 
 
@@ -243,15 +274,25 @@ def _observe(root: Path, caplog: pytest.LogCaptureFixture) -> dict[str, object]:
 
 @pytest.mark.platform
 @pytest.mark.parametrize("name", sorted(_SETS))
-def test_taking_tflite_out_of_one_ruling_changes_that_ruling_only(
+def test_moving_tflite_in_one_ruling_changes_that_ruling_only(
     name: str,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """TensorFlow Lite taken out of a set that holds it, or put into one
+    that does not (it left five with its reader): that ruling's probe
+    changes, no other."""
     before = _observe(tmp_path / "before", caplog)
     held = getattr(format_roles, _SETS[name])
-    assert _F.TFLITE in held
-    monkeypatch.setattr(format_roles, _SETS[name], held - {_F.TFLITE})
+    assert (_F.TFLITE in held) is (name in _HOLDING_TFLITE)
+    monkeypatch.setattr(format_roles, _SETS[name], held ^ {_F.TFLITE})
     after = _observe(tmp_path / "after", caplog)
     assert [probe for probe in _PROBES if after[probe] != before[probe]] == [name]
+
+
+#: The sets that still hold TensorFlow Lite with its reader (B2's sibling,
+#: B3).
+_HOLDING_TFLITE = frozenset(
+    {"inner_file_is_own_model", "demotes_container", "keeps_format_only_entry"}
+)

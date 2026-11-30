@@ -6,8 +6,10 @@
 """The entry of a model file in a format Pitloom recognises but does not read
 (:mod:`pitloom.extract.ai_model.sidecar_only`): what the files beside it
 state, the weights file of an OpenVINO IR pair, the entry cap and the one
-``reader-missing`` line; and the record of such a file as another
-serialisation of a model beside it (:func:`serialisation_files`).
+``reader-missing`` line; the same entry for a file of a format with a
+reader whose read failed (:func:`complete_failed_entry`, no line of its
+own); and the record of such a file as another serialisation of a model
+beside it (:func:`serialisation_files`).
 
 The same completion as a read format gets (:func:`~pitloom.extract.scanner.
 read_model_candidate`): the Hugging Face config, tokenizer and card sidecars
@@ -61,6 +63,7 @@ if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
+    "complete_failed_entry",
     "complete_unread_entry",
     "measure_beside",
     "serialisation_files",
@@ -164,12 +167,7 @@ def complete_unread_entry(
     not read format), completed: its companion files, what the files beside
     it state (a file on disk only), the entry cap, then the one
     ``reader-missing`` line, whatever the number of fields it leaves out."""
-    where = loggable(candidate.physical_path)
-    if fmt in NEEDS_PAIR:
-        meta.companion_files = [_weights_file(candidate)]
-    if candidate.read_path is not None:
-        fill_from_sidecars(meta, candidate.read_path, candidate.physical_path, sidecars)
-    cap_and_warn(meta, fmt, where)
+    _complete(meta, fmt, candidate, sidecars)
     emit(
         log,
         NO_READER,
@@ -184,3 +182,38 @@ def complete_unread_entry(
         fmt,
     )
     return meta
+
+
+def complete_failed_entry(
+    meta: AiModelMetadata,
+    fmt: AiModelFormat,
+    candidate: ModelCandidate,
+    sidecars: SidecarCache | None,
+) -> AiModelMetadata:
+    """*meta*, the format-only entry of the *candidate* file of *fmt* whose
+    reader failed (a format of
+    :data:`~pitloom.extract.ai_model.format_roles.FALLBACK_ENTRY_FORMATS`),
+    completed as :func:`complete_unread_entry` completes one, with no line
+    of its own: the scanner has said why the read failed."""
+    _complete(meta, fmt, candidate, sidecars)
+    log.debug(
+        "Discovered AI model: %s (format: %s, not read)",
+        loggable(candidate.distribution_path),
+        fmt,
+    )
+    return meta
+
+
+def _complete(
+    meta: AiModelMetadata,
+    fmt: AiModelFormat,
+    candidate: ModelCandidate,
+    sidecars: SidecarCache | None,
+) -> None:
+    """Complete *meta* in place: the weights file of a pair, the sidecars
+    of a file on disk, the entry cap."""
+    if fmt in NEEDS_PAIR:
+        meta.companion_files = [_weights_file(candidate)]
+    if candidate.read_path is not None:
+        fill_from_sidecars(meta, candidate.read_path, candidate.physical_path, sidecars)
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))

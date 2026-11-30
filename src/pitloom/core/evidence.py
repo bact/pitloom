@@ -76,6 +76,11 @@ NO_READER = "reader-missing"
 #: network): the code of the catalogue's message too
 #: (:data:`pitloom.messages.model_formats.WEIGHT_READER_MISSING`).
 WEIGHT_READER_MISSING = "weight-reader-missing"
+#: The reason code of a fact that needs a model's weights, for a file of a
+#: format Pitloom reads whose read failed (malformed, a declaration past the
+#: end of the file): the code of the catalogue's message too
+#: (:data:`pitloom.messages.models.MODEL_UNREADABLE`).
+MODEL_UNREADABLE = "model-unreadable"
 
 #: Provenance field names of the facts a ``not_measured`` entry stands in
 #: for: the hash (``verifiedUsing``) of a file, dataset or model, and a
@@ -97,6 +102,7 @@ REASON_CODES: frozenset[str] = frozenset(
         DIR_UNLISTABLE,
         NO_READER,
         WEIGHT_READER_MISSING,
+        MODEL_UNREADABLE,
     }
 )
 

@@ -49,6 +49,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     model_cap,
 )
+from pitloom.core.evidence import MODEL_UNREADABLE, OVER_CAP
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
@@ -78,7 +79,10 @@ from pitloom.extract._scanner_messages import (
     say_unread,
     scrub,
 )
-from pitloom.extract._sidecar_only_entry import complete_unread_entry
+from pitloom.extract._sidecar_only_entry import (
+    complete_failed_entry,
+    complete_unread_entry,
+)
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract.ai_model import (
     NotAModel,
@@ -89,7 +93,10 @@ from pitloom.extract.ai_model import (
     read_ai_model,
     refusal_reason,
 )
-from pitloom.extract.ai_model.format_roles import is_unread
+from pitloom.extract.ai_model.format_roles import (
+    is_unread,
+    keeps_format_only_entry,
+)
 from pitloom.extract.ai_model.limits import (
     ModelOverCap,
     ScanBudgetExceeded,
@@ -283,14 +290,38 @@ def _read_confirmed(
         if e.member is not None:
             path_in += f":{e.member}"
         warn_over_cap(log, model_cap(e.cap, fmt), path_in, _METADATA_NOT_READ)
+        reason = OVER_CAP
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
+        reason = OVER_CAP
     except InternalError:
         raise  # a programming error (a reader's record not relayable)
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
-    return _stub(fmt, candidate)
+        reason = MODEL_UNREADABLE
+    return _failed_entry(fmt, candidate, sidecars, reason)
+
+
+def _failed_entry(
+    fmt: AiModelFormat,
+    candidate: ModelCandidate,
+    sidecars: SidecarCache | None,
+    reason: str,
+) -> AiModelMetadata:
+    """The entry of *candidate*, a confirmed model of *fmt* whose read failed
+    (the line saying why already said): for a format that keeps the
+    format-only entry
+    (:func:`~pitloom.extract.ai_model.format_roles.keeps_format_only_entry`,
+    TensorFlow Lite), that entry, completed as an unread format's is, its
+    weights' facts ``not_measured`` for *reason* (the code of the line said,
+    ``model-unreadable`` or ``over-cap``); else a bare stub."""
+    if not keeps_format_only_entry(fmt):
+        return _stub(fmt, candidate)
+    name = PurePosixPath(candidate.distribution_path).name
+    meta = format_only_entry(fmt, name, reason=reason)
+    _set_paths(meta.format_info, candidate)
+    return complete_failed_entry(meta, fmt, candidate, sidecars)
 
 
 def scan_step(

@@ -6,8 +6,10 @@
 """Each surface that finds a model file gives the same entry for a file in a
 format Pitloom recognises but does not read: ``loom model`` and the library's
 model route, a project scan (``loom project``, the library, the Hatchling
-hook) and a wheel. The SBOM is schema-valid, names no temporary path, and is
-the same bytes on a second run.
+hook) and a wheel. So does a TensorFlow Lite file that does not parse (read
+since choice U4; never thinner than before, choice B3), its weights' facts
+``model-unreadable``. The SBOM is schema-valid, names no temporary path, and
+is the same bytes on a second run.
 
 See also: tests/extract/scanner/test_scanner_sidecar_only.py (the entries) and
 tests/extract/test_hf_sidecar.py (the same surfaces for a read format).
@@ -46,7 +48,8 @@ from tests.extract.conftest import make_hook, staged_sbom
 pytestmark = pytest.mark.platform
 
 _FIXTURES = Path(__file__).parents[1] / "fixtures" / "aimodels"
-#: format -> its fixture folder and the name of its model file.
+#: format -> its fixture folder and the name of its model file. TensorFlow
+#: Lite's is the 32-byte placeholder, recognised and not parsed (B3).
 _MODELS = {
     AiModelFormat.TFLITE: ("tflite", "tiny.tflite"),
     AiModelFormat.FLAX: ("flax", "flax_model.msgpack"),
@@ -54,6 +57,10 @@ _MODELS = {
     AiModelFormat.OPENVINO: ("openvino", "openvino_model.xml"),
     AiModelFormat.RUST_OT: ("rust_ot", "rust_model.ot"),
 }
+#: Why the weights' facts are not measured: no reader, or (TensorFlow Lite,
+#: choice B3) a reader that failed.
+_REASONS = {AiModelFormat.TFLITE: "model-unreadable"}
+_NO_READER = "reader-missing"
 _SURFACES = ["cli-model", "library-model", "library-project", "hook", "wheel"]
 #: What a model read out of a wheel member lacks: the folder's sidecars.
 _NO_SIDECARS = {"wheel"}
@@ -66,11 +73,11 @@ def _put(fmt: AiModelFormat, folder: Path, *, sidecars: bool = True) -> Path:
         make_hf_folder(folder)
         (folder / "model.safetensors").unlink()
     folder.mkdir(parents=True, exist_ok=True)
-    source = _FIXTURES / _MODELS[fmt][0]
-    for part in source.iterdir():
-        if part.suffix not in {".md", ".py"}:
-            shutil.copyfile(part, folder / part.name)
-    return folder / _MODELS[fmt][1]
+    source = _FIXTURES / _MODELS[fmt][0] / _MODELS[fmt][1]
+    shutil.copyfile(source, folder / source.name)
+    if fmt is AiModelFormat.OPENVINO:  # the pair's weights
+        shutil.copyfile(source.with_suffix(".bin"), folder / f"{source.stem}.bin")
+    return folder / source.name
 
 
 def _package(sbom: dict[str, Any]) -> dict[str, Any]:
@@ -118,7 +125,7 @@ def _weight_facts(text: str) -> set[str]:
     prefix = "Metadata provenance: "
     comment = _package(json.loads(text))["comment"]
     entries = comment.split(prefix, 1)[1].split("\n", 1)[0].split("; ")
-    return {e for e in entries if "Reason: reader-missing" in e}
+    return {e for e in entries if "Evidence: not_measured" in e}
 
 
 @pytest.mark.parametrize("surface", _SURFACES)
@@ -134,8 +141,9 @@ def test_every_surface_lists_the_file_with_the_same_facts(
     assert f"pkg:generic/{name}?checksum=sha256:" in package["software_packageUrl"]
     assert {d["algorithm"] for d in package["verifiedUsing"]} == {"sha256", "sha512"}
     # the weights' facts: not_measured, whatever the surface
+    reason = _REASONS.get(fmt, _NO_READER)
     assert _weight_facts(text) == {
-        f"{field}: Source: {name} | Evidence: not_measured | Reason: reader-missing"
+        f"{field}: Source: {name} | Evidence: not_measured | Reason: {reason}"
         for field in ("parameter_count", "quantization", "raw_metadata")
     }
     # the sidecars' facts, where the surface reads the folder's files
@@ -194,7 +202,9 @@ def test_a_project_scan_says_the_no_reader_line_once_per_model(
     with caplog.at_level("INFO"):
         generate_project_sbom(project, output_path=out, offline=True)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
-    assert codes.count("reader-missing") == len(_MODELS)
+    assert codes.count(_NO_READER) == len(_MODELS) - len(_REASONS)
+    # the TensorFlow Lite file that does not parse: its one warning (B3)
+    assert codes.count("model-unreadable") == len(_REASONS)
 
 
 def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(

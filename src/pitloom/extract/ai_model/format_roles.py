@@ -30,12 +30,18 @@ their call sites, are in its sibling
   own, has its directory's probe said in an over-cap line (ruling 1b: none
   is added beside a model read before the tier);
 - :data:`LATE_BATCH_FORMATS` (:func:`built_late`) is built after every other
-  element of the document, so it moves no other id (ruling 1b).
+  element of the document, so it moves no other id (ruling 1b);
+- :data:`FALLBACK_ENTRY_FORMATS` (:func:`keeps_format_only_entry`), when its
+  reader fails, keeps the format-only entry, never a bare stub (choice B3).
 
-Today every set but the last holds exactly the formats recognised but not
-read (:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS`),
-and the last those and the directory formats
-(:data:`~pitloom.extract.ai_model.directory_formats.DIRECTORY_FORMATS`).
+Each set starts from the formats recognised by
+:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS` (the
+late batch adds the directory formats,
+:data:`~pitloom.extract.ai_model.directory_formats.DIRECTORY_FORMATS`).
+TensorFlow Lite has a reader: it has left the sets of reading, anchoring,
+listing as another serialisation, the quiet probe and the late batch, and
+stays in those of a model directory's files, a container that stands and
+the fallback entry.
 They are separate definitions on purpose: when a format gains a reader,
 each ruling is made for it on its own (a Core ML file inside an
 ``.mlpackage`` stays a file of that directory while a TensorFlow Lite file
@@ -62,6 +68,7 @@ from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
 
 __all__ = [
     "DIRECTORY_FILE_FORMATS",
+    "FALLBACK_ENTRY_FORMATS",
     "LATE_BATCH_FORMATS",
     "NON_ANCHOR_FORMATS",
     "NON_DEMOTING_FORMATS",
@@ -73,44 +80,68 @@ __all__ = [
     "demotes_container",
     "inner_file_is_own_model",
     "is_unread",
+    "keeps_format_only_entry",
     "may_anchor",
     "probes_beside_quietly",
 ]
 
 #: The formats with no reader: a file of one is listed by its name, digests
 #: and sidecars, its weights' facts ``not_measured`` (section 2; step 1).
-UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+#: TensorFlow Lite has its reader (choice U4).
+UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+)
 
 #: The formats a file of which, under a model directory, is a file of that
-#: directory's model, never a model of its own (ruling 2; step 3).
+#: directory's model, never a model of its own (ruling 2; step 3). TensorFlow
+#: Lite stays, read or not (choice B2's sibling): a ``.tflite`` in a
+#: SavedModel is a file of it.
 DIRECTORY_FILE_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     SIDECAR_ONLY_FORMATS
 )
 
 #: The formats a file of which, directly in a container's directory (a
 #: SavedModel's, an Orbax step's), leaves it a model directory (ruling 2).
+#: TensorFlow Lite stays (choice B2's sibling).
 NON_DEMOTING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
 
 #: The formats a file of which is never the primary a folder's Hugging Face
 #: config describes, under which the others are listed (section 1; steps 2
-#: and 3).
-NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+#: and 3). TensorFlow Lite, read, may be one (choice U4).
+NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+)
 
 #: The formats a file of which is listed under the folder's primary as
-#: another serialisation, not read (section 1; step 2).
-SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+#: another serialisation, not read (section 1; step 2). TensorFlow Lite, read,
+#: is its own package, a variant where the variant rule says so (choice B4).
+SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+)
 
 #: The formats a file of which, named on its own, has the probe of its
 #: directory said (an over-cap line for its files or model directories):
 #: the others were read before the tier, which adds no warning beside them
-#: (ruling 1b).
-PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+#: (ruling 1b). TensorFlow Lite, read, probes as the other read formats do.
+PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+)
 
 #: The formats whose models are built after every other element of the
 #: document, so that each takes the next number of its series and moves no
-#: other element's id (ruling 1b).
+#: other element's id (ruling 1b). TensorFlow Lite is built with the read
+#: models (choice B7).
 LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = (
-    SIDECAR_ONLY_FORMATS | DIRECTORY_FORMATS
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+) | DIRECTORY_FORMATS
+
+#: The formats a file of which, recognised but not read (its reader failed:
+#: a parse error, a bound), keeps the format-only entry a file of an unread
+#: format gets, its weights' facts ``not_measured`` for that reason, never
+#: a bare stub (choice B3: never thinner than before it had a reader). Every
+#: recognised format: one that gains a reader stays.
+FALLBACK_ENTRY_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS
 )
 
 
@@ -154,3 +185,9 @@ def built_late(fmt: AiModelFormat) -> bool:
     """Whether a model of *fmt* is built after every other element of the
     document (:data:`LATE_BATCH_FORMATS`)."""
     return fmt in LATE_BATCH_FORMATS
+
+
+def keeps_format_only_entry(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* whose read failed keeps the format-only entry
+    (:data:`FALLBACK_ENTRY_FORMATS`), not a bare stub."""
+    return fmt in FALLBACK_ENTRY_FORMATS

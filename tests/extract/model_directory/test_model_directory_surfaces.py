@@ -49,8 +49,8 @@ from tests._model_fixtures import (
     DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
+    fixture_path,
     make_hf_folder,
-    unread_files,
     write_model_project,
 )
 from tests._path_leak import assert_no_path
@@ -308,7 +308,9 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
     folder = tmp_path / "f"
     copy_directory_fixture(_F.COREML_PACKAGE, folder)
     if with_file:
-        shutil.copyfile(unread_files(_F.TFLITE)["tiny.tflite"], folder / "x.tflite")
+        # a TensorFlow Lite file (read since choice U4; by its name, a file
+        # the folder target sniffs, as before)
+        shutil.copyfile(fixture_path(_F.TFLITE), folder / "x.tflite")
     else:
         copy_directory_fixture(_F.COREML_COMPILED, folder)
     with caplog.at_level(logging.INFO, logger="pitloom"):

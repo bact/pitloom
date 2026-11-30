@@ -18,20 +18,46 @@ trampoline for a long path). The ``cisco-ai-provenance-kit`` distribution's
 the same one. None found, several that disagree, or one that is no version
 string: ``None``, never a guess.
 
+:func:`warn_if_untested` compares it with :data:`SUPPORTED_KIT_VERSIONS`,
+the versions Pitloom was tested with: one outside them, one that cannot
+be told, or one stated that is no PEP 440 version (kept as stated: the
+kit's record says what its metadata says), is one ``WARNING:``
+(``provenance-kit-untested``); the scan runs either way.
+
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
 
 from __future__ import annotations
 
 import glob
+import logging
 import os
 import re
 from typing import Final
 
-__all__ = ["KIT_DISTRIBUTION", "kit_version"]
+from pitloom.core.pep440 import (
+    parse_specifier_set,
+    parse_version,
+    specifier_contains,
+)
+from pitloom.messages.provenance_kit import warn_kit_untested
+
+__all__ = [
+    "KIT_DISTRIBUTION",
+    "SUPPORTED_KIT_VERSIONS",
+    "kit_version",
+    "warn_if_untested",
+]
+
+log = logging.getLogger(__name__)
 
 #: The kit's PyPI distribution.
 KIT_DISTRIBUTION: Final = "cisco-ai-provenance-kit"
+
+#: The kit versions Pitloom was tested with. Only 1.2.0 was measured (its
+#: reports are the captures in ``tests/fixtures/provenance-kit/``); the
+#: range takes its patch releases and the 1.2 pre-releases, not 1.3.
+SUPPORTED_KIT_VERSIONS: Final = parse_specifier_set("==1.2.*")
 
 #: The most bytes read of a script's start, and of a ``METADATA`` file.
 _HEAD_BYTES: Final = 4096
@@ -141,3 +167,23 @@ def kit_version(executable: str) -> str | None:
     if None in versions or len(versions) != 1:
         return None  # none, one that is no version, or several: not a guess
     return versions.pop()
+
+
+def warn_if_untested(version: str | None) -> None:
+    """One ``WARNING:`` when *version* (:func:`kit_version`'s answer) is not
+    in :data:`SUPPORTED_KIT_VERSIONS` (a pre-release of a version in it is
+    in it), is ``None`` (support unconfirmed), or cannot be compared: no PEP 440
+    version, or one :func:`~pitloom.core.pep440.specifier_contains` cannot
+    judge (support unconfirmed; the line names it as stated, as the kit's
+    record keeps it); nothing for a tested one."""
+    supported = str(SUPPORTED_KIT_VERSIONS)
+    if version is None:
+        warn_kit_untested(log, None, supported)
+        return
+    inside = None
+    if parse_version(version) is not None:
+        inside = specifier_contains(SUPPORTED_KIT_VERSIONS, version)
+    if inside is None:  # no PEP 440 version, or one too long to compare
+        warn_kit_untested(log, version, supported, comparable=False)
+    elif not inside:
+        warn_kit_untested(log, version, supported)

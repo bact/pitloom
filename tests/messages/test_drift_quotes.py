@@ -68,10 +68,16 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "provenance-report-malformed": ("not a provenancekit compare or scan report",),
     "provenance-report-no-effect": ("names no model of this SBOM as its subject",),
     "provenance-kit-missing": ("provenancekit is not on PATH",),
+    "provenance-kit-untested": (
+        "is not a version Pitloom was tested with",
+        "; support unconfirmed",
+    ),
     "provenance-scan-unusable": (
         "the time allowed; no report read",
         "; no report read",
         "wrote no report; nothing read",
+        "not run as the provenance kit",
+        "could not be started as the provenance kit",
     ),
     "provenance-scan-no-effect": (
         "not scanned with provenancekit",

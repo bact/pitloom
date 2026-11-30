@@ -105,25 +105,26 @@ def test_a_format_tie_is_broken_by_path_and_every_unread_file_goes_there() -> No
     members = [
         _m("model-00002.safetensors", _F.SAFETENSORS),
         _m("model-00001.safetensors", _F.SAFETENSORS),
-        _m("tiny.tflite", _F.TFLITE),
+        # an unread format (TensorFlow Lite is read since choice U4)
+        _m("openvino_model.xml", _F.OPENVINO),
         _m("flax_model.msgpack", _F.FLAX),
     ]
     for grouping in _every_order(members):
         assert _named(grouping) == {
-            "model-00001.safetensors": ("flax_model.msgpack", "tiny.tflite")
+            "model-00001.safetensors": ("flax_model.msgpack", "openvino_model.xml")
         }
 
 
 def test_unread_files_alone_go_to_the_first_by_format_name() -> None:
+    # the unread formats but Core ML (TensorFlow Lite is read since U4)
     members = [
-        _m("tiny.tflite", _F.TFLITE),
         _m("rust_model.ot", _F.RUST_OT),
         _m("openvino_model.xml", _F.OPENVINO),
         _m("flax_model.msgpack", _F.FLAX),
     ]
     for grouping in _every_order(members):
         assert _named(grouping) == {
-            "flax_model.msgpack": ("openvino_model.xml", "rust_model.ot", "tiny.tflite")
+            "flax_model.msgpack": ("openvino_model.xml", "rust_model.ot")
         }
     coreml = [*members, _m("z.mlmodel", _F.COREML)]
     assert list(_named(group_serialisations(coreml, _configured))) == ["z.mlmodel"]
@@ -133,15 +134,15 @@ def test_a_gguf_file_describes_itself_and_is_no_primary_of_the_unread_ones() -> 
     gguf = _m("a.gguf", _F.GGUF)
     flax = _m("flax_model.msgpack", _F.FLAX)
     onnx = _m("model.onnx", _F.ONNX)
-    tflite = _m("tiny.tflite", _F.TFLITE)
+    openvino = _m("openvino_model.xml", _F.OPENVINO)  # unread (U4: not TF Lite)
     assert _named(group_serialisations([gguf, onnx, flax], _configured)) == {
         "model.onnx": ("flax_model.msgpack",)
     }
     # beside a GGUF file only, a lone unread file is its own model...
     assert group_serialisations([gguf, flax], _configured) == Grouping()
     # ...and several group among themselves
-    assert _named(group_serialisations([gguf, flax, tflite], _configured)) == {
-        "flax_model.msgpack": ("tiny.tflite",)
+    assert _named(group_serialisations([gguf, flax, openvino], _configured)) == {
+        "flax_model.msgpack": ("openvino_model.xml",)
     }
 
 
@@ -152,7 +153,7 @@ def test_a_gguf_file_describes_itself_and_is_no_primary_of_the_unread_ones() -> 
         [_m("flax_model.msgpack", _F.FLAX)],
         [_m("model.safetensors", _F.SAFETENSORS), _m("model.onnx", _F.ONNX)],
         [_m("model.safetensors", _F.SAFETENSORS), _m("x.ot", _F.RUST_OT, "e")],
-        [_m("flax_model.msgpack", _F.FLAX), _m("tiny.tflite", _F.TFLITE, "e")],
+        [_m("flax_model.msgpack", _F.FLAX), _m("m.xml", _F.OPENVINO, "e")],
         [
             _m("model.safetensors", _F.SAFETENSORS),
             Member(("x.ot", "elsewhere/x.ot"), ("d", "elsewhere/"), _F.RUST_OT),
@@ -194,12 +195,13 @@ def test_nothing_is_grouped_without_a_config_and_it_is_asked_only_when_needed() 
 def test_two_files_of_one_format_are_never_serialisations_of_each_other(
     read: bool,
 ) -> None:
-    """Two files of one format (a detector and a classifier, both TensorFlow
-    Lite) are two models, never one model's serialisations (ruling 2026-11-29
-    after review): neither is grouped, under a read file or the other; a
-    file of a format met once still is."""
-    detector = _m("detector.tflite", _F.TFLITE)
-    classifier = _m("classifier.tflite", _F.TFLITE)
+    """Two files of one unread format (a detector and a classifier, both
+    OpenVINO IR; TensorFlow Lite, the case of the ruling, is read since
+    choice U4) are two models, never one model's serialisations (ruling
+    2026-11-29 after review): neither is grouped, under a read file or the
+    other; a file of a format met once still is."""
+    detector = _m("detector.xml", _F.OPENVINO)
+    classifier = _m("classifier.xml", _F.OPENVINO)
     flax = _m("flax_model.msgpack", _F.FLAX)
     anchor = [_m("model.safetensors", _F.SAFETENSORS)] if read else []
     assert group_serialisations([*anchor, detector, classifier], _configured) == (

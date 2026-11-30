@@ -93,6 +93,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "base-model-conflict",
             "model-config-conflict",
             "provenance-kit-missing",
+            "provenance-kit-untested",
             "provenance-report-malformed",
             "provenance-report-no-effect",
             "provenance-scan-no-effect",

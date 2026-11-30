@@ -41,6 +41,9 @@ FORMAT_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.PYTORCH: "pytorch/example-model.pt",
     AiModelFormat.PYTORCH_PT2: "pytorch_pt2/example-model.pt2",
     AiModelFormat.SAFETENSORS: "safetensors/phi-tiny-random.safetensors",
+    # Read since choice U4: a real tflite-micro file, not the 32-byte
+    # placeholder (``tflite/tiny.tflite``, now the unreadable case).
+    AiModelFormat.TFLITE: "tflite/hello_world_float.tflite",
 }
 
 #: Formats the header alone does not confirm: a ZIP (Keras, PT2, PyTorch)
@@ -62,8 +65,12 @@ UNREAD_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
-    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
+
+#: A file recognised as TensorFlow Lite (``TFL3`` at byte 4) that does not
+#: parse: the 32-byte placeholder the format was recognised by before it was
+#: read; its read fails and it keeps the format-only entry (choice B3).
+TFLITE_UNREADABLE: Path = _ROOT / "tflite" / "tiny.tflite"
 
 #: Each directory format (recognised, not read) to its fixture directory,
 #: relative to ``tests/fixtures/aimodels``: the directory is the model.
@@ -82,10 +89,9 @@ DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
 #: The formats of :data:`UNREAD_FIXTURES`, sorted, as ``parametrize`` values.
 UNREAD_FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(UNREAD_FIXTURES, key=str))
 
-#: Those a copy named ``x.dat`` loses: recognised by name, not by content.
-UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS) - {
-    AiModelFormat.TFLITE
-}
+#: Those a copy named ``x.dat`` loses: recognised by name, not by content
+#: (every unread format; TensorFlow Lite, recognised by its bytes, is read).
+UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS)
 
 #: A Hatchling project whose wheel (its build file list) is package ``demo``.
 _PYPROJECT = (

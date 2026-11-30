@@ -26,10 +26,10 @@ a part of a model (a shard), not a model. When the primary's own format is
 met twice, the primary is such a part, so the folder has no set.
 
 Only a format that stores a network's weights or graph
-(:data:`VARIANT_FORMATS`) is in a set: an array or a classical model beside
-the config (NumPy, fastText, CRFsuite) is not claimed to be the model the
-config describes; where the primary is of such a format, the folder has no
-set.
+(:data:`VARIANT_FORMATS`, TensorFlow Lite among them) is in a set: an array
+or a classical model beside the config (NumPy, fastText, CRFsuite) is not
+claimed to be the model the config describes; where the primary is of such
+a format, the folder has no set.
 
 **The name is evidence too** (:func:`named_alike`): a count of formats does
 not tell a model from what a trainer saves beside it (``optimizer.pt``,
@@ -79,6 +79,7 @@ VARIANT_FORMATS: Final = frozenset(
         AiModelFormat.PYTORCH,
         AiModelFormat.PYTORCH_PT2,
         AiModelFormat.SAFETENSORS,
+        AiModelFormat.TFLITE,  # choice B4: weights and graph, read
     }
 )
 
@@ -86,7 +87,9 @@ VARIANT_FORMATS: Final = frozenset(
 #: the names the libraries write for one model, whatever their stems.
 #: Source: ``transformers.utils`` (``SAFE_WEIGHTS_NAME`` =
 #: ``model.safetensors``, ``TF2_WEIGHTS_NAME`` = ``tf_model.h5``), Optimum's
-#: exporters (``ONNX_WEIGHTS_NAME`` = ``model.onnx``), and the ``model`` stem
+#: exporters (``ONNX_WEIGHTS_NAME`` = ``model.onnx``; the TF Lite exporter's
+#: ``model.tflite``, ``optimum/exporters/tflite/__main__.py`` of Optimum
+#: 1.23.3), and the ``model`` stem
 #: Hub repositories give Keras (``model.keras``, ``model.h5``) and PyTorch
 #: (``model.pt``, ``model.pth``) saves. ``pytorch_model.bin`` is left out:
 #: Pitloom does not read a ``.bin`` as PyTorch (no magic proves it), so it is
@@ -99,6 +102,7 @@ CONVENTIONAL_WEIGHT_NAMES: Final = frozenset(
         "model.pt",
         "model.pth",
         "model.safetensors",
+        "model.tflite",
         "tf_model.h5",
     }
 )

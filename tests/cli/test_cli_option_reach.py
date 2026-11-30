@@ -412,6 +412,11 @@ def _spy_entry_points(
             monkeypatch.setattr(f"{module}.{real.__name__}", _spy(real))
     for point in _STOP_POINTS:
         monkeypatch.setattr(point, _stop)
+    # The batch looks for the Model Provenance Kit before its first wheel
+    # (tests/enrich/provenance_kit/test_kit_required.py): no kit here.
+    monkeypatch.setattr(
+        "pitloom.cli.commands.embed_wheel.look_for_batch_kit", lambda _batch: None
+    )
     return entries
 
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -381,7 +381,9 @@ no-effect warning: see [Building a project to discover its file
 list](allow-build.md). So have `--provenance-kit-command` and
 `--provenance-scan-timeout` without `--provenance-scan`; and with
 `--provenance-scan`, `--offline` takes effect for a local model file too (the
-kit is then passed no Hugging Face id): see
+kit is then passed no Hugging Face id). Where a row lists `--provenance-scan`,
+the kit is not looked for, so a missing one is no error; elsewhere it stops
+the run: see
 [Model Provenance Kit](model-provenance-kit.md#running-the-kit-provenance-scan).
 With enrichment on (`--enrich`, or `enrich = true`), `--offline` and
 `--max-download-bytes` take effect for a local model file, a project

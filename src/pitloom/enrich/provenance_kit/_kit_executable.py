@@ -6,14 +6,15 @@
 """Find the Model Provenance Kit's executable and refuse one that is not run:
 ``provenancekit`` on ``PATH``, or the file ``--provenance-kit-command`` names.
 A batch file (``.bat``, ``.cmd``) is never run, and on Windows nor is any
-file whose name does not end in ``.exe``.
+file whose name does not end in ``.exe``; elsewhere a named file without
+execute permission is not either. A scan asked for with no kit to run stops
+the run: none is found, or the one found is refused.
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
 
 from __future__ import annotations
 
-import logging
 import ntpath
 import os
 import posixpath
@@ -23,14 +24,12 @@ from typing import Final
 from pitloom.core.given_path import given_spelling
 from pitloom.messages.provenance_kit import (
     kit_command_refused,
-    warn_kit_missing,
-    warn_kit_on_path_refused,
+    kit_missing,
+    kit_on_path_refused,
 )
 from pitloom.messages.targets import input_not_found
 
 __all__ = ["KIT_PROGRAM", "executable_refusal", "find_kit"]
-
-log = logging.getLogger(__name__)
 
 #: The kit's executable, as ``PATH`` names it.
 KIT_PROGRAM: Final = "provenancekit"
@@ -48,6 +47,7 @@ _NOT_EXE: Final = (
     "not an .exe file, the one kind Windows runs as named (it adds .exe to a "
     "name without a suffix)"
 )
+_NOT_EXECUTABLE: Final = "no execute permission"
 
 
 def _on_search_path(found: str) -> bool:
@@ -81,35 +81,43 @@ def executable_refusal(path: str, *, windows: bool = os.name == "nt") -> str | N
     return None
 
 
-def find_kit(command: str | os.PathLike[str] | None) -> str | None:
+def _named_refusal(path: str, *, windows: bool = os.name == "nt") -> str | None:
+    """Why the named file *path* is not run as the kit, or ``None``: what
+    :func:`executable_refusal` says, else, with *windows* false, a file
+    without execute permission for this process (``os.access``; Windows
+    does not keep that permission, and runs an ``.exe`` it can read)."""
+    why = executable_refusal(path, windows=windows)
+    if why is None and not windows and not os.access(path, os.X_OK):
+        why = _NOT_EXECUTABLE
+    return why
+
+
+def find_kit(command: str | os.PathLike[str] | None) -> str:
     """The kit's executable, as an absolute path: the file *command* names
     (``--provenance-kit-command``), else ``provenancekit`` in a ``PATH``
-    directory; ``None`` when there is none on ``PATH``
-    (``provenance-kit-missing``) or the one there is not run
-    (:func:`executable_refusal`, ``provenance-scan-unusable/kit-command``),
-    each said as one ``WARNING:``.
+    directory (on Windows, not one found only in the current directory).
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: *command* names no regular
-            file (``input-not-found``): the user named it, so the run stops.
-        pitloom.messages.CodedValueError: *command* names a file
-            :func:`executable_refusal` refuses
+            file (``input-not-found``), or, *command* ``None``, no
+            ``provenancekit`` is on ``PATH`` (``provenance-kit-missing``).
+        pitloom.messages.CodedValueError: The file *command* names, or the
+            one on ``PATH``, is not run: :func:`executable_refusal`, or a
+            named file without execute permission
             (``provenance-scan-unusable/kit-command``).
     """
     if command is not None:
         path = os.fspath(command)
         if not os.path.isfile(path):  # never raises
             raise input_not_found(_COMMAND_KIND, given_spelling(command))
-        why = executable_refusal(path)
+        why = _named_refusal(path)
         if why is not None:
             raise kit_command_refused(os.fspath(given_spelling(command)), why)
         return os.path.abspath(path)
     found = which(KIT_PROGRAM)
     if found is None or not _on_search_path(found):
-        warn_kit_missing(log)
-        return None
+        raise kit_missing()
     why = executable_refusal(found)
     if why is not None:
-        warn_kit_on_path_refused(log, found, why)
-        return None
+        raise kit_on_path_refused(found, why)
     return os.path.abspath(found)

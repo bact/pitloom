@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,6 +80,8 @@ Rules:
 | Hugging Face Hub | labels | not read |
 | Hugging Face Hub (model card) | `license_name` beside `license: other` | not read; the card path falls back to licence-file detection |
 | Hugging Face Hub (dataset card) | placeholder rule | its own (`other` only), not the shared `is_vague_license_value` |
+| TensorFlow Lite | quantization | stored per tensor (`QuantizationParameters`: scale, zero point, quantised dimension), not read (choice B5): no reader derives a model's `quantization` from tensor types, and a per-tensor scale is no model-level value |
+| TensorFlow Lite | licence, author, name, version beyond `TFLITE_METADATA` | the schema has none; only the Model Metadata FlatBuffer states them (1 of 3 real files measured with it states a licence) |
 
 ## 2. What the file records: read the format, not the binding
 
@@ -124,6 +126,7 @@ nobody checked the file format for it; do not assume.
 | PyTorch classic | not read | ZIP members and the top class of `data.pkl` (found without running it), or an old raw pickle (`format_detail: raw pickle`) | Stored, not read: the pickled objects | pickle protocol: not measured |
 | PT2 (`torch.export`) | no format version read (`extra/model_version` is the model's) | ZIP, `extra/` files, `models/model.json` signature and `torch_version`, `data/weights/model_weights_config.json` sizes (the parameter count) | Stored, not read: the weight blobs, constants (not inputs) | not measured |
 | CRFsuite | header version 100, type `FOMC` | header counts, labels | Stored, not read: feature weights, attribute strings | any other version or type is `UnsupportedVersion` (`formats/crfsuite.py`) |
+| TensorFlow Lite | `Model.version` 3, the schema version (`format_version`; any other is `UnsupportedVersion`, as the runtime refuses it); schema TF `fa4d0f8` (`formats/tflite_tables.py`) | `description`; subgraphs (name, inputs, outputs; every tensor's `shape`, `type`, `buffer`, `external_buffer`; an input's or output's `name`, `shape_signature`); operator codes; buffers (`data`, or `offset`/`size` past the FlatBuffer); `metadata` entries (`min_runtime_version`; `TFLITE_METADATA`, the Model Metadata FlatBuffer `M001`: `name`, `description`, `version`, `author`, `license`, `min_parser_version`); `signature_defs` (`formats/tflite.py`, measured on 17 real files) | Stored, not read: per-tensor quantisation and sparsity parameters, operators and their options, `CONVERSION_METADATA`, the deprecated `metadata_buffer`, the Model Metadata's subgraph and tensor metadata, the associated files of a ZIP appended to the file. Read, not a description: a converter's `description` (`MLIR Converted.`, `TOCO Converted.`, a subgraph's name), kept as `properties.description`. Not what the file stores: the `tflite` 2.18.0 bindings' `OperatorCode.BuiltinCode()` (it returns `deprecated_builtin_code` under 127). `type_of_model`: `--` (a graph may be no network: tflite-micro's audio preprocessor) | the operator is `max(builtin_code, deprecated_builtin_code)` (TF `schema_utils.cc`); `Buffer.offset` is valid only above 1; a buffer shared by many tensors (LiteRT LLMs) is counted once |
 | Hugging Face Hub | the repository revision (40-digit hash) | API fields, model card YAML | a card's free text as a fact | not a file format |
 | Hugging Face folder (sidecars of a local model file) | none (`transformers_version` is the writer's) | `config.json` (`model_type`, `architectures`, sizes, `torch_dtype`), `generation_config.json`, `tokenizer_config.json`, `tokenizer.json` beside the model file (`_hf_sidecar.py`) | Stored, not read: `config.json` keys outside the hyperparameter list; the vocabulary itself (counted only) | not measured |
 

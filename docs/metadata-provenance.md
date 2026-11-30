@@ -122,7 +122,7 @@ value, not just where it read it from:
 | `hub_model_id` | A GGUF base model's identifier: the Hub id its `repo_url` names as a Hugging Face model page (for the model it was converted from, the page its `general.source.url` or `repo_url` names), not an id the file states. |
 | `entry_count` | A tokenizer fact Pitloom counted from the entries it read (`tokenizer.vocab_size`, `merge_count`, `added_token_count`): the length of a list or table in `tokenizer.json` or `tokenizer_config.json`, measured, not stated. |
 | `special_entry_count` | `tokenizer.special_token_count`: the added tokens that state `"special": true`, counted as `entry_count` is. |
-| `magic_bytes` | An AI model's format, named for a format Pitloom recognises but does not read yet: the file's own leading bytes prove it (TensorFlow Lite's `TFL3`). |
+| `magic_bytes` | An AI model's format, in the entry of a file Pitloom recognises but does not read: the file's own leading bytes prove it (TensorFlow Lite's `TFL3`, for a file whose read failed). |
 | `header_prefix_scan` | The same for OpenVINO: the start of the `.xml` file is an OpenVINO network description and a `.bin` of the same name lies beside it. |
 | `file_name_and_leading_bytes` | The same where the bytes alone do not prove the format (Flax, Core ML `.mlmodel`, a Rust `rust_model.ot`): the conventional file name and the leading bytes together; declared, not measured. |
 | `marker_file` | An AI model directory's format: the marker file the format requires is there with the keys it must hold (Core ML `Manifest.json` or `metadata.json`, Orbax `_CHECKPOINT_METADATA`). |
@@ -165,8 +165,11 @@ adds no key.
 
 `Reason` is a short code, never free text: `over-cap`,
 `download-timeout`, `download-network-failed`, `lfs-pointer`,
-`file-unreadable` or `dir-unlistable`, the code of the `WARNING:` that said
-why. Today `over-cap`, `file-unreadable` and `dir-unlistable` are written,
+`file-unreadable`, `dir-unlistable`, `reader-missing` or `model-unreadable`,
+the code of the line that said why. A model file of a format Pitloom
+recognises before reading it (TensorFlow Lite) whose read fails keeps its
+entry, its weights' facts reading `Evidence: not_measured | Reason:
+model-unreadable` (or `over-cap` over a cap). Today `over-cap`, `file-unreadable` and `dir-unlistable` are written,
 for a dataset in `loom` (a file or a directory; the
 [Python API](python-api-tracking.md)):
 

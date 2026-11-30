@@ -43,7 +43,7 @@ def test_other_models_are_named_only_while_they_are_few(
 ) -> None:
     gguf = fixture_path(_F.GGUF)
     shutil.copyfile(gguf, tmp_path / gguf.name)
-    for fmt in (_F.TFLITE, _F.FLAX):
+    for fmt in (_F.RUST_OT, _F.FLAX):  # unread (U4: TensorFlow Lite is read)
         for name, source in unread_files(fmt).items():
             shutil.copyfile(source, tmp_path / name)
     with caplog.at_level(logging.INFO, logger="pitloom"):
@@ -62,7 +62,10 @@ def test_several_models_of_a_read_format_are_all_listed_and_none_named(
 ) -> None:
     for name in ("a.gguf", "b.gguf"):
         shutil.copyfile(fixture_path(_F.GGUF), tmp_path / name)
-    shutil.copyfile(unread_files(_F.TFLITE)["tiny.tflite"], tmp_path / "t.tflite")
+    # an unread format (U4: TensorFlow Lite is read)
+    shutil.copyfile(
+        unread_files(_F.RUST_OT)["rust_model.ot"], tmp_path / "rust_model.ot"
+    )
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert [m.shown for m in model_files_in(tmp_path)] == ["a.gguf", "b.gguf"]
     assert not _unlisted(caplog)

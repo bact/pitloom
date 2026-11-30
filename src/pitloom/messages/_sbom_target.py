@@ -73,6 +73,16 @@ OTHER_MODELS_UNLISTED_LINE: Final = Line(
     "(%(files)s), are no part of its model and not listed",
     since=_DIRECTORY_SINCE,
 )
+#: The same folder's other models of a format Pitloom reads but finds by
+#: their content, not their name (TensorFlow Lite, which has no suffix of
+#: its own): models of their own, not listed.
+OTHER_READ_MODELS_UNLISTED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: read as its directory's model; %(number)s other "
+    "model(s) there, of a format Pitloom knows by its content (%(files)s), are "
+    "models of their own and not listed",
+    since=_DIRECTORY_SINCE,
+)
 TARGET_AMBIGUOUS: Final = Message(
     code="target-ambiguous",
     condition="ambiguous",
@@ -83,6 +93,7 @@ TARGET_AMBIGUOUS: Final = Message(
         NO_PROJECT_ONE_DIRECTORY_LINE,
         ONE_DIRECTORY_LINE,
         OTHER_MODELS_UNLISTED_LINE,
+        OTHER_READ_MODELS_UNLISTED_LINE,
     ),
     summary="The path named for an SBOM is a directory, or a file in it whose "
     "name no AI model file has and that is not one, or is missing (a Git URL "
@@ -94,7 +105,9 @@ TARGET_AMBIGUOUS: Final = Message(
     "reads sits beside models of formats it recognises but does not read "
     "(nothing making them one model: no Hugging Face config.json, or a GGUF "
     "file, which describes itself) is read for that "
-    "file, as before, and the line names the others, which are not listed. "
+    "file, as before, and the line names the others, which are not listed; "
+    "so does a second line for the models there of a format Pitloom reads "
+    "but knows by its content (TensorFlow Lite), each a model of its own. "
     "The SBOM describes that model, or the directory's project.",
     effect="none",
     actor="none",

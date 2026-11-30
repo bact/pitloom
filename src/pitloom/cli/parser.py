@@ -224,8 +224,10 @@ def _build_parent_parser() -> argparse.ArgumentParser:
             "weights and may contact the Hugging Face Hub. Only for models "
             "you trust. Each run is bounded (--provenance-scan-timeout), in "
             "a private temporary directory, with a minimal environment; "
-            "never --trust-remote-code. Needs no --enrich. Deliberately has "
-            "no [tool.pitloom] equivalent."
+            "never --trust-remote-code. A kit that is not on PATH, is "
+            "refused or cannot be started stops the run (exit 1); a run that "
+            "fails is a WARNING:. Needs no --enrich. Deliberately has no "
+            "[tool.pitloom] equivalent."
         ),
     )
     parent.add_argument(
@@ -235,8 +237,9 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help=(
             "With --provenance-scan, the Model Provenance Kit executable to "
-            "run (an existing file, run without a shell) instead of "
-            "provenancekit on PATH. No effect without --provenance-scan."
+            "run (an existing, executable file, run without a shell) instead "
+            "of provenancekit on PATH; one that is not is an error. No effect "
+            "without --provenance-scan."
         ),
     )
     parent.add_argument(
@@ -247,7 +250,8 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         help=(
             "With --provenance-scan, stop one run of the kit after this many "
             "seconds (1 to 604800; default 600) and record nothing of it, "
-            "with a WARNING:. No effect without --provenance-scan."
+            "with a WARNING: (the run goes on). No effect without "
+            "--provenance-scan."
         ),
     )
     parent.add_argument(

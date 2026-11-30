@@ -3,9 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Model formats Pitloom recognises but does not read (the sidecar-only
-tier): TensorFlow Lite, Flax, Core ML ``.mlmodel``, OpenVINO IR and
-``rust_model.ot``.
+"""Model formats Pitloom recognises by their bytes or names before any
+reader runs (the sidecar-only tier): TensorFlow Lite (read since by its own
+reader, :mod:`pitloom.extract.ai_model.tflite`), Flax, Core ML
+``.mlmodel``, OpenVINO IR and ``rust_model.ot`` (not read).
 
 :func:`recognise` is a pure function of a file's leading bytes and its name:
 no weight is parsed, nothing is opened. Each format has a first check that is
@@ -283,15 +284,20 @@ def recognition_of(fmt: AiModelFormat) -> Recognition:
 
 
 def format_only_entry(
-    fmt: AiModelFormat, file_name: str, basis: Recognition | None = None
+    fmt: AiModelFormat,
+    file_name: str,
+    basis: Recognition | None = None,
+    reason: str = NO_READER,
 ) -> AiModelMetadata:
     """The entry of a file of *fmt* (one of :data:`SIDECAR_ONLY_FORMATS`):
     its format and, in the provenance, how the format was recognised
     (*basis*, default :func:`recognition_of`; ``declared`` when by name,
     never passed off as measured) and each fact that needs the weights
-    (:data:`WEIGHT_FIELDS`) as ``not_measured``, reason ``reader-missing``.
-    No file is read; the caller sets the paths and fills the sidecars. A
-    directory format's entry passes its own *basis*
+    (:data:`WEIGHT_FIELDS`) as ``not_measured``, for *reason* (default
+    ``reader-missing``; the code of the line that said why a reader of the
+    format failed, for a file whose read failed). No file is read; the
+    caller sets the paths and fills the sidecars. A directory format's entry
+    passes its own *basis*
     (:func:`~pitloom.extract.ai_model.directory_formats.directory_entry`)."""
     meta = AiModelMetadata(
         format_info=AiModelFormatInfo(model_format=fmt, file_name=file_name)
@@ -304,7 +310,7 @@ def format_only_entry(
     meta.provenance["format"] = entry
     for field_name in WEIGHT_FIELDS:
         record_fact(
-            meta.provenance, field_name, Fact[int].not_measured(file_name, NO_READER)
+            meta.provenance, field_name, Fact[int].not_measured(file_name, reason)
         )
     return meta
 

@@ -19,10 +19,16 @@ Modules:
   arrays passed over unless asked for.
 - :mod:`.pickle_walk`: the opcodes of a pickle, without converting its
   decimal numbers.
+- :mod:`.tflite`: what a TensorFlow Lite model says about itself (its
+  subgraphs' inputs and outputs, operator codes, metadata, one weight per
+  stored buffer), through :mod:`.flatbuffers`, a bounded FlatBuffer view
+  with a work budget; :mod:`.tflite_model` (the values) and
+  :mod:`.tflite_tables` (the schema's enumerations).
 
 See also: :mod:`pitloom.extract.ai_model._pickle_bounds`,
-:mod:`pitloom.extract.ai_model.crfsuite` and
-:mod:`pitloom.extract.ai_model._gguf_bounds` (Pitloom's adapters).
+:mod:`pitloom.extract.ai_model.crfsuite`,
+:mod:`pitloom.extract.ai_model._gguf_bounds` and
+:mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapters).
 """
 
 from __future__ import annotations
