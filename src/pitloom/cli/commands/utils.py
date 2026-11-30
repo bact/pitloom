@@ -344,7 +344,7 @@ def _import_spdx3_validate() -> Any | None:
     sequence it that way.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         import spdx3_validate
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError

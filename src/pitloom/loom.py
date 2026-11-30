@@ -24,7 +24,7 @@ from pitloom.core.models import _clear_doc_counters
 from pitloom.id_registry import IdRegistry
 
 # Global state holding the active run
-# pylint: disable=invalid-name
+# pylint: disable-next=invalid-name
 _active_run: _ActiveRun | None = None
 
 
@@ -156,7 +156,7 @@ class Run(contextlib.ContextDecorator):
         self._outer_runs: list[_ActiveRun | None] = []
 
     def __enter__(self) -> _ActiveRun:
-        # pylint: disable=global-statement
+        # pylint: disable-next=global-statement
         global _active_run
         self.previous_run = _active_run
         self._outer_runs.append(_active_run)
@@ -177,7 +177,7 @@ class Run(contextlib.ContextDecorator):
         exc_val: BaseException | None,
         exc_tb: types.TracebackType | None,
     ) -> None:
-        # pylint: disable=global-statement
+        # pylint: disable-next=global-statement
         global _active_run
         current = _active_run
         try:
@@ -194,7 +194,7 @@ class Run(contextlib.ContextDecorator):
 
 
 #: Lowercase alias for :class:`Run`
-# pylint: disable=invalid-name
+# pylint: disable-next=invalid-name
 run = Run
 
 
@@ -339,7 +339,6 @@ def add_input_dataset(
     )
 
 
-# pylint: disable-next=too-many-arguments
 def add_output_dataset(
     name: str,
     dataset_type: str = "text",

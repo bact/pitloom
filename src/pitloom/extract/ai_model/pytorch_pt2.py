@@ -335,7 +335,7 @@ def _find_pt2_metadata_entry(
     return None, None
 
 
-# pylint: disable=too-many-locals
+# pylint: disable-next=too-many-locals
 def _read_pt2_zip(
     zf: ZipFile,
     source: str,
@@ -425,6 +425,7 @@ def _read_pt2_zip(
     )
 
 
+# pylint: disable-next=too-many-locals
 def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
     """Extract metadata from a PyTorch PT2 Archive file (``.pt2``).
 
@@ -468,7 +469,7 @@ def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
             of its members is over a bound (``open_model_zip``,
             ``read_archive_member``).
     """
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import zipfile
 
     source = provenance_source(model_path.name)

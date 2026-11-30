@@ -39,7 +39,7 @@ def _add_relationship(
         exporter.add_relationship(relationship)
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def add_phantom_dependencies(
     phantom_deps: list[PhantomDependency],
     main_package_spdx_id: str,
