@@ -475,6 +475,21 @@ def test_find_installed_metadata_candidate_quiet_suppresses_unreadable_warning(
     assert caplog.text == ""
 
 
+@pytest.mark.parametrize("quiet", [False, True], ids=["said", "quiet"])
+def test_find_installed_metadata_candidate_marker_that_cannot_be_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, quiet: bool
+) -> None:
+    """A marker the OS refuses to read (a directory named ``PKG-INFO`` fails
+    for every user, root included) leaves no candidate, with the warning
+    unless *quiet*."""
+    marker = tmp_path / "pkg.egg-info" / "PKG-INFO"
+    marker.mkdir(parents=True)
+    with caplog.at_level(logging.WARNING):
+        result = find_installed_metadata_candidate(tmp_path, "pkg", quiet=quiet)
+    assert result is None
+    assert ("could not read for the project metadata; " in caplog.text) is not quiet
+
+
 # --- a few more _parse_installed_metadata branches --------------------------
 
 
