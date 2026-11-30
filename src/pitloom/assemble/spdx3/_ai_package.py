@@ -222,12 +222,16 @@ def _find_or_create_base_pkg(
     base_model_str: str, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find an existing base model package, or create a new external
-    reference node; return its spdxId and the package when created."""
+    reference node; return its spdxId and the package when created. A stub
+    is named by the whole repository id, as a Hub model is, so two owners'
+    models of one name stay apart; a URL by its last segment."""
+    short = base_model_str.rsplit("/", maxsplit=1)[-1]
+    is_url = base_model_str.startswith(("http://", "https://"))
     pkg_name = cap_related_name(
-        base_model_str.rsplit("/", maxsplit=1)[-1], "base model name", ai_model
+        short if is_url else base_model_str, "base model name", ai_model
     )
     # A package already finished has its name escaped.
-    names = {base_model_str, pkg_name}
+    names = {base_model_str, short, pkg_name}
     names |= {escape_display_controls(name) for name in names}
     for obj in ctx.exporter.object_set.objects:
         if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
@@ -241,11 +245,7 @@ def _find_or_create_base_pkg(
         name=pkg_name,
         creationInfo=ctx.creation_info,
     )
-    url = (
-        base_model_str
-        if base_model_str.startswith(("http://", "https://"))
-        else f"https://huggingface.co/{base_model_str}"
-    )
+    url = base_model_str if is_url else f"https://huggingface.co/{base_model_str}"
     base_pkg.externalRef.append(
         spdx3.ExternalRef(
             externalRefType=spdx3.ExternalRefType.altWebPage,

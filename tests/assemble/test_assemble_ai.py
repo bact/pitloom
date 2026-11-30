@@ -179,7 +179,7 @@ def test_add_base_model_lineage_creates_stub_package() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "base-model"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/base-model"
     ]
     assert len(base_packages) == 1
     base_ref = base_packages[0].externalRef[0]
@@ -244,7 +244,7 @@ def test_add_base_model_lineage_caches_across_calls() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "shared-base"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/shared-base"
     ]
     assert len(base_packages) == 1
 
@@ -353,3 +353,27 @@ def test_name_provenance_reaches_the_sbom(
     text = _ai_package_sbom_text(model, surface)
     assert "model_version" in text  # provenance is emitted at all
     assert (FILE_NAME_STEM_PROVENANCE in text) is derived
+
+
+def test_two_owners_base_models_of_one_name_get_two_stubs() -> None:
+    """``org-a/llama`` and ``org-b/llama`` are two models: each its own stub,
+    named by its repository id, and each finetune links to its own."""
+    ci = _make_ci()
+    exporter = Spdx3JsonExporter()
+    ctx = _LineageContext(
+        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
+    )
+    links = {}
+    for owner in ("org-a", "org-b"):
+        model = AiModelMetadata(name=f"{owner}-tune", base_model=f"{owner}/llama")
+        pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
+        exporter.add_package(pkg)
+        _add_base_model_lineage(pkg, model, ctx)
+        links[owner] = ctx.cache[f"{owner}/llama"]
+    stubs = {
+        obj.name: require_spdx_id(obj)
+        for obj in exporter.object_set.objects
+        if isinstance(obj, spdx3.ai_AIPackage) and str(obj.name).endswith("/llama")
+    }
+    assert stubs == {"org-a/llama": links["org-a"], "org-b/llama": links["org-b"]}
+    assert links["org-a"] != links["org-b"]

@@ -25,9 +25,11 @@ and this project adheres to
 ### Fixed
 
 - A Hugging Face model is named and keyed by its whole repository id: two
-  owners' models of one name no longer share an spdxId ([#598])
+  owners' models (or base models) of one name no longer share an spdxId
+  ([#598], [#TBD2])
 
 [#598]: https://github.com/bact/pitloom/pull/598
+[#TBD2]: https://github.com/bact/pitloom/pull/TBD2
 
 ## [0.25.1] - 2026-11-28
 
