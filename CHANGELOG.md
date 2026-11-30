@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,13 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.1...HEAD>
 
 ## [Unreleased]
+
+### Fixed
+
+- The ID registry saves under a file name of 234-255 characters; its temporary
+  file's name no longer goes over the file system's limit ([#TBD])
+
+[#TBD]: https://github.com/bact/pitloom/pull/TBD
 
 ## [0.25.1] - 2026-11-28
 
