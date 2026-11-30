@@ -60,15 +60,44 @@ that was possible), or change the one constant or branch the row names.
 
 | Id | Choice | Alternative not taken | Why | Commit |
 | :- | :----- | :-------------------- | :-- | :----- |
-| B0 | First a refactor with no behaviour change: the one set `SIDECAR_ONLY_FORMATS` is split into per-purpose predicates (is it read; may it be a primary; is a file of it inside a model directory its own model; does it pass the wheel gate; which batch builds it). Each ruling below is then made in one named place. | Remove the two formats from the set. | Second opinion B2, its "largest defect": the set drives six behaviours, and removing a member silently reverses rulings. | |
-| B0a | The schemas and one small real file per format are obtained and measured before any reader code. If they cannot be obtained, the reader for that format is not written. | Write the parser from memory of the schema. | Second opinion B6: parser and fixtures from one remembered schema give green tests that are wrong on real files. | |
-| B1 | TF Lite parameter count: each buffer that holds data is counted once, by the shape of the lowest-index tensor that uses it; buffer 0 never; `shape_signature` never; all subgraphs; sparse tensors count dense. Core ML: `not_measured`, with a new reason for "the reader does not read the weights". | Count per tensor; guess Core ML's count. | Second opinion B1; the parity rule counts what is stored. | |
+| B0 | First a refactor with no behaviour change: the one set `SIDECAR_ONLY_FORMATS` is split into per-purpose predicates (is it read; may it be a primary; is a file of it inside a model directory its own model; does it pass the wheel gate; which batch builds it). Each ruling below is then made in one named place. | Remove the two formats from the set. | Second opinion B2, its "largest defect": the set drives six behaviours, and removing a member silently reverses rulings. |`28e637a` |
+| B0a | The schemas and one small real file per format are obtained and measured before any reader code. If they cannot be obtained, the reader for that format is not written. | Write the parser from memory of the schema. | Second opinion B6: parser and fixtures from one remembered schema give green tests that are wrong on real files. |measured, see below |
+| B1 | TF Lite parameter count: each buffer that holds data is counted once, by the shape of the lowest-index tensor that uses it; buffer 0 never; `shape_signature` never; all subgraphs; sparse tensors count dense. Core ML: measured for an ML Program (the element counts of its constant tensors are in the model file itself); `not_measured`, with a new reason for "the reader does not read the weights", for every other model type. | Count per tensor; guess Core ML's count; `not_measured` for all Core ML (the first plan). | Second opinion B1; the parity rule counts what is stored. Revised after the measurement: see below. | |
 | B2 | The `model.mlmodel` inside an `.mlpackage` or `.mlmodelc` stays a file of that directory's package; it is not a second package. Taking the directory's facts from it is left for a later change. | Read it as its own model. | Keeps one package per model. | |
 | B3 | Recognition is unchanged and neither format gains `extensions`. A file that is recognised but does not parse keeps at least the entry it has today (file, digests, sidecar facts), with a warning; it is never thinner than before. | Let it fall to the bare stub of an unreadable model. | Second opinion B3. | |
 | B4 | Both formats join the variant formats. | Leave them out. | Second opinion B4 (disagreed with the plan): a `model.tflite` beside `model.safetensors` and a model config would otherwise become a second, unlinked package, breaking the one-model ruling. | |
 | B5 | `quantization` stays absent; TF Lite's per-tensor quantisation is listed as "stored, not read" in the parity document. | Derive it from tensor types. | No reader derives it from types today. | |
 | B6 | The readers have a total work budget (not only count caps), read through a handle or a memory map, and only `FormatError` may escape them. One small real file per format is vendored if its licence allows, and drift tests compare with the real bindings when those are installed. | Count caps only; hand-built fixtures only. | Second opinion B6. | |
 | B7 | Element ids are renumbered in a document that holds these formats (they are built with the read models). | Keep them in the later batch. | Private alpha; the sweep shows documents without these formats are byte-identical. | |
+
+### What the measurement and the refactor found (2026-11-30)
+
+The schemas and real files were obtained (TensorFlow `schema.fbs`, master
+`fa4d0f8` and v2.21.0; coremltools `Model.proto` and its 33 imports, tag
+9.0 `428d4b2`; 17 real TF Lite files and 4 real Core ML files, each read
+with the real bindings and with a standard-library walk that agree). So
+both readers are written. Findings that changed a choice:
+
+| Finding | Effect |
+| :------ | :----- |
+| A large real TF Lite file shares 219 of 260 weight buffers among up to 64 tensors: 7.59 billion elements counted per tensor, 3.84 billion per buffer. | B1: one count per buffer. No small real file shares a buffer, so a built fixture tests it. |
+| A TF Lite file cannot be read from a prefix (FlatBuffers are written back to front; over 2 GB the weights lie outside the FlatBuffer, reached by 64-bit offsets). | B6: the reader maps or seeks; a prefix read is not possible. |
+| The `tflite` Python bindings return the wrong operator code for older files. | The reader follows the format's own rule (`max` of the two stored fields), and the drift test does not compare that accessor. |
+| An ML Program's constant tensors state their dimensions in `model.mlmodel`; a neural network's weights are the whole file (482 MB in one real file). | B1 revised: ML Program measured, other types `not_measured`. |
+| Today's recognition accepts every real file found. | B3 stands. |
+| Refactor: the wheel gate is decided by `WHEEL_GATED_FORMATS` alone, which shares no format with the unread set. | No separate "gate exempt" set; a test pins that the two share nothing. |
+| Refactor: a name check (`is_model_candidate_name`, by suffix) runs before the "inner file" and "demotes a container" rulings. Neither format has `extensions`, so a `.tflite` or `.mlmodel` inside a model directory is never looked at there. | B2 holds without a code change as long as neither format gains `extensions` (B3). |
+
+The refactor's sweep: 548 inputs, 545 byte-identical in SBOM and stderr,
+3 not compared (one hostile fixture that hangs on both sides).
+
+Further choices made while building, on the reader branches:
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| B8 | A `.tflite` inside a model directory stays a file of that directory and does not demote it (the two sets `DIRECTORY_FILE_FORMATS` and `NON_DEMOTING_FORMATS` keep TF Lite). | Read it as its own model there. | The same reasoning as B2 for Core ML: one package per model. | |
+| B9 | A read TF Lite or Core ML file may be a folder's primary, is its own package, is built with the read models, and is probed as other read formats are. | Keep some of the unread behaviours. | It has a reader; these follow from that, each in its own set so it can be reverted alone. | |
+| B10 | The two readers are built on two branches in parallel; the Core ML parser is written first without being wired in, then wired after the TF Lite branch is merged into it. | One branch, in sequence. | Time; the two touch the same registry and fixture maps, so only one of them wires at a time. | |
 
 ### Coverage gaps from `main` (U5)
 
