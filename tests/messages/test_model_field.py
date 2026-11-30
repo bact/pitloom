@@ -118,7 +118,9 @@ def _raise() -> None:
 
 
 #: A fastText model whose binding raises on every call.
-_BROKEN = SimpleNamespace(f=SimpleNamespace(getArgs=_raise), get_labels=_raise)
+_BROKEN = SimpleNamespace(
+    f=SimpleNamespace(getArgs=_raise, isQuant=_raise), get_labels=_raise
+)
 
 
 def _zip(files: dict[str, bytes]) -> zipfile.ZipFile:
@@ -170,8 +172,9 @@ _PROBLEM = ConfigProblem("model_config.config", "is not an object", ("name",))
 
 #: Each reader site: how to reach it, and the code its one record carries.
 _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
-    "fasttext-args": (lambda _: fasttext._extract_fasttext_args(_BROKEN), "u"),
+    "fasttext-args": (lambda _: fasttext._extract_fasttext_args(_BROKEN, True), "u"),
     "fasttext-labels": (lambda _: fasttext._extract_fasttext_labels(_BROKEN), "u"),
+    "fasttext-quant": (lambda _: fasttext._read_fasttext_quantised(_BROKEN), "u"),
     "fickling-parse": (lambda _: pytorch._bounded_pickle(io.BytesIO(b"x")), "u"),
     "fickling-walk": (_fickling_walk, "u"),
     "pickle-member": (_pickle_member, "u"),

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,13 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.1...HEAD>
 
 ## [Unreleased]
+
+### Fixed
+
+- A quantised fastText model (the `quant_input` flag, `.bin` too) records
+  `quantization` `product quantization` and `qout` ([#TBD])
+
+[#TBD]: https://github.com/bact/pitloom/pull/TBD
 
 ## [0.25.1] - 2026-11-28
 

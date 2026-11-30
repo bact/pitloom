@@ -36,6 +36,7 @@ from pitloom.messages.files import (
 from pitloom.messages.model_fields import (
     FASTTEXT_ARGS_LINE,
     FASTTEXT_LABELS_LINE,
+    FASTTEXT_QUANT_LINE,
     MODEL_FIELD_UNREADABLE,
 )
 
@@ -65,6 +66,10 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
     ("ws", "ws"),
 )
 
+
+#: fastText's only quantiser (``FastText::quantize``): a quantised model's
+#: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
+_FASTTEXT_QUANTIZATION = "product quantization"
 
 _FASTTEXT_MAGIC = 793712314
 #: The loader resets ``maxn`` to 0 for a supervised model of this file version
@@ -112,10 +117,31 @@ def _load_fasttext_model(model_path: Path) -> Any:
         ) from exc
 
 
+def _read_fasttext_quantised(model: Any) -> bool:
+    """Whether the model is quantised: the ``quant_input`` flag the file
+    stores before its input matrix (``False`` when it cannot be read)."""
+    try:
+        return bool(model.f.isQuant())
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        emit(
+            log,
+            MODEL_FIELD_UNREADABLE,
+            logging.WARNING,
+            line=FASTTEXT_QUANT_LINE,
+            error=one_line(exc),
+            fields=("quantization", "hyperparameters.qout"),
+        )
+        return False
+
+
 def _extract_fasttext_args(
     model: Any,
+    quantised: bool,
 ) -> tuple[dict[str, Any], dict[str, str], str | None]:
-    """Read optional training arguments exposed by the fastText binding."""
+    """Read optional training arguments exposed by the fastText binding;
+    ``qout`` (the output matrix quantised) only from a *quantised* model."""
     hyperparameters: dict[str, Any] = {}
     properties: dict[str, str] = {}
     type_of_model: str | None = None
@@ -145,6 +171,9 @@ def _extract_fasttext_args(
         value = getattr(args, attr, None)
         if value is not None:
             hyperparameters[param_key] = value
+    qout = getattr(args, "qout", None) if quantised else None
+    if qout is not None:
+        hyperparameters["qout"] = qout
 
     model_enum = getattr(args, "model", None)
     type_of_model = getattr(model_enum, "name", None) or None
@@ -198,9 +227,12 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     in ``outputs``.
 
     Extracted hyperparameters: dim, epoch, wordNgrams, minCount, minn, maxn,
-    neg, bucket, ws (window size).  ``lr`` and ``minCountLabel`` are not
-    stored in the file, so they are not read; ``maxn`` is not read from a
-    supervised model of file version 11 (the loader resets it).
+    neg, bucket, ws (window size), and ``qout`` from a quantised model, whose
+    ``quantization`` is ``product quantization`` (the ``quant_input`` flag,
+    not the file suffix: a ``.bin`` can be quantised).  ``lr`` and
+    ``minCountLabel`` are not stored in the file, so they are not read;
+    ``maxn`` is not read from a supervised model of file version 11 (the
+    loader resets it).
 
     Args:
         model_path: Path to a ``.bin`` or ``.ftz`` fastText model file.
@@ -216,7 +248,10 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     source = provenance_source(model_path.name)
     provenance: dict[str, str] = {}
-    hyperparameters, args_properties, type_of_model = _extract_fasttext_args(model)
+    quantised = _read_fasttext_quantised(model)
+    hyperparameters, args_properties, type_of_model = _extract_fasttext_args(
+        model, quantised
+    )
     version = _file_version(model_path)
     if version == _FASTTEXT_MAXN_RESET_VERSION and type_of_model == "supervised":
         hyperparameters.pop("maxn", None)
@@ -249,6 +284,9 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     record_dict_field_provenance(
         provenance, "hyperparameters", hyperparameters, source, location_prefix="args."
     )
+    quantization = _FASTTEXT_QUANTIZATION if quantised else None
+    if quantization:
+        provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
     if type_of_model:
         provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
     # Not stated in the file: derived from the format and the model kind.
@@ -281,6 +319,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
         ),
         domain=domain,
         type_of_model=type_of_model,
+        quantization=quantization,
         hyperparameters=hyperparameters,
         properties=properties,
         **source_metadata(properties, collections),
