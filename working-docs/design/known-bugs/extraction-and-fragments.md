@@ -293,7 +293,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **Usage scan: a latin-1 coding cookie skips the file, and
-  `open(b"model.pkl")` is not matched (S).** Fixed by #TBD: a script is
+  `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
   decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
   byte-order mark, else UTF-8; a cookie Python refuses leaves UTF-8, so the
   parse says why), and a bytes literal is a path decoded as a POSIX file

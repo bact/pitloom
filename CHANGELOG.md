@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - The usage scan reads a script in the encoding its coding cookie names, and
-  a bytes path (`open(b"model.pkl")`) as a path ([#TBD])
+  a bytes path (`open(b"model.pkl")`) as a path ([#602])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#602]: https://github.com/bact/pitloom/pull/602
 
 ## [0.25.1] - 2026-11-28
 
