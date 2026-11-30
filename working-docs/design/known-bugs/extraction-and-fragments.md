@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -187,12 +187,6 @@ the one list.
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
   a mention.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: a latin-1 coding cookie skips the file, and
-  `open(b"model.pkl")` is not matched (S).** A `.py` file with `# -*- coding:
-  latin-1 -*-` is skipped as `[file-unreadable/not-utf8]` (the scan reads
-  UTF-8 only), and a bytes path in `open(...)` is not taken as the model's
-  name.
-  *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: the parse thread's stack on a free-threaded build and on
   Windows (low, note).** `_start_with_stack` (`extract/_usage_parse.py`) sets
   the stack size, starts the thread and puts the size back in one run of C
@@ -298,6 +292,13 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Usage scan: a latin-1 coding cookie skips the file, and
+  `open(b"model.pkl")` is not matched (S).** Fixed by #TBD: a script is
+  decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
+  byte-order mark, else UTF-8; a cookie Python refuses leaves UTF-8, so the
+  parse says why), and a bytes literal is a path decoded as a POSIX file
+  name is (UTF-8, `surrogateescape`).
+  *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
   Hatchling project holding a CRFsuite model, with a fragment giving the model
   another `description`; the merged SBOM kept the generated one. See the P0

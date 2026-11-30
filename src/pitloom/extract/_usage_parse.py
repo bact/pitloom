@@ -26,6 +26,7 @@ See also: :mod:`pitloom.extract._usage_ast` (the walk of the tree) and
 from __future__ import annotations
 
 import ast
+import io
 import logging
 import sys
 import warnings
@@ -37,12 +38,19 @@ from operator import methodcaller
 from sys import setprofile, settrace
 from threading import Lock, getprofile, gettrace, stack_size
 from time import sleep
+from tokenize import detect_encoding
 from typing import Final, TypeVar
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.warning_capture import WARNINGS_LOCK
 
-__all__ = ["PARSE_ERRORS", "parse_python", "python_version", "stack_bytes"]
+__all__ = [
+    "PARSE_ERRORS",
+    "decode_python",
+    "parse_python",
+    "python_version",
+    "stack_bytes",
+]
 
 log = logging.getLogger("pitloom.extract.scanner")
 
@@ -209,6 +217,21 @@ def _start_with_stack(work: Callable[[], None], size: int) -> bool:
         finally:
             stack_size(previous)
     return True
+
+
+def decode_python(raw: bytes) -> str:
+    """*raw*, a script's bytes, decoded as Python reads them: by its coding
+    cookie or byte-order mark, else as UTF-8. A cookie Python refuses (no such
+    codec, a NUL in the first lines) leaves UTF-8, so the parse says why.
+
+    Raises:
+        UnicodeDecodeError: *raw* is not text of its encoding.
+    """
+    try:
+        encoding, _ = detect_encoding(io.BytesIO(raw).readline)
+    except SyntaxError:
+        encoding = "utf-8"
+    return raw.decode(encoding)
 
 
 def parse_python(text: str) -> ast.Module:
