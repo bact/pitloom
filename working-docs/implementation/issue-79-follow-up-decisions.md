@@ -1,0 +1,92 @@
+---
+Created: 2026-11-30
+Last-Modified: 2026-11-30
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Issue #79 follow-ups: decision log
+
+See also: [issue-79-follow-up-second-opinion.md](issue-79-follow-up-second-opinion.md)
+(the review this log answers), [model-provenance-kit.md](../design/model-provenance-kit.md).
+
+Work done after PR #589 while the owner was away (2026-11-30). Every choice
+made without the owner is listed here with the alternative and how to undo
+it, so that each can be changed or reverted. A row's commit is filled in
+when the change lands.
+
+## What the owner decided
+
+| Id | Decision |
+| :- | :------- |
+| U1 | The follow-ups go in new pull requests; #589 is left as it is. |
+| U2 | With `--provenance-scan`, a kit that is not available stops the run with an error. A kit that ran and failed (timeout, non-zero exit, unreadable report) still warns. |
+| U3 | A kit outside the supported version range warns; so does a kit whose version cannot be read ("support unconfirmed"). The scan still runs. |
+| U4 | TensorFlow Lite and Core ML `.mlmodel` get real readers, written by hand with no dependency. |
+| U5 | The coverage gaps inherited from `main` are closed. |
+
+## Branches
+
+| Branch | Base | Work |
+| :----- | :--- | :--- |
+| `cover-main-gaps` | `main` | U5 |
+| `kit-required-when-asked` | `model-provenance-kit` (#589) | U2, U3 |
+| the reader branches (named in their section when created) | `kit-required-when-asked` | U4, in steps |
+
+The reader work is stacked on the kit branch because both regenerate the
+message reference, the skill references and the changelog: in sequence
+they are regenerated, never merged by hand (second opinion, "Overall").
+
+## Choices made without the owner
+
+To revert a choice: revert its commit (each choice is its own commit where
+that was possible), or change the one constant or branch the row names.
+
+### Kit must be available when asked (U2, U3)
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| A1 | A missing kit fails the run even when the project holds no model the kit would read. | Fail only when a scan would have run. | The literal reading of U2; a pipeline does not start failing the day a model is added. | |
+| A1a | The kit is looked for before extraction and any build, beside the place the report files are read, and once per embed batch. | Leave the check where the runner is made today (after extraction). | Second opinion A1: a late error wastes a build, and a batch of N wheels would say it N times. | |
+| A1b | Where the flag has no effect (a Hub model, an sdist, a Git URL) a missing kit is not an error: the existing no-effect warning is said and the run goes on. | Fail there too. | Nothing was asked of the kit on those targets; the flag is already documented as inert there. | |
+| A2 | "Cannot be started" (the program is there but the system refuses to start it) is "not available" and stops the run. Only the start counts: a failure after the program started is "ran and failed". A named command that is not executable is refused before any run. | Treat every `OSError` of a run as a start failure (today's shape). | Second opinion A2: the `except OSError` also wrapped pipe reads and kills after the start. | |
+| A2a | A launcher that starts and exits 126/127 (its interpreter is gone) is "ran and failed": a warning. | Class it as not available. | Pitloom cannot tell it from a kit that chose that exit status; recorded as deliberate. | |
+| A3 | Supported range `==1.2.*` (one constant). Pre-releases of 1.2 count as inside. A version string that is not PEP 440 is "unknown". | `==1.2.0` (warns on every patch) or `>=1.2,<2` (unmeasured). | Only 1.2.0 was measured; the kit calls itself beta. | |
+| A3a | The version warning is a new message code with its own condition, effect `weaker`, never a variant of `provenance-scan-unusable`. A new catalogue condition is added for it. **Flagged for the owner**: a new condition is a catalogue-level change. | A variant of `provenance-scan-unusable`. | Second opinion A3: that code's advice would make a skill report a failed scan when the scan ran. | |
+| A4 | The fatal cases have ERROR-only lines; no code mixes an ERROR and a WARNING for the same situation after this change, except where the catalogue already did (`provenance-scan-unusable/kit-command`: named command versus one found on `PATH`), and there both become errors. | Keep the WARNING twin lines. | Skills key on the code and level. | |
+
+### Readers for TensorFlow Lite and Core ML (U4)
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| B0 | First a refactor with no behaviour change: the one set `SIDECAR_ONLY_FORMATS` is split into per-purpose predicates (is it read; may it be a primary; is a file of it inside a model directory its own model; does it pass the wheel gate; which batch builds it). Each ruling below is then made in one named place. | Remove the two formats from the set. | Second opinion B2, its "largest defect": the set drives six behaviours, and removing a member silently reverses rulings. | |
+| B0a | The schemas and one small real file per format are obtained and measured before any reader code. If they cannot be obtained, the reader for that format is not written. | Write the parser from memory of the schema. | Second opinion B6: parser and fixtures from one remembered schema give green tests that are wrong on real files. | |
+| B1 | TF Lite parameter count: each buffer that holds data is counted once, by the shape of the lowest-index tensor that uses it; buffer 0 never; `shape_signature` never; all subgraphs; sparse tensors count dense. Core ML: `not_measured`, with a new reason for "the reader does not read the weights". | Count per tensor; guess Core ML's count. | Second opinion B1; the parity rule counts what is stored. | |
+| B2 | The `model.mlmodel` inside an `.mlpackage` or `.mlmodelc` stays a file of that directory's package; it is not a second package. Taking the directory's facts from it is left for a later change. | Read it as its own model. | Keeps one package per model. | |
+| B3 | Recognition is unchanged and neither format gains `extensions`. A file that is recognised but does not parse keeps at least the entry it has today (file, digests, sidecar facts), with a warning; it is never thinner than before. | Let it fall to the bare stub of an unreadable model. | Second opinion B3. | |
+| B4 | Both formats join the variant formats. | Leave them out. | Second opinion B4 (disagreed with the plan): a `model.tflite` beside `model.safetensors` and a model config would otherwise become a second, unlinked package, breaking the one-model ruling. | |
+| B5 | `quantization` stays absent; TF Lite's per-tensor quantisation is listed as "stored, not read" in the parity document. | Derive it from tensor types. | No reader derives it from types today. | |
+| B6 | The readers have a total work budget (not only count caps), read through a handle or a memory map, and only `FormatError` may escape them. One small real file per format is vendored if its licence allows, and drift tests compare with the real bindings when those are installed. | Count caps only; hand-built fixtures only. | Second opinion B6. | |
+| B7 | Element ids are renumbered in a document that holds these formats (they are built with the read models). | Keep them in the later batch. | Private alpha; the sweep shows documents without these formats are byte-identical. | |
+
+### Coverage gaps from `main` (U5)
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| C1 | Tests only. A guard that cannot be reached is reported in the pull request, not removed. | Remove dead guards. | Second opinion C: a source change on `main` code should not be made unattended. | |
+
+## What was done about the second opinion
+
+Every point of the review was accepted except as noted in the rows above.
+Its three top risks are guarded as follows:
+
+1. Rulings reversed silently: B0 lands first with a before/after sweep that
+   must be byte-identical; no rulings test is edited in that step.
+2. One remembered schema: B0a.
+3. Behaviour depending on the machine's `PATH`: every kit test and the
+   manual matrix pin `PATH`; no fatal case shares a level with a warning.
+
+## Not done, for the owner
+
+Filled in at the end of the work.
