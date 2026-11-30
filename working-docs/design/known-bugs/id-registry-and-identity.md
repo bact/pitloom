@@ -172,7 +172,7 @@ release ships.
   keys a package `name@version` (a range by its resolved version); a version 3
   file is refused, never migrated.
 - [x] **A Hugging Face model is named and keyed by the last segment of its repo
-  id (S-M).** Fixed by #TBD: the model's `name` is its whole repository id
+  id (S-M).** Fixed by #598: the model's `name` is its whole repository id
   (`org-a/llama`, as the Hub and `pkg:huggingface` show it), so the document
   uuid, the `ai_AIPackage` spdxId and the `id import` key all carry the owner,
   and the key is the one `loom.use_model("org-a/llama")` looks up. Decided:
