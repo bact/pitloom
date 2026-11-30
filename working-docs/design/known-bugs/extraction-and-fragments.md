@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,11 +177,6 @@ the one list.
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
-  `_call_access` (`extract/_usage_ast.py`) treats a call whose parent is a
-  `Raise` as a mention, and the `from` cause has that same parent, so a
-  `load(P)` that does read `P` there is dropped like `raise Error(P)`.
-  *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
@@ -298,6 +293,10 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
+  Fixed by #TBD: only the raised exception's call (`Raise.exc`) is a
+  mention; its `from` cause is read like any other call.
+  *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
   Hatchling project holding a CRFsuite model, with a fragment giving the model
   another `description`; the merged SBOM kept the generated one. See the P0
