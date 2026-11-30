@@ -13,7 +13,7 @@ enrich, fragment settings).
 
 import pytest
 
-from pitloom._embed_wheel import _validate_sbom_filename
+from pitloom._embed_wheel_checks import validate_sbom_filename
 from pitloom.core import provenance as core_provenance
 from pitloom.core.config import (
     VALID_CONTENT_TYPE_METHODS,
@@ -294,7 +294,7 @@ def test_config_and_embed_flag_share_one_file_name_rule() -> None:
         except ValueError:
             key_ok = False
         try:
-            _validate_sbom_filename(name)
+            validate_sbom_filename(name)
             flag_ok = True
         except ValueError:
             flag_ok = False

@@ -5,9 +5,11 @@
 
 """Embed SPDX 3 SBOMs into built Python wheels (PEP 770).
 
-See also: :mod:`pitloom._embed_wheel` for ZIP archive manipulation and
-RECORD updating; :mod:`pitloom._embed_build_sbom` for the Build SBOM made
-from a project directory's rescan and the wheel's own files;
+See also: :mod:`pitloom._embed_wheel` for ZIP archive manipulation;
+:mod:`pitloom._embed_wheel_checks` for the refusals before an embed;
+:mod:`pitloom._embed_wheel_record` for RECORD updating;
+:mod:`pitloom._embed_build_sbom` for the Build SBOM made from a project
+directory's rescan and the wheel's own files;
 :mod:`pitloom._embed_generate` for generating the SBOM JSON to embed.
 """
 
@@ -16,28 +18,13 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._embed_build_sbom import (
-    EmbedFileCache,
-    _build_sbom_from_project_and_wheel,
-)
+from pitloom._embed_build_sbom import EmbedFileCache
 from pitloom._embed_generate import (
     _generate_embed_sbom_json,
     _resolve_embed_registry,
 )
-from pitloom._embed_wheel import (
-    _DEFAULT_FILE_ATTR,
-    _ZIP_EPOCH_FLOOR,
-    RECORD_SIGNATURES,
-    _calculate_record_hash,
-    _derive_wheel_sbom_filename,
-    _plan_embed,
-    _resolve_zip_timestamp,
-    _rewrite_wheel_archive,
-    _update_record_lines,
-    _validate_sbom_filename,
-    embed_sbom_in_wheel,
-    refuse_unembeddable_wheel,
-)
+from pitloom._embed_wheel import embed_sbom_in_wheel
+from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
     VALIDATED_FORMATS,
@@ -49,11 +36,7 @@ from pitloom._sbom_io import (
     refuse_empty_path,
     write_sbom_output,
 )
-from pitloom._wheel_sbom_location import (
-    EmbeddedSbomLocation,
-    _find_dist_info_prefix,
-    find_embedded_sbom,
-)
+from pitloom._wheel_sbom_location import EmbeddedSbomLocation, find_embedded_sbom
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
@@ -84,21 +67,10 @@ __all__ = [
     "ConfigOverrides",
     "EmbedFileCache",
     "EmbeddedSbomLocation",
-    "_DEFAULT_FILE_ATTR",
     "RECOMMENDED_EXTENSIONS",
     "RECORD_SIGNATURES",
     "VALIDATED_FORMATS",
-    "_ZIP_EPOCH_FLOOR",
-    "_build_sbom_from_project_and_wheel",
-    "_calculate_record_hash",
-    "_derive_wheel_sbom_filename",
     "detect_sbom_format",
-    "_find_dist_info_prefix",
-    "_plan_embed",
-    "_resolve_zip_timestamp",
-    "_rewrite_wheel_archive",
-    "_update_record_lines",
-    "_validate_sbom_filename",
     "checked_embed_basename",
     "embed_filename",
     "embed_sbom_in_wheel",
