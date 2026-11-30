@@ -94,7 +94,6 @@
  },
  "coreml/tiny.mlmodel": {
   "format_version": "Source: tiny.mlmodel | Field: specificationVersion",
-  "parameter_count": "Source: tiny.mlmodel | Evidence: not_measured | Reason: weight-reader-missing",
   "properties.specification_version": "Source: tiny.mlmodel | Field: specificationVersion"
  },
  "coreml/tree-regressor.mlmodel": {
@@ -117,12 +116,10 @@
  },
  "coreml_compiled/tiny.mlmodelc/model.mlmodel": {
   "format_version": "Source: model.mlmodel | Field: specificationVersion",
-  "parameter_count": "Source: model.mlmodel | Evidence: not_measured | Reason: weight-reader-missing",
   "properties.specification_version": "Source: model.mlmodel | Field: specificationVersion"
  },
  "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
   "format_version": "Source: model.mlmodel | Field: specificationVersion",
-  "parameter_count": "Source: model.mlmodel | Evidence: not_measured | Reason: weight-reader-missing",
   "properties.specification_version": "Source: model.mlmodel | Field: specificationVersion"
  },
  "crfsuite/complete.crfsuite": {

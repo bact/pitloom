@@ -9,15 +9,18 @@ the library, the Hatchling hook) and a wheel. Each reads it (no library, no
 gate) with the same facts, its ``weight-reader-missing`` line said once per
 model whose weights the reader does not read and never for an ML Program
 whose count is measured. Beside ``model.safetensors`` and a Hugging Face
-config, a ``model.mlmodel`` is its own package linked by ``hasVariant``
-(choice B4), a differently named one (``coreml_model.mlmodel``: no
-conventional name) its own package with no link. The SBOM is schema-valid,
-names no temporary path, and is the same bytes twice.
+config, a scan makes a ``model.mlmodel`` its own package linked by
+``hasVariant`` (choice B4), a differently named one
+(``coreml_model.mlmodel``: no conventional name) its own package with no
+link; ``loom model`` lists it as a file of its one package instead (choice
+B11, in tests/extract/test_coreml_single_model_surfaces.py). The SBOM is
+schema-valid, names no temporary path, and is the same bytes twice.
 
 See also: tests/extract/ai_model/test_coreml.py (the facts),
 tests/extract/test_coreml_directory_surfaces.py (an ``.mlpackage`` or
-``.mlmodelc``, choice B2), tests/extract/test_tflite_surfaces.py (the same
-for TensorFlow Lite) and
+``.mlmodelc``, choice B2),
+tests/extract/test_coreml_single_model_surfaces.py (``loom model``),
+tests/extract/test_tflite_surfaces.py (the same for TensorFlow Lite) and
 tests/extract/scanner/test_scanner_failed_read_coreml.py (a file that does
 not parse).
 """
@@ -60,7 +63,8 @@ _GENERATED = (
     "Pitloom test fixture: tree ensemble regressor",
 )
 #: Each fixture: its description, version, licence, originator, first input
-#: and parameter count (``None``: not measured, ``weight-reader-missing``).
+#: and parameter count (``None``: not measured, ``weight-reader-missing``, or
+#: none stored).
 _EXPECTED: dict[str, tuple[str | None, ...]] = {
     "glm-classifier.mlmodel": (_GENERATED[0], "0.0.1", "CC0-1.0", "x", None),
     "jina-embeddings-v2-small-en-ml-program.mlmodel": (
@@ -82,6 +86,8 @@ _EXPECTED: dict[str, tuple[str | None, ...]] = {
     "tiny.mlmodel": (None, None, None, None, None),
     "tree-regressor.mlmodel": (_GENERATED[3], "0.0.1", "CC0-1.0", "f0", None),
 }
+#: The fixtures that name no model type, so store no weights (choice B21).
+_NO_TYPE = {"tiny.mlmodel"}
 _AUTHORS = {
     "silero-vad-ml-program.mlmodel": ["Fluid Infernece + Silero Team"],  # sic
     "jina-embeddings-v2-small-en-ml-program.mlmodel": [],
@@ -147,7 +153,10 @@ def test_loom_model_reads_each_fixture(tmp_path: Path, name: str) -> None:
     hyper = {e["key"]: e["value"] for e in package.get("ai_hyperparameter", [])}
     assert hyper.get("parameters") == count
     said = done.stderr.count(_WEIGHTS)
-    if count is None:
+    if name in _NO_TYPE:  # no weights stored: nothing to say
+        assert said == 0
+        assert "parameter_count:" not in package["comment"]
+    elif count is None:
         assert said == 1
         assert (
             f"parameter_count: Source: {name} | Evidence: not_measured | "
@@ -249,25 +258,6 @@ def test_coreml_model_mlmodel_is_its_own_model_with_no_link(
     elements = graph(out)
     assert len(packages(elements)) == 2
     assert variants(elements) == []
-
-
-def test_loom_model_on_the_folder_reads_its_safetensors_and_names_the_mlmodel(
-    tmp_path: Path,
-) -> None:
-    """``loom model DIR``: the folder's model file Pitloom finds by a read
-    suffix is read, as before; a ``.mlmodel`` (no ``extensions``, choice B3)
-    is a model of its own, said and not listed, as a ``.tflite`` is."""
-    hf = make_hf_folder(tmp_path / "hf")
-    shutil.copyfile(_SILERO, hf / "model.mlmodel")
-    out = tmp_path / "out.json"
-    done = run_loom(["model", str(hf), "-o", str(out)], tmp_path)
-    assert done.returncode == 0, done.stderr
-    assert list(packages(graph(out))) == ["model.safetensors"]
-    assert (
-        b"INFO: FILE=model.safetensors: read as its directory's model; 1 other "
-        b"model(s) there, of a format Pitloom knows by its content (model.mlmodel), "
-        b"are models of their own and not listed [target-ambiguous]"
-    ) in done.stderr
 
 
 @pytest.mark.parametrize("config", [False, True], ids=["alone", "config"])

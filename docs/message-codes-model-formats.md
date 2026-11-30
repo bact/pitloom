@@ -21,7 +21,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
-| [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
+| [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory), or, in an SBOM of one model (loom model), in a format Pitloom reads, recognised by its content, not by its suffix alone (TensorFlow Lite, Core ML .mlmodel). | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
 | [`weight-reader-missing`](#weight-reader-missing) | INFO | A model file is read, but its weights are stored where Pitloom's reader of the format does not read them (a Core ML neural network, pipeline, tree ensemble or other classical model; a Core ML ML Program is counted): no parameter count is derived. | 0.26.0 |
 
@@ -55,7 +55,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A directory holds one model in several serialisations (model files
   of different formats in one directory whose config.json is a Hugging Face
   model config), some in a format Pitloom recognises but does not read (Flax,
-  OpenVINO IR, rust_model.ot, a model directory).
+  OpenVINO IR, rust_model.ot, a model directory), or, in an SBOM of one model
+  (loom model), in a format Pitloom reads, recognised by its content, not by its
+  suffix alone (TensorFlow Lite, Core ML .mlmodel).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model once, as the package of its primary
   serialisation (by format: safetensors, GGUF, ONNX, PyTorch, then the others by
@@ -66,18 +68,21 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   model directory or container whose files could not all be listed (more files
   or levels than a walk lists, a file that could not be read) is not listed at
   all, its files left as they are, said in its own line with why. A
-  serialisation that Pitloom reads stays its own model. A file named on its own
-  that is not its directory's model is listed as its own model, as named, and
-  the line names the directory's model.
+  serialisation that Pitloom reads stays its own model, but for loom model,
+  whose SBOM lists one model: there a serialisation of a format recognised by
+  its content, not by its suffix alone (TensorFlow Lite, Core ML .mlmodel), is
+  listed as a file, not read, as before Pitloom read it, its file's comment
+  saying so. A file named on its own that is not its directory's model is listed
+  as its own model, as named, and the line names the directory's model.
 - **Nothing to do**: The model's facts come from the serialisation that was read
   (or, with none read, from the files beside it), and its other serialisations
   are listed as its files; nothing is missing. Mention it only when the user
-  asks why a file is not its own model; a file named on its own is always listed
-  as its own model.
+  asks why a file is not its own model or was not read; a file named on its own
+  is always listed as its own model, and read when Pitloom reads its format.
 - **Lines**:
 
   ```text
-  INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read (<formats>); listed as files of its package [serialization-ambiguous]
+  INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read here (<formats>); listed as files of its package; name one to list it as its own model [serialization-ambiguous]
   INFO: FILE=<file>: not listed as files of the model of <files>, its files left as they are: <why> [serialization-ambiguous]
   INFO: FILE=<file>: another serialisation of this model, <files>, is its directory's model; listed as its own model, as named [serialization-ambiguous]
   ```
@@ -117,7 +122,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded the model's own metadata, inputs and outputs, and
   its parameter count as not_measured, reason weight-reader-missing. One line
-  per model.
+  per model; none for a Core ML file that names no model type, which stores no
+  weights (no count, no reason).
 - **Nothing to do**: The model is listed with its metadata; only its parameter
   count is missing, and its entry says why. Mention it only when the user asks
   why the count is missing.

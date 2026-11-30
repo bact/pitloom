@@ -23,12 +23,15 @@ from pitloom.messages._types import Line, Message
 #: The release that first prints this code.
 _SINCE: Final = "0.26.0"
 
-#: The model's other serialisations, not read, listed as files of its
-#: package: once per model.
+#: The model's other serialisations, not read here (no reader for their
+#: format, or, in an SBOM of one model, a format Pitloom reads but recognises
+#: by its content, not by its suffix alone: TensorFlow Lite, Core ML
+#: ``.mlmodel``), listed as files of its package: once per model.
 SERIALISATIONS_LISTED_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: %(number)s other serialisation(s) of this model "
-    "beside it, not read (%(formats)s); listed as files of its package",
+    "beside it, not read here (%(formats)s); listed as files of its package; "
+    "name one to list it as its own model",
 )
 #: A model directory, or a container's files, that would be listed as another
 #: serialisation of a read model, whose listing met a problem: none listed.
@@ -84,7 +87,9 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     summary="A directory holds one model in several serialisations (model files "
     "of different formats in one directory whose config.json is a Hugging "
     "Face model config), some in a format Pitloom recognises but does not "
-    "read (Flax, OpenVINO IR, rust_model.ot, a model directory).",
+    "read (Flax, OpenVINO IR, rust_model.ot, a model directory), or, in an "
+    "SBOM of one model (loom model), in a format Pitloom reads, recognised by "
+    "its content, not by its suffix alone (TensorFlow Lite, Core ML .mlmodel).",
     did="Listed the model once, as the package of its primary serialisation "
     "(by format: safetensors, GGUF, ONNX, PyTorch, then the others by format "
     "name; then by path; a GGUF file, which describes itself, is not the "
@@ -94,7 +99,11 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     "those files. A model directory or container whose files could not all "
     "be listed (more files or levels than a walk lists, a file that could not "
     "be read) is not listed at all, its files left as they are, said in its "
-    "own line with why. A serialisation that Pitloom reads stays its own model. A file "
+    "own line with why. A serialisation that Pitloom reads stays its own model, "
+    "but for loom model, whose SBOM lists one model: there a serialisation of "
+    "a format recognised by its content, not by its suffix alone (TensorFlow "
+    "Lite, Core ML .mlmodel), is listed as a file, not read, as before Pitloom "
+    "read it, its file's comment saying so. A file "
     "named on its own that is not its directory's model is listed as its own "
     "model, as named, and the line names the directory's model.",
     effect="none",
@@ -102,8 +111,9 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     advice="The model's facts come from the serialisation that was read (or, "
     "with none read, from the files beside it), and its other serialisations "
     "are listed as its files; nothing is missing. Mention it only when the user "
-    "asks why a file is not its own model; a file named on its own is always "
-    "listed as its own model.",
+    "asks why a file is not its own model or was not read; a file named on its "
+    "own is always listed as its own model, and read when Pitloom reads its "
+    "format.",
     subject_key="FILE",
     since=_SINCE,
 )

@@ -93,6 +93,11 @@ class Limits:
             name, a description, a metadata value.
         max_tflite_shape_rank: Most dimensions of one tensor's shape (real
             models use at most 8).
+        max_tflite_weights: Most weight buffers (stored, or external)
+            recorded by one read, each its element count: over three times
+            the buffers of the largest real model measured (17,085, a 0.5 B
+            LiteRT LLM), so that a file of many distinct buffers keeps at
+            most a few tens of MiB.
     """
 
     max_pickle_opcodes: int = 250_000
@@ -122,6 +127,7 @@ class Limits:
     max_tflite_signatures: int = 4096
     max_tflite_string_bytes: int = 1 << 20
     max_tflite_shape_rank: int = 64
+    max_tflite_weights: int = 65_536
 
     def __post_init__(self) -> None:
         for name in (
@@ -152,6 +158,7 @@ class Limits:
             "max_tflite_signatures",
             "max_tflite_string_bytes",
             "max_tflite_shape_rank",
+            "max_tflite_weights",
         ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:

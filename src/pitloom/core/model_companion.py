@@ -7,7 +7,8 @@
 file of an OpenVINO IR pair, whose model file is the ``.xml`` that names the
 graph; or another serialisation of the model in a format Pitloom recognises
 but does not read (a ``flax_model.msgpack`` beside the ``model.safetensors``
-whose facts were read), with its own weights file for an OpenVINO IR; or a
+whose facts were read), with its own weights file for an OpenVINO IR, or that
+a run listing one model does not read (a ``model.tflite`` there); or a
 file in the directory that is the model (a Core ML ``.mlpackage``), or in a
 directory that is another serialisation of it.
 
@@ -57,7 +58,8 @@ class Serialisation:
     Attributes:
         model_format: Its format's name (an
             :class:`~pitloom.core.ai_metadata.AiModelFormat` value), never
-            read: no reader for it, or none needed.
+            read: no reader for it, or none needed, or (*readable*) not in
+            this run.
         evidence: How sure the format is: ``measured_read`` (by its bytes)
             or ``declared`` (by its name), the levels of
             :mod:`pitloom.core.evidence`.
@@ -69,6 +71,9 @@ class Serialisation:
         directory: For a file in a directory that is the serialisation (a
             Core ML ``.mlpackage``), the directory's name; ``None`` for a
             file that is one.
+        readable: Whether Pitloom has a reader for its format: a run that
+            lists one model (``loom model``) lists it under that model
+            without reading it, and naming the file on its own reads it.
     """
 
     model_format: str
@@ -77,6 +82,7 @@ class Serialisation:
     part_of: str | None = None
     grouped_by: str = GROUPED_BY
     directory: str | None = None
+    readable: bool = False
 
 
 @dataclass(frozen=True)

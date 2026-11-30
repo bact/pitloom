@@ -7,9 +7,12 @@
 model DIR``, the library's model route, a project scan (``loom project``,
 the library, the Hatchling hook) and a wheel. Each reads it (no library, no
 gate) with the same facts; beside ``model.safetensors`` and a Hugging Face
-config, a ``model.tflite`` is its own package linked by ``hasVariant``
-(choice B4), a differently named one its own package with no link. The SBOM
-is schema-valid, names no temporary path, and is the same bytes twice.
+config, a scan lists a ``model.tflite`` as its own package linked by
+``hasVariant`` (choice B4), a differently named one as its own package with
+no link, while ``loom model`` (a file or the folder, CLI or library), whose
+SBOM lists one model, lists it as a file of that model, not read, as it did
+before Pitloom read the format (choice B11). The SBOM is schema-valid, names
+no temporary path, and is the same bytes twice.
 
 See also: tests/extract/ai_model/test_tflite.py (the facts) and
 tests/extract/test_sidecar_only_surfaces.py (a file that does not parse).
@@ -19,15 +22,18 @@ tests/extract/test_sidecar_only_surfaces.py (a file that does not parse).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_model_sbom
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract.model_target import model_files_in, read_model_file
 from tests._loom_child import run_loom
-from tests._model_fixtures import fixture_path, make_hf_folder
+from tests._model_fixtures import TFLITE_UNREADABLE, fixture_path, make_hf_folder
 from tests._path_leak import assert_no_path
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.extract._model_surface_writers import (
@@ -38,6 +44,7 @@ from tests.extract._model_surface_writers import (
     variants,
     write_sbom,
 )
+from tests.extract.model_grouping._grouping_fixtures import hf_folder, scan
 
 pytestmark = pytest.mark.platform
 
@@ -119,23 +126,84 @@ def test_a_differently_named_tflite_is_its_own_model_with_no_link(
     assert variants(elements) == []
 
 
-def test_loom_model_on_the_folder_reads_its_safetensors_and_names_the_tflite(
+#: The comment of a ``.tflite`` listed, not read, in an SBOM of one model.
+_LISTED = (
+    "Another serialisation of the model, format tflite, a format Pitloom reads, "
+    "not read in this single-model SBOM (name this file on its own to read it); "
+    "recognised by TFL3 at byte offset 4 (measured)"
+)
+#: The line ``loom model`` says of it.
+_LISTED_LINE = (
+    b"model.safetensors: 1 other serialisation(s) of this model "
+    b"beside it, not read here (tflite); listed as files of its package; name "
+    b"one to list it as its own model [serialization-ambiguous]\n"
+)
+
+
+@pytest.mark.parametrize("readable", [True, False], ids=["parses", "does-not-parse"])
+@pytest.mark.parametrize(
+    "surface", ["cli-file", "cli-folder", "library-file", "library-folder"]
+)
+def test_loom_model_lists_a_tflite_beside_its_model_as_a_file_of_it(
+    tmp_path: Path, surface: str, readable: bool
+) -> None:
+    """``loom model`` on ``model.safetensors`` or its folder: one package,
+    and the ``model.tflite`` beside it a file it ``contains``, with its
+    digests, in the companion series, as before the reader. It is not read,
+    so one that does not parse says nothing either."""
+    hf = make_hf_folder(tmp_path / "hf")
+    source = _TFLITE if readable else TFLITE_UNREADABLE
+    shutil.copyfile(source, hf / "model.tflite")
+    target = hf if surface.endswith("folder") else hf / "model.safetensors"
+    out = tmp_path / "out.json"
+    if surface.startswith("library"):
+        generate_model_sbom(target, output_path=out)
+    else:
+        done = run_loom(["model", str(target), "-o", str(out)], tmp_path)
+        assert done.returncode == 0, done.stderr
+        assert _LISTED_LINE in done.stderr
+        assert b"WARNING" not in done.stderr
+        assert b"target-ambiguous]" not in done.stderr.replace(
+            b"the one AI model file; reading it [target-ambiguous]", b""
+        )
+    elements = graph(out)
+    found = packages(elements)
+    assert not [n for n in found if n.endswith(".tflite")]  # no second model
+    [package] = [p for n, p in found.items() if n.endswith("model.safetensors")]
+    [listed] = [e for e in elements if e.get("name") == "model.tflite"]
+    assert listed["type"] == "software_File"
+    assert listed["spdxId"].endswith("#File-companion-1")
+    assert listed["comment"] == _LISTED
+    digests = {h["algorithm"]: h["hashValue"] for h in listed["verifiedUsing"]}
+    assert digests["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+    [contains] = [
+        e
+        for e in elements
+        if e.get("type") == "Relationship" and listed["spdxId"] in e["to"]
+    ]
+    assert contains["relationshipType"] == "contains"
+    assert contains["from"] == package["spdxId"]
+    assert contains["spdxId"].endswith("#Relationship-companion-1")
+    assert_spdx3_valid(out)
+
+
+def test_loom_model_on_the_tflite_reads_it_and_names_the_folder_s_model(
     tmp_path: Path,
 ) -> None:
-    """``loom model DIR``: the folder's model file Pitloom finds by its name
-    is read, as before; a ``.tflite`` (no suffix of its own, choice B3) is a
-    model of its own, said and not listed."""
+    """The ``.tflite`` named on its own is read, as named, its directory's
+    model named in one line, as before the reader."""
     hf = make_hf_folder(tmp_path / "hf")
     shutil.copyfile(_TFLITE, hf / "model.tflite")
     out = tmp_path / "out.json"
-    done = run_loom(["model", str(hf), "-o", str(out)], tmp_path)
+    done = run_loom(["model", str(hf / "model.tflite"), "-o", str(out)], tmp_path)
     assert done.returncode == 0, done.stderr
-    assert list(packages(graph(out))) == ["model.safetensors"]
-    assert (
-        b"INFO: FILE=model.safetensors: read as its directory's model; 1 other "
-        b"model(s) there, of a format Pitloom knows by its content (model.tflite), "
-        b"are models of their own and not listed [target-ambiguous]"
-    ) in done.stderr
+    [package] = packages(graph(out)).values()
+    assert {e["key"]: e["value"] for e in package["ai_hyperparameter"]}[
+        "parameters"
+    ] == "321"
+    assert b"is its directory's model; listed as its own model, as named" in (
+        done.stderr
+    )
 
 
 @pytest.mark.parametrize("surface", ["cli-model", "project", "wheel"])
@@ -151,3 +219,23 @@ def test_the_same_input_gives_the_same_bytes(
     second = _write(surface, tmp_path / "two", files, caplog).read_bytes()
     assert first == second
     assert b"2023-11-14T22:13:20Z" in first  # the pinned time: not vacuous
+
+
+def test_beside_only_unread_formats_loom_model_groups_as_before_the_reader(
+    tmp_path: Path,
+) -> None:
+    """A ``model.tflite`` beside ``flax_model.msgpack`` and a model config,
+    no other model: ``loom model`` takes the Flax file as the folder's
+    model and lists the ``.tflite`` under it, named or not, as before the
+    reader (choice B14); named on its own the ``.tflite`` is read, as named.
+    A scan reads it as the folder's primary, Flax listed under it."""
+    hf = hf_folder(tmp_path / "hf", AiModelFormat.FLAX, weights=False)
+    shutil.copyfile(_TFLITE, hf / "model.tflite")
+    assert [m.path.name for m in model_files_in(hf)] == ["flax_model.msgpack"]
+    flax = read_model_file(hf / "flax_model.msgpack")
+    assert [f.name for f in flax.companion_files] == ["model.tflite"]
+    tflite = read_model_file(hf / "model.tflite")
+    assert tflite.parameter_count == 321 and not tflite.companion_files
+    [scanned] = scan(hf)
+    assert scanned.format_info.model_format is AiModelFormat.TFLITE
+    assert [f.name for f in scanned.companion_files] == ["flax_model.msgpack"]

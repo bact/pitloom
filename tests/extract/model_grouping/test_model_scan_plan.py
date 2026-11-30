@@ -73,7 +73,7 @@ def test_a_file_in_a_model_directory_is_its_own_unless_it_is_read(
         _candidate(bundle / name, f"m.mlpackage/{name}")
         for name in ("w-read.safetensors", "w-unknown.zip", "w-unread.zip")
     ]
-    plan = plan_scan(files, directories=[directory])
+    plan = plan_scan(files, directories=[directory], single_model=False)
     assert [c.distribution_path for c in plan.files] == [
         "m.mlpackage/w-read.safetensors",
         "m.mlpackage/w-unknown.zip",
@@ -103,7 +103,7 @@ def test_a_model_directory_of_a_format_met_twice_is_attached_to_none(
                 distribution_path=f"d/{name}",
             )
         )
-    plan = plan_scan([primary], directories=directories)
+    plan = plan_scan([primary], directories=directories, single_model=False)
     assert [m.distribution_path for m in plan.models] == [f"d/{n}" for n in bundles]
     assert [plan.is_attached(d) for d in directories] == [attached] * len(bundles)
     assert len(plan.directories) == (1 if attached else 0)

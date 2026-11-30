@@ -26,7 +26,10 @@ Pitloom does not read under a model directory is a file of that directory's
 model only (:func:`~pitloom.extract.ai_model.format_roles.
 inner_file_is_own_model`; an unread name is not even sniffed). Read files
 of one model are each read and recorded as variants of its primary
-(:mod:`pitloom.extract._model_variants`).
+(:mod:`pitloom.extract._model_variants`); in a single-model run (``loom
+model``) one of a format recognised with no suffix of its own is listed
+under that primary instead, as before it had a reader
+(:func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`).
 
 Nothing is sniffed but what a decision needs, each file once, quietly: the
 read uses the format found (:attr:`~pitloom.extract._model_grouping.
@@ -179,11 +182,12 @@ class _Evidence:
         return self.found[folder]
 
 
-def _primaries(members: Sequence[Member]) -> dict[Folder, Key]:
+def _primaries(members: Sequence[Member], *, single_model: bool) -> dict[Folder, Key]:
     """Each folder's primary read model file among *members* that the
-    folder's config describes, by folder: one pass."""
+    folder's config describes (:func:`~pitloom.extract._model_grouping.
+    anchors`, for a *single_model* run or a scan), by folder: one pass."""
     by_folder: dict[Folder, list[Member]] = {}
-    for member in anchors(members):
+    for member in anchors(members, single_model=single_model):
         by_folder.setdefault(member.folder, []).append(member)
     return {
         folder: min(group, key=member_order).key for folder, group in by_folder.items()
@@ -253,13 +257,20 @@ def plan_scan(
     candidates: Sequence[ModelCandidate],
     known: Mapping[Key, AiModelFormat] | None = None,
     directories: Sequence[DirectoryCandidate] = (),
+    *,
+    single_model: bool,
 ) -> ScanPlan:
     """The plan of a scan of *candidates* (each :data:`~pitloom.extract.
     _model_grouping.Key` once) and of the model *directories* confirmed by
     their markers (the module docstring has the rules). A candidate whose
     format is *known* (by key) is not sniffed again; elsewhere only the
     candidates of a directory where something could be grouped, or that
-    decide a container, are sniffed, quietly."""
+    decide a container, are sniffed, quietly. *single_model*: the plan of a
+    run that lists one model (``loom model`` on a file or a folder), which
+    lists the files of
+    :func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`
+    under the primary beside them; a project or wheel scan, or the ID
+    registry's walk, reads them as their own models."""
     sniffed = _Sniffed(known or {})
     kept, demoted = _settle_containers(directories, _by_folder(candidates), sniffed)
     models = sorted_candidates(kept)
@@ -268,14 +279,14 @@ def plan_scan(
     beside = {folder_of(model) for model in models}
     beside.update(own_folder(directory) for directory, _ in demoted)
     members = _members(beside, configured, sniffed)
-    primaries = _primaries(members)
+    primaries = _primaries(members, single_model=single_model)
     attached, primary_of = _attach_directories(models, primaries, configured)
     settled = tuple(
         _settled(directory, package, primaries, configured)
         for directory, package in demoted
     )
     return ScanPlan(
-        group_serialisations(members, configured),
+        group_serialisations(members, configured, single_model=single_model),
         sniffed.confirmed(),
         {key_of(c): c for c in candidates},
         attached,

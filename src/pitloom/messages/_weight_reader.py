@@ -36,7 +36,8 @@ WEIGHT_READER_MISSING: Final = Message(
     "is counted): no parameter count is derived.",
     did="Recorded the model's own metadata, inputs and outputs, and its "
     "parameter count as not_measured, reason weight-reader-missing. One line "
-    "per model.",
+    "per model; none for a Core ML file that names no model type, which "
+    "stores no weights (no count, no reason).",
     effect="none",
     actor="none",
     advice="The model is listed with its metadata; only its parameter count "

@@ -171,12 +171,15 @@ def read_model_file(
     without metadata, said in one ``INFO:`` after the read.
 
     Grouped with the files beside it as a scan groups them
-    (:mod:`pitloom.extract._model_grouping`): as its directory's primary it
-    lists the unread serialisations there; as a file another serialisation's
-    model would list, it is still the model, as named, said in one
-    ``INFO:``. With ``group=False`` (``loom enrich``: its fragment lists no
-    file of the model) none of that: nothing beside the file is looked at,
-    attached or said.
+    (:mod:`pitloom.extract._model_grouping`), as one model: as its
+    directory's primary it lists the unread serialisations there, and those
+    a single-model run lists though Pitloom reads them
+    (:func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`,
+    a ``.tflite``); as a file another serialisation's model would list, it
+    is still the model, as named, said in one ``INFO:``. With
+    ``group=False`` (``loom enrich``: its fragment lists no file of the
+    model) none of that: nothing beside the file is looked at, attached or
+    said.
 
     A directory is read by :func:`read_model_directory`.
 
@@ -238,7 +241,7 @@ def read_model_directory(
         )
         siblings = _siblings(root, beside_it.physical_path, exclude=None)
         if siblings is not None:
-            plan = plan_scan(siblings, directories=[beside_it])
+            plan = plan_scan(siblings, directories=[beside_it], single_model=True)
             say_named_not_primary(beside_it, plan, shown=named)
     return model
 
@@ -338,8 +341,9 @@ def own_container(folder: Path, shown: str) -> DirectoryCandidate | None:
 
 
 def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> ScanPlan:
-    """The grouping of the model file *path* (its *candidate*, of *fmt*)
-    with the files and model directories beside it, and a container whose
+    """The grouping of the model file *path* (its *candidate*, of *fmt*),
+    as a single-model run groups it (one model listed), with the files and
+    model directories beside it, and a container whose
     marker is beside it when *fmt* demotes one
     (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`),
     sniffed quietly; none unless the ``config.json`` beside it is a Hugging
@@ -368,7 +372,10 @@ def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> Sca
     if container is not None:  # a read model file in it: no model directory
         directories.append(container)
     return plan_scan(
-        [candidate, *siblings], {key_of(candidate): fmt}, directories=directories
+        [candidate, *siblings],
+        {key_of(candidate): fmt},
+        directories=directories,
+        single_model=True,
     )
 
 

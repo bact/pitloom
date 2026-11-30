@@ -16,7 +16,6 @@ See also: :mod:`pitloom.extract.ai_model.formats.tflite`,
 
 from __future__ import annotations
 
-import math
 import struct
 from pathlib import Path
 
@@ -69,7 +68,7 @@ def _read(name: str) -> TfliteModel:
 
 
 def _elements(weights: tuple[TfliteWeight, ...]) -> int:
-    return sum(math.prod(w.shape) for w in weights)
+    return sum(w.elements for w in weights)
 
 
 def test_the_tables_are_the_pinned_schemas() -> None:
@@ -169,14 +168,16 @@ def test_a_sparse_tensor_counts_by_its_dense_shape() -> None:
     """12 bytes stored, ``shape`` ``[4, 4]``: 16 elements, as ONNX counts
     a sparse initializer by its ``dims``."""
     found = _read("sparse_tensor.tflite")
-    assert found.weights == (TfliteWeight(1, (4, 4)),)
+    assert found.weights == (TfliteWeight(1, 16),)
     assert found.operator_codes[0].custom_code == "FakeOp"
 
 
 def test_a_buffer_shared_by_tensors_counts_once() -> None:
     found = read_tflite(shared_buffers(), _LIMITS)
-    # the first tensor's shape, [2, 3], not w_flat's [6] nor a second [2, 3]
-    assert found.weights == (TfliteWeight(1, (2, 3)), TfliteWeight(2, (4,)))
+    # the first tensor's shape, [2, 3], not w_flat's [7] nor the second
+    # subgraph's [8]: each of another element count, so taking any but the
+    # first changes the count
+    assert found.weights == (TfliteWeight(1, 6), TfliteWeight(2, 4))
     assert _elements(found.weights) == 10
     assert found.tensor_count == 5
 
@@ -196,12 +197,12 @@ def test_a_buffer_without_data_holds_no_weight() -> None:
 
 def test_a_scalar_constant_is_one_element() -> None:
     data = tflite(model([subgraph([tensor([], 1)])], [buffer(bytes(4))]))
-    assert read_tflite(data, _LIMITS).weights == (TfliteWeight(1, ()),)
+    assert read_tflite(data, _LIMITS).weights == (TfliteWeight(1, 1),)
 
 
 def test_a_buffer_past_the_flatbuffer_is_read_by_offset_and_size() -> None:
     found = read_tflite(offset_buffer(), _LIMITS)
-    assert found.weights == (TfliteWeight(1, (8,)),)
+    assert found.weights == (TfliteWeight(1, 8),)
 
 
 @pytest.mark.parametrize("past", [1, 2**63], ids=["one-byte", "huge"])
@@ -222,8 +223,8 @@ def test_a_tensor_of_an_external_buffer_counts_once_per_buffer() -> None:
     tensors = [tensor([4], 0, external=1), tensor([4], 0, external=1)]
     data = tflite(model([subgraph([*tensors, tensor([2], 0, external=2)])]))
     assert read_tflite(data, _LIMITS).weights == (
-        TfliteWeight(1, (4,), True),
-        TfliteWeight(2, (2,), True),
+        TfliteWeight(1, 4, True),
+        TfliteWeight(2, 2, True),
     )
 
 
@@ -261,6 +262,17 @@ def test_only_the_first_entry_of_a_name_is_read() -> None:
         )
     )
     assert read_tflite(data, _LIMITS).min_runtime_version == "1.0"
+
+
+@pytest.mark.parametrize("name", ["min_runtime_version", "TFLITE_METADATA"])
+def test_a_metadata_entry_naming_buffer_zero_has_no_value(name: str) -> None:
+    """Buffer 0 is the sentinel: no value, even in a model whose buffers
+    vector is left out, for both entries alike."""
+    built = model([subgraph([])], metadata=[(name, 0)])
+    del built.fields[4]  # no buffers at all
+    found = read_tflite(tflite(built), _LIMITS)
+    assert found.metadata_names == (name,)
+    assert (found.min_runtime_version, found.model_metadata) == (None, None)
 
 
 def test_a_min_runtime_version_not_utf8_is_malformed() -> None:
@@ -349,6 +361,15 @@ def test_an_operator_code_with_neither_field_is_add() -> None:
             tflite(model([subgraph([])], signatures=[("k", 0, (), ())] * 3)),
         ),
         ("max_tflite_shape_rank", tflite(model([subgraph([tensor([1, 1, 1])], [0])]))),
+        (
+            "max_tflite_weights",  # three distinct weight buffers
+            tflite(
+                model(
+                    [subgraph([tensor([1], 1), tensor([1], 2), tensor([1], 3)])],
+                    [buffer(b"w")] * 3,
+                )
+            ),
+        ),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
 )

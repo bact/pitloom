@@ -93,6 +93,11 @@ _RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
     # recognised format keeps its format-only entry, read or not (TensorFlow
     # Lite and Core ML included)
     "keeps_format_only_entry": lambda f: f in _UNREAD_AT_B0,
+    # _model_grouping.group_serialisations in a single-model run: new with
+    # the first reader (B11): a recognised format is listed under the
+    # folder's model there, read or not, as before it had a reader
+    # (TensorFlow Lite and Core ML included)
+    "listed_in_single_model": lambda f: f in _UNREAD_AT_B0,
 }
 
 
@@ -131,6 +136,7 @@ _SETS = {
     "probes_beside_quietly": "PROBED_ALOUD_FORMATS",
     "built_late": "LATE_BATCH_FORMATS",
     "keeps_format_only_entry": "FALLBACK_ENTRY_FORMATS",
+    "listed_in_single_model": "SINGLE_MODEL_SERIALISATION_FORMATS",
 }
 
 #: The name each read format's (readable) fixture is put under; and the
@@ -196,7 +202,7 @@ def _inner(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> obj
         bundle, "b", _F.COREML_PACKAGE, distribution_path="b"
     )
     inner = _candidate(bundle / _INNER[fmt], f"b/{_INNER[fmt]}")
-    plan = plan_scan([inner], directories=[directory])
+    plan = plan_scan([inner], directories=[directory], single_model=False)
     return [c.distribution_path for c in plan.files]
 
 
@@ -210,7 +216,11 @@ def _demote(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> ob
     directory = local_directory_candidate(
         saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
     )
-    plan = plan_scan([_candidate(path, f"s/{path.name}")], directories=[directory])
+    plan = plan_scan(
+        [_candidate(path, f"s/{path.name}")],
+        directories=[directory],
+        single_model=False,
+    )
     named = _model_named.named_plan(path, local_model_candidate(path), fmt)
     return (
         [m.distribution_path for m in plan.models],
@@ -236,7 +246,11 @@ def _anchor(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> ob
     directory = local_directory_candidate(
         bundle, "h/b", _F.COREML_PACKAGE, distribution_path="h/b"
     )
-    plan = plan_scan([_candidate(path, f"h/{path.name}")], directories=[directory])
+    plan = plan_scan(
+        [_candidate(path, f"h/{path.name}")],
+        directories=[directory],
+        single_model=False,
+    )
     return {k: [d.distribution_path for d in v] for k, v in plan.directories.items()}
 
 
@@ -246,6 +260,15 @@ def _attach(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> ob
     hf_folder(folder)
     _put(fmt, folder)
     return _models(folder)
+
+
+def _single(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
+    """A file of *fmt* beside ``model.safetensors`` and its config, the
+    safetensors named (one model): the files its model lists."""
+    hf_folder(folder)
+    _put(fmt, folder)
+    meta = read_model_file(folder / "model.safetensors")
+    return sorted(f.name for f in meta.companion_files)
 
 
 def _probe(
@@ -296,6 +319,7 @@ _PROBES: dict[str, _Probe] = {
     "probes_beside_quietly": _probe,
     "built_late": _late,
     "keeps_format_only_entry": _fallback,
+    "listed_in_single_model": _single,
 }
 
 
@@ -310,9 +334,14 @@ def _observe(
         }
 
 
-#: The sets that still hold a read format (B2 or its sibling, B3).
+#: The sets that still hold a read format (B2 or its sibling, B3, B11).
 _HOLDING = frozenset(
-    {"inner_file_is_own_model", "demotes_container", "keeps_format_only_entry"}
+    {
+        "inner_file_is_own_model",
+        "demotes_container",
+        "keeps_format_only_entry",
+        "listed_in_single_model",
+    }
 )
 
 #: The rulings whose set a Core ML file never reaches: a ``.mlmodel`` under

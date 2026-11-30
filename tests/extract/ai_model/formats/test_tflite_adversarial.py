@@ -23,6 +23,7 @@ from __future__ import annotations
 import random
 import struct
 import time
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -251,3 +252,31 @@ def test_empty_tables_are_charged_by_their_number(watched: list[_Watched]) -> No
     with pytest.raises(LimitExceeded):
         read_tflite(data, _LIMITS)
     assert watched[-1].spent > _LIMITS.max_tflite_read_bytes
+
+
+def _many_weights(count: int, rank: int) -> bytes:
+    """*count* tensors, each with a buffer of its own that holds data, each
+    of a shape of *rank* distinct large dimensions."""
+    tensors = [
+        tensor([2**31 - 1 - (i * rank + j) for j in range(rank)], i + 1)
+        for i in range(count)
+    ]
+    return tflite(model([subgraph(tensors)], [buffer(b"w")] * count))
+
+
+def test_a_weight_keeps_its_count_not_its_shape() -> None:
+    """Rank-64 shapes of distinct dimensions (the reviewer's 270 MB case,
+    smaller): the read keeps about one number per weight buffer, a few
+    hundred bytes, never the shape's 64 numbers (some 2.6 KB). Measured as
+    the bytes the result holds, not as time."""
+    count = 2000
+    data = _many_weights(count, 64)
+    tracemalloc.start()
+    try:
+        before = tracemalloc.get_traced_memory()[0]
+        found = read_tflite(data, Limits())
+        kept = tracemalloc.get_traced_memory()[0] - before
+    finally:
+        tracemalloc.stop()
+    assert len(found.weights) == count
+    assert kept < 1024 * count, kept

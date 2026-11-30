@@ -68,7 +68,7 @@ against its message (`Malformed`).
 | `originators` | `metadata.author` | `originator_names()`, one name (no list syntax in the format) |
 | `type_of_model` | the `Type` member | a fixed table (`MODEL_TYPE_LABELS`), `Method: coreml_model_type`; an ML Program is `neural network` (as ONNX's graph); no label for `customModel`, `linkedModel`, `serializedModel` or a member the schema does not know |
 | `inputs`, `outputs` | `description.input`/`output`, else the default function's (spec 9+) | `name`, `description` (`shortDescription`), `feature_type` (the member name, or `feature_type_field` by number), then what the member states: a multi-array's or a state's `dtype` (NumPy names, as ONNX: `float32`, `float64`, `float16`, `int32`, `int8`) and `shape` as stored (0 marks a flexible dimension in kraken), a scalar's `dtype` (`int64`, `float64`, `string`), an image's `width`, `height`, `color_space` (enum name), a dictionary's `key_dtype`, a sequence's `element_dtype`, `optional`. An image or a dictionary is not forced into a tensor |
-| `parameter_count` | ML Program only | see below; every other type `not_measured`, reason `weight-reader-missing`, one `INFO:` line |
+| `parameter_count` | ML Program only | see below; every other type `not_measured`, reason `weight-reader-missing`, one `INFO:` line; a file with no `Type` member stores no weights: nothing, silently |
 | `quantization` | -- | absent |
 | `properties`, `raw_metadata` | `source_metadata()` | `specification_version` (typed integer), `model_type` (member name) or `model_type_field` (an unknown member's number), `type_members` (JSON list, only when the file sets several), `is_updatable` (`true`, when set), `predicted_feature_name`, `predicted_probabilities_name`, `functions` (JSON list), `default_function_name`, and `user_defined.<key>` for each entry, sorted by key |
 | provenance | `provenance_source`/`provenance_segment` only | `Field:` is the message path (`description.metadata.author`, `Type`, `description.functions.input`, `description.metadata.userDefined.<key>`); no `format` entry (a parsed file is not "declared by name") |
@@ -199,7 +199,8 @@ What the registration changed, against the list this note held before it:
    the READMEs list them; the sdist excludes `coreml/*.mlmodel` (checked
    with hatchling's file list: no `.mlmodel` ships, `generate_fixtures.py`
    does). `coreml/tiny.mlmodel` parses (specification 4, no `Type`): it is
-   a read model with almost no facts, `weight-reader-missing` said for it.
+   a read model with almost no facts; it stores no weights, so it has no
+   parameter count and no line (choice B21 of the decision log).
    Tests that used it as the unread exemplar were re-pointed at Flax,
    OpenVINO or `rust_model.ot`; the unparseable case is built in the tests
    (`COREML_UNREADABLE`). Provenance golden regenerated.

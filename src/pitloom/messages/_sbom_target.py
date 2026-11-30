@@ -74,14 +74,15 @@ OTHER_MODELS_UNLISTED_LINE: Final = Line(
     since=_DIRECTORY_SINCE,
 )
 #: The same folder's other models of a format Pitloom reads but finds by
-#: their content, not by a suffix of a read format (TensorFlow Lite, Core ML
-#: ``.mlmodel``: neither format has ``extensions``, choice B3): models of
-#: their own, not listed.
+#: their content, not by their suffix alone (TensorFlow Lite has none;
+#: Core ML ``.mlmodel`` needs its suffix and its bytes; neither format has
+#: ``extensions``, choice B3) that its read does not group with it: models
+#: of their own, not listed.
 OTHER_READ_MODELS_UNLISTED_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: read as its directory's model; %(number)s other "
-    "model(s) there, of a format Pitloom knows by its content (%(files)s), are "
-    "models of their own and not listed",
+    "model(s) there, of a format Pitloom reads, recognised by its content, not "
+    "by its suffix alone (%(files)s), are models of their own and not listed",
     since=_DIRECTORY_SINCE,
 )
 TARGET_AMBIGUOUS: Final = Message(
@@ -107,9 +108,10 @@ TARGET_AMBIGUOUS: Final = Message(
     "(nothing making them one model: no Hugging Face config.json, or a GGUF "
     "file, which describes itself) is read for that "
     "file, as before, and the line names the others, which are not listed; "
-    "so does a second line for the models there of a format Pitloom reads "
-    "but knows by its content (TensorFlow Lite, Core ML .mlmodel), each a "
-    "model of its own. "
+    "so does a second line for the models there of a format Pitloom reads, "
+    "recognised by its content, not by its suffix alone (TensorFlow Lite; "
+    "Core ML .mlmodel, by its suffix and content), that are not files of its "
+    "model, each a model of its own. "
     "The SBOM describes that model, or the directory's project.",
     effect="none",
     actor="none",

@@ -108,7 +108,8 @@ def test_an_unread_file_beside_a_read_model_is_a_file_of_it(
     assert "reader-missing" not in codes(caplog.records)
     assert _info(caplog) == [
         "FILE=model.safetensors: 1 other serialisation(s) of this model beside it, "
-        "not read (flax); listed as files of its package"
+        "not read here (flax); listed as files of its package; name one to list "
+        "it as its own model"
     ]
 
 
@@ -220,9 +221,10 @@ def test_unread_files_alone_with_a_config_are_one_model_under_the_first_by_forma
 @pytest.mark.parametrize(
     ("config", "unread"),
     [
-        # unread formats (U4: TensorFlow Lite no longer one)
-        (False, (_F.OPENVINO, _F.RUST_OT, _F.FLAX)),
-        (True, (_F.OPENVINO,)),
+        # unread formats with no file of their own beside them (TensorFlow
+        # Lite, read since U4, was one; an OpenVINO IR has its .bin)
+        (False, (_F.RUST_OT, _F.FLAX)),
+        (True, (_F.RUST_OT,)),
     ],
     ids=["no-config", "lone-unread"],
 )
@@ -236,9 +238,7 @@ def test_without_a_config_or_with_one_unread_file_nothing_is_grouped(
     with caplog.at_level(logging.INFO):
         models = scan(folder)
     assert sorted(m.format_info.model_format for m in models) == sorted(unread)
-    # nothing grouped: no serialisation listed (an OpenVINO IR's own .bin is
-    # its weights file, not another serialisation)
-    assert all(f.role != SERIALISATION_ROLE for m in models for f in m.companion_files)
+    assert all(not m.companion_files for m in models)
     assert codes(caplog.records).count("reader-missing") == len(unread)
     assert CODE not in codes(caplog.records)
 

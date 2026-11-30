@@ -102,9 +102,18 @@ class ContainedFile(NamedTuple):
     comment: str | None = None
 
 
+#: What a serialisation of a format Pitloom reads, listed in an SBOM of one
+#: model (``loom model``), is said to be: not read there, and how to read it.
+_NOT_READ_HERE: Final = (
+    "a format Pitloom reads, not read in this single-model SBOM "
+    "(name %(file)s on its own to read it)"
+)
+
+
 def serialisation_comment(file: CompanionFile) -> str | None:
     """The ``comment`` of the file element of *file*: for another
-    serialisation of the model, its format, that it was not read, and how
+    serialisation of the model, its format, that it was not read (for a
+    format Pitloom reads, in this SBOM, and how to read it), and how
     the format was recognised (declared by name, or measured), and for a
     file of a serialisation directory, that directory; for a file not
     measured, why (a dangling link); ``None`` for any other companion
@@ -114,9 +123,14 @@ def serialisation_comment(file: CompanionFile) -> str | None:
     if found is None:
         return None if unmeasured is None else unmeasured[0].upper() + unmeasured[1:]
     how = "declared by its name" if found.evidence == DECLARED else "measured"
+    unread = (
+        _NOT_READ_HERE % {"file": "the model file" if found.part_of else "this file"}
+        if found.readable
+        else "not read"
+    )
     what = (
         f"another serialisation of the model, format {found.model_format}, "
-        f"not read; recognised by {found.basis} ({how})"
+        f"{unread}; recognised by {found.basis} ({how})"
     )
     if found.part_of is not None:
         what = f"Weights file of {found.part_of}, {what}"

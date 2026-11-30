@@ -20,9 +20,9 @@ See also: :mod:`pitloom.extract.ai_model.formats.tflite` and
 from __future__ import annotations
 
 import logging
-import mmap
 import os
 from collections.abc import Iterable, Sequence
+from mmap import ACCESS_READ, mmap
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +37,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
@@ -67,7 +68,9 @@ TFLITE_LIMITS = Limits()
 
 #: Each bound as its cap is said: unit and name.
 _CAPS = {
-    "max_tflite_read_bytes": ("byte", "TFLite-read"),
+    # A work budget, not a size: each byte looked at is 1, a table opened 16
+    # more (GGUF's header budget is said in units too).
+    "max_tflite_read_bytes": ("unit", "TFLite-read"),
     "max_tflite_subgraphs": ("entry", "TFLite-subgraphs"),
     "max_tflite_tensors": ("entry", "TFLite-tensors"),
     "max_tflite_buffers": ("entry", "TFLite-buffers"),
@@ -76,6 +79,7 @@ _CAPS = {
     "max_tflite_signatures": ("entry", "TFLite-signatures"),
     "max_tflite_string_bytes": ("byte", "TFLite-string"),
     "max_tflite_shape_rank": ("entry", "TFLite-shape-rank"),
+    "max_tflite_weights": ("entry", "TFLite-weights"),
 }
 
 #: ``Model.description`` texts the converters write when the model has
@@ -120,6 +124,27 @@ def _cap(error: LimitExceeded) -> Cap:
     return model_cap(Cap(getattr(TFLITE_LIMITS, error.bound), unit, purpose), "tflite")
 
 
+def _read_failure(shown: str, exc: Exception) -> ValueError:
+    """The error of a file (*shown*, quoted) that could not be read or
+    mapped (*exc*)."""
+    return ValueError(f"Failed to read TensorFlow Lite file {shown}: {exc}")
+
+
+def _map(fileno: int, model_path: Path) -> mmap:
+    """The file open as *fileno* (at *model_path*), memory mapped for reading.
+
+    Raises:
+        ValueError: It cannot be mapped: larger than the address space (a
+            file over 2 GB on a 32-bit Python: ``OverflowError``), or empty
+            since its size was looked at (``ValueError``).
+    """
+    try:
+        return mmap(fileno, 0, access=ACCESS_READ)
+    except (OverflowError, ValueError) as exc:
+        reraise_internal(exc)
+        raise _read_failure(quote_source(model_path), exc) from exc
+
+
 def _load(model_path: Path) -> TfliteModel:
     """The model at *model_path*, its file memory mapped.
 
@@ -127,13 +152,14 @@ def _load(model_path: Path) -> TfliteModel:
         ModelOverCap: Over a bound.
         ModelLimitExceeded: A vector or a buffer declared past the end of
             the file.
-        ValueError: Not a readable TensorFlow Lite model.
+        ValueError: Not a readable TensorFlow Lite model, or a file that
+            cannot be read or mapped.
     """
     try:
         with model_path.open("rb") as handle:
             if not os.fstat(handle.fileno()).st_size:
                 return read_tflite_flatbuffer(b"", TFLITE_LIMITS)
-            with mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            with _map(handle.fileno(), model_path) as data:
                 return read_tflite_flatbuffer(data, TFLITE_LIMITS)
     except LimitExceeded as exc:
         raise ModelOverCap(_cap(exc)) from exc
@@ -144,9 +170,7 @@ def _load(model_path: Path) -> TfliteModel:
     except FormatError as exc:
         raise ValueError(f"not a readable TensorFlow Lite model: {exc.reason}") from exc
     except OSError as exc:
-        raise ValueError(
-            f"Failed to read TensorFlow Lite file {quote_source(model_path)}: {exc}"
-        ) from exc
+        raise _read_failure(quote_source(model_path), exc) from exc
 
 
 def _spec(tensor: TfliteTensor) -> dict[str, Any]:
@@ -176,11 +200,13 @@ def _is_converter_text(text: str, model: TfliteModel) -> bool:
 
 def _first_entries(values: Iterable[Any], key: str, cut: list[str]) -> list[Any]:
     """The first :data:`MAX_MODEL_ENTRIES` of *values*; *key* added to
-    *cut* when some are left out."""
+    *cut* (once) when some are left out."""
     kept = list(values)
     if len(kept) > MAX_MODEL_ENTRIES:
         del kept[MAX_MODEL_ENTRIES:]
-        cut.append(f"properties.{key}")
+        field = f"properties.{key}"
+        if field not in cut:
+            cut.append(field)
     return kept
 
 
@@ -202,13 +228,13 @@ def _operator_names(model: TfliteModel, cut: list[str]) -> tuple[list[str], list
 
 def _signatures(model: TfliteModel, cut: list[str]) -> list[dict[str, Any]]:
     """The signature definitions: key, subgraph and the names of its
-    inputs and outputs."""
+    inputs and outputs, each list cut as the other lists are."""
     return [
         {
             "key": signature.key,
             "subgraph_index": signature.subgraph_index,
-            "inputs": list(signature.inputs[:MAX_MODEL_ENTRIES]),
-            "outputs": list(signature.outputs[:MAX_MODEL_ENTRIES]),
+            "inputs": _first_entries(signature.inputs, "signature_defs.inputs", cut),
+            "outputs": _first_entries(signature.outputs, "signature_defs.outputs", cut),
         }
         for signature in _first_entries(model.signatures, "signature_defs", cut)
     ]
@@ -280,7 +306,7 @@ def _description(
 ) -> str | None:
     """The Model Metadata's description, else ``Model.description`` unless
     it is a converter's note; the raw ``Model.description`` is kept in
-    *properties* when it is not the one used."""
+    *properties*, as written, when it is not the one used and is not blank."""
     meta = model.model_metadata
     found = stated.text(
         "description",
@@ -290,7 +316,7 @@ def _description(
     raw = stated_text(model.description)
     if found is None and raw and not _is_converter_text(raw, model):
         return stated.text("description", raw, "description")
-    if model.description is not None:
+    if raw and model.description is not None:
         properties["description"] = model.description
     return found
 
@@ -331,8 +357,10 @@ def _io(
 
 
 def _shapes(model: TfliteModel) -> Sequence[tuple[int, ...]]:
-    """One shape per stored weight buffer."""
-    return [weight.shape for weight in model.weights]
+    """One shape per stored weight buffer: its element count as a shape of
+    one dimension (a negative one, the first negative dimension of its
+    tensor's shape, is rejected as that dimension)."""
+    return [(weight.elements,) for weight in model.weights]
 
 
 def read_tflite(model_path: Path) -> AiModelMetadata:

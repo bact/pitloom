@@ -145,8 +145,12 @@ def _parameter_count(
     """An ML Program's count: the elements of its constant tensors, each
     blob once (:func:`derived_parameter_count`). Any other model type's
     count is ``not_measured``, reason ``weight-reader-missing``, said in
-    one ``INFO:`` line; a walk a bound stopped is ``over-cap``."""
+    one ``INFO:`` line; a walk a bound stopped is ``over-cap``. A file that
+    names no model type (no ``Type`` member) stores no weights: no count,
+    silently, as for any source without the fact."""
     program = model.ml_program
+    if program is None and model.model_type_number is None:
+        return None
     if program is None:
         record_fact(
             provenance,
@@ -287,7 +291,8 @@ def read_coreml(model_path: Path) -> AiModelMetadata:
     - ``inputs``, ``outputs``: each feature as
       :func:`~pitloom.extract.ai_model._coreml_fields.feature_spec` says.
     - ``parameter_count``: an ML Program's constant tensors, each blob once;
-      ``not_measured`` for every other type (``weight-reader-missing``).
+      ``not_measured`` for every other type (``weight-reader-missing``);
+      none, silently, when the file names no type (it stores no weights).
     - ``properties``: as
       :func:`~pitloom.extract.ai_model._coreml_fields.model_properties`.
 

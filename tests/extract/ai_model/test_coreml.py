@@ -435,10 +435,34 @@ def test_an_unreadable_file_is_a_value_error(tmp_path: Path) -> None:
         read_coreml(tmp_path)
 
 
-def test_an_empty_file_is_an_empty_model(tmp_path: Path) -> None:
-    meta = read_coreml(_write(tmp_path, b""))
+@pytest.mark.parametrize(
+    "data",
+    [b"", (COREML_FIXTURES / "tiny.mlmodel").read_bytes()],
+    ids=["empty", "tiny-fixture"],
+)
+def test_a_file_that_names_no_model_type_has_no_count_silently(
+    tmp_path: Path, data: bytes, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No ``Type`` member: the file stores no weights, so no count and no
+    ``not_measured`` entry or line (absent source data is not a deviation)."""
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
+        meta = read_coreml(_write(tmp_path, data))
     assert meta.format_info.model_format is AiModelFormat.COREML
-    assert meta.provenance == {"parameter_count": f"Source: m.mlmodel | {_NOT_READ}"}
+    assert meta.parameter_count is None
+    assert "parameter_count" not in meta.provenance
+    assert not caplog.records
+
+
+def test_a_type_the_reader_does_not_know_still_says_its_weights_are_not_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A ``Type`` member of an unknown number stores weights the reader
+    cannot read: ``weight-reader-missing``, as a known classical type."""
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
+        meta = read_coreml(_write(tmp_path, model(lfield(7777, b""))))
+    assert meta.parameter_count is None
+    assert meta.provenance["parameter_count"] == f"Source: m.mlmodel | {_NOT_READ}"
+    assert _info_codes(caplog) == ["weight-reader-missing"]
 
 
 @pytest.mark.parametrize(
