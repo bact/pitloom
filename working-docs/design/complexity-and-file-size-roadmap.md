@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-17
-Last-Modified: 2026-11-19
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026 Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,8 +12,9 @@ See also: [cli-test-coverage-roadmap.md](../implementation/cli-test-coverage-roa
 for the sibling test-suite health effort this doc's structure follows.
 
 **Status:**
-- McCabe complexity ratchet: `max-complexity = 14` (`pyproject.toml` ruff
-  `C90` and `.flake8`; target 10).
+- McCabe complexity ratchet: `max-complexity = 13` (`pyproject.toml` ruff
+  `C90` and `.flake8`; target 10). Lowered from 14 on 2026-11-30: no
+  function was above 13; one (`canonical_json.indent_canonical`, 13) blocks 12.
 - Cognitive complexity ratchet: `max-cognitive-complexity = 20` (`.flake8`;
   target 15).
 - File-size refactoring is **not** complete: files drift above the limits (see
@@ -29,7 +30,7 @@ Rather than block the tooling activation on refactoring all of them in a single
 step, both were ratcheted downwards progressively.
 
 Following PR #161's decomposition passes, the ratchet ceilings are:
-- **McCabe Complexity Ceiling**: 14 (Target: 10)
+- **McCabe Complexity Ceiling**: 13 (Target: 10)
 - **Cognitive Complexity Ceiling**: 20 (Target: 15)
 
 ## File-size limits status (DRIFTED -- needs a follow-up pass)
@@ -85,6 +86,6 @@ close that gap -- not yet implemented.
 ## Next steps towards target ceilings
 
 The final target floors are:
-- `[tool.ruff.lint.mccabe] max-complexity`: 14 -> target 10.
+- `[tool.ruff.lint.mccabe] max-complexity`: 13 -> target 10.
 - `.flake8 max-cognitive-complexity`: 20 -> target 15.
 - `[tool.pylint.design]`: `max-args` 6 -> target 5, `max-locals` 17 -> target 15.
