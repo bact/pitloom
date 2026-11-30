@@ -6,7 +6,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Recognised, not read: fixtures
 
-File details for `coreml/`, `flax/`, `openvino/`, `rust_ot/` and `tflite/`,
+File details for `coreml/tiny.mlmodel`, `flax/`, `openvino/`, `rust_ot/` and
+`tflite/tiny.tflite`,
 and the model directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
 and `tf_savedmodel/`.
 See also: [AI model fixtures](../README.md) (summary).
@@ -22,7 +23,7 @@ read. All were made by
 | :--- | :--- | :--- |
 | `tflite/tiny.tflite` | 32: `1c 00 00 00` `TFL3`, 24 zero bytes | `TFL3` at offset 4; TensorFlow Lite is read since, and this file does not parse (its root table's vtable has size 0): it is the file that keeps the format-only entry with one warning ([real files](tflite.md)) |
 | `flax/flax_model.msgpack` | 12: `81 a6` `params` `81 a1` `w` `01` | file name, and a first byte opening a MessagePack map (`0x81`) |
-| `coreml/tiny.mlmodel` | 4: `08 04 12 00` | extension, and `0x08`, a byte under `0x80`, `0x12` |
+| `coreml/tiny.mlmodel` | 4: `08 04 12 00` | extension, and `0x08`, a byte under `0x80`, `0x12`; Core ML is read since, and this file parses: specification version 4, an empty description, no model type ([the reader's files](coreml-reader.md)) |
 | `openvino/openvino_model.xml` | 81: XML declaration, `<net name="tiny" version="11">`, empty `layers` and `edges` | extension, root element `net`, and the `.bin` beside it |
 | `openvino/openvino_model.bin` | 16 zero bytes | none: the weights file of the pair, listed with its digests |
 | `rust_ot/rust_model.ot` | 244: stored ZIP, entries `archive/data.pkl` and `archive/version` | file name, and the ZIP signature `PK\x03\x04` |

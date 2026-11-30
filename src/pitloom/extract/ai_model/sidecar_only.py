@@ -4,9 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Model formats Pitloom recognises by their bytes or names before any
-reader runs (the sidecar-only tier): TensorFlow Lite (read since by its own
-reader, :mod:`pitloom.extract.ai_model.tflite`), Flax, Core ML
-``.mlmodel``, OpenVINO IR and ``rust_model.ot`` (not read).
+reader runs (the sidecar-only tier): TensorFlow Lite and Core ML
+``.mlmodel`` (read since by their own readers,
+:mod:`pitloom.extract.ai_model.tflite` and
+:mod:`pitloom.extract.ai_model.coreml`), Flax, OpenVINO IR and
+``rust_model.ot`` (not read).
 
 :func:`recognise` is a pure function of a file's leading bytes and its name:
 no weight is parsed, nothing is opened. Each format has a first check that is

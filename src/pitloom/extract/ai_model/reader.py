@@ -5,11 +5,11 @@
 
 """Format detection and reader dispatch for AI model files.
 
-Supports CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX, PyTorch,
-PyTorch PT2, Safetensors and TensorFlow Lite (recognised by
+Supports Core ML ``.mlmodel``, CRFsuite, fastText, GGUF, HDF5, Keras,
+NumPy, ONNX, PyTorch, PyTorch PT2, Safetensors and TensorFlow Lite (Core ML
+and TensorFlow Lite recognised by
 :mod:`pitloom.extract.ai_model.sidecar_only`) formats, and recognises
-(without reading) Flax, Core ML ``.mlmodel``, OpenVINO IR and
-``rust_model.ot``.
+(without reading) Flax, OpenVINO IR and ``rust_model.ot``.
 
 Some formats require optional dependencies to read metadata:
 
@@ -38,6 +38,7 @@ from pitloom.core.lfs_pointer import (
     opens_lfs_pointer,
     refuse_named_pointer,
 )
+from pitloom.extract.ai_model.coreml import read_coreml
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.directory_formats import directory_reader_for
 from pitloom.extract.ai_model.fasttext import read_fasttext
@@ -116,12 +117,12 @@ class FormatInfo:
 # Format identification metadata (extensions, magic bytes) is on AiModelFormat.
 # Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
 # followed by an opening '{'; this heuristic lives in _match_magic.
-# The formats of pitloom.extract.ai_model.sidecar_only (but TensorFlow Lite,
-# recognised there and read by its own reader) and of
+# The formats of pitloom.extract.ai_model.sidecar_only (but Core ML and
+# TensorFlow Lite, recognised there and read by their own readers) and of
 # pitloom.extract.ai_model.directory_formats (a directory) are recognised, not
 # read: their "reader" lists the format and what no reader can state.
 REGISTRY: tuple[FormatInfo, ...] = (
-    FormatInfo(format=AiModelFormat.COREML, reader=reader_for(AiModelFormat.COREML)),
+    FormatInfo(format=AiModelFormat.COREML, reader=read_coreml),
     FormatInfo(
         format=AiModelFormat.COREML_COMPILED,
         reader=directory_reader_for(AiModelFormat.COREML_COMPILED),

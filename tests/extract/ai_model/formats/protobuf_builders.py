@@ -15,15 +15,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
-#: Where the Core ML reader's fixtures are until the reader is registered
-#: (they then move to ``coreml/``: ``details/coreml-reader.md``).
-COREML_FIXTURES = (
-    Path(__file__).parents[3]
-    / "fixtures"
-    / "aimodels"
-    / "details"
-    / "coreml-reader-files"
-)
+#: Where the Core ML reader's fixtures are (``details/coreml-reader.md``).
+COREML_FIXTURES = Path(__file__).parents[3] / "fixtures" / "aimodels" / "coreml"
 
 
 def varint(value: int) -> bytes:

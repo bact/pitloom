@@ -16,12 +16,10 @@ stdlib readers; step 5, ONNX, reuses the wire reader),
 [model-format-mapping-parity.md](../implementation/model-format-mapping-parity.md),
 [evidence-levels.md](evidence-levels.md).
 
-Status: the parser, its adapter and their tests are built (branch
-`coreml-reader`, 2026-11-30); the reader is **not registered**. A `.mlmodel`
-is still "recognised, not read" until the registration step below, which
-comes after the TensorFlow Lite branch (it brings the shared "recognised
-but unreadable keeps its old entry" mechanism, choice B3). Moves to
-`implementation/` when registered.
+Status: built and **registered** (branch `coreml-reader`, 2026-11-30): the
+parser, its adapter, their tests, and the registration below, on the
+TensorFlow Lite branch's mechanisms. The user docs pass (listed at the end)
+is not done yet; the note moves to `implementation/` with it.
 
 ## Schema pin
 
@@ -162,89 +160,75 @@ exporters' `userDefined` keys as fields (`co.huggingface.exporters.name`,
 | C-4 | `type_of_model` labels: `mlProgram` is `neural network`; `customModel`, `linkedModel`, `serializedModel` have none | the member name as the type |
 | C-5 | `com.github.apple.coremltools.source` is not `format_info.framework` (it is `hand-built` in our fixtures, a converter's input in real ones) | map it |
 | C-6 | The function's active block is the one `opset` names; all when it names none | always all |
-| C-7 | The fixtures wait in `tests/fixtures/aimodels/details/coreml-reader-files/`: in `coreml/` the provenance golden test lists every recognised fixture and would fail until regenerated, which is the registration step's | regenerate the golden now |
+| C-7 | The fixtures waited in `details/coreml-reader-files/` until the registration moved them to `coreml/` and regenerated the provenance golden | regenerate the golden before |
 | C-8 | Not wheel-gated (stdlib, bounded, as CRFsuite) | gate it |
 
-## Registration (the next step), file by file
+## Registration (done 2026-11-30)
 
-After the TensorFlow Lite branch is merged in:
+What the registration changed, against the list this note held before it:
 
-1. `src/pitloom/extract/ai_model/reader.py`: `REGISTRY` row of
-   `AiModelFormat.COREML` becomes `read_coreml` (from
-   `pitloom.extract.ai_model.coreml`), wrapped by the TF Lite branch's
-   "recognised but unreadable keeps its old entry" mechanism (B3); no
-   `_EXTENSION_ADMITS` entry and no `extensions` (B3).
-2. `src/pitloom/extract/ai_model/format_roles.py`: take `COREML` out of
-   `UNREAD_FORMATS` (it has a reader), `NON_ANCHOR_FORMATS` and
-   `SERIALISATION_FORMATS` (B4: a variant, listed under a primary by
-   `_model_variants`, not as an unread serialisation), and
-   `LATE_BATCH_FORMATS` (B7: built with the read models; ids renumber);
-   keep it in `DIRECTORY_FILE_FORMATS` (B2: the `model.mlmodel` inside an
-   `.mlpackage`/`.mlmodelc` stays a file of that directory),
-   `NON_DEMOTING_FORMATS` (no choice changes ruling 2 for Core ML) and
-   `PROBED_ALOUD_FORMATS` (ruling 1b: it was not read before the tier).
-   The directory formats stay unread in every set. Update
-   `tests/extract/ai_model/test_format_roles.py` (its rows per format) and
-   the table of `model-sidecar-only-tier-format-roles.md`.
-3. `src/pitloom/extract/_model_variants.py`: add `AiModelFormat.COREML` to
-   `VARIANT_FORMATS` (B4); the sweep must show `mobilebert.mlmodel` beside a
-   `model.safetensors` and a config becomes a variant.
-4. `src/pitloom/extract/directory_formats.py`: make
-   `compiled_metadata_facts` take its version through
-   `_coreml_fields.coremltools_version` and `COREMLTOOLS_VERSION_KEY`
-   (today a copy of the rule; the drift test in
-   `tests/extract/ai_model/test_coreml.py` holds them equal until then).
-5. Fixtures: `git mv tests/fixtures/aimodels/details/coreml-reader-files/*
-   tests/fixtures/aimodels/coreml/`, point `COREML_FIXTURES` in
-   `tests/extract/ai_model/formats/protobuf_builders.py` at `coreml/`, add
-   the six files to `tests/fixtures/aimodels/README.md` (summary table,
-   with a "Core ML reader" link to `details/coreml-reader.md`, whose first
-   paragraph then loses the "until registered" text) and to
-   `tests/fixtures/README.md`. `coreml/tiny.mlmodel` (`08 04 12 00`) parses
-   once read (specification 4, an empty description, no `Type`): every test
-   using it as the unread exemplar must be re-pointed, not relaxed:
-   `tests/_model_fixtures.py` (`UNREAD_FIXTURES`),
-   `tests/extract/ai_model/test_sidecar_only.py`,
-   `tests/extract/scanner/test_scanner_sidecar_only.py`,
-   `tests/extract/test_sidecar_only_surfaces.py`,
-   `tests/extract/model_grouping/` (`_grouping_fixtures.py`,
-   `test_model_grouping.py`), `tests/extract/model_directory/`
-   (`test_model_directory_surfaces.py`, `test_directory_formats.py`),
-   `tests/extract/remote/test_git_fetch_models.py`,
-   `tests/extract/test_model_target.py`,
-   `tests/assemble/test_source_metadata_annotation.py` (its `coreml`
-   folder cases gain raw metadata), and
-   `tests/fixtures/aimodels/details/sidecar-only.md`. Then regenerate
-   `tests/fixtures/aimodels/provenance-golden.json`
-   (`python tests/extract/ai_model/test_provenance_golden.py`; its
-   `_SKIPPED_NAMES` already skips `generate_fixtures.py`). The sdist exclude
-   `tests/fixtures/aimodels/coreml/*.mlmodel` covers the moved files;
-   `generate_fixtures.py` ships as CRFsuite's does. While staged, the files
-   in `details/coreml-reader-files/` are **not** excluded from the sdist
-   (about 72 KB).
-6. Docs: `docs/ai-model-formats.md` (recognition table: the `format`
-   provenance of a read file; "Not read" prose at lines ~399-401),
-   `docs/ai-model-formats-fields.md` ("What each format holds" row,
-   "Filled by" cells), `docs/metadata-provenance.md` (the
-   `tensor_element_sum` row: add "Core ML ML Program `const` tensors"),
-   the parity document row below, the `reader-missing` summary (drop
-   "Core ML" `.mlmodel`; keep the directories) in
-   `src/pitloom/messages/_model_stub.py`, then
-   `python scripts/generate_message_reference.py --write`;
-   `skills/sbom-generate/SKILL.md` description (the list of local model
-   files: add Core ML) and the skills' references that quote the Core ML
-   `reader-missing` case; `CHANGELOG.md` (one entry, the PR link); the
-   roadmap bullet.
-7. Checks: the before/after sweep of B0 and B7 (documents without Core ML
-   byte-identical; with it the same entity set plus facts), the manual CLI
-   checks' model set, `pytest -m platform` on Windows and macOS.
+1. `reader.REGISTRY`: `AiModelFormat.COREML` is read by `read_coreml`; no
+   `_EXTENSION_ADMITS` entry and no `extensions` (B3): recognition is
+   unchanged (`sidecar_only.recognise`, the `.mlmodel` suffix and the
+   leading bytes). Not wheel-gated, no library (C-8; said in
+   `docs/ai-model-scan-limits.md` beside TensorFlow Lite, its caps in
+   `-caps.md`).
+2. `format_roles`: `COREML` left `UNREAD_FORMATS`, `NON_ANCHOR_FORMATS`,
+   `SERIALISATION_FORMATS` (B4), `LATE_BATCH_FORMATS` (B7) and, as
+   TensorFlow Lite did, `PROBED_ALOUD_FORMATS` (this note had kept it there:
+   a read format probes as the others, U4; the owner's brief said to mirror
+   TensorFlow Lite). Kept in `DIRECTORY_FILE_FORMATS` (B2: never reached, the
+   name gate keeps a `.mlmodel` under a model directory a file of it first),
+   `NON_DEMOTING_FORMATS` (B2) and `FALLBACK_ENTRY_FORMATS` (B3: an
+   unparseable `.mlmodel` keeps the format-only entry, reason
+   `model-unreadable` or `over-cap`, one `WARNING:`). The probe test
+   (`test_format_roles.py`) moves Core ML in each set as it moves
+   TensorFlow Lite.
+3. `_model_variants.VARIANT_FORMATS` gained `COREML` (B4). No conventional
+   weight name: `exporters` writes an `.mlpackage`, and distilgpt2's
+   `coreml_model.mlmodel` was uploaded by hand from
+   `swift-coreml-transformers` (its pull request 6). `model.mlmodel` beside
+   `model.safetensors` is a variant (one stem); `coreml_model.mlmodel` or
+   `mobilebert.mlmodel` is its own package with no link. As format name
+   `coreml` sorts first after `PRIMARY_ORDER`, a `.mlmodel` is a folder's
+   primary before an HDF5, Keras or TensorFlow Lite file.
+4. `directory_formats.compiled_metadata_facts` takes the version through
+   `_coreml_fields.coremltools_version` and `COREMLTOOLS_VERSION_KEY` (the
+   drift test stays).
+5. Fixtures moved to `coreml/` (`git mv`), `COREML_FIXTURES` points there,
+   the READMEs list them; the sdist excludes `coreml/*.mlmodel` (checked
+   with hatchling's file list: no `.mlmodel` ships, `generate_fixtures.py`
+   does). `coreml/tiny.mlmodel` parses (specification 4, no `Type`): it is
+   a read model with almost no facts, `weight-reader-missing` said for it.
+   Tests that used it as the unread exemplar were re-pointed at Flax,
+   OpenVINO or `rust_model.ot`; the unparseable case is built in the tests
+   (`COREML_UNREADABLE`). Provenance golden regenerated.
+6. `weight-reader-missing` is said once per model (as `reader-missing`),
+   never for a measured ML Program, never with `reader-missing`; a project
+   of many such models says one line each.
+7. Tests: `test_coreml_surfaces.py`, `test_coreml_directory_surfaces.py`
+   (B2 on every surface), `scanner/test_scanner_failed_read_coreml.py`.
 
-### The parity document row (to add to "The record, per format")
+The parity rows are in
+[model-format-mapping-parity.md](../implementation/model-format-mapping-parity.md).
 
-| Format | Versions the code knows | Stored in the file | Not stored (do not read), or stored and deliberately not read | Version-dependent |
-| - | - | - | - | - |
-| Core ML `.mlmodel` | `specificationVersion` (int32; 1 to 10 seen in the schema, 0 absent), recorded as `format_version` | protobuf `Model` (coremltools 9.0 schema, 428d4b2): the `Type` member, `description.input`/`output` (name, short description, feature type and its shape, data type, image size, key type), predicted feature names, `metadata` (`shortDescription`, `versionString`, `author`, `license`, `userDefined` map), an ML Program's `const` tensor types (the parameter count, each blob once) | Stored, not read: neural-network, pipeline and classical weights (no count: `weight-reader-missing`), a pipeline's nested models, `state`, `trainingInput`, shape flexibility, default values; an unset proto3 scalar reads as `0`/`""` and is treated as absent; `userDefined` map order is not stable (sorted) | from 9, `description.functions` and `defaultFunctionName`: a multi-function model's I/O is its default function's (`formats/coreml.py`) |
+### The user docs pass (not done)
 
-And to "Current gaps": `Core ML | parameter count (every type but ML
-Program) | weights in nested layer messages, other models or the OS; the
-whole type member would be read`.
+- `docs/ai-model-formats.md`: the "Recognised, not read" table row for Core
+  ML (line 84) and "Declared by name" (line 100: no longer Core ML for a
+  parsed file), the name list (line 110), the grouping order (lines
+  158-160: Core ML is read, first among the others), the variant formats
+  (lines 152-154: add TensorFlow Lite and Core ML), the model-directory
+  paragraph (lines 180-182: the `model.mlmodel` of an `.mlpackage` is read
+  elsewhere but a file of its directory), "Not yet supported" (lines
+  397-402).
+- `docs/ai-model-formats-fields.md`: a "What each format holds" row (before
+  line 28, CRFsuite), the "Filled by" cells of `description`, `version`, `license`,
+  `originators`, `type_of_model`, `parameter_count` (lines 243-252).
+- `docs/metadata-provenance.md`: the `tensor_element_sum` row (line 120):
+  "Core ML ML Program `const` tensors".
+- `skills/sbom-generate/SKILL.md` description (lines 11-13: Core ML, and TF
+  Lite, move from "unread" to the read list),
+  `skills/sbom-enrich/references/model-stub-diagnosis.md` (lines 24-26, out
+  of its generated block: drop Core ML, and TF Lite, from the formats with
+  no reader); `CHANGELOG.md`; the roadmap bullet.

@@ -26,10 +26,10 @@ a part of a model (a shard), not a model. When the primary's own format is
 met twice, the primary is such a part, so the folder has no set.
 
 Only a format that stores a network's weights or graph
-(:data:`VARIANT_FORMATS`, TensorFlow Lite among them) is in a set: an array
-or a classical model beside the config (NumPy, fastText, CRFsuite) is not
-claimed to be the model the config describes; where the primary is of such
-a format, the folder has no set.
+(:data:`VARIANT_FORMATS`, TensorFlow Lite and Core ML ``.mlmodel`` among
+them) is in a set: an array or a classical model beside the config (NumPy,
+fastText, CRFsuite) is not claimed to be the model the config describes;
+where the primary is of such a format, the folder has no set.
 
 **The name is evidence too** (:func:`named_alike`): a count of formats does
 not tell a model from what a trainer saves beside it (``optimizer.pt``,
@@ -73,6 +73,7 @@ __all__ = [
 
 VARIANT_FORMATS: Final = frozenset(
     {
+        AiModelFormat.COREML,  # choice B4: a model specification, read
         AiModelFormat.HDF5,
         AiModelFormat.KERAS,
         AiModelFormat.ONNX,
@@ -93,7 +94,12 @@ VARIANT_FORMATS: Final = frozenset(
 #: Hub repositories give Keras (``model.keras``, ``model.h5``) and PyTorch
 #: (``model.pt``, ``model.pth``) saves. ``pytorch_model.bin`` is left out:
 #: Pitloom does not read a ``.bin`` as PyTorch (no magic proves it), so it is
-#: never a read file of a set.
+#: never a read file of a set. Core ML has none: Hugging Face's ``exporters``
+#: writes an ``.mlpackage`` (a directory, ``Model.mlpackage`` by default,
+#: ``coreml/<task>/float32_model.mlpackage`` on the Hub), and the
+#: ``coreml_model.mlmodel`` at the root of ``distilbert/distilgpt2`` was
+#: uploaded by hand from ``swift-coreml-transformers`` (its pull request 6),
+#: one repository's name, not a library's.
 CONVENTIONAL_WEIGHT_NAMES: Final = frozenset(
     {
         "model.h5",

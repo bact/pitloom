@@ -178,9 +178,10 @@ for a wheel you trust`. To read them, for a wheel you trust:
 There is no `[tool.pitloom]` key, on purpose: a config file can sit in the
 untrusted tree, so it must not be able to switch the protection off. On any
 other target the option warns that it has no effect. Keras v3, NumPy, PT2,
-CRFsuite and TensorFlow Lite readers do not pass the file to a native
-library (TensorFlow Lite's is Pitloom's own bounded standard-library
-reader, with a work budget, and needs no library), and the
+CRFsuite, TensorFlow Lite and Core ML `.mlmodel` readers do not pass the
+file to a native library (TensorFlow Lite's and Core ML's are Pitloom's own
+bounded standard-library readers, each with a work budget, and need no
+library), and the
 Safetensors reader's Rust library is read in full on purpose: these are not
 gated; the [caps](ai-model-scan-limits-caps.md#size-and-count-caps) still apply to them.
 

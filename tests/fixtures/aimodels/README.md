@@ -6,12 +6,13 @@ SPDX-License-Identifier: CC0-1.0
 
 # AI model fixtures
 
-The `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `hf-folder/`, `keras/`, `numpy/`,
-`onnx/`, `pytorch/`, `pytorch_pt2/`, `safetensors/` and `tflite/` subdirectories
-contain small AI model files used as integration test fixtures. The
-`coreml/`, `flax/`, `openvino/` and `rust_ot/` subdirectories hold
+The `coreml/`, `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `hf-folder/`, `keras/`,
+`numpy/`, `onnx/`, `pytorch/`, `pytorch_pt2/`, `safetensors/` and `tflite/`
+subdirectories contain small AI model files used as integration test fixtures.
+The `flax/`, `openvino/` and `rust_ot/` subdirectories hold
 files of a few bytes in formats Pitloom recognises but does not read
-(`tflite/tiny.tflite` is such a file, kept as one that does not parse), and the
+(`tflite/tiny.tflite` is such a file, kept as one that does not parse;
+`coreml/tiny.mlmodel` one that parses with almost no facts), and the
 `coreml_compiled/`, `coreml_package/`, `orbax/` and `tf_savedmodel/`
 subdirectories a model directory each, a few small files
 ([how each was made](details/sidecar-only.md)).
@@ -80,7 +81,13 @@ recognised under another suffix.
 | `pytorch/example-model.pt` | PyTorch classic | Linear layer (10 features -> 2 outputs) - full model save | CC0-1.0 |
 | `pytorch/example-model.pth` | PyTorch classic | Linear layer (10 features -> 2 outputs) - weights-only save | CC0-1.0 |
 | `pytorch_pt2/example-model.pt2` | PyTorch PT2 Archive | Linear regression (10 features -> 1 output) | CC0-1.0 |
-| `coreml/tiny.mlmodel` | Core ML (recognised, not read) | 4 bytes: `specificationVersion` 4, empty description | CC0-1.0 |
+| `coreml/tiny.mlmodel` | Core ML (read; no model type) | 4 bytes: `specificationVersion` 4, empty description | CC0-1.0 |
+| `coreml/nn-classifier.mlmodel` | Core ML (generated, coremltools 9.0) | Neural network classifier, specification 1 | CC0-1.0 |
+| `coreml/glm-classifier.mlmodel` | Core ML (generated, coremltools 9.0) | GLM classifier, int64 class labels | CC0-1.0 |
+| `coreml/tree-regressor.mlmodel` | Core ML (generated, coremltools 9.0) | Tree ensemble regressor, one branch | CC0-1.0 |
+| `coreml/pipeline-scaler-glm.mlmodel` | Core ML (generated, coremltools 9.0) | Pipeline of a scaler and a GLM regressor, specification 4 | CC0-1.0 |
+| `coreml/silero-vad-ml-program.mlmodel` | Core ML ML Program (FluidInference) | Silero VAD, the `model.mlmodel` of an `.mlpackage`, 309,221 parameters | MIT |
+| `coreml/jina-embeddings-v2-small-en-ml-program.mlmodel` | Core ML ML Program (Jina AI) | Text embeddings, the `model.mlmodel` of an `.mlpackage`, 32,890,617 parameters | Apache-2.0 |
 | `flax/flax_model.msgpack` | Flax (recognised, not read) | 12-byte MessagePack map `{"params": {"w": 1}}` | CC0-1.0 |
 | `openvino/openvino_model.xml`, `openvino/openvino_model.bin` | OpenVINO IR (recognised, not read) | XML graph with a `net` root, and 16 zero bytes of placeholder weights | CC0-1.0 |
 | `rust_ot/rust_model.ot` | `rust_model.ot` (recognised, not read) | Stored ZIP with two entries under `archive/` | CC0-1.0 |
@@ -117,6 +124,7 @@ One file per format, with source, licence and notable extracted metadata:
 - [PyTorch PT2](details/pytorch-pt2.md) (`pytorch_pt2/`)
 - [Safetensors](details/safetensors.md) (`safetensors/`)
 - [TensorFlow Lite](details/tflite.md) (`tflite/`)
-- [Recognised, not read](details/sidecar-only.md) (`coreml/`, `flax/`,
-  `openvino/`, `rust_ot/`, `tflite/tiny.tflite`; the directories `coreml_compiled/`,
-  `coreml_package/`, `orbax/`, `tf_savedmodel/`)
+- [Core ML reader](details/coreml-reader.md) (`coreml/`, but `tiny.mlmodel`)
+- [Recognised, not read](details/sidecar-only.md) (`coreml/tiny.mlmodel`,
+  `flax/`, `openvino/`, `rust_ot/`, `tflite/tiny.tflite`; the directories
+  `coreml_compiled/`, `coreml_package/`, `orbax/`, `tf_savedmodel/`)

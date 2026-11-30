@@ -51,9 +51,11 @@ of the primary
   gives no entry, said after the read (:func:`say_containers_left`).
 
 **The primary** is the first by :func:`primary_rank` (safetensors, GGUF,
-ONNX, PyTorch, then every other format by name: of the unread ones Core ML,
-Flax, OpenVINO IR, ``rust_model.ot``), then by distribution
-path, then by the stable physical path (:data:`Key`): never by scan order.
+ONNX, PyTorch, then every other format by name: Core ML first, so a
+``.mlmodel`` is the primary before an HDF5, Keras or TensorFlow Lite file;
+of the unread ones Flax, OpenVINO IR, ``rust_model.ot``), then by
+distribution path, then by the stable physical path (:data:`Key`): never by
+scan order.
 
 A file grouped under a primary gives no entry and no ``reader-missing``
 line: its record is a :class:`~pitloom.core.model_companion.CompanionFile`

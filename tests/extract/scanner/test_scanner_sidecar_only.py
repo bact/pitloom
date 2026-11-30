@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The entry of a model file in a format Pitloom recognises but does not read
-(Flax, Core ML, OpenVINO IR, ``rust_model.ot``; TensorFlow Lite until it got
-its reader, choice U4): its format, digests and sidecars, what it leaves
+(Flax, OpenVINO IR, ``rust_model.ot``; TensorFlow Lite and Core ML until each
+got its reader, choice U4): its format, digests and sidecars, what it leaves
 ``not_measured``, the one ``reader-missing`` line per model, and a file that
 fails its second check, which is no model, as before.
 
 See also: tests/extract/ai_model/test_sidecar_only.py (the recogniser),
 tests/test_sidecar_only_surfaces.py (every surface) and
-test_scanner_failed_read.py (the same entry for a TensorFlow Lite file that
-does not parse, choice B3).
+test_scanner_failed_read.py (the same entry for a TensorFlow Lite or Core ML
+file that does not parse, choice B3).
 """
 
 # pylint: disable=missing-function-docstring
@@ -48,7 +48,6 @@ _NO_READER = "Source: {name} | Evidence: not_measured | Reason: reader-missing"
 #: format -> the fixture of its folder, and the files the entry's model has.
 _FIXTURE_FILES = {
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
-    AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
 }
@@ -99,7 +98,7 @@ def test_a_lone_file_is_listed_by_its_format_with_every_weight_fact_unmeasured(
 def test_a_format_named_only_says_so_and_a_measured_one_does_not(
     tmp_path: Path,
 ) -> None:
-    declared = {AiModelFormat.FLAX, AiModelFormat.COREML, AiModelFormat.RUST_OT}
+    declared = {AiModelFormat.FLAX, AiModelFormat.RUST_OT}
     for fmt in _FIXTURE_FILES:
         entry = read_model_file(_copy(fmt, tmp_path / str(fmt))).provenance["format"]
         assert ("Evidence: declared" in entry) is (fmt in declared), entry

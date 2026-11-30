@@ -359,8 +359,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   making them one model: no Hugging Face config.json, or a GGUF file, which
   describes itself) is read for that file, as before, and the line names the
   others, which are not listed; so does a second line for the models there of a
-  format Pitloom reads but knows by its content (TensorFlow Lite), each a model
-  of its own. The SBOM describes that model, or the directory's project.
+  format Pitloom reads but knows by its content (TensorFlow Lite, Core ML
+  .mlmodel), each a model of its own. The SBOM describes that model, or the
+  directory's project.
 - **Nothing to do**: the SBOM describes what the line names; to describe another
   file of the directory, name that file.
 - **Lines**:

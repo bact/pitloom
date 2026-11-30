@@ -66,7 +66,10 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.evidence import DECLARED, evidence_segment
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.extract.ai_model._stated_text import stated_text
+from pitloom.extract.ai_model._coreml_fields import (
+    COREMLTOOLS_VERSION_KEY,
+    coremltools_version,
+)
 from pitloom.extract.ai_model.sidecar_only import Recognition, format_only_entry
 from pitloom.messages.files import Cap
 
@@ -359,11 +362,6 @@ def directory_recognition_of(fmt: AiModelFormat) -> Recognition:
     return _BASIS[fmt]
 
 
-#: ``userDefinedMetadata`` keys of a compiled Core ML model naming the tool
-#: that wrote it.
-_COREMLTOOLS_VERSION: Final = "com.github.apple.coremltools.version"
-
-
 def compiled_metadata_facts(data: bytes) -> list[tuple[str, str, str]]:
     """The facts a compiled Core ML model's ``metadata.json`` (*data*, read
     whole) states that are recorded, as ``(field, value, key)``: the Core ML
@@ -378,11 +376,10 @@ def compiled_metadata_facts(data: bytes) -> list[tuple[str, str, str]]:
     if isinstance(spec, int) and not isinstance(spec, bool) and spec >= 0:
         facts.append(("format_version", str(spec), "specificationVersion"))
     user = first.get("userDefinedMetadata")
-    version = (
-        stated_text(user.get(_COREMLTOOLS_VERSION)) if isinstance(user, dict) else None
-    )
+    # The rule a ``.mlmodel``'s ``userDefined`` map is read by (one helper).
+    version = coremltools_version(user) if isinstance(user, dict) else None
     if version is not None:
-        key = f"userDefinedMetadata.{_COREMLTOOLS_VERSION}"
+        key = f"userDefinedMetadata.{COREMLTOOLS_VERSION_KEY}"
         facts.append(("writing_tool", "coremltools", key))
         facts.append(("writing_tool_version", version, key))
     return facts

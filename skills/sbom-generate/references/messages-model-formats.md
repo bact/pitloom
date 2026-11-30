@@ -19,19 +19,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (Flax, Core ML, OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
-| [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, Core ML, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
+| [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
+| [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
 | [`weight-reader-missing`](#weight-reader-missing) | INFO | A model file is read, but its weights are stored where Pitloom's reader of the format does not read them (a Core ML neural network, pipeline, tree ensemble or other classical model; a Core ML ML Program is counted): no parameter count is derived. | 0.26.0 |
 
 ### `reader-missing`
 
 - **Level**: INFO.
-- **Means**: A model file is in a format Pitloom recognises (Flax, Core ML,
-  OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in
-  such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow
-  SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is
-  parsed.
+- **Means**: A model file is in a format Pitloom recognises (Flax, OpenVINO IR,
+  rust_model.ot) but cannot read yet, or a model is a directory in such a format
+  (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax
+  checkpoint): no weight, tensor type or format metadata is parsed.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model by its file name, format and measured hashes
   (a directory: by its name, format and each file in it with its measured
@@ -55,7 +54,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A directory holds one model in several serialisations (model files
   of different formats in one directory whose config.json is a Hugging Face
   model config), some in a format Pitloom recognises but does not read (Flax,
-  Core ML, OpenVINO IR, rust_model.ot, a model directory).
+  OpenVINO IR, rust_model.ot, a model directory).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model once, as the package of its primary
   serialisation (by format: safetensors, GGUF, ONNX, PyTorch, then the others by

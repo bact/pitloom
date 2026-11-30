@@ -14,13 +14,11 @@ classes and pure-Python builders are used):
     python -m venv .coreml-venv
     .coreml-venv/bin/pip install coremltools==9.0 numpy
     .coreml-venv/bin/python \
-        tests/fixtures/aimodels/details/coreml-reader-files/generate_fixtures.py
+        tests/fixtures/aimodels/coreml/generate_fixtures.py
 
 Writes ``nn-classifier.mlmodel``, ``tree-regressor.mlmodel``,
 ``glm-classifier.mlmodel`` and ``pipeline-scaler-glm.mlmodel`` beside this
-script. The files stay in this folder, which no format discovery reads,
-until the Core ML reader is registered; they then move to ``coreml/``
-(``details/coreml-reader.md``).
+script (``details/coreml-reader.md``).
 """
 
 from __future__ import annotations

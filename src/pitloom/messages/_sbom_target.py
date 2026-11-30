@@ -74,8 +74,9 @@ OTHER_MODELS_UNLISTED_LINE: Final = Line(
     since=_DIRECTORY_SINCE,
 )
 #: The same folder's other models of a format Pitloom reads but finds by
-#: their content, not their name (TensorFlow Lite, which has no suffix of
-#: its own): models of their own, not listed.
+#: their content, not by a suffix of a read format (TensorFlow Lite, Core ML
+#: ``.mlmodel``: neither format has ``extensions``, choice B3): models of
+#: their own, not listed.
 OTHER_READ_MODELS_UNLISTED_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: read as its directory's model; %(number)s other "
@@ -107,7 +108,8 @@ TARGET_AMBIGUOUS: Final = Message(
     "file, which describes itself) is read for that "
     "file, as before, and the line names the others, which are not listed; "
     "so does a second line for the models there of a format Pitloom reads "
-    "but knows by its content (TensorFlow Lite), each a model of its own. "
+    "but knows by its content (TensorFlow Lite, Core ML .mlmodel), each a "
+    "model of its own. "
     "The SBOM describes that model, or the directory's project.",
     effect="none",
     actor="none",

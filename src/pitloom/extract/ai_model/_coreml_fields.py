@@ -114,10 +114,9 @@ _MEMBER_DTYPES: Final[Mapping[str, str]] = MappingProxyType(
 def coremltools_version(user_defined: Mapping[str, object]) -> str | None:
     """The ``coremltools`` version a model's ``userDefined`` metadata
     states (:data:`COREMLTOOLS_VERSION_KEY`, stripped), ``None`` when
-    blank or of another type: the rule
+    blank or of another type; the rule
     :func:`~pitloom.extract.ai_model.directory_formats.compiled_metadata_facts`
-    applies to a compiled model (``tests/extract/ai_model/test_coreml.py``
-    holds the two equal)."""
+    applies to a compiled model's ``userDefinedMetadata`` too."""
     return stated_text(user_defined.get(COREMLTOOLS_VERSION_KEY))
 
 

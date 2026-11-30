@@ -31,6 +31,9 @@ _ROOT = Path(__file__).resolve().parent / "fixtures" / "aimodels"
 
 #: Each supported format to its fixture, relative to ``tests/fixtures/aimodels``.
 FORMAT_FIXTURES: dict[AiModelFormat, str] = {
+    # Read since choice U4: a real ML Program (its parameter count measured),
+    # not the 4-byte ``coreml/tiny.mlmodel``, which parses but has no type.
+    AiModelFormat.COREML: "coreml/silero-vad-ml-program.mlmodel",
     AiModelFormat.CRFSUITE: "crfsuite/complete.crfsuite",
     AiModelFormat.FASTTEXT: "fasttext/sentimentdemo.bin",
     AiModelFormat.GGUF: "gguf/ggml-vocab-bert-bge.gguf",
@@ -47,10 +50,11 @@ FORMAT_FIXTURES: dict[AiModelFormat, str] = {
 }
 
 #: Formats the header alone does not confirm: a ZIP (Keras, PT2, PyTorch)
-#: or protobuf (ONNX) file needs its suffix, so a copy named ``x.dat`` is
-#: not recognised by its content.
+#: or protobuf (ONNX, Core ML) file needs its suffix, so a copy named
+#: ``x.dat`` is not recognised by its content.
 NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
     {
+        AiModelFormat.COREML,
         AiModelFormat.KERAS,
         AiModelFormat.ONNX,
         AiModelFormat.PYTORCH,
@@ -58,10 +62,9 @@ NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
     }
 )
 
-#: Each format recognised but not read to its fixture (``coreml/`` and so on),
+#: Each format recognised but not read to its fixture (``flax/`` and so on),
 #: relative to ``tests/fixtures/aimodels``: a reader is never called for it.
 UNREAD_FIXTURES: dict[AiModelFormat, str] = {
-    AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
@@ -71,6 +74,12 @@ UNREAD_FIXTURES: dict[AiModelFormat, str] = {
 #: parse: the 32-byte placeholder the format was recognised by before it was
 #: read; its read fails and it keeps the format-only entry (choice B3).
 TFLITE_UNREADABLE: Path = _ROOT / "tflite" / "tiny.tflite"
+
+#: The bytes of a file recognised as Core ML (a ``.mlmodel`` opening with
+#: ``specificationVersion`` 4 and the description's tag) that does not parse:
+#: the description's length runs past the file. Its read fails and it keeps
+#: the format-only entry (choice B3).
+COREML_UNREADABLE: bytes = b"\x08\x04\x12\xff\x7f"
 
 #: Each directory format (recognised, not read) to its fixture directory,
 #: relative to ``tests/fixtures/aimodels``: the directory is the model.
@@ -90,7 +99,8 @@ DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
 UNREAD_FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(UNREAD_FIXTURES, key=str))
 
 #: Those a copy named ``x.dat`` loses: recognised by name, not by content
-#: (every unread format; TensorFlow Lite, recognised by its bytes, is read).
+#: (every unread format; TensorFlow Lite, recognised by its bytes, and Core
+#: ML, by its suffix and bytes, are read: Core ML is in :data:`NEEDS_SUFFIX`).
 UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS)
 
 #: A Hatchling project whose wheel (its build file list) is package ``demo``.

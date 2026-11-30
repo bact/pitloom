@@ -6,10 +6,10 @@
 """Each surface that finds a model file gives the same entry for a file in a
 format Pitloom recognises but does not read: ``loom model`` and the library's
 model route, a project scan (``loom project``, the library, the Hatchling
-hook) and a wheel. So does a TensorFlow Lite file that does not parse (read
-since choice U4; never thinner than before, choice B3), its weights' facts
-``model-unreadable``. The SBOM is schema-valid, names no temporary path, and
-is the same bytes on a second run.
+hook) and a wheel. So does a TensorFlow Lite or Core ML file that does not
+parse (each read since choice U4; never thinner than before, choice B3), its
+weights' facts ``model-unreadable``. The SBOM is schema-valid, names no
+temporary path, and is the same bytes on a second run.
 
 See also: tests/extract/scanner/test_scanner_sidecar_only.py (the entries) and
 tests/extract/test_hf_sidecar.py (the same surfaces for a read format).
@@ -39,7 +39,11 @@ from pitloom.extract._sidecar_only_entry import measure_beside
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import run_loom
-from tests._model_fixtures import make_hf_folder, write_model_project
+from tests._model_fixtures import (
+    COREML_UNREADABLE,
+    make_hf_folder,
+    write_model_project,
+)
 from tests._path_leak import assert_no_path
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import write_model_wheel
@@ -49,7 +53,8 @@ pytestmark = pytest.mark.platform
 
 _FIXTURES = Path(__file__).parents[1] / "fixtures" / "aimodels"
 #: format -> its fixture folder and the name of its model file. TensorFlow
-#: Lite's is the 32-byte placeholder, recognised and not parsed (B3).
+#: Lite's is the 32-byte placeholder, recognised and not parsed (B3); Core
+#: ML's (the fixture parses) is written as :data:`_UNPARSED` holds it.
 _MODELS = {
     AiModelFormat.TFLITE: ("tflite", "tiny.tflite"),
     AiModelFormat.FLAX: ("flax", "flax_model.msgpack"),
@@ -57,9 +62,15 @@ _MODELS = {
     AiModelFormat.OPENVINO: ("openvino", "openvino_model.xml"),
     AiModelFormat.RUST_OT: ("rust_ot", "rust_model.ot"),
 }
+#: The bytes of a model file recognised and not parsed, by format, where
+#: its fixture parses: a Core ML file whose description runs past its end.
+_UNPARSED = {AiModelFormat.COREML: COREML_UNREADABLE}
 #: Why the weights' facts are not measured: no reader, or (TensorFlow Lite,
-#: choice B3) a reader that failed.
-_REASONS = {AiModelFormat.TFLITE: "model-unreadable"}
+#: Core ML, choice B3) a reader that failed.
+_REASONS = {
+    AiModelFormat.TFLITE: "model-unreadable",
+    AiModelFormat.COREML: "model-unreadable",
+}
 _NO_READER = "reader-missing"
 _SURFACES = ["cli-model", "library-model", "library-project", "hook", "wheel"]
 #: What a model read out of a wheel member lacks: the folder's sidecars.
@@ -74,7 +85,10 @@ def _put(fmt: AiModelFormat, folder: Path, *, sidecars: bool = True) -> Path:
         (folder / "model.safetensors").unlink()
     folder.mkdir(parents=True, exist_ok=True)
     source = _FIXTURES / _MODELS[fmt][0] / _MODELS[fmt][1]
-    shutil.copyfile(source, folder / source.name)
+    if fmt in _UNPARSED:
+        (folder / source.name).write_bytes(_UNPARSED[fmt])
+    else:
+        shutil.copyfile(source, folder / source.name)
     if fmt is AiModelFormat.OPENVINO:  # the pair's weights
         shutil.copyfile(source.with_suffix(".bin"), folder / f"{source.stem}.bin")
     return folder / source.name
@@ -203,7 +217,8 @@ def test_a_project_scan_says_the_no_reader_line_once_per_model(
         generate_project_sbom(project, output_path=out, offline=True)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
     assert codes.count(_NO_READER) == len(_MODELS) - len(_REASONS)
-    # the TensorFlow Lite file that does not parse: its one warning (B3)
+    # each TensorFlow Lite or Core ML file that does not parse: its one
+    # warning (B3)
     assert codes.count("model-unreadable") == len(_REASONS)
 
 

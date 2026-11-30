@@ -7,10 +7,11 @@
 FOLDER``, a Git URL's folder): its model files of a format Pitloom reads
 first, as every release found them (one is the folder's model, the models of
 formats it does not read beside it named in one ``INFO:`` unless grouped
-with it, and those of a format it reads but knows by content alone,
-TensorFlow Lite, in another); with none, its files of the formats
-recognised but not read and its model directories, counting one model in
-several serialisations once (:mod:`pitloom.extract._model_grouping`).
+with it, and those of a format it reads but no read suffix names,
+TensorFlow Lite and Core ML ``.mlmodel``, in another); with none, its files
+of the formats recognised but not read and its model directories, counting
+one model in several serialisations once
+(:mod:`pitloom.extract._model_grouping`).
 
 See also: :mod:`pitloom.extract.model_target` (the rule that uses it, and
 re-exports :func:`model_files_in`).
@@ -157,9 +158,10 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
     :func:`~pitloom.extract._model_named.named_plan`), so none is listed: a
     file, a model directory in it, or the folder itself when a container's
     marker (a SavedModel's) is in it; and in a second ``INFO:`` the files
-    there of a format Pitloom reads but finds by its content alone
-    (TensorFlow Lite: no suffix names it, so it is not one of the folder's
-    read model files), each a model of its own, not listed either. Nothing
+    there of a format Pitloom reads but finds by its content (TensorFlow
+    Lite, Core ML ``.mlmodel``: no read suffix names it, so it is not one of
+    the folder's read model files), each a model of its own, not listed
+    either. Nothing
     when there is none; each file is sniffed quietly."""
     if len(folder.unread_names) > MAX_FOLDER_CANDIDATES:
         log.debug("over %d other model files: none named", MAX_FOLDER_CANDIDATES)

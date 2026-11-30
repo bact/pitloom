@@ -11,13 +11,10 @@ File details for the fixtures of the Core ML `.mlmodel` reader. See also:
 [Recognised, not read](sidecar-only.md) (`coreml/tiny.mlmodel`, the
 directory fixtures).
 
-Until the reader is registered, the six files sit in
-`details/coreml-reader-files/`, which no format discovery reads, so no
-existing test sees them; the registration step moves them to `coreml/`
-(the paths below) and adds rows for them to the summary table of
-[the README](../README.md) and to `tests/fixtures/README.md`. Each file is
+The six files are in `coreml/` with `generate_fixtures.py`. Each file is
 read by `tests/extract/ai_model/formats/test_coreml*.py` and
-`tests/extract/ai_model/test_coreml.py`; the expected values are those the
+`tests/extract/ai_model/test_coreml.py`, and on every surface by
+`tests/extract/test_coreml_surfaces.py`; the expected values are those the
 coremltools 9.0 bindings read (`Model_pb2.Model.ParseFromString`), checked
 again by `formats/test_coreml_bindings.py` wherever coremltools is installed.
 

@@ -162,7 +162,7 @@ def test_a_fixture_reads_as_the_bindings_parse_it(name: str) -> None:
     assert found.is_updatable == (spec.isUpdatable or None)
     assert (found.model_type, found.model_type_number) == (
         kind,
-        _number(model_pb2.Model, kind),
+        None if kind is None else _number(model_pb2.Model, kind),  # tiny: none
     )
     assert found.inputs == tuple(_feature(f) for f in desc.input)
     assert found.outputs == tuple(_feature(f) for f in desc.output)

@@ -21,8 +21,8 @@ opinion B2). Each ruling now asks its own set in
 recognition set (the late batch adds the directory formats), so a newly
 recognised format is unread in every ruling until one is made for it.
 `tests/extract/ai_model/test_format_roles.py` pins each set, per format,
-to the expression it replaced, and shows that taking TensorFlow Lite out of
-one set changes that ruling's behaviour and no other.
+to the expression it replaced, and shows that taking TensorFlow Lite or
+Core ML out of one set changes that ruling's behaviour and no other.
 
 A format that gains a reader leaves the set of each ruling that changes for
 it, and its row in that test:
@@ -51,6 +51,23 @@ sorts a `.tflite` with the names it does not read by suffix, so beside a
 read model file it is said in a second `target-ambiguous` line (a model of
 its own, not listed) rather than counted as a second read model.
 
+Core ML `.mlmodel` since its reader (2026-11-30, choice U4), as TensorFlow
+Lite: out of `UNREAD_FORMATS`, `NON_ANCHOR_FORMATS`, `SERIALISATION_FORMATS`
+(B4), `PROBED_ALOUD_FORMATS` and `LATE_BATCH_FORMATS` (B7); kept in
+`DIRECTORY_FILE_FORMATS` and `NON_DEMOTING_FORMATS` (B2: the `model.mlmodel`
+of an `.mlpackage` or `.mlmodelc` is a file of that directory's package)
+and `FALLBACK_ENTRY_FORMATS` (B3). The directory formats (`.mlpackage`,
+`.mlmodelc`) stay unread in every set. It joined `VARIANT_FORMATS`, with no
+conventional weight name: Hugging Face's `exporters` writes an
+`.mlpackage`, and `distilbert/distilgpt2`'s `coreml_model.mlmodel` was
+uploaded by hand. `DIRECTORY_FILE_FORMATS` is not reached for it: a
+`.mlmodel` under a model directory fails the name gate before its format
+is asked (the probe test says so), so B2 holds twice; `NON_DEMOTING_FORMATS`
+is reached by a `.mlmodel` named on its own in a SavedModel
+(`_model_named.named_plan`). Its format name sorts first among the formats
+after `PRIMARY_ORDER`, so a `.mlmodel` beside an HDF5, Keras or TensorFlow
+Lite file and a config is the folder's primary.
+
 Not decided by these sets:
 
 - **The gate.** `scanner_wheel.WHEEL_GATED_FORMATS` alone decides what a
@@ -61,7 +78,8 @@ Not decided by these sets:
   `.zip`), and a folder target splits its files into read and unread by the
   same test (`_model_folder.FolderModels`). While TensorFlow Lite and Core
   ML have no `extensions` (B3), a `.tflite` or `.mlmodel` under a model
-  directory is never sniffed there, whatever the sets say; only their bytes
-  under a read suffix reach the sets.
+  directory is never sniffed there, whatever the sets say; only TensorFlow
+  Lite's bytes under a read suffix reach the sets (Core ML needs its own
+  suffix to be recognised).
 - **The REGISTRY stubs** (`reader.REGISTRY`, `sidecar_only.reader_for`):
   one row per format, replaced by its reader.

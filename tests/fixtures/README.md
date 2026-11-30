@@ -19,6 +19,10 @@ SPDX-License-Identifier: CC0-1.0
       (Apache-2.0, sources and SHA-256): [details](./aimodels/details/tflite.md)
     - `tflite_build.py` builds the TensorFlow Lite cases no small real file
       is, in the tests (standard library only)
+    - The Core ML reader's files: two real ML Programs (MIT, Apache-2.0) and
+      four generated with coremltools 9.0 by `aimodels/coreml/generate_fixtures.py`
+      (CC0-1.0), sources and SHA-256:
+      [details](./aimodels/details/coreml-reader.md)
 4. Hugging Face Hub fixtures (`huggingface-hub/`)
     - For AI model metadata retrieval from HG Hub testing
     - [Details](./huggingface-hub/README.md)

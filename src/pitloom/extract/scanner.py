@@ -313,7 +313,7 @@ def _failed_entry(
     (the line saying why already said): for a format that keeps the
     format-only entry
     (:func:`~pitloom.extract.ai_model.format_roles.keeps_format_only_entry`,
-    TensorFlow Lite), that entry, completed as an unread format's is, its
+    TensorFlow Lite, Core ML), that entry, completed as an unread format's is, its
     weights' facts ``not_measured`` for *reason* (the code of the line said,
     ``model-unreadable`` or ``over-cap``); else a bare stub."""
     if not keeps_format_only_entry(fmt):

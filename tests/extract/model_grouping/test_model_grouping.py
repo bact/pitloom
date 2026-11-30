@@ -116,7 +116,7 @@ def test_a_format_tie_is_broken_by_path_and_every_unread_file_goes_there() -> No
 
 
 def test_unread_files_alone_go_to_the_first_by_format_name() -> None:
-    # the unread formats but Core ML (TensorFlow Lite is read since U4)
+    # the unread formats (TensorFlow Lite and Core ML are read since U4)
     members = [
         _m("rust_model.ot", _F.RUST_OT),
         _m("openvino_model.xml", _F.OPENVINO),
@@ -126,8 +126,29 @@ def test_unread_files_alone_go_to_the_first_by_format_name() -> None:
         assert _named(grouping) == {
             "flax_model.msgpack": ("openvino_model.xml", "rust_model.ot")
         }
-    coreml = [*members, _m("z.mlmodel", _F.COREML)]
-    assert list(_named(group_serialisations(coreml, _configured))) == ["z.mlmodel"]
+    # by format name, not by path: a Flax file whose path sorts last
+    last = [*members[:2], _m("z/flax_model.msgpack", _F.FLAX)]
+    for grouping in _every_order(last):
+        assert _named(grouping) == {
+            "z/flax_model.msgpack": ("openvino_model.xml", "rust_model.ot")
+        }
+
+
+def test_a_core_ml_file_is_read_and_the_primary_of_the_unread_ones() -> None:
+    """Core ML, read since U4, may be the primary (choice U4: out of
+    ``NON_ANCHOR_FORMATS``) and is no unread serialisation (B4: out of
+    ``SERIALISATION_FORMATS``): the unread files go under it, whatever its
+    path."""
+    members = [
+        _m("rust_model.ot", _F.RUST_OT),
+        _m("openvino_model.xml", _F.OPENVINO),
+        _m("flax_model.msgpack", _F.FLAX),
+        _m("z.mlmodel", _F.COREML),
+    ]
+    for grouping in _every_order(members):
+        assert _named(grouping) == {
+            "z.mlmodel": ("flax_model.msgpack", "openvino_model.xml", "rust_model.ot")
+        }
 
 
 def test_a_gguf_file_describes_itself_and_is_no_primary_of_the_unread_ones() -> None:

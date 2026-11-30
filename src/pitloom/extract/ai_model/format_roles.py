@@ -38,10 +38,10 @@ Each set starts from the formats recognised by
 :data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS` (the
 late batch adds the directory formats,
 :data:`~pitloom.extract.ai_model.directory_formats.DIRECTORY_FORMATS`).
-TensorFlow Lite has a reader: it has left the sets of reading, anchoring,
-listing as another serialisation, the quiet probe and the late batch, and
-stays in those of a model directory's files, a container that stands and
-the fallback entry.
+TensorFlow Lite and Core ML ``.mlmodel`` have readers: each has left the
+sets of reading, anchoring, listing as another serialisation, the quiet
+probe and the late batch, and stays in those of a model directory's files,
+a container that stands and the fallback entry.
 They are separate definitions on purpose: when a format gains a reader,
 each ruling is made for it on its own (a Core ML file inside an
 ``.mlpackage`` stays a file of that directory while a TensorFlow Lite file
@@ -87,52 +87,56 @@ __all__ = [
 
 #: The formats with no reader: a file of one is listed by its name, digests
 #: and sidecars, its weights' facts ``not_measured`` (section 2; step 1).
-#: TensorFlow Lite has its reader (choice U4).
+#: TensorFlow Lite and Core ML have their readers (choice U4).
 UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
-    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE, AiModelFormat.COREML}
 )
 
 #: The formats a file of which, under a model directory, is a file of that
-#: directory's model, never a model of its own (ruling 2; step 3). TensorFlow
-#: Lite stays, read or not (choice B2's sibling): a ``.tflite`` in a
-#: SavedModel is a file of it.
+#: directory's model, never a model of its own (ruling 2; step 3). Core ML
+#: stays, read or not (choice B2): the ``model.mlmodel`` of an
+#: ``.mlpackage`` or ``.mlmodelc`` is a file of that directory's package;
+#: TensorFlow Lite too (B2's sibling): a ``.tflite`` in a SavedModel is a
+#: file of it.
 DIRECTORY_FILE_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     SIDECAR_ONLY_FORMATS
 )
 
 #: The formats a file of which, directly in a container's directory (a
 #: SavedModel's, an Orbax step's), leaves it a model directory (ruling 2).
-#: TensorFlow Lite stays (choice B2's sibling).
+#: Core ML (choice B2) and TensorFlow Lite (B2's sibling) stay.
 NON_DEMOTING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
 
 #: The formats a file of which is never the primary a folder's Hugging Face
 #: config describes, under which the others are listed (section 1; steps 2
-#: and 3). TensorFlow Lite, read, may be one (choice U4).
+#: and 3). TensorFlow Lite and Core ML, read, may be one (choice U4).
 NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
-    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE, AiModelFormat.COREML}
 )
 
 #: The formats a file of which is listed under the folder's primary as
-#: another serialisation, not read (section 1; step 2). TensorFlow Lite, read,
-#: is its own package, a variant where the variant rule says so (choice B4).
+#: another serialisation, not read (section 1; step 2). TensorFlow Lite and
+#: Core ML, read, are each its own package, a variant where the variant rule
+#: says so (choice B4).
 SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
-    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE, AiModelFormat.COREML}
 )
 
 #: The formats a file of which, named on its own, has the probe of its
 #: directory said (an over-cap line for its files or model directories):
 #: the others were read before the tier, which adds no warning beside them
-#: (ruling 1b). TensorFlow Lite, read, probes as the other read formats do.
+#: (ruling 1b). TensorFlow Lite and Core ML, read, probe as the other read
+#: formats do (choice U4).
 PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
-    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE, AiModelFormat.COREML}
 )
 
 #: The formats whose models are built after every other element of the
 #: document, so that each takes the next number of its series and moves no
-#: other element's id (ruling 1b). TensorFlow Lite is built with the read
-#: models (choice B7).
+#: other element's id (ruling 1b). TensorFlow Lite and Core ML ``.mlmodel``
+#: are built with the read models (choice B7); the Core ML directories stay.
 LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = (
-    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+    SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE, AiModelFormat.COREML}
 ) | DIRECTORY_FORMATS
 
 #: The formats a file of which, recognised but not read (its reader failed:

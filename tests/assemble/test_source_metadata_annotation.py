@@ -50,9 +50,11 @@ _AIMODELS = Path(__file__).parents[1] / "fixtures" / "aimodels"
 
 # Fixture folder -> format. The hdf5/ fixture carries keras_version, so it
 # reads as Keras; a plain HDF5 model is a crafted case below. The formats
-# recognised but not read (coreml, flax, openvino, rust_ot) have fixtures of
-# a few bytes: no metadata, so nothing to preserve. TensorFlow Lite is read
+# recognised but not read (flax, openvino, rust_ot) have fixtures of a few
+# bytes: no metadata, so nothing to preserve. TensorFlow Lite is read
 # (choice U4); its 32-byte tiny.tflite is the unreadable case, kept entry.
+# Core ML is read (choice U4): each coreml/ fixture gains raw metadata, the
+# 4-byte tiny.mlmodel its specification version alone.
 _FOLDER_FORMATS = {
     "coreml": AiModelFormat.COREML,
     "crfsuite": AiModelFormat.CRFSUITE,
@@ -327,6 +329,8 @@ def _file_keys(path: Path, fmt: AiModelFormat) -> dict[str, str] | None:
 _INTEGER_PROPERTIES = frozenset(
     {
         "archive_member_count",
+        # Core ML's specification version (choice U4).
+        "specification_version",
         # TensorFlow Lite's counts and schema version (choice U4).
         "buffer_count",
         "schema_version",
