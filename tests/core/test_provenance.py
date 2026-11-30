@@ -11,6 +11,8 @@ require_max_source_metadata_bytes().
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -83,8 +85,9 @@ def test_provenance_config_max_source_metadata_bytes_round_trips() -> None:
 
 
 def test_provenance_config_stores_a_plain_int() -> None:
-    stored = ProvenanceConfig(
-        max_source_metadata_bytes=np.int64(4096)  # type: ignore[arg-type]
-    )
+    # An ``Any`` view: whether np.int64 passes as an int varies with the numpy
+    # and Python versions, so a type: ignore is unused on one of them.
+    size: Any = np.int64(4096)
+    stored = ProvenanceConfig(max_source_metadata_bytes=size)
     assert stored.max_source_metadata_bytes == 4096
     assert stored.max_source_metadata_bytes.__class__ is int
