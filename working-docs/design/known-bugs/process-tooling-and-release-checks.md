@@ -95,10 +95,10 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **`test.yml` keeps workflow-level `permissions: read-all` (S).** Fixed
-  by #TBD: the workflow grants `contents: read`; the jobs that need more say
+  by #608: the workflow grants `contents: read`; the jobs that need more say
   so. *Found 2026-11-02, cold review of #415.*
 - [x] **`make_fetch_json` forwards the token on a redirect (S).** Fixed by
-  #TBD: its opener refuses every redirect (a 3xx raises), so the token
+  #608: its opener refuses every redirect (a 3xx raises), so the token
   reaches only the URL checked. *Found 2026-11-02, cold review of #415.*
 - [x] **A wall-clock test fails on a slow macOS runner (S).** In
   `tests/extract/remote/test_git_hardening.py`, the case `running` of
