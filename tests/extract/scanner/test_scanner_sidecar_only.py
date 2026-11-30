@@ -4,13 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The entry of a model file in a format Pitloom recognises but does not read
-(TensorFlow Lite, Flax, Core ML, OpenVINO IR, ``rust_model.ot``): its format,
-digests and sidecars, what it leaves ``not_measured``, the one ``reader-missing``
-line per model, and a file that fails its second check, which is no model, as
-before.
+(Flax, Core ML, OpenVINO IR, ``rust_model.ot``; TensorFlow Lite until it got
+its reader, choice U4): its format, digests and sidecars, what it leaves
+``not_measured``, the one ``reader-missing`` line per model, and a file that
+fails its second check, which is no model, as before.
 
-See also: tests/extract/ai_model/test_sidecar_only.py (the recogniser) and
-tests/test_sidecar_only_surfaces.py (every surface).
+See also: tests/extract/ai_model/test_sidecar_only.py (the recogniser),
+tests/test_sidecar_only_surfaces.py (every surface) and
+test_scanner_failed_read.py (the same entry for a TensorFlow Lite file that
+does not parse, choice B3).
 """
 
 # pylint: disable=missing-function-docstring
@@ -45,7 +47,6 @@ _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels"
 _NO_READER = "Source: {name} | Evidence: not_measured | Reason: reader-missing"
 #: format -> the fixture of its folder, and the files the entry's model has.
 _FIXTURE_FILES = {
-    AiModelFormat.TFLITE: "tflite/tiny.tflite",
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
     AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
@@ -145,13 +146,13 @@ def test_the_line_is_said_once_per_model_not_once_per_field(
 def test_two_models_in_a_scan_are_listed_and_said_once_each(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    a = _copy(AiModelFormat.TFLITE, tmp_path)
+    a = _copy(AiModelFormat.RUST_OT, tmp_path)  # unread (U4: not TF Lite)
     b = _copy(AiModelFormat.FLAX, tmp_path)
     with caplog.at_level(logging.INFO):
         models = _scan(tmp_path, a.name, b.name)
     assert [m.format_info.model_format for m in models] == [
         AiModelFormat.FLAX,  # the scan's order: by path
-        AiModelFormat.TFLITE,
+        AiModelFormat.RUST_OT,
     ]
     assert _codes(caplog) == ["reader-missing", "reader-missing"]
 
@@ -218,8 +219,7 @@ def test_the_openvino_pair_is_one_model_with_both_files_digested(
     assert other.companion_files == meta.companion_files
     # a lone file of another format has no companion
     assert (
-        read_model_file(_copy(AiModelFormat.TFLITE, tmp_path / "t")).companion_files
-        == []
+        read_model_file(_copy(AiModelFormat.FLAX, tmp_path / "t")).companion_files == []
     )
 
 

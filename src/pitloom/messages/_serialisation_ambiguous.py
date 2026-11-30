@@ -84,8 +84,7 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     summary="A directory holds one model in several serialisations (model files "
     "of different formats in one directory whose config.json is a Hugging "
     "Face model config), some in a format Pitloom recognises but does not "
-    "read (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a "
-    "model directory).",
+    "read (Flax, Core ML, OpenVINO IR, rust_model.ot, a model directory).",
     did="Listed the model once, as the package of its primary serialisation "
     "(by format: safetensors, GGUF, ONNX, PyTorch, then the others by format "
     "name; then by path; a GGUF file, which describes itself, is not the "

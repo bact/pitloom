@@ -6,9 +6,10 @@
 """Format detection and reader dispatch for AI model files.
 
 Supports CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX, PyTorch,
-PyTorch PT2, and Safetensors formats, and recognises (without reading)
-TensorFlow Lite, Flax, Core ML ``.mlmodel``, OpenVINO IR and
-``rust_model.ot`` (:mod:`pitloom.extract.ai_model.sidecar_only`).
+PyTorch PT2, Safetensors and TensorFlow Lite (recognised by
+:mod:`pitloom.extract.ai_model.sidecar_only`) formats, and recognises
+(without reading) Flax, Core ML ``.mlmodel``, OpenVINO IR and
+``rust_model.ot``.
 
 Some formats require optional dependencies to read metadata:
 
@@ -59,6 +60,7 @@ from pitloom.extract.ai_model.sidecar_only import (
     reader_for,
     recognise,
 )
+from pitloom.extract.ai_model.tflite import read_tflite
 from pitloom.messages import (
     CodedValueError,
 )
@@ -114,7 +116,8 @@ class FormatInfo:
 # Format identification metadata (extensions, magic bytes) is on AiModelFormat.
 # Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
 # followed by an opening '{'; this heuristic lives in _match_magic.
-# The formats of pitloom.extract.ai_model.sidecar_only and of
+# The formats of pitloom.extract.ai_model.sidecar_only (but TensorFlow Lite,
+# recognised there and read by its own reader) and of
 # pitloom.extract.ai_model.directory_formats (a directory) are recognised, not
 # read: their "reader" lists the format and what no reader can state.
 REGISTRY: tuple[FormatInfo, ...] = (
@@ -149,7 +152,7 @@ REGISTRY: tuple[FormatInfo, ...] = (
         format=AiModelFormat.TF_SAVEDMODEL,
         reader=directory_reader_for(AiModelFormat.TF_SAVEDMODEL),
     ),
-    FormatInfo(format=AiModelFormat.TFLITE, reader=reader_for(AiModelFormat.TFLITE)),
+    FormatInfo(format=AiModelFormat.TFLITE, reader=read_tflite),
 )
 
 # Number of bytes needed to run all header checks: the longest Git LFS

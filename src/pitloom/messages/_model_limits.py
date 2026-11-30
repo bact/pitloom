@@ -27,6 +27,10 @@ LIMIT_GGUF_PAIRS: Final = "GGUF header declares %d key/value pairs"
 LIMIT_GGUF_ARRAY: Final = "GGUF array of %d elements, more than the file holds"
 #: A GGUF version the ``gguf`` package reads but the bound check does not know.
 LIMIT_GGUF_VERSION: Final = "GGUF version %d, not bounded"
+#: A TensorFlow Lite vector declaring more elements than the file can hold.
+LIMIT_TFLITE_VECTOR: Final = "TF Lite vector of %d elements, more than the file holds"
+#: A TensorFlow Lite buffer whose offset and size lead past the end of the file.
+LIMIT_TFLITE_BUFFER: Final = "TF Lite buffer of %d bytes, past the end of the file"
 #: A ZIP archive whose entries cannot be counted: Python's ``zipfile`` changed.
 LIMIT_ZIP_UNCHECKABLE: Final = "ZIP archive not checkable: zipfile internals changed"
 #: A ZIP central directory that is not one.
@@ -38,6 +42,8 @@ MODEL_LIMIT_REASONS: Final = (
     LIMIT_GGUF_PAIRS,
     LIMIT_GGUF_ARRAY,
     LIMIT_GGUF_VERSION,
+    LIMIT_TFLITE_VECTOR,
+    LIMIT_TFLITE_BUFFER,
     LIMIT_ZIP_UNCHECKABLE,
     LIMIT_ZIP_MALFORMED,
 )

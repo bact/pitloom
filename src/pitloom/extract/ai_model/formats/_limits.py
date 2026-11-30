@@ -13,7 +13,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+# One field per bound, each read by name (``getattr(limits, bound)``), so
+# that an error names the field it exceeded.
 @dataclass(frozen=True)
+# pylint: disable-next=too-many-instance-attributes
 class Limits:
     """Bounds on what one read may walk.
 
@@ -47,6 +50,28 @@ class Limits:
         max_gguf_total_string_bytes: Most bytes of GGUF keys, tensor names
             and string values decoded in one header, all together.
         max_gguf_nesting: Deepest GGUF array of arrays followed.
+        max_tflite_read_bytes: Budget for what one TensorFlow Lite read
+            looks at: every byte of a table, vtable slot, scalar, vector
+            and string it reads counts, a table read twice twice, and
+            opening a table 16 more, so a file whose offsets all lead to
+            one large table (FlatBuffers lets one table be reached from
+            any number of offsets) costs this at most: about 3 s of
+            CPU. Tensor and buffer data are never read. A real model costs
+            about 60 a tensor: some 6 MiB for an LLM of 100,000 tensors.
+        max_tflite_subgraphs: Most subgraphs in one TensorFlow Lite model.
+            Real ones hold 1 to a few dozen (65 in a LiteRT LLM).
+        max_tflite_tensors: Most tensors in one subgraph, and most entries
+            of a subgraph's inputs or outputs and of a signature's.
+        max_tflite_buffers: Most entries of a model's buffers vector
+            (17,085 in a 0.5 B LiteRT LLM).
+        max_tflite_operator_codes: Most operator codes in one model; the
+            schema names 210 built-in operators.
+        max_tflite_metadata: Most ``metadata`` entries in one model.
+        max_tflite_signatures: Most signature definitions in one model.
+        max_tflite_string_bytes: Longest string read, in UTF-8 bytes: a
+            name, a description, a metadata value.
+        max_tflite_shape_rank: Most dimensions of one tensor's shape (real
+            models use at most 8).
     """
 
     max_pickle_opcodes: int = 250_000
@@ -59,6 +84,15 @@ class Limits:
     max_gguf_string_bytes: int = 8 * 1024 * 1024
     max_gguf_total_string_bytes: int = 64 * 1024 * 1024
     max_gguf_nesting: int = 4
+    max_tflite_read_bytes: int = 32 * 1024 * 1024
+    max_tflite_subgraphs: int = 4096
+    max_tflite_tensors: int = 1 << 20
+    max_tflite_buffers: int = 1 << 20
+    max_tflite_operator_codes: int = 65_536
+    max_tflite_metadata: int = 4096
+    max_tflite_signatures: int = 4096
+    max_tflite_string_bytes: int = 1 << 20
+    max_tflite_shape_rank: int = 64
 
     def __post_init__(self) -> None:
         for name in (
@@ -72,6 +106,15 @@ class Limits:
             "max_gguf_string_bytes",
             "max_gguf_total_string_bytes",
             "max_gguf_nesting",
+            "max_tflite_read_bytes",
+            "max_tflite_subgraphs",
+            "max_tflite_tensors",
+            "max_tflite_buffers",
+            "max_tflite_operator_codes",
+            "max_tflite_metadata",
+            "max_tflite_signatures",
+            "max_tflite_string_bytes",
+            "max_tflite_shape_rank",
         ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:

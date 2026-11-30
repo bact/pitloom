@@ -52,7 +52,8 @@ from tests.extract.model_grouping._grouping_fixtures import (
 pytestmark = pytest.mark.platform
 
 _F = AiModelFormat
-_UNREAD = (_F.FLAX, _F.OPENVINO, _F.TFLITE)
+#: Unread formats (TensorFlow Lite, read since choice U4, was the third).
+_UNREAD = (_F.FLAX, _F.OPENVINO, _F.RUST_OT)
 _SURFACES = ["cli-file", "cli-folder", "library-model", "project", "hook", "wheel"]
 #: What every surface lists: each file's name and its element's comment.
 _LISTED = [
@@ -74,9 +75,9 @@ _LISTED = [
         "same-stem .bin (measured)",
     ),
     (
-        "tiny.tflite",
-        "Another serialisation of the model, format tflite, not read; "
-        "recognised by TFL3 at byte offset 4 (measured)",
+        "rust_model.ot",
+        "Another serialisation of the model, format rust_ot, not read; "
+        "recognised by file name and ZIP signature (declared by its name)",
     ),
 ]
 
@@ -153,7 +154,7 @@ def test_the_info_line_is_said_once_per_model(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     project = write_model_project(tmp_path / "proj", [])
-    hf_folder(project / "demo" / "one", _F.FLAX, _F.TFLITE)
+    hf_folder(project / "demo" / "one", _F.FLAX, _F.OPENVINO)  # unread (U4)
     hf_folder(project / "demo" / "two", _F.RUST_OT)
     with caplog.at_level(logging.INFO):
         generate_project_sbom(project, output_path=tmp_path / "p.json", offline=True)

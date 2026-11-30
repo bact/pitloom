@@ -379,7 +379,8 @@ def test_a_folder_of_one_model_in_several_serialisations_is_its_one_model(
         ).read_bytes(),
         "models/config.json": '{"model_type": "bert"}\n',
     }
-    for fmt in (AiModelFormat.FLAX, AiModelFormat.TFLITE):
+    # unread formats (U4: TensorFlow Lite, read since, was the second)
+    for fmt in (AiModelFormat.FLAX, AiModelFormat.RUST_OT):
         for name, path in unread_files(fmt).items():
             files[f"models/{name}"] = path.read_bytes()
     url = _repo(tmp_path / "grouped", files)

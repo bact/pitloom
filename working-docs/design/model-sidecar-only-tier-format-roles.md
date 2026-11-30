@@ -36,6 +36,20 @@ it, and its row in that test:
 | `SERIALISATION_FORMATS` (`attached_as_serialisation`) | beside such a primary, is listed under it | section 1; step 2 | `_model_grouping.group_serialisations` |
 | `PROBED_ALOUD_FORMATS` (`probes_beside_quietly`) | named on its own, has its directory's probe said (`over-cap`) | 1b | `_model_named.named_plan` |
 | `LATE_BATCH_FORMATS` (`built_late`) | is built after every other element | 1b | `_ai_batches.is_recognised_only` |
+| `FALLBACK_ENTRY_FORMATS` (`keeps_format_only_entry`) | whose reader fails (a parse error, a bound), keeps the format-only entry, its weights' facts `not_measured` for the reason its one `WARNING:` gives (`model-unreadable`, `over-cap`), never a bare stub | choice B3 | `scanner._failed_entry` |
+
+TensorFlow Lite since its reader (2026-11-30, choice U4): out of
+`UNREAD_FORMATS`, `NON_ANCHOR_FORMATS`, `SERIALISATION_FORMATS` (a read
+file is its own package, a variant where `_model_variants` says so: B4),
+`PROBED_ALOUD_FORMATS` and `LATE_BATCH_FORMATS` (built with the read models:
+B7); kept in `DIRECTORY_FILE_FORMATS` and `NON_DEMOTING_FORMATS` (a
+`.tflite` in a model directory stays a file of it: B2's sibling) and
+`FALLBACK_ENTRY_FORMATS` (B3). It joined `_model_variants.VARIANT_FORMATS`,
+and `model.tflite` (Optimum's TF Lite exporter's name) its conventional
+weight names. The name gate still holds (no `extensions`): a folder target
+sorts a `.tflite` with the names it does not read by suffix, so beside a
+read model file it is said in a second `target-ambiguous` line (a model of
+its own, not listed) rather than counted as a second read model.
 
 Not decided by these sets:
 

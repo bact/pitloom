@@ -7,10 +7,11 @@ SPDX-License-Identifier: CC0-1.0
 # AI model fixtures
 
 The `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `hf-folder/`, `keras/`, `numpy/`,
-`onnx/`, `pytorch/`, `pytorch_pt2/`, and `safetensors/` subdirectories
+`onnx/`, `pytorch/`, `pytorch_pt2/`, `safetensors/` and `tflite/` subdirectories
 contain small AI model files used as integration test fixtures. The
-`coreml/`, `flax/`, `openvino/`, `rust_ot/` and `tflite/` subdirectories hold
-files of a few bytes in formats Pitloom recognises but does not read, and the
+`coreml/`, `flax/`, `openvino/` and `rust_ot/` subdirectories hold
+files of a few bytes in formats Pitloom recognises but does not read
+(`tflite/tiny.tflite` is such a file, kept as one that does not parse), and the
 `coreml_compiled/`, `coreml_package/`, `orbax/` and `tf_savedmodel/`
 subdirectories a model directory each, a few small files
 ([how each was made](details/sidecar-only.md)).
@@ -83,7 +84,12 @@ recognised under another suffix.
 | `flax/flax_model.msgpack` | Flax (recognised, not read) | 12-byte MessagePack map `{"params": {"w": 1}}` | CC0-1.0 |
 | `openvino/openvino_model.xml`, `openvino/openvino_model.bin` | OpenVINO IR (recognised, not read) | XML graph with a `net` root, and 16 zero bytes of placeholder weights | CC0-1.0 |
 | `rust_ot/rust_model.ot` | `rust_model.ot` (recognised, not read) | Stored ZIP with two entries under `archive/` | CC0-1.0 |
-| `tflite/tiny.tflite` | TensorFlow Lite (recognised, not read) | 32 bytes: `TFL3` at offset 4 | CC0-1.0 |
+| `tflite/tiny.tflite` | TensorFlow Lite (recognised, does not parse) | 32 bytes: `TFL3` at offset 4, a root table whose vtable has size 0 | CC0-1.0 |
+| `tflite/hello_world_float.tflite` | TensorFlow Lite (tflite-micro) | Sine regression, float32, 321 parameters | Apache-2.0 |
+| `tflite/micro_speech_quantized.tflite` | TensorFlow Lite (tflite-micro) | Keyword spotting, int8 | Apache-2.0 |
+| `tflite/multi_signatures.tflite` | TensorFlow Lite (TensorFlow test data) | Two subgraphs and signatures (`add`, `sub`) | Apache-2.0 |
+| `tflite/test_model.tflite` | TensorFlow Lite (TensorFlow test data) | Hand-written graph with a custom operator | Apache-2.0 |
+| `tflite/sparse_tensor.tflite` | TensorFlow Lite (TensorFlow test data) | Hand-written block-sparse tensor | Apache-2.0 |
 | `coreml_package/tiny.mlpackage/` | Core ML package (a directory, recognised, not read) | `Manifest.json`, a 4-byte `model.mlmodel` and 16 zero bytes of weights | CC0-1.0 |
 | `coreml_compiled/tiny.mlmodelc/` | Compiled Core ML (a directory, recognised, not read) | `metadata.json` (specification version 7, coremltools 7.1), `coremldata.bin`, `model.mil`, a nested `model.mlmodel`, placeholder weights | CC0-1.0 |
 | `tf_savedmodel/tiny_savedmodel/` | TensorFlow SavedModel (a directory, recognised, not read) | `saved_model.pb` of 4 bytes (`08 01 12 00`) and placeholder `variables/` | CC0-1.0 |
@@ -110,6 +116,7 @@ One file per format, with source, licence and notable extracted metadata:
 - [PyTorch classic](details/pytorch.md) (`pytorch/`)
 - [PyTorch PT2](details/pytorch-pt2.md) (`pytorch_pt2/`)
 - [Safetensors](details/safetensors.md) (`safetensors/`)
+- [TensorFlow Lite](details/tflite.md) (`tflite/`)
 - [Recognised, not read](details/sidecar-only.md) (`coreml/`, `flax/`,
-  `openvino/`, `rust_ot/`, `tflite/`; the directories `coreml_compiled/`,
+  `openvino/`, `rust_ot/`, `tflite/tiny.tflite`; the directories `coreml_compiled/`,
   `coreml_package/`, `orbax/`, `tf_savedmodel/`)
