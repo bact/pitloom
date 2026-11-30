@@ -15,8 +15,8 @@ for the sibling test-suite health effort this doc's structure follows.
 - McCabe complexity ratchet: `max-complexity = 13` (`pyproject.toml` ruff
   `C90` and `.flake8`; target 10). Lowered from 14 on 2026-11-30: no
   function was above 13; one (`canonical_json.indent_canonical`, 13) blocks 12.
-- Cognitive complexity ratchet: `max-cognitive-complexity = 20` (`.flake8`;
-  target 15).
+- Cognitive complexity ratchet: `max-cognitive-complexity = 19` (`.flake8`;
+  target 15). Lowered from 20 on 2026-11-30, four functions split.
 - File-size refactoring is **not** complete: files drift above the limits (see
   "File-size limits status"). Unlike complexity, file size has no CI gate, so
   nothing catches this drift automatically.
@@ -31,7 +31,7 @@ step, both were ratcheted downwards progressively.
 
 Following PR #161's decomposition passes, the ratchet ceilings are:
 - **McCabe Complexity Ceiling**: 13 (Target: 10)
-- **Cognitive Complexity Ceiling**: 20 (Target: 15)
+- **Cognitive Complexity Ceiling**: 19 (Target: 15)
 
 ## File-size limits status (DRIFTED -- needs a follow-up pass)
 
@@ -87,5 +87,5 @@ close that gap -- not yet implemented.
 
 The final target floors are:
 - `[tool.ruff.lint.mccabe] max-complexity`: 13 -> target 10.
-- `.flake8 max-cognitive-complexity`: 20 -> target 15.
+- `.flake8 max-cognitive-complexity`: 19 -> target 15.
 - `[tool.pylint.design]`: `max-args` 6 -> target 5, `max-locals` 17 -> target 15.
