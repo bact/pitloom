@@ -85,6 +85,10 @@ _RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
     # scanner._read_confirmed's failure: new with the first reader (B3): a
     # recognised format keeps its format-only entry, read or not
     "keeps_format_only_entry": lambda f: f in _UNREAD_AT_B0,
+    # _model_grouping.group_serialisations in a single-model run: new with
+    # the first reader (B11): a recognised format is listed under the
+    # folder's model there, read or not, as before it had a reader
+    "listed_in_single_model": lambda f: f in _UNREAD_AT_B0,
 }
 
 
@@ -123,6 +127,7 @@ _SETS = {
     "probes_beside_quietly": "PROBED_ALOUD_FORMATS",
     "built_late": "LATE_BATCH_FORMATS",
     "keeps_format_only_entry": "FALLBACK_ENTRY_FORMATS",
+    "listed_in_single_model": "SINGLE_MODEL_SERIALISATION_FORMATS",
 }
 
 
@@ -173,7 +178,11 @@ def _inner(folder: Path, _: pytest.LogCaptureFixture) -> object:
     directory = local_directory_candidate(
         bundle, "b", _F.COREML_PACKAGE, distribution_path="b"
     )
-    plan = plan_scan([_candidate(bundle / "w.zip", "b/w.zip")], directories=[directory])
+    plan = plan_scan(
+        [_candidate(bundle / "w.zip", "b/w.zip")],
+        directories=[directory],
+        single_model=False,
+    )
     return [c.distribution_path for c in plan.files]
 
 
@@ -185,7 +194,11 @@ def _demote(folder: Path, _: pytest.LogCaptureFixture) -> object:
     directory = local_directory_candidate(
         saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
     )
-    plan = plan_scan([_candidate(saved / "w.zip", "s/w.zip")], directories=[directory])
+    plan = plan_scan(
+        [_candidate(saved / "w.zip", "s/w.zip")],
+        directories=[directory],
+        single_model=False,
+    )
     return [m.distribution_path for m in plan.models]
 
 
@@ -208,7 +221,7 @@ def _anchor(folder: Path, _: pytest.LogCaptureFixture) -> object:
         bundle, "h/b", _F.COREML_PACKAGE, distribution_path="h/b"
     )
     tflite = _candidate(folder / "model.tflite", "h/model.tflite")
-    plan = plan_scan([tflite], directories=[directory])
+    plan = plan_scan([tflite], directories=[directory], single_model=False)
     return {k: [d.distribution_path for d in v] for k, v in plan.directories.items()}
 
 
@@ -218,6 +231,15 @@ def _attach(folder: Path, _: pytest.LogCaptureFixture) -> object:
     hf_folder(folder)
     _tflite_as(folder)
     return _models(folder)
+
+
+def _single(folder: Path, _: pytest.LogCaptureFixture) -> object:
+    """A ``.tflite`` beside ``model.safetensors`` and its config, the
+    safetensors named (one model): the files its model lists."""
+    hf_folder(folder)
+    _tflite_as(folder)
+    meta = read_model_file(folder / "model.safetensors")
+    return sorted(f.name for f in meta.companion_files)
 
 
 def _probe(folder: Path, caplog: pytest.LogCaptureFixture) -> object:
@@ -263,6 +285,7 @@ _PROBES: dict[str, Callable[[Path, pytest.LogCaptureFixture], object]] = {
     "probes_beside_quietly": _probe,
     "built_late": _late,
     "keeps_format_only_entry": _fallback,
+    "listed_in_single_model": _single,
 }
 
 
@@ -292,7 +315,12 @@ def test_moving_tflite_in_one_ruling_changes_that_ruling_only(
 
 
 #: The sets that still hold TensorFlow Lite with its reader (B2's sibling,
-#: B3).
+#: B3, B11).
 _HOLDING_TFLITE = frozenset(
-    {"inner_file_is_own_model", "demotes_container", "keeps_format_only_entry"}
+    {
+        "inner_file_is_own_model",
+        "demotes_container",
+        "keeps_format_only_entry",
+        "listed_in_single_model",
+    }
 )

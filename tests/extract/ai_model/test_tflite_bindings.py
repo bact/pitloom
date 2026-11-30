@@ -105,4 +105,4 @@ def test_the_reader_agrees_with_the_bindings(name: str) -> None:
         _text(bound.SignatureDefs(i).SignatureKey())
         for i in range(bound.SignatureDefsLength())
     ]
-    assert sum(math.prod(w.shape) for w in mine.weights) == _elements(bound)
+    assert sum(w.elements for w in mine.weights) == _elements(bound)

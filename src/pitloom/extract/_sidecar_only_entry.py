@@ -49,6 +49,7 @@ from pitloom.extract._hf_sidecar import (
     shown_beside,
 )
 from pitloom.extract._model_directory_walk import ListedFile, measure_file
+from pitloom.extract.ai_model.format_roles import is_unread
 from pitloom.extract.ai_model.limits import cap_and_warn
 from pitloom.extract.ai_model.sidecar_only import (
     NEEDS_PAIR,
@@ -127,22 +128,24 @@ def _weights_file(candidate: ModelCandidate) -> CompanionFile:
 def serialisation_files(
     candidate: ModelCandidate, fmt: AiModelFormat
 ) -> list[CompanionFile]:
-    """The record of *candidate*, a file of *fmt* (recognised, not read), as
-    another serialisation of the model beside it: its file, measured, with
-    its format and how it was recognised
-    (:func:`~pitloom.extract.ai_model.sidecar_only.recognition_of`), then,
-    for an OpenVINO IR, its weights file. Nothing of it is read but its
-    hashes; a file that cannot be hashed is recorded so, saying nothing: it
-    is listed under a model Pitloom reads, which says nothing new of its
-    own."""
+    """The record of *candidate*, a file of *fmt* (recognised, not read in
+    this run), as another serialisation of the model beside it: its file,
+    measured, with its format, how it was recognised
+    (:func:`~pitloom.extract.ai_model.sidecar_only.recognition_of`) and
+    whether Pitloom has a reader for it
+    (:func:`~pitloom.extract.ai_model.format_roles.is_unread`), then, for an
+    OpenVINO IR, its weights file. Nothing of it is read but its hashes; a
+    file that cannot be hashed is recorded so, saying nothing: it is listed
+    under a model Pitloom reads, which says nothing new of its own."""
     name = PurePosixPath(candidate.distribution_path).name
     recognised = recognition_of(fmt)
     evidence = DECLARED if recognised.declared else MEASURED_READ
+    readable = not is_unread(fmt)
     files = [
         _companion(
             measure_beside(candidate, name, quiet=True),
             SERIALISATION_ROLE,
-            Serialisation(str(fmt), evidence, recognised.field),
+            Serialisation(str(fmt), evidence, recognised.field, readable=readable),
         )
     ]
     if fmt in NEEDS_PAIR:
@@ -151,7 +154,13 @@ def serialisation_files(
             _companion(
                 measure_beside(candidate, pair, quiet=True),
                 SERIALISATION_ROLE,
-                Serialisation(str(fmt), evidence, recognised.field, part_of=name),
+                Serialisation(
+                    str(fmt),
+                    evidence,
+                    recognised.field,
+                    part_of=name,
+                    readable=readable,
+                ),
             )
         )
     return files

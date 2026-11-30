@@ -25,8 +25,11 @@ not read (:func:`~pitloom.extract.ai_model.format_roles.
 attached_as_serialisation`) is listed under another; a serialisation
 Pitloom reads stays its own model, as before, and is recorded as a variant
 of the primary
-(:mod:`pitloom.extract._model_variants`). In a directory with such a
-``config.json``:
+(:mod:`pitloom.extract._model_variants`); but in a run that lists one model
+(``loom model``), a file of a format recognised with no suffix of its own
+(:func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`, a
+``.tflite``) is grouped as it was before Pitloom read it: listed, not read,
+and never the primary. In a directory with such a ``config.json``:
 
 - with a read model file the folder's config describes
   (:func:`~pitloom.extract.ai_model.format_roles.may_anchor`; any read
@@ -87,6 +90,7 @@ from pitloom.extract._model_directory import (
 from pitloom.extract._sidecar_only_entry import serialisation_files
 from pitloom.extract.ai_model.format_roles import (
     attached_as_serialisation,
+    listed_in_single_model,
     may_anchor,
 )
 from pitloom.messages import emit
@@ -213,23 +217,45 @@ class Grouping:
     primary_of: Mapping[Key, Key] = field(default_factory=dict)
 
 
-def anchors(group: Iterable[Member]) -> list[Member]:
+def anchors(group: Iterable[Member], *, single_model: bool) -> list[Member]:
     """The read model files of *group* that the folder's ``config.json``
-    describes: any but a format that describes itself."""
+    describes: any but a format that describes itself, and in a
+    *single_model* run none listed there as another serialisation
+    (:func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`):
+    such a run groups them as before they had a reader, so a file named
+    there lists what it listed then."""
     return [
         m
         for m in group
-        if may_anchor(m.model_format) and m.model_format not in SELF_DESCRIBING_FORMATS
+        if may_anchor(m.model_format)
+        and m.model_format not in SELF_DESCRIBING_FORMATS
+        and not (single_model and listed_in_single_model(m.model_format))
     ]
 
 
+def _listed_under_primary(fmt: AiModelFormat, *, single_model: bool) -> bool:
+    """Whether a file of *fmt*, beside its folder's primary, is listed under
+    it as another serialisation, not read: a format Pitloom does not read
+    (:func:`~pitloom.extract.ai_model.format_roles.attached_as_serialisation`),
+    and in a *single_model* run (``loom model``) one of
+    :func:`~pitloom.extract.ai_model.format_roles.listed_in_single_model`."""
+    return attached_as_serialisation(fmt) or (
+        single_model and listed_in_single_model(fmt)
+    )
+
+
 def group_serialisations(
-    members: Iterable[Member], configured: Callable[[Folder], bool]
+    members: Iterable[Member],
+    configured: Callable[[Folder], bool],
+    *,
+    single_model: bool = False,
 ) -> Grouping:
     """The grouping of *members* by the module's rule: per directory, its
-    unread files of a format met once there under its primary, when the
-    directory's ``config.json`` is a model's (*configured*, asked only where
-    a file would be grouped). Whatever the order of *members*."""
+    files listed under a primary (:func:`_listed_under_primary`, in a
+    *single_model* run or a scan) of a format met once there under its
+    primary, when the directory's ``config.json`` is a model's
+    (*configured*, asked only where a file would be grouped). Whatever the
+    order of *members*."""
     by_folder: dict[Folder, list[Member]] = {}
     for member in members:
         by_folder.setdefault(member.folder, []).append(member)
@@ -237,10 +263,14 @@ def group_serialisations(
     primary_of: dict[Key, Key] = {}
     for folder in sorted(by_folder):
         group = sorted(by_folder[folder], key=lambda m: m.key)
-        unread = [m for m in group if attached_as_serialisation(m.model_format)]
+        unread = [
+            m
+            for m in group
+            if _listed_under_primary(m.model_format, single_model=single_model)
+        ]
         seen = Counter(m.model_format for m in unread)
         once = [m for m in unread if seen[m.model_format] == 1]
-        found = anchors(group)
+        found = anchors(group, single_model=single_model)
         if not once or (not found and len(once) < 2):
             continue
         primary = min(found or once, key=member_order)

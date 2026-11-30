@@ -8,7 +8,8 @@ FOLDER``, a Git URL's folder): its model files of a format Pitloom reads
 first, as every release found them (one is the folder's model, the models of
 formats it does not read beside it named in one ``INFO:`` unless grouped
 with it, and those of a format it reads but knows by content alone,
-TensorFlow Lite, in another); with none, its files of the formats
+TensorFlow Lite, in another unless grouped with it: a grouped one is a file
+of its model, not read here); with none, its files of the formats
 recognised but not read and its model directories, counting one model in
 several serialisations once (:mod:`pitloom.extract._model_grouping`).
 
@@ -159,8 +160,10 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
     marker (a SavedModel's) is in it; and in a second ``INFO:`` the files
     there of a format Pitloom reads but finds by its content alone
     (TensorFlow Lite: no suffix names it, so it is not one of the folder's
-    read model files), each a model of its own, not listed either. Nothing
-    when there is none; each file is sniffed quietly."""
+    read model files) and that its read does not group with it, each a model
+    of its own, not listed either (one its read groups with it is a file of
+    its model, said by the read). Nothing when there is none; each file is
+    sniffed quietly."""
     if len(folder.unread_names) > MAX_FOLDER_CANDIDATES:
         log.debug("over %d other model files: none named", MAX_FOLDER_CANDIDATES)
         return  # the model file is read exactly as it always was
@@ -270,6 +273,7 @@ def _models_of(
         [candidate for candidate, _ in found],
         {key_of(candidate): model.model_format for candidate, model in found},
         directories=directories,
+        single_model=True,
     )
     models = [model for candidate, model in found if not plan.is_attached(candidate)]
     models.extend(

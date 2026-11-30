@@ -42,10 +42,17 @@ holds data: a non-empty ``data`` vector, or, in a model of over 2 GB,
 ``size``, which must lie inside the file. Buffer 0 is the empty sentinel
 and never holds a weight. One buffer may be shared by many tensors, in any
 subgraph (a LiteRT LLM shares one among up to 64), so each buffer is one
-:class:`TfliteWeight`, the shape of the first tensor that uses it in
-(subgraph, tensor) order. A tensor whose data is in a file outside the
-model (``external_buffer``, schema version 3d) is one weight per external
-buffer, the same way. A sparse tensor counts by its dense ``shape``.
+:class:`TfliteWeight`, the element count of the shape of the first tensor
+that uses it in (subgraph, tensor) order (only the count is kept, not the
+shape). A tensor whose data is in a file outside the model
+(``external_buffer``, schema version 3d) is one weight per external buffer,
+the same way. A sparse tensor counts by its dense ``shape``. At most
+:attr:`Limits.max_tflite_weights` weights are recorded: one more is over
+that bound.
+
+**Metadata buffers.** A ``metadata`` entry naming buffer 0 (the empty
+sentinel) has no value, for ``min_runtime_version`` and
+``TFLITE_METADATA`` alike, even in a model with no buffers.
 
 See also: :mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapter) and
 :mod:`pitloom.extract.ai_model.formats.tflite_model` (what it returns).
@@ -137,8 +144,10 @@ class _Reader:
         self.fb = fb
         self.limits = limits
         self.buffers = buffers
-        self.holds: dict[int, bool] = {}
-        self.weights: dict[tuple[bool, int], tuple[int, ...]] = {}
+        # Per buffer: 0 not looked at yet, else 1 + whether it holds data
+        # (one byte each, whatever the count).
+        self.holds = bytearray(buffers.length)
+        self.weights: dict[tuple[bool, int], int] = {}
         self.types: Counter[int] = Counter()
 
     def vector(self, table: Table, field: int, item: int, bound: str) -> Vector:
@@ -167,13 +176,23 @@ class _Reader:
             raise Malformed(f"buffer {index} of {self.buffers.length}")
         return self.fb.table_in(self.buffers, index)
 
-    def buffer_bytes(self, index: int, most: int) -> bytes | None:
-        """The data of ``buffers[index]``, ``None`` when it holds none.
+    def entry_place(self, entry: Table) -> tuple[int, int] | None:
+        """``(position, size)`` of the data of the buffer the metadata
+        *entry* names, ``None`` when it names buffer 0 (no value, whatever
+        the buffers: the sentinel) or one that holds none."""
+        index = entry.scalar(_METADATA_BUFFER, U32)
+        if index == 0:
+            return None
+        return _data_place(self.buffer(index), index, self.fb.hi)
+
+    def entry_bytes(self, entry: Table, most: int) -> bytes | None:
+        """The data of the buffer the metadata *entry* names, ``None`` when
+        it has none (:meth:`entry_place`).
 
         Raises:
             LimitExceeded: Over *most* bytes.
         """
-        place = _data_place(self.buffer(index), index, self.fb.hi)
+        place = self.entry_place(entry)
         if place is None:
             return None
         start, size = place
@@ -184,14 +203,48 @@ class _Reader:
         return self.fb.raw(start, size)
 
     def holds_data(self, index: int) -> bool:
-        """Whether ``buffers[index]`` holds data (never buffer 0)."""
+        """Whether ``buffers[index]`` holds data (never buffer 0).
+
+        Raises:
+            Malformed: No such buffer.
+        """
         if index == 0:
             return False
-        known = self.holds.get(index)
-        if known is None:
-            known = _data_place(self.buffer(index), index, self.fb.hi) is not None
+        if index >= len(self.holds):
+            self.buffer(index)  # raises: no such buffer
+        known = self.holds[index]
+        if not known:
+            held = _data_place(self.buffer(index), index, self.fb.hi) is not None
+            known = 1 + held
             self.holds[index] = known
-        return known
+        return known == 2
+
+    def record_weight(self, key: tuple[bool, int], shape: tuple[int, ...]) -> None:
+        """Record the weight *key* (external, buffer) by the element count of
+        *shape*, the first time it is met.
+
+        Raises:
+            LimitExceeded: One weight over :attr:`Limits.max_tflite_weights`.
+        """
+        if key in self.weights:
+            return
+        most = self.limits.max_tflite_weights
+        if len(self.weights) >= most:
+            raise LimitExceeded(f"over {most} weight buffers", "max_tflite_weights")
+        self.weights[key] = _elements(shape)
+
+
+def _elements(shape: tuple[int, ...]) -> int:
+    """The element count of a tensor of *shape* (``()``: a scalar, 1); when
+    a dimension is negative (no count), the first such dimension, for the
+    caller to reject as it rejects a shape. At most 2**(31*rank) (I32
+    dimensions, the rank bounded): never unbounded."""
+    total = 1
+    for dim in shape:
+        if dim < 0:
+            return dim
+        total *= dim
+    return total
 
 
 def _data_place(buffer: Table, index: int, end: int) -> tuple[int, int] | None:
@@ -252,8 +305,8 @@ def read_tflite(data: Buffer, limits: Limits) -> TfliteModel:
         tensor_count=sum(s.tensor_count for s in subgraphs),
         tensor_types=tuple(sorted(reader.types.items())),
         weights=tuple(
-            TfliteWeight(index, shape, external)
-            for (external, index), shape in reader.weights.items()
+            TfliteWeight(index, elements, external)
+            for (external, index), elements in reader.weights.items()
         ),
         metadata_names=names,
         min_runtime_version=runtime,
@@ -296,7 +349,8 @@ def _shape(reader: _Reader, tensor: Table, field: int) -> tuple[int, ...] | None
 
 def _walk_tensor(reader: _Reader, tensor: Table) -> None:
     """Count one tensor's type and, the first time its buffer is met
-    holding data, record that buffer's weight by its shape."""
+    holding data, record that buffer's weight by its shape's element
+    count."""
     reader.types[tensor.scalar(_TENSOR_TYPE, I8)] += 1
     buffer = tensor.scalar(_TENSOR_BUFFER, U32)
     if reader.holds_data(buffer):
@@ -307,7 +361,7 @@ def _walk_tensor(reader: _Reader, tensor: Table) -> None:
             return
         key = (True, external)
     if key not in reader.weights:
-        reader.weights[key] = _shape(reader, tensor, _TENSOR_SHAPE) or ()
+        reader.record_weight(key, _shape(reader, tensor, _TENSOR_SHAPE) or ())
 
 
 def _io_tensors(
@@ -385,9 +439,7 @@ def _runtime_version(reader: _Reader, entry: Table) -> str | None:
     Raises:
         Malformed: It is not UTF-8.
     """
-    raw = reader.buffer_bytes(
-        entry.scalar(_METADATA_BUFFER, U32), reader.limits.max_tflite_string_bytes
-    )
+    raw = reader.entry_bytes(entry, reader.limits.max_tflite_string_bytes)
     if raw is None:
         return None
     try:
@@ -398,11 +450,9 @@ def _runtime_version(reader: _Reader, entry: Table) -> str | None:
 
 def _model_metadata(reader: _Reader, entry: Table) -> TfliteModelMetadata | None:
     """The TFLite Model Metadata in *entry*'s buffer, ``None`` when the
-    buffer holds none or no ``M001`` FlatBuffer."""
-    index = entry.scalar(_METADATA_BUFFER, U32)
-    place = (
-        None if index == 0 else _data_place(reader.buffer(index), index, reader.fb.hi)
-    )
+    buffer holds none (:meth:`_Reader.entry_place`) or no ``M001``
+    FlatBuffer."""
+    place = reader.entry_place(entry)
     if place is None:
         return None
     start, size = place

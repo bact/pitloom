@@ -129,7 +129,7 @@ def variant_sets(
     folder's ``config.json`` is a model's (*configured*, asked only where a
     set would be recorded). Whatever the order of *members*."""
     by_folder: dict[Folder, list[Member]] = {}
-    for member in anchors(members):
+    for member in anchors(members, single_model=False):  # a scan's only
         by_folder.setdefault(member.folder, []).append(member)
     found: dict[Key, tuple[Key, ...]] = {}
     for folder in sorted(by_folder):

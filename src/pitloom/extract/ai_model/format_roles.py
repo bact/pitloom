@@ -26,6 +26,12 @@ their call sites, are in its sibling
 - :data:`SERIALISATION_FORMATS` (:func:`attached_as_serialisation`), beside
   such a primary, is listed under it as another serialisation, not read
   (section 1; step 2);
+- :data:`SINGLE_MODEL_SERIALISATION_FORMATS`
+  (:func:`listed_in_single_model`), beside such a primary in a single-model
+  run (``loom model``), is listed under it as another serialisation, not
+  read in that run, even with a reader of its own (rulings 1a and 1b: the
+  tier only adds, and a reader added later takes away no file such a run
+  listed; section 1: one package per model);
 - :data:`PROBED_ALOUD_FORMATS` (:func:`probes_beside_quietly`), named on its
   own, has its directory's probe said in an over-cap line (ruling 1b: none
   is added beside a model read before the tier);
@@ -39,9 +45,9 @@ Each set starts from the formats recognised by
 late batch adds the directory formats,
 :data:`~pitloom.extract.ai_model.directory_formats.DIRECTORY_FORMATS`).
 TensorFlow Lite has a reader: it has left the sets of reading, anchoring,
-listing as another serialisation, the quiet probe and the late batch, and
-stays in those of a model directory's files, a container that stands and
-the fallback entry.
+listing as another serialisation in a scan, the quiet probe and the late
+batch, and stays in those of a model directory's files, a container that
+stands, the listing in a single-model run and the fallback entry.
 They are separate definitions on purpose: when a format gains a reader,
 each ruling is made for it on its own (a Core ML file inside an
 ``.mlpackage`` stays a file of that directory while a TensorFlow Lite file
@@ -74,6 +80,7 @@ __all__ = [
     "NON_DEMOTING_FORMATS",
     "PROBED_ALOUD_FORMATS",
     "SERIALISATION_FORMATS",
+    "SINGLE_MODEL_SERIALISATION_FORMATS",
     "UNREAD_FORMATS",
     "attached_as_serialisation",
     "built_late",
@@ -81,6 +88,7 @@ __all__ = [
     "inner_file_is_own_model",
     "is_unread",
     "keeps_format_only_entry",
+    "listed_in_single_model",
     "may_anchor",
     "probes_beside_quietly",
 ]
@@ -117,6 +125,25 @@ NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: is its own package, a variant where the variant rule says so (choice B4).
 SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     SIDECAR_ONLY_FORMATS - {AiModelFormat.TFLITE}
+)
+
+#: The formats a file of which, beside a primary its folder's Hugging Face
+#: config describes, is listed under it as another serialisation, not read,
+#: in a single-model run (``loom model`` on a file or a folder), whether or
+#: not Pitloom has a reader for it: such a run lists one package per model
+#: (section 1), and a reader given to a format later takes away no file the
+#: run listed before (rulings 1a and 1b; choice B11). Every format
+#: recognised with no suffix of its own (none has ``extensions``), so never
+#: one a single-model run treated as a second model: TensorFlow Lite, read
+#: (choice U4), and Core ML, whose reader is to come, stay; a format with
+#: its own suffix (ONNX beside Safetensors) is no member, its own model as
+#: before. Nor is such a file the folder's primary in that run
+#: (:func:`~pitloom.extract._model_grouping.anchors`): a file named there
+#: lists what it listed before the reader. A project or
+#: wheel scan does not ask this set: there a read file is its own package,
+#: a variant where the variant rule says so (choice B4).
+SINGLE_MODEL_SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS
 )
 
 #: The formats a file of which, named on its own, has the probe of its
@@ -173,6 +200,13 @@ def attached_as_serialisation(fmt: AiModelFormat) -> bool:
     """Whether a file of *fmt* is listed under its folder's primary as
     another serialisation, not read (:data:`SERIALISATION_FORMATS`)."""
     return fmt in SERIALISATION_FORMATS
+
+
+def listed_in_single_model(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt*, beside its folder's primary in a
+    single-model run, is listed under it as another serialisation, not read
+    in that run (:data:`SINGLE_MODEL_SERIALISATION_FORMATS`)."""
+    return fmt in SINGLE_MODEL_SERIALISATION_FORMATS
 
 
 def probes_beside_quietly(fmt: AiModelFormat) -> bool:

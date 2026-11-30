@@ -284,16 +284,17 @@ def model_metadata(**fields: str) -> bytes:
 
 
 def shared_buffers() -> bytes:
-    """Two subgraphs sharing buffer 1 (shapes ``[2, 3]``, ``[6]`` and
-    ``[2, 3]``) and buffer 2 (``[4]``): 10 elements once per buffer, 22 per
-    tensor."""
+    """Two subgraphs sharing buffer 1 (shapes ``[2, 3]``, ``[7]`` and
+    ``[8]``: each later one of another element count, so the first is seen
+    to win) and buffer 2 (``[4]``): 10 elements once per buffer by the first
+    tensor's shape, 25 per tensor."""
     first = subgraph(
-        [tensor([2, 3], 1, "w"), tensor([6], 1, "w_flat"), tensor([1, 2], 0, "x")],
+        [tensor([2, 3], 1, "w"), tensor([7], 1, "w_flat"), tensor([1, 2], 0, "x")],
         inputs=[2],
         outputs=[2],
         name="decode",
     )
-    second = subgraph([tensor([2, 3], 1, "w"), tensor([4], 2, "b")], name="prefill")
+    second = subgraph([tensor([8], 1, "w"), tensor([4], 2, "b")], name="prefill")
     return tflite(
         model(
             [first, second],

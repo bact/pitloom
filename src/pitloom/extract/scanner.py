@@ -405,6 +405,7 @@ def discover_ai_models(
     plan = plan_scan(
         [c for c in candidates if is_scan_candidate_name(c.distribution_path)],
         directories=list(directories),
+        single_model=False,
     )
     say_unlisted_containers(plan.demoted)
     sidecars = SidecarCache()  # this scan's: each folder's files read once

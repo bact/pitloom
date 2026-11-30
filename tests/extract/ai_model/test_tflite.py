@@ -21,6 +21,7 @@ import json
 import logging
 import struct
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -181,7 +182,7 @@ def test_a_buffer_shared_by_tensors_of_two_subgraphs_counts_once(
     tmp_path: Path,
 ) -> None:
     meta = read_tflite(_write(tmp_path, shared_buffers()))
-    assert meta.parameter_count == 10  # 22 counting every tensor
+    assert meta.parameter_count == 10  # 25 counting every tensor
     assert meta.properties["weight_buffer_count"] == "2"
 
 
@@ -192,22 +193,24 @@ def test_a_buffer_outside_the_flatbuffer_counts(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("description", "kept"),
     [
-        ("MLIR Converted.", False),
-        ("TOCO Converted.", False),
-        ("main", False),  # the subgraph's name (MediaPipe BlazeFace)
-        ("Detects faces.", True),
-        ("  ", False),
+        ("MLIR Converted.", "property"),
+        ("TOCO Converted.", "property"),
+        ("main", "property"),  # the subgraph's name (MediaPipe BlazeFace)
+        ("Detects faces.", "description"),
+        ("  ", None),  # blank: nothing stated, recorded nowhere
+        ("", None),
     ],
-    ids=["mlir", "toco", "subgraph-name", "real", "blank"],
+    ids=["mlir", "toco", "subgraph-name", "real", "blank", "empty"],
 )
 def test_a_converter_description_is_no_description(
-    tmp_path: Path, description: str, kept: bool
+    tmp_path: Path, description: str, kept: str | None
 ) -> None:
     data = tflite(model([subgraph([], name="main")], description=description))
     meta = read_tflite(_write(tmp_path, data))
-    assert meta.description == (description if kept else None)
-    assert ("description" in meta.properties) is not kept
-    if kept:
+    assert meta.description == (description if kept == "description" else None)
+    assert ("description" in meta.properties) is (kept == "property")
+    assert ("properties.description" in meta.provenance) is (kept == "property")
+    if kept == "description":
         assert meta.provenance["description"] == "Source: m.tflite | Field: description"
 
 
@@ -271,14 +274,57 @@ def test_a_declaration_past_the_end_is_a_bound_reason(tmp_path: Path) -> None:
     )
 
 
-def test_a_bound_is_a_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(adapter, "TFLITE_LIMITS", Limits(max_tflite_subgraphs=1))
-    path = _write(tmp_path, shared_buffers())
+@pytest.mark.parametrize(
+    ("bound", "limit", "reason"),
+    [
+        ("max_tflite_subgraphs", 1, "larger than the 1-entry TFLite-subgraphs cap"),
+        ("max_tflite_weights", 1, "larger than the 1-entry TFLite-weights cap"),
+        # a work budget, said in units (bytes looked at, 16 a table more),
+        # never the file's size
+        ("max_tflite_read_bytes", 64, "larger than the 64-unit TFLite-read cap"),
+    ],
+    ids=["count", "weights", "work"],
+)
+def test_a_bound_is_a_cap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    bound: str,
+    limit: int,
+    reason: str,
+) -> None:
+    monkeypatch.setattr(adapter, "TFLITE_LIMITS", Limits(**{bound: limit}))
+    path = _write(tmp_path, shared_buffers())  # two subgraphs, two weights
     with pytest.raises(ModelOverCap) as raised:
         read_tflite(path)
     cap = raised.value.cap
-    assert (cap.limit, cap.unit, cap.purpose) == (1, "entry", "TFLite-subgraphs")
-    assert cap.model_format == "tflite"
+    assert (cap.limit, cap.reason, cap.model_format) == (limit, reason, "tflite")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        OverflowError("cannot fit 'int' into an index-sized integer"),
+        ValueError("empty"),
+    ],
+    ids=["over-address-space", "emptied"],
+)
+def test_a_file_that_cannot_be_mapped_is_a_value_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    """A file over 2 GB on a 32-bit Python (``OverflowError``), or one
+    emptied after its size was looked at, fails as any read does: only the
+    documented exceptions leave the reader."""
+
+    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
+        raise error
+
+    monkeypatch.setattr(adapter, "mmap", refuse)
+    path = _write(tmp_path, shared_buffers())
+    with pytest.raises(
+        ValueError, match="^Failed to read TensorFlow Lite file"
+    ) as raised:
+        read_tflite(path)
+    assert raised.value.__cause__ is error
 
 
 def test_a_long_list_is_cut_with_one_warning(
@@ -292,6 +338,29 @@ def test_a_long_list_is_cut_with_one_warning(
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert getattr(record, CODE_ATTR) == "over-cap"
     assert "the first 1000 kept in properties.custom_operators" in record.getMessage()
+
+
+def test_a_signature_s_long_inputs_are_cut_with_one_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A signature's inputs and outputs are cut as the other lists are:
+    1,000 kept and the cut said, once for both signatures over it."""
+    names = [f"in{i:04}" for i in range(1005)]
+    signatures = [("a", 0, names, ["out"]), ("b", 0, names[:3], names)]
+    data = tflite(model([subgraph([])], signatures=signatures))
+    meta = read_tflite(_write(tmp_path, data))
+    found = _json(meta.properties["signature_defs"])
+    assert isinstance(found, list)
+    first, second = found
+    assert len(first["inputs"]) == 1000 and first["inputs"][-1] == "in0999"
+    assert first["outputs"] == ["out"]
+    assert len(second["inputs"]) == 3 and len(second["outputs"]) == 1000
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert getattr(record, CODE_ATTR) == "over-cap"
+    assert (
+        "the first 1000 kept in properties.signature_defs.inputs, "
+        "properties.signature_defs.outputs"
+    ) in record.getMessage()
 
 
 def test_no_weight_is_no_count(tmp_path: Path) -> None:

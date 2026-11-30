@@ -194,6 +194,7 @@ def _listed_models(
             if is_scan_candidate_name(candidate.distribution_path)
         ],
         directories=project_directories(project_root, files),
+        single_model=False,
     )
     models = frozenset(
         candidate.distribution_path

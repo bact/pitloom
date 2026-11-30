@@ -97,12 +97,15 @@ class TfliteWeight(NamedTuple):
     Attributes:
         buffer: Its index in ``buffers``, or in ``external_buffers`` when
             *external*.
-        shape: The shape of the first tensor using it.
+        elements: The element count of the shape of the first tensor using
+            it (the product of its dimensions; ``()``, a scalar: 1); when a
+            dimension of that shape is negative, no count but the first
+            such dimension, which a caller rejects as it would the shape.
         external: Whether its data is in a file outside the model.
     """
 
     buffer: int
-    shape: tuple[int, ...]
+    elements: int
     external: bool = False
 
 
