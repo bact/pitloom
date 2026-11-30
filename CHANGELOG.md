@@ -37,7 +37,7 @@ and this project adheres to
 - TensorFlow Lite files are read (inputs, outputs, parameter count, operators, Model
   Metadata), with no extra, and linked as variants ([#620])
 - Core ML `.mlmodel` files are read (type, inputs, outputs, ML Program parameter count),
-  with no extra, and linked as variants ([#NNN])
+  with no extra, and linked as variants ([#621])
 
 ### Changed
 
@@ -48,7 +48,7 @@ and this project adheres to
 [#589]: https://github.com/bact/pitloom/pull/589
 [#618]: https://github.com/bact/pitloom/pull/618
 [#620]: https://github.com/bact/pitloom/pull/620
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#621]: https://github.com/bact/pitloom/pull/621
 
 ## [0.25.1] - 2026-11-28
 
