@@ -29,7 +29,7 @@ the table of prefixes.
 - [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 6 codes
 - [Model formats not read](message-codes-model-formats.md): 3 codes
-- [Model Provenance Kit reports](message-codes-provenance-kit.md): 9 codes
+- [Model Provenance Kit reports](message-codes-provenance-kit.md): 11 codes
 - [Targets](message-codes-targets.md): 15 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
@@ -194,12 +194,14 @@ the table of prefixes.
 | [`project-not-found/model-files`](message-codes-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
 | [`project-or-model-not-found`](message-codes-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](message-codes-authors.md#project-unreadable) | WARNING | 0.25.0 |
-| [`provenance-kit-missing`](message-codes-provenance-kit.md#provenance-kit-missing) | WARNING | 0.26.0 |
+| [`provenance-kit-missing`](message-codes-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
+| [`provenance-kit-untested`](message-codes-provenance-kit.md#provenance-kit-untested) | WARNING | 0.26.0 |
 | [`provenance-report-malformed`](message-codes-provenance-kit.md#provenance-report-malformed) | ERROR, WARNING | 0.26.0 |
 | [`provenance-report-no-effect`](message-codes-provenance-kit.md#provenance-report-no-effect) | WARNING | 0.26.0 |
 | [`provenance-scan-no-effect`](message-codes-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable`](message-codes-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
-| [`provenance-scan-unusable/kit-command`](message-codes-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR, WARNING | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](message-codes-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
+| [`provenance-scan-unusable/start`](message-codes-provenance-kit.md#provenance-scan-unusablestart) | ERROR | 0.26.0 |
 | [`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |

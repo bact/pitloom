@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -143,8 +143,13 @@ each local AI model directory holding `config.json`, a `scan` and a
 and record its findings as a report's; SECURITY: the kit loads the weights
 and may contact the Hugging Face Hub. `--provenance-kit-command FILE` names
 the kit's executable (else `provenancekit` on `PATH`);
-`--provenance-scan-timeout SECONDS` bounds each run (600 by default). No
-`[tool.pitloom]` equivalent, so no config file and no build hook can opt in.
+`--provenance-scan-timeout SECONDS` bounds each run (600 by default; a run
+that times out, fails or gives no report is a `WARNING:` and the run goes
+on). A kit that is not there, is refused or cannot be started stops the run
+(exit 1, nothing written), looked for before any model is read or build
+runs; where the flag has no effect, it is not looked for. A kit version
+Pitloom was not tested with is one `WARNING:`. No `[tool.pitloom]`
+equivalent, so no config file and no build hook can opt in.
 See [Running the kit](model-provenance-kit.md#running-the-kit-provenance-scan).
 `--allow-build`/`--no-build-isolation`/`--build-timeout` (only on `project`/
 `generate`/`embed-wheel`): see [Building a project to discover its file

@@ -7,8 +7,9 @@
 Windows would run through ``cmd.exe`` (refused on every OS, its Windows
 rule dry-run with ``ntpath``), a chatty failing kit whose standard error is
 cut (its last line kept, a line cut at its start never relayed), base
-models only one Hub-id rule tells apart, and a report holding a lone
-surrogate. The kit is a fake (:mod:`tests._fake_kit`).
+models only one Hub-id rule tells apart, a report holding a lone
+surrogate, and a program the system will not start (the run stops) versus
+one that fails after it started (a warning). The kit is a fake (:mod:`tests._fake_kit`).
 
 See also: :mod:`tests.enrich.provenance_kit.test_runner` (the runs) and
 :mod:`tests.enrich.provenance_kit.test_runner_surfaces` (every route).
@@ -20,21 +21,24 @@ from __future__ import annotations
 
 import json
 import logging
+import subprocess  # nosec B404
 import tempfile
+import types
+from collections.abc import Callable
 from pathlib import Path
-from unittest import mock
+from typing import NoReturn
 
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model import BaseModelReference, hub_model_id
-from pitloom.core.bounded_run import capture
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _kit_executable, _runner
 from pitloom.enrich.provenance_kit._kit_executable import executable_refusal, find_kit
 from pitloom.enrich.provenance_kit._runner import KitRunner
-from pitloom.messages import CodedValueError, code_of
+from pitloom.messages import CodedRuntimeError, CodedValueError, code_of
 from tests._author_routes import CREATED, isolate
 from tests._fake_kit import (
     CHATTY_LAST,
@@ -132,7 +136,7 @@ def test_a_named_batch_file_stops_the_run_on_every_os(
     assert "cmd.exe" in text
 
 
-def test_a_batch_file_on_path_runs_no_kit_said_once(
+def test_a_batch_file_on_path_stops_the_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Windows' lookup honours PATHEXT: provenancekit.CMD may be found."""
@@ -141,11 +145,13 @@ def test_a_batch_file_on_path_runs_no_kit_said_once(
     planted.write_bytes(b"@echo off\r\n")
     monkeypatch.setenv("PATH", str(planted.parent))
     monkeypatch.setattr(_kit_executable, "which", lambda _name: str(planted))
-    assert find_kit(None) is None
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes == [_REFUSED]
-    assert caplog.records[0].levelname == "WARNING"
-    assert caplog.messages[0].endswith("; no provenance scan run")
+    with pytest.raises(CodedValueError) as caught:
+        find_kit(None)
+    assert code_of(caught.value) == _REFUSED
+    assert ": provenancekit on PATH not run as the provenance kit: " in str(
+        caught.value
+    )
+    assert not caplog.records
 
 
 def test_a_chatty_failed_run_relays_its_last_line_never_a_cut_one(
@@ -287,28 +293,74 @@ def test_a_lone_surrogate_in_a_report_reaches_a_valid_sbom_as_text(
     assert codes.count("text-malformed") == 1
 
 
-def test_a_program_that_cannot_be_started_is_one_line_and_leaves_nothing(
+@pytest.mark.parametrize(
+    "error",
+    [
+        PermissionError(13, "Permission denied\nWARNING: forged [x]"),
+        OSError(8, "Exec format error\nWARNING: forged"),
+    ],
+    ids=["permission", "exec-format"],
+)
+def test_a_program_that_cannot_be_started_stops_the_run_in_one_line(
     tmp_path: Path,
     kit_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    error: OSError,
 ) -> None:
     """The system's text may hold a newline and a forged level: one
-    ``WARNING:`` line, the run directory removed."""
+    ERROR line, raised, the run directory removed."""
     folder = make_hf_folder(tmp_path / "ft")
     runner = KitRunner.create(
         ProvenanceScanOptions(command=write_fake_kit(kit_dir, "report")),
         offline=False,
     )
-    failing = mock.create_autospec(
-        capture, side_effect=OSError(8, "bad format\nWARNING: forged")
+    # The name the module under test uses, not the shared stdlib's.
+    monkeypatch.setattr(
+        bounded_run,
+        "subprocess",
+        types.SimpleNamespace(**{**vars(subprocess), "Popen": _raising(error)}),
     )
-    monkeypatch.setattr(_runner, "capture", failing)
+    with pytest.raises(CodedRuntimeError) as caught:
+        runner.reports_for(_model(), folder)
+    assert code_of(caught.value) == "provenance-scan-unusable/start"
+    text = str(caught.value)
+    assert ": could not be started as the provenance kit: " in text
+    assert "\n" not in text and runner.executable in text
+    assert caught.value.__cause__ is error
+    assert not [r for r in caplog.records if getattr(r, "pitloom_code", None)]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["ft", "kit"]
+
+
+def test_a_failure_after_the_start_is_a_warning_not_a_start_failure(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A read the system refuses once the kit runs: the run gave no report,
+    said as a WARNING; the program is killed, the run goes on."""
+    folder = make_hf_folder(tmp_path / "ft")
+    runner = KitRunner.create(
+        ProvenanceScanOptions(command=write_fake_kit(kit_dir, "report")),
+        offline=False,
+    )
+    monkeypatch.setattr(
+        bounded_run, "_read_capped", _raising(OSError(5, "Input/output error"))
+    )
     assert runner.reports_for(_model(), folder) == []
-    failing.assert_called_once()
     (said,) = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
     assert said.levelname == "WARNING"
     assert said.pitloom_code == "provenance-scan-unusable"  # type: ignore[attr-defined]
-    assert "could not be started: " in said.getMessage()
-    assert "\n" not in said.getMessage()
+    assert said.getMessage().endswith(
+        ": failed while it ran: Input/output error; no report read"
+    )
+    assert "could not be started" not in said.getMessage()
     assert sorted(p.name for p in tmp_path.iterdir()) == ["ft", "kit"]
+
+
+def _raising(error: OSError) -> Callable[..., NoReturn]:
+    def _raise(*_args: object, **_kwargs: object) -> NoReturn:
+        raise error
+
+    return _raise

@@ -33,23 +33,42 @@ from pitloom.enrich.provenance_kit import (
 from pitloom.enrich.readme import ReadmeEnricher
 
 
+def kit_runner(config: EnrichConfig) -> KitRunner | None:
+    """The command's Model Provenance Kit runner when *config* asks for a
+    scan (``--provenance-scan``), else ``None``: the one mechanism every
+    route that can scan uses, made once per command before any model is
+    read or any build runs (beside the report files' read), so a kit that
+    is not there stops the run before any work, once. A route where the
+    scan has no effect makes none.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError: No kit is on ``PATH``
+            (``provenance-kit-missing``), or the command *config* names is
+            not there (``input-not-found``).
+        pitloom.messages.CodedValueError: The kit's executable is a file
+            not run (``provenance-scan-unusable/kit-command``).
+    """
+    if config.provenance_scan is None:
+        return None
+    return KitRunner.create(config.provenance_scan, offline=config.offline)
+
+
 def _kit_enricher(
     config: EnrichConfig,
     reports: Sequence[KitReport] | None,
     base_dir: Path | None,
+    runner: KitRunner | None,
 ) -> ProvenanceKitEnricher | None:
     """The run's Model Provenance Kit enricher: of *reports* when the caller
     read them already, else of the reports *config* names (read here, a
-    relative one against *base_dir*), and running the kit when *config*
-    asks (``--provenance-scan``); ``None`` when neither.
+    relative one against *base_dir*), and running the kit with *runner*
+    (:func:`kit_runner`, which the caller made before the read: *config*'s
+    ``provenance_scan`` is not read here); ``None`` when neither.
 
     Raises:
-        pitloom.messages.CodedFileNotFoundError: A report, or the kit's
-            command *config* names, is not there (``input-not-found``).
+        pitloom.messages.CodedFileNotFoundError: A report is not there
+            (``input-not-found``).
     """
-    runner = None
-    if config.provenance_scan is not None:
-        runner = KitRunner.create(config.provenance_scan, offline=config.offline)
     if reports is None:
         if not config.provenance_reports and runner is None:
             return None
@@ -97,6 +116,7 @@ def run_enrichers(
     model_dir: Path | None,
     *,
     reports: Sequence[KitReport] | None = None,
+    runner: KitRunner | None = None,
     policy: RemoteFetchPolicy | None = None,
 ) -> list[EnrichmentResult]:
     """Run every enabled enricher, in a fixed order, against *model*.
@@ -106,17 +126,21 @@ def run_enrichers(
     (empty ``fields`` when that source found nothing to add). Each source
     says its own read problems (a card it cannot read or parse is one
     ``WARNING:`` and adds nothing), so an exception that escapes one is a
-    bug and fails the run. *model_dir* is the folder of the model's file
+    bug and fails the run; the one exception is the kit's executable the
+    system would not start (``provenance-scan-unusable/start``), which
+    stops it. *model_dir* is the folder of the model's file
     (``None``: a Hugging Face model, which has none). The Model Provenance
     Kit reports are *reports* when the caller read them already (before the
     model, to fail fast), else those *config* names; a report that binds to
-    no model is said once here. With enrichment on and not offline, the
+    no model is said once here. The kit runs with *runner*, the caller's
+    :func:`kit_runner` (made before the model was read); ``None`` runs it
+    not. With enrichment on and not offline, the
     datasets each Hub base model's own card states are read too, under
     *policy*: the run's own fetch policy, which every caller that has one
     passes (its cap, ``check_url`` and offline); ``None`` is the default
     cap, online, no ``check_url``.
     """
-    kit = _kit_enricher(config, reports, None)
+    kit = _kit_enricher(config, reports, None, runner)
     results = _run(model, config, model_dir, kit, _base_datasets(config, policy))
     if kit is not None:
         kit.finish()
@@ -146,6 +170,7 @@ def run_enrichers_for_models(
     project_dir: Path,
     *,
     reports: Sequence[KitReport] | None = None,
+    runner: KitRunner | None = None,
     policy: RemoteFetchPolicy | None = None,
 ) -> list[list[EnrichmentResult]]:
     """Run :func:`run_enrichers`'s sources once per model in *ai_models*.
@@ -158,10 +183,11 @@ def run_enrichers_for_models(
     hook, ``embed-wheel --project-dir``) share it. The Model Provenance Kit
     reports are read once (*reports*, else those *config* names, a relative
     one against *project_dir*) and shared by every model; one that binds to
-    none is said once, after the last. A base model two models name is asked
+    none is said once, after the last. The kit runs with *runner*, as
+    :func:`run_enrichers` takes it. A base model two models name is asked
     of the Hub once (:func:`run_enrichers`, *policy*).
     """
-    kit = _kit_enricher(config, reports, project_dir)
+    kit = _kit_enricher(config, reports, project_dir, runner)
     base_datasets = _base_datasets(config, policy)
     results = [
         _run(
@@ -178,4 +204,4 @@ def run_enrichers_for_models(
     return results
 
 
-__all__ = ["run_enrichers", "run_enrichers_for_models"]
+__all__ = ["kit_runner", "run_enrichers", "run_enrichers_for_models"]

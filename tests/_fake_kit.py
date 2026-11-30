@@ -15,12 +15,17 @@ arguments), so every surface (CLI, library) still names the placeholder.
 
 The runner gives the kit no variable of the test's own (an allow-list), so
 the script reads nothing from its environment to decide: its scenario and
-the file it records to are written into it. Each run appends one JSON line
+the file it records to are written into it. It is installed as a console
+script is, so the runner reads its version as a real kit's: the executable
+in ``bin/`` (``Scripts/`` on Windows) of the directory given, the
+``cisco-ai-provenance-kit`` metadata of *version* below it (none for
+``version=None``: a version that cannot be told). Each run appends one JSON line
 to that file (its argv, its whole environment, its working directory and
 its pid). Scenarios: ``report`` (a captured report, its subject the folder
 given), ``surrogate`` (that report, its ``model_type``, its parameter
 bucket and a match's family name holding a lone surrogate), ``fail`` (exit
-1, hostile standard error), ``chatty`` (exit 1 after
+1, hostile standard error), ``exit127`` (a launcher whose interpreter is
+gone), ``chatty`` (exit 1 after
 :data:`CHATTY_STDERR`), ``garbage``, ``empty``, ``flood`` (standard
 output without end), ``hang`` (starts a grandchild, writes both pids, then
 waits to be killed).
@@ -49,6 +54,9 @@ KIT_TOKEN = "hf_" + "Q" * 34
 _WINDOWS = sys.platform == "win32"
 #: What the Windows placeholder holds: no program, never run.
 _PLACEHOLDER = b"pitloom fake provenancekit: run through fake_kit.py\n"
+#: The version a fake states unless told otherwise: one Pitloom was tested
+#: with, so a run says nothing of it.
+TESTED_VERSION = "1.2.0"
 
 #: The bytes of a run's standard error the runner keeps (its last ones).
 _KEPT = 64 * 1024
@@ -101,6 +109,9 @@ _SOURCE = textwrap.dedent(
         sys.stderr.write("Error: Failed to extract\\x1b]0;title\\x07 " + TOKEN
                          + "\\r\\nfake: [provenance-report-malformed]\\n")
         sys.exit(1)
+    elif SCENARIO == "exit127":
+        sys.stderr.write("/gone/python: not found\\n")
+        sys.exit(127)
     elif SCENARIO == "chatty":
         sys.stderr.flush()
         with open(os.path.join(os.path.dirname(RECORD), "chatty.bin"), "rb") as f:
@@ -120,14 +131,35 @@ _SOURCE = textwrap.dedent(
 )
 
 
-def write_fake_kit(directory: Path, scenario: str = "report") -> Path:
-    """Write the fake kit of *scenario* into *directory* (created); return
-    the executable to name, ``provenancekit`` (the placeholder
-    ``provenancekit.exe`` on Windows) so a ``PATH`` lookup finds it. Its
-    record is :func:`kit_record` of *directory*."""
-    directory.mkdir(parents=True, exist_ok=True)
+def _write_metadata(directory: Path, version: str) -> None:
+    """The kit's ``METADATA`` of *version*, where an installation of the
+    prefix *directory* keeps it."""
+    site = ("Lib",) if _WINDOWS else ("lib", "python3.12")
+    dist = directory.joinpath(
+        *site, "site-packages", f"cisco_ai_provenance_kit-{version}.dist-info"
+    )
+    dist.mkdir(parents=True, exist_ok=True)
+    (dist / "METADATA").write_bytes(
+        b"Metadata-Version: 2.4\nName: cisco-ai-provenance-kit\n"
+        + b"Version: "
+        + version.encode("utf-8")
+        + b"\n\n"
+    )
+
+
+def write_fake_kit(
+    directory: Path, scenario: str = "report", *, version: str | None = TESTED_VERSION
+) -> Path:
+    """Write the fake kit of *scenario* into *directory* (created), stating
+    *version*; return the executable to name, ``bin/provenancekit`` (the
+    placeholder ``Scripts/provenancekit.exe`` on Windows) so a ``PATH``
+    lookup of its directory finds it. Its record is :func:`kit_record` of
+    *directory*."""
+    scripts = directory / ("Scripts" if _WINDOWS else "bin")
+    scripts.mkdir(parents=True, exist_ok=True)
+    if version is not None:
+        _write_metadata(directory, version)
     (directory / "chatty.bin").write_bytes(CHATTY_STDERR)
-    script = directory / "fake_kit.py"
     source = _SOURCE.format(
         record=str(directory / "record.jsonl"),
         scenario=scenario,
@@ -135,11 +167,11 @@ def write_fake_kit(directory: Path, scenario: str = "report") -> Path:
         token=KIT_TOKEN,
     )
     if _WINDOWS:
-        script.write_text(source, encoding="utf-8")
-        launcher = directory / "provenancekit.exe"
+        (scripts / "fake_kit.py").write_text(source, encoding="utf-8")
+        launcher = scripts / "provenancekit.exe"
         launcher.write_bytes(_PLACEHOLDER)
         return launcher
-    launcher = directory / "provenancekit"
+    launcher = scripts / "provenancekit"
     launcher.write_text(f"#!{sys.executable}\n{source}", encoding="utf-8")
     os.chmod(launcher, 0o755)  # nosec B103: a test's own executable
     return launcher
@@ -148,8 +180,6 @@ def write_fake_kit(directory: Path, scenario: str = "report") -> Path:
 def fake_launch(runner: KitRunner) -> KitRunner:
     """*runner*, or, when its executable is a fake's Windows placeholder, a
     copy that runs this interpreter with the fake's script instead."""
-    if runner.executable is None:
-        return runner
     placeholder = Path(runner.executable)
     try:
         is_fake = placeholder.read_bytes() == _PLACEHOLDER

@@ -30,6 +30,7 @@ from pitloom.cli.options_config import (
     warn_verbose_no_effect,
 )
 from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import apply_overrides
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
@@ -225,6 +226,26 @@ class EmbedBatchContext:
     id_registry: IdRegistry | None
     overrides: ConfigOverrides
     file_cache: EmbedFileCache
+
+
+def look_for_batch_kit(batch: EmbedBatchContext) -> None:
+    """Look for the Model Provenance Kit once for the batch, before its first
+    wheel, when it asks for a scan (``--provenance-scan`` with
+    ``--project-dir``): the batch's runner
+    (:meth:`~pitloom.embed.EmbedFileCache.kit_runner`, the one every wheel's
+    embed then shares). Raised here, not per wheel, so a kit that is not
+    there stops the batch with one ``ERROR:`` and no wheel embedded.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError: As
+            :func:`~pitloom.enrich.kit_runner`.
+        pitloom.messages.CodedValueError: As
+            :func:`~pitloom.enrich.kit_runner`.
+    """
+    if batch.project_dir is None or batch.overrides.provenance_scan is None:
+        return
+    config = apply_overrides(batch.pitloom_config or PitloomConfig(), batch.overrides)
+    batch.file_cache.kit_runner(config.enrich)
 
 
 def try_embed_one_wheel(

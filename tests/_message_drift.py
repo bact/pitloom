@@ -104,6 +104,7 @@ SAMPLES: dict[str, object] = {
     "input": "wheel file",
     "key": "FIELD",
     "kit_model": "gpt2",
+    "kit_versions": "==1.2.*",
     "base": "openai-community/gpt2",
     "later_member": "demo\\a.py",
     "key_reason": "outside the project root",

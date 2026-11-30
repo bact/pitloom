@@ -134,19 +134,26 @@ COMMANDS: list[Command] = [
 # plain run: "changes" (artefact differs), "same" (identical), "exit:N",
 # "any" (only the universal invariants; the report shows the effect),
 # "contains:TEXT" (TEXT appears in the artefact), "writes:FILE" (FILE is
-# written in the cell directory) or "warns:FLAG" (the target cannot use
-# the option: exactly one `WARNING: Options:` line names FLAG and the
-# artefact is identical). Every non-"warns" variant must also leave stderr
-# free of `WARNING: Options:` lines.
+# written in the cell directory), "fails:CODE" (exit 1, an `ERROR:` line
+# ending in `[CODE]`, nothing written, the universal invariants) or
+# "warns:FLAG" (the target cannot use the option: exactly one `WARNING:
+# Options:` line names FLAG and the artefact is identical). Every
+# non-"warns" variant must also leave stderr free of `WARNING: Options:`
+# lines.
+
+#: Environment variables a variant's cell sets, from its directory.
+Env = Callable[[Path], dict[str, str]]
 
 
 @dataclass(frozen=True)
 class Variant:
-    """One way to give an option, and what it must do."""
+    """One way to give an option, what it must do, and the variables its
+    cell's environment sets (``None``: the matrix's own)."""
 
     label: str
     args: Args
     expect: str
+    env: Env | None = None
 
 
 def _v(label: str, expect: str, *args: str) -> Variant:
@@ -181,6 +188,13 @@ def _write_report(cell: Path) -> str:
     path = cell / "kit-report.json"
     shutil.copyfile(_KIT_REPORT, path)
     return str(path)
+
+
+def _no_kit_path(cell: Path) -> dict[str, str]:
+    """``PATH`` of one empty directory in *cell*: no ``provenancekit``."""
+    empty = cell / "no-kit-path"
+    empty.mkdir(parents=True, exist_ok=True)
+    return {"PATH": str(empty)}
 
 
 _REPORT_VARIANT = Variant(
@@ -285,10 +299,20 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ]
         for command in ("generate", "project", "model", "enrich", "embed-wheel")
     },
-    # The matrix runs no Model Provenance Kit (none is installed): a live
-    # cell says provenance-kit-missing and goes on, an inert one warns. A
-    # run of a (fake) kit is tests/enrich/provenance_kit/.
-    "--provenance-scan": [_v("--provenance-scan", "any", "--provenance-scan")],
+    # The matrix runs no Model Provenance Kit: PATH is one empty directory,
+    # whatever the machine has installed. A live cell (generate, project,
+    # model, enrich, embed-wheel --project-dir) stops: exit 1,
+    # provenance-kit-missing, nothing written, the project's model or none.
+    # An inert one (wheel, env) looks for no kit and warns (the overrides
+    # below). A run of a (fake) kit is tests/enrich/provenance_kit/.
+    "--provenance-scan": [
+        Variant(
+            "no-kit-on-PATH",
+            _fixed("--provenance-scan"),
+            "fails:provenance-kit-missing",
+            _no_kit_path,
+        )
+    ],
     # Without --provenance-scan, each companion warns on every cell.
     "--provenance-kit-command": [
         _v(
@@ -483,7 +507,7 @@ def _inert_overrides() -> dict[tuple[str, str], list[Variant]]:
             overrides[(command, flag)] = [
                 variant
                 if variant.expect.startswith("exit:")
-                else Variant(variant.label, variant.args, f"warns:{flag}")
+                else Variant(variant.label, variant.args, f"warns:{flag}", variant.env)
                 for variant in base
             ]
     return overrides

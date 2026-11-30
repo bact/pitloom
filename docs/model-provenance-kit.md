@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,7 +87,8 @@ it reads a report file: the same checks, the same records, the same
 messages, the report named by the run (`FILE=provenancekit compare <dir>
 <base>`). Install the kit separately, in an environment of its own, and put
 `provenancekit` on `PATH`, or name its executable with
-`--provenance-kit-command`:
+`--provenance-kit-command`. Asked for and not available, the kit stops the
+run (below):
 
 ```bash
 pipx install cisco-ai-provenance-kit     # or pip install, in its own venv
@@ -101,10 +102,42 @@ because Windows runs one through `cmd.exe`, where an operand such as the
 model directory's path, whose name the model's author chooses, could run a
 command. On Windows the name must end in `.exe` (pip installs
 `provenancekit.exe` in the `Scripts` directory of the kit's environment).
-Named with `--provenance-kit-command`, such a file stops the run:
-`ERROR: FILE=<file>: not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]`;
-found on `PATH` (a shim of a Python version manager, say), no kit runs:
-`WARNING: FILE=<file>: provenancekit on PATH not run: <why>; no provenance scan run [provenance-scan-unusable/kit-command]`.
+Elsewhere a named file must have execute permission. Such a file stops the
+run, named with `--provenance-kit-command`:
+`ERROR: FILE=<file>: not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]`,
+or found on `PATH` (a shim of a Python version manager, say):
+`ERROR: FILE=<file>: provenancekit on PATH not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]`.
+
+The kit is looked for once per command, before any model is read and
+before any `--allow-build` build, beside the report files: a pipeline that
+asks for a scan fails at once, even for a project that holds no model, and
+one `embed-wheel` batch says it once and embeds no wheel. Not available
+means:
+
+- `ERROR: provenancekit is not on PATH; no provenance scan can run [provenance-kit-missing]`
+  (on Windows, a `provenancekit.exe` found only in the current directory
+  counts as none); a `--provenance-kit-command` that is no file is
+  `input-not-found`, as a missing report is;
+- a refused executable, as above;
+- `ERROR: FILE=<file>: could not be started as the provenance kit: <failure> [provenance-scan-unusable/start]`:
+  the system would not start it (a file of a format it does not run, say).
+  This one is found at the first run, after the model was read; in an
+  `embed-wheel` batch, the wheels embedded before it keep their SBOM.
+
+Each exits 1 and writes no SBOM (nor `loom enrich`'s fragment); the library
+raises `FileNotFoundError`, `ValueError` or `RuntimeError` carrying the
+code. Where the flag has no effect (below), no kit is looked for.
+
+The kit's version is read from its installation (below) and compared with
+the versions Pitloom was tested with (`==1.2.*`). Outside them, or when it
+cannot be told, the kit still runs and its findings are recorded as read,
+said once per command:
+
+- `WARNING: provenancekit <version> is not a version Pitloom was tested with (<kit-versions>); its report is read as that shape [provenance-kit-untested]`
+- `WARNING: provenancekit version could not be read; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]`
+
+A `provenance-report-malformed` line later in such a run most likely comes
+from a report format the kit changed.
 
 SECURITY: the kit loads the model's weights, and it may contact the Hugging
 Face Hub (a base model by its id, which it may download, and a model's Hub
@@ -145,7 +178,8 @@ starts with an `INFO: Model Provenance Kit: $ <command line>` line.
   A Hugging Face model, a wheel, an sdist, an installed environment and a Git
   URL's repository cannot use the flag at all, and say so with one
   `WARNING: Options:` line (a Git URL's clone is untrusted: run the kit on a
-  local copy you trust).
+  local copy you trust); no kit is looked for there, so a missing one is no
+  error.
 - **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
   passed, and the kit gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`;
   the bases not compared are said once:
@@ -183,15 +217,16 @@ starts with an `INFO: Model Provenance Kit: $ <command line>` line.
   credentials masked (a line the 64 KiB cut falls in is left out);
   otherwise only with `--debug`.
 
-A run that gives no report is said once, and the model is still listed with
-everything else it states; the exit status does not change:
+A kit that ran and gave no report is said once per run, and the model is
+still listed with everything else it states; the exit status does not
+change:
 
-- `WARNING: provenancekit is not on PATH; no provenance scan run [provenance-kit-missing]`
-  (once per run; a `--provenance-kit-command` that is no file stops the run
-  with an `ERROR:` instead, as a missing report does)
 - `WARNING: FILE=<file>: exited <exit-code>; no report read [provenance-scan-unusable]`
+  (126 or 127 from a launcher whose interpreter is gone included: Pitloom
+  cannot tell it from a kit that exits so)
 - `WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]`
-- `WARNING: FILE=<file>: could not be started: <error>; no report read [provenance-scan-unusable]`
+- `WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]`
+  (the system refused a read of its output after it started)
 - output that is no JSON or no kit report: the report's own line, as a
   `WARNING:` (`json-malformed`, `provenance-report-malformed`).
 
@@ -236,7 +271,9 @@ Each relationship's comment carries the verification, the decision, the match
 kinds and every score in a fixed order, each number as the report spells it
 (`pipeline_score=0.8293`). These relationships and the annotation are created
 by the kit's enrichment run: its `CreationInfo` lists the `Tool` "Model
-Provenance Kit" beside Pitloom's, with no version (the report states none).
+Provenance Kit" beside Pitloom's. For a report file it has no version (the
+report states none); for a run whose version was read, its summary names it
+(`cisco-ai-provenance-kit 1.2.0`), as the provenance's `Tool` does.
 
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,10 +97,16 @@ no `[tool.pitloom]` key, so never in the build hook): one `scan` and one
 contact the Hugging Face Hub. Never add `--provenance-scan` (or run the kit)
 on your own: if the user wants the declared base model checked, tell them
 either way exists; ask first, and with nobody to ask, report it only.
-`provenance-kit-missing` means no `provenancekit` on `PATH` (the SBOM is still
-written); `provenance-scan-unusable` a run that gave no report (relay its
-`provenancekit: ` lines as the kit's own words); `provenance-scan-no-effect`
-a model or base model the kit was not run on, and why.
+Asked for and not available, the kit stops the run (an `ERROR:`, exit 1,
+no SBOM or fragment written): `provenance-kit-missing` means no
+`provenancekit` on `PATH`, `provenance-scan-unusable/kit-command` an
+executable Pitloom refuses, `provenance-scan-unusable/start` one the system
+would not start; relay the line and do not install the kit. Each `WARNING:`
+lets the run go on: `provenance-scan-unusable` a run that gave no report
+(relay its `provenancekit: ` lines as the kit's own words);
+`provenance-kit-untested` a kit version Pitloom was not tested with (the
+findings are still recorded); `provenance-scan-no-effect` a model or base
+model the kit was not run on, and why.
 
 Only a confirmed match (`weights_agree`, `Confirmed Match`) becomes a
 relationship: a second `descendantOf` to a declared base model (comment

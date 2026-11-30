@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -370,9 +370,15 @@ Pitloom already carries the `finetunedOn`, `pretrainedOn` and
   `loggable()`, relayed, never parsed.
 - Version: read from the `cisco-ai-provenance-kit` distribution metadata of
   the interpreter behind the command when it can be found; else absent.
-- Not installed, an unsupported target (single file, GGUF, ONNX), a
-  timeout, a non-zero exit: each a coded message; the model is still
-  listed.
+  Outside `SUPPORTED_KIT_VERSIONS` (`==1.2.*`, only 1.2.0 measured), or not
+  told: one `provenance-kit-untested` `WARNING:`; the scan runs.
+- Not available (none on `PATH`, a refused executable, one the system will
+  not start): a coded `ERROR:`, exit 1, nothing written; looked for once per
+  command, before extraction and any build, not on a target where the flag
+  has no effect. An unsupported target (single file, GGUF, ONNX), a timeout,
+  a non-zero exit, a failure after the start: each a coded `WARNING:`; the
+  model is still listed. Decisions: issue-79 follow-up decision log, U2, U3,
+  A1-A4 (`working-docs/implementation/issue-79-follow-up-decisions.md`).
 
 ### 4.8 Determinism
 

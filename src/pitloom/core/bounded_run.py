@@ -12,7 +12,10 @@ group (POSIX: its own session, so a kill reaches what it started), reads
 its standard output in chunks up to a cap (the program is killed once it
 writes more), drains its standard error to its end keeping the first or
 the last bytes up to another cap, and kills the whole group when the
-wall-clock limit passes or the caller is interrupted (Ctrl-C). The limit
+wall-clock limit passes or the caller is interrupted (Ctrl-C). A caller
+that must tell a program the system will not start from one that failed
+after it started calls :func:`start` and :func:`capture_started` itself:
+only the first raises for the start. The limit
 covers the read, the drain and the wait for the exit; once the program's
 exit is collected (seen without reaping where ``os.waitid`` can, else
 reaped), the timer kills nothing, so a run that ended in time is never
@@ -51,8 +54,10 @@ __all__ = [
     "POSIX",
     "Captured",
     "capture",
+    "capture_started",
     "kill_group",
     "kill_tree",
+    "start",
     "taskkill_path",
 ]
 
@@ -62,6 +67,10 @@ POSIX = os.name == "posix"
 
 #: Seconds ``taskkill`` may take to end a process tree.
 TASKKILL_SECONDS = 10.0
+
+#: Seconds the drain of a killed program's standard error may take to end
+#: before its pipe is closed.
+DRAIN_SECONDS = 10.0
 
 #: Bytes read from a pipe at a time.
 READ_CHUNK = 64 * 1024
@@ -289,6 +298,15 @@ def _read_capped(
     return b"".join(chunks)
 
 
+def _settle_drain(drain: threading.Thread) -> None:
+    """Wait, at most :data:`DRAIN_SECONDS`, for the drain of a program that
+    was just killed to reach the end of its standard error: its pipe is
+    closed on the way out, and a read of a closed pipe would fail in the
+    thread. A drain never started is left as it is."""
+    if drain.is_alive():
+        drain.join(DRAIN_SECONDS)
+
+
 def _collect(expiry: _Expiry, *, kill_group_after: bool) -> int:
     """The exit status of the program *expiry* times, once its output is
     read: still under the timer, so a program that closed its output and
@@ -308,6 +326,36 @@ def _collect(expiry: _Expiry, *, kill_group_after: bool) -> int:
     return status
 
 
+def start(
+    command: list[str],
+    *,
+    env: Mapping[str, str],
+    cwd: str | None = None,
+    stdin: int | None = None,
+) -> subprocess.Popen[bytes]:
+    """Start *command* (an argv list, no shell) in *env* and *cwd*, as
+    :func:`capture` runs it: its own process group (POSIX), both outputs
+    piped, *stdin* passed on (``subprocess.DEVNULL`` for none; the default
+    inherits the caller's). Hand it to :func:`capture_started` at once:
+    until then nothing bounds or kills it.
+
+    Raises:
+        OSError: The system did not start it (not found, no permission, a
+            format it does not run); nothing runs.
+    """
+    return subprocess.Popen(  # nosec B603: argv list, no shell
+        command,
+        stdin=stdin,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=dict(env),
+        cwd=cwd,
+        # Its own process group, so a kill reaches what it started (a
+        # helper holds the pipe open).
+        start_new_session=POSIX,
+    )
+
+
 # pylint: disable-next=too-many-arguments
 def capture(
     command: list[str],
@@ -325,33 +373,58 @@ def capture(
     """Run *command* (an argv list, no shell) in *env* and *cwd* for at most
     *seconds*, reading at most *stdout_limit* bytes of its standard output
     and keeping *stderr_limit* bytes of its standard error: the first ones,
-    or with *stderr_keep* ``tail`` the last ones.
+    or with *stderr_keep* ``tail`` the last ones: :func:`start`, then
+    :func:`capture_started`, whose docstring has the rest.
+
+    Raises:
+        OSError: The system did not start it, or a read or a kill failed
+            after the start.
+    """
+    return capture_started(
+        start(command, env=env, cwd=cwd, stdin=stdin),
+        seconds,
+        stdout_limit=stdout_limit,
+        stderr_limit=stderr_limit,
+        watch=watch,
+        kill_group_after=kill_group_after,
+        stderr_keep=stderr_keep,
+    )
+
+
+# pylint: disable-next=too-many-arguments
+def capture_started(
+    proc: subprocess.Popen[bytes],
+    seconds: float,
+    *,
+    stdout_limit: int,
+    stderr_limit: int,
+    watch: Watch | None = None,
+    kill_group_after: bool = False,
+    stderr_keep: StderrKeep = "head",
+) -> Captured:
+    """Bound the run of *proc* (as :func:`start` returned it) to *seconds*,
+    reading at most *stdout_limit* bytes of its standard output and keeping
+    *stderr_limit* bytes of its standard error: the first ones, or with
+    *stderr_keep* ``tail`` the last ones.
 
     The process group (the process tree on Windows) is killed when the
     time passes, when the output passes its cap, and when the caller is
     interrupted (any :class:`BaseException` while it runs, which is then
-    re-raised). The time covers the read, the drain of its standard error
-    (a helper holding it open is killed with the group) and the wait for
-    its exit; a timer that fires once the run is collected kills nothing
-    (:class:`_Expiry`), and the run is reported as killed for time only
-    when the timer's kill came first. *stdin* is passed on
-    (``subprocess.DEVNULL`` for none; the default inherits the caller's).
-    *watch* is entered once it has started, around the read (it may kill
-    it). With *kill_group_after*, what it left running in its process
-    group after its own exit is killed too (POSIX only: on Windows an
-    exited process no longer anchors its tree).
+    re-raised, once the drain of its standard error is over). The time
+    covers the read, the drain of its standard error (a helper holding it
+    open is killed with the group) and the wait for its exit; a timer that
+    fires once the run is collected kills nothing (:class:`_Expiry`), and
+    the run is reported as killed for time only when the timer's kill came
+    first. *watch* is entered once it has
+    started, around the read (it may kill it). With *kill_group_after*,
+    what it left running in its process group after its own exit is
+    killed too (POSIX only: on Windows an exited process no longer anchors
+    its tree).
+
+    Raises:
+        OSError: A read or a kill failed: the program had started.
     """
-    with subprocess.Popen(  # nosec B603: argv list, no shell
-        command,
-        stdin=stdin,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=dict(env),
-        cwd=cwd,
-        # Its own process group, so a kill reaches what it started (a
-        # helper holds the pipe open).
-        start_new_session=POSIX,
-    ) as proc:
+    with proc:
         errors = _Sink(stderr_limit, stderr_keep)
         drain = threading.Thread(
             target=errors.drain, args=(cast(IO[bytes], proc.stderr),), daemon=True
@@ -359,8 +432,8 @@ def capture(
         expiry = _Expiry(proc, drain)
         timer = threading.Timer(seconds, expiry.expire)
         try:
-            # Started inside the try: a Ctrl-C landing in start() must kill
-            # the program.
+            # Started inside the try: a Ctrl-C landing in a thread's start()
+            # must kill the program.
             timer.start()
             drain.start()
             out = _read_capped(proc, stdout_limit, watch)
@@ -368,6 +441,7 @@ def capture(
         except BaseException:  # Ctrl-C must not leave the program running
             if proc.returncode is None:
                 kill_tree(proc)
+            _settle_drain(drain)
             raise
         finally:
             # Waits for a timer already firing: none fires after this.

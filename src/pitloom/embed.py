@@ -282,6 +282,15 @@ def embed_wheel_sbom(
             (``file-unreadable``, an I/O error).
         OSError: The file itself cannot be opened (its own permissions, a
             transient I/O error).
+        pitloom.messages.CodedFileNotFoundError: With *project_dir* and
+            ``overrides.provenance_scan``, no ``provenancekit`` is on
+            ``PATH`` (``provenance-kit-missing``), before discovery and any
+            build (found, it is shared by every call of a *file_cache*
+            block; not found, a later call looks again).
+        pitloom.messages.CodedValueError: Likewise, the kit's executable
+            is a file not run (``provenance-scan-unusable/kit-command``).
+        pitloom.messages.CodedRuntimeError: Likewise, the system would not
+            start it (``provenance-scan-unusable/start``).
     """
     configure_logging()
     refuse_empty_output(output_path)

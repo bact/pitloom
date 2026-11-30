@@ -13,7 +13,6 @@ share).
 
 from __future__ import annotations
 
-import dataclasses
 import functools
 import logging
 from collections.abc import Callable
@@ -50,7 +49,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
-from pitloom.enrich import run_enrichers
+from pitloom.enrich import kit_runner, run_enrichers
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.enrich.provenance_kit import load_reports
 from pitloom.extract.model_target import model_path_of
@@ -200,6 +199,15 @@ def generate_model_sbom(
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the ``-o`` copy at *output_path* (as
             given).
+        pitloom.messages.CodedFileNotFoundError: With *provenance_scan*,
+            no ``provenancekit`` is on ``PATH`` (``provenance-kit-missing``)
+            or the command named is not there (``input-not-found``), before
+            any model is read.
+        pitloom.messages.CodedValueError: With *provenance_scan*, the
+            kit's executable is a file not run
+            (``provenance-scan-unusable/kit-command``), as early.
+        pitloom.messages.CodedRuntimeError: With *provenance_scan*, the
+            system would not start it (``provenance-scan-unusable/start``).
     """
     configure_logging()
     refuse_empty_output(output_path)
@@ -247,8 +255,10 @@ def generate_model_sbom(
         ),
     )
     enrichment_results: list[EnrichmentResult] = []
-    # Read before the model: a report that cannot be used fails fast.
+    # Read before the model: a report that cannot be used, or a kit that is
+    # not there, fails fast. The kit is never run on a Hub model.
     reports = load_reports(cfg.enrich.provenance_reports)
+    runner = None if is_hf else kit_runner(cfg.enrich)
 
     resolved_registry: IdRegistry | None = None
     # What every download of this run may do: the Hub model's files, else a
@@ -267,12 +277,10 @@ def generate_model_sbom(
         if cfg.enrich.provenance_reports or cfg.enrich.local:
             # No card enrichment (the Hub's card is read natively: no folder
             # holds one); the kit's reports, and the datasets of each base
-            # model's own card when enrichment is on. The kit is never run on
-            # a Hub model (--provenance-scan has no effect for one).
-            scan = cfg.enrich.provenance_scan if cfg.enrich.provenance_reports else None
-            hub_enrich = dataclasses.replace(cfg.enrich, provenance_scan=scan)
+            # model's own card when enrichment is on. No runner: the kit is
+            # never run on a Hub model.
             enrichment_results = run_enrichers(
-                model, hub_enrich, None, reports=reports, policy=policy
+                model, cfg.enrich, None, reports=reports, policy=policy
             )
     else:
         model_path = model_path_of(Path(source), subject=source_str)
@@ -298,6 +306,7 @@ def generate_model_sbom(
             cfg.enrich,
             model_folder(model_path),
             reports=reports,
+            runner=runner,
             policy=fetch_policy() if enriching else None,
         )
 

@@ -14,43 +14,56 @@ from __future__ import annotations
 import logging
 
 from pitloom.core.internal_error import InternalError
-from pitloom.messages._emit import CodedValueError, code_of, emit, relay_extra
+from pitloom.messages._emit import (
+    CodedFileNotFoundError,
+    CodedRuntimeError,
+    CodedValueError,
+    code_of,
+    emit,
+    relay_extra,
+)
 from pitloom.messages._field_writers import whole_seconds
 from pitloom.messages._provenance_scan import (
     KIT_COMMAND,
     KIT_COMMAND_REFUSED_LINE,
     KIT_PATH_REFUSED_LINE,
+    KIT_UNKNOWN_VERSION_LINE,
+    KIT_UNTESTED_LINE,
     NOT_COMPARED_LINE,
     NOT_SCANNED_LINE,
     PROVENANCE_KIT_COMMAND_UNUSABLE,
     PROVENANCE_KIT_MISSING,
+    PROVENANCE_KIT_UNTESTED,
     PROVENANCE_SCAN_NO_EFFECT,
+    PROVENANCE_SCAN_START_UNUSABLE,
     PROVENANCE_SCAN_UNUSABLE,
+    SCAN_BROKEN_LINE,
     SCAN_EMPTY_LINE,
     SCAN_EXIT_LINE,
-    SCAN_START_LINE,
     SCAN_TIMEOUT_LINE,
 )
 from pitloom.messages._summary import say_summary
 
 __all__ = [
     "kit_command_refused",
+    "kit_missing",
+    "kit_not_started",
+    "kit_on_path_refused",
     "say_kit_command",
-    "warn_kit_on_path_refused",
-    "warn_kit_missing",
+    "warn_kit_untested",
     "warn_not_compared",
     "warn_not_scanned",
     "warn_report_refused",
+    "warn_scan_broken",
     "warn_scan_empty",
     "warn_scan_exit",
-    "warn_scan_start",
     "warn_scan_timeout",
 ]
 
 
-def warn_kit_missing(log: logging.Logger) -> None:
-    """The ``WARNING:`` that no ``provenancekit`` is on ``PATH``."""
-    emit(log, PROVENANCE_KIT_MISSING, logging.WARNING)
+def kit_missing() -> CodedFileNotFoundError:
+    """The error to raise when no ``provenancekit`` is on ``PATH``."""
+    return CodedFileNotFoundError(PROVENANCE_KIT_MISSING)
 
 
 def kit_command_refused(file: str, why: str) -> CodedValueError:
@@ -64,16 +77,44 @@ def kit_command_refused(file: str, why: str) -> CodedValueError:
     )
 
 
-def warn_kit_on_path_refused(log: logging.Logger, file: str, why: str) -> None:
-    """The ``WARNING:`` that the ``provenancekit`` *file* ``PATH`` names is
+def kit_on_path_refused(file: str, why: str) -> CodedValueError:
+    """The error to raise for the ``provenancekit`` *file* ``PATH`` names,
     not run, *why*."""
-    emit(
-        log,
+    return CodedValueError(
         PROVENANCE_KIT_COMMAND_UNUSABLE,
-        logging.WARNING,
         line=KIT_PATH_REFUSED_LINE,
         file=file,
         why=why,
+    )
+
+
+def kit_not_started(file: str, failure: OSError) -> CodedRuntimeError:
+    """The error to raise for the kit's executable *file*, which the system
+    would not start (*failure*: what it raised)."""
+    return CodedRuntimeError(PROVENANCE_SCAN_START_UNUSABLE, file=file, failure=failure)
+
+
+def warn_kit_untested(
+    log: logging.Logger, version: str | None, kit_versions: str
+) -> None:
+    """The ``WARNING:`` that the kit's *version* (``None``: not told) is not
+    one of *kit_versions*, the versions Pitloom was tested with."""
+    if version is None:
+        emit(
+            log,
+            PROVENANCE_KIT_UNTESTED,
+            logging.WARNING,
+            line=KIT_UNKNOWN_VERSION_LINE,
+            kit_versions=kit_versions,
+        )
+        return
+    emit(
+        log,
+        PROVENANCE_KIT_UNTESTED,
+        logging.WARNING,
+        line=KIT_UNTESTED_LINE,
+        version=version,
+        kit_versions=kit_versions,
     )
 
 
@@ -108,16 +149,16 @@ def warn_scan_empty(log: logging.Logger, file: str) -> None:
     )
 
 
-def warn_scan_start(log: logging.Logger, file: str, error: str) -> None:
-    """The ``WARNING:`` for the run *file* whose program could not be
-    started (*error*: the system's text, as one line)."""
+def warn_scan_broken(log: logging.Logger, file: str, failure: OSError) -> None:
+    """The ``WARNING:`` for the run *file* that failed after its program
+    started (*failure*: what the system raised)."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
-        line=SCAN_START_LINE,
+        line=SCAN_BROKEN_LINE,
         file=file,
-        error=error,
+        failure=failure,
     )
 
 
