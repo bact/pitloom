@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- Text that begins `GGUF` or `lCRF` (`notes.txt`) is no model: off a `.gguf` or
+  `.crfsuite` suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#TBD])
+
+[#TBD]: https://github.com/bact/pitloom/pull/TBD
+
 ## [0.25.1] - 2026-11-28
 
 ### Changed

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -221,12 +221,6 @@ history.
   surrogate escaped. Display text only; the same fallback as "Deep metadata
   text depends on call-stack depth" above.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **A text file starting with `GGUF` is treated as a model by content (S).**
-  A file named on its own is a model when its header has a magic, so
-  `generate notes.txt` on text that begins `GGUF` is read as GGUF and fails or
-  gives a thin entry. By design for the content rule; decide whether a
-  non-model suffix should need more than four bytes.
-  *Found 2026-11-09, review of #464.*
 - [ ] **The Azure DevOps `path=` value is decoded twice (S).** A folder whose
   name really contains `%` (`a%20b`) is mangled in the folder the URL names.
   *Found 2026-11-09, review of #464.*
@@ -449,3 +443,12 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   decision, not changed. (Found in the #294 review; reachable with keys
   `"a<U+202E>"` and `"a\\u202e"` in one `ai_informationAboutApplication`
   object.)
+
+### Fixed, Found in review rounds, not yet prioritised
+
+- [x] **A text file starting with `GGUF` is treated as a model by content
+  (S).** Fixed by #TBD: under a suffix not naming GGUF, the `GGUF` magic also
+  needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
+  no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
+  `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
+  what is wrong. (Found 2026-11-09, review of #464.)

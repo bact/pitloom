@@ -223,7 +223,7 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 
 | Format | Header that confirms it |
 | :----- | :---------------------- |
-| CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough |
+| CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough. Under a suffix not naming the format, GGUF also needs a version from 1 to 65535 at bytes 4-8 (a 32-bit number in either byte order) and CRFsuite its model type `FOMC` at bytes 8-12: text can begin `GGUF` or `lCRF` |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |

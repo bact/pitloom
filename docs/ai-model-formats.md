@@ -65,7 +65,12 @@ An HDF5 file with a `keras_version` attribute is reported as format
 `keras`, otherwise as `hdf5` (and then only its format is recorded).
 `.bin` and `.model` are shared with other tools: such a file is a model only
 when it carries a supported format's magic (usually fastText or CRFsuite), and no
-warning is given otherwise.
+warning is given otherwise. GGUF and CRFsuite magics are printable, so text can
+begin with one: under a suffix other than `.gguf` (or `.crfsuite`), a GGUF file
+also needs a version from 1 to 65535 at bytes 4-8, read in either byte order,
+and a CRFsuite file its model type `FOMC` at bytes 8-12. A text file
+`notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
+read as GGUF, and the reader says what is wrong with it.
 
 ## What each format holds
 
