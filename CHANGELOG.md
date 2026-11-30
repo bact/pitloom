@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
-  (`a%20b`) keeps its name ([#TBD])
+  (`a%20b`) keeps its name ([#597])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#597]: https://github.com/bact/pitloom/pull/597
 
 ## [0.25.1] - 2026-11-28
 

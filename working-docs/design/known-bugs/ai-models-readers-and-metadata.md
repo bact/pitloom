@@ -262,7 +262,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **The Azure DevOps `path=` value is decoded twice (S).** Fixed by
-  #TBD: the query parse alone decodes `path=`, so a folder named `a%20b`
+  #597: the query parse alone decodes `path=`, so a folder named `a%20b`
   keeps its name; a `%` left in it is never a separator.
   *Found 2026-11-09, review of #464.*
 
