@@ -33,7 +33,7 @@ and this project adheres to
 - TF Lite, Flax, Core ML, OpenVINO, `rust_model.ot`, SavedModel and Orbax are listed
   unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
 - `--provenance-scan` stops with an error when the kit is missing, refused or cannot
-  start; a kit version not tested warns ([#NNN])
+  start; a kit version not tested warns ([#618])
 
 ### Changed
 
@@ -42,7 +42,7 @@ and this project adheres to
 - A fragment merge keeps two same-type relationships whose comments differ ([#589])
 
 [#589]: https://github.com/bact/pitloom/pull/589
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#618]: https://github.com/bact/pitloom/pull/618
 
 ## [0.25.1] - 2026-11-28
 
