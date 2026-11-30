@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - The ID registry saves under a file name of 234-255 characters; its temporary
-  file's name no longer goes over the file system's limit ([#TBD])
+  file's name no longer goes over the file system's limit ([#591])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#591]: https://github.com/bact/pitloom/pull/591
 
 ## [0.25.1] - 2026-11-28
 
