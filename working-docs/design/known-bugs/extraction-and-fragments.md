@@ -233,7 +233,7 @@ release ships.
   list items, comments and model names still compare as text: the same JSON
   pair folds as a scalar and stays two list items).
 - [x] **A losing fragment's "generated" claim outlives its value (S, found
-  in the 2026-10-23 review of #349; fixed in #TBD).** Fragment A restates the
+  in the 2026-10-23 review of #349; fixed in #596).** Fragment A restates the
   generated `description` and carries its own Annotation `Method:
   generated_from_labels`; fragment B gives "curated" and wins. The output held
   "curated" with A's Annotation (or its comment line) saying it was generated.
