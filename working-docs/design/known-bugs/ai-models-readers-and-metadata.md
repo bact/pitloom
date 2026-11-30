@@ -447,7 +447,7 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **A text file starting with `GGUF` is treated as a model by content
-  (S).** Fixed by #TBD: under a suffix not naming GGUF, the `GGUF` magic also
+  (S).** Fixed by #613: under a suffix not naming GGUF, the `GGUF` magic also
   needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
   no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
   `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
