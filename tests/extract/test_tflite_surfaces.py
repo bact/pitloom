@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -198,8 +199,9 @@ _LISTED = (
 _LISTED_LINE = (
     b"model.safetensors: 1 other serialisation(s) of this model "
     b"beside it, not read here (tflite); listed as files of its package; name "
-    b"one to list it as its own model [serialization-ambiguous]\n"
-)
+    b"one to list it as its own model [serialization-ambiguous]"
+    # The line ends there: stderr ends a line as the platform does.
+) + os.linesep.encode("ascii")
 
 
 @pytest.mark.parametrize("readable", [True, False], ids=["parses", "does-not-parse"])
