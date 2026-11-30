@@ -113,11 +113,11 @@ history.
   `ai_typeOfModel` for a `.pt2` (framework `pytorch`).
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
   fixed (see Fixed, below). Questions, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#6-licence-identifiers-expressions-and-texts)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#6-licence-identifiers-expressions-and-texts)
   (C15, and C16 for a `LicenseRef-` from a stated name).
 - [ ] **GGUF `general.license` with a zero-width character (S).** A
   question, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
   (C17).
 - [ ] **Safetensors framework (S).** Framework is the raw `format` value
   `pt`, not `pytorch`. The name no longer falls back to

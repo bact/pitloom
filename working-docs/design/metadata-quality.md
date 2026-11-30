@@ -73,7 +73,7 @@ Recorded, not built. Context:
   when no source concludes one (an absent licence gives no relationship), so
   moving to 3.1 needs a rule for that case.
 - [ ] **`LicenseRef-` case.** Moved to
-  [canonical-output-followups.md](canonical-output-followups.md#c13-case-of-licenseref--ids)
+  [canonical-output-followups-licences.md](canonical-output-followups-licences.md#c13-case-of-licenseref--ids)
   (C13).
 - [ ] **Per-file tag and copyright.** A file with two
   `SPDX-License-Identifier:` lines keeps only the first. The main package's
