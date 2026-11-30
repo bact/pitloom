@@ -9,8 +9,8 @@ name: sbom-generate
 description: >-
   Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
   wheel, installed environment, AI model file (GGUF, ONNX,
-  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite; unread:
-  TF Lite, Flax, Core ML, OpenVINO, SavedModel, Orbax) or directory,
+  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite, TF Lite;
+  unread: Flax, Core ML, OpenVINO, SavedModel, Orbax) or directory,
   Hugging Face model, Git URL (repo, folder, model) or PyPI URL. Triggers:
   "generate/create/give me an SBOM/BOM", "software bill of materials",
   "dependency inventory", "document this model's

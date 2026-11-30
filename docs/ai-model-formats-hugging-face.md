@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -202,9 +202,9 @@ would fill stay absent.
 | The model file | Example | Sidecars |
 | :------------- | :------ | :------- |
 | States everything itself | GGUF | Not read: the file's own statement is the only one. |
-| States some facts | ONNX, Keras, PyTorch PT2 | Fill only what the file leaves absent. |
+| States some facts | ONNX, Keras, PyTorch PT2, TensorFlow Lite | Fill only what the file leaves absent. |
 | Holds weights only | Safetensors, PyTorch, Flax, NumPy | The main source of the model type and the tokenizer. |
-| Lies alone, outside a model folder | a copied `.tflite` | None to read. |
+| Lies alone, outside a model folder | a copied model file of any format | None to read. |
 
 These are not sidecars:
 

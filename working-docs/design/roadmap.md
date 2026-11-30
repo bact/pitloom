@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -274,7 +274,7 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 CycloneDX and other output formats, `pixi.lock`/`conda-lock.yml`,
 MLflow/W&B Weave/DVC extractors and fragment Phases 2-4, SARIF, SCITT,
 PEP 740, remote ingestion, codename retirement, `loom fragment sign`,
-generic multi-candidate fields, JAX/Orbax and TensorFlow Lite (first in the
+generic multi-candidate fields, JAX/Orbax and TensorFlow SavedModel (first in the
 [Backlog](roadmap-backlog.md#backlog-designed-not-scheduled)).
 
 ## `loom` SDK (code-model-dataset annotation)

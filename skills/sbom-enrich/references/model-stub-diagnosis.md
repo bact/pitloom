@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,16 +21,18 @@ An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
 has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
-A model of a format Pitloom recognises but has no reader for (TensorFlow
-Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a SavedModel or Orbax
-directory; stderr `[reader-missing]`) is **recognised, not read**, though it
+A model of a format Pitloom recognises but has no reader for (Flax, Core ML,
+OpenVINO IR, `rust_model.ot`, a SavedModel or Orbax directory; stderr
+`[reader-missing]`) is **recognised, not read**, though it
 may have both: its only `Source: <the model file>` entries are its `format`
 (by name or first bytes) and `Evidence: not_measured | Reason:
 reader-missing` for `parameter_count`, `quantization` and `raw_metadata`. Its
 `ai_*` properties come from `config.json`, the tokenizer files and the card
 beside it (`Source: Hugging Face model folder | File: config.json`). Tell
 the user so: never present those facts as read from the weights, nor infer
-a parameter count or data type for it.
+a parameter count or data type for it. A `.tflite` is read; one that does not
+parse (`[model-unreadable]`, or `[over-cap]`) looks the same, with that code as
+the `Reason`: relay the line, never say it is an unread format.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the

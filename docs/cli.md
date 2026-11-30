@@ -137,9 +137,10 @@ error (`several AI model files`; name one file) and none is a path that is
 not a model. A folder's one model file of a format Pitloom reads is its
 model, as always; a file or model directory of a format Pitloom recognises
 but does not read beside it is listed with it when a Hugging Face
-`config.json` makes them one model (Safetensors with Flax or TensorFlow Lite
-copies), else named in one `INFO:` and not listed. See
-[AI model formats](ai-model-formats.md#how-a-file-is-recognised) and
+`config.json` makes them one model (Safetensors with Flax copies), else named
+in one `INFO:` and not listed. A `.tflite` there is treated alike, though
+Pitloom reads it: the SBOM lists one model, so name the `.tflite` to read it.
+See [AI model formats](ai-model-formats.md#how-a-file-is-recognised) and
 [beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads).
 
 A folder with no model file Pitloom reads that is itself a model directory (a
@@ -166,7 +167,8 @@ with name, format and hash only, with one `INFO:`: their readers open the
 file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
 run a parsing loop a crafted file can make very slow or very large (GGUF).
 Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite and PT2 files are read in full. Clone the repository and run `loom
+CRFsuite and PT2 files are read in full, and TensorFlow Lite files by Pitloom's
+own bounded reader. Clone the repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on
 a folder with a project): each model file in its build file list is listed by
