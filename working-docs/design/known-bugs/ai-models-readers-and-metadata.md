@@ -256,7 +256,7 @@ release ships.
 ### Fixed, P3: after 0.24.0
 
 - [x] **Bidi controls in annotation keys are not escaped (S).** Fixed by
-  #TBD: a provenance `fields` statement and an enrichment statement are
+  #609: a provenance `fields` statement and an enrichment statement are
   written through `_provenance_encoders.display_statement`
   (`escape_display_controls_in_json` over the RFC 8785 text), so a key
   such as `hyperparameters.<key>` or `datasets:<name>` holds no raw

@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - Invisible and bidi controls in a provenance annotation's field names and
-  an enrichment annotation's `changes` are written as `\uXXXX` ([#TBD])
+  an enrichment annotation's `changes` are written as `\uXXXX` ([#609])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#609]: https://github.com/bact/pitloom/pull/609
 
 ## [0.25.1] - 2026-11-28
 
