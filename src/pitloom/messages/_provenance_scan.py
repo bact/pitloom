@@ -137,10 +137,12 @@ PROVENANCE_SCAN_START_UNUSABLE: Final = Message(
     "or a file removed after it was found. The line names the executable "
     "and what the system reported. Only the start counts: a run that "
     "started and then failed is provenance-scan-unusable.",
-    did=_STOPPED.format(error="RuntimeError") + ". It is found at the first "
-    "run, after the project or model was read; in an embed-wheel batch, "
-    "the wheels embedded before it keep their SBOM, and no later one is "
-    "embedded.",
+    did="Wrote no SBOM (nor a loom enrich fragment): the call raises "
+    "RuntimeError carrying the code, and a command exits 1. " + _EARLY + " As "
+    "the kit is looked for, its executable is started with --help and "
+    "stopped at once. A later run the system will not start is the same "
+    "error; in an embed-wheel batch, the wheels embedded before it keep "
+    "their SBOM, and no later one is embedded.",
     effect="not-written",
     actor="user",
     advice="Tell the user the kit's executable could not be started, and "
@@ -202,20 +204,27 @@ KIT_UNKNOWN_VERSION_LINE: Final = Line(
     template="provenancekit version could not be read; tested with "
     "%(kit_versions)s; support unconfirmed",
 )
+#: A kit whose version is stated, and is no PEP 440 version.
+KIT_UNCOMPARABLE_LINE: Final = Line(
+    level="WARNING",
+    template="provenancekit %(version)s is not a version Pitloom can compare; "
+    "tested with %(kit_versions)s; support unconfirmed",
+)
 PROVENANCE_KIT_UNTESTED: Final = Message(
     code="provenance-kit-untested",
     condition="untested",
-    lines=(KIT_UNTESTED_LINE, KIT_UNKNOWN_VERSION_LINE),
+    lines=(KIT_UNTESTED_LINE, KIT_UNKNOWN_VERSION_LINE, KIT_UNCOMPARABLE_LINE),
     summary="--provenance-scan found the Model Provenance Kit, and its "
     "version is outside the range Pitloom was tested with (the line names "
-    "both), or cannot be told: no cisco-ai-provenance-kit metadata in the "
-    "environment its executable belongs to, several that disagree, or a "
-    "version that is no PEP 440 version. The kit's report format is its "
-    "own and may change between releases. Said once per command, as the "
-    "kit is found.",
+    "both), cannot be told (no cisco-ai-provenance-kit metadata in the "
+    "environment its executable belongs to, or several that disagree), or "
+    "is stated and no PEP 440 version, so it cannot be compared (the line "
+    "names it as stated). The kit's report format is its own and may "
+    "change between releases. Said once per command, as the kit is found.",
     did="Ran the kit as for a tested version and read each report as the "
-    "tested shape; the findings are recorded as read. The exit status does "
-    "not change.",
+    "tested shape; the findings are recorded as read, with the kit's "
+    "version as its metadata states it (none when it cannot be told). The "
+    "exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the kit's version is not one Pitloom was tested "

@@ -38,13 +38,14 @@ from pitloom.assemble import (
     generate_project_sbom,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.config import PitloomConfig
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.embed import EmbedFileCache
 from pitloom.messages import CodedFileNotFoundError, CodedRuntimeError, code_of
 from tests._author_routes import CREATED, isolate
 from tests._model_fixtures import make_hf_folder
 from tests._provenance_kit import kit_project as project
-from tests._provenance_kit import kit_wheel
+from tests._provenance_kit import kit_wheel, unstartable_kit
 from tests.assemble.conftest import _make_sdist
 
 pytestmark = pytest.mark.platform  # processes, paths, argv, PATH
@@ -286,21 +287,12 @@ def test_where_the_library_scan_has_no_effect_no_kit_is_looked_for(
     assert "option-no-effect" in codes and _MISSING not in codes
 
 
-def _unstartable(base: Path) -> Path:
-    """A file the system will not start: no program format it runs."""
-    base.mkdir(parents=True)
-    kit = base / ("provenancekit.exe" if sys.platform == "win32" else "provenancekit")
-    kit.write_bytes(b"\x00\x01 not a program\n")
-    kit.chmod(0o755)
-    return kit
-
-
 def test_a_kit_that_cannot_be_started_stops_loom_model(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    kit = _unstartable(tmp_path / "kit")
+    kit = unstartable_kit(tmp_path / "kit")
     out = tmp_path / "out.json"
     args = (*_model_args(tmp_path), "--provenance-scan")
     status, lines = loom(
@@ -317,3 +309,41 @@ def test_a_kit_that_cannot_be_started_stops_loom_model(
             provenance_scan=ProvenanceScanOptions(command=kit),
         )
     assert code_of(caught.value) == "provenance-scan-unusable/start"
+
+
+_CONFIG_SCAN = PitloomConfig(provenance_scan=ProvenanceScanOptions())
+
+
+def _hub_config(base: Path, mp: pytest.MonkeyPatch) -> str:
+    del base
+    mp.setattr(_model_generator, "read_huggingface", _hub_model)
+    # Enrichment on (offline: no Hub read), so the enrichers run.
+    return generate_model_sbom(
+        "o/gpt2",
+        pitloom_config=_CONFIG_SCAN,
+        enrich=True,
+        offline=True,
+        creation_metadata=CREATED,
+    )
+
+
+def _sdist_config(base: Path, mp: pytest.MonkeyPatch) -> str:
+    del mp
+    metadata = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0.0\n"
+    sdist = _make_sdist(base, members={"PKG-INFO": metadata})
+    return generate_project_sbom(
+        sdist, pitloom_config=_CONFIG_SCAN, creation_metadata=CREATED
+    )
+
+
+@pytest.mark.parametrize(
+    "call", [_hub_config, _sdist_config], ids=["hub-model", "sdist"]
+)
+def test_a_library_config_s_scan_is_dropped_where_it_has_no_effect(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    call: Callable[[Path, pytest.MonkeyPatch], str],
+) -> None:
+    """The caller clears it (without_scan): no kit looked for, and not the
+    guard's error for a scan asked for with no runner."""
+    assert call(tmp_path, monkeypatch)

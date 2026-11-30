@@ -138,6 +138,10 @@ class _FiringTimer:
         if self.on_cancel:
             self.fire()
 
+    def is_alive(self) -> bool:
+        """No thread: nothing to wait for once cancelled."""
+        return False
+
 
 @pytest.fixture(name="timer")
 def _timer(monkeypatch: pytest.MonkeyPatch) -> type[_FiringTimer]:
@@ -391,11 +395,13 @@ def test_a_failure_after_the_start_is_raised_by_capture_started(
         killed.append(proc.pid)
         kill_tree(proc)
 
+    drains: list[threading.Thread] = []
+
     def _slow_drain(sink: Any, stream: IO[bytes]) -> None:
+        drains.append(threading.current_thread())
         threading.Event().wait(0.5)
         drain(sink, stream)
 
-    threads = threading.active_count()
     proc = bounded_run.start(_python("import time; time.sleep(600)"), env=_ENV)
     monkeypatch.setattr(bounded_run, "_read_capped", _read)
     monkeypatch.setattr(bounded_run, "kill_tree", _kill)
@@ -404,4 +410,38 @@ def test_a_failure_after_the_start_is_raised_by_capture_started(
         bounded_run.capture_started(proc, 60, stdout_limit=1, stderr_limit=1)
     assert caught.value.errno == 5 and killed == [proc.pid]
     assert proc.returncode is not None  # killed and reaped
-    assert threading.active_count() == threads  # the drain ended first
+    assert len(drains) == 1 and not drains[0].is_alive()  # the drain ended first
+    assert not _timers_of(proc)  # its cancelled time limit's thread too
+
+
+def _timers_of(proc: subprocess.Popen[bytes]) -> list[threading.Thread]:
+    """The live time-limit threads of *proc*'s run (its timer calls the
+    ``expire`` of an object holding *proc*)."""
+    return [
+        thread
+        for thread in threading.enumerate()
+        if isinstance(thread, threading.Timer)
+        and getattr(getattr(thread.function, "__self__", None), "proc", None) is proc
+    ]
+
+
+@pytest.mark.parametrize("fails", [False, True], ids=["ends", "read-fails"])
+def test_no_thread_of_a_run_outlives_it(
+    monkeypatch: pytest.MonkeyPatch, fails: bool
+) -> None:
+    """Its time limit's thread is joined once cancelled, on each way out."""
+    proc = bounded_run.start(_python("print('x')"), env=_ENV)
+    if fails:
+        monkeypatch.setattr(
+            bounded_run, "_read_capped", _raises(OSError(5, "Input/output error"))
+        )
+    with contextlib.suppress(OSError):
+        bounded_run.capture_started(proc, 60, stdout_limit=10, stderr_limit=10)
+    assert proc.returncode is not None and not _timers_of(proc)
+
+
+def _raises(error: BaseException) -> Callable[..., Any]:
+    def _raise(*_args: object, **_kwargs: object) -> Any:
+        raise error
+
+    return _raise

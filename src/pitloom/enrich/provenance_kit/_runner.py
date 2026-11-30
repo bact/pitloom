@@ -22,7 +22,9 @@ a refused one, named or found on ``PATH``
 (``provenance-scan-unusable/kit-command``,
 :func:`pitloom.enrich.provenance_kit._kit_executable.executable_refusal`),
 and an executable the system will not start
-(``provenance-scan-unusable/start``, at its first run). A kit of a version
+(``provenance-scan-unusable/start``: started once with ``--help`` and
+stopped at once as the runner is made, :mod:`._kit_start`; a later run the
+system will not start is the same error). A kit of a version
 Pitloom was not tested with runs, said once (``provenance-kit-untested``).
 Per model folder:
 
@@ -45,8 +47,9 @@ refuses (said once, ``url-unsafe/hf-endpoint``; not passed on), Pitloom
 passes it no Hub id and sets ``HF_HUB_OFFLINE=1`` and
 ``TRANSFORMERS_OFFLINE=1`` (:mod:`._kit_env`).
 
-Each run is started (:func:`pitloom.core.bounded_run.start`: a start the
-system refuses stops the run) and bounded
+Each run is started (:func:`._kit_start.kit_process`: a start the
+system refuses stops the run; the process is stopped however the run ends,
+an interrupt included) and bounded
 (:func:`~pitloom.core.bounded_run.capture_started`: a failure after the
 start is a warning): its own process group, a wall-clock limit
 (``--provenance-scan-timeout``, 600 s by default), standard output capped at
@@ -74,7 +77,6 @@ from __future__ import annotations
 import logging
 import os
 import shlex
-import subprocess  # nosec B404
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
@@ -82,14 +84,19 @@ from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model import base_model_key, hub_model_id
-from pitloom.core.bounded_run import capture_started, start
+from pitloom.core.bounded_run import capture_started
 from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.provenance_finding import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.untrusted_text import terminal_text
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
+from pitloom.enrich.provenance_kit._kit_start import (
+    PROBE_ARGUMENT,
+    kit_process,
+    probe_kit,
+    run_dirs,
+)
 from pitloom.enrich.provenance_kit._kit_version import kit_version, warn_if_untested
 from pitloom.enrich.provenance_kit._report import (
     PROVENANCE_REPORT_CAP,
@@ -98,11 +105,10 @@ from pitloom.enrich.provenance_kit._report import (
 )
 from pitloom.log_masking import masked_lines
 from pitloom.logging_config import one_line
-from pitloom.messages import KIT_FRAME, RELAY_EXTRA, CodedValueError, emit, url_text
+from pitloom.messages import RELAY_EXTRA, CodedValueError, emit, url_text
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.network import ENDPOINT_REFUSED
 from pitloom.messages.provenance_kit import (
-    kit_not_started,
     say_kit_command,
     warn_not_compared,
     warn_not_scanned,
@@ -274,14 +280,22 @@ class KitRunner:
         *offline*, ``HF_ENDPOINT`` checked as Pitloom's own Hub route checks
         it (a refused one said once, ``url-unsafe/hf-endpoint``).
 
+        Once found, before its version is read, the executable is started
+        and stopped at once (:func:`._kit_start.probe_kit`), so a kit the
+        system will not start stops the run whether or not a model is
+        scanned.
+
         Raises:
             pitloom.messages.CodedFileNotFoundError: No ``provenancekit`` is
                 on ``PATH`` (``provenance-kit-missing``), or the command the
                 options name is no file (``input-not-found``).
             pitloom.messages.CodedValueError: The executable is a file not
                 run (``provenance-scan-unusable/kit-command``).
+            pitloom.messages.CodedRuntimeError: The system would not start
+                it (``provenance-scan-unusable/start``).
         """
         executable = find_kit(options.command)
+        probe_kit([executable, PROBE_ARGUMENT], offline=offline)
         version = kit_version(executable)
         warn_if_untested(version)
         refused = None if offline else refused_endpoint()
@@ -371,42 +385,34 @@ class KitRunner:
                 the executable (``provenance-scan-unusable/start``): only
                 the start; a failure after it is a ``WARNING:``.
         """
-        with temp_dir("pitloom-kit-", frame=KIT_FRAME) as root:
-            work, cache, temp = (root / name for name in ("work", "cache", "tmp"))
-            for path in (work, cache, temp):
-                path.mkdir(mode=0o700)
+        with run_dirs() as dirs:
             argv = [
                 self.executable,
                 *self.leading,
                 run.kind,
                 "--json",
                 "--cache-dir",
-                str(cache),
+                str(dirs.cache),
                 "--",
                 *run.operands,
             ]
             say_kit_command(log, shlex.join(argv))
-            try:
-                proc = start(
-                    argv,
-                    env=kit_environment(str(temp), offline=self.offline),
-                    cwd=str(work),
-                    stdin=subprocess.DEVNULL,
-                )
-            except OSError as exc:
-                raise kit_not_started(self.executable, exc) from exc
-            try:
-                captured = capture_started(
-                    proc,
-                    self.options.seconds,
-                    stdout_limit=PROVENANCE_REPORT_MAX_BYTES,
-                    stderr_limit=_STDERR_KEEP,
-                    kill_group_after=True,
-                    stderr_keep="tail",
-                )
-            except OSError as exc:  # started: the run failed, not the kit
-                warn_scan_broken(log, run.shown(), exc)
-                return None
+            env = kit_environment(str(dirs.temp), offline=self.offline)
+            # Stopped however the block ends: an interrupt before
+            # capture_started() takes over kills it too.
+            with kit_process(argv, env=env, cwd=str(dirs.work)) as proc:
+                try:
+                    captured = capture_started(
+                        proc,
+                        self.options.seconds,
+                        stdout_limit=PROVENANCE_REPORT_MAX_BYTES,
+                        stderr_limit=_STDERR_KEEP,
+                        kill_group_after=True,
+                        stderr_keep="tail",
+                    )
+                except OSError as exc:  # started: the run failed, not the kit
+                    warn_scan_broken(log, run.shown(), exc)
+                    return None
         err = _whole_lines(captured.stderr, captured.stderr_dropped)
         return self._report(run, captured.status, captured.stdout, err)
 

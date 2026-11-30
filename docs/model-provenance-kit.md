@@ -121,7 +121,9 @@ means:
 - a refused executable, as above;
 - `ERROR: FILE=<file>: could not be started as the provenance kit: <failure> [provenance-scan-unusable/start]`:
   the system would not start it (a file of a format it does not run, say).
-  This one is found at the first run, after the model was read; in an
+  Pitloom starts the executable with `--help` and stops it at once as it
+  looks for the kit, so this is found then too. A later run the system
+  will not start (the file changed meanwhile) is the same error; in an
   `embed-wheel` batch, the wheels embedded before it keep their SBOM.
 
 Each exits 1 and writes no SBOM (nor `loom enrich`'s fragment); the library
@@ -129,12 +131,14 @@ raises `FileNotFoundError`, `ValueError` or `RuntimeError` carrying the
 code. Where the flag has no effect (below), no kit is looked for.
 
 The kit's version is read from its installation (below) and compared with
-the versions Pitloom was tested with (`==1.2.*`). Outside them, or when it
-cannot be told, the kit still runs and its findings are recorded as read,
-said once per command:
+the versions Pitloom was tested with (`==1.2.*`). Outside them, when it
+cannot be told, or when it is no PEP 440 version (recorded as stated), the
+kit still runs and its findings are recorded as read, said once per
+command:
 
 - `WARNING: provenancekit <version> is not a version Pitloom was tested with (<kit-versions>); its report is read as that shape [provenance-kit-untested]`
 - `WARNING: provenancekit version could not be read; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]`
+- `WARNING: provenancekit <version> is not a version Pitloom can compare; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]`
 
 A `provenance-report-malformed` line later in such a run most likely comes
 from a report format the kit changed.

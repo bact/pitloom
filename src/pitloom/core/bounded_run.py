@@ -72,6 +72,9 @@ TASKKILL_SECONDS = 10.0
 #: before its pipe is closed.
 DRAIN_SECONDS = 10.0
 
+#: Seconds the thread of a cancelled time limit may take to end.
+TIMER_END_SECONDS = 1.0
+
 #: Bytes read from a pipe at a time.
 READ_CHUNK = 64 * 1024
 
@@ -307,6 +310,17 @@ def _settle_drain(drain: threading.Thread) -> None:
         drain.join(DRAIN_SECONDS)
 
 
+def _end_timer(timer: threading.Timer) -> None:
+    """Wait, at most :data:`TIMER_END_SECONDS`, for the thread of *timer*,
+    cancelled once its run is collected, to end: it wakes at once and calls
+    nothing, or its :meth:`_Expiry.expire` finds the run collected and kills
+    nothing (one already killing held the lock the collection waited for),
+    so no thread of the run outlives it. A timer never started is left as
+    it is."""
+    if timer.is_alive():
+        timer.join(TIMER_END_SECONDS)
+
+
 def _collect(expiry: _Expiry, *, kill_group_after: bool) -> int:
     """The exit status of the program *expiry* times, once its output is
     read: still under the timer, so a program that closed its output and
@@ -332,22 +346,27 @@ def start(
     env: Mapping[str, str],
     cwd: str | None = None,
     stdin: int | None = None,
+    discard_output: bool = False,
 ) -> subprocess.Popen[bytes]:
     """Start *command* (an argv list, no shell) in *env* and *cwd*, as
     :func:`capture` runs it: its own process group (POSIX), both outputs
     piped, *stdin* passed on (``subprocess.DEVNULL`` for none; the default
     inherits the caller's). Hand it to :func:`capture_started` at once:
-    until then nothing bounds or kills it.
+    until then nothing bounds or kills it. With *discard_output*, both
+    outputs go to ``subprocess.DEVNULL`` instead: a start that only proves
+    the system starts it, which the caller kills at once (:func:`kill_tree`)
+    and never hands to :func:`capture_started`.
 
     Raises:
         OSError: The system did not start it (not found, no permission, a
             format it does not run); nothing runs.
     """
+    output = subprocess.DEVNULL if discard_output else subprocess.PIPE
     return subprocess.Popen(  # nosec B603: argv list, no shell
         command,
         stdin=stdin,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=output,
+        stderr=output,
         env=dict(env),
         cwd=cwd,
         # Its own process group, so a kill reaches what it started (a
@@ -447,6 +466,7 @@ def capture_started(
             # Waits for a timer already firing: none fires after this.
             expiry.collected()
             timer.cancel()
+            _end_timer(timer)
     if expiry.killed:
         return Captured(None, None, errors.data(), errors.dropped)
     return Captured(status, out, errors.data(), errors.dropped)

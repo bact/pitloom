@@ -45,6 +45,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.enrich.provenance_kit import _runner
+from pitloom.enrich.provenance_kit._kit_start import probe_kit
 from pitloom.enrich.provenance_kit._runner import KitRunner
 from tests._provenance_kit import KIT_FIXTURES
 
@@ -84,6 +86,8 @@ _SOURCE = textwrap.dedent(
     SCENARIO = {scenario!r}
     FIXTURES = {fixtures!r}
     TOKEN = {token!r}
+    if sys.argv[1:] == ["--help"]:  # the runner's start probe: no run
+        sys.exit(0)
     with open(RECORD, "a", encoding="utf-8") as out:
         out.write(json.dumps({{"argv": sys.argv[1:], "env": dict(os.environ),
                                "cwd": os.getcwd(), "pid": os.getpid()}}) + "\\n")
@@ -180,22 +184,37 @@ def write_fake_kit(
 def fake_launch(runner: KitRunner) -> KitRunner:
     """*runner*, or, when its executable is a fake's Windows placeholder, a
     copy that runs this interpreter with the fake's script instead."""
-    placeholder = Path(runner.executable)
+    executable, *leading = _launched_argv([runner.executable])
+    if executable == runner.executable:
+        return runner
+    return dataclasses.replace(runner, executable=executable, leading=tuple(leading))
+
+
+def _launched_argv(argv: list[str]) -> list[str]:
+    """*argv*, or, when its first item is a fake's Windows placeholder,
+    this interpreter with the fake's script, then the rest."""
+    placeholder = Path(argv[0])
     try:
         is_fake = placeholder.read_bytes() == _PLACEHOLDER
     except OSError:
-        return runner
+        return argv
     if not is_fake:
-        return runner
-    script = str(placeholder.with_name("fake_kit.py"))
-    return dataclasses.replace(runner, executable=sys.executable, leading=(script,))
+        return argv
+    return [sys.executable, str(placeholder.with_name("fake_kit.py")), *argv[1:]]
 
 
 def install_fake_launch(monkeypatch: pytest.MonkeyPatch) -> None:
     """On Windows, every :meth:`KitRunner.create` of this test runs a fake
-    through this interpreter (:func:`fake_launch`); elsewhere nothing."""
+    through this interpreter (:func:`fake_launch`), its start probe
+    included; elsewhere nothing."""
     if not _WINDOWS:
         return
+
+    def probed(argv: list[str], *, offline: bool) -> None:
+        probe_kit(_launched_argv(argv), offline=offline)
+
+    # The name the module under test calls.
+    monkeypatch.setattr(_runner, "probe_kit", probed)
     create = KitRunner.create.__func__  # type: ignore[attr-defined]
 
     def launched(cls: type[KitRunner], options: Any, *, offline: bool) -> KitRunner:

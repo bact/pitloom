@@ -101,7 +101,7 @@ Asked for and not available, the kit stops the run (an `ERROR:`, exit 1,
 no SBOM or fragment written): `provenance-kit-missing` means no
 `provenancekit` on `PATH`, `provenance-scan-unusable/kit-command` an
 executable Pitloom refuses, `provenance-scan-unusable/start` one the system
-would not start; relay the line and do not install the kit. Each `WARNING:`
+would not start (as the kit is looked for, or at a later run); relay the line and do not install the kit. Each `WARNING:`
 lets the run go on: `provenance-scan-unusable` a run that gave no report
 (relay its `provenancekit: ` lines as the kit's own words);
 `provenance-kit-untested` a kit version Pitloom was not tested with (the

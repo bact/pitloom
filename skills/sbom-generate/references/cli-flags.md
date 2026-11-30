@@ -72,8 +72,10 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `PATH` (`provenance-kit-missing`), a refused one
   (`provenance-scan-unusable/kit-command`) or one that cannot be started
   (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
-  written, said before any model is read; where the flag has no effect
-  (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is looked for. A
+  written, said before any model is read (the kit is started once with
+  `--help` as it is looked for; a later run that cannot start is the same
+  error); where the flag has no effect (Hub model, wheel, sdist, env, Git
+  or PyPI URL) no kit is looked for. A
   run that fails or times out is a `WARNING:` and the run goes on; so is a
   kit version not tested (`provenance-kit-untested`). A refused
   `HF_ENDPOINT` is not passed on, so the kit runs offline; `HF_TOKEN` goes

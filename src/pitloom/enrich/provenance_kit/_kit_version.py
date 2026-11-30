@@ -19,9 +19,10 @@ the same one. None found, several that disagree, or one that is no version
 string: ``None``, never a guess.
 
 :func:`warn_if_untested` compares it with :data:`SUPPORTED_KIT_VERSIONS`,
-the versions Pitloom was tested with: one outside them, or one that cannot
-be told, is one ``WARNING:`` (``provenance-kit-untested``); the scan runs
-either way.
+the versions Pitloom was tested with: one outside them, one that cannot
+be told, or one stated that is no PEP 440 version (kept as stated: the
+kit's record says what its metadata says), is one ``WARNING:``
+(``provenance-kit-untested``); the scan runs either way.
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
@@ -171,13 +172,18 @@ def kit_version(executable: str) -> str | None:
 def warn_if_untested(version: str | None) -> None:
     """One ``WARNING:`` when *version* (:func:`kit_version`'s answer) is not
     in :data:`SUPPORTED_KIT_VERSIONS` (a pre-release of a version in it is
-    in it), or is ``None`` or no PEP 440 version (support unconfirmed);
-    nothing for a tested one."""
+    in it), is ``None`` (support unconfirmed), or cannot be compared: no PEP 440
+    version, or one :func:`~pitloom.core.pep440.specifier_contains` cannot
+    judge (support unconfirmed; the line names it as stated, as the kit's
+    record keeps it); nothing for a tested one."""
     supported = str(SUPPORTED_KIT_VERSIONS)
-    inside: bool | None = None
-    if version is not None and parse_version(version) is not None:
-        inside = specifier_contains(SUPPORTED_KIT_VERSIONS, version)
-    if inside is None:
+    if version is None:
         warn_kit_untested(log, None, supported)
+        return
+    inside = None
+    if parse_version(version) is not None:
+        inside = specifier_contains(SUPPORTED_KIT_VERSIONS, version)
+    if inside is None:  # no PEP 440 version, or one too long to compare
+        warn_kit_untested(log, version, supported, comparable=False)
     elif not inside:
         warn_kit_untested(log, version, supported)

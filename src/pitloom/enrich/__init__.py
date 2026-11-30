@@ -15,12 +15,14 @@ automatically as part of SBOM generation. See
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.internal_error import InternalError
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.provenance_finding import KitReport
 from pitloom.enrich.base import Enricher, EnrichmentResult
@@ -53,6 +55,14 @@ def kit_runner(config: EnrichConfig) -> KitRunner | None:
     return KitRunner.create(config.provenance_scan, offline=config.offline)
 
 
+def without_scan(config: EnrichConfig) -> EnrichConfig:
+    """*config* with no scan asked for: what a route where the scan has no
+    effect (a Hugging Face model, an sdist archive) passes to
+    :func:`run_enrichers` or :func:`run_enrichers_for_models`, which take a
+    scan request with no runner for a caller that forgot to make one."""
+    return dataclasses.replace(config, provenance_scan=None)
+
+
 def _kit_enricher(
     config: EnrichConfig,
     reports: Sequence[KitReport] | None,
@@ -68,7 +78,17 @@ def _kit_enricher(
     Raises:
         pitloom.messages.CodedFileNotFoundError: A report is not there
             (``input-not-found``).
+        pitloom.core.internal_error.InternalError: *config* asks for a
+            scan and *runner* is ``None``: the caller forgot
+            :func:`kit_runner` (a route where the scan has no effect passes
+            :func:`without_scan`), and no scan would run, silently.
     """
+    if config.provenance_scan is not None and runner is None:
+        raise InternalError(
+            "a provenance scan is asked for and no kit runner was given: "
+            "make one with kit_runner(), or pass without_scan(config) where "
+            "the scan has no effect"
+        )
     if reports is None:
         if not config.provenance_reports and runner is None:
             return None
@@ -134,7 +154,9 @@ def run_enrichers(
     model, to fail fast), else those *config* names; a report that binds to
     no model is said once here. The kit runs with *runner*, the caller's
     :func:`kit_runner` (made before the model was read); ``None`` runs it
-    not. With enrichment on and not offline, the
+    not, and is refused (``InternalError``) when *config* asks for a scan:
+    a route where it has no effect passes :func:`without_scan`. With
+    enrichment on and not offline, the
     datasets each Hub base model's own card states are read too, under
     *policy*: the run's own fetch policy, which every caller that has one
     passes (its cap, ``check_url`` and offline); ``None`` is the default
@@ -204,4 +226,9 @@ def run_enrichers_for_models(
     return results
 
 
-__all__ = ["kit_runner", "run_enrichers", "run_enrichers_for_models"]
+__all__ = [
+    "kit_runner",
+    "run_enrichers",
+    "run_enrichers_for_models",
+    "without_scan",
+]

@@ -49,7 +49,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
-from pitloom.enrich import kit_runner, run_enrichers
+from pitloom.enrich import kit_runner, run_enrichers, without_scan
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.enrich.provenance_kit import load_reports
 from pitloom.extract.model_target import model_path_of
@@ -278,9 +278,10 @@ def generate_model_sbom(
             # No card enrichment (the Hub's card is read natively: no folder
             # holds one); the kit's reports, and the datasets of each base
             # model's own card when enrichment is on. No runner: the kit is
-            # never run on a Hub model.
+            # never run on a Hub model, also when a library caller's own
+            # config asks for it.
             enrichment_results = run_enrichers(
-                model, cfg.enrich, None, reports=reports, policy=policy
+                model, without_scan(cfg.enrich), None, reports=reports, policy=policy
             )
     else:
         model_path = model_path_of(Path(source), subject=source_str)

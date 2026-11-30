@@ -23,7 +23,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`base-model-conflict`](#base-model-conflict) | WARNING | A Model Provenance Kit report disagrees with the base models the model declares (its card or its file): the weights confirm a model that is not one of them, or a compare against a declared base model is Not Matched. | 0.26.0 |
 | [`model-config-conflict`](#model-config-conflict) | WARNING | A Model Provenance Kit report lists config_inconsistent entries: fields of the model's config.json (num_hidden_layers, vocab_size) whose declared value the weights contradict. | 0.26.0 |
 | [`provenance-kit-missing`](#provenance-kit-missing) | ERROR | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is on PATH (and no --provenance-kit-command names one); on Windows, one found only in the current directory counts as none. Pitloom does not install the kit and does not depend on it. | 0.26.0 |
-| [`provenance-kit-untested`](#provenance-kit-untested) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom was tested with (the line names both), or cannot be told: no cisco-ai-provenance-kit metadata in the environment its executable belongs to, several that disagree, or a version that is no PEP 440 version. The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
+| [`provenance-kit-untested`](#provenance-kit-untested) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom was tested with (the line names both), cannot be told (no cisco-ai-provenance-kit metadata in the environment its executable belongs to, or several that disagree), or is stated and no PEP 440 version, so it cannot be compared (the line names it as stated). The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
 | [`provenance-report-malformed`](#provenance-report-malformed) | ERROR, WARNING | A file given as a Model Provenance Kit report (--provenance-report, the provenance_report argument or the [tool.pitloom] provenance-report key) is JSON but not a report of the kit's compare or scan --json: a key the report must hold is missing, or a value is of the wrong type (top level: neither model_info and matches, nor model_a, model_b and scores). As a WARNING, the same of the output of a run of the kit (--provenance-scan), named by the run (provenancekit, its subcommand and operands). | 0.26.0 |
 | [`provenance-report-no-effect`](#provenance-report-no-effect) | WARNING | A Model Provenance Kit report names as its subject (a scan's model_path, either side of a compare) neither the Hugging Face model id of a model the SBOM describes nor the directory of its file (a relative path resolves against the current directory). | 0.26.0 |
 | [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it); a declared base model is compared by its Hugging Face model id only, and never with offline mode on (--offline, offline in the --config file) or with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint), since the kit would fetch it from the Hub. The line names the model file and, for a base model, each one not compared. | 0.26.0 |
@@ -132,14 +132,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: WARNING.
 - **Means**: --provenance-scan found the Model Provenance Kit, and its version
-  is outside the range Pitloom was tested with (the line names both), or cannot
-  be told: no cisco-ai-provenance-kit metadata in the environment its executable
-  belongs to, several that disagree, or a version that is no PEP 440 version.
-  The kit's report format is its own and may change between releases. Said once
-  per command, as the kit is found.
+  is outside the range Pitloom was tested with (the line names both), cannot be
+  told (no cisco-ai-provenance-kit metadata in the environment its executable
+  belongs to, or several that disagree), or is stated and no PEP 440 version, so
+  it cannot be compared (the line names it as stated). The kit's report format
+  is its own and may change between releases. Said once per command, as the kit
+  is found.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Ran the kit as for a tested version and read each report as
-  the tested shape; the findings are recorded as read. The exit status does not
+  the tested shape; the findings are recorded as read, with the kit's version as
+  its metadata states it (none when it cannot be told). The exit status does not
   change.
 - **Tell the user**: the kit's version is not one Pitloom was tested with, as
   the line says: its findings are still recorded as read, and a
@@ -152,6 +154,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: provenancekit <version> is not a version Pitloom was tested with (<kit-versions>); its report is read as that shape [provenance-kit-untested]
   WARNING: provenancekit version could not be read; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]
+  WARNING: provenancekit <version> is not a version Pitloom can compare; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]
   ```
 
 ### `provenance-report-malformed`
@@ -308,11 +311,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   reported. Only the start counts: a run that started and then failed is
   provenance-scan-unusable.
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Started no kit and wrote no SBOM (nor a loom enrich
-  fragment): the call raises RuntimeError carrying the code, and a command exits
-  1. It is found at the first run, after the project or model was read; in an
-  embed-wheel batch, the wheels embedded before it keep their SBOM, and no later
-  one is embedded.
+- **Pitloom did**: Wrote no SBOM (nor a loom enrich fragment): the call raises
+  RuntimeError carrying the code, and a command exits 1. It is found before any
+  model is read or --allow-build build runs, once per command (once for every
+  wheel of an embed-wheel batch, none of which is embedded), even when the
+  project holds no model. Where --provenance-scan has no effect (a Hugging Face
+  model, an sdist, a wheel, a PyPI or Git URL, an environment), the kit is not
+  looked for. As the kit is looked for, its executable is started with --help
+  and stopped at once. A later run the system will not start is the same error;
+  in an embed-wheel batch, the wheels embedded before it keep their SBOM, and no
+  later one is embedded.
 - **Tell the user**: the kit's executable could not be started, and why, as the
   line says. They reinstall the kit, or name its working executable with
   --provenance-kit-command, and run again. Do not install, reinstall or change

@@ -27,6 +27,7 @@ from pitloom.messages._provenance_scan import (
     KIT_COMMAND,
     KIT_COMMAND_REFUSED_LINE,
     KIT_PATH_REFUSED_LINE,
+    KIT_UNCOMPARABLE_LINE,
     KIT_UNKNOWN_VERSION_LINE,
     KIT_UNTESTED_LINE,
     NOT_COMPARED_LINE,
@@ -95,10 +96,15 @@ def kit_not_started(file: str, failure: OSError) -> CodedRuntimeError:
 
 
 def warn_kit_untested(
-    log: logging.Logger, version: str | None, kit_versions: str
+    log: logging.Logger,
+    version: str | None,
+    kit_versions: str,
+    *,
+    comparable: bool = True,
 ) -> None:
     """The ``WARNING:`` that the kit's *version* (``None``: not told) is not
-    one of *kit_versions*, the versions Pitloom was tested with."""
+    one of *kit_versions*, the versions Pitloom was tested with; not
+    *comparable*: *version*, as stated, is no PEP 440 version."""
     if version is None:
         emit(
             log,
@@ -112,7 +118,7 @@ def warn_kit_untested(
         log,
         PROVENANCE_KIT_UNTESTED,
         logging.WARNING,
-        line=KIT_UNTESTED_LINE,
+        line=KIT_UNTESTED_LINE if comparable else KIT_UNCOMPARABLE_LINE,
         version=version,
         kit_versions=kit_versions,
     )

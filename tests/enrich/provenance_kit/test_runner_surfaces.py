@@ -311,8 +311,24 @@ def test_no_kit_anywhere_stops_loom_model_and_writes_nothing(
     assert not out.exists()
 
 
-def test_a_version_read_names_the_kit_s_tool(tmp_path: Path) -> None:
-    kit = write_fake_kit(tmp_path / "kit", version="1.2.0")
+@pytest.mark.parametrize(
+    ("version", "said"),
+    [
+        ("1.2.0", None),
+        (
+            "1.2.0-custom_x",
+            "provenancekit 1.2.0-custom_x is not a version Pitloom can compare; "
+            "tested with ==1.2.*; support unconfirmed",
+        ),
+    ],
+    ids=["tested", "not-pep-440"],
+)
+def test_a_version_read_names_the_kit_s_tool(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, version: str, said: str | None
+) -> None:
+    """A version stated, compared or not, is recorded as stated; the
+    warning names it so."""
+    kit = write_fake_kit(tmp_path / "kit", version=version)
     sbom = generate_model_sbom(
         _folder(tmp_path),
         enrich=True,
@@ -321,10 +337,16 @@ def test_a_version_read_names_the_kit_s_tool(tmp_path: Path) -> None:
     )
     tools = [e for e in json.loads(sbom)["@graph"] if e["type"] == "Tool"]
     assert [t.get("summary") for t in tools if t["name"] == "Model Provenance Kit"] == [
-        "cisco-ai-provenance-kit 1.2.0"
+        f"cisco-ai-provenance-kit {version}"
     ]
-    assert "Tool: cisco-ai-provenance-kit==1.2.0" in sbom
-    assert '\\"toolVersion\\":\\"1.2.0\\"' in sbom
+    assert f"Tool: cisco-ai-provenance-kit=={version}" in sbom
+    assert f'\\"toolVersion\\":\\"{version}\\"' in sbom
+    warned = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-kit-untested"
+    ]
+    assert warned == ([] if said is None else [said])
 
 
 def test_a_named_batch_file_stops_loom_model_with_its_code(

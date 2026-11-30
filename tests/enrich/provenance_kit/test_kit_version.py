@@ -123,6 +123,13 @@ _UNCONFIRMED = (
 )
 
 
+def _uncomparable(version: str) -> str:
+    return (
+        f"provenancekit {version} is not a version Pitloom can compare; "
+        "tested with ==1.2.*; support unconfirmed"
+    )
+
+
 @pytest.mark.parametrize(
     ("version", "said"),
     [
@@ -146,7 +153,8 @@ _UNCONFIRMED = (
             "(==1.2.*); its report is read as that shape",
         ),
         (None, _UNCONFIRMED),
-        ("1.2.0-not_pep440!", _UNCONFIRMED),
+        ("1.2.0-not_pep440!", _uncomparable("1.2.0-not_pep440!")),
+        ("1." + "9" * 700, _uncomparable("1." + "9" * 700)),
     ],
     ids=[
         "tested",
@@ -158,6 +166,7 @@ _UNCONFIRMED = (
         "below",
         "not-read",
         "not-pep-440",
+        "overlong",
     ],
 )
 def test_a_version_outside_the_tested_range_is_one_warning(

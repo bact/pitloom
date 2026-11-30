@@ -71,7 +71,7 @@ from pitloom.core.provenance_scan_options import (
     provenance_scan_argument,
 )
 from pitloom.core.walk_rules import without_registry_copies
-from pitloom.enrich import kit_runner, run_enrichers_for_models
+from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.enrich.provenance_kit import KitRunner, load_reports
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
@@ -490,7 +490,10 @@ def generate_project_sbom(
 
             enrichment_results_by_model = run_enrichers_for_models(
                 ai_models,
-                cfg.enrich,
+                # An sdist archive has no runner (_kit_inputs): the scan has
+                # no effect there, also when a library caller's own config
+                # asks for it.
+                cfg.enrich if target_path.is_dir() else without_scan(cfg.enrich),
                 target_path,
                 reports=reports,
                 runner=runner,

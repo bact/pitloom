@@ -18,6 +18,7 @@ See also: ``tests/fixtures/provenance-kit/README.md``.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -81,3 +82,14 @@ def kit_wheel(directory: Path) -> Path:
     """A wheel of :func:`kit_project`'s project, in *directory* (made)."""
     directory.mkdir(parents=True, exist_ok=True)
     return write_wheel(directory, _WHEEL_METADATA, "1.0.0")
+
+
+def unstartable_kit(base: Path) -> Path:
+    """A kit executable in *base* (made) the system will not start: no
+    program format it runs, with the execute bit (``provenancekit.exe`` on
+    Windows, where ``CreateProcess`` refuses it with WinError 193)."""
+    base.mkdir(parents=True)
+    kit = base / ("provenancekit.exe" if sys.platform == "win32" else "provenancekit")
+    kit.write_bytes(b"\x00\x01 not a program\n")
+    kit.chmod(0o755)  # nosec B103: a test's own file
+    return kit

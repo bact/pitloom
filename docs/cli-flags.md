@@ -146,8 +146,9 @@ the kit's executable (else `provenancekit` on `PATH`);
 `--provenance-scan-timeout SECONDS` bounds each run (600 by default; a run
 that times out, fails or gives no report is a `WARNING:` and the run goes
 on). A kit that is not there, is refused or cannot be started stops the run
-(exit 1, nothing written), looked for before any model is read or build
-runs; where the flag has no effect, it is not looked for. A kit version
+(exit 1, nothing written), looked for (and started once) before any model is
+read or build runs; a later run that cannot be started stops it too; where
+the flag has no effect, it is not looked for. A kit version
 Pitloom was not tested with is one `WARNING:`. No `[tool.pitloom]`
 equivalent, so no config file and no build hook can opt in.
 See [Running the kit](model-provenance-kit.md#running-the-kit-provenance-scan).
