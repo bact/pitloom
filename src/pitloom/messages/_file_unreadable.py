@@ -157,7 +157,8 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     ),
     summary="A text file Pitloom read is not UTF-8, the encoding it must be "
     "in: a requirements file or a file a setup.cfg directive lists, a "
-    "Python file read for the model usage scan (a WARNING:), or an SBOM "
+    "Python file read for the model usage scan whose coding cookie names "
+    "no other encoding (a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
     "(an ERROR:).",

@@ -71,8 +71,11 @@ class UsageModel:
 
 
 def literal_text(value: object) -> str | None:
-    """The text of a string literal; ``None`` for any other value, and for a
-    string holding :data:`_HOLE` (a NUL, which no path can hold)."""
+    """The text of a string or bytes literal (a bytes path, decoded as a
+    POSIX file system name is); ``None`` for any other value, and for one
+    holding :data:`_HOLE` (a NUL, which no path can hold)."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "surrogateescape")
     if isinstance(value, str) and _HOLE not in value:
         return value
     return None

@@ -56,6 +56,7 @@ from pitloom.extract._scanner_messages import (
     scrub,
 )
 from pitloom.extract._usage_attach import attach_from_source, usage_models
+from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
     NotAModel,
     contradicted_format,
@@ -439,7 +440,7 @@ def attach_usage_references(
                     source.physical_path,
                 )
                 continue
-            text = raw.decode("utf-8")
+            text = decode_python(raw)
         # pylint: disable-next=broad-exception-caught
         except Exception as e:
             reraise_internal(e)
