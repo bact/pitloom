@@ -11,6 +11,7 @@ See also: :mod:`pitloom.messages._fields` (every field) and
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
@@ -36,4 +37,9 @@ class Field:
 
 #: A path or a text in quotes, as
 #: :func:`~pitloom.core.quote_source.quote_source` writes it.
+def one_of(table: tuple[str, ...]) -> str:
+    """A pattern matching exactly one entry of *table*."""
+    return "|".join(re.escape(entry) for entry in table)
+
+
 QUOTED: Final = r"'[^']*'|\"[^\"]*\"|'(?:[^'\\]|\\.)*'"

@@ -14,7 +14,6 @@ See also: :mod:`pitloom.messages._fields` (every field, these included),
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
@@ -30,13 +29,8 @@ from pitloom.messages._config_place import (
     place_text,
     tables_text,
 )
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import free_text, plain_text
-
-
-def _one_of(table: tuple[str, ...]) -> str:
-    """A pattern matching exactly one entry of *table*."""
-    return "|".join(re.escape(entry) for entry in table)
 
 
 def keys_text(value: object) -> str:
@@ -68,7 +62,7 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "(`[tool.pitloom.fragment] files entry 2 role`)",
         ),
         "destination": Field(
-            _one_of(DESTINATIONS),
+            one_of(DESTINATIONS),
             plain_text,
             "<destination>",
             "where a moved key goes now, as pyproject.toml spells it: "
@@ -83,7 +77,7 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "expected": Field(
-            _one_of(tuple(EXPECTED.values())),
+            one_of(tuple(EXPECTED.values())),
             expected_text,
             "<expected>",
             "what the value must be: "
