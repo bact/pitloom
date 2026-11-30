@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -227,9 +227,6 @@ history.
   gives a thin entry. By design for the content rule; decide whether a
   non-model suffix should need more than four bytes.
   *Found 2026-11-09, review of #464.*
-- [ ] **The Azure DevOps `path=` value is decoded twice (S).** A folder whose
-  name really contains `%` (`a%20b`) is mangled in the folder the URL names.
-  *Found 2026-11-09, review of #464.*
 - [ ] **The `git.url-invalid` ERROR carries no catalogue code (S).** `Invalid
   path in URL` is a plain `RemoteSourceError` text, so a skill sees no
   `[code]`. Add a catalogued message when the `git.*` family is catalogued.
@@ -261,6 +258,13 @@ history.
 Kept for history, with the PR. A fixed entry moves to
 [roadmap-completed.md](../../implementation/roadmap-completed.md) once its
 release ships.
+
+### Fixed, Found in review rounds, not yet prioritised
+
+- [x] **The Azure DevOps `path=` value is decoded twice (S).** Fixed by
+  #TBD: the query parse alone decodes `path=`, so a folder named `a%20b`
+  keeps its name; a `%` left in it is never a separator.
+  *Found 2026-11-09, review of #464.*
 
 ### Fixed, P3: after 0.24.0
 
