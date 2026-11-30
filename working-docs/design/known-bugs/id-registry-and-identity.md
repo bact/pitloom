@@ -173,7 +173,7 @@ release ships.
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.
-- [x] **sdist placeholder names.** Fixed by #TBD: an sdist that states no
+- [x] **sdist placeholder names.** Fixed by #612: an sdist that states no
   name (no `PKG-INFO` `Name`, no `[project].name`) is `unknown` with
   `identity_known` off, as a wheel is since PR #305: its package is neither
   looked up nor harvested, and the archive's file name seeds the doc uuid

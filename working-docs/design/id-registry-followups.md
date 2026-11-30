@@ -76,7 +76,7 @@ Ids, names and output:
   up or recorded, one `INFO:`, and the base file name seeds the document uuid.
   Embed routes (standalone, `--project-dir`) share the helper
   `wheel_document_identity()`, the `INFO:` once per batch. Resolved for
-  sdists by #TBD the same way (`core.document.archive_identity()`, which the
+  sdists by #612 the same way (`core.document.archive_identity()`, which the
   wheel helper now calls; `sdist_name_known()`): neither sdist reader claims
   `provenance['name']` for a name it did not read.
 - **Default SBOM file name:** switch embed, the Hatchling hook and `loom
