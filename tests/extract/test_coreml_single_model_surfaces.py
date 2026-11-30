@@ -22,6 +22,7 @@ TensorFlow Lite) and tests/extract/test_coreml_surfaces.py.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 from pathlib import Path
 
@@ -49,8 +50,9 @@ _LISTED = (
 _LISTED_LINE = (
     b"model.safetensors: 1 other serialisation(s) of this model "
     b"beside it, not read here (coreml); listed as files of its package; name "
-    b"one to list it as its own model [serialization-ambiguous]\n"
-)
+    b"one to list it as its own model [serialization-ambiguous]"
+    # The line ends there: stderr ends a line as the platform does.
+) + os.linesep.encode("ascii")
 
 
 def _put(folder: Path, readable: bool, name: str = "model.mlmodel") -> bytes:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -193,6 +193,18 @@ drift is silent.
   `sbom-enrich` step 3, `model-stub-diagnosis.md` and `known-limitations.md`
   gained the `reader-missing` case (recognised, not read: its `ai_*` facts
   are from the files beside it, never the weights).
+
+- **TF Lite moved to the read list (2026-11-30).** `sbom-generate`'s
+  description now lists TF Lite with the read formats (`..., CRFsuite, TF
+  Lite; unread: Flax, Core ML, OpenVINO, SavedModel, Orbax`): the same words
+  moved, so the length stays 1024 of 1024 (YAML parsed) with no trigger phrase
+  dropped. `model-stub-diagnosis.md` no longer lists TF Lite as
+  `reader-missing` and says a `.tflite` whose read failed
+  (`model-unreadable`, `over-cap`) is not an unread format;
+  `known-limitations.md` gained TF Lite's parameter count and producer, and
+  gave back the bytes (29,950 of 30,000) by shortening three neighbouring
+  lines. `sbom-enrich`'s body is at its 16,384-byte cap, so its step 3 still
+  names `reader-missing` only.
 
 ## Portability across clients (2026-09-29, PR #235)
 

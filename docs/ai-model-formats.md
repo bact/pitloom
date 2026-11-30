@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,7 +38,8 @@ targets that scan for models.
 A file is a model when its header confirms a format. The header check comes
 first, so a file named on the command line (`loom model`, `loom generate`,
 `generate()`), or by a Git URL, is read whatever its suffix when its header
-has a magic (a `x.dat` with GGUF magic is GGUF); ONNX, Keras v3, PyTorch,
+has a magic (a `x.dat` with GGUF magic is GGUF, one with `TFL3` at offset 4
+is TensorFlow Lite); ONNX, Keras v3, PyTorch,
 PT2 and NumPy `.npz` files have none Pitloom can tell from other files (a
 protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not recognised: it keeps its
 suffix. A project or wheel scan, and a folder given for its
@@ -59,6 +60,7 @@ file only); see
 | PyTorch classic | `.pt`, `.pth` | ZIP, or pickle protocol 2-5 (a text `.pth` path file is not a model) | archive listing, top of `data.pkl` | `fickling` (`pytorch`), optional: without it, no type of model |
 | PT2 (`torch.export`) | `.pt2` | ZIP | archive listing, small text and JSON members | none |
 | Safetensors | `.safetensors` | 8-byte little-endian header size, then `{` | JSON header | `safetensors` (`safetensors`) |
+| TensorFlow Lite | `.tflite` | bytes `TFL3` at offset 4 | FlatBuffer by Pitloom's own reader (memory-mapped, within a work budget): schema version, first subgraph's inputs and outputs, operators, signatures, Model Metadata | none |
 | Hugging Face Hub | model ID or URL, not a file | -- | Hub API, model card, config files | `huggingface_hub` (`huggingface_hub`) |
 
 An HDF5 file with a `keras_version` attribute is reported as format
@@ -66,6 +68,15 @@ An HDF5 file with a `keras_version` attribute is reported as format
 `.bin` and `.model` are shared with other tools: such a file is a model only
 when it carries a supported format's magic (usually fastText or CRFsuite), and no
 warning is given otherwise.
+
+A TensorFlow Lite file that is recognised but does not parse (damaged, or past
+a [cap](ai-model-scan-limits-caps.md#size-and-count-caps)) keeps the entry it
+had before it was read: the file, its digests and the facts of the files beside
+it, with one `WARNING:`
+([`model-unreadable`](message-codes-models.md#model-unreadable), or
+`over-cap`) and its parameter count, `quantization` and `raw_metadata`
+`Evidence: not_measured | Reason: model-unreadable` (`over-cap` when a bound
+stopped the read).
 
 ## Recognised, not read
 
@@ -79,7 +90,6 @@ file. Run on the model, `loom model` says one `INFO:` line per model
 
 | Format | File | Recognised by | The name alone is |
 | :----- | :--- | :------------ | :---------------- |
-| TensorFlow Lite | any, usually `.tflite` | bytes `TFL3` at offset 4 | not enough (the magic decides) |
 | Flax | `flax_model.msgpack` | exactly that name, and a first byte that opens a MessagePack map (`0x80`-`0x8f`, `0xde`, `0xdf`) | declared: the entry says the format was named, not proved |
 | Core ML model | `.mlmodel` | the extension, and the bytes `0x08`, a byte under `0x80`, `0x12` | declared, as above |
 | OpenVINO IR | `.xml` and a same-stem `.bin` | the `.xml` root element is `net` with a whole-number `version` (IR v10, v11), a `layers` element follows within the first 4 KiB, and the `.bin` is beside it | not enough (an `.xml` without its `.bin` is not a model) |
@@ -107,7 +117,7 @@ What the entry records, and what it does not:
   listed with no hash, its `comment` saying so.
 
 A project or wheel scan, and `loom model` on a folder, find them by the names
-above (`flax_model.msgpack` and `rust_model.ot` exactly, `.tflite`, `.mlmodel`,
+above (`flax_model.msgpack` and `rust_model.ot` exactly, `.mlmodel`,
 and an `.xml` only beside its same-stem `.bin`). These formats only ever add
 an entry: a model Pitloom reads is listed and read exactly as before, wherever
 they lie.
@@ -116,7 +126,7 @@ they lie.
 
 A model folder often holds one model in several serialisations
 (`model.safetensors` beside `flax_model.msgpack`, `rust_model.ot` and a
-`.tflite` export). Files are one model when they are in the same directory,
+`model.tflite` export). Files are one model when they are in the same directory,
 that directory's `config.json` is a Hugging Face model config (a JSON object
 with a string `model_type` or a list `architectures`; an app's
 `config.json` is not, nor one that does not parse), and they are of
@@ -125,7 +135,8 @@ both `.tflite`) are two models. Without that evidence each file is its own
 model, as above. A project answers "is it beside the model" from its build's
 file list, as the wheel built from it does from its members.
 
-- **A file of these formats beside a model file Pitloom reads** is not a
+- **A file of these formats beside a model file Pitloom reads** (not a
+  `.tflite`: next bullet) is not a
   second model: it is a file the model's package `contains` (relationship
   comment `Other serialisations of the model, not read`), with its measured
   SHA-256 and SHA-512, and its own `comment` names its format and how it was
@@ -134,6 +145,14 @@ file list, as the wheel built from it does from its members.
   facts come from the file that was read. One `INFO:` per model says how many
   were listed
   ([`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous)).
+- **A `.tflite` file beside a model file Pitloom reads** (when the folder's
+  `config.json` makes them one model), which Pitloom reads too, has two modes. A project, wheel or build hook SBOM reads it as its own
+  package (variants below). `loom model DIR` and `loom model FILE` list one
+  model, so it stays a file of the primary's package with its digests, not
+  read, as before Pitloom read the format (its `comment` says it is of a
+  format Pitloom reads and how to read it), said in the same
+  `serialization-ambiguous` line; one that does not parse says nothing there.
+  Name the `.tflite` itself (`loom model model.tflite`) to read it as the model.
 - **The model file that takes them** (the folder's primary) is the first by
   format, then by path: Safetensors, GGUF, ONNX, PyTorch, then the other
   formats by name. A GGUF file describes itself, not the folder's
@@ -146,17 +165,17 @@ file list, as the wheel built from it does from its members.
   primary's (`model.safetensors` and `model.onnx`), or both names among the
   Hugging Face conventional weight file names Pitloom reads
   (`model.safetensors`, `tf_model.h5`, `model.onnx`, `model.h5`,
-  `model.keras`, `model.pt`, `model.pth`). So a trainer's `optimizer.pt`,
+  `model.keras`, `model.pt`, `model.pth`, `model.tflite`). So a trainer's `optimizer.pt`,
   `scheduler.pt` or `rng_state.pth` beside `model.safetensors` is no
   variant. Its `comment` says it is inferred, not measured, and names both
-  formats and the basis. Only Safetensors, ONNX, PyTorch, PT2, HDF5 and
-  Keras files count: a GGUF file is no variant (it describes itself), nor is
+  formats and the basis. Only Safetensors, ONNX, PyTorch, PT2, HDF5, Keras
+  and TensorFlow Lite files count: a GGUF file is no variant (it describes itself), nor is
   a NumPy, fastText or CRFsuite file, nor is anything when the primary's own
   format is met twice (a sharded checkpoint). `loom model` lists one model,
   so it draws none.
-- **Several of these formats with no model file Pitloom reads** are one
-  model: the first by format name (Core ML, Flax, OpenVINO IR,
-  `rust_model.ot`, TensorFlow Lite), then by path, is its package and lists
+- **Several of these formats with no model file Pitloom reads** (a
+  `.tflite` is one) are one model: the first by format name (Core ML, Flax,
+  OpenVINO IR, `rust_model.ot`), then by path, is its package and lists
   the others. A lone file is its own model.
 - **Naming one of them** (`loom model flax_model.msgpack`) makes it the
   model, as named: it is listed on its own, and one `INFO:` names the
@@ -164,7 +183,8 @@ file list, as the wheel built from it does from its members.
   reads lists it exactly as before, with the files grouped under it.
 - **`loom model FOLDER`**: a folder whose one model file is of a format
   Pitloom reads has that file as its target, as before; the files and model
-  directories of formats it does not read beside it are listed with it when
+  directories of formats it does not read beside it, and a `.tflite` that
+  is not a file of its model, are listed with it when
   grouped, else named in one
   [`target-ambiguous`](message-codes-targets.md#target-ambiguous) `INFO:` as
   not part of its model and not listed. Two or more such files are ambiguous,
@@ -260,6 +280,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (header only) |
+| TensorFlow Lite | `author` of the Model Metadata (`TFLITE_METADATA`), when the file has it: one name | -- | Sum over the buffers that hold data, each once, by the shape of the first tensor that uses it |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
 In the provenance the values are keyed by their field names, `originators`,
@@ -348,6 +369,10 @@ it labels that too.
 - CRFsuite counts its features (`Method: one_weight_per_feature`): each
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
+- TensorFlow Lite counts each buffer that holds data once, by the shape of
+  the first tensor that uses it (a LiteRT language model shares one buffer
+  among many tensors), never buffer 0; a sparse tensor counts by its dense
+  shape. Per-tensor quantisation parameters are not read.
 - A Safetensors file that is one shard of a model gives that file's count,
   and the format has no sign that it is a shard. A GGUF file with
   `split.count` above 1 gives none, since its sum would understate the model.
@@ -398,7 +423,7 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 JAX (Orbax), TensorFlow SavedModel, Core ML `.mlpackage` and `.mlmodelc`
 folders, and scikit-learn (pickle/joblib) are on the roadmap but not
-implemented yet. TensorFlow Lite, Flax, Core ML `.mlmodel`, OpenVINO IR and
+implemented yet. Flax, Core ML `.mlmodel`, OpenVINO IR and
 `rust_model.ot` are [recognised, not read](#recognised-not-read).
 
 ## Adding a format

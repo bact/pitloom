@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -117,7 +117,7 @@ value, not just where it read it from:
 | `flit_dynamic_metadata` | A Flit dynamic `version` or `description`, read from the module's `__version__` and docstring with flit-core's own AST scan. |
 | `member_count` | A ZIP-based model archive's member count (property `archive_member_count`), read from the archive's central directory. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `tensor_element_sum` | An AI model's parameter count: the sum of the element counts of its tensors, derived by Pitloom (GGUF `tensor_infos`, Safetensors header shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes) or computed by the Hugging Face Hub (`safetensors.total`, `gguf.total`). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
+| `tensor_element_sum` | An AI model's parameter count: the sum of the element counts of its tensors, derived by Pitloom (GGUF `tensor_infos`, Safetensors header shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite data buffers) or computed by the Hugging Face Hub (`safetensors.total`, `gguf.total`). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `one_weight_per_feature` | A CRFsuite model's parameter count: the feature count of its `FEAT` chunk, each feature storing one weight. |
 | `hub_model_id` | A GGUF base model's identifier: the Hub id its `repo_url` names as a Hugging Face model page (for the model it was converted from, the page its `general.source.url` or `repo_url` names), not an id the file states. |
 | `entry_count` | A tokenizer fact Pitloom counted from the entries it read (`tokenizer.vocab_size`, `merge_count`, `added_token_count`): the length of a list or table in `tokenizer.json` or `tokenizer_config.json`, measured, not stated. |
