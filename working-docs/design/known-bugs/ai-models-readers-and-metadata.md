@@ -398,7 +398,7 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 ### Fixed, P3: after 0.20.0
 
 - [x] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
-  Fixed by #TBD: `quantization` is `product quantization` when the file's
+  Fixed by #614: `quantization` is `product quantization` when the file's
   `quant_input` flag (`model.f.isQuant()`) is set, with `qout`; keyed on the
   flag, not the suffix (`sentimentdemo.bin` is quantised).
 - [x] **Safetensors tensor names are recorded as `inputs` (S).** Fixed

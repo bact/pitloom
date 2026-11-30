@@ -25,9 +25,9 @@ and this project adheres to
 ### Fixed
 
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
-  `quantization` `product quantization` and `qout` ([#TBD])
+  `quantization` `product quantization` and `qout` ([#614])
 
-[#TBD]: https://github.com/bact/pitloom/pull/TBD
+[#614]: https://github.com/bact/pitloom/pull/614
 
 ## [0.25.1] - 2026-11-28
 
