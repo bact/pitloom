@@ -68,6 +68,7 @@ from pitloom.messages import (
     _url_credentials_git,
     _usage_unparseable,
     _usage_unusable,
+    _weight_reader,
     _wheel_sboms,
     _wheels,
 )
@@ -154,6 +155,7 @@ MESSAGES: Final = _by_code(
         *_text_unsafe.ENTRIES,
         *_provenance_report.ENTRIES,
         *_provenance_scan.ENTRIES,
+        *_weight_reader.ENTRIES,
     )
 )
 

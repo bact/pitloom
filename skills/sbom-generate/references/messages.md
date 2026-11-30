@@ -52,7 +52,7 @@ the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 6 codes
-- [Model formats not read](messages-model-formats.md): 3 codes
+- [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit reports](messages-provenance-kit.md): 9 codes
 - [Targets](messages-targets.md): 15 codes
 - [Options](messages-options.md): 6 codes
@@ -286,6 +286,7 @@ the table of prefixes.
 | [`usage-unparseable`](messages-models.md#usage-unparseable) | WARNING | 0.22.1 |
 | [`usage-unparseable/mention`](messages-models.md#usage-unparseablemention) | INFO | 0.22.1 |
 | [`usage-unusable`](messages-models.md#usage-unusable) | WARNING | 0.22.1 |
+| [`weight-reader-missing`](messages-model-formats.md#weight-reader-missing) | INFO | 0.26.0 |
 | [`wheel-invalid`](messages-wheels.md#wheel-invalid) | ERROR | 0.25.0 |
 | [`wheel-sbom-ambiguous`](messages-wheel-sboms.md#wheel-sbom-ambiguous) | ERROR | 0.25.0 |
 | [`wheel-sbom-conflict`](messages-wheel-sboms.md#wheel-sbom-conflict) | ERROR, WARNING | 0.25.0 |

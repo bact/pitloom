@@ -71,6 +71,11 @@ DOWNLOAD_FAILED = "download-network-failed"
 #: Pitloom recognises but has no reader for: the code of the catalogue's
 #: message too (:data:`pitloom.messages.models.NO_READER`).
 NO_READER = "reader-missing"
+#: The reason code of a fact that needs a model's weights, for a model file
+#: Pitloom reads but whose weights its reader does not (a Core ML neural
+#: network): the code of the catalogue's message too
+#: (:data:`pitloom.messages.model_formats.WEIGHT_READER_MISSING`).
+WEIGHT_READER_MISSING = "weight-reader-missing"
 
 #: Provenance field names of the facts a ``not_measured`` entry stands in
 #: for: the hash (``verifiedUsing``) of a file, dataset or model, and a
@@ -91,6 +96,7 @@ REASON_CODES: frozenset[str] = frozenset(
         FILE_UNREADABLE,
         DIR_UNLISTABLE,
         NO_READER,
+        WEIGHT_READER_MISSING,
     }
 )
 

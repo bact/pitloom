@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+# pylint: disable-next=too-many-instance-attributes
 class Limits:
     """Bounds on what one read may walk.
 
@@ -47,6 +48,27 @@ class Limits:
         max_gguf_total_string_bytes: Most bytes of GGUF keys, tensor names
             and string values decoded in one header, all together.
         max_gguf_nesting: Deepest GGUF array of arrays followed.
+        max_coreml_features: Most feature descriptions (inputs, outputs)
+            and function descriptions read in one Core ML model, each list
+            on its own; the rest are passed over. Real models have a few.
+        max_coreml_user_defined: Most ``userDefined`` metadata entries read
+            in one Core ML model; the rest are passed over. Real models
+            have up to about ten.
+        max_coreml_string_bytes: Longest Core ML string decoded (a name, a
+            description, a metadata value). Real values reach a few KiB
+            (kraken's ``codec``, 4,377 characters).
+        max_coreml_total_string_bytes: Most bytes of Core ML strings
+            decoded in one file, all together.
+        max_coreml_shape_rank: Most dimensions read of one Core ML shape (a
+            feature's, or an ML Program tensor's). Core ML ranks reach 5.
+        max_coreml_operations: Most operations an ML Program walk visits,
+            in every block, nested ones included.
+        max_coreml_nesting: Deepest ML Program block walked, a function's
+            block being level 1 (control flow nests blocks in operations).
+        max_coreml_work: Budget for one Core ML read: each protobuf field
+            and each packed element read costs 1 (about 2 us). A 33 M
+            parameter ML Program (jina, 48,702 bytes) costs 4,132, so the
+            default covers a ``model.mlmodel`` of some 45 MB.
     """
 
     max_pickle_opcodes: int = 250_000
@@ -59,6 +81,14 @@ class Limits:
     max_gguf_string_bytes: int = 8 * 1024 * 1024
     max_gguf_total_string_bytes: int = 64 * 1024 * 1024
     max_gguf_nesting: int = 4
+    max_coreml_features: int = 4096
+    max_coreml_user_defined: int = 4096
+    max_coreml_string_bytes: int = 1 << 20
+    max_coreml_total_string_bytes: int = 16 << 20
+    max_coreml_shape_rank: int = 64
+    max_coreml_operations: int = 1_000_000
+    max_coreml_nesting: int = 16
+    max_coreml_work: int = 4_000_000
 
     def __post_init__(self) -> None:
         for name in (
@@ -72,6 +102,14 @@ class Limits:
             "max_gguf_string_bytes",
             "max_gguf_total_string_bytes",
             "max_gguf_nesting",
+            "max_coreml_features",
+            "max_coreml_user_defined",
+            "max_coreml_string_bytes",
+            "max_coreml_total_string_bytes",
+            "max_coreml_shape_rank",
+            "max_coreml_operations",
+            "max_coreml_nesting",
+            "max_coreml_work",
         ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:

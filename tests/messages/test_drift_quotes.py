@@ -508,6 +508,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "url-unsafe": ("redirects to ", "; not fetched", " redirects; "),
     "usage-unparseable": ("could not parse as Python ",),
     "usage-unusable": ("not scanned for usage",),
+    "weight-reader-missing": ("no reader for the weights of this model type",),
     "wheel-invalid": (
         "NUL in member name",
         "duplicate member name",
@@ -554,6 +555,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "reader-missing",
         "sbom-name-invalid",
         "serialization-ambiguous",
+        "weight-reader-missing",
         "wheel-sbom-ambiguous",
         "wheel-sbom-conflict",
         "wheel-sbom-missing",

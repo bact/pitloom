@@ -1,0 +1,4826 @@
+Í
+L
+	input_ids2Indices of input sequence tokens in the vocabulary*	
+Ä†Ä
+w
+attention_maskXMask to avoid performing attention on padding token indices (1 = not masked, 0 = masked)*	
+Ä†ÄRj
+last_hidden_stateFSequence of hidden-states at the output of the last layer of the model*
+ÄÄ†ÄRX
+pooler_output:Last layer hidden-state of the first token of the sequence*	
+Ä†Ä¢Ÿ
+7jina-embeddings-v2-small-en-airgap (feature-extraction)¢3
+#com.github.apple.coremltools.sourcetorch==2.0.0¢+
+$com.github.apple.coremltools.version7.0¢C
+co.huggingface.exporters.name"jina-embeddings-v2-small-en-airgap¢3
+co.huggingface.exporters.taskfeature-extraction¢<
+%co.huggingface.exporters.architectureJinaBertForMaskedLM¢-
+"co.huggingface.exporters.frameworkpytorch¢-
+"co.huggingface.exporters.precisionfloat32¢
+transformers_version4.26.0≤ ı•Ù
+mainõÙ
+ 
+	input_ids
+
+
+Ä
+%
+attention_mask
+
+
+ÄCoreML5≈Û
+CoreML5∏Ûlast_hidden_statepooler_outputÃ
+const@
+'model_embeddings_word_embeddings_weight
+
+¿Ó
+Ä*=
+name5
+-
++")
+'model_embeddings_word_embeddings_weight*B
+val;
+
+¿Ó
+Ä*"
+@model_path/weights/weight.bin@Ø
+const0
+model_embeddings_LayerNorm_bias
+
+Ä*5
+name-
+%
+#"!
+model_embeddings_LayerNorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÅË≥
+const2
+!model_embeddings_LayerNorm_weight
+
+Ä*7
+name/
+'
+%"#
+!model_embeddings_LayerNorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿ëËœ
+const@
+/model_encoder_layer_0_attention_self_query_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_0_attention_self_query_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ¢Ë·
+constI
+1model_encoder_layer_0_attention_self_query_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_0_attention_self_query_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿≤ËÀ
+const>
+-model_encoder_layer_0_attention_self_key_bias
+
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_0_attention_self_key_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ≥®›
+constG
+/model_encoder_layer_0_attention_self_key_weight
+
+Ä
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_0_attention_self_key_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿√®œ
+const@
+/model_encoder_layer_0_attention_self_value_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_0_attention_self_value_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄƒË·
+constI
+1model_encoder_layer_0_attention_self_value_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_0_attention_self_value_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿‘Ë”
+constB
+1model_encoder_layer_0_attention_output_dense_bias
+
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_0_attention_output_dense_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ’®Â
+constK
+3model_encoder_layer_0_attention_output_dense_weight
+
+Ä
+Ä*I
+nameA
+9
+7"5
+3model_encoder_layer_0_attention_output_dense_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿Â®€
+constF
+5model_encoder_layer_0_attention_output_LayerNorm_bias
+
+Ä*K
+nameC
+;
+9"7
+5model_encoder_layer_0_attention_output_LayerNorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÊËﬂ
+constH
+7model_encoder_layer_0_attention_output_LayerNorm_weight
+
+Ä*M
+nameE
+=
+;"9
+7model_encoder_layer_0_attention_output_LayerNorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿ˆËŸ
+constE
+-model_encoder_layer_0_mlp_gated_layers_weight
+
+Ä 
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_0_mlp_gated_layers_weight*D
+val=
+
+Ä 
+Ä*%
+@model_path/weights/weight.binÄáÈ≥
+const2
+!model_encoder_layer_0_mlp_wo_bias
+
+Ä*7
+name/
+'
+%"#
+!model_encoder_layer_0_mlp_wo_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿áÈ#≈
+const;
+#model_encoder_layer_0_mlp_wo_weight
+
+Ä
+Ä*9
+name1
+)
+'"%
+#model_encoder_layer_0_mlp_wo_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄòÈ#¡
+const9
+(model_encoder_layer_0_mlp_layernorm_bias
+
+Ä*>
+name6
+.
+,"*
+(model_encoder_layer_0_mlp_layernorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿òÈ%≈
+const;
+*model_encoder_layer_0_mlp_layernorm_weight
+
+Ä*@
+name8
+0
+.",
+*model_encoder_layer_0_mlp_layernorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ©È%œ
+const@
+/model_encoder_layer_1_attention_self_query_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_1_attention_self_query_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿πÈ%·
+constI
+1model_encoder_layer_1_attention_self_query_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_1_attention_self_query_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ È%À
+const>
+-model_encoder_layer_1_attention_self_key_bias
+
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_1_attention_self_key_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿ ©&›
+constG
+/model_encoder_layer_1_attention_self_key_weight
+
+Ä
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_1_attention_self_key_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ€©&œ
+const@
+/model_encoder_layer_1_attention_self_value_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_1_attention_self_value_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿€È&·
+constI
+1model_encoder_layer_1_attention_self_value_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_1_attention_self_value_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄÏÈ&”
+constB
+1model_encoder_layer_1_attention_output_dense_bias
+
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_1_attention_output_dense_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿Ï©'Â
+constK
+3model_encoder_layer_1_attention_output_dense_weight
+
+Ä
+Ä*I
+nameA
+9
+7"5
+3model_encoder_layer_1_attention_output_dense_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ˝©'€
+constF
+5model_encoder_layer_1_attention_output_LayerNorm_bias
+
+Ä*K
+nameC
+;
+9"7
+5model_encoder_layer_1_attention_output_LayerNorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿˝È'ﬂ
+constH
+7model_encoder_layer_1_attention_output_LayerNorm_weight
+
+Ä*M
+nameE
+=
+;"9
+7model_encoder_layer_1_attention_output_LayerNorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄéÍ'Ÿ
+constE
+-model_encoder_layer_1_mlp_gated_layers_weight
+
+Ä 
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_1_mlp_gated_layers_weight*D
+val=
+
+Ä 
+Ä*%
+@model_path/weights/weight.bin¿ûÍ'≥
+const2
+!model_encoder_layer_1_mlp_wo_bias
+
+Ä*7
+name/
+'
+%"#
+!model_encoder_layer_1_mlp_wo_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄüÍ+≈
+const;
+#model_encoder_layer_1_mlp_wo_weight
+
+Ä
+Ä*9
+name1
+)
+'"%
+#model_encoder_layer_1_mlp_wo_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿ØÍ+¡
+const9
+(model_encoder_layer_1_mlp_layernorm_bias
+
+Ä*>
+name6
+.
+,"*
+(model_encoder_layer_1_mlp_layernorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ∞Í-≈
+const;
+*model_encoder_layer_1_mlp_layernorm_weight
+
+Ä*@
+name8
+0
+.",
+*model_encoder_layer_1_mlp_layernorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿¿Í-œ
+const@
+/model_encoder_layer_2_attention_self_query_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_2_attention_self_query_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ—Í-·
+constI
+1model_encoder_layer_2_attention_self_query_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_2_attention_self_query_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿·Í-À
+const>
+-model_encoder_layer_2_attention_self_key_bias
+
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_2_attention_self_key_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄ‚™.›
+constG
+/model_encoder_layer_2_attention_self_key_weight
+
+Ä
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_2_attention_self_key_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿Ú™.œ
+const@
+/model_encoder_layer_2_attention_self_value_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_2_attention_self_value_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÛÍ.·
+constI
+1model_encoder_layer_2_attention_self_value_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_2_attention_self_value_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿ÉÎ.”
+constB
+1model_encoder_layer_2_attention_output_dense_bias
+
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_2_attention_output_dense_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÑ´/Â
+constK
+3model_encoder_layer_2_attention_output_dense_weight
+
+Ä
+Ä*I
+nameA
+9
+7"5
+3model_encoder_layer_2_attention_output_dense_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿î´/€
+constF
+5model_encoder_layer_2_attention_output_LayerNorm_bias
+
+Ä*K
+nameC
+;
+9"7
+5model_encoder_layer_2_attention_output_LayerNorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄïÎ/ﬂ
+constH
+7model_encoder_layer_2_attention_output_LayerNorm_weight
+
+Ä*M
+nameE
+=
+;"9
+7model_encoder_layer_2_attention_output_LayerNorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿•Î/Ÿ
+constE
+-model_encoder_layer_2_mlp_gated_layers_weight
+
+Ä 
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_2_mlp_gated_layers_weight*D
+val=
+
+Ä 
+Ä*%
+@model_path/weights/weight.binÄ∂Î/≥
+const2
+!model_encoder_layer_2_mlp_wo_bias
+
+Ä*7
+name/
+'
+%"#
+!model_encoder_layer_2_mlp_wo_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿∂Î3≈
+const;
+#model_encoder_layer_2_mlp_wo_weight
+
+Ä
+Ä*9
+name1
+)
+'"%
+#model_encoder_layer_2_mlp_wo_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ«Î3¡
+const9
+(model_encoder_layer_2_mlp_layernorm_bias
+
+Ä*>
+name6
+.
+,"*
+(model_encoder_layer_2_mlp_layernorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿«Î5≈
+const;
+*model_encoder_layer_2_mlp_layernorm_weight
+
+Ä*@
+name8
+0
+.",
+*model_encoder_layer_2_mlp_layernorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÿÎ5œ
+const@
+/model_encoder_layer_3_attention_self_query_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_3_attention_self_query_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿ËÎ5·
+constI
+1model_encoder_layer_3_attention_self_query_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_3_attention_self_query_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ˘Î5À
+const>
+-model_encoder_layer_3_attention_self_key_bias
+
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_3_attention_self_key_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿˘´6›
+constG
+/model_encoder_layer_3_attention_self_key_weight
+
+Ä
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_3_attention_self_key_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄä¨6œ
+const@
+/model_encoder_layer_3_attention_self_value_bias
+
+Ä*E
+name=
+5
+3"1
+/model_encoder_layer_3_attention_self_value_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿äÏ6·
+constI
+1model_encoder_layer_3_attention_self_value_weight
+
+Ä
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_3_attention_self_value_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄõÏ6”
+constB
+1model_encoder_layer_3_attention_output_dense_bias
+
+Ä*G
+name?
+7
+5"3
+1model_encoder_layer_3_attention_output_dense_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿õ¨7Â
+constK
+3model_encoder_layer_3_attention_output_dense_weight
+
+Ä
+Ä*I
+nameA
+9
+7"5
+3model_encoder_layer_3_attention_output_dense_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄ¨¨7€
+constF
+5model_encoder_layer_3_attention_output_LayerNorm_bias
+
+Ä*K
+nameC
+;
+9"7
+5model_encoder_layer_3_attention_output_LayerNorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿¨Ï7ﬂ
+constH
+7model_encoder_layer_3_attention_output_LayerNorm_weight
+
+Ä*M
+nameE
+=
+;"9
+7model_encoder_layer_3_attention_output_LayerNorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄΩÏ7Ÿ
+constE
+-model_encoder_layer_3_mlp_gated_layers_weight
+
+Ä 
+Ä*C
+name;
+3
+1"/
+-model_encoder_layer_3_mlp_gated_layers_weight*D
+val=
+
+Ä 
+Ä*%
+@model_path/weights/weight.bin¿ÕÏ7≥
+const2
+!model_encoder_layer_3_mlp_wo_bias
+
+Ä*7
+name/
+'
+%"#
+!model_encoder_layer_3_mlp_wo_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄŒÏ;≈
+const;
+#model_encoder_layer_3_mlp_wo_weight
+
+Ä
+Ä*9
+name1
+)
+'"%
+#model_encoder_layer_3_mlp_wo_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿ﬁÏ;¡
+const9
+(model_encoder_layer_3_mlp_layernorm_bias
+
+Ä*>
+name6
+.
+,"*
+(model_encoder_layer_3_mlp_layernorm_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄﬂÏ=≈
+const;
+*model_encoder_layer_3_mlp_layernorm_weight
+
+Ä*@
+name8
+0
+.",
+*model_encoder_layer_3_mlp_layernorm_weight*=
+val6
+
+Ä*%
+@model_path/weights/weight.bin¿ÔÏ=ü
+const(
+model_pooler_dense_bias
+
+Ä*-
+name%
+
+"
+model_pooler_dense_bias*=
+val6
+
+Ä*%
+@model_path/weights/weight.binÄÄÌ=±
+const1
+model_pooler_dense_weight
+
+Ä
+Ä*/
+name'
+
+"
+model_pooler_dense_weight*D
+val=
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿êÌ=U
+const
+var_10
+*
+name
+
+	"
+op_10*
+val
+
+
+
+ˇˇˇˇˇˇˇˇˇO
+const
+var_12
+*
+name
+
+	"
+op_12*
+val
+
+
+
+
+Ãºå+O
+const
+var_15
+*
+name
+
+	"
+op_15*
+val
+
+
+
+
+  Ä?j
+const
+var_36_axes_0
+
+
+*"
+name
+
+"
+op_36_axes_0*
+val
+
+
+
+
+É
+expand_dims
+x
+
+attention_mask
+axes
+
+var_36_axes_0#
+var_36
+
+
+
+Ä*
+name
+
+	"
+op_36j
+const
+var_37_axes_0
+
+
+*"
+name
+
+"
+op_37_axes_0*
+val
+
+
+
+
+Å
+expand_dims
+x
+
+
+var_36
+axes
+
+var_37_axes_0)
+var_37
+
+
+
+
+Ä*
+name
+
+	"
+op_37_
+const
+var_39_dtype_0
+*#
+name
+
+"
+op_39_dtype_0*
+val
+
+
+"
+fp32
+cast
+x
+
+
+var_37
+dtype
+
+var_39_dtype_0*
+cast_26
+
+
+
+
+Ä*
+name
+
+"	
+cast_26p
+sub
+x
+
+
+var_15
+y
+	
+cast_26)
+var_40
+
+
+
+
+Ä*
+name
+
+	"
+op_40O
+const
+var_41
+*
+name
+
+	"
+op_41*
+val
+
+
+
+
+ˇˇˇÇ
+mul
+x
+
+
+var_40
+y
+
+
+var_413
+attention_mask_1
+
+
+
+
+Ä*$
+name
+
+"
+attention_maski
+const
+inputs_embeds_axis_0
+**
+name"
+
+"
+inputs_embeds_axis_0*
+val
+
+
+ »
+gather0
+x+
+)
+'model_embeddings_word_embeddings_weight
+indices
+
+	input_ids 
+axis
+
+inputs_embeds_axis_0+
+inputs_embeds
+
+
+Ä
+Ä*#
+name
+
+"
+inputs_embedsπ
+const5
+token_type_embeddings_1
+
+
+Ä
+Ä*-
+name%
+
+"
+token_type_embeddings_1*J
+valC
+
+
+Ä
+Ä*%
+@model_path/weights/weight.binÄë≠>Ö
+add
+x
+
+inputs_embeds 
+y
+
+token_type_embeddings_1%
+input_3
+
+
+Ä
+Ä*
+name
+
+"	
+input_3v
+const
+input_5_axes_0
+
+
+*$
+name
+
+"
+input_5_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇÙ
+
+layer_norm
+x
+	
+input_3
+axes
+
+input_5_axes_0.
+gamma%
+#
+!model_embeddings_LayerNorm_weight+
+beta#
+!
+model_embeddings_LayerNorm_bias
+epsilon
+
+
+var_12%
+input_5
+
+
+Ä
+Ä*
+name
+
+"	
+input_5£
+const*
+bias_3 
+
+
+
+Ä
+Ä*
+name
+
+
+"
+bias_3*P
+valI 
+
+
+
+Ä
+Ä*%
+@model_path/weights/weight.bin¿ëΩ>‡
+linear
+x
+	
+input_5?
+weight5
+3
+1model_encoder_layer_0_attention_self_query_weight;
+bias3
+1
+/model_encoder_layer_0_attention_self_query_bias&
+linear_0
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_0‹
+linear
+x
+	
+input_5=
+weight3
+1
+/model_encoder_layer_0_attention_self_key_weight9
+bias1
+/
+-model_encoder_layer_0_attention_self_key_bias&
+linear_1
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_1`
+const
+var_85
+
+
+*
+name
+
+	"
+op_85*"
+val
+
+
+
+	
+Ä@t
+reshape
+x
+
+
+linear_1
+shape
+
+
+var_85&
+x_3
+
+
+Ä
+
+@*
+name
+	
+"
+x_3‡
+linear
+x
+	
+input_5?
+weight5
+3
+1model_encoder_layer_0_attention_self_value_weight;
+bias3
+1
+/model_encoder_layer_0_attention_self_value_bias&
+linear_2
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_2`
+const
+var_94
+
+
+*
+name
+
+	"
+op_94*"
+val
+
+
+
+	
+Ä@t
+reshape
+x
+
+
+linear_2
+shape
+
+
+var_94&
+x_7
+
+
+Ä
+
+@*
+name
+	
+"
+x_7_
+const
+var_96
+
+
+*
+name
+
+	"
+op_96*!
+val
+
+
+
+
+
+ b
+const
+var_100
+
+
+*
+name
+
+
+"
+op_100*"
+val
+
+
+
+	
+Ä@w
+reshape
+x
+
+
+linear_0
+shape
+	
+var_100'
+x_11
+
+
+Ä
+
+@*
+name
+
+
+"
+x_11Å
+const(
+ attention_scores_1_transpose_x_0
+*6
+name.
+&
+$""
+ attention_scores_1_transpose_x_0*
+val
+
+
+ Å
+const(
+ attention_scores_1_transpose_y_0
+*6
+name.
+&
+$""
+ attention_scores_1_transpose_y_0*
+val
+
+
+ z
+const#
+transpose_12_perm_0
+
+
+*)
+name!
+
+"
+transpose_12_perm_0*!
+val
+
+
+
+
+
+ z
+const#
+transpose_13_perm_0
+
+
+*)
+name!
+
+"
+transpose_13_perm_0*!
+val
+
+
+
+
+
+ è
+	transpose
+x
+
+x_3
+perm
+
+transpose_13_perm_0/
+transpose_33
+
+
+
+@
+Ä*"
+name
+
+"
+transpose_33ê
+	transpose
+x
+
+x_11
+perm
+
+transpose_12_perm_0/
+transpose_34
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_34Ç
+matmul
+x
+
+transpose_34
+y
+
+transpose_333
+transpose_x$
+"
+ attention_scores_1_transpose_x_03
+transpose_y$
+"
+ attention_scores_1_transpose_y_06
+attention_scores_1 
+
+
+
+Ä
+Ä*(
+name 
+
+"
+attention_scores_1Ñ
+const(
+ _inversed_attention_scores_3_y_0
+*6
+name.
+&
+$""
+ _inversed_attention_scores_3_y_0*
+val
+
+
+
+
+   >√
+mul
+x
+
+attention_scores_1)
+y$
+"
+ _inversed_attention_scores_3_y_0@
+_inversed_attention_scores_3 
+
+
+
+Ä
+Ä*2
+name*
+"
+ "
+_inversed_attention_scores_3©
+add%
+x 
+
+_inversed_attention_scores_3
+y
+
+attention_mask_16
+attention_scores_5 
+
+
+
+Ä
+Ä*(
+name 
+
+"
+attention_scores_5
+add
+x
+
+attention_scores_5
+y
+
+
+bias_3+
+input_7 
+
+
+
+Ä
+Ä*
+name
+
+"	
+input_7{
+softmax
+x
+	
+input_7
+axis
+
+
+var_10+
+input_9 
+
+
+
+Ä
+Ä*
+name
+
+"	
+input_9{
+const%
+context_layer_1_transpose_x_0
+*3
+name+
+#
+!"
+context_layer_1_transpose_x_0*
+val
+
+
+ {
+const%
+context_layer_1_transpose_y_0
+*3
+name+
+#
+!"
+context_layer_1_transpose_y_0*
+val
+
+
+ Ç
+	transpose
+x
+
+x_7
+perm
+
+
+var_96/
+transpose_35
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_35
+matmul
+x
+	
+input_9
+y
+
+transpose_350
+transpose_x!
+
+context_layer_1_transpose_x_00
+transpose_y!
+
+context_layer_1_transpose_y_02
+context_layer_1
+
+
+
+Ä
+@*%
+name
+
+"
+context_layer_1a
+const
+var_113
+
+
+*
+name
+
+
+"
+op_113*!
+val
+
+
+
+
+
+ b
+const
+var_118
+
+
+*
+name
+
+
+"
+op_118*"
+val
+
+
+
+	
+ÄÄè
+	transpose
+x
+
+context_layer_1
+perm
+	
+var_113/
+transpose_32
+
+
+Ä
+
+@*"
+name
+
+"
+transpose_32~
+reshape
+x
+
+transpose_32
+shape
+	
+var_118&
+input_11
+
+
+Ä
+Ä*
+name
+
+"
+
+input_11Â
+linear
+x
+
+
+input_11A
+weight7
+5
+3model_encoder_layer_0_attention_output_dense_weight=
+bias5
+3
+1model_encoder_layer_0_attention_output_dense_bias&
+linear_3
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_3r
+add
+x
+
+
+linear_3
+y
+	
+input_5&
+input_15
+
+
+Ä
+Ä*
+name
+
+"
+
+input_15x
+const
+input_17_axes_0
+
+
+*%
+name
+
+"
+input_17_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇ§
+
+layer_norm
+x
+
+
+input_15
+axes
+
+input_17_axes_0D
+gamma;
+9
+7model_encoder_layer_0_attention_output_LayerNorm_weightA
+beta9
+7
+5model_encoder_layer_0_attention_output_LayerNorm_bias
+epsilon
+
+
+var_12&
+input_17
+
+
+Ä
+Ä*
+name
+
+"
+
+input_17è
+const 
+linear_4_bias_0
+
+Ä *%
+name
+
+"
+linear_4_bias_0*=
+val6
+
+Ä *%
+@model_path/weights/weight.binÄí›>Ω
+linear
+x
+
+
+input_17;
+weight1
+/
+-model_encoder_layer_0_mlp_gated_layers_weight
+bias
+
+linear_4_bias_0&
+linear_4
+
+
+Ä
+Ä *
+name
+
+"
+
+linear_4s
+const 
+input_19_begin_0
+
+
+*&
+name
+
+"
+input_19_begin_0* 
+val
+
+
+	
+
+   q
+const
+input_19_end_0
+
+
+*$
+name
+
+"
+input_19_end_0*"
+val
+
+
+
+	
+ÄÄy
+const#
+input_19_end_mask_0
+
+
+*)
+name!
+
+"
+input_19_end_mask_0* 
+val
+
+
+	
+
+  
+slice_by_index
+x
+
+
+linear_4
+begin
+
+input_19_begin_0
+end
+
+input_19_end_0#
+end_mask
+
+input_19_end_mask_0&
+input_19
+
+
+Ä
+Ä*
+name
+
+"
+
+input_19z
+const#
+non_gated_1_begin_0
+
+
+*)
+name!
+
+"
+non_gated_1_begin_0*!
+val
+
+
+
+
+
+  Äw
+const!
+non_gated_1_end_0
+
+
+*'
+name
+
+"
+non_gated_1_end_0*"
+val
+
+
+
+	
+ÄÄ 
+const&
+non_gated_1_end_mask_0
+
+
+*,
+name$
+
+"
+non_gated_1_end_mask_0* 
+val
+
+
+	
+
+Ÿ
+slice_by_index
+x
+
+
+linear_4 
+begin
+
+non_gated_1_begin_0
+end
+
+non_gated_1_end_0&
+end_mask
+
+non_gated_1_end_mask_0)
+non_gated_1
+
+
+Ä
+Ä*!
+name
+
+"
+non_gated_1`
+const
+var_142_mode_0
+*#
+name
+
+"
+op_142_mode_0*
+val
+
+	"
+EXACTz
+gelu
+x
+
+
+input_19
+mode
+
+var_142_mode_0%
+var_142
+
+
+Ä
+Ä*
+name
+
+
+"
+op_142u
+mul
+x
+	
+var_142
+y
+
+non_gated_1&
+input_21
+
+
+Ä
+Ä*
+name
+
+"
+
+input_21≈
+linear
+x
+
+
+input_211
+weight'
+%
+#model_encoder_layer_0_mlp_wo_weight-
+bias%
+#
+!model_encoder_layer_0_mlp_wo_bias&
+linear_5
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_5s
+add
+x
+
+
+linear_5
+y
+
+
+input_17&
+input_25
+
+
+Ä
+Ä*
+name
+
+"
+
+input_25x
+const
+input_27_axes_0
+
+
+*%
+name
+
+"
+input_27_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇä
+
+layer_norm
+x
+
+
+input_25
+axes
+
+input_27_axes_07
+gamma.
+,
+*model_encoder_layer_0_mlp_layernorm_weight4
+beta,
+*
+(model_encoder_layer_0_mlp_layernorm_bias
+epsilon
+
+
+var_12&
+input_27
+
+
+Ä
+Ä*
+name
+
+"
+
+input_27·
+linear
+x
+
+
+input_27?
+weight5
+3
+1model_encoder_layer_1_attention_self_query_weight;
+bias3
+1
+/model_encoder_layer_1_attention_self_query_bias&
+linear_6
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_6›
+linear
+x
+
+
+input_27=
+weight3
+1
+/model_encoder_layer_1_attention_self_key_weight9
+bias1
+/
+-model_encoder_layer_1_attention_self_key_bias&
+linear_7
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_7b
+const
+var_168
+
+
+*
+name
+
+
+"
+op_168*"
+val
+
+
+
+	
+Ä@w
+reshape
+x
+
+
+linear_7
+shape
+	
+var_168'
+x_15
+
+
+Ä
+
+@*
+name
+
+
+"
+x_15·
+linear
+x
+
+
+input_27?
+weight5
+3
+1model_encoder_layer_1_attention_self_value_weight;
+bias3
+1
+/model_encoder_layer_1_attention_self_value_bias&
+linear_8
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_8b
+const
+var_177
+
+
+*
+name
+
+
+"
+op_177*"
+val
+
+
+
+	
+Ä@w
+reshape
+x
+
+
+linear_8
+shape
+	
+var_177'
+x_19
+
+
+Ä
+
+@*
+name
+
+
+"
+x_19a
+const
+var_179
+
+
+*
+name
+
+
+"
+op_179*!
+val
+
+
+
+
+
+ b
+const
+var_183
+
+
+*
+name
+
+
+"
+op_183*"
+val
+
+
+
+	
+Ä@w
+reshape
+x
+
+
+linear_6
+shape
+	
+var_183'
+x_23
+
+
+Ä
+
+@*
+name
+
+
+"
+x_23Å
+const(
+ attention_scores_7_transpose_x_0
+*6
+name.
+&
+$""
+ attention_scores_7_transpose_x_0*
+val
+
+
+ Å
+const(
+ attention_scores_7_transpose_y_0
+*6
+name.
+&
+$""
+ attention_scores_7_transpose_y_0*
+val
+
+
+ z
+const#
+transpose_14_perm_0
+
+
+*)
+name!
+
+"
+transpose_14_perm_0*!
+val
+
+
+
+
+
+ z
+const#
+transpose_15_perm_0
+
+
+*)
+name!
+
+"
+transpose_15_perm_0*!
+val
+
+
+
+
+
+ ê
+	transpose
+x
+
+x_15
+perm
+
+transpose_15_perm_0/
+transpose_29
+
+
+
+@
+Ä*"
+name
+
+"
+transpose_29ê
+	transpose
+x
+
+x_23
+perm
+
+transpose_14_perm_0/
+transpose_30
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_30Ç
+matmul
+x
+
+transpose_30
+y
+
+transpose_293
+transpose_x$
+"
+ attention_scores_7_transpose_x_03
+transpose_y$
+"
+ attention_scores_7_transpose_y_06
+attention_scores_7 
+
+
+
+Ä
+Ä*(
+name 
+
+"
+attention_scores_7Ñ
+const(
+ _inversed_attention_scores_9_y_0
+*6
+name.
+&
+$""
+ _inversed_attention_scores_9_y_0*
+val
+
+
+
+
+   >√
+mul
+x
+
+attention_scores_7)
+y$
+"
+ _inversed_attention_scores_9_y_0@
+_inversed_attention_scores_9 
+
+
+
+Ä
+Ä*2
+name*
+"
+ "
+_inversed_attention_scores_9´
+add%
+x 
+
+_inversed_attention_scores_9
+y
+
+attention_mask_17
+attention_scores_11 
+
+
+
+Ä
+Ä*)
+name!
+
+"
+attention_scores_11Ç
+add
+x
+
+attention_scores_11
+y
+
+
+bias_3,
+input_29 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_29~
+softmax
+x
+
+
+input_29
+axis
+
+
+var_10,
+input_31 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_31{
+const%
+context_layer_5_transpose_x_0
+*3
+name+
+#
+!"
+context_layer_5_transpose_x_0*
+val
+
+
+ {
+const%
+context_layer_5_transpose_y_0
+*3
+name+
+#
+!"
+context_layer_5_transpose_y_0*
+val
+
+
+ Ñ
+	transpose
+x
+
+x_19
+perm
+	
+var_179/
+transpose_31
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_31Ò
+matmul
+x
+
+
+input_31
+y
+
+transpose_310
+transpose_x!
+
+context_layer_5_transpose_x_00
+transpose_y!
+
+context_layer_5_transpose_y_02
+context_layer_5
+
+
+
+Ä
+@*%
+name
+
+"
+context_layer_5a
+const
+var_196
+
+
+*
+name
+
+
+"
+op_196*!
+val
+
+
+
+
+
+ b
+const
+var_201
+
+
+*
+name
+
+
+"
+op_201*"
+val
+
+
+
+	
+ÄÄè
+	transpose
+x
+
+context_layer_5
+perm
+	
+var_196/
+transpose_28
+
+
+Ä
+
+@*"
+name
+
+"
+transpose_28~
+reshape
+x
+
+transpose_28
+shape
+	
+var_201&
+input_33
+
+
+Ä
+Ä*
+name
+
+"
+
+input_33Â
+linear
+x
+
+
+input_33A
+weight7
+5
+3model_encoder_layer_1_attention_output_dense_weight=
+bias5
+3
+1model_encoder_layer_1_attention_output_dense_bias&
+linear_9
+
+
+Ä
+Ä*
+name
+
+"
+
+linear_9s
+add
+x
+
+
+linear_9
+y
+
+
+input_27&
+input_37
+
+
+Ä
+Ä*
+name
+
+"
+
+input_37x
+const
+input_39_axes_0
+
+
+*%
+name
+
+"
+input_39_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇ§
+
+layer_norm
+x
+
+
+input_37
+axes
+
+input_39_axes_0D
+gamma;
+9
+7model_encoder_layer_1_attention_output_LayerNorm_weightA
+beta9
+7
+5model_encoder_layer_1_attention_output_LayerNorm_bias
+epsilon
+
+
+var_12&
+input_39
+
+
+Ä
+Ä*
+name
+
+"
+
+input_39ø
+linear
+x
+
+
+input_39;
+weight1
+/
+-model_encoder_layer_1_mlp_gated_layers_weight
+bias
+
+linear_4_bias_0'
+	linear_10
+
+
+Ä
+Ä *
+name
+
+"
+	linear_10s
+const 
+input_41_begin_0
+
+
+*&
+name
+
+"
+input_41_begin_0* 
+val
+
+
+	
+
+   q
+const
+input_41_end_0
+
+
+*$
+name
+
+"
+input_41_end_0*"
+val
+
+
+
+	
+ÄÄy
+const#
+input_41_end_mask_0
+
+
+*)
+name!
+
+"
+input_41_end_mask_0* 
+val
+
+
+	
+
+ À
+slice_by_index
+x
+
+	linear_10
+begin
+
+input_41_begin_0
+end
+
+input_41_end_0#
+end_mask
+
+input_41_end_mask_0&
+input_41
+
+
+Ä
+Ä*
+name
+
+"
+
+input_41z
+const#
+non_gated_3_begin_0
+
+
+*)
+name!
+
+"
+non_gated_3_begin_0*!
+val
+
+
+
+
+
+  Äw
+const!
+non_gated_3_end_0
+
+
+*'
+name
+
+"
+non_gated_3_end_0*"
+val
+
+
+
+	
+ÄÄ 
+const&
+non_gated_3_end_mask_0
+
+
+*,
+name$
+
+"
+non_gated_3_end_mask_0* 
+val
+
+
+	
+
+⁄
+slice_by_index
+x
+
+	linear_10 
+begin
+
+non_gated_3_begin_0
+end
+
+non_gated_3_end_0&
+end_mask
+
+non_gated_3_end_mask_0)
+non_gated_3
+
+
+Ä
+Ä*!
+name
+
+"
+non_gated_3`
+const
+var_225_mode_0
+*#
+name
+
+"
+op_225_mode_0*
+val
+
+	"
+EXACTz
+gelu
+x
+
+
+input_41
+mode
+
+var_225_mode_0%
+var_225
+
+
+Ä
+Ä*
+name
+
+
+"
+op_225u
+mul
+x
+	
+var_225
+y
+
+non_gated_3&
+input_43
+
+
+Ä
+Ä*
+name
+
+"
+
+input_43«
+linear
+x
+
+
+input_431
+weight'
+%
+#model_encoder_layer_1_mlp_wo_weight-
+bias%
+#
+!model_encoder_layer_1_mlp_wo_bias'
+	linear_11
+
+
+Ä
+Ä*
+name
+
+"
+	linear_11t
+add
+x
+
+	linear_11
+y
+
+
+input_39&
+input_47
+
+
+Ä
+Ä*
+name
+
+"
+
+input_47x
+const
+input_49_axes_0
+
+
+*%
+name
+
+"
+input_49_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇä
+
+layer_norm
+x
+
+
+input_47
+axes
+
+input_49_axes_07
+gamma.
+,
+*model_encoder_layer_1_mlp_layernorm_weight4
+beta,
+*
+(model_encoder_layer_1_mlp_layernorm_bias
+epsilon
+
+
+var_12&
+input_49
+
+
+Ä
+Ä*
+name
+
+"
+
+input_49„
+linear
+x
+
+
+input_49?
+weight5
+3
+1model_encoder_layer_2_attention_self_query_weight;
+bias3
+1
+/model_encoder_layer_2_attention_self_query_bias'
+	linear_12
+
+
+Ä
+Ä*
+name
+
+"
+	linear_12ﬂ
+linear
+x
+
+
+input_49=
+weight3
+1
+/model_encoder_layer_2_attention_self_key_weight9
+bias1
+/
+-model_encoder_layer_2_attention_self_key_bias'
+	linear_13
+
+
+Ä
+Ä*
+name
+
+"
+	linear_13b
+const
+var_251
+
+
+*
+name
+
+
+"
+op_251*"
+val
+
+
+
+	
+Ä@x
+reshape
+x
+
+	linear_13
+shape
+	
+var_251'
+x_27
+
+
+Ä
+
+@*
+name
+
+
+"
+x_27„
+linear
+x
+
+
+input_49?
+weight5
+3
+1model_encoder_layer_2_attention_self_value_weight;
+bias3
+1
+/model_encoder_layer_2_attention_self_value_bias'
+	linear_14
+
+
+Ä
+Ä*
+name
+
+"
+	linear_14b
+const
+var_260
+
+
+*
+name
+
+
+"
+op_260*"
+val
+
+
+
+	
+Ä@x
+reshape
+x
+
+	linear_14
+shape
+	
+var_260'
+x_31
+
+
+Ä
+
+@*
+name
+
+
+"
+x_31a
+const
+var_262
+
+
+*
+name
+
+
+"
+op_262*!
+val
+
+
+
+
+
+ b
+const
+var_266
+
+
+*
+name
+
+
+"
+op_266*"
+val
+
+
+
+	
+Ä@x
+reshape
+x
+
+	linear_12
+shape
+	
+var_266'
+x_35
+
+
+Ä
+
+@*
+name
+
+
+"
+x_35É
+const)
+!attention_scores_13_transpose_x_0
+*7
+name/
+'
+%"#
+!attention_scores_13_transpose_x_0*
+val
+
+
+ É
+const)
+!attention_scores_13_transpose_y_0
+*7
+name/
+'
+%"#
+!attention_scores_13_transpose_y_0*
+val
+
+
+ z
+const#
+transpose_16_perm_0
+
+
+*)
+name!
+
+"
+transpose_16_perm_0*!
+val
+
+
+
+
+
+ z
+const#
+transpose_17_perm_0
+
+
+*)
+name!
+
+"
+transpose_17_perm_0*!
+val
+
+
+
+
+
+ ê
+	transpose
+x
+
+x_27
+perm
+
+transpose_17_perm_0/
+transpose_25
+
+
+
+@
+Ä*"
+name
+
+"
+transpose_25ê
+	transpose
+x
+
+x_35
+perm
+
+transpose_16_perm_0/
+transpose_26
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_26Ü
+matmul
+x
+
+transpose_26
+y
+
+transpose_254
+transpose_x%
+#
+!attention_scores_13_transpose_x_04
+transpose_y%
+#
+!attention_scores_13_transpose_y_07
+attention_scores_13 
+
+
+
+Ä
+Ä*)
+name!
+
+"
+attention_scores_13Ü
+const)
+!_inversed_attention_scores_15_y_0
+*7
+name/
+'
+%"#
+!_inversed_attention_scores_15_y_0*
+val
+
+
+
+
+   >«
+mul
+x
+
+attention_scores_13*
+y%
+#
+!_inversed_attention_scores_15_y_0A
+_inversed_attention_scores_15 
+
+
+
+Ä
+Ä*3
+name+
+#
+!"
+_inversed_attention_scores_15¨
+add&
+x!
+
+_inversed_attention_scores_15
+y
+
+attention_mask_17
+attention_scores_17 
+
+
+
+Ä
+Ä*)
+name!
+
+"
+attention_scores_17Ç
+add
+x
+
+attention_scores_17
+y
+
+
+bias_3,
+input_51 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_51~
+softmax
+x
+
+
+input_51
+axis
+
+
+var_10,
+input_53 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_53{
+const%
+context_layer_9_transpose_x_0
+*3
+name+
+#
+!"
+context_layer_9_transpose_x_0*
+val
+
+
+ {
+const%
+context_layer_9_transpose_y_0
+*3
+name+
+#
+!"
+context_layer_9_transpose_y_0*
+val
+
+
+ Ñ
+	transpose
+x
+
+x_31
+perm
+	
+var_262/
+transpose_27
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_27Ò
+matmul
+x
+
+
+input_53
+y
+
+transpose_270
+transpose_x!
+
+context_layer_9_transpose_x_00
+transpose_y!
+
+context_layer_9_transpose_y_02
+context_layer_9
+
+
+
+Ä
+@*%
+name
+
+"
+context_layer_9a
+const
+var_279
+
+
+*
+name
+
+
+"
+op_279*!
+val
+
+
+
+
+
+ b
+const
+var_284
+
+
+*
+name
+
+
+"
+op_284*"
+val
+
+
+
+	
+ÄÄè
+	transpose
+x
+
+context_layer_9
+perm
+	
+var_279/
+transpose_24
+
+
+Ä
+
+@*"
+name
+
+"
+transpose_24~
+reshape
+x
+
+transpose_24
+shape
+	
+var_284&
+input_55
+
+
+Ä
+Ä*
+name
+
+"
+
+input_55Á
+linear
+x
+
+
+input_55A
+weight7
+5
+3model_encoder_layer_2_attention_output_dense_weight=
+bias5
+3
+1model_encoder_layer_2_attention_output_dense_bias'
+	linear_15
+
+
+Ä
+Ä*
+name
+
+"
+	linear_15t
+add
+x
+
+	linear_15
+y
+
+
+input_49&
+input_59
+
+
+Ä
+Ä*
+name
+
+"
+
+input_59x
+const
+input_61_axes_0
+
+
+*%
+name
+
+"
+input_61_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇ§
+
+layer_norm
+x
+
+
+input_59
+axes
+
+input_61_axes_0D
+gamma;
+9
+7model_encoder_layer_2_attention_output_LayerNorm_weightA
+beta9
+7
+5model_encoder_layer_2_attention_output_LayerNorm_bias
+epsilon
+
+
+var_12&
+input_61
+
+
+Ä
+Ä*
+name
+
+"
+
+input_61ø
+linear
+x
+
+
+input_61;
+weight1
+/
+-model_encoder_layer_2_mlp_gated_layers_weight
+bias
+
+linear_4_bias_0'
+	linear_16
+
+
+Ä
+Ä *
+name
+
+"
+	linear_16s
+const 
+input_63_begin_0
+
+
+*&
+name
+
+"
+input_63_begin_0* 
+val
+
+
+	
+
+   q
+const
+input_63_end_0
+
+
+*$
+name
+
+"
+input_63_end_0*"
+val
+
+
+
+	
+ÄÄy
+const#
+input_63_end_mask_0
+
+
+*)
+name!
+
+"
+input_63_end_mask_0* 
+val
+
+
+	
+
+ À
+slice_by_index
+x
+
+	linear_16
+begin
+
+input_63_begin_0
+end
+
+input_63_end_0#
+end_mask
+
+input_63_end_mask_0&
+input_63
+
+
+Ä
+Ä*
+name
+
+"
+
+input_63z
+const#
+non_gated_5_begin_0
+
+
+*)
+name!
+
+"
+non_gated_5_begin_0*!
+val
+
+
+
+
+
+  Äw
+const!
+non_gated_5_end_0
+
+
+*'
+name
+
+"
+non_gated_5_end_0*"
+val
+
+
+
+	
+ÄÄ 
+const&
+non_gated_5_end_mask_0
+
+
+*,
+name$
+
+"
+non_gated_5_end_mask_0* 
+val
+
+
+	
+
+⁄
+slice_by_index
+x
+
+	linear_16 
+begin
+
+non_gated_5_begin_0
+end
+
+non_gated_5_end_0&
+end_mask
+
+non_gated_5_end_mask_0)
+non_gated_5
+
+
+Ä
+Ä*!
+name
+
+"
+non_gated_5`
+const
+var_308_mode_0
+*#
+name
+
+"
+op_308_mode_0*
+val
+
+	"
+EXACTz
+gelu
+x
+
+
+input_63
+mode
+
+var_308_mode_0%
+var_308
+
+
+Ä
+Ä*
+name
+
+
+"
+op_308u
+mul
+x
+	
+var_308
+y
+
+non_gated_5&
+input_65
+
+
+Ä
+Ä*
+name
+
+"
+
+input_65«
+linear
+x
+
+
+input_651
+weight'
+%
+#model_encoder_layer_2_mlp_wo_weight-
+bias%
+#
+!model_encoder_layer_2_mlp_wo_bias'
+	linear_17
+
+
+Ä
+Ä*
+name
+
+"
+	linear_17t
+add
+x
+
+	linear_17
+y
+
+
+input_61&
+input_69
+
+
+Ä
+Ä*
+name
+
+"
+
+input_69x
+const
+input_71_axes_0
+
+
+*%
+name
+
+"
+input_71_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇä
+
+layer_norm
+x
+
+
+input_69
+axes
+
+input_71_axes_07
+gamma.
+,
+*model_encoder_layer_2_mlp_layernorm_weight4
+beta,
+*
+(model_encoder_layer_2_mlp_layernorm_bias
+epsilon
+
+
+var_12&
+input_71
+
+
+Ä
+Ä*
+name
+
+"
+
+input_71„
+linear
+x
+
+
+input_71?
+weight5
+3
+1model_encoder_layer_3_attention_self_query_weight;
+bias3
+1
+/model_encoder_layer_3_attention_self_query_bias'
+	linear_18
+
+
+Ä
+Ä*
+name
+
+"
+	linear_18ﬂ
+linear
+x
+
+
+input_71=
+weight3
+1
+/model_encoder_layer_3_attention_self_key_weight9
+bias1
+/
+-model_encoder_layer_3_attention_self_key_bias'
+	linear_19
+
+
+Ä
+Ä*
+name
+
+"
+	linear_19b
+const
+var_334
+
+
+*
+name
+
+
+"
+op_334*"
+val
+
+
+
+	
+Ä@x
+reshape
+x
+
+	linear_19
+shape
+	
+var_334'
+x_39
+
+
+Ä
+
+@*
+name
+
+
+"
+x_39„
+linear
+x
+
+
+input_71?
+weight5
+3
+1model_encoder_layer_3_attention_self_value_weight;
+bias3
+1
+/model_encoder_layer_3_attention_self_value_bias'
+	linear_20
+
+
+Ä
+Ä*
+name
+
+"
+	linear_20b
+const
+var_343
+
+
+*
+name
+
+
+"
+op_343*"
+val
+
+
+
+	
+Ä@x
+reshape
+x
+
+	linear_20
+shape
+	
+var_343'
+x_43
+
+
+Ä
+
+@*
+name
+
+
+"
+x_43a
+const
+var_345
+
+
+*
+name
+
+
+"
+op_345*!
+val
+
+
+
+
+
+ b
+const
+var_349
+
+
+*
+name
+
+
+"
+op_349*"
+val
+
+
+
+	
+Ä@r
+reshape
+x
+
+	linear_18
+shape
+	
+var_349$
+x
+
+
+Ä
+
+@*
+name
+
+"
+xÉ
+const)
+!attention_scores_19_transpose_x_0
+*7
+name/
+'
+%"#
+!attention_scores_19_transpose_x_0*
+val
+
+
+ É
+const)
+!attention_scores_19_transpose_y_0
+*7
+name/
+'
+%"#
+!attention_scores_19_transpose_y_0*
+val
+
+
+ z
+const#
+transpose_18_perm_0
+
+
+*)
+name!
+
+"
+transpose_18_perm_0*!
+val
+
+
+
+
+
+ z
+const#
+transpose_19_perm_0
+
+
+*)
+name!
+
+"
+transpose_19_perm_0*!
+val
+
+
+
+
+
+ ê
+	transpose
+x
+
+x_39
+perm
+
+transpose_19_perm_0/
+transpose_21
+
+
+
+@
+Ä*"
+name
+
+"
+transpose_21ç
+	transpose
+
+x
+
+x
+perm
+
+transpose_18_perm_0/
+transpose_22
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_22Ü
+matmul
+x
+
+transpose_22
+y
+
+transpose_214
+transpose_x%
+#
+!attention_scores_19_transpose_x_04
+transpose_y%
+#
+!attention_scores_19_transpose_y_07
+attention_scores_19 
+
+
+
+Ä
+Ä*)
+name!
+
+"
+attention_scores_19Ü
+const)
+!_inversed_attention_scores_21_y_0
+*7
+name/
+'
+%"#
+!_inversed_attention_scores_21_y_0*
+val
+
+
+
+
+   >«
+mul
+x
+
+attention_scores_19*
+y%
+#
+!_inversed_attention_scores_21_y_0A
+_inversed_attention_scores_21 
+
+
+
+Ä
+Ä*3
+name+
+#
+!"
+_inversed_attention_scores_21¶
+add&
+x!
+
+_inversed_attention_scores_21
+y
+
+attention_mask_14
+attention_scores 
+
+
+
+Ä
+Ä*&
+name
+
+"
+attention_scores
+add
+x
+
+attention_scores
+y
+
+
+bias_3,
+input_73 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_73~
+softmax
+x
+
+
+input_73
+axis
+
+
+var_10,
+input_75 
+
+
+
+Ä
+Ä*
+name
+
+"
+
+input_75}
+const&
+context_layer_13_transpose_x_0
+*4
+name,
+$
+"" 
+context_layer_13_transpose_x_0*
+val
+
+
+ }
+const&
+context_layer_13_transpose_y_0
+*4
+name,
+$
+"" 
+context_layer_13_transpose_y_0*
+val
+
+
+ Ñ
+	transpose
+x
+
+x_43
+perm
+	
+var_345/
+transpose_23
+
+
+
+Ä
+@*"
+name
+
+"
+transpose_23ı
+matmul
+x
+
+
+input_75
+y
+
+transpose_231
+transpose_x"
+ 
+context_layer_13_transpose_x_01
+transpose_y"
+ 
+context_layer_13_transpose_y_03
+context_layer_13
+
+
+
+Ä
+@*&
+name
+
+"
+context_layer_13a
+const
+var_362
+
+
+*
+name
+
+
+"
+op_362*!
+val
+
+
+
+
+
+ b
+const
+var_367
+
+
+*
+name
+
+
+"
+op_367*"
+val
+
+
+
+	
+ÄÄê
+	transpose
+x
+
+context_layer_13
+perm
+	
+var_362/
+transpose_20
+
+
+Ä
+
+@*"
+name
+
+"
+transpose_20~
+reshape
+x
+
+transpose_20
+shape
+	
+var_367&
+input_77
+
+
+Ä
+Ä*
+name
+
+"
+
+input_77Á
+linear
+x
+
+
+input_77A
+weight7
+5
+3model_encoder_layer_3_attention_output_dense_weight=
+bias5
+3
+1model_encoder_layer_3_attention_output_dense_bias'
+	linear_21
+
+
+Ä
+Ä*
+name
+
+"
+	linear_21t
+add
+x
+
+	linear_21
+y
+
+
+input_71&
+input_81
+
+
+Ä
+Ä*
+name
+
+"
+
+input_81x
+const
+input_83_axes_0
+
+
+*%
+name
+
+"
+input_83_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇ§
+
+layer_norm
+x
+
+
+input_81
+axes
+
+input_83_axes_0D
+gamma;
+9
+7model_encoder_layer_3_attention_output_LayerNorm_weightA
+beta9
+7
+5model_encoder_layer_3_attention_output_LayerNorm_bias
+epsilon
+
+
+var_12&
+input_83
+
+
+Ä
+Ä*
+name
+
+"
+
+input_83ø
+linear
+x
+
+
+input_83;
+weight1
+/
+-model_encoder_layer_3_mlp_gated_layers_weight
+bias
+
+linear_4_bias_0'
+	linear_22
+
+
+Ä
+Ä *
+name
+
+"
+	linear_22s
+const 
+input_85_begin_0
+
+
+*&
+name
+
+"
+input_85_begin_0* 
+val
+
+
+	
+
+   q
+const
+input_85_end_0
+
+
+*$
+name
+
+"
+input_85_end_0*"
+val
+
+
+
+	
+ÄÄy
+const#
+input_85_end_mask_0
+
+
+*)
+name!
+
+"
+input_85_end_mask_0* 
+val
+
+
+	
+
+ À
+slice_by_index
+x
+
+	linear_22
+begin
+
+input_85_begin_0
+end
+
+input_85_end_0#
+end_mask
+
+input_85_end_mask_0&
+input_85
+
+
+Ä
+Ä*
+name
+
+"
+
+input_85v
+const!
+non_gated_begin_0
+
+
+*'
+name
+
+"
+non_gated_begin_0*!
+val
+
+
+
+
+
+  Äs
+const
+non_gated_end_0
+
+
+*%
+name
+
+"
+non_gated_end_0*"
+val
+
+
+
+	
+ÄÄ {
+const$
+non_gated_end_mask_0
+
+
+**
+name"
+
+"
+non_gated_end_mask_0* 
+val
+
+
+	
+
+–
+slice_by_index
+x
+
+	linear_22
+begin
+
+non_gated_begin_0
+end
+
+non_gated_end_0$
+end_mask
+
+non_gated_end_mask_0'
+	non_gated
+
+
+Ä
+Ä*
+name
+
+"
+	non_gated`
+const
+var_391_mode_0
+*#
+name
+
+"
+op_391_mode_0*
+val
+
+	"
+EXACTz
+gelu
+x
+
+
+input_85
+mode
+
+var_391_mode_0%
+var_391
+
+
+Ä
+Ä*
+name
+
+
+"
+op_391s
+mul
+x
+	
+var_391
+y
+
+	non_gated&
+input_87
+
+
+Ä
+Ä*
+name
+
+"
+
+input_87«
+linear
+x
+
+
+input_871
+weight'
+%
+#model_encoder_layer_3_mlp_wo_weight-
+bias%
+#
+!model_encoder_layer_3_mlp_wo_bias'
+	linear_23
+
+
+Ä
+Ä*
+name
+
+"
+	linear_23t
+add
+x
+
+	linear_23
+y
+
+
+input_83&
+input_91
+
+
+Ä
+Ä*
+name
+
+"
+
+input_91Ç
+const$
+hidden_states_axes_0
+
+
+**
+name"
+
+"
+hidden_states_axes_0*'
+val 
+
+
+
+
+
+ˇˇˇˇˇˇˇˇˇù
+
+layer_norm
+x
+
+
+input_91 
+axes
+
+hidden_states_axes_07
+gamma.
+,
+*model_encoder_layer_3_mlp_layernorm_weight4
+beta,
+*
+(model_encoder_layer_3_mlp_layernorm_bias
+epsilon
+
+
+var_12/
+last_hidden_state
+
+
+Ä
+Ä*#
+name
+
+"
+hidden_statess
+const 
+input_93_begin_0
+
+
+*&
+name
+
+"
+input_93_begin_0* 
+val
+
+
+	
+
+   p
+const
+input_93_end_0
+
+
+*$
+name
+
+"
+input_93_end_0*!
+val
+
+
+
+
+
+Äy
+const#
+input_93_end_mask_0
+
+
+*)
+name!
+
+"
+input_93_end_mask_0* 
+val
+
+
+	
+
+ Å
+const'
+input_93_squeeze_mask_0
+
+
+*-
+name%
+
+"
+input_93_squeeze_mask_0* 
+val
+
+
+	
+
+  ˘
+slice_by_index
+x
+
+last_hidden_state
+begin
+
+input_93_begin_0
+end
+
+input_93_end_0#
+end_mask
+
+input_93_end_mask_0+
+squeeze_mask
+
+input_93_squeeze_mask_0
+input_93
+
+
+Ä*
+name
+
+"
+
+input_93¨
+linear
+x
+
+
+input_93'
+weight
+
+model_pooler_dense_weight#
+bias
+
+model_pooler_dense_bias 
+	linear_24
+
+
+Ä*
+name
+
+"
+	linear_24^
+tanh
+x
+
+	linear_24$
+pooler_output
+
+
+Ä*
+name
+
+
+"
+op_408"ú
+	buildInfoé"
+
+
+|"z
+6
+!
+
+"
+coremltools-version
+	
+"
+7.0
+@
+)
+!
+"
+coremltools-component-torch
+
+	"
+2.0.0

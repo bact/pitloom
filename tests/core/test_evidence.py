@@ -108,6 +108,7 @@ def test_reason_codes_are_the_starting_set() -> None:
         "file-unreadable",
         "dir-unlistable",
         "reader-missing",
+        "weight-reader-missing",
     }
 
 

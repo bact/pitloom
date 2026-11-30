@@ -107,6 +107,7 @@ value, not just where it read it from:
 | `file_name_stem` | An AI model's name is its file name without the last extension: the file names no model (or only a tool's default graph name). |
 | `semver_bit_packed` | An ONNX integer `model_version` decoded as bit-packed SemVer (`MAJOR.MINOR.PATCH`). |
 | `array_length` | A GGUF array field: only its element count is recorded (property `<key>.length`); the elements are not recorded. |
+| `coreml_model_type` | A Core ML model's type of model, from which member of the specification's `Type` oneof is set, through a fixed table of labels (`neuralNetworkClassifier` is `neural network classifier`, an ML Program `neural network`); a member that names no kind of model (`customModel`, `linkedModel`, `serializedModel`) gives none. |
 | `crfsuite_model_type` | A CRFsuite model's type of model, `conditional random field`, derived from the header's model type (`FOMC`, a first-order Markov CRF, the only type CRFsuite writes). |
 | `generated_from_labels` | A CRFsuite model's description, written by Pitloom from the model's labels (the file has no description): the label count and the first 20 labels, each cut to 64 characters. |
 | `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |

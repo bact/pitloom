@@ -30,6 +30,10 @@ from pitloom.messages._serialisation_ambiguous import (
     SERIALISATIONS_LISTED_LINE,
     SERIALISATIONS_NAMED_LINE,
 )
+from pitloom.messages._weight_reader import (
+    WEIGHT_READER_MISSING,
+    WEIGHT_READER_MISSING_LINE,
+)
 
 __all__ = [
     "CONTAINER_BESIDE_SELF_DESCRIBING_LINE",
@@ -44,4 +48,6 @@ __all__ = [
     "SERIALISATION_AMBIGUOUS",
     "SERIALISATION_AMBIGUOUS_MARKER",
     "SERIALISATION_NOT_LISTED_LINE",
+    "WEIGHT_READER_MISSING",
+    "WEIGHT_READER_MISSING_LINE",
 ]

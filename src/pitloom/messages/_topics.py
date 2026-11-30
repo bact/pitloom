@@ -86,6 +86,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "model-formats": (
             "reader-missing",
             "serialization-ambiguous",
+            "weight-reader-missing",
         ),
         "provenance-kit": (
             "base-model-ambiguous",
