@@ -113,7 +113,7 @@ release ships.
 ### Fixed, P3: after 0.20.0
 
 - [x] **Library docs never say `output_path="-"` means stdout (S).** Fixed
-  by #TBD: `docs/python-api.md` says it, and
+  by #616: `docs/python-api.md` says it, and
   `tests/test_library_stdout_output.py` pins it for `generate`, the model,
   project and merge generators, `"-"` and `Path("-")`. (#288 review.)
 - [x] **`--help` choice order changes per run (S).** Fixed (06d7cc45): `cli/parser.py`
