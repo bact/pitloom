@@ -1,0 +1,53 @@
+---
+Created: 2026-11-30
+Last-Modified: 2026-11-30
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Sidecar-only tier: one predicate per ruling
+
+See also: [model-sidecar-only-tier.md](model-sidecar-only-tier.md) (the
+rulings; its section 6 points here),
+[issue-79-follow-up-decisions.md](../implementation/issue-79-follow-up-decisions.md)
+(choice B0).
+
+Built 2026-11-30, no behaviour change. One set,
+`sidecar_only.SIDECAR_ONLY_FORMATS`, decided several rulings at once, so
+giving a format a reader would have reversed them all silently (second
+opinion B2). Each ruling now asks its own set in
+`pitloom.extract.ai_model.format_roles`. Every set is initialised from the
+recognition set (the late batch adds the directory formats), so a newly
+recognised format is unread in every ruling until one is made for it.
+`tests/extract/ai_model/test_format_roles.py` pins each set, per format,
+to the expression it replaced, and shows that taking TensorFlow Lite out of
+one set changes that ruling's behaviour and no other.
+
+A format that gains a reader leaves the set of each ruling that changes for
+it, and its row in that test:
+
+| Set (predicate) | A file of a format in the set... | Ruling | Asked by |
+| :-- | :-- | :-- | :-- |
+| `UNREAD_FORMATS` (`is_unread`) | gets the format-only entry, its sidecars and one `reader-missing`; no reader, gate or library | section 2; step 1 | `scanner._read_confirmed` |
+| `DIRECTORY_FILE_FORMATS` (`inner_file_is_own_model`) | under a model directory, is a file of its model | ruling 2; step 3 | `_model_scan_plan._files` |
+| `NON_DEMOTING_FORMATS` (`demotes_container`) | in a container's directory, leaves it a model directory | ruling 2 | `_model_scan_plan._settle_containers`, `_model_named.named_plan` |
+| `NON_ANCHOR_FORMATS` (`may_anchor`) | is never the primary a folder's config describes | section 1; steps 2, 3 | `_model_grouping.anchors` |
+| `SERIALISATION_FORMATS` (`attached_as_serialisation`) | beside such a primary, is listed under it | section 1; step 2 | `_model_grouping.group_serialisations` |
+| `PROBED_ALOUD_FORMATS` (`probes_beside_quietly`) | named on its own, has its directory's probe said (`over-cap`) | 1b | `_model_named.named_plan` |
+| `LATE_BATCH_FORMATS` (`built_late`) | is built after every other element | 1b | `_ai_batches.is_recognised_only` |
+
+Not decided by these sets:
+
+- **The gate.** `scanner_wheel.WHEEL_GATED_FORMATS` alone decides what a
+  wheel, a download or a Git URL's clone reads; it holds no unread format
+  (a test says so), since an unread file is listed before the gate is asked.
+- **The name gate.** Rulings 2 and 3 first ask the file's name
+  (`scan_candidates.is_model_candidate_name`: a read format's suffix or
+  `.zip`), and a folder target splits its files into read and unread by the
+  same test (`_model_folder.FolderModels`). While TensorFlow Lite and Core
+  ML have no `extensions` (B3), a `.tflite` or `.mlmodel` under a model
+  directory is never sniffed there, whatever the sets say; only their bytes
+  under a read suffix reach the sets.
+- **The REGISTRY stubs** (`reader.REGISTRY`, `sidecar_only.reader_for`):
+  one row per format, replaced by its reader.

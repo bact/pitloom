@@ -1,0 +1,156 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What each ruling of the recognised-not-read tier decides for a model
+format: one named set, and the predicate that asks it, per ruling. Each
+call site asks the predicate of its own ruling, never a recognition set.
+
+The rulings are in ``working-docs/design/model-sidecar-only-tier.md``
+(sections 1, 1a, 1b and 2, and the steps of section 5); these sets, with
+their call sites, are in its sibling
+``model-sidecar-only-tier-format-roles.md``. A file of a format in:
+
+- :data:`UNREAD_FORMATS` (:func:`is_unread`) gets the format-only entry, its
+  sidecars and one ``reader-missing`` line, through no reader, gate or
+  library (section 2; step 1);
+- :data:`DIRECTORY_FILE_FORMATS` (:func:`inner_file_is_own_model`), under a
+  model directory, is a file of that directory's model, not a model of its
+  own (ruling 2; step 3);
+- :data:`NON_DEMOTING_FORMATS` (:func:`demotes_container`), in a container's
+  directory, leaves it a model directory (ruling 2);
+- :data:`NON_ANCHOR_FORMATS` (:func:`may_anchor`) is never the primary a
+  folder's Hugging Face config describes, under which the others are listed
+  (section 1; steps 2 and 3);
+- :data:`SERIALISATION_FORMATS` (:func:`attached_as_serialisation`), beside
+  such a primary, is listed under it as another serialisation, not read
+  (section 1; step 2);
+- :data:`PROBED_ALOUD_FORMATS` (:func:`probes_beside_quietly`), named on its
+  own, has its directory's probe said in an over-cap line (ruling 1b: none
+  is added beside a model read before the tier);
+- :data:`LATE_BATCH_FORMATS` (:func:`built_late`) is built after every other
+  element of the document, so it moves no other id (ruling 1b).
+
+Today every set but the last holds exactly the formats recognised but not
+read (:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS`),
+and the last those and the directory formats
+(:data:`~pitloom.extract.ai_model.directory_formats.DIRECTORY_FORMATS`).
+They are separate definitions on purpose: when a format gains a reader,
+each ruling is made for it on its own (a Core ML file inside an
+``.mlpackage`` stays a file of that directory while a TensorFlow Lite file
+beside a Hugging Face config becomes a variant), so the format leaves the
+set of each ruling that changes, in that one place, and no other behaviour
+moves. Each is initialised from the recognition set, so a format newly
+recognised there is unread in every ruling until one is made for it.
+``tests/extract/ai_model/test_format_roles.py`` pins each set.
+
+Whether a wheel or a download reads a format is not decided here: the
+gate is :data:`~pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS` alone,
+which holds no format of :data:`UNREAD_FORMATS` (nothing of theirs is read).
+
+See also: :mod:`pitloom.extract.ai_model.sidecar_only` (the recognisers).
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
+from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
+
+__all__ = [
+    "DIRECTORY_FILE_FORMATS",
+    "LATE_BATCH_FORMATS",
+    "NON_ANCHOR_FORMATS",
+    "NON_DEMOTING_FORMATS",
+    "PROBED_ALOUD_FORMATS",
+    "SERIALISATION_FORMATS",
+    "UNREAD_FORMATS",
+    "attached_as_serialisation",
+    "built_late",
+    "demotes_container",
+    "inner_file_is_own_model",
+    "is_unread",
+    "may_anchor",
+    "probes_beside_quietly",
+]
+
+#: The formats with no reader: a file of one is listed by its name, digests
+#: and sidecars, its weights' facts ``not_measured`` (section 2; step 1).
+UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+
+#: The formats a file of which, under a model directory, is a file of that
+#: directory's model, never a model of its own (ruling 2; step 3).
+DIRECTORY_FILE_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
+    SIDECAR_ONLY_FORMATS
+)
+
+#: The formats a file of which, directly in a container's directory (a
+#: SavedModel's, an Orbax step's), leaves it a model directory (ruling 2).
+NON_DEMOTING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+
+#: The formats a file of which is never the primary a folder's Hugging Face
+#: config describes, under which the others are listed (section 1; steps 2
+#: and 3).
+NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+
+#: The formats a file of which is listed under the folder's primary as
+#: another serialisation, not read (section 1; step 2).
+SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+
+#: The formats a file of which, named on its own, has the probe of its
+#: directory said (an over-cap line for its files or model directories):
+#: the others were read before the tier, which adds no warning beside them
+#: (ruling 1b).
+PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(SIDECAR_ONLY_FORMATS)
+
+#: The formats whose models are built after every other element of the
+#: document, so that each takes the next number of its series and moves no
+#: other element's id (ruling 1b).
+LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = (
+    SIDECAR_ONLY_FORMATS | DIRECTORY_FORMATS
+)
+
+
+def is_unread(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* has no reader (:data:`UNREAD_FORMATS`)."""
+    return fmt in UNREAD_FORMATS
+
+
+def inner_file_is_own_model(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* under a model directory is a model of its
+    own, not a file of that directory's (:data:`DIRECTORY_FILE_FORMATS`)."""
+    return fmt not in DIRECTORY_FILE_FORMATS
+
+
+def demotes_container(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* directly in a container's directory makes it
+    no model directory (:data:`NON_DEMOTING_FORMATS`)."""
+    return fmt not in NON_DEMOTING_FORMATS
+
+
+def may_anchor(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* may be the primary a folder's Hugging Face
+    config describes (:data:`NON_ANCHOR_FORMATS`; a format that describes
+    itself is the caller's to leave out)."""
+    return fmt not in NON_ANCHOR_FORMATS
+
+
+def attached_as_serialisation(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt* is listed under its folder's primary as
+    another serialisation, not read (:data:`SERIALISATION_FORMATS`)."""
+    return fmt in SERIALISATION_FORMATS
+
+
+def probes_beside_quietly(fmt: AiModelFormat) -> bool:
+    """Whether a file of *fmt*, named on its own, has its directory probed
+    quietly, saying no over-cap line (:data:`PROBED_ALOUD_FORMATS`)."""
+    return fmt not in PROBED_ALOUD_FORMATS
+
+
+def built_late(fmt: AiModelFormat) -> bool:
+    """Whether a model of *fmt* is built after every other element of the
+    document (:data:`LATE_BATCH_FORMATS`)."""
+    return fmt in LATE_BATCH_FORMATS

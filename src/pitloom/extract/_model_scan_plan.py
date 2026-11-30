@@ -15,15 +15,17 @@ step's ``_CHECKPOINT_METADATA`` in a directory of any name) is one only when
 its directory is no Python package or project
 (:attr:`~pitloom.extract._model_directory.DirectoryCandidate.package_root`)
 and no model file of a format Pitloom reads lies directly in it (its header
-sniffed, quietly); else it is :class:`~pitloom.extract._model_grouping.
+sniffed, quietly: :func:`~pitloom.extract.ai_model.format_roles.
+demotes_container`); else it is :class:`~pitloom.extract._model_grouping.
 Demoted`, and that read model file is read exactly as before. Only the
 outermost model directories are listed.
 
 **Files.** A model file of a format Pitloom reads is a candidate wherever it
 lies, inside a model directory too, and is read as before; one of a format
 Pitloom does not read under a model directory is a file of that directory's
-model only (an unread name is not even sniffed). Read files of one model are
-each read and recorded as variants of its primary
+model only (:func:`~pitloom.extract.ai_model.format_roles.
+inner_file_is_own_model`; an unread name is not even sniffed). Read files
+of one model are each read and recorded as variants of its primary
 (:mod:`pitloom.extract._model_variants`).
 
 Nothing is sniffed but what a decision needs, each file once, quietly: the
@@ -62,7 +64,10 @@ from pitloom.extract._model_grouping import (
 )
 from pitloom.extract._model_variants import variant_sets
 from pitloom.extract.ai_model import detect_ai_model_format_from_header
-from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
+from pitloom.extract.ai_model.format_roles import (
+    demotes_container,
+    inner_file_is_own_model,
+)
 from pitloom.extract.scan_candidates import is_model_candidate_name
 
 if TYPE_CHECKING:
@@ -103,9 +108,11 @@ class _Sniffed:
         return {key: fmt for key, fmt in self.found.items() if fmt is not None}
 
 
-def _is_read(fmt: AiModelFormat | None) -> bool:
-    """Whether *fmt* is a format Pitloom reads."""
-    return fmt is not None and fmt not in SIDECAR_ONLY_FORMATS
+def _demotes(fmt: AiModelFormat | None) -> bool:
+    """Whether a file whose header confirmed *fmt* (``None``: no format)
+    makes the container it lies in no model directory
+    (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`)."""
+    return fmt is not None and demotes_container(fmt)
 
 
 def _settle_containers(
@@ -124,7 +131,7 @@ def _settle_containers(
         elif directory.package_root:
             demoted.append((directory, True))
         elif any(
-            _is_read(sniffed(candidate))
+            _demotes(sniffed(candidate))
             for candidate in by_folder.get(own_folder(directory), [])
             if is_model_candidate_name(candidate.distribution_path)
         ):
@@ -149,7 +156,7 @@ def _files(
             if not is_model_candidate_name(candidate.distribution_path):
                 continue  # a file of the directory's model
             fmt = sniffed(candidate)
-            if fmt is not None and not _is_read(fmt):
+            if fmt is not None and not inner_file_is_own_model(fmt):
                 continue
         files.append(candidate)
     return files

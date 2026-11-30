@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-29
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,9 @@ See also: [model-provenance-kit.md](model-provenance-kit.md) (the issue #79
 design this was section 4.9 of; work package 10),
 [jax-orbax-support.md](jax-orbax-support.md) (directory-shaped targets),
 [model-sidecar-only-tier-measurements.md](model-sidecar-only-tier-measurements.md)
-(sections 3 and 4: the probe and the recognition rules measured).
+(sections 3 and 4: the probe and the recognition rules measured),
+[model-sidecar-only-tier-format-roles.md](model-sidecar-only-tier-format-roles.md)
+(section 6: one predicate per ruling).
 
 Status: steps 1 to 4 built 2026-11-29 (section 5), revised the same day
 after review (sections 1a and 1b).
@@ -438,3 +440,9 @@ Moved to [model-sidecar-only-tier-measurements.md](model-sidecar-only-tier-measu
      `WARNING:`/`ERROR:`); 146 refused before the tier, 31 of them listed now.
    - **Not done**: the section 1 rule "only where read facts differ": every
      qualifying pair gets the edge; `loom model FILE` with read siblings.
+
+## 6. One predicate per ruling (2026-11-30)
+
+Each ruling above asks its own set in `pitloom.extract.ai_model.format_roles`,
+not `SIDECAR_ONLY_FORMATS`; the sets, their rulings and call sites:
+[model-sidecar-only-tier-format-roles.md](model-sidecar-only-tier-format-roles.md).

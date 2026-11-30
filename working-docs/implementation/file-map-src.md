@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -200,7 +200,7 @@ pitloom/
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
 │       ├── extract/                # Layer 1 -- read sources
-│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, sidecar_only (formats recognised, not read), directory_formats (directory formats recognised, not read: .mlpackage, .mlmodelc, SavedModel, Orbax), reader)
+│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, sidecar_only (formats recognised, not read), directory_formats (directory formats recognised, not read: .mlpackage, .mlmodelc, SavedModel, Orbax), format_roles (one set and predicate per tier ruling: unread, file of a model directory, container demotion, anchor, serialisation, quiet probe, late batch), reader)
 │       │   │   └── formats/  # Metadata-only format readers, stdlib only, no Pitloom import (pickle_walk, crfsuite)
 │       │   ├── dataset/  # Dataset extractors (card, croissant, croissant_key, licence, reader)
 │       │   ├── lock/  # Lockfile extractors (cascade, poetry, pdm, uv, pylock, pipfile, requirements, _common, _hash, etc.)

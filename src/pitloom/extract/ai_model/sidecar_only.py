@@ -40,9 +40,10 @@ is, and a project lists it as the model. The ``.bin`` holds the weights and
 is a :class:`~pitloom.core.model_companion.CompanionFile` of the entry,
 digested, which the model package ``contains``.
 
-See also: :mod:`pitloom.extract.ai_model.reader` (detection and dispatch) and
-:func:`pitloom.extract.scanner.read_model_candidate` (the entry's sidecars
-and its one ``reader-missing`` line).
+See also: :mod:`pitloom.extract.ai_model.reader` (detection and dispatch),
+:mod:`pitloom.extract.ai_model.format_roles` (what each ruling decides for
+these formats) and :func:`pitloom.extract.scanner.read_model_candidate` (the
+entry's sidecars and its one ``reader-missing`` line).
 """
 
 from __future__ import annotations
@@ -86,7 +87,10 @@ __all__ = [
 #: prologue (declaration, comments) before its ``net`` root is the longest.
 PREFIX_BYTES: Final = 4096
 
-#: The formats recognised here: every one has an entry and no reader.
+#: The formats :func:`recognise` names. It decides what is recognised here
+#: only: whether a format is read, grouped, listed under a model directory,
+#: lets a container stand or is built late is each ruling's own set in
+#: :mod:`pitloom.extract.ai_model.format_roles`, initialised from this one.
 SIDECAR_ONLY_FORMATS: Final = frozenset(
     {
         AiModelFormat.COREML,

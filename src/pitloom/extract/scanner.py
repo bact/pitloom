@@ -89,16 +89,14 @@ from pitloom.extract.ai_model import (
     read_ai_model,
     refusal_reason,
 )
+from pitloom.extract.ai_model.format_roles import is_unread
 from pitloom.extract.ai_model.limits import (
     ModelOverCap,
     ScanBudgetExceeded,
     cap_and_warn,
 )
 from pitloom.extract.ai_model.reader_requirements import require_library
-from pitloom.extract.ai_model.sidecar_only import (
-    SIDECAR_ONLY_FORMATS,
-    format_only_entry,
-)
+from pitloom.extract.ai_model.sidecar_only import format_only_entry
 from pitloom.extract.scan_candidates import (
     ModelCandidate,
     UsageSource,
@@ -234,7 +232,7 @@ def read_model_candidate(
     whose folder's files describe the checkpoint it was converted from.
 
     A file in a format recognised but not read
-    (:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS`) is
+    (:data:`~pitloom.extract.ai_model.format_roles.UNREAD_FORMATS`) is
     listed without a reader, gate or library
     (:func:`~pitloom.extract._sidecar_only_entry.complete_unread_entry`):
     its sidecars, and its weights' facts ``not_measured``, one
@@ -252,7 +250,7 @@ def _read_confirmed(
 ) -> AiModelMetadata:
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
     *fmt*."""
-    if fmt in SIDECAR_ONLY_FORMATS:  # nothing is read: no gate, no library
+    if is_unread(fmt):  # nothing is read: no gate, no library
         meta = format_only_entry(fmt, PurePosixPath(candidate.distribution_path).name)
         _set_paths(meta.format_info, candidate)
         return complete_unread_entry(meta, fmt, candidate, sidecars)

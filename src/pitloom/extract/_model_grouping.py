@@ -21,14 +21,16 @@ of one format are never serialisations of each other, each stays its own
 model. Nothing else is evidence: files in different directories never are.
 
 **What is grouped.** Only a file in a format Pitloom recognises but does
-not read (:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS`)
-is listed under another; a serialisation Pitloom reads stays its own model,
-as before, and is recorded as a variant of the primary
+not read (:func:`~pitloom.extract.ai_model.format_roles.
+attached_as_serialisation`) is listed under another; a serialisation
+Pitloom reads stays its own model, as before, and is recorded as a variant
+of the primary
 (:mod:`pitloom.extract._model_variants`). In a directory with such a
 ``config.json``:
 
-- with a read model file the folder's config describes (any read format but
-  GGUF, which describes itself:
+- with a read model file the folder's config describes
+  (:func:`~pitloom.extract.ai_model.format_roles.may_anchor`; any read
+  format but GGUF, which describes itself:
   :data:`~pitloom.extract._hf_sidecar.SELF_DESCRIBING_FORMATS`), every unread
   file of a format met once there is a file of the primary of those read
   files;
@@ -83,7 +85,10 @@ from pitloom.extract._model_directory import (
     directory_serialisation_files,
 )
 from pitloom.extract._sidecar_only_entry import serialisation_files
-from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
+from pitloom.extract.ai_model.format_roles import (
+    attached_as_serialisation,
+    may_anchor,
+)
 from pitloom.messages import emit
 from pitloom.messages.model_formats import (
     CONTAINER_BESIDE_SELF_DESCRIBING_LINE,
@@ -214,8 +219,7 @@ def anchors(group: Iterable[Member]) -> list[Member]:
     return [
         m
         for m in group
-        if m.model_format not in SIDECAR_ONLY_FORMATS
-        and m.model_format not in SELF_DESCRIBING_FORMATS
+        if may_anchor(m.model_format) and m.model_format not in SELF_DESCRIBING_FORMATS
     ]
 
 
@@ -233,7 +237,7 @@ def group_serialisations(
     primary_of: dict[Key, Key] = {}
     for folder in sorted(by_folder):
         group = sorted(by_folder[folder], key=lambda m: m.key)
-        unread = [m for m in group if m.model_format in SIDECAR_ONLY_FORMATS]
+        unread = [m for m in group if attached_as_serialisation(m.model_format)]
         seen = Counter(m.model_format for m in unread)
         once = [m for m in unread if seen[m.model_format] == 1]
         found = anchors(group)

@@ -11,9 +11,8 @@ Ids are minted from per-document counters (``Relationship-N``,
 format Pitloom reads is built where it always was
 (:func:`~pitloom.assemble.spdx3.ai.add_ai_models`, every phase of it: its
 lineage, datasets and findings); the models recognised, not read
-(:data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS`, a
-model directory of :data:`~pitloom.extract.ai_model.directory_formats.
-DIRECTORY_FORMATS`) after every other element of the document, as the
+(:data:`~pitloom.extract.ai_model.format_roles.LATE_BATCH_FORMATS`: a file
+or a model directory) after every other element of the document, as the
 archive's acquisition record is, so each of theirs takes the next number of
 its series and every element the read models and the rest of the document
 had keeps its id. Each batch has its own lineage: a base model a model of
@@ -26,17 +25,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Final
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.enrich.base import EnrichmentResult
-from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
-from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
+from pitloom.extract.ai_model.format_roles import built_late
 
-__all__ = ["RECOGNISED_ONLY_FORMATS", "AddModels", "ModelBatches", "is_recognised_only"]
-
-#: The formats Pitloom recognises but does not read: built last.
-RECOGNISED_ONLY_FORMATS: Final = SIDECAR_ONLY_FORMATS | DIRECTORY_FORMATS
+__all__ = ["AddModels", "ModelBatches", "is_recognised_only"]
 
 #: :func:`~pitloom.assemble.spdx3.ai.add_ai_models` with every argument but
 #: the models, their registry hits and their enrichment results bound.
@@ -48,8 +42,9 @@ AddModels = Callable[
 
 def is_recognised_only(ai_model: AiModelMetadata) -> bool:
     """Whether *ai_model* is of a format Pitloom recognises but does not
-    read."""
-    return ai_model.format_info.model_format in RECOGNISED_ONLY_FORMATS
+    read, so built in the later batch
+    (:func:`~pitloom.extract.ai_model.format_roles.built_late`)."""
+    return built_late(ai_model.format_info.model_format)
 
 
 @dataclass

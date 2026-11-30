@@ -59,8 +59,11 @@ from pitloom.extract._model_grouping import (
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
 from pitloom.extract.ai_model.directory_formats import container_part
+from pitloom.extract.ai_model.format_roles import (
+    demotes_container,
+    probes_beside_quietly,
+)
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
-from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
 from pitloom.extract.scan_candidates import ModelCandidate, plausible_model_names
 from pitloom.extract.scanner import read_model_candidate, sniff_model_format
 from pitloom.extract.scanner_project import local_model_candidate, remote_reader_gate
@@ -337,15 +340,18 @@ def own_container(folder: Path, shown: str) -> DirectoryCandidate | None:
 def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> ScanPlan:
     """The grouping of the model file *path* (its *candidate*, of *fmt*)
     with the files and model directories beside it, and a container whose
-    marker is beside it, sniffed quietly; none unless the ``config.json``
-    beside it is a Hugging Face model config, nor when its directory cannot
-    be listed (quietly: the file was just read there) or over
-    :data:`MAX_SIBLINGS` files (one ``over-cap``, but for a file of a format
-    Pitloom reads, listed exactly as it always was: ``DEBUG`` only)."""
+    marker is beside it when *fmt* demotes one
+    (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`),
+    sniffed quietly; none unless the ``config.json`` beside it is a Hugging
+    Face model config, nor when its directory cannot be listed (quietly: the
+    file was just read there) or over :data:`MAX_SIBLINGS` files (one
+    ``over-cap``, but for a file of a format Pitloom reads, listed exactly
+    as it always was: ``DEBUG`` only,
+    :func:`~pitloom.extract.ai_model.format_roles.probes_beside_quietly`)."""
     if candidate.model_config is None or not candidate.model_config():
         return ScanPlan()
-    read = fmt not in SIDECAR_ONLY_FORMATS  # then quiet over a cap: as before
-    siblings = _siblings(path, candidate.physical_path, exclude=path, quiet=read)
+    quiet = probes_beside_quietly(fmt)  # over a cap: as before the tier
+    siblings = _siblings(path, candidate.physical_path, exclude=path, quiet=quiet)
     if siblings is None:
         return ScanPlan()
     where = folder_shown(candidate.physical_path)
@@ -354,11 +360,11 @@ def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> Sca
             path.parent,
             functools.partial(shown_beside, candidate.physical_path),
             MAX_SIBLINGS,
-            None if read else where,
+            None if quiet else where,
         )
     except OSError:
         directories = []
-    container = own_container(path.parent, where) if read else None
+    container = own_container(path.parent, where) if demotes_container(fmt) else None
     if container is not None:  # a read model file in it: no model directory
         directories.append(container)
     return plan_scan(
