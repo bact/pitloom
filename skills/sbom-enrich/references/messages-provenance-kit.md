@@ -22,12 +22,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`base-model-ambiguous`](#base-model-ambiguous) | WARNING | A confirmed Model Provenance Kit match cannot be compared with the declared base models: the kit names its reference model by a short name of its database (gpt2) whose namespace, in the family id, does not spell the declared base model's owner; or a compare names the other model by a local path, which the SBOM never holds. | 0.26.0 |
 | [`base-model-conflict`](#base-model-conflict) | WARNING | A Model Provenance Kit report disagrees with the base models the model declares (its card or its file): the weights confirm a model that is not one of them, or a compare against a declared base model is Not Matched. | 0.26.0 |
 | [`model-config-conflict`](#model-config-conflict) | WARNING | A Model Provenance Kit report lists config_inconsistent entries: fields of the model's config.json (num_hidden_layers, vocab_size) whose declared value the weights contradict. | 0.26.0 |
-| [`provenance-kit-missing`](#provenance-kit-missing) | WARNING | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is on PATH (and no --provenance-kit-command names one). Pitloom does not install the kit and does not depend on it. | 0.26.0 |
+| [`provenance-kit-missing`](#provenance-kit-missing) | ERROR | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is on PATH (and no --provenance-kit-command names one); on Windows, one found only in the current directory counts as none. Pitloom does not install the kit and does not depend on it. | 0.26.0 |
+| [`provenance-kit-untested`](#provenance-kit-untested) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom was tested with (the line names both), cannot be told (no cisco-ai-provenance-kit metadata in the environment its executable belongs to, or several that disagree), or is stated and no PEP 440 version, so it cannot be compared (the line names it as stated). The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
 | [`provenance-report-malformed`](#provenance-report-malformed) | ERROR, WARNING | A file given as a Model Provenance Kit report (--provenance-report, the provenance_report argument or the [tool.pitloom] provenance-report key) is JSON but not a report of the kit's compare or scan --json: a key the report must hold is missing, or a value is of the wrong type (top level: neither model_info and matches, nor model_a, model_b and scores). As a WARNING, the same of the output of a run of the kit (--provenance-scan), named by the run (provenancekit, its subcommand and operands). | 0.26.0 |
 | [`provenance-report-no-effect`](#provenance-report-no-effect) | WARNING | A Model Provenance Kit report names as its subject (a scan's model_path, either side of a compare) neither the Hugging Face model id of a model the SBOM describes nor the directory of its file (a relative path resolves against the current directory). | 0.26.0 |
 | [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it); a declared base model is compared by its Hugging Face model id only, and never with offline mode on (--offline, offline in the --config file) or with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint), since the kit would fetch it from the Hub. The line names the model file and, for a base model, each one not compared. | 0.26.0 |
-| [`provenance-scan-unusable`](#provenance-scan-unusable) | WARNING | A run of the Model Provenance Kit (--provenance-scan) gave no report: it did not finish in the time allowed (--provenance-scan-timeout, 600 seconds by default; its process group was killed), it exited with a status other than 0 (the kit's own standard error follows as provenancekit: lines), it exited 0 and wrote nothing, or the program could not be started. The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
-| [`provenance-scan-unusable/kit-command`](#provenance-scan-unusablekit-command) | ERROR, WARNING | The Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in any letter case, trailing dots and spaces ignored), which Windows runs through cmd.exe: an operand, such as the model directory's path, whose name the model's author chooses, could then run a command. Refused on every operating system, so a command line means the same everywhere. On Windows, an executable whose name does not end in .exe is refused too: Windows adds .exe to a name without a suffix, and runs another kind of file through another program or not at all. | 0.26.0 |
+| [`provenance-scan-unusable`](#provenance-scan-unusable) | WARNING | A run of the Model Provenance Kit (--provenance-scan) gave no report: it did not finish in the time allowed (--provenance-scan-timeout, 600 seconds by default; its process group was killed), it exited with a status other than 0 (the kit's own standard error follows as provenancekit: lines; 126 or 127 from a launcher whose interpreter is gone is one of these), it exited 0 and wrote nothing, or it failed after it started (the system refused a read of its output). The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](#provenance-scan-unusablekit-command) | ERROR | The Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in any letter case, trailing dots and spaces ignored), which Windows runs through cmd.exe: an operand, such as the model directory's path, whose name the model's author chooses, could then run a command. Refused on every operating system, so a command line means the same everywhere. On Windows, an executable whose name does not end in .exe is refused too: Windows adds .exe to a name without a suffix, and runs another kind of file through another program or not at all. Elsewhere, a named file without execute permission is refused before any run. | 0.26.0 |
+| [`provenance-scan-unusable/start`](#provenance-scan-unusablestart) | ERROR | The Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is there, and the system would not start it: a file of a format this system does not run, no permission, or a file removed after it was found. The line names the executable and what the system reported. Only the start counts: a run that started and then failed is provenance-scan-unusable. | 0.26.0 |
 
 ### `base-model-ambiguous`
 
@@ -98,25 +100,61 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 ### `provenance-kit-missing`
 
-- **Level**: WARNING.
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
 - **Means**: --provenance-scan (provenance_scan= in the library) asks Pitloom to
   run Cisco's Model Provenance Kit, and no provenancekit program is on PATH (and
-  no --provenance-kit-command names one). Pitloom does not install the kit and
-  does not depend on it.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Ran no kit: the SBOM is written with every model listed,
-  without findings of a run (a --provenance-report file is still read); the exit
-  status does not change.
+  no --provenance-kit-command names one); on Windows, one found only in the
+  current directory counts as none. Pitloom does not install the kit and does
+  not depend on it.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Started no kit and wrote no SBOM (nor a loom enrich
+  fragment): the call raises FileNotFoundError carrying the code, and a command
+  exits 1. It is found before any model is read or --allow-build build runs,
+  once per command (once for every wheel of an embed-wheel batch, none of which
+  is embedded), even when the project holds no model. Where --provenance-scan
+  has no effect (a Hugging Face model, an sdist, a wheel, a PyPI or Git URL, an
+  environment), the kit is not looked for.
 - **Tell the user**: the Model Provenance Kit is not installed where Pitloom can
   find it. They install it separately (the PyPI package cisco-ai-provenance-kit,
   in an environment of its own: it needs Python 3.12 or later) and put
-  provenancekit on PATH or name it with --provenance-kit-command, or pass the
-  kit's --json output with --provenance-report, and run again. Do not install it
-  for them; ask first, and with nobody to ask, report it only.
+  provenancekit on PATH or name it with --provenance-kit-command, or run without
+  --provenance-scan (passing the kit's --json output with --provenance-report),
+  and run again. Do not install it for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text
-  WARNING: provenancekit is not on PATH; no provenance scan run [provenance-kit-missing]
+  ERROR: provenancekit is not on PATH; no provenance scan can run [provenance-kit-missing]
+  ```
+
+### `provenance-kit-untested`
+
+- **Level**: WARNING.
+- **Means**: --provenance-scan found the Model Provenance Kit, and its version
+  is outside the range Pitloom was tested with (the line names both), cannot be
+  told (no cisco-ai-provenance-kit metadata in the environment its executable
+  belongs to, or several that disagree), or is stated and no PEP 440 version, so
+  it cannot be compared (the line names it as stated). The kit's report format
+  is its own and may change between releases. Said once per command, as the kit
+  is found.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Ran the kit as for a tested version and read each report as
+  the tested shape; the findings are recorded as read, with the kit's version as
+  its metadata states it (none when it cannot be told). The exit status does not
+  change.
+- **Tell the user**: the kit's version is not one Pitloom was tested with, as
+  the line says: its findings are still recorded as read, and a
+  provenance-report-malformed line later in the run most likely has this cause.
+  They may install a tested version of the kit in its own environment, and run
+  again. Do not install, upgrade or downgrade the kit for them; ask first, and
+  with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: provenancekit <version> is not a version Pitloom was tested with (<kit-versions>); its report is read as that shape [provenance-kit-untested]
+  WARNING: provenancekit version could not be read; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]
+  WARNING: provenancekit <version> is not a version Pitloom can compare; tested with <kit-versions>; support unconfirmed [provenance-kit-untested]
   ```
 
 ### `provenance-report-malformed`
@@ -203,9 +241,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A run of the Model Provenance Kit (--provenance-scan) gave no
   report: it did not finish in the time allowed (--provenance-scan-timeout, 600
   seconds by default; its process group was killed), it exited with a status
-  other than 0 (the kit's own standard error follows as provenancekit: lines),
-  it exited 0 and wrote nothing, or the program could not be started. The line
-  names the run: provenancekit, its subcommand and its operands.
+  other than 0 (the kit's own standard error follows as provenancekit: lines;
+  126 or 127 from a launcher whose interpreter is gone is one of these), it
+  exited 0 and wrote nothing, or it failed after it started (the system refused
+  a read of its output). The line names the run: provenancekit, its subcommand
+  and its operands.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing of that run and removed its temporary directory;
   the model is still listed, with the findings of any other run or report file.
@@ -222,13 +262,13 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FILE=<file>: stopped after <duration>, the time allowed; no report read [provenance-scan-unusable]
   WARNING: FILE=<file>: exited <exit-code>; no report read [provenance-scan-unusable]
   WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]
-  WARNING: FILE=<file>: could not be started: <error>; no report read [provenance-scan-unusable]
+  WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]
   ```
 
 ### `provenance-scan-unusable/kit-command`
 
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
 - **Means**: The Model Provenance Kit's executable (--provenance-kit-command, or
   provenancekit as PATH finds it) is a batch file (.bat or .cmd, in any letter
   case, trailing dots and spaces ignored), which Windows runs through cmd.exe:
@@ -237,22 +277,58 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   command line means the same everywhere. On Windows, an executable whose name
   does not end in .exe is refused too: Windows adds .exe to a name without a
   suffix, and runs another kind of file through another program or not at all.
+  Elsewhere, a named file without execute permission is refused before any run.
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: As an ERROR (the command named): started nothing and wrote no
-  SBOM; the call raises ValueError carrying the code, and a command exits 1. As
-  a WARNING (found on PATH): ran no kit; the SBOM is written with every model
-  listed, without findings of a run, and the exit status does not change.
+- **Pitloom did**: Started no kit and wrote no SBOM (nor a loom enrich
+  fragment): the call raises ValueError carrying the code, and a command exits
+  1, whether the command was named or found on PATH. It is found before any
+  model is read or --allow-build build runs, once per command (once for every
+  wheel of an embed-wheel batch, none of which is embedded), even when the
+  project holds no model. Where --provenance-scan has no effect (a Hugging Face
+  model, an sdist, a wheel, a PyPI or Git URL, an environment), the kit is not
+  looked for.
 - **Tell the user**: which executable Pitloom did not run as the provenance kit,
-  and why, as the line says. They name the kit's own provenancekit.exe (pip
-  installs it in the Scripts directory of the environment it installed the kit
-  into) with --provenance-kit-command, and run again. Do not write a wrapper,
-  rename a file or change PATH for them; ask first, and with nobody to ask,
-  report it only.
+  and why, as the line says. They name the kit's own provenancekit executable
+  (provenancekit.exe on Windows: pip installs it in the Scripts directory of the
+  environment it installed the kit into) with --provenance-kit-command, and run
+  again. Do not write a wrapper, rename a file, change its permissions or change
+  PATH for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: FILE=<file>: not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]
-  WARNING: FILE=<file>: provenancekit on PATH not run: <why>; no provenance scan run [provenance-scan-unusable/kit-command]
+  ERROR: FILE=<file>: provenancekit on PATH not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]
+  ```
+
+### `provenance-scan-unusable/start`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: The Model Provenance Kit's executable (--provenance-kit-command, or
+  provenancekit as PATH finds it) is there, and the system would not start it: a
+  file of a format this system does not run, no permission, or a file removed
+  after it was found. The line names the executable and what the system
+  reported. Only the start counts: a run that started and then failed is
+  provenance-scan-unusable.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote no SBOM (nor a loom enrich fragment): the call raises
+  RuntimeError carrying the code, and a command exits 1. It is found before any
+  model is read or --allow-build build runs, once per command (once for every
+  wheel of an embed-wheel batch, none of which is embedded), even when the
+  project holds no model. Where --provenance-scan has no effect (a Hugging Face
+  model, an sdist, a wheel, a PyPI or Git URL, an environment), the kit is not
+  looked for. As the kit is looked for, its executable is started with --help
+  and stopped at once. A later run the system will not start is the same error;
+  in an embed-wheel batch, the wheels embedded before it keep their SBOM, and no
+  later one is embedded.
+- **Tell the user**: the kit's executable could not be started, and why, as the
+  line says. They reinstall the kit, or name its working executable with
+  --provenance-kit-command, and run again. Do not install, reinstall or change
+  the file for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: could not be started as the provenance kit: <failure> [provenance-scan-unusable/start]
   ```
 
 ## Summaries

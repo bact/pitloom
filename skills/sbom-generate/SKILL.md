@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-11-29
+# Last-Modified: 2026-11-30
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -229,7 +229,8 @@ Never add these unless the request or the user calls for it:
 - `--scan-model-usage`: only when asked which code loads a model.
 - `--content-type`: only when the request implies wanting MIME data.
 - `--enrich`: only for a project directory or local model file (see below).
-- `--provenance-scan`: runs the kit on model weights; only when asked and trusted.
+- `--provenance-scan`: runs the kit on model weights; only when asked and trusted
+  (no kit: exit 1).
 
 Everything else is on request (`--config FILE`, `--pretty`, `--offline`,
 `-v`, `--creator-*`, `--creation-*`, `--id-registry`, ...). If the user asks

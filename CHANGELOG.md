@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,6 +32,8 @@ and this project adheres to
   (opt-in) runs the kit; confirmed weight matches become relationships ([#589])
 - TF Lite, Flax, Core ML, OpenVINO, `rust_model.ot`, SavedModel and Orbax are listed
   unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
+- `--provenance-scan` stops with an error when the kit is missing, refused or cannot
+  start; a kit version not tested warns ([#618])
 
 ### Changed
 
@@ -40,6 +42,7 @@ and this project adheres to
 - A fragment merge keeps two same-type relationships whose comments differ ([#589])
 
 [#589]: https://github.com/bact/pitloom/pull/589
+[#618]: https://github.com/bact/pitloom/pull/618
 
 ## [0.25.1] - 2026-11-28
 

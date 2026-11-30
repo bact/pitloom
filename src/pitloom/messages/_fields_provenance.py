@@ -5,7 +5,8 @@
 
 """The values only the Model Provenance Kit report lines name: the report's
 subject, the kit's reference model, a declared base model, the key a report
-holds of the wrong shape and a model's config contradictions.
+holds of the wrong shape, a model's config contradictions and the kit
+versions Pitloom was tested with.
 
 See also: :mod:`pitloom.messages._fields` (every field, these included) and
 :mod:`pitloom.messages._provenance_report` (the lines).
@@ -68,6 +69,13 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "observed 6`), comma-separated, cut short; escaped when it holds "
             "a control character",
             free=True,
+        ),
+        "kit_versions": Field(
+            r"[<>=!~][<>=!~0-9A-Za-z.*+, ]*",
+            plain_text,
+            "<kit-versions>",
+            "the Model Provenance Kit versions Pitloom was tested with, as a "
+            "PEP 440 version specifier (`==1.2.*`)",
         ),
     }
 )

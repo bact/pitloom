@@ -440,8 +440,9 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             free_text,
             "<version>",
-            "a release version as the URL, PyPI or a lock file gives it; in "
-            "quotes, escaped, when it holds a control character",
+            "a release version as the URL, PyPI, a lock file or an installed "
+            "distribution's metadata gives it; in quotes, escaped, when it "
+            "holds a control character",
             free=True,
         ),
         "when": Field(

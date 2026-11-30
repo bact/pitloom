@@ -41,7 +41,6 @@ from pitloom.cli.parser import _build_parser
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.inert_options import GIT_MODEL
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.provenance_kit import _runner as runner_module
 from tests._author_routes import CREATED, hook_sbom, isolate
 from tests._fake_kit import kit_record, write_fake_kit
 from tests._model_fixtures import make_hf_folder
@@ -151,7 +150,7 @@ def test_the_library_runs_it_and_two_runs_give_the_same_bytes(tmp_path: Path) ->
 
 
 def test_a_report_file_and_a_run_of_one_pair_draw_one_edge(tmp_path: Path) -> None:
-    kit = write_fake_kit(tmp_path / "kit")
+    kit = write_fake_kit(tmp_path / "kit", version=None)
     folder = _folder(tmp_path)
     report = bound_copy(
         "compare-finetune-confirmed.json", tmp_path / "kit.json", str(folder)
@@ -212,8 +211,8 @@ def test_a_project_scan_runs_it_offline_without_a_hub_id(
 def test_a_config_key_never_opts_in_nor_does_the_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    write_fake_kit(tmp_path / "bin")
-    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    kit = write_fake_kit(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(kit.parent))
     project = _project(tmp_path, "provenance-scan = true\n")
     hooked = hook_sbom(project)
     cli = _cli(monkeypatch, tmp_path, "project", project, "--offline")
@@ -230,8 +229,8 @@ def test_a_config_key_never_opts_in_nor_does_the_hook(
 def test_a_hugging_face_model_says_the_scan_has_no_effect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    write_fake_kit(tmp_path / "bin")
-    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    kit = write_fake_kit(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(kit.parent))
 
     def _read(*_args: object, **_kwargs: object) -> AiModelMetadata:
         return AiModelMetadata(name="gpt2", extra_data={"hf.model_id": "o/gpt2"})
@@ -294,22 +293,42 @@ def test_a_companion_flag_without_the_scan_warns_once(
     ]
 
 
-def test_no_kit_anywhere_still_writes_the_sbom(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_no_kit_anywhere_stops_loom_model_and_writes_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-    folder = _folder(tmp_path)
-    sbom = _cli(monkeypatch, tmp_path, "model", folder, "--provenance-scan")
-    assert json.loads(sbom)["@graph"]
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes.count("provenance-kit-missing") == 1
+    out = tmp_path / "out.json"
+    argv = ["loom", "model", str(_folder(tmp_path)), "--provenance-scan"]
+    monkeypatch.setattr(sys, "argv", [*argv, "-o", str(out)])
+    assert __main__.main() == 1
+    lines = [ln for ln in capsys.readouterr().err.splitlines() if ": " in ln]
+    assert [ln for ln in lines if ln.startswith(("ERROR: ", "WARNING: "))] == [
+        "ERROR: loom model: provenancekit is not on PATH; no provenance scan "
+        "can run [provenance-kit-missing]"
+    ]
+    assert not out.exists()
 
 
+@pytest.mark.parametrize(
+    ("version", "said"),
+    [
+        ("1.2.0", None),
+        (
+            "1.2.0-custom_x",
+            "provenancekit 1.2.0-custom_x is not a version Pitloom can compare; "
+            "tested with ==1.2.*; support unconfirmed",
+        ),
+    ],
+    ids=["tested", "not-pep-440"],
+)
 def test_a_version_read_names_the_kit_s_tool(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, version: str, said: str | None
 ) -> None:
-    monkeypatch.setattr(runner_module, "kit_version", lambda _executable: "1.2.0")
-    kit = write_fake_kit(tmp_path / "kit")
+    """A version stated, compared or not, is recorded as stated; the
+    warning names it so."""
+    kit = write_fake_kit(tmp_path / "kit", version=version)
     sbom = generate_model_sbom(
         _folder(tmp_path),
         enrich=True,
@@ -318,10 +337,16 @@ def test_a_version_read_names_the_kit_s_tool(
     )
     tools = [e for e in json.loads(sbom)["@graph"] if e["type"] == "Tool"]
     assert [t.get("summary") for t in tools if t["name"] == "Model Provenance Kit"] == [
-        "cisco-ai-provenance-kit 1.2.0"
+        f"cisco-ai-provenance-kit {version}"
     ]
-    assert "Tool: cisco-ai-provenance-kit==1.2.0" in sbom
-    assert '\\"toolVersion\\":\\"1.2.0\\"' in sbom
+    assert f"Tool: cisco-ai-provenance-kit=={version}" in sbom
+    assert f'\\"toolVersion\\":\\"{version}\\"' in sbom
+    warned = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-kit-untested"
+    ]
+    assert warned == ([] if said is None else [said])
 
 
 def test_a_named_batch_file_stops_loom_model_with_its_code(

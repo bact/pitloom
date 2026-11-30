@@ -48,7 +48,11 @@ from pitloom.core.config_cascade import (
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel
-from pitloom.core.enrich_config import ReportArgument, provenance_report_argument
+from pitloom.core.enrich_config import (
+    EnrichConfig,
+    ReportArgument,
+    provenance_report_argument,
+)
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
@@ -61,13 +65,14 @@ from pitloom.core.models import get_wheel_files
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import FilesOrigin, ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_finding import KitReport
 from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
 from pitloom.core.walk_rules import without_registry_copies
-from pitloom.enrich import run_enrichers_for_models
-from pitloom.enrich.provenance_kit import load_reports
+from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
+from pitloom.enrich.provenance_kit import KitRunner, load_reports
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
@@ -123,6 +128,26 @@ def _enrichment_policy(
         settle_inert(PROJECT, target, {"max_download_bytes": max_download_bytes})
         return None
     return resolve()
+
+
+def _kit_inputs(
+    config: EnrichConfig, target: Path
+) -> tuple[list[KitReport], KitRunner | None]:
+    """The Model Provenance Kit reports *config* names and its runner
+    (:func:`~pitloom.enrich.kit_runner`), for the project directory
+    *target*: read and looked for before the scan and any build, so a
+    report that cannot be used, or a kit that is not there, fails fast.
+    Neither for an sdist archive, whose models are not scanned.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError: A report, or the kit, is
+            not there.
+        pitloom.messages.CodedValueError: A report cannot be used, or the
+            kit's executable is refused.
+    """
+    if not target.is_dir():
+        return [], None
+    return load_reports(config.provenance_reports, target), kit_runner(config)
 
 
 # pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
@@ -253,6 +278,15 @@ def generate_project_sbom(
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the ``-o`` copy at *output_path* (as
             given).
+        pitloom.messages.CodedFileNotFoundError: With *provenance_scan*,
+            no ``provenancekit`` is on ``PATH`` (``provenance-kit-missing``)
+            or the command named is not there (``input-not-found``), before
+            any model is read or any build runs.
+        pitloom.messages.CodedValueError: With *provenance_scan*, the
+            kit's executable is a file not run
+            (``provenance-scan-unusable/kit-command``), as early.
+        pitloom.messages.CodedRuntimeError: With *provenance_scan*, the
+            system would not start it (``provenance-scan-unusable/start``).
     """
     configure_logging()
     refuse_empty_output(output_path)
@@ -383,13 +417,7 @@ def generate_project_sbom(
             provenance_scan=scan_given,
         ),
     )
-    # Read before the scan: a report that cannot be used fails fast. An
-    # sdist's models are not scanned, so none is read for one.
-    reports = (
-        load_reports(cfg.enrich.provenance_reports, target_path)
-        if target_path.is_dir()
-        else []
-    )
+    reports, runner = _kit_inputs(cfg.enrich, target_path)
 
     resolved_registry = resolve_registry(
         id_registry,
@@ -461,7 +489,15 @@ def generate_project_sbom(
             )
 
             enrichment_results_by_model = run_enrichers_for_models(
-                ai_models, cfg.enrich, target_path, reports=reports, policy=policy
+                ai_models,
+                # An sdist archive has no runner (_kit_inputs): the scan has
+                # no effect there, also when a library caller's own config
+                # asks for it.
+                cfg.enrich if target_path.is_dir() else without_scan(cfg.enrich),
+                target_path,
+                reports=reports,
+                runner=runner,
+                policy=policy,
             )
         finally:
             cleanup_discovery()

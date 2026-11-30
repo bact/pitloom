@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,8 +68,18 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   shell); `--provenance-scan-timeout SECONDS` (1 to 604800, default 600) bounds
   each run. Both have no effect without `--provenance-scan`. A `.bat` or
   `.cmd` kit executable is refused (on Windows, so is any name not ending in
-  `.exe`). A refused `HF_ENDPOINT` is not passed on, so the kit runs offline;
-  `HF_TOKEN` goes only to a Hub Pitloom itself would ask.
+  `.exe`; elsewhere a named file without execute permission). No kit on
+  `PATH` (`provenance-kit-missing`), a refused one
+  (`provenance-scan-unusable/kit-command`) or one that cannot be started
+  (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
+  written, said before any model is read (the kit is started once with
+  `--help` as it is looked for; a later run that cannot start is the same
+  error); where the flag has no effect (Hub model, wheel, sdist, env, Git
+  or PyPI URL) no kit is looked for. A
+  run that fails or times out is a `WARNING:` and the run goes on; so is a
+  kit version not tested (`provenance-kit-untested`). A refused
+  `HF_ENDPOINT` is not passed on, so the kit runs offline; `HF_TOKEN` goes
+  only to a Hub Pitloom itself would ask.
 - `--extract-file-header` / `--no-extract-file-header` -- per-file SPDX
   header tag scanning (copyright, contributor, licence, file type). On by
   default; cheap, no need to pass it explicitly.

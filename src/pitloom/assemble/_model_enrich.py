@@ -50,7 +50,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
-from pitloom.enrich import run_enrichers
+from pitloom.enrich import kit_runner, run_enrichers
 from pitloom.enrich.provenance_kit import load_reports
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote import is_huggingface_source
@@ -185,6 +185,15 @@ def enrich_model(
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the fragment at *output_path* (as
             given).
+        pitloom.messages.CodedFileNotFoundError: With *provenance_scan*,
+            no ``provenancekit`` is on ``PATH`` (``provenance-kit-missing``)
+            or the command named is not there (``input-not-found``), before
+            any model is read.
+        pitloom.messages.CodedValueError: With *provenance_scan*, the
+            kit's executable is a file not run
+            (``provenance-scan-unusable/kit-command``), as early.
+        pitloom.messages.CodedRuntimeError: With *provenance_scan*, the
+            system would not start it (``provenance-scan-unusable/start``).
     """
     configure_logging()
     refuse_empty_output(output_path)
@@ -223,8 +232,10 @@ def enrich_model(
         ),
     )
     accepted = cfg.credential_policy
-    # Read before the model: a report that cannot be used fails fast.
+    # Read before the model: a report that cannot be used, or a kit that is
+    # not there, fails fast.
     reports = load_reports(cfg.enrich.provenance_reports)
+    runner = kit_runner(cfg.enrich)
 
     model_path = Path(source)
     # Registry resolved before read_local_model()/run_enrichers() below -- a
@@ -271,7 +282,12 @@ def enrich_model(
         pitloom_config, max_download_bytes=max_download_bytes, check_url=check_url
     )
     results = run_enrichers(
-        model, enrich_config, model_path.parent, reports=reports, policy=policy
+        model,
+        enrich_config,
+        model_path.parent,
+        reports=reports,
+        runner=runner,
+        policy=policy,
     )
 
     # Hashed only to gate the lookup: the fragment has no ai_AIPackage. The

@@ -55,6 +55,7 @@ from pitloom.core.provenance_finding import (
     KitModelInfo,
     KitReport,
 )
+from pitloom.enrich.provenance_kit._kit_version import KIT_DISTRIBUTION
 from pitloom.enrich.provenance_kit._shape import (
     Table,
     json_text,
@@ -131,8 +132,6 @@ def report_provenance(name: str, sha256: str) -> str:
 _TIMING_KEYS: Final = frozenset(
     {"time_seconds", "timing", "elapsed_ms", "extract_seconds", "lookup_seconds"}
 )
-#: The kit's distribution, as the provenance of a run names its version.
-_KIT_DISTRIBUTION: Final = "cisco-ai-provenance-kit"
 
 
 def run_provenance(command: str, sha256: str, version: str | None) -> str:
@@ -141,7 +140,7 @@ def run_provenance(command: str, sha256: str, version: str | None) -> str:
     when known, the digest."""
     source = provenance_segment(provenance_source(KIT_NAME), "Method", command)
     if version is not None:
-        source = provenance_segment(source, "Tool", f"{_KIT_DISTRIBUTION}=={version}")
+        source = provenance_segment(source, "Tool", f"{KIT_DISTRIBUTION}=={version}")
     return provenance_segment(source, "Value", f"sha256:{sha256}")
 
 
