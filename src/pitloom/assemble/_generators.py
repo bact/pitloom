@@ -44,7 +44,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.document import DocumentModel
+from pitloom.core.document import DocumentModel, archive_identity
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -59,6 +59,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import run_enrichers_for_models
 from pitloom.extract.project import resolve_project_with_lockfile
+from pitloom.extract.project.sdist import sdist_name_known
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
@@ -399,6 +400,11 @@ def generate_project_sbom(
             FilesOrigin(project_dir=sdist_project_dir, archive=True, sdist=True)
             if target_path.is_file()
             else FilesOrigin(project_dir=target_path)
+        ),
+        # An sdist that states no name is "unknown": a placeholder.
+        **archive_identity(
+            not target_path.is_file() or sdist_name_known(project_metadata),
+            target_path,
         ),
     )
     exporter = build(

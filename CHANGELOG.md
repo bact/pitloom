@@ -22,6 +22,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- An sdist that states no name is no longer looked up in or recorded into an
+  ID registry as `unknown`; two such sdists get different document ids
+  ([#TBD])
+
+[#TBD]: https://github.com/bact/pitloom/pull/TBD
+
 ## [0.25.1] - 2026-11-28
 
 ### Changed

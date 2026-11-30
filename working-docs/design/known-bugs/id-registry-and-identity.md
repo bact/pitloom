@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,11 +33,6 @@ entries stay in the last section for history.
   id (S-M).** `loom model org-a/llama` and `org-b/llama` at one commit get
   identical spdxIds (no registry needed), and `id import` keys such a model
   `llama` while `loom.Run` looks it up as `org-a/llama`.
-- [ ] **sdist placeholder names.** An sdist with no `Name` is `unknown` and is
-  still looked up and harvested; two sdists whose PKG-INFO lacks `Name` share one
-  doc uuid and reuse a pinned `unknown` id. (Wheels: fixed in PR #305 with
-  `identity_known` and a file-name uuid seed.) See
-  [id-registry-followups.md](../id-registry-followups.md#wheel-identity-and-archive-readers).
 
 ### Found in review rounds, not yet prioritised
 
@@ -178,6 +173,12 @@ release ships.
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.
+- [x] **sdist placeholder names.** Fixed by #TBD: an sdist that states no
+  name (no `PKG-INFO` `Name`, no `[project].name`) is `unknown` with
+  `identity_known` off, as a wheel is since PR #305: its package is neither
+  looked up nor harvested, and the archive's file name seeds the doc uuid
+  (`core.document.archive_identity`, shared with the wheel routes). (Was: two
+  such sdists shared one doc uuid and reused a pinned `unknown` id.)
 
 ### Fixed, P3: after 0.20.0
 

@@ -17,11 +17,38 @@ Architecture::
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import PurePath
+from typing import TypedDict
 
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.models import archive_base_name
 from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
+
+
+class ArchiveIdentity(TypedDict):
+    """The :class:`DocumentModel` fields that say whether an archive's name
+    was read (:func:`archive_identity`)."""
+
+    identity_known: bool
+    identity_seed: str | None
+
+
+def archive_identity(known: bool, archive_path: PurePath | str) -> ArchiveIdentity:
+    """``identity_known`` and ``identity_seed`` for a document of the wheel
+    or sdist at *archive_path*, *known* saying whether its metadata named
+    it: every route that builds one passes them on, so each treats a
+    placeholder name alike.
+
+    An archive whose name was not read is not looked up in an ID registry,
+    and its base file name seeds the document UUID (see
+    :func:`~pitloom.core.models.archive_base_name`).
+    """
+    return {
+        "identity_known": known,
+        "identity_seed": None if known else archive_base_name(archive_path),
+    }
 
 
 @dataclass
@@ -43,9 +70,9 @@ class DocumentModel:
             (the source did not carry one), so the main package is neither
             looked up in nor harvested into an ID registry.
         identity_seed: ``None``, or a string folded into the document UUID
-            (:func:`~pitloom.core.models.compute_doc_uuid`): for a wheel of
-            unknown identity, its base file name
-            (:func:`~pitloom.core.models.archive_base_name`).
+            (:func:`~pitloom.core.models.compute_doc_uuid`): for a wheel or
+            sdist of unknown identity, its base file name
+            (:func:`archive_identity`).
         files_origin: How the file list was produced (see
             :class:`~pitloom.core.project.FilesOrigin`).
         acquisition: How the archive described was downloaded (see

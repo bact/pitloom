@@ -42,7 +42,10 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract.authors import collapse_whitespace
-from pitloom.extract.project._sdist_pyproject import metadata_from_pyproject
+from pitloom.extract.project._sdist_pyproject import (
+    UNKNOWN_NAME,
+    metadata_from_pyproject,
+)
 from pitloom.extract.project._sdist_scan import (
     PKG_INFO,
     PYPROJECT,
@@ -77,7 +80,7 @@ def _parse_pkg_info(
     address) when the archive's ``pyproject.toml`` declares the authors,
     which then replace these: a discarded read."""
     msg = email.message_from_string(pkg_info_text)
-    name = msg.get("Name", "unknown")
+    name = msg.get("Name")
     version = msg.get("Version")
     summary = msg.get("Summary")
     license_name, license_source = core_metadata_license_with_source(msg, source_label)
@@ -85,13 +88,14 @@ def _parse_pkg_info(
     requires_python = msg.get("Requires-Python")
 
     metadata = ProjectMetadata(
-        name=name,
+        name=name or UNKNOWN_NAME,
         version=version,
         description=summary,
         license_name=license_name,
         requires_python=requires_python,
     )
-    metadata.provenance["name"] = source_label
+    if name:
+        metadata.provenance["name"] = source_label
     # Unlike Poetry's `python = "*"` or setup.cfg's `python_requires =`,
     # PKG-INFO has no convention where an empty header value means
     # "explicitly no constraint", so truthy-gating these is correct.
@@ -380,7 +384,7 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name)
     else:
-        metadata = ProjectMetadata(name="unknown")
+        metadata = ProjectMetadata(name=UNKNOWN_NAME)
     _apply_declared_authors(metadata, declared_authors)
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
@@ -394,6 +398,15 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     # Archive order is the writer's; SPDX ids are minted in file order.
     members.files.sort(key=lambda f: f.distribution_path)
     return SdistContents(metadata, members.files, config, member)
+
+
+def sdist_name_known(metadata: ProjectMetadata) -> bool:
+    """Whether *metadata*, read by :func:`read_sdist`, names the project:
+    ``False`` for the placeholder ``"unknown"`` that stands in where no
+    ``Name`` header or ``[project].name`` states one (only ``provenance``
+    tells it from a project of that name). Any other name is one, whoever
+    built *metadata*."""
+    return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
 
 
 def sdist_config_source(sdist_path: Path) -> tuple[str | None, dict[str, Any]]:

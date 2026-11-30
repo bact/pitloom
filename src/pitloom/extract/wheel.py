@@ -10,11 +10,10 @@ import email.message
 import logging
 import zipfile
 from pathlib import Path
-from typing import TypedDict
 
 from pitloom._wheel_sbom_location import name_version_from_email_message
+from pitloom.core.document import ArchiveIdentity, archive_identity
 from pitloom.core.file_hash import DigestHasher
-from pitloom.core.models import archive_base_name
 from pitloom.core.project import (
     FilesOrigin,
     ProjectFile,
@@ -164,13 +163,11 @@ def wheel_identity(metadata: ProjectMetadata) -> tuple[str | None, str | None]:
     )
 
 
-class WheelDocumentIdentity(TypedDict):
+class WheelDocumentIdentity(ArchiveIdentity):
     """The :class:`~pitloom.core.document.DocumentModel` fields that say
     whether a wheel's name was read, and that its files are the wheel's
     members (:func:`wheel_document_identity`)."""
 
-    identity_known: bool
-    identity_seed: str | None
     files_origin: FilesOrigin
 
 
@@ -189,12 +186,10 @@ def wheel_document_identity(
 
     A wheel whose name was not read is not looked up in an ID registry, and
     its base file name seeds the document UUID (see
-    :func:`~pitloom.core.models.archive_base_name`).
+    :func:`~pitloom.core.document.archive_identity`).
     """
-    known = wheel_identity(metadata)[0] is not None
     return {
-        "identity_known": known,
-        "identity_seed": None if known else archive_base_name(wheel_path),
+        **archive_identity(wheel_identity(metadata)[0] is not None, wheel_path),
         "files_origin": FilesOrigin(
             project_dir=None if project_dir is None else Path(project_dir),
             archive=True,

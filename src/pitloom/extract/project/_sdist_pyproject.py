@@ -31,6 +31,10 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
+#: The name of a project whose archive states none: a placeholder.
+UNKNOWN_NAME = "unknown"
+
+_PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
 _PYPROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
 _PYPROJECT_DEPENDENCIES_SOURCE = "Source: pyproject.toml | Field: project.dependencies"
 
@@ -102,13 +106,17 @@ def metadata_from_pyproject(
         proj = {}
     license_name, license_prov = license_from_project_table(proj, licence.get)
     dependencies = _base_dependencies(proj, where)
+    declared = proj.get("name")
+    name = declared if isinstance(declared, str) else None
     metadata = ProjectMetadata(
-        name=proj.get("name", "unknown"),
+        name=name or UNKNOWN_NAME,
         version=proj.get("version"),
         description=proj.get("description"),
         license_name=license_name,
         dependencies=dependencies or [],
     )
+    if name:
+        metadata.provenance["name"] = _PYPROJECT_NAME_SOURCE
     if dependencies is not None:
         metadata.provenance["dependencies"] = _PYPROJECT_DEPENDENCIES_SOURCE
     optional = _optional_dependencies_table(proj, where)
