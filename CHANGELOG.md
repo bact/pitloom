@@ -35,7 +35,7 @@ and this project adheres to
 - `--provenance-scan` stops with an error when the kit is missing, refused or cannot
   start; a kit version not tested warns ([#618])
 - TensorFlow Lite files are read (inputs, outputs, parameter count, operators, Model
-  Metadata), with no extra, and linked as variants ([#NNN])
+  Metadata), with no extra, and linked as variants ([#620])
 
 ### Changed
 
@@ -45,7 +45,7 @@ and this project adheres to
 
 [#589]: https://github.com/bact/pitloom/pull/589
 [#618]: https://github.com/bact/pitloom/pull/618
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#620]: https://github.com/bact/pitloom/pull/620
 
 ## [0.25.1] - 2026-11-28
 
