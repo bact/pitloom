@@ -12,9 +12,10 @@ CRFsuite model built from its labels, the domain of a fastText model derived
 from its type. Its provenance says so (``Method: generated_from_labels``,
 ``Method: derived_from_format``). A fragment's different value for that
 property replaces it, with one ``INFO:`` per property, and the property's
-provenance is dropped. Any other conflict is the plain field merge: the base's
-value is kept and the fragment's dropped with a ``fragment-conflict``
-warning.
+provenance is dropped, with that of a fragment that restated the generated
+value: it says nothing of the value kept. Any other conflict is the plain
+field merge: the base's value is kept and the fragment's dropped with a
+``fragment-conflict`` warning.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (the same for a name) and
@@ -142,6 +143,9 @@ class GeneratedValues:
         #: The generated value each replaced property had, by model: a later
         #: fragment that says the same is no new value.
         self._replaced: dict[int, dict[str, object]] = {}
+        #: The fragments that restated each property still generated, by
+        #: model: their provenance of it goes with the base's.
+        self._restated: dict[int, dict[str, list[spdx3.SHACLObject]]] = {}
         for obj in objects:
             if not isinstance(obj, spdx3.ai_AIPackage) or not obj.spdxId:
                 continue
@@ -159,7 +163,8 @@ class GeneratedValues:
         self, canonical: spdx3.SHACLObject, duplicate: spdx3.SHACLObject
     ) -> None:
         """Give *canonical*, when it is a base model with generated values,
-        the value *duplicate* has for each of them that differs."""
+        the value *duplicate* has for each of them that differs;
+        :meth:`ModelNames.record` has noted the pair."""
         if not isinstance(canonical, spdx3.ai_AIPackage):
             return
         self._restate(canonical, duplicate)
@@ -173,6 +178,9 @@ class GeneratedValues:
                 continue
             if _equivalent(old, new):  # a respelling: the plain merge sees none
                 _align(canonical, duplicate, pyname)
+                self._restated.setdefault(id(canonical), {}).setdefault(
+                    pyname, []
+                ).append(duplicate)
                 continue
             if isinstance(new, (spdx3.ListProxy, list, tuple)):
                 new = list(new)
@@ -189,8 +197,19 @@ class GeneratedValues:
                     kept=merge_value(new),
                     dropped=merge_value(old),
                 )
-            for name in sorted(PROVENANCE_PROPERTY_FIELDS[pyname]):
-                self._model_names.drop_provenance(canonical, name)
+            restated = self._restated.get(id(canonical), {}).get(pyname, [])
+            for fragment in (None, *restated):
+                self._drop_provenance(canonical, pyname, fragment)
+
+    def _drop_provenance(
+        self,
+        canonical: spdx3.SHACLObject,
+        pyname: str,
+        fragment: spdx3.SHACLObject | None,
+    ) -> None:
+        """Drop what the base, or *fragment*, says of the fields of *pyname*."""
+        for name in sorted(PROVENANCE_PROPERTY_FIELDS[pyname]):
+            self._model_names.drop_provenance(canonical, name, fragment)
 
     def _restate(
         self, canonical: spdx3.ai_AIPackage, duplicate: spdx3.SHACLObject
@@ -198,9 +217,11 @@ class GeneratedValues:
         """Give *duplicate* the value *canonical* now has for a property it
         replaced, where *duplicate* says what was replaced: the plain merge
         that follows then finds nothing to union or to warn about, in any
-        order of fragments."""
+        order of fragments. Its provenance of the property goes, as the
+        base's did."""
         for pyname, old in self._replaced.get(id(canonical), {}).items():
             new = getattr(duplicate, pyname, None)
             if _is_empty(new) or not _equivalent(old, new):
                 continue
             _align(canonical, duplicate, pyname)
+            self._drop_provenance(canonical, pyname, duplicate)

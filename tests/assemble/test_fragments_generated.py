@@ -132,7 +132,9 @@ def _merge(
                     "annotationType": "other",
                     "contentType": "application/json",
                     "subject": _MODEL,
-                    "statement": _statement(provenance),
+                    "statement": provenance  # a str is another statement
+                    if isinstance(provenance, str)
+                    else _statement(provenance),
                 }
             )
         path = f"f{n}.spdx3.json"

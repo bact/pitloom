@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- A fragment that restates a generated model value another fragment's value
+  replaces no longer leaves its "generated" provenance on the kept value ([#TBD])
+
+[#TBD]: https://github.com/bact/pitloom/pull/TBD
+
 ## [0.25.1] - 2026-11-28
 
 ### Changed

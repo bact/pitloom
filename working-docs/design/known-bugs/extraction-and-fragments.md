@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,17 +26,6 @@ Follow-ups from the extras and authors work (#300): see
 the one list.
 
 ## Open
-
-### P0: in 0.21.0
-
-- [ ] **A losing fragment's "generated" claim outlives its value (S, found
-  in the 2026-10-23 review of #349).** Fragment A restates the generated
-  `description` and carries its own Annotation `Method: generated_from_labels`;
-  fragment B gives "curated" and wins. The output holds "curated" with A's
-  Annotation (or its comment line) saying it was generated. A fragment's own provenance was never
-  dropped when its value lost, but here the claim is false. A fix has to tell
-  a fragment's winning entry from a losing one (a fragment whose generated
-  value wins keeps its claim, which is true).
 
 ### P2: 0.21.0 and later
 
@@ -243,6 +232,19 @@ release ships.
   value, for a text property merged field by field (`_fragments_equal.py`;
   list items, comments and model names still compare as text: the same JSON
   pair folds as a scalar and stays two list items).
+- [x] **A losing fragment's "generated" claim outlives its value (S, found
+  in the 2026-10-23 review of #349; fixed in #TBD).** Fragment A restates the
+  generated `description` and carries its own Annotation `Method:
+  generated_from_labels`; fragment B gives "curated" and wins. The output held
+  "curated" with A's Annotation (or its comment line) saying it was generated.
+  A fragment that restates a generated value which another fragment's value
+  replaces, before or after, now loses its provenance of that property as the
+  base does: the entry of its comment line and of its `fields` Annotations of
+  the model (one left with no field is removed). A fragment whose own value is
+  the one kept, or whose restated value nothing replaces, keeps its claim.
+  `GeneratedValues` notes the restating fragments, `ModelNames.finish` drops
+  per fold. Not covered: a fragment whose different value loses with a
+  `fragment-conflict` warning keeps its provenance, as in every plain merge.
 
 ### Fixed, P2: 0.21.0 and later
 
