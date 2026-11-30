@@ -121,7 +121,7 @@ history.
   (C17).
 - [ ] **Safetensors name candidate (S).** The framework is no longer the raw
   `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
-  an unknown token stays as written; #TBD). The name no longer falls back to
+  an unknown token stays as written; #606). The name no longer falls back to
   `ss_base_model_version` (Fixed, below); kohya-ss `ss_output_name` (the
   trainer's output name) is an unread name candidate, to decide.
 - [ ] **Keras `layer_count` counts `InputLayer` (S, needs a decision).**
