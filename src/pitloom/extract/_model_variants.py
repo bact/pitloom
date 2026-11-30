@@ -37,8 +37,10 @@ not tell a model from what a trainer saves beside it (``optimizer.pt``,
 ``config.json``). A read file is a variant of the primary only when its
 stem is the primary's (``model.safetensors`` and ``model.onnx``) or both
 names are Hugging Face conventional weight file names
-(:data:`CONVENTIONAL_WEIGHT_NAMES`: ``model.safetensors`` and
-``tf_model.h5``); names are compared exactly, as those tools write them.
+(:data:`CONVENTIONAL_WEIGHT_NAMES`: ``model.safetensors``, ``tf_model.h5``,
+``model.onnx``, ``model.tflite`` and the names Keras and PyTorch save,
+``model.h5``, ``model.keras``, ``model.pt``, ``model.pth``); names are
+compared exactly, as those tools write them.
 
 A file whose read gave no entry is left out of its set; a set whose primary
 gave none is no set (its primary is not chosen again).

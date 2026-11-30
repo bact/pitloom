@@ -32,9 +32,11 @@ __all__ = [
     "PROPERTY_FIELDS",
     "USER_DEFINED_FIELD",
     "USER_DEFINED_PREFIX",
+    "WEIGHTLESS_MODEL_TYPES",
     "coremltools_version",
     "feature_spec",
     "model_properties",
+    "states_field",
 ]
 
 #: The ``userDefined`` key naming the ``coremltools`` version that wrote
@@ -83,6 +85,30 @@ MODEL_TYPE_LABELS: Final[Mapping[str, str]] = MappingProxyType(
         "gazetteer": "gazetteer",
         "wordEmbedding": "word embedding",
         "audioFeaturePrint": "audio feature print",
+    }
+)
+
+#: The ``Model.Type`` members whose message, by the pinned schema, stores no
+#: learned parameters, so a file of one has no parameter count to miss:
+#: ``identity`` (``Identity.proto``: an empty message),
+#: ``arrayFeatureExtractor`` (the indices it extracts), ``featureVectorizer``
+#: (input column names and their sizes), ``normalizer`` (the norm, an
+#: enum), ``nonMaximumSuppression`` (the method, class labels, two
+#: thresholds and feature names) and ``soundAnalysisPreprocessing`` (its one
+#: member, ``vggish``, has "no specific parameter"). Left out where the
+#: message holds values fitted to data or other models (``scaler``,
+#: ``imputer``, ``oneHotEncoder``, ``dictVectorizer``,
+#: ``categoricalMapping``, ``classConfidenceThresholding``, a pipeline), an
+#: opaque payload (``customModel``, ``serializedModel``, the Create ML
+#: types) or a model in another file (``linkedModel``).
+WEIGHTLESS_MODEL_TYPES: Final = frozenset(
+    {
+        "identity",
+        "arrayFeatureExtractor",
+        "featureVectorizer",
+        "normalizer",
+        "nonMaximumSuppression",
+        "soundAnalysisPreprocessing",
     }
 )
 
@@ -175,7 +201,9 @@ PROPERTY_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
         "model_type": "Type",
         "model_type_field": "Type",
         "type_members": "Type",
+        "undeclared_fields": "Model",
         "is_updatable": "isUpdatable",
+        "training_inputs": "description.trainingInput",
         "predicted_feature_name": "description.predictedFeatureName",
         "predicted_probabilities_name": "description.predictedProbabilitiesName",
         "functions": "description.functions.name",
@@ -190,11 +218,14 @@ USER_DEFINED_FIELD: Final = "description.metadata.userDefined."
 def model_properties(model: CoremlModel) -> tuple[dict[str, str], dict[str, Any]]:
     """The properties of *model* and their native values (for
     :func:`~pitloom.core.ai_metadata.source_metadata`): the specification
-    version, the ``Type`` member (by name, or by field number when the
-    schema does not know it; every member when the file sets several),
-    ``isUpdatable`` when set, the predicted feature names, the function
-    names and default function of a multi-function model, and each
-    ``userDefined`` entry, sorted by key, under ``user_defined.<key>``."""
+    version, the ``Type`` member (by name, or by field number when the file
+    sets only fields the schema does not declare; every member when the file
+    sets several), the undeclared field numbers in the ``Type`` range,
+    ``isUpdatable`` when set, the state features and training inputs (each
+    as :func:`feature_spec`, a JSON list), the predicted feature names, the
+    function names and default function of a multi-function model, and each
+    ``userDefined`` entry, sorted by key, under ``user_defined.<key>``.
+    Where the states come from is the adapter's (:func:`states_field`)."""
     properties: dict[str, str] = {}
     natives: dict[str, Any] = {}
     if model.specification_version is not None:
@@ -205,9 +236,17 @@ def model_properties(model: CoremlModel) -> tuple[dict[str, str], dict[str, Any]
     elif model.model_type_number is not None:
         properties["model_type_field"] = str(model.model_type_number)
         natives["model_type_field"] = model.model_type_number
+    lists: list[tuple[str, list[Any]]] = [
+        ("undeclared_fields", list(model.undeclared_fields)),
+        ("states", [feature_spec(f) for f in model.states]),
+        ("training_inputs", [feature_spec(f) for f in model.training_inputs]),
+    ]
     if len(model.type_members) > 1:
-        properties["type_members"] = canonical_json(list(model.type_members))
-        natives["type_members"] = list(model.type_members)
+        lists.insert(0, ("type_members", list(model.type_members)))
+    for key, listed in lists:
+        if listed:
+            properties[key] = canonical_json(listed)
+            natives[key] = listed
     if model.is_updatable:
         properties["is_updatable"] = "true"
         natives["is_updatable"] = True
@@ -224,3 +263,11 @@ def model_properties(model: CoremlModel) -> tuple[dict[str, str], dict[str, Any]
     for key, value in model.user_defined:
         properties[USER_DEFINED_PREFIX + key] = value
     return properties, natives
+
+
+def states_field(model: CoremlModel) -> str:
+    """Where *model*'s state features are in the file: the top-level
+    ``description.state``, or the default function's."""
+    if model.io_function is None:
+        return "description.state"
+    return "description.functions.state"

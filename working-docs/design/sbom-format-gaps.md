@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-29
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # SBOM format gaps: what a standard cannot record precisely
 
 See also: [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md)
-(entries FG-18 to FG-26), [roadmap.md](roadmap.md),
+(entries FG-18 to FG-27), [roadmap.md](roadmap.md),
 [generation-gaps-extraction-and-recording.md](generation-gaps-extraction-and-recording.md)
 (this ledger holds the recording gaps; the ladder of ways to record one),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md) (the G7
@@ -52,6 +52,7 @@ entries, write the proposal, and note the outcome here.
 | FG-24 | No relationship marks a file as another serialisation of a model | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-24-no-relationship-marks-a-file-as-another-serialisation-of-a-model) |
 | FG-25 | No element says a directory is the model | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-25-no-element-says-a-directory-is-the-model) |
 | FG-26 | A `hasVariant` cannot say why or how sure | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-26-a-hasvariant-cannot-say-why-or-how-sure) |
+| FG-27 | No property records a model's state or training inputs | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-27-no-property-records-a-models-state-or-training-inputs) |
 
 ## When to add an entry
 

@@ -10,18 +10,26 @@ A ``.mlmodel`` is one protobuf ``CoreML.Specification.Model`` message
 :func:`read_coreml` reads:
 
 - ``Model``: ``specificationVersion`` (1), ``description`` (2),
-  ``isUpdatable`` (10) and which member of the ``Type`` oneof is set (its
-  field number; one the schema does not know is reported by number). A
-  zero-length member is present (``identity {}``). Several members: the
-  last wins, as protobuf has it, and :attr:`CoremlModel.type_members` lists
-  them all.
-- ``ModelDescription``: ``input`` and ``output`` (each feature's name,
-  short description and type), ``predictedFeatureName``,
-  ``predictedProbabilitiesName``, ``metadata`` (``shortDescription``,
-  ``versionString``, ``author``, ``license``, ``userDefined``) and, from
-  specification 9, ``functions`` and ``defaultFunctionName``: a
-  multi-function model leaves the top-level lists empty, so the default
-  function's inputs and outputs are read in their place.
+  ``isUpdatable`` (10) and which member of the ``Type`` oneof is set: a
+  field number the pinned ``Model.proto`` declares in it. A zero-length
+  member is present (``identity {}``). Several members: the last wins, as
+  protobuf has it, and :attr:`CoremlModel.type_members` lists them. A
+  length-delimited field numbered from 200 on that the schema does not
+  declare is no member (a later schema may add any field there): it never
+  hides a declared member, and is listed in
+  :attr:`CoremlModel.undeclared_fields`; only when no declared member is
+  set is the last one reported as the model type, by number (it may be a
+  member of a later schema). Both lists keep at most
+  :attr:`Limits.max_coreml_type_members` numbers together; the last of
+  each is kept whatever their number.
+- ``ModelDescription``: ``input``, ``output``, ``state`` and
+  ``trainingInput`` (each feature's name, short description and type),
+  ``predictedFeatureName``, ``predictedProbabilitiesName``, ``metadata``
+  (``shortDescription``, ``versionString``, ``author``, ``license``,
+  ``userDefined``) and, from specification 9, ``functions`` and
+  ``defaultFunctionName``: a multi-function model leaves the top-level
+  lists empty, so the default function's inputs, outputs and states are
+  read in their place (``FunctionDescription`` has no ``trainingInput``).
 - For an ML Program only, the shapes of its constant tensors
   (:mod:`.coreml_program`). Every other model type's weights live in
   nested layer messages, other models or the operating system: they are
@@ -74,14 +82,23 @@ class CoremlModel(NamedTuple):
     Attributes:
         specification_version: ``specificationVersion`` (int32).
         is_updatable: ``True`` when ``isUpdatable`` is set.
-        model_type: The name of the ``Type`` member set; ``None`` when none
-            is, or when its number is unknown (:attr:`model_type_number`).
-        model_type_number: That member's field number.
-        type_members: The field number of every member seen, in file order
-            (more than one: the file sets several, and the last counts).
+        model_type: The name of the last ``Type`` member set that the
+            schema declares; ``None`` when none is.
+        model_type_number: That member's field number; when the file sets
+            no declared member, the number of its last undeclared field
+            (:attr:`undeclared_fields`), whose name is unknown.
+        type_members: The field number of every declared member seen, in
+            file order (more than one: the file sets several, and the last
+            counts).
+        undeclared_fields: The numbers of the length-delimited top-level
+            fields numbered from 200 on that the schema does not declare,
+            in file order.
         inputs: The inputs (the default function's for a multi-function
             model whose top-level lists are empty).
         outputs: The outputs, likewise.
+        states: The state features (``state``), likewise.
+        training_inputs: The training inputs (``trainingInput``), top
+            level only.
         predicted_feature_name: ``predictedFeatureName``.
         predicted_probabilities_name: ``predictedProbabilitiesName``.
         short_description: ``metadata.shortDescription``.
@@ -107,8 +124,11 @@ class CoremlModel(NamedTuple):
     model_type: str | None
     model_type_number: int | None
     type_members: tuple[int, ...]
+    undeclared_fields: tuple[int, ...]
     inputs: tuple[CoremlFeature, ...]
     outputs: tuple[CoremlFeature, ...]
+    states: tuple[CoremlFeature, ...]
+    training_inputs: tuple[CoremlFeature, ...]
     predicted_feature_name: str | None
     predicted_probabilities_name: str | None
     short_description: str | None
@@ -138,22 +158,25 @@ def read_coreml(source: Buffer | IO[bytes], limits: Limits) -> CoremlModel:
     """
     reader = Reader(WireSource(source), limits)
     spec, updatable, description, members = _top_level(reader)
-    member = members[-1] if members else None
     found = _Description()
     if description is not None:
         found = _read_description(reader, description)
     program = None
-    if member is not None and member.number == t.ML_PROGRAM:
-        program = read_ml_program(reader.source, member, reader.budget, limits)
+    if members.declared is not None and members.declared.number == t.ML_PROGRAM:
+        program = read_ml_program(reader, members.declared)
     metadata = found.metadata
+    member = members.declared or members.undeclared
     return CoremlModel(
         specification_version=spec,
         is_updatable=updatable,
-        model_type=None if member is None else t.MODEL_TYPES.get(member.number),
-        model_type_number=None if member is None else member.number,
-        type_members=tuple(m.number for m in members),
+        model_type=t.MODEL_TYPES.get(member.number) if member else None,
+        model_type_number=member.number if member else None,
+        type_members=tuple(members.declared_numbers),
+        undeclared_fields=tuple(members.undeclared_numbers),
         inputs=found.inputs,
         outputs=found.outputs,
+        states=found.states,
+        training_inputs=found.training_inputs,
         predicted_feature_name=found.strings.get("predicted_feature_name"),
         predicted_probabilities_name=found.strings.get("predicted_probabilities_name"),
         short_description=metadata.get("short_description"),
@@ -169,16 +192,42 @@ def read_coreml(source: Buffer | IO[bytes], limits: Limits) -> CoremlModel:
     )
 
 
+# pylint: disable-next=too-few-public-methods
+class _TypeMembers:
+    """The ``Type`` members of a file and the undeclared fields in their
+    range: the last of each kind, and their numbers within
+    :attr:`Limits.max_coreml_type_members` (both lists together)."""
+
+    def __init__(self, reader: Reader) -> None:
+        self.reader = reader
+        self.declared: Field | None = None
+        self.undeclared: Field | None = None
+        self.declared_numbers: list[int] = []
+        self.undeclared_numbers: list[int] = []
+
+    def add(self, field: Field) -> None:
+        """Note *field*, a length-delimited field numbered from 200 on."""
+        if field.number in t.MODEL_TYPES:
+            self.declared, numbers = field, self.declared_numbers
+        else:
+            self.undeclared, numbers = field, self.undeclared_numbers
+        kept = len(self.declared_numbers) + len(self.undeclared_numbers)
+        if kept < self.reader.limits.max_coreml_type_members:
+            numbers.append(field.number)
+        else:
+            self.reader.unread.add("max_coreml_type_members")
+
+
 def _top_level(
     reader: Reader,
-) -> tuple[int | None, bool | None, Field | None, list[Field]]:
+) -> tuple[int | None, bool | None, Field | None, _TypeMembers]:
     """``specificationVersion``, ``isUpdatable``, the description field and
-    every ``Type`` member field, of the whole file."""
+    the ``Type`` members, of the whole file."""
     whole = Field(0, LENGTH_DELIMITED, reader.source.size, 0, reader.source.size)
     spec: int | None = None
     updatable: bool | None = None
     description: Field | None = None
-    members: list[Field] = []
+    members = _TypeMembers(reader)
     for field in reader.fields(whole):
         if field.wire_type == VARINT:
             if field.number == t.MODEL_SPECIFICATION_VERSION:
@@ -189,7 +238,7 @@ def _top_level(
             if field.number == t.MODEL_DESCRIPTION:
                 description = field
             elif field.number >= t.MODEL_TYPE_FIRST:
-                members.append(field)
+                members.add(field)
     return spec, updatable, description, members
 
 
@@ -198,6 +247,8 @@ class _Description(NamedTuple):
 
     inputs: tuple[CoremlFeature, ...] = ()
     outputs: tuple[CoremlFeature, ...] = ()
+    states: tuple[CoremlFeature, ...] = ()
+    training_inputs: tuple[CoremlFeature, ...] = ()
     strings: Mapping[str, str | None] = MappingProxyType({})
     metadata: Mapping[str, str | None] = MappingProxyType({})
     user_defined: tuple[tuple[str, str], ...] = ()
@@ -211,6 +262,8 @@ _MODEL_LAYOUT: Final[Mapping[int, tuple[str, bool]]] = MappingProxyType(
     {
         t.DESCRIPTION_INPUT: ("inputs", True),
         t.DESCRIPTION_OUTPUT: ("outputs", True),
+        t.DESCRIPTION_STATE: ("states", True),
+        t.DESCRIPTION_TRAINING_INPUT: ("training_inputs", True),
         t.DESCRIPTION_FUNCTIONS: ("functions", True),
         t.DESCRIPTION_PREDICTED_FEATURE_NAME: ("predicted_feature_name", False),
         t.DESCRIPTION_PREDICTED_PROBABILITIES_NAME: (
@@ -227,6 +280,7 @@ _FUNCTION_LAYOUT: Final[Mapping[int, tuple[str, bool]]] = MappingProxyType(
         t.FUNCTION_NAME: ("name", False),
         t.FUNCTION_INPUT: ("inputs", True),
         t.FUNCTION_OUTPUT: ("outputs", True),
+        t.FUNCTION_STATE: ("states", True),
         t.FUNCTION_PREDICTED_FEATURE_NAME: ("predicted_feature_name", False),
         t.FUNCTION_PREDICTED_PROBABILITIES_NAME: (
             "predicted_probabilities_name",
@@ -281,12 +335,19 @@ def _read_description(reader: Reader, region: Field) -> _Description:
         if name == strings["default_function_name"]:
             default = parts
     io_function: str | None = None
+    training = found.get("training_inputs", [])
     if default is not None and not (found.get("inputs") or found.get("outputs")):
         found, io_function = default, strings["default_function_name"]
         strings.update((name, reader.stated(_one(found, name))) for name in _PREDICTED)
+
+    def features(name: str) -> tuple[CoremlFeature, ...]:
+        return tuple(read_feature(reader, f) for f in found.get(name, []))
+
     return _Description(
-        inputs=tuple(read_feature(reader, f) for f in found.get("inputs", [])),
-        outputs=tuple(read_feature(reader, f) for f in found.get("outputs", [])),
+        inputs=features("inputs"),
+        outputs=features("outputs"),
+        states=features("states"),
+        training_inputs=tuple(read_feature(reader, f) for f in training),
         strings=strings,
         metadata=metadata,
         user_defined=user_defined,

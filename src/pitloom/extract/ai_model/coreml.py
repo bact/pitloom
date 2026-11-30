@@ -18,8 +18,6 @@ See also: :mod:`pitloom.extract.ai_model.formats.coreml` and
 from __future__ import annotations
 
 import logging
-import mmap
-import os
 from pathlib import Path
 from typing import Final
 
@@ -34,30 +32,35 @@ from pitloom.core.evidence import OVER_CAP, WEIGHT_READER_MISSING, Fact, record_
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._coreml_fields import (
     COREMLTOOLS_VERSION_KEY,
     MODEL_TYPE_LABELS,
     PROPERTY_FIELDS,
     USER_DEFINED_FIELD,
     USER_DEFINED_PREFIX,
+    WEIGHTLESS_MODEL_TYPES,
     coremltools_version,
     feature_spec,
     model_properties,
+    states_field,
 )
+from pitloom.extract.ai_model._mapped_file import mapped
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.coreml import CoremlModel
 from pitloom.extract.ai_model.formats.coreml import read_coreml as read_coreml_file
 from pitloom.extract.ai_model.limits import ModelOverCap
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
-from pitloom.messages import emit
+from pitloom.messages import Line, emit
 from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.model_fields import PARAMETER_COUNT_SKIPPED
 from pitloom.messages.model_formats import (
     WEIGHT_READER_MISSING as WEIGHT_READER_MISSING_MESSAGE,
 )
-from pitloom.messages.model_formats import WEIGHT_READER_MISSING_LINE
+from pitloom.messages.model_formats import (
+    WEIGHT_READER_MISSING_COMPRESSED_LINE,
+    WEIGHT_READER_MISSING_LINE,
+)
 
 log = logging.getLogger(__name__)
 
@@ -89,11 +92,21 @@ _CAPS: Final = {
     "max_coreml_shape_rank": ("element", "Core-ML-shape", "longer shapes not read"),
     "max_coreml_operations": ("item", "ML-Program-operation", PARAMETER_COUNT_SKIPPED),
     "max_coreml_nesting": ("level", "ML-Program-nesting", PARAMETER_COUNT_SKIPPED),
+    "max_coreml_name_bytes": ("byte", "ML-Program-name", PARAMETER_COUNT_SKIPPED),
+    "max_coreml_type_members": (
+        "entry",
+        "Core-ML-Type-member",
+        "later field numbers not listed",
+    ),
     "max_coreml_work": ("unit", "Core-ML-read", PARAMETER_COUNT_SKIPPED),
 }
 
-#: Where the parameter count's shapes come from.
-_COUNT_FIELD: Final = "mlProgram const operations (val: blobFileValue, immediateValue)"
+#: Where the parameter count's shapes come from: the dimensions the model
+#: file states for its constants; the weight file is never opened.
+_COUNT_FIELD: Final = (
+    "mlProgram const operations (val), shapes stated in the model file, "
+    "weight file not read"
+)
 
 
 def _cap(bound: str) -> Cap:
@@ -110,22 +123,16 @@ def _load(model_path: Path) -> CoremlModel:
         ModelOverCap: The read's work budget was spent outside the ML
             Program walk.
         ValueError: Not a readable Core ML model, or the file cannot be
-            read.
+            read or mapped (:func:`~pitloom.extract.ai_model._mapped_file.
+            mapped`).
     """
     try:
-        with model_path.open("rb") as handle:
-            if not os.fstat(handle.fileno()).st_size:
-                return read_coreml_file(b"", COREML_LIMITS)
-            with mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
-                return read_coreml_file(data, COREML_LIMITS)
+        with mapped(model_path, "Core ML") as data:
+            return read_coreml_file(data, COREML_LIMITS)
     except LimitExceeded as exc:
         raise ModelOverCap(_cap(exc.bound)) from exc
     except FormatError as exc:
         raise ValueError(f"not a readable Core ML model: {exc.reason}") from exc
-    except OSError as exc:
-        raise ValueError(
-            f"Failed to read Core ML file {quote_source(model_path)}: {exc}"
-        ) from exc
 
 
 def _warn_unread(model: CoremlModel, where: str) -> None:
@@ -139,32 +146,44 @@ def _warn_unread(model: CoremlModel, where: str) -> None:
         warn_over_cap(log, model_cap(_cap(bound), _FORMAT), where, outcome)
 
 
+def _weights_not_read(model_path: Path, provenance: dict[str, str], line: Line) -> None:
+    """Record the count ``not_measured``, reason ``weight-reader-missing``,
+    and say so in one ``INFO:`` *line*."""
+    record_fact(
+        provenance,
+        PARAMETER_COUNT_PROVENANCE_KEY,
+        Fact[int].not_measured(model_path.name, WEIGHT_READER_MISSING),
+    )
+    emit(
+        log,
+        WEIGHT_READER_MISSING_MESSAGE,
+        logging.INFO,
+        line=line,
+        format=_FORMAT,
+        file=str(model_path),
+    )
+
+
 def _parameter_count(
     model: CoremlModel, model_path: Path, provenance: dict[str, str]
 ) -> int | None:
     """An ML Program's count: the elements of its constant tensors, each
-    blob once (:func:`derived_parameter_count`). Any other model type's
-    count is ``not_measured``, reason ``weight-reader-missing``, said in
-    one ``INFO:`` line; a walk a bound stopped is ``over-cap``. A file that
-    names no model type (no ``Type`` member) stores no weights: no count,
-    silently, as for any source without the fact."""
+    blob once (:func:`derived_parameter_count`), from the shapes the model
+    file states. Any other model type's count is ``not_measured``, reason
+    ``weight-reader-missing``, said in one ``INFO:`` line, and so is an ML
+    Program's whose weights are compressed (its own line); a walk a bound
+    stopped is ``over-cap``. A file that names no model type (no ``Type``
+    member), or a type that stores no weights
+    (:data:`~pitloom.extract.ai_model._coreml_fields.WEIGHTLESS_MODEL_TYPES`),
+    has no count, silently, as for any source without the fact."""
     program = model.ml_program
-    if program is None and model.model_type_number is None:
+    if model.model_type_number is None or model.model_type in WEIGHTLESS_MODEL_TYPES:
         return None
     if program is None:
-        record_fact(
-            provenance,
-            PARAMETER_COUNT_PROVENANCE_KEY,
-            Fact[int].not_measured(model_path.name, WEIGHT_READER_MISSING),
-        )
-        emit(
-            log,
-            WEIGHT_READER_MISSING_MESSAGE,
-            logging.INFO,
-            line=WEIGHT_READER_MISSING_LINE,
-            format=_FORMAT,
-            file=str(model_path),
-        )
+        _weights_not_read(model_path, provenance, WEIGHT_READER_MISSING_LINE)
+        return None
+    if program.weights_outside_const:
+        _weights_not_read(model_path, provenance, WEIGHT_READER_MISSING_COMPRESSED_LINE)
         return None
     if program.unread is not None:
         record_fact(
@@ -217,6 +236,8 @@ def _record_properties(
     for key in properties:
         if key.startswith(USER_DEFINED_PREFIX):
             field = USER_DEFINED_FIELD + key[len(USER_DEFINED_PREFIX) :]
+        elif key == "states":
+            field = states_field(model)
         else:
             field = PROPERTY_FIELDS[key]
         provenance[f"properties.{key}"] = provenance_segment(source, "Field", field)
@@ -290,9 +311,11 @@ def read_coreml(model_path: Path) -> AiModelMetadata:
       (:data:`~pitloom.extract.ai_model._coreml_fields.MODEL_TYPE_LABELS`).
     - ``inputs``, ``outputs``: each feature as
       :func:`~pitloom.extract.ai_model._coreml_fields.feature_spec` says.
-    - ``parameter_count``: an ML Program's constant tensors, each blob once;
-      ``not_measured`` for every other type (``weight-reader-missing``);
-      none, silently, when the file names no type (it stores no weights).
+    - ``parameter_count``: an ML Program's constant tensors, each blob once,
+      by the shapes the model file states (the weight file is not read);
+      ``not_measured`` (``weight-reader-missing``) for an ML Program with
+      compressed weights and every other type; none, silently, when the file
+      names no type or one that stores no weights.
     - ``properties``: as
       :func:`~pitloom.extract.ai_model._coreml_fields.model_properties`.
 

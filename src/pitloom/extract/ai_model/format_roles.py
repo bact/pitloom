@@ -40,6 +40,11 @@ their call sites, are in its sibling
 - :data:`FALLBACK_ENTRY_FORMATS` (:func:`keeps_format_only_entry`), when its
   reader fails, keeps the format-only entry, never a bare stub (choice B3).
 
+And :data:`FORMAT_FAMILIES` (:func:`format_family`) names the formats that
+are one format for ruling 5: a model directory of a format of the folder's
+primary's family is never listed under it, it stays a model of its own (a
+Core ML ``.mlpackage`` beside a ``.mlmodel``; choice B22).
+
 Each set starts from the formats recognised by
 :data:`~pitloom.extract.ai_model.sidecar_only.SIDECAR_ONLY_FORMATS` (the
 late batch adds the directory formats,
@@ -67,6 +72,8 @@ See also: :mod:`pitloom.extract.ai_model.sidecar_only` (the recognisers).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat
@@ -76,6 +83,7 @@ from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
 __all__ = [
     "DIRECTORY_FILE_FORMATS",
     "FALLBACK_ENTRY_FORMATS",
+    "FORMAT_FAMILIES",
     "LATE_BATCH_FORMATS",
     "NON_ANCHOR_FORMATS",
     "NON_DEMOTING_FORMATS",
@@ -86,6 +94,7 @@ __all__ = [
     "attached_as_serialisation",
     "built_late",
     "demotes_container",
+    "format_family",
     "inner_file_is_own_model",
     "is_unread",
     "keeps_format_only_entry",
@@ -175,6 +184,32 @@ LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = (
 FALLBACK_ENTRY_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     SIDECAR_ONLY_FORMATS
 )
+
+#: The format family of each format that shares one with another: the name
+#: of the family, not of a format. Ruling 5 says two files of the same
+#: format are never serialisations of each other; formats of one family are
+#: one format for that ruling: the same model saved for the same runtime in
+#: another shape (Core ML's specification file, its package and its
+#: compiled form), never a second serialisation of the model beside it. A
+#: format of no family is its own (:func:`format_family`). Asked where a
+#: model directory would be listed under the folder's primary
+#: (``_model_scan_plan``): one of the primary's family keeps its own
+#: package, as ruling 2 keeps a bundle found by its suffix a model
+#: directory (choice B22).
+FORMAT_FAMILIES: Final[Mapping[AiModelFormat, str]] = MappingProxyType(
+    {
+        AiModelFormat.COREML: "Core ML",
+        AiModelFormat.COREML_PACKAGE: "Core ML",
+        AiModelFormat.COREML_COMPILED: "Core ML",
+    }
+)
+
+
+def format_family(fmt: AiModelFormat) -> str:
+    """The format family of *fmt* (:data:`FORMAT_FAMILIES`); its own name
+    when it shares none. Two formats of one family are one format for
+    ruling 5."""
+    return FORMAT_FAMILIES.get(fmt, str(fmt))
 
 
 def is_unread(fmt: AiModelFormat) -> bool:

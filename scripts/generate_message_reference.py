@@ -164,9 +164,11 @@ MODEL_OUTCOMES: Final = {
     "lfs-pointer-malformed": "no `ai_AIPackage`",
     "model-field-invalid": "read, without the release time",
     "model-field-unreadable": "read, without the fields the line names",
-    "model-unreadable": "a stub",
+    "model-unreadable": "a stub; a TensorFlow Lite or Core ML file keeps "
+    "the facts of the files beside it",
     "model-wrong-format": "no `ai_AIPackage`",
-    "over-cap": "a stub, or read with the cut the line names",
+    "over-cap": "a stub (a TensorFlow Lite or Core ML file keeps the facts "
+    "of the files beside it), or read with the cut the line names",
     "parameter-count-invalid": "read, with no parameter count",
     "reader-unsafe": "a stub (a wheel's gated formats)",
     "reader-unsafe/remote": "a stub (a Git URL's or a PyPI wheel's gated formats)",

@@ -20,9 +20,7 @@ See also: :mod:`pitloom.extract.ai_model.formats.tflite` and
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Iterable, Sequence
-from mmap import ACCESS_READ, mmap
 from pathlib import Path
 from typing import Any
 
@@ -37,10 +35,9 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.core.quote_source import quote_source
+from pitloom.extract.ai_model._mapped_file import mapped
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.flatbuffers import DeclaredBeyondFile
@@ -124,27 +121,6 @@ def _cap(error: LimitExceeded) -> Cap:
     return model_cap(Cap(getattr(TFLITE_LIMITS, error.bound), unit, purpose), "tflite")
 
 
-def _read_failure(shown: str, exc: Exception) -> ValueError:
-    """The error of a file (*shown*, quoted) that could not be read or
-    mapped (*exc*)."""
-    return ValueError(f"Failed to read TensorFlow Lite file {shown}: {exc}")
-
-
-def _map(fileno: int, model_path: Path) -> mmap:
-    """The file open as *fileno* (at *model_path*), memory mapped for reading.
-
-    Raises:
-        ValueError: It cannot be mapped: larger than the address space (a
-            file over 2 GB on a 32-bit Python: ``OverflowError``), or empty
-            since its size was looked at (``ValueError``).
-    """
-    try:
-        return mmap(fileno, 0, access=ACCESS_READ)
-    except (OverflowError, ValueError) as exc:
-        reraise_internal(exc)
-        raise _read_failure(quote_source(model_path), exc) from exc
-
-
 def _load(model_path: Path) -> TfliteModel:
     """The model at *model_path*, its file memory mapped.
 
@@ -156,11 +132,8 @@ def _load(model_path: Path) -> TfliteModel:
             cannot be read or mapped.
     """
     try:
-        with model_path.open("rb") as handle:
-            if not os.fstat(handle.fileno()).st_size:
-                return read_tflite_flatbuffer(b"", TFLITE_LIMITS)
-            with _map(handle.fileno(), model_path) as data:
-                return read_tflite_flatbuffer(data, TFLITE_LIMITS)
+        with mapped(model_path, "TensorFlow Lite") as data:
+            return read_tflite_flatbuffer(data, TFLITE_LIMITS)
     except LimitExceeded as exc:
         raise ModelOverCap(_cap(exc)) from exc
     except DeclaredBeyondFile as exc:
@@ -169,8 +142,6 @@ def _load(model_path: Path) -> TfliteModel:
         raise ModelLimitExceeded(LIMIT_TFLITE_BUFFER % exc.size) from exc
     except FormatError as exc:
         raise ValueError(f"not a readable TensorFlow Lite model: {exc.reason}") from exc
-    except OSError as exc:
-        raise _read_failure(quote_source(model_path), exc) from exc
 
 
 def _spec(tensor: TfliteTensor) -> dict[str, Any]:

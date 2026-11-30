@@ -8,9 +8,9 @@
 that directory's package and is never a second package, nor read (no
 ``weight-reader-missing``); the directory is listed as before, with its one
 ``reader-missing`` line. Beside a read ``.mlmodel`` and a Hugging Face
-config, a scan lists a Core ML package as another serialisation of that
-model (the read file may be the primary, choice U4); ``loom model`` groups
-them as before the reader (choice B14).
+config, a Core ML package keeps its own package in a scan (one format
+family: choice B22) and ``loom model`` groups them as before the reader
+(choice B14).
 
 See also: tests/extract/test_coreml_surfaces.py (a ``.mlmodel`` file) and
 tests/extract/model_directory/test_model_directory_surfaces.py (the
@@ -86,29 +86,31 @@ def _mlmodel_and_package(tmp_path: Path) -> dict[str, Path]:
 
 
 @pytest.mark.parametrize("surface", SCANS)
-def test_beside_a_read_mlmodel_a_core_ml_package_is_its_serialisation(
+def test_beside_a_read_mlmodel_a_core_ml_package_keeps_its_own_package(
     tmp_path: Path, surface: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A ``model.mlmodel``, a ``.mlpackage`` and a Hugging Face config: a
-    scan lists one model, the package's files under the read file (section
-    1: an unread serialisation beside a read one is a file of it; before
-    Core ML was read, neither was read and each was its own package:
-    choice B19)."""
+    scan lists two models, each with the id it had before Core ML was read.
+    The package and the file are of one format family (ruling 5: never
+    serialisations of each other), so the package is no file of the read
+    model (choice B22, narrowing B19)."""
     folder = _mlmodel_and_package(tmp_path)
     with caplog.at_level(logging.INFO):
         out, codes = write_sbom(surface, tmp_path, folder, caplog)
     elements = graph(out)
-    [(name, package)] = packages(elements).items()
-    assert name.endswith("model.mlmodel") and package["name"] == "model"
-    listed = [
-        e["name"]
+    found = sorted(
+        (e["name"], e["spdxId"].rsplit("#", 1)[-1])
         for e in elements
-        if e.get("type") == "software_File"
-        and e.get("comment", "").startswith("File of tiny.mlpackage, another")
+        if e.get("type") == "ai_AIPackage"
+    )
+    assert found == [("model", "AIPackage-model-1"), ("tiny", "AIPackage-tiny-1")]
+    assert not [
+        e
+        for e in elements
+        if e.get("comment", "").startswith("File of tiny.mlpackage, another")
     ]
-    assert len(listed) == 3
-    assert codes.count("serialization-ambiguous") == 1
-    assert not {"reader-missing", "weight-reader-missing"} & set(codes)
+    assert codes.count("reader-missing") == 1  # the package, as before
+    assert "serialization-ambiguous" not in codes
     assert_spdx3_valid(out)
 
 

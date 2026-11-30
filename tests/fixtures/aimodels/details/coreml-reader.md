@@ -11,7 +11,9 @@ File details for the fixtures of the Core ML `.mlmodel` reader. See also:
 [Recognised, not read](sidecar-only.md) (`coreml/tiny.mlmodel`, the
 directory fixtures).
 
-The six files are in `coreml/` with `generate_fixtures.py`. Each file is
+The eleven files are in `coreml/` with `generate_fixtures.py`; the licence
+notices of the two third-party files are in
+[coreml/third-party-notices.md](../coreml/third-party-notices.md). Each file is
 read by `tests/extract/ai_model/formats/test_coreml*.py` and
 `tests/extract/ai_model/test_coreml.py`, and on every surface by
 `tests/extract/test_coreml_surfaces.py`; the expected values are those the
@@ -44,6 +46,30 @@ orders seen in four runs). Every file has the same metadata:
 - Covers: the model types whose weights the reader does not read
   (`parameter_count` `not_measured`, reason `weight-reader-missing`), the
   scalar, dictionary and string features, the predicted feature names.
+
+## Generated: ML Programs with plain and compressed weights, state, training
+
+Made by the same script and coremltools 9.0 with its MIL builder
+(`ct.convert` with `skip_model_load=True`: the native library is not
+needed), then `coremltools.optimize.coreml` for the compressed two. Only
+each package's `model.mlmodel` is kept (the count needs no weight file);
+coremltools' `conversion_date` is set to `2026-11-30`, and two runs gave
+the same bytes. The three linear programs are one linear layer, input
+`x` FLOAT32 `[1, 64]`, a 128 x 64 weight of `RandomState(0)` floats and a
+128-element zero bias: 8,320 parameters. The reviewer's equivalent outputs
+(a clock date, the same structure) read the same.
+
+| File | Bytes | SHA-256 | Spec. version, opset | What |
+| :--- | ---: | :--- | :--- | :--- |
+| `coreml/linear-ml-program.mlmodel` | 979 | `23e05bcf540ea96c4f59d54919a33b2eef71c47a9e4ee30ea1d08d62a90075da` | 7, `CoreML6` | two `const` blobs: `parameter_count` 8,320 |
+| `coreml/linear-ml-program-palettised.mlmodel` | 986 | `25cad3f1cc3a03f8d7c102b1e3f7b431f63ececb2f57f1cb982f0942b6a642c7` | 7, `CoreML6` | 4-bit uniform palettisation: a `constexpr_lut_to_dense` whose `lut` and `indices` are blob attributes, the bias a `const`: no count (`weight-reader-missing`; read 128 before) |
+| `coreml/linear-ml-program-quantised-ios18.mlmodel` | 982 | `f21d2cd3ed5bbda6215c664f910837077d69b8a1905c700f2fa7b6d429575b27` | 9, `CoreML8` | linear symmetric quantisation for iOS 18: a `constexpr_blockwise_shift_scale` whose `data` and `scale` are blobs bound to its inputs: no count (read 128 before) |
+| `coreml/stateful-ml-program.mlmodel` | 889 | `453b89f3adb795ec287d20d69a9d1f1632de58d537ce02fd18646df3800a81ef` | 9, `CoreML8` | one `state` `acc` FLOAT16 `[1, 4]` (`read_state`, `add`, `coreml_update_state`); no constant: no count |
+| `coreml/updatable-nn.mlmodel` | 455 | `d0a7538df8157d7f29978c36f80288fd519440cd2f5ae102cae189f8aa540331` | 4 | `isUpdatable`, a `neuralNetwork` inner product 4 -> 3 trained by SGD on a mean squared error; `trainingInput` `x` and `y_true` |
+
+Each carries the fixtures' metadata texts (`shortDescription`, `author`,
+`license`, `versionString`); the ML Programs keep coremltools' own
+`userDefined` (`source` `milinternal`), the network `describe()`'s.
 
 ## coreml/silero-vad-ml-program.mlmodel
 

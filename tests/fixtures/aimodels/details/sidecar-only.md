@@ -6,8 +6,10 @@ SPDX-License-Identifier: CC0-1.0
 
 # Recognised, not read: fixtures
 
-File details for `coreml/tiny.mlmodel`, `flax/`, `openvino/`, `rust_ot/` and
-`tflite/tiny.tflite`,
+File details for the files of formats Pitloom recognises but does not read
+(`flax/`, `openvino/`, `rust_ot/`), two placeholders made the same way for
+formats it reads since (`coreml/tiny.mlmodel`, a typeless Core ML model that
+is read; `tflite/tiny.tflite`, a TensorFlow Lite file that does not parse),
 and the model directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
 and `tf_savedmodel/`.
 See also: [AI model fixtures](../README.md) (summary).

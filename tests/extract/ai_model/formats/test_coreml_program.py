@@ -222,7 +222,7 @@ def test_a_value_whose_val_is_given_twice_keeps_the_last() -> None:
     ("limits", "bound"),
     [
         (Limits(max_coreml_shape_rank=2), "max_coreml_shape_rank"),
-        (Limits(max_coreml_string_bytes=8), "max_coreml_string_bytes"),
+        (Limits(max_coreml_name_bytes=8), "max_coreml_name_bytes"),
     ],
     ids=["shape-rank", "blob-file-name"],
 )

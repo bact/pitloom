@@ -205,9 +205,11 @@ files or levels lie there than a walk lists, none of them is listed, and one
   the directory is another serialisation of that model: its files are files of that
   model's package, each `comment` naming the directory and its format. Beside
   no read model file it is its own model, also beside other directories (the
-  encoder and decoder `.mlmodelc` of one pipeline are two models, and a
-  `.mlmodel` beside an `.mlpackage` in `loom model DIR` is two models, refused
-  with [`model-ambiguous`](message-codes-models.md#model-ambiguous): name one).
+  encoder and decoder `.mlmodelc` of one pipeline are two models). A Core ML
+  bundle beside the folder's Core ML `.mlmodel` is its own model too: files of
+  one format family are never serialisations of each other, so a project or
+  wheel lists two packages, and `loom model DIR` says two models, refused
+  with [`model-ambiguous`](message-codes-models.md#model-ambiguous): name one.
 - **Found**: `loom model DIR` on the directory, `loom model FOLDER` on the
   folder holding it (one model among its files and subdirectories, when no
   model file Pitloom reads is in the folder), a project,

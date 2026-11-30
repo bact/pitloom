@@ -78,7 +78,18 @@ def test_the_tables_are_the_bindings_descriptors() -> None:
             "predictedProbabilitiesName",
         ),
         t.FEATURE_IS_OPTIONAL: (feature_types_pb2.FeatureType, "isOptional"),
+        t.DESCRIPTION_STATE: (model_pb2.ModelDescription, "state"),
+        t.DESCRIPTION_TRAINING_INPUT: (model_pb2.ModelDescription, "trainingInput"),
+        t.FUNCTION_STATE: (model_pb2.FunctionDescription, "state"),
         t.FUNCTION_BLOCK_SPECIALIZATIONS: (mil_pb2.Function, "block_specializations"),
+        t.PROGRAM_ATTRIBUTES: (mil_pb2.Program, "attributes"),
+        t.FUNCTION_ATTRIBUTES: (mil_pb2.Function, "attributes"),
+        t.BLOCK_ATTRIBUTES: (mil_pb2.Block, "attributes"),
+        t.OPERATION_INPUTS: (mil_pb2.Operation, "inputs"),
+        t.ARGUMENT_ARGUMENTS: (mil_pb2.Argument, "arguments"),
+        t.BINDING_VALUE: (mil_pb2.Argument.Binding, "value"),
+        t.IMMEDIATE_DICTIONARY: (mil_pb2.Value.ImmediateValue, "dictionary"),
+        t.CONTAINER_VALUES: (mil_pb2.TupleValue, "values"),
         t.OPERATION_ATTRIBUTES: (mil_pb2.Operation, "attributes"),
         t.VALUE_BLOB_FILE: (mil_pb2.Value, "blobFileValue"),
         t.TENSOR_RANK: (mil_pb2.TensorType, "rank"),
@@ -88,6 +99,15 @@ def test_the_tables_are_the_bindings_descriptors() -> None:
         n: n for n in numbers
     }
     assert min(t.MODEL_TYPES) == t.MODEL_TYPE_FIRST
+    immediate = mil_pb2.Value.ImmediateValue
+    assert t.IMMEDIATE_CONTAINERS == {
+        _number(immediate, name) for name in ("tuple", "list", "dictionary")
+    }
+    assert {
+        _number(m, "values") for m in (mil_pb2.ListValue, mil_pb2.DictionaryValue)
+    } == {t.CONTAINER_VALUES}
+    pair = mil_pb2.DictionaryValue.KeyValuePair
+    assert t.DICTIONARY_PAIR_VALUES == {_number(pair, "key"), _number(pair, "value")}
 
 
 def _feature(binding: Any) -> CoremlFeature:
@@ -123,6 +143,48 @@ def _feature(binding: Any) -> CoremlFeature:
         ),
         optional=binding.type.isOptional or None,
     )
+
+
+def _names_a_blob(value: Any) -> bool:
+    """Whether a binding's ``Value``, or one nested in it, names a blob."""
+    if value.WhichOneof("value") == "blobFileValue":
+        return True
+    held = value.immediateValue
+    kind = held.WhichOneof("value") if value.HasField("immediateValue") else None
+    if kind in ("tuple", "list"):
+        return any(_names_a_blob(v) for v in getattr(held, kind).values)
+    if kind == "dictionary":
+        return any(
+            _names_a_blob(p.key) or _names_a_blob(p.value)
+            for p in held.dictionary.values
+        )
+    return False
+
+
+def _compressed(spec: Any) -> bool:
+    """Whether the binding's ML Program has a ``constexpr_`` operation, or a
+    blob anywhere but in a ``const`` operation's ``val``."""
+    program = spec.mlProgram
+    values = list(program.attributes.values())
+    stack = []
+    for function in program.functions.values():
+        values.extend(function.attributes.values())
+        stack.extend(function.block_specializations.values())
+    while stack:
+        block = stack.pop()
+        values.extend(block.attributes.values())
+        for op in block.operations:
+            stack.extend(op.blocks)
+            if op.type.startswith("constexpr_"):
+                return True
+            values.extend(
+                v for k, v in op.attributes.items() if op.type != "const" or k != "val"
+            )
+            for argument in op.inputs.values():
+                values.extend(
+                    b.value for b in argument.arguments if b.HasField("value")
+                )
+    return any(_names_a_blob(v) for v in values)
 
 
 def _program(spec: Any) -> tuple[int, int, int, int]:
@@ -166,6 +228,8 @@ def test_a_fixture_reads_as_the_bindings_parse_it(name: str) -> None:
     )
     assert found.inputs == tuple(_feature(f) for f in desc.input)
     assert found.outputs == tuple(_feature(f) for f in desc.output)
+    assert found.states == tuple(_feature(f) for f in desc.state)
+    assert found.training_inputs == tuple(_feature(f) for f in desc.trainingInput)
     assert found.predicted_feature_name == (desc.predictedFeatureName or None)
     assert found.predicted_probabilities_name == (
         desc.predictedProbabilitiesName or None
@@ -188,6 +252,10 @@ def test_a_fixture_reads_as_the_bindings_parse_it(name: str) -> None:
         return
     assert found.ml_program is not None
     counted = found.ml_program
+    assert counted.weights_outside_const is _compressed(spec)
+    if counted.weights_outside_const:
+        assert counted.blob_shapes == counted.immediate_shapes == ()
+        return
     assert _program(spec) == (
         len(counted.blob_shapes),
         sum(tensor_elements(s) for s in counted.blob_shapes),

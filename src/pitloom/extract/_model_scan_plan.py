@@ -18,7 +18,11 @@ and no model file of a format Pitloom reads lies directly in it (its header
 sniffed, quietly: :func:`~pitloom.extract.ai_model.format_roles.
 demotes_container`); else it is :class:`~pitloom.extract._model_grouping.
 Demoted`, and that read model file is read exactly as before. Only the
-outermost model directories are listed.
+outermost model directories are listed. Beside the read model file its
+folder's config describes, a model directory is listed under that file's
+model, unless it is of that file's format family
+(:func:`~pitloom.extract.ai_model.format_roles.format_family`: a Core ML
+bundle beside a ``.mlmodel``), which stays its own model (ruling 5).
 
 **Files.** A model file of a format Pitloom reads is a candidate wherever it
 lies, inside a model directory too, and is read as before; one of a format
@@ -69,6 +73,7 @@ from pitloom.extract._model_variants import variant_sets
 from pitloom.extract.ai_model import detect_ai_model_format_from_header
 from pitloom.extract.ai_model.format_roles import (
     demotes_container,
+    format_family,
     inner_file_is_own_model,
 )
 from pitloom.extract.scan_candidates import is_model_candidate_name
@@ -182,26 +187,28 @@ class _Evidence:
         return self.found[folder]
 
 
-def _primaries(members: Sequence[Member], *, single_model: bool) -> dict[Folder, Key]:
+def _primaries(
+    members: Sequence[Member], *, single_model: bool
+) -> dict[Folder, Member]:
     """Each folder's primary read model file among *members* that the
     folder's config describes (:func:`~pitloom.extract._model_grouping.
     anchors`, for a *single_model* run or a scan), by folder: one pass."""
     by_folder: dict[Folder, list[Member]] = {}
     for member in anchors(members, single_model=single_model):
         by_folder.setdefault(member.folder, []).append(member)
-    return {
-        folder: min(group, key=member_order).key for folder, group in by_folder.items()
-    }
+    return {folder: min(group, key=member_order) for folder, group in by_folder.items()}
 
 
 def _attach_directories(
     models: Sequence[DirectoryCandidate],
-    primaries: Mapping[Folder, Key],
+    primaries: Mapping[Folder, Member],
     configured: Callable[[Folder], bool],
 ) -> tuple[dict[Key, tuple[DirectoryCandidate, ...]], dict[Key, Key]]:
     """Each model directory of *models* of a format met once in its folder,
     whose folder's config is a model's and holds a read model file the
-    config describes, under that folder's primary read file."""
+    config describes, under that folder's primary read file; never one of
+    the primary's format family (:func:`~pitloom.extract.ai_model.
+    format_roles.format_family`: one format for ruling 5)."""
     by_folder: dict[Folder, list[DirectoryCandidate]] = {}
     for model in models:
         by_folder.setdefault(folder_of(model), []).append(model)
@@ -211,11 +218,14 @@ def _attach_directories(
         primary = primaries.get(folder) if configured(folder) else None
         if primary is None:
             continue
+        family = format_family(primary.model_format)
         seen = Counter(model.model_format for model in group)
         for model in group:
-            if seen[model.model_format] == 1:
-                attached.setdefault(primary, []).append(model)
-                primary_of[key_of(model)] = primary
+            if seen[model.model_format] == 1 and (
+                format_family(model.model_format) != family
+            ):
+                attached.setdefault(primary.key, []).append(model)
+                primary_of[key_of(model)] = primary.key
     return {k: tuple(v) for k, v in attached.items()}, primary_of
 
 
@@ -239,7 +249,7 @@ def _members(
 def _settled(
     directory: DirectoryCandidate,
     package: bool,
-    primaries: Mapping[Folder, Key],
+    primaries: Mapping[Folder, Member],
     configured: Callable[[Folder], bool],
 ) -> Demoted:
     """The :class:`~pitloom.extract._model_grouping.Demoted` record of the
@@ -250,7 +260,8 @@ def _settled(
     folder = own_folder(directory)
     held = configured(folder)
     primary = primaries.get(folder) if held else None
-    return Demoted(directory, package, primary, held and primary is None)
+    key = None if primary is None else primary.key
+    return Demoted(directory, package, key, held and primary is None)
 
 
 def plan_scan(

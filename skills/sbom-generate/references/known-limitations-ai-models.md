@@ -32,9 +32,12 @@ from the files beside it: say it was recognised, not read, and never present
 those facts as read from the weights. A `.tflite` or Core ML `.mlmodel` whose
 read failed (`[model-unreadable]`, `[over-cap]`) is the same, with that
 `Reason`; one that is read keeps its facts. A Core ML model that is not an ML
-Program is read but has no parameter count (`Reason: weight-reader-missing`,
-one `INFO:` `[weight-reader-missing]`). A Core ML `.mlpackage` or `.mlmodelc`
-directory is `[reader-missing]`. The stderr line says why and ends in its code,
+Program, or an ML Program with compressed weights, is read but has no
+parameter count (`Reason: weight-reader-missing`, one `INFO:`
+`[weight-reader-missing]`); a type that stores no weights (identity, a
+normaliser...) has none and says nothing. A Core ML `.mlpackage` or
+`.mlmodelc` directory is `[reader-missing]`, its own model also beside a
+`.mlmodel`. The stderr line says why and ends in its code,
 which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
 
@@ -126,7 +129,8 @@ entry instead), never dropped, with the same `WARNING:` from a scan and from
   property): the sum of the elements of the tensors
   (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX, PT2 (the
   sizes its weights config states), TF Lite (each data buffer once) and a Core
-  ML ML Program (its constant tensors, each weight blob once), or the Hub's own sum
+  ML ML Program (its constant tensors, each weight blob once, as the model file
+  states their shapes; none for compressed weights), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`, same method); for CRFsuite, its
   feature count (`Method: one_weight_per_feature`). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied

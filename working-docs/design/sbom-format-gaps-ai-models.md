@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# SBOM format gaps: AI models and datasets (FG-18 to FG-26)
+# SBOM format gaps: AI models and datasets (FG-18 to FG-27)
 
 See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger: rules,
 entry template and the index of every entry).
@@ -271,3 +271,28 @@ entry template and the index of every entry).
   `tests/extract/model_grouping/test_model_variants.py`
 - Status: noted
 - Date: 2026-11-29
+
+### FG-27 No property records a model's state or training inputs
+
+- Format and version: SPDX 3.0.1, AI profile (`ai_AIPackage`; the 3.1
+  development model not checked)
+- Element or property: none. Nearest: `ai_informationAboutApplication`
+  (free text, read as intended use: FG-3), where Pitloom writes the inputs
+  and outputs
+- Fact to record: a Core ML model's state features (`ModelDescription.state`,
+  `FunctionDescription.state`: a stateful model's KV cache or accumulator,
+  each with its name, element type and shape) and the training inputs of an
+  updatable model (`ModelDescription.trainingInput`), as the file states them
+- Pitloom today: the properties `states` and `training_inputs` (JSON lists of
+  features, the shape of an input), each with a `Field:` provenance, carried
+  only in the source-metadata annotation; neither is written as an input, an
+  output or the application text (`pitloom.extract.ai_model._coreml_fields`)
+- Why imprecise: a state is neither an input nor an output of a prediction,
+  and the training inputs describe how the model is updated on a device, not
+  how it is applied; no property says either, so a consumer sees them only
+  in the annotation
+- Proposal: typed model I/O in the AI profile, with a role (input, output,
+  state, training input), to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: `tests/extract/ai_model/test_coreml_weights.py`
+- Status: noted
+- Date: 2026-11-30

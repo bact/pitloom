@@ -120,7 +120,8 @@ def test_the_silero_ml_program_maps_as_onnx_maps_like_fields() -> None:
             for key in ("conversion_date", "source", "source_dialect", "version")
         },
         "parameter_count": "Source: silero-vad-ml-program.mlmodel | Field: "
-        "mlProgram const operations (val: blobFileValue, immediateValue) | "
+        "mlProgram const operations (val), shapes stated in the model file, "
+        "weight file not read | "
         "Method: tensor_element_sum",
     }
 
@@ -528,15 +529,16 @@ def test_an_ml_program_walk_stopped_by_a_bound_is_not_measured(
 def test_a_string_bound_that_stops_the_walk_says_the_count_is_left_out(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(coreml, "COREML_LIMITS", Limits(max_coreml_string_bytes=4))
+    limits = Limits(max_coreml_string_bytes=4, max_coreml_name_bytes=4)
+    monkeypatch.setattr(coreml, "COREML_LIMITS", limits)
     blob = const(tensor_type(4), blob=("weights.bin", 0))
     data = model(description(metadata(lfield(1, "abcde"))), ml_program(blob))
     path = _write(tmp_path, data)
     read_coreml(path)
-    cap = f"FORMAT=coreml FILE={path}: larger than the 4-byte Core-ML-string cap"
+    shown = f"FORMAT=coreml FILE={path}: larger than the 4-byte"
     assert logged_warnings(caplog) == [
-        f"{cap}; longer strings not read",
-        f"{cap}; parameter count not recorded",
+        f"{shown} Core-ML-string cap; longer strings not read",
+        f"{shown} ML-Program-name cap; parameter count not recorded",
     ]
 
 

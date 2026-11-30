@@ -38,6 +38,7 @@ it, and its row in that test:
 | `PROBED_ALOUD_FORMATS` (`probes_beside_quietly`) | named on its own, has its directory's probe said (`over-cap`) | 1b | `_model_named.named_plan` |
 | `LATE_BATCH_FORMATS` (`built_late`) | is built after every other element | 1b | `_ai_batches.is_recognised_only` |
 | `FALLBACK_ENTRY_FORMATS` (`keeps_format_only_entry`) | whose reader fails (a parse error, a bound), keeps the format-only entry, its weights' facts `not_measured` for the reason its one `WARNING:` gives (`model-unreadable`, `over-cap`), never a bare stub | choice B3 | `scanner._failed_entry` |
+| `FORMAT_FAMILIES` (`format_family`) | is one format with the others of its family for ruling 5: a model directory of the folder's primary's family is never listed under it (Core ML `.mlmodel`, `.mlpackage`, `.mlmodelc`) | ruling 5; choice B22 | `_model_scan_plan._attach_directories` |
 
 TensorFlow Lite since its reader (2026-11-30, choice U4): out of
 `UNREAD_FORMATS`, `NON_ANCHOR_FORMATS`, `SERIALISATION_FORMATS` (a read
@@ -82,7 +83,8 @@ is reached by a `.mlmodel` named on its own in a SavedModel
 (`_model_named.named_plan`). Its format name sorts first among the formats
 after `PRIMARY_ORDER`, so in a scan a `.mlmodel` beside an HDF5, Keras or
 TensorFlow Lite file and a config is the folder's primary (and a model
-directory beside it is listed under it: B19); in a single-model run it never
+directory of another format family beside it is listed under it: B19; a
+Core ML bundle keeps its own package, one family: B22); in a single-model run it never
 anchors, and beside only unread formats it is the primary by the same order
 as before its reader, now read (B20).
 

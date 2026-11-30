@@ -36,8 +36,8 @@ and this project adheres to
   start; a kit version not tested warns ([#618])
 - TensorFlow Lite files are read (inputs, outputs, parameter count, operators, Model
   Metadata), with no extra, and linked as variants ([#620])
-- Core ML `.mlmodel` files are read (type, inputs, outputs, ML Program parameter count),
-  with no extra, and linked as variants ([#621])
+- Core ML `.mlmodel` files are read (type, inputs, outputs, states, a plain ML Program's
+  parameter count), with no extra, and linked as variants ([#621])
 
 ### Changed
 

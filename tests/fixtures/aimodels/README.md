@@ -11,8 +11,9 @@ The `coreml/`, `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `hf-folder/`, `keras/
 subdirectories contain small AI model files used as integration test fixtures.
 The `flax/`, `openvino/` and `rust_ot/` subdirectories hold
 files of a few bytes in formats Pitloom recognises but does not read
-(`tflite/tiny.tflite` is such a file, kept as one that does not parse;
-`coreml/tiny.mlmodel` one that parses with almost no facts), and the
+(`tflite/tiny.tflite` and `coreml/tiny.mlmodel` were made the same way for
+formats read since: the first a TensorFlow Lite file that does not parse,
+the second a typeless Core ML model that is read), and the
 `coreml_compiled/`, `coreml_package/`, `orbax/` and `tf_savedmodel/`
 subdirectories a model directory each, a few small files
 ([how each was made](details/sidecar-only.md)).
@@ -88,6 +89,11 @@ recognised under another suffix.
 | `coreml/pipeline-scaler-glm.mlmodel` | Core ML (generated, coremltools 9.0) | Pipeline of a scaler and a GLM regressor, specification 4 | CC0-1.0 |
 | `coreml/silero-vad-ml-program.mlmodel` | Core ML ML Program (FluidInference) | Silero VAD, the `model.mlmodel` of an `.mlpackage`, 309,221 parameters | MIT |
 | `coreml/jina-embeddings-v2-small-en-ml-program.mlmodel` | Core ML ML Program (Jina AI) | Text embeddings, the `model.mlmodel` of an `.mlpackage`, 32,890,617 parameters | Apache-2.0 |
+| `coreml/linear-ml-program.mlmodel` | Core ML ML Program (generated, coremltools 9.0) | One linear layer, 8,320 parameters | CC0-1.0 |
+| `coreml/linear-ml-program-palettised.mlmodel` | Core ML ML Program (generated, coremltools 9.0) | The same, 4-bit palettised (iOS 16): no count | CC0-1.0 |
+| `coreml/linear-ml-program-quantised-ios18.mlmodel` | Core ML ML Program (generated, coremltools 9.0) | The same, linearly quantised (iOS 18): no count | CC0-1.0 |
+| `coreml/stateful-ml-program.mlmodel` | Core ML ML Program (generated, coremltools 9.0) | One state (an accumulator) | CC0-1.0 |
+| `coreml/updatable-nn.mlmodel` | Core ML (generated, coremltools 9.0) | Updatable neural network, two training inputs | CC0-1.0 |
 | `flax/flax_model.msgpack` | Flax (recognised, not read) | 12-byte MessagePack map `{"params": {"w": 1}}` | CC0-1.0 |
 | `openvino/openvino_model.xml`, `openvino/openvino_model.bin` | OpenVINO IR (recognised, not read) | XML graph with a `net` root, and 16 zero bytes of placeholder weights | CC0-1.0 |
 | `rust_ot/rust_model.ot` | `rust_model.ot` (recognised, not read) | Stored ZIP with two entries under `archive/` | CC0-1.0 |
@@ -124,7 +130,10 @@ One file per format, with source, licence and notable extracted metadata:
 - [PyTorch PT2](details/pytorch-pt2.md) (`pytorch_pt2/`)
 - [Safetensors](details/safetensors.md) (`safetensors/`)
 - [TensorFlow Lite](details/tflite.md) (`tflite/`)
-- [Core ML reader](details/coreml-reader.md) (`coreml/`, but `tiny.mlmodel`)
-- [Recognised, not read](details/sidecar-only.md) (`coreml/tiny.mlmodel`,
-  `flax/`, `openvino/`, `rust_ot/`, `tflite/tiny.tflite`; the directories
-  `coreml_compiled/`, `coreml_package/`, `orbax/`, `tf_savedmodel/`)
+- [Core ML reader](details/coreml-reader.md) (`coreml/`, but `tiny.mlmodel`;
+  the third-party notices: [coreml/third-party-notices.md](coreml/third-party-notices.md))
+- [Recognised, not read](details/sidecar-only.md) (`flax/`, `openvino/`,
+  `rust_ot/`; the placeholders `coreml/tiny.mlmodel`, a typeless Core ML
+  model that is read, and `tflite/tiny.tflite`, a TensorFlow Lite file that
+  does not parse; the directories `coreml_compiled/`, `coreml_package/`,
+  `orbax/`, `tf_savedmodel/`)

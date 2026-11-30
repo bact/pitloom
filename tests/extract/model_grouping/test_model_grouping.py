@@ -28,8 +28,8 @@ from pitloom.extract._model_grouping import (
     Member,
     group_serialisations,
     primary_rank,
-    say_container_unlisted,
 )
+from pitloom.extract._model_grouping_say import say_container_unlisted
 from pitloom.logging_config import CODE_ATTR
 
 _F = AiModelFormat

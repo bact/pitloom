@@ -53,7 +53,7 @@ file only); see
 
 | Format | Suffixes scanned | Header check | Reads | Library (extra) |
 | :----- | :--------------- | :----------- | :---- | :-------------- |
-| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf) | `Model` message by Pitloom's own reader (memory-mapped, within a work budget): specification version, model type, description, version, licence, author, inputs and outputs, `coremltools` version, user-defined entries; the parameter count of an ML Program | none |
+| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf) | `Model` message by Pitloom's own reader (memory-mapped, within a work budget): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, user-defined entries; the parameter count of an ML Program | none |
 | CRFsuite | `.crfsuite`, `.model` | magic `lCRF` | header and label strings | none |
 | fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory | `fasttext-community` (`fasttext`) |
 | GGUF | `.gguf` | magic `GGUF` | key-value header and tensor infos, by Pitloom's own reader (memory-mapped; arrays as length and type) | `gguf` (`gguf`), for quantisation names and tensor sizes |
@@ -110,7 +110,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (header only) |
 | TensorFlow Lite | `author` of the Model Metadata (`TFLITE_METADATA`), when the file has it: one name | -- | Sum over the buffers that hold data, each once, by the shape of the first tensor that uses it |
-| Core ML | `metadata.author` of the model: one name | -- | An ML Program only: the element counts of its constant tensors, each weight blob once; none (`not_measured`) for any other model type |
+| Core ML | `metadata.author` of the model: one name | -- | An ML Program only: the element counts of its constant tensors, each weight blob once, as the model file states their shapes; none (`not_measured`) for compressed weights or any other model type that stores weights |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
 In the provenance the values are keyed by their field names, `originators`,
@@ -204,13 +204,20 @@ it labels that too.
   among many tensors), never buffer 0; a sparse tensor counts by its dense
   shape. Per-tensor quantisation parameters are not read.
 - Core ML counts only an ML Program (`mlProgram`): the element count of each
-  `const` operation's tensor, as the model file states its dimensions, each
-  weight blob once (the weight file is not opened). A neural network,
-  pipeline, tree ensemble, generalised linear or other classical model keeps
-  its weights where Pitloom's reader does not go: no count, `Evidence:
-  not_measured | Reason: weight-reader-missing`, and one `INFO:` line per model
+  `const` operation's tensor, taken from the dimensions the model file states
+  (its provenance says so), each weight blob once; the weight file is never
+  opened, so the count is not checked against it. An ML Program with
+  compressed weights (palettised, quantised or sparse: a `constexpr_`
+  operation, or a weight blob anywhere but in a `const` operation) gets no
+  count, nor does a neural network, pipeline, tree ensemble, generalised
+  linear or other classical model, which keeps its weights where Pitloom's
+  reader does not go: `Evidence: not_measured | Reason:
+  weight-reader-missing`, and one `INFO:` line per model
   ([`weight-reader-missing`](message-codes-model-formats.md#weight-reader-missing)).
-  A file that names no model type stores no weights: no count and no line.
+  A file that names no model type, or one whose type stores no weights
+  (identity, an array feature extractor, a feature vectoriser, a normaliser,
+  non-maximum suppression, sound analysis preprocessing), has no count and
+  no line.
 - A Safetensors file that is one shard of a model gives that file's count,
   and the format has no sign that it is a shard. A GGUF file with
   `split.count` above 1 gives none, since its sum would understate the model.

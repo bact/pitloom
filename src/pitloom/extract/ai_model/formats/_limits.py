@@ -66,11 +66,23 @@ class Limits:
         max_coreml_operations: Most operations an ML Program walk visits,
             in every block, nested ones included.
         max_coreml_nesting: Deepest ML Program block walked, a function's
-            block being level 1 (control flow nests blocks in operations).
+            block being level 1 (control flow nests blocks in operations),
+            and deepest value looked into for a weight file reference (a
+            tuple, list or dictionary value nests values).
+        max_coreml_name_bytes: Longest ML Program name read: a function's
+            ``opset`` (and a block specialization's key of the same length)
+            and a blob file name. Real ones are identifiers and paths of
+            a few tens of bytes (``@model_path/weights/weight.bin``). An
+            operation type or an attribute key is compared by its length
+            first, never read whole.
+        max_coreml_type_members: Most field numbers of a ``Model.Type``
+            member (or of an undeclared field in its range) recorded in one
+            Core ML model; the last of each is kept whatever their number.
+            Real models set one.
         max_coreml_work: Budget for one Core ML read: each protobuf field
             and each packed element read costs 1 (about 2 us). A 33 M
-            parameter ML Program (jina, 48,702 bytes) costs 4,132, so the
-            default covers a ``model.mlmodel`` of some 45 MB.
+            parameter ML Program (jina, 48,702 bytes) costs 6,366, so the
+            default covers a ``model.mlmodel`` of some 30 MB.
         max_tflite_read_bytes: Budget for what one TensorFlow Lite read
             looks at: every byte of a table, vtable slot, scalar, vector
             and string it reads counts, a table read twice twice, and
@@ -117,6 +129,8 @@ class Limits:
     max_coreml_shape_rank: int = 64
     max_coreml_operations: int = 1_000_000
     max_coreml_nesting: int = 16
+    max_coreml_name_bytes: int = 4096
+    max_coreml_type_members: int = 16
     max_coreml_work: int = 4_000_000
     max_tflite_read_bytes: int = 32 * 1024 * 1024
     max_tflite_subgraphs: int = 4096
@@ -148,6 +162,8 @@ class Limits:
             "max_coreml_shape_rank",
             "max_coreml_operations",
             "max_coreml_nesting",
+            "max_coreml_name_bytes",
+            "max_coreml_type_members",
             "max_coreml_work",
             "max_tflite_read_bytes",
             "max_tflite_subgraphs",

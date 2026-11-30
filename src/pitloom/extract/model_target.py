@@ -53,7 +53,7 @@ from pitloom.extract._model_folder import (
     shown_in,
     unread_models,
 )
-from pitloom.extract._model_grouping import say_container_unlisted
+from pitloom.extract._model_grouping_say import say_container_unlisted
 from pitloom.extract._model_named import (
     ModelFile,
     has_model_suffix,

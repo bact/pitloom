@@ -101,18 +101,39 @@ After merging the TensorFlow Lite branch (B11-B17) into the Core ML reader
 | Id | Choice | Alternative not taken | Why | Commit |
 | :- | :----- | :-------------------- | :-- | :----- |
 | B18 | B11-B15 hold for Core ML `.mlmodel` as for TensorFlow Lite, through the one set (`SINGLE_MODEL_SERIALISATION_FORMATS` already held it): `loom model` lists a `.mlmodel` beside its folder's model as a file of that package, not read, its comment saying so, and never takes it as the primary. The catalogue text naming these formats says "recognised by its content, not by its suffix alone" (TensorFlow Lite by its bytes; Core ML by `.mlmodel` and its bytes) in the second `target-ambiguous` line and in the `serialization-ambiguous` and `target-ambiguous` summaries. | Keep "knows by its content" / "a format with no suffix of its own". | Both were true for TensorFlow Lite only: a `.mlmodel` needs its suffix too. One wording for both formats, no new line. | |
-| B19 | In a project or wheel scan, an unread serialisation beside a read `.mlmodel` or `.tflite` and a model config is listed under that read file's package (section 1), also where before the reader it was a package of its own: a model directory (`.mlpackage`, `.mlmodelc`) its own package beside the then-unread file, or a Flax file that was the folder's primary (`flax` sorts before `tflite`). That package is gone, its files kept under the read model, its registry id unused (never given to another element). | A per-ruling set of formats whose read file may neither list a model directory nor take the primary from an unread one, keeping the old package (two packages for one model, neither linked, or the model's package named after the file not read). | Section 1: an unread serialisation beside a read one "is not a second model", and the read one is the model's package. The old package stood only because nothing there was read; no file is dropped. Measured for `cmpkg_mlmodel`, `cmc_mlmodel` (Core ML), `hfanchor` and `hfrealunread` (TF Lite: unrecorded before this row). `loom model` keeps the old grouping (B14). | |
+| B19 | In a project or wheel scan, an unread serialisation beside a read `.mlmodel` or `.tflite` and a model config is listed under that read file's package (section 1), also where before the reader it was a package of its own: a model directory of another format family beside the read file (an `.mlpackage` beside a `.tflite`: `hfanchor`), or a Flax file that was the folder's primary (`flax` sorts before `tflite`: `hfrealunread`). That package is gone, its files kept under the read model, its registry id unused (never given to another element). A Core ML bundle beside a `.mlmodel` keeps its own package (narrowed by B22). | A per-ruling set of formats whose read file may neither list a model directory nor take the primary from an unread one, keeping the old package (two packages for one model, neither linked, or the model's package named after the file not read). | Section 1: an unread serialisation beside a read one "is not a second model", and the read one is the model's package. The old package stood only because nothing there was read; no file is dropped. Measured for `hfanchor` and `hfrealunread` (TF Lite); `cmpkg_mlmodel`, `cmc_mlmodel` no longer lose (B22). `loom model` keeps the old grouping (B14). | |
 | B20 | In a single-model run, a folder of a `.mlmodel` and formats with no reader (or a `.tflite`) groups as before the reader, by format name: the `.mlmodel` sorts first, so it is the folder's model, now read, the others files of it (`loom model DIR` on `.mlmodel` + `.tflite` + config: exit 0, as before; the line said `model-ambiguous` exit 1 before the merge). A `.mlmodel` beside a model directory and a config is two models there (`model-ambiguous`, exit 1), as before. | Let the `.mlmodel` anchor where the pre-reader tree refused (a gain). | B14 decides by format set, not by outcome; the refusal names both and says to name one. | |
 | B21 | A Core ML file that names no model type (no `Type` member: `tiny.mlmodel`, an empty file) stores no weights: no parameter count, no `not_measured` entry and no line. A `Type` member the reader does not know still says `weight-reader-missing`. | A new reason for "the file names no model type"; keep `weight-reader-missing`. | Absent source data is not an error; `not_measured` is a deviation (evidence levels, rule 7), and "no reader for the weights" was false for a file with none. | |
 
 #### Losses against the pre-reader behaviour
 
 After this merge, against `6e0e9b1` (both readers' corpora, 427 inputs):
-only B19, by choice, in a project or wheel scan: the model directory's own
-package (`cmpkg_mlmodel`, `cmc_mlmodel`, `hfanchor`) or the Flax primary's
-package (`hfrealunread`), each with its registry id unused. No exit status
-got worse; no file element is missing; no input holding neither format
-changed its SBOM except a Core ML file named inside a bundle, now read.
+only B19, by choice, in a project or wheel scan: the package of a model
+directory of another format family beside a read `.tflite` (`hfanchor`) or
+of the Flax primary (`hfrealunread`), each with its registry id unused.
+Since B22, `cmpkg_mlmodel` and `cmc_mlmodel` (a Core ML bundle beside a
+`.mlmodel`) keep both packages and every registry id (12/12, 14/14), as
+before the reader. No exit status got worse; no file element is missing; no
+input holding neither format changed its SBOM except a Core ML file named
+inside a bundle, now read.
+
+#### After the review of the Core ML reader (B22-B32)
+
+Against the reader's head (`c656340`):
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| B22 | Core ML `.mlmodel`, `.mlpackage` and `.mlmodelc` are one format family for ruling 5 (`format_roles.FORMAT_FAMILIES`, `format_family()`): a model directory of the primary's family is never listed under it in a scan, so a bundle beside a read `.mlmodel` keeps its own package (two packages, both ids as before the reader). A Flax file, or a directory of another family, beside a read Core ML or TF Lite file is still a file of it (B19). | Keep B19 whole (one package, one id unused); a Core ML special case in the grouping code. | Reviewer's verdict: ruling 5 says two files of one format are never serialisations of each other, ruling 2 keeps a bundle found by its suffix a model directory, and `loom model DIR` already says two models there. A named mapping keeps the grouping code generic. `hfanchor` (`.tflite` beside `.mlpackage`) still loses its package: different families. | |
+| B23 | An ML Program with a `constexpr_` operation, or a blob reference anywhere but in a `const` operation's `val` (an attribute of an operation, a block, a function or the program; a value bound to an input; a value nested in a tuple, list or dictionary), has no count: `not_measured`, reason `weight-reader-missing`, with a second line of that code ("no reader for the compressed weights of this ML Program"). | Count the compressed tensors (`constexpr_lut_to_dense` indices, quantised data) by their shapes; keep counting the `const` ones. | The honest minimum: the stored shapes there are not the parameters' (8,320 read 128 palettised or quantised, with normal provenance). The first line ("of this model type") was false for an ML Program, which is counted when plain. | |
+| B24 | `Type` member numbers (declared or not) are kept within `Limits.max_coreml_type_members` (16, both lists together); past it one `over-cap` (`16-entry Core-ML-Type-member cap; later field numbers not listed`), the last member of each kind still kept. | Keep every number; refuse the file. | Review S2: 3.9 million empty members cost 660 MB. Real files set one. | |
+| B25 | The ML Program walk compares an operation type and an attribute key by length before reading (`const`, `val`, the `constexpr_` prefix: at most 10 bytes read), reads a function name, an `opset` (and only a block key of its length) and a blob file name whole within `Limits.max_coreml_name_bytes` (4 KiB); a longer opset or blob name ends the count honestly (`over-cap`, `ML-Program-name`). Every byte read is charged to `max_coreml_total_string_bytes`. | Key a long blob name by (length, offset); keep the 1 MiB string cap. | Review S3: 100 MiB read for 100 long types, blob names kept as keys (200 MB). A (length, offset) key would merge two files of names of one length: a wrong count, silently. | |
+| B26 | A length-delimited top-level field numbered 200 or more that the pinned `Model.proto` does not declare is no `Type` member: the last declared member is the model type; undeclared numbers are the `undeclared_fields` property (provenance `Field: Model`). With no declared member, the last undeclared one is still reported by number (`model_type_field`) and says `weight-reader-missing` (B21). | Every field from 200 a member, the last wins. | Review N1: `identity {}` then field 5000 lost its type; with `mlProgram` first the count was lost. A later schema may add any field there. | |
+| B27 | `identity`, `arrayFeatureExtractor`, `featureVectorizer`, `normalizer`, `nonMaximumSuppression` and `soundAnalysisPreprocessing` store no weights (`_coreml_fields.WEIGHTLESS_MODEL_TYPES`, each message read in the pinned `.proto`): no count, no `not_measured`, no line, as B21. Left out where the message holds fitted values (`scaler`, `imputer`, encoders, mappings, `classConfidenceThresholding`), an opaque payload (custom, serialised, Create ML) or a model elsewhere (linked, pipelines). | Say `weight-reader-missing` for every type but ML Program. | Review N2: "no reader for the weights" was false for a type with none; when in doubt a type stays out. | |
+| B28 | `ModelDescription.state` (13), `trainingInput` (50) and `FunctionDescription.state` (6) are read with the feature reader, within its caps, and kept as properties (`states`, `training_inputs`: JSON lists of the input/output spec); the default function's states replace an empty top level, as inputs do; training inputs are top level only. Format gap FG-27. | `AiModelMetadata` inputs (a state is no input); not read. | Review N4. No SPDX AI property says either: recorded precisely, mapped loosely. | |
+| B29 | One helper (`extract/ai_model/_mapped_file.mapped`) opens and memory maps a file for both the TF Lite and Core ML adapters, turning `OSError`, `OverflowError` and `ValueError` into the adapter's `ValueError("Failed to read <format> file ...")`; the test patches `mmap` as that module imports it. | Copy the TF Lite `_map` into the Core ML adapter. | Review N5; AGENTS.md: a pattern in two places is one helper. | |
+| B30 | The plain and the two compressed ML Programs, and a stateful and an updatable model, are made by `generate_fixtures.py` (coremltools 9.0, conversion date fixed, deterministic bytes, two runs identical), not copied from the reviewer's scratch output (same builders, a clock date and an unstable map order). Third-party notices sit beside the vendored files (`coreml/third-party-notices.md`, `tflite/third-party-notices.md`). | Copy the reviewer's files; notices only in `details/`. | Reproducible fixtures; MIT asks for its copyright and permission notice beside copies. | |
+| B31 | Owner to decide: whether a count from shapes a file states, without reading the weights, is `measured` or `declared` is a cross-format question (Safetensors, GGUF, ONNX external data, TF Lite offset buffers, Core ML ML Program); left as is (`Method: tensor_element_sum`, no `Evidence: declared`). Core ML's field label now says `shapes stated in the model file, weight file not read`, and the docs say so. | Mark Core ML alone `declared` (one format unlike its siblings). | Review: a 60-byte file can state 10^12 parameters; the other readers derive the count the same way. | |
+| B32 | `model-unreadable`'s `did` and advice, and the generator's outcome cells for it and `over-cap`, say that a TensorFlow Lite or Core ML file keeps the facts of the files beside it; code, level and lines unchanged. The four `say_*` helpers left `_model_grouping.py` for `_model_grouping_say.py` (no behaviour change; the file was over 500 lines). | Leave "a stub" for every format. | The catalogue is the skills' contract; the text was false for the two formats with a fallback entry (B3). | |
 
 ### Coverage gaps from `main` (U5)
 
@@ -133,4 +154,41 @@ Its three top risks are guarded as follows:
 
 ## Not done, for the owner
 
-Filled in at the end of the work.
+Pull requests, in merge order (none merged; #617 is independent):
+#589 (the original), #618 (kit), #619 (format roles), #620 (TF Lite),
+#621 (Core ML); #617 (coverage gaps from `main`). Each of #618-#621 has
+`main` as base so that CI runs, so its diff includes the ones before it
+until they merge.
+
+To decide:
+
+- A3a: the new catalogue condition `untested` (the kit version warning).
+- A6: a library caller whose own config asks for a scan on a Hub model is
+  ignored without a warning.
+- A9: the kit is started once with `--help` when a scan is set up, to
+  prove it starts. Revert that row if the kit should not be run for a test.
+- B19: in a scan, an unread file (Flax) or a model directory of another
+  format family beside a read TF Lite or Core ML file is listed under it;
+  one test input (`hfanchor`: a `.tflite` beside an `.mlpackage`) and one
+  (`hfrealunread`: Flax beside a `.tflite`) lose a package this way.
+- B31: whether a parameter count from the shapes a file states (the weights
+  not read) is `measured` or `declared`, across formats.
+- The copyright holder of FluidInference's Core ML conversion of Silero VAD
+  (none stated; `coreml/third-party-notices.md`), or replace that fixture
+  with an ML Program made by us.
+- #617: its `CHANGELOG.md touched` check is red by design (tests only), as
+  on #590 and #593; add an entry if it should be green.
+
+Not done:
+
+- No mutation run over the whole of the new readers; each review round
+  broke 5 to 13 checks by hand and a test failed for each.
+- No test against a live kit, and no network route (Hub, Git URL) was run.
+- The `sbom-generate` skill is at its limits (description 1024 of 1024
+  characters, body 16,384 of 16,384 bytes); `docs/ai-model-formats-fields.md`
+  is at 28.9 KB of 30. The next addition to any of them needs a cut or a
+  split first.
+- `ModelDescription` facts the Core ML reader keeps only as properties
+  (states, training inputs) are in the ledger as FG-27.
+- The pull request descriptions carry a "Generated by" footer that the API
+  adds on every write from this session; it has to be removed by hand.

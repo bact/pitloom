@@ -167,7 +167,8 @@ adds no key.
 `download-timeout`, `download-network-failed`, `lfs-pointer`,
 `file-unreadable`, `dir-unlistable`, `reader-missing`, `weight-reader-missing`
 (a read model whose weights Pitloom's reader does not read: a Core ML model
-other than an ML Program) or `model-unreadable`, the code of the line that said
+other than an ML Program, or an ML Program with compressed weights) or
+`model-unreadable`, the code of the line that said
 why. A model file of a format Pitloom recognises before reading it
 (TensorFlow Lite, Core ML `.mlmodel`) whose read fails keeps its entry, its weights' facts reading `Evidence: not_measured | Reason:
 model-unreadable` (or `over-cap` over a cap). Today `over-cap`, `file-unreadable` and `dir-unlistable` are written,

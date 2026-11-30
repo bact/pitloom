@@ -103,6 +103,9 @@ _FILE_LISTS = {
     "multi_signatures.tflite": _TFLITE_LISTS | {"signature_defs"},
     "sparse_tensor.tflite": {"custom_operators", "operators", "tensor_types"},
     "test_model.tflite": {"custom_operators", "operators", "tensor_types"},
+    # Core ML's states and training inputs (choice B28).
+    "stateful-ml-program.mlmodel": {"states"},
+    "updatable-nn.mlmodel": {"training_inputs"},
 }
 
 _TRAINING_CONFIG = {
@@ -345,6 +348,11 @@ _INTEGER_PROPERTIES = frozenset(
 )
 
 
+# Properties a reader holds as the text of a boolean: Core ML's isUpdatable
+# (the updatable fixture, choice B30).
+_BOOLEAN_PROPERTIES = frozenset({"is_updatable"})
+
+
 def _expected_type(key: str, file_type: str | None) -> str | None:
     """The ``valueTypes`` entry *key* must have, from the GGUF type the file
     declares, else from its property name."""
@@ -356,7 +364,7 @@ def _expected_type(key: str, file_type: str | None) -> str | None:
         return "float" if file_type.startswith("FLOAT") else None
     if key in _INTEGER_PROPERTIES or key.startswith("opset."):
         return "integer"
-    return None
+    return "boolean" if key in _BOOLEAN_PROPERTIES else None
 
 
 _TYPE_PATTERNS = {

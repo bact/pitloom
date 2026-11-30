@@ -34,8 +34,9 @@ MODEL_SPECIFICATION_VERSION: Final = 1
 MODEL_DESCRIPTION: Final = 2
 MODEL_IS_UPDATABLE: Final = 10
 #: The lowest field number of ``Model.Type``; every field below it is a
-#: plain field, so a length-delimited field numbered from here on that the
-#: table does not know is reported as an unknown member.
+#: plain field. A length-delimited field numbered from here on that
+#: :data:`MODEL_TYPES` does not declare is no member (a later schema may add
+#: any field there); the reader lists it by number.
 MODEL_TYPE_FIRST: Final = 200
 
 #: ``Model.Type``: field number -> member name.
@@ -88,6 +89,8 @@ DESCRIPTION_INPUT: Final = 1
 DESCRIPTION_OUTPUT: Final = 10
 DESCRIPTION_PREDICTED_FEATURE_NAME: Final = 11
 DESCRIPTION_PREDICTED_PROBABILITIES_NAME: Final = 12
+DESCRIPTION_STATE: Final = 13
+DESCRIPTION_TRAINING_INPUT: Final = 50
 DESCRIPTION_FUNCTIONS: Final = 20
 DESCRIPTION_DEFAULT_FUNCTION_NAME: Final = 21
 DESCRIPTION_METADATA: Final = 100
@@ -98,6 +101,7 @@ FUNCTION_INPUT: Final = 2
 FUNCTION_OUTPUT: Final = 3
 FUNCTION_PREDICTED_FEATURE_NAME: Final = 4
 FUNCTION_PREDICTED_PROBABILITIES_NAME: Final = 5
+FUNCTION_STATE: Final = 6
 
 # FeatureDescription
 FEATURE_NAME: Final = 1
@@ -173,15 +177,28 @@ STATE_ARRAY: Final = 1
 
 # MIL.proto (package CoreML.Specification.MILSpec)
 PROGRAM_FUNCTIONS: Final = 2  # map<string, Function>
+PROGRAM_ATTRIBUTES: Final = 4  # map<string, Value>
 FUNCTION_OPSET: Final = 2
 FUNCTION_BLOCK_SPECIALIZATIONS: Final = 3  # map<string, Block>
+FUNCTION_ATTRIBUTES: Final = 4  # map<string, Value>
 BLOCK_OPERATIONS: Final = 3
+BLOCK_ATTRIBUTES: Final = 4  # map<string, Value>
 OPERATION_TYPE: Final = 1
+OPERATION_INPUTS: Final = 2  # map<string, Argument>
 OPERATION_BLOCKS: Final = 4
 OPERATION_ATTRIBUTES: Final = 5  # map<string, Value>
+ARGUMENT_ARGUMENTS: Final = 1  # repeated Argument.Binding
+BINDING_VALUE: Final = 2  # Argument.Binding.value (oneof binding)
 VALUE_TYPE: Final = 2
 VALUE_IMMEDIATE: Final = 3
 VALUE_BLOB_FILE: Final = 5
+#: ``ImmediateValue`` members that hold values: tuple, list, dictionary.
+IMMEDIATE_CONTAINERS: Final = frozenset({2, 3, 4})
+IMMEDIATE_DICTIONARY: Final = 4
+#: ``TupleValue.values``, ``ListValue.values`` and ``DictionaryValue.values``.
+CONTAINER_VALUES: Final = 1
+#: ``DictionaryValue.KeyValuePair``: key and value, each a ``Value``.
+DICTIONARY_PAIR_VALUES: Final = frozenset({1, 2})
 VALUE_TYPE_TENSOR: Final = 1  # ValueType.tensorType
 #: The other ``ValueType`` members: list, tuple, dictionary, state.
 VALUE_TYPE_OTHERS: Final = frozenset({2, 3, 4, 5})
@@ -195,3 +212,9 @@ BLOB_OFFSET: Final = 2
 #: The operation type and attribute whose value a parameter count reads.
 CONST_OPERATION: Final = b"const"
 CONST_VALUE_ATTRIBUTE: Final = b"val"
+#: The type prefix of coremltools' operations that build a weight from
+#: compressed data at load time (``constexpr_lut_to_dense``,
+#: ``constexpr_affine_dequantize``, ``constexpr_blockwise_shift_scale``...):
+#: a coremltools naming convention of the MIL opsets, not a field of
+#: ``MIL.proto``.
+COMPRESSED_OPERATION_PREFIX: Final = b"constexpr_"

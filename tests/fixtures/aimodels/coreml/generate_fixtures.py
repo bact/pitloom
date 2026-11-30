@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: CC0-1.0
-"""Generate the four small Core ML test fixtures (coremltools 9.0).
+"""Generate the seven small Core ML test fixtures (coremltools 9.0).
 
 Not imported by tests; the committed files are the reference. Bytes are
 reproducible: no clock, fixed weights, and ``SerializeToString(
@@ -17,8 +17,19 @@ classes and pure-Python builders are used):
         tests/fixtures/aimodels/coreml/generate_fixtures.py
 
 Writes ``nn-classifier.mlmodel``, ``tree-regressor.mlmodel``,
-``glm-classifier.mlmodel`` and ``pipeline-scaler-glm.mlmodel`` beside this
-script (``details/coreml-reader.md``).
+``glm-classifier.mlmodel``, ``pipeline-scaler-glm.mlmodel`` and three ML
+Programs of one linear layer (128 x 64 weights and 128 biases: 8,320
+parameters) beside this script (``details/coreml-reader.md``): plain
+(``linear-ml-program.mlmodel``), palettised to 4 bits for iOS 16 (the
+compressed weight held in a ``constexpr_lut_to_dense`` operation's
+attributes) and linearly quantised for iOS 18 (a
+``constexpr_blockwise_shift_scale`` operation whose data are inline input
+bindings). Only each package's ``model.mlmodel`` is kept: the count needs no
+weight file. coremltools stamps a conversion date; it is set to a fixed one.
+Two more cover the description fields of those kinds of model: a stateful ML
+Program for iOS 18 (``stateful-ml-program.mlmodel``: one ``state``, an
+accumulator) and an updatable neural network
+(``updatable-nn.mlmodel``: ``isUpdatable``, two ``trainingInput``).
 """
 
 from __future__ import annotations
@@ -32,9 +43,13 @@ import numpy as np
 from coremltools.models import datatypes  # pyrefly: ignore[missing-import]
 from coremltools.models.neural_network import (  # pyrefly: ignore[missing-import]
     NeuralNetworkBuilder,
+    SgdParams,
 )
 from coremltools.models.tree_ensemble import (  # pyrefly: ignore[missing-import]
     TreeEnsembleRegressor,
+)
+from coremltools.converters.mil import (  # pyrefly: ignore[missing-import]
+    Builder as mb,
 )
 from coremltools.proto import Model_pb2  # pyrefly: ignore[missing-import]
 
@@ -150,8 +165,137 @@ def pipeline_scaler_glm() -> None:
     save_spec(pipeline, "pipeline-scaler-glm.mlmodel")
 
 
+#: The date coremltools stamps on a conversion, fixed so the bytes repeat.
+CONVERSION_DATE = "2026-11-30"
+
+
+def linear_program(target: Any) -> Any:
+    """An ML Program of one linear layer, fixed float32 weights, for the
+    deployment *target*."""
+
+    @mb.program(input_specs=[mb.TensorSpec(shape=(1, 64))], opset_version=target)
+    def prog(x: Any) -> Any:
+        weight = np.random.RandomState(0).rand(128, 64).astype(np.float32)
+        return mb.linear(x=x, weight=weight, bias=np.zeros(128, dtype=np.float32))
+
+    return ct.convert(
+        prog,
+        convert_to="mlprogram",
+        minimum_deployment_target=target,
+        compute_precision=ct.precision.FLOAT32,
+        skip_model_load=True,
+    )
+
+
+def save_program(model: Any, name: str, what: str) -> None:
+    """Write *model*'s ``model.mlmodel`` to *name*, its conversion date
+    fixed and the fixtures' texts set (coremltools' own ``userDefined``
+    keys kept)."""
+    spec = model.get_spec()
+    meta = spec.description.metadata
+    meta.shortDescription = f"Pitloom test fixture: {what}"
+    meta.author = "Pitloom test suite"
+    meta.license = "CC0-1.0"
+    meta.versionString = "0.0.1"
+    meta.userDefined["com.github.apple.coremltools.conversion_date"] = (
+        CONVERSION_DATE
+    )
+    save_spec(spec, name)
+
+
+def ml_programs() -> None:
+    """A plain ML Program and two with compressed weights."""
+    # pylint: disable-next=import-outside-toplevel
+    import coremltools.optimize.coreml as cto  # pyrefly: ignore[missing-import]
+
+    plain = linear_program(ct.target.iOS16)
+    save_program(plain, "linear-ml-program.mlmodel", "ML Program, plain")
+    palettised = cto.palettize_weights(
+        plain,
+        cto.OptimizationConfig(
+            global_config=cto.OpPalettizerConfig(
+                nbits=4, mode="uniform", weight_threshold=1
+            )
+        ),
+    )
+    save_program(
+        palettised,
+        "linear-ml-program-palettised.mlmodel",
+        "ML Program, 4-bit palettised weights",
+    )
+    quantised = cto.linear_quantize_weights(
+        linear_program(ct.target.iOS18),
+        cto.OptimizationConfig(
+            global_config=cto.OpLinearQuantizerConfig(
+                mode="linear_symmetric", weight_threshold=1
+            )
+        ),
+    )
+    save_program(
+        quantised,
+        "linear-ml-program-quantised-ios18.mlmodel",
+        "ML Program, linearly quantised weights (iOS 18)",
+    )
+
+
+def stateful_program() -> None:
+    """An ML Program with one state: it adds its input to an accumulator."""
+    fp16 = ct.converters.mil.mil.types.fp16
+
+    @mb.program(
+        input_specs=[
+            mb.StateTensorSpec((1, 4), dtype=fp16),
+            mb.TensorSpec((1, 4), dtype=fp16),
+        ],
+        opset_version=ct.target.iOS18,
+    )
+    def prog(acc: Any, x: Any) -> Any:
+        total = mb.add(x=mb.read_state(input=acc), y=x)
+        mb.coreml_update_state(state=acc, value=total)
+        return total
+
+    model = ct.convert(
+        prog,
+        convert_to="mlprogram",
+        minimum_deployment_target=ct.target.iOS18,
+        skip_model_load=True,
+    )
+    save_program(model, "stateful-ml-program.mlmodel", "ML Program with a state")
+
+
+def updatable_network() -> None:
+    """An updatable neural network: inner product 4 -> 3, trained by SGD
+    against a mean squared error."""
+    builder = NeuralNetworkBuilder(
+        [("x", datatypes.Array(4))],
+        [("y", datatypes.Array(3))],
+        disable_rank5_shape_mapping=True,
+    )
+    builder.add_inner_product(
+        "ip",
+        W=np.ones((3, 4), np.float32),
+        b=np.zeros(3, np.float32),
+        input_channels=4,
+        output_channels=3,
+        has_bias=True,
+        input_name="x",
+        output_name="y",
+    )
+    builder.make_updatable(["ip"])
+    builder.set_mean_squared_error_loss(
+        name="loss", input_feature=("y", datatypes.Array(3))
+    )
+    builder.set_sgd_optimizer(SgdParams(lr=0.01, batch=1))
+    builder.set_epochs(1)
+    describe(builder.spec, "updatable neural network")
+    save_spec(builder.spec, "updatable-nn.mlmodel")
+
+
 if __name__ == "__main__":
     nn_classifier()
     tree_regressor()
     glm_classifier()
     pipeline_scaler_glm()
+    ml_programs()
+    stateful_program()
+    updatable_network()

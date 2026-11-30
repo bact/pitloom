@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) but cannot read yet, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
 | [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory), or, in an SBOM of one model (loom model), in a format Pitloom reads, recognised by its content, not by its suffix alone (TensorFlow Lite, Core ML .mlmodel). | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
-| [`weight-reader-missing`](#weight-reader-missing) | INFO | A model file is read, but its weights are stored where Pitloom's reader of the format does not read them (a Core ML neural network, pipeline, tree ensemble or other classical model; a Core ML ML Program is counted): no parameter count is derived. | 0.26.0 |
+| [`weight-reader-missing`](#weight-reader-missing) | INFO | A model file is read, but its weights are stored where Pitloom's reader of the format does not read them (a Core ML neural network, pipeline, tree ensemble or other classical model, or an ML Program with compressed weights; an ML Program of plain constants is counted): no parameter count is derived. | 0.26.0 |
 
 ### `reader-missing`
 
@@ -116,13 +116,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: INFO.
 - **Means**: A model file is read, but its weights are stored where Pitloom's
   reader of the format does not read them (a Core ML neural network, pipeline,
-  tree ensemble or other classical model; a Core ML ML Program is counted): no
-  parameter count is derived.
+  tree ensemble or other classical model, or an ML Program with compressed
+  weights; an ML Program of plain constants is counted): no parameter count is
+  derived.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded the model's own metadata, inputs and outputs, and
   its parameter count as not_measured, reason weight-reader-missing. One line
-  per model; none for a Core ML file that names no model type, which stores no
-  weights (no count, no reason).
+  per model; none for a Core ML file that names no model type or a type that
+  stores no weights (identity, a feature extractor or vectoriser, a normaliser,
+  non-maximum suppression, sound analysis preprocessing): no count, no reason.
 - **Nothing to do**: The model is listed with its metadata; only its parameter
   count is missing, and its entry says why. Mention it only when the user asks
   why the count is missing.
@@ -130,4 +132,5 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: no reader for the weights of this model type; parameter count not measured [weight-reader-missing]
+  INFO: FORMAT=<format> FILE=<file>: no reader for the compressed weights of this ML Program; parameter count not measured [weight-reader-missing]
   ```

@@ -21,7 +21,6 @@ import json
 import logging
 import struct
 from pathlib import Path
-from typing import NoReturn
 
 import pytest
 
@@ -298,33 +297,6 @@ def test_a_bound_is_a_cap(
         read_tflite(path)
     cap = raised.value.cap
     assert (cap.limit, cap.reason, cap.model_format) == (limit, reason, "tflite")
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        OverflowError("cannot fit 'int' into an index-sized integer"),
-        ValueError("empty"),
-    ],
-    ids=["over-address-space", "emptied"],
-)
-def test_a_file_that_cannot_be_mapped_is_a_value_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
-) -> None:
-    """A file over 2 GB on a 32-bit Python (``OverflowError``), or one
-    emptied after its size was looked at, fails as any read does: only the
-    documented exceptions leave the reader."""
-
-    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
-        raise error
-
-    monkeypatch.setattr(adapter, "mmap", refuse)
-    path = _write(tmp_path, shared_buffers())
-    with pytest.raises(
-        ValueError, match="^Failed to read TensorFlow Lite file"
-    ) as raised:
-        read_tflite(path)
-    assert raised.value.__cause__ is error
 
 
 def test_a_long_list_is_cut_with_one_warning(

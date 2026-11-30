@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Core ML `.mlmodel` reader
 
 See also: [issue-79-follow-up-decisions.md](issue-79-follow-up-decisions.md)
-(U4, B0-B21), [model-metadata-readers.md](../design/model-metadata-readers.md)
+(U4, B0-B32), [model-metadata-readers.md](../design/model-metadata-readers.md)
 (the stdlib readers; step 5, ONNX, reuses the wire reader),
 [model-sidecar-only-tier-format-roles.md](../design/model-sidecar-only-tier-format-roles.md)
 (the sets the registration changes),
@@ -42,7 +42,7 @@ again wherever coremltools is installed.
 | `formats/coreml_features.py` | `FeatureDescription` and `FeatureType`; the read's state (`Reader`: budget, string caps, the bounds reached). |
 | `formats/coreml.py` | `read_coreml(source, limits) -> CoremlModel`: `Model`, `ModelDescription`, `Metadata`, multi-function descriptions. |
 | `formats/coreml_program.py` | The ML Program walk for the parameter count. |
-| `extract/ai_model/coreml.py` | The adapter `read_coreml(path) -> AiModelMetadata` (memory map, closed before return). |
+| `extract/ai_model/coreml.py` | The adapter `read_coreml(path) -> AiModelMetadata` (memory map through `_mapped_file.mapped`, shared with TF Lite, closed before return: B29). |
 | `extract/ai_model/_coreml_fields.py` | The mapping tables: type labels, feature specs, properties, the `coremltools` version rule. |
 
 Only `FormatError` subclasses leave the parser (`Malformed`,
@@ -66,11 +66,11 @@ against its message (`Malformed`).
 | `version` | `metadata.versionString` | same |
 | `license` | `metadata.license` | free text, set as read (no `warn_unless_expression`, as for ModelSpec's free-text key) |
 | `originators` | `metadata.author` | `originator_names()`, one name (no list syntax in the format) |
-| `type_of_model` | the `Type` member | a fixed table (`MODEL_TYPE_LABELS`), `Method: coreml_model_type`; an ML Program is `neural network` (as ONNX's graph); no label for `customModel`, `linkedModel`, `serializedModel` or a member the schema does not know |
+| `type_of_model` | the `Type` member | a fixed table (`MODEL_TYPE_LABELS`), `Method: coreml_model_type`; an ML Program is `neural network` (as ONNX's graph); no label for `customModel`, `linkedModel`, `serializedModel` or a member the schema does not know. Only a number the pinned `Model.proto` declares in the oneof is a member: an undeclared field from 200 on never hides one (B26) |
 | `inputs`, `outputs` | `description.input`/`output`, else the default function's (spec 9+) | `name`, `description` (`shortDescription`), `feature_type` (the member name, or `feature_type_field` by number), then what the member states: a multi-array's or a state's `dtype` (NumPy names, as ONNX: `float32`, `float64`, `float16`, `int32`, `int8`) and `shape` as stored (0 marks a flexible dimension in kraken), a scalar's `dtype` (`int64`, `float64`, `string`), an image's `width`, `height`, `color_space` (enum name), a dictionary's `key_dtype`, a sequence's `element_dtype`, `optional`. An image or a dictionary is not forced into a tensor |
-| `parameter_count` | ML Program only | see below; every other type `not_measured`, reason `weight-reader-missing`, one `INFO:` line; a file with no `Type` member stores no weights: nothing, silently |
+| `parameter_count` | ML Program only | see below; an ML Program with compressed weights and every other type that may store weights `not_measured`, reason `weight-reader-missing`, one `INFO:` line; a file with no `Type` member, or a type that stores no weights (below), nothing, silently |
 | `quantization` | -- | absent |
-| `properties`, `raw_metadata` | `source_metadata()` | `specification_version` (typed integer), `model_type` (member name) or `model_type_field` (an unknown member's number), `type_members` (JSON list, only when the file sets several), `is_updatable` (`true`, when set), `predicted_feature_name`, `predicted_probabilities_name`, `functions` (JSON list), `default_function_name`, and `user_defined.<key>` for each entry, sorted by key |
+| `properties`, `raw_metadata` | `source_metadata()` | `specification_version` (typed integer), `model_type` (member name) or `model_type_field` (the last undeclared number, when no declared member is set), `type_members` (JSON list of declared members, only when the file sets several), `undeclared_fields` (JSON list, B26), `is_updatable` (`true`, when set), `states` and `training_inputs` (JSON lists of feature specs, B28; FG-27), `predicted_feature_name`, `predicted_probabilities_name`, `functions` (JSON list), `default_function_name`, and `user_defined.<key>` for each entry, sorted by key |
 | provenance | `provenance_source`/`provenance_segment` only | `Field:` is the message path (`description.metadata.author`, `Type`, `description.functions.input`, `description.metadata.userDefined.<key>`); no `format` entry (a parsed file is not "declared by name") |
 
 ## Parameter count
@@ -78,7 +78,10 @@ against its message (`Malformed`).
 For an ML Program (`mlProgram`, 502) only: the element count of each
 `const` operation's `val` tensor, from its `TensorType.dimensions`, summed
 by `derived_parameter_count()` (`Method: tensor_element_sum`, field
-`mlProgram const operations (val: blobFileValue, immediateValue)`).
+`mlProgram const operations (val), shapes stated in the model file, weight
+file not read`). The count is taken from the shapes the model file states;
+whether that is measured or declared is left to the owner across formats
+(B31).
 
 - Walk: `Program.functions` -> each function's active block (the
   specialization `Function.opset` names; every one when `opset` names
@@ -98,9 +101,40 @@ by `derived_parameter_count()` (`Method: tensor_element_sum`, field
 - A bound reached in the walk (work, operations, nesting, shape rank, a
   string) stops it: no count, `not_measured` reason `over-cap`, and one
   `over-cap` warning naming the cap (honest: a read cap stopped it).
-- Not counted: inline `Argument.Binding.value` constants in an operation's
-  `inputs` (coremltools emits constants as `const` operations), and
-  `Program`/`Function`/`Block` attributes.
+- Compressed weights (B23): an operation whose type starts with
+  `constexpr_` (palettised, quantised, sparse weights: their data are the
+  operation's attributes up to iOS 17, inline `inputs` bindings from iOS 18),
+  or a `blobFileValue` anywhere but in a `const` operation's `val`, stops the
+  walk: no count, `not_measured`, reason `weight-reader-missing`, the line
+  "no reader for the compressed weights of this ML Program". Looked into:
+  `Operation.attributes` (every key but a `const`'s `val`),
+  `Operation.inputs` -> `Argument.arguments` -> `Binding.value`, the
+  `attributes` of `Block`, `Function` and `Program`, nested blocks, and the
+  values nested in an `immediateValue` tuple, list or dictionary (to
+  `max_coreml_nesting` levels). Measured on coremltools 9.0 output
+  (`generate_fixtures.py`): one linear layer of 8,320 parameters read 128
+  (its bias, a plain `const`) palettised for iOS 16 or quantised for iOS
+  18 before this rule; now no count. Not looked into: `TensorType.attributes`
+  of a value's type.
+- Not counted: an `immediateValue` bound inline to an operation's input
+  (coremltools emits constants as `const` operations).
+- Names (B25): an operation type and an attribute key are compared by their
+  length before any byte is read (`const`, `val`, the `constexpr_` prefix);
+  a function name, the `opset` (and a block key as long as it) and a blob
+  file name are read whole within `max_coreml_name_bytes`. Every byte read
+  counts towards `max_coreml_total_string_bytes`.
+
+Types that store no weights (B27), by their message in the pinned
+`.proto`: `identity` (an empty message), `arrayFeatureExtractor` (the
+indices it extracts), `featureVectorizer` (input column names and sizes),
+`normalizer` (the norm, an enum), `nonMaximumSuppression` (the method,
+class labels, two thresholds, feature names) and
+`soundAnalysisPreprocessing` (its `vggish` member has "no specific
+parameter"): no count and no line, as a file with no type (B21). Left out,
+in doubt: `scaler`, `imputer`, `oneHotEncoder`, `dictVectorizer`,
+`categoricalMapping`, `classConfidenceThresholding` (values fitted to
+data), `customModel`, `serializedModel` and the Create ML types (opaque),
+`linkedModel` and the pipelines (models elsewhere).
 
 Every other type gets no count: a neural network's weights are nested
 `WeightParams` in each layer (two levels deep for LSTMs; `rawValue` and
@@ -116,12 +150,14 @@ one seek.
 | :-- | --: | :-- | :-- |
 | `max_coreml_features` | 4,096 | real models have a few; the scanner keeps 1,000 anyway | the rest of the list unread; `over-cap` "Core-ML-feature" |
 | `max_coreml_user_defined` | 4,096 | real models have up to about ten | the rest unread; "Core-ML-userDefined" |
-| `max_coreml_string_bytes` | 1 MiB | kraken's `codec` is 4,377 characters | that string unread; "Core-ML-string" (in the walk: no count) |
-| `max_coreml_total_string_bytes` | 16 MiB | all strings decoded in one file | later strings unread; "Core-ML-strings" |
+| `max_coreml_string_bytes` | 1 MiB | kraken's `codec` is 4,377 characters | that string unread; "Core-ML-string" |
+| `max_coreml_total_string_bytes` | 16 MiB | all strings decoded in one file, the walk's names included | later strings unread; "Core-ML-strings" (in the walk: no count) |
 | `max_coreml_shape_rank` | 64 | Core ML ranks reach 5 | that shape unread (`None`); "Core-ML-shape" (in the walk: no count) |
 | `max_coreml_operations` | 1,000,000 | operations an ML Program walk visits | no count; "ML-Program-operation" |
-| `max_coreml_nesting` | 16 | block levels (control flow) | no count; "ML-Program-nesting" |
-| `max_coreml_work` | 4,000,000 | one unit per field or packed element, about 2 us each: jina (48,702 bytes) costs 4,132, so the default covers a `model.mlmodel` of some 45 MB, in about 8 s at worst | in the walk: no count; before it: the file refused (`ModelOverCap`) |
+| `max_coreml_nesting` | 16 | block levels (control flow), and values nested in a value | no count; "ML-Program-nesting" |
+| `max_coreml_name_bytes` | 4,096 | an opset, a block key as long as it, a function name, a blob file name (real ones: tens of bytes) | no count; "ML-Program-name" |
+| `max_coreml_type_members` | 16 | `Type` member numbers kept, declared or not, together (real files: one) | later numbers not listed; "Core-ML-Type-member" |
+| `max_coreml_work` | 4,000,000 | one unit per field or packed element, about 2 us each: jina (48,702 bytes) costs 6,366 (4,132 before the walk looked into every value for weights outside its constants, B23), so the default covers a `model.mlmodel` of some 30 MB, in about 8 s at worst | in the walk: no count; before it: the file refused (`ModelOverCap`) |
 
 The walk cannot amplify: protobuf is a tree, every region is entered at
 most once, so the work is linear in the bytes, and a skipped payload costs
@@ -144,7 +180,7 @@ a seek. Nesting is bounded without recursion.
 
 Neural-network, pipeline and classical-model weights; an `.mlpackage`'s
 weight files and `Manifest.json`; compiled `.mlmodelc` models (their
-directory entry stays); `state` and `trainingInput` features; shape and
+directory entry stays); shape and
 size flexibility (`enumeratedShapes`, `shapeRange`, image size ranges) and
 optional default values; a pipeline's nested models; the Hugging Face
 exporters' `userDefined` keys as fields (`co.huggingface.exporters.name`,

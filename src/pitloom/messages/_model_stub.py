@@ -274,13 +274,17 @@ MODEL_UNREADABLE: Final = Message(
     summary="A file whose header is a model format's could not be read: its "
     "reader failed (a truncated or corrupt file, a format version the reader "
     "does not know), or the file declares more than it can hold.",
-    did=f"{_STUB}; the line says what failed.",
+    did=f"{_STUB}; a TensorFlow Lite or Core ML .mlmodel file keeps the "
+    "facts of the files beside it too, its weights' facts not_measured, "
+    "reason model-unreadable. The line says what failed.",
     effect="thinner",
     actor="user",
-    advice="Tell the user the model is listed without its metadata, and what "
-    "failed, as the line says. They check the file (a partial download or copy "
-    "is the common cause: fetch or export it again), or update the reader's "
-    "library or Pitloom for a newer format version, and generate again. Do not "
+    advice="Tell the user the model is listed without the metadata its file "
+    "holds (a TensorFlow Lite or Core ML file keeps what the files beside it "
+    "state), and what failed, as the line says. They check the file (a "
+    "partial download or copy is the common cause: fetch or export it "
+    "again), or update the reader's library or Pitloom for a newer format "
+    "version, and generate again. Do not "
     f"change, replace or download the file for them; {ASK_FIRST}",
     subject_key="FILE",
 )

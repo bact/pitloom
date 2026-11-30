@@ -243,14 +243,17 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   not know), or the file declares more than it can hold.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed the model by its file, format and hashes only (a
-  format-only entry, named after its file), without its metadata; the line says
-  what failed.
-- **Tell the user**: the model is listed without its metadata, and what failed,
-  as the line says. They check the file (a partial download or copy is the
-  common cause: fetch or export it again), or update the reader's library or
-  Pitloom for a newer format version, and generate again. Do not change, replace
-  or download the file for them; ask first, and with nobody to ask, report it
-  only.
+  format-only entry, named after its file), without its metadata; a TensorFlow
+  Lite or Core ML .mlmodel file keeps the facts of the files beside it too, its
+  weights' facts not_measured, reason model-unreadable. The line says what
+  failed.
+- **Tell the user**: the model is listed without the metadata its file holds (a
+  TensorFlow Lite or Core ML file keeps what the files beside it state), and
+  what failed, as the line says. They check the file (a partial download or copy
+  is the common cause: fetch or export it again), or update the reader's library
+  or Pitloom for a newer format version, and generate again. Do not change,
+  replace or download the file for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text

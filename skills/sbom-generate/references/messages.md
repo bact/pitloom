@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -9,8 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Pitloom's catalogued messages
 
 See also: `../SKILL.md` (which holds the rule: explain and relay, never run
-the fix), `known-limitations.md` (what Pitloom does not cover, and the stub
-model).
+the fix), `known-limitations.md` (what Pitloom does not cover) and
+`known-limitations-ai-models.md` (the stub model).
 
 A Pitloom stderr line that ends in a `[code]` is catalogued: find the code in
 the table below, then read the page it links (one page per topic) for what it

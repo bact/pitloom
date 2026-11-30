@@ -251,15 +251,18 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     member of the `Type` oneof is set, through a fixed table of labels
     (`neuralNetworkClassifier` is `neural network classifier`, `mlProgram` is
     `neural network`; `Method: coreml_model_type`); a custom, linked or
-    serialised model, or a member the schema does not know, gets none. Inputs
+    serialised model, or a member the schema does not know, gets none (a
+    field the schema does not declare never hides a member it does). Inputs
     and outputs (the model's, or the default function's) give name,
     `description` and `feature_type`, and what the feature states: a
     multi-array's `dtype` and `shape` (as stored), a
     scalar's `dtype`, an image's `width`, `height` and `color_space`. The
     writing tool is `coremltools` with the version in `userDefined`
     (`com.github.apple.coremltools.version`). Properties:
-    `specification_version`, `model_type`, `is_updatable`,
-    `predicted_feature_name`, `predicted_probabilities_name`, `functions`,
+    `specification_version`, `model_type`, `undeclared_fields`,
+    `is_updatable`, `states` and `training_inputs` (each a JSON list of
+    features, as inputs are given), `predicted_feature_name`,
+    `predicted_probabilities_name`, `functions`,
     `default_function_name`, and each `userDefined` entry as
     `user_defined.<key>`, sorted by key. `quantization` is not set. Parameter
     count, an ML Program only: [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count).

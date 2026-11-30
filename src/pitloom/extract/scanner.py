@@ -63,10 +63,8 @@ from pitloom.extract._model_directory import (
     DirectoryCandidate,
     read_directory_candidate,
 )
-from pitloom.extract._model_grouping import (
-    ScanPlan,
-    attach_planned,
-    key_of,
+from pitloom.extract._model_grouping import ScanPlan, attach_planned, key_of
+from pitloom.extract._model_grouping_say import (
     say_containers_left,
     say_unlisted_containers,
 )

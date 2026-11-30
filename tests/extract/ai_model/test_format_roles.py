@@ -62,10 +62,13 @@ _DIRECTORY_AT_B0 = frozenset(
 #: TensorFlow Lite and Core ML ``.mlmodel``, each given a reader (choice U4).
 _READ_SINCE = frozenset({_F.TFLITE, _F.COREML})
 
+#: The Core ML formats, one format family for ruling 5 (choice B22).
+_CORE_ML = frozenset({_F.COREML, _F.COREML_PACKAGE, _F.COREML_COMPILED})
+
 #: One row per ruling: the expression its call site used before the split,
 #: then each format a choice moved. A format given a reader leaves the row
 #: of each ruling it changes, here and in that ruling's set, and no other.
-_RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
+_RULINGS: dict[str, Callable[[AiModelFormat], object]] = {
     # scanner._read_confirmed: fmt in SIDECAR_ONLY_FORMATS; TensorFlow Lite
     # and Core ML read (U4)
     "is_unread": lambda f: f in _UNREAD_AT_B0 - _READ_SINCE,
@@ -98,6 +101,11 @@ _RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
     # folder's model there, read or not, as before it had a reader
     # (TensorFlow Lite and Core ML included)
     "listed_in_single_model": lambda f: f in _UNREAD_AT_B0,
+    # _model_scan_plan._attach_directories: the format itself (Counter of
+    # model_format; the primary never compared); the Core ML formats one
+    # family since the .mlmodel is read, so a bundle beside it keeps its own
+    # package (B22, narrowing B19)
+    "format_family": lambda f: "Core ML" if f in _CORE_ML else str(f),
 }
 
 
@@ -112,7 +120,7 @@ def test_the_directory_formats_are_those_of_the_split() -> None:
 
 @pytest.mark.parametrize("name", sorted(_RULINGS))
 def test_each_ruling_answers_every_format_as_at_the_split(name: str) -> None:
-    predicate: Callable[[AiModelFormat], bool] = getattr(format_roles, name)
+    predicate: Callable[[AiModelFormat], object] = getattr(format_roles, name)
     assert {f: predicate(f) for f in AiModelFormat} == {
         f: _RULINGS[name](f) for f in AiModelFormat
     }
@@ -237,14 +245,17 @@ def _models(folder: Path) -> list[tuple[str, list[str]]]:
     )
 
 
-def _anchor(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
-    """A file of *fmt* and a Core ML package beside a Hugging Face config,
-    no other model: whether the package is listed under the file."""
+def _beside(
+    fmt: AiModelFormat, folder: Path, directory_format: AiModelFormat
+) -> object:
+    """A file of *fmt* and a model directory of *directory_format* beside a
+    Hugging Face config, no other model: what the scan lists under the
+    file."""
     hf_folder(folder, weights=False)
     path = _put(fmt, folder)
-    bundle = copy_directory_fixture(_F.COREML_PACKAGE, folder)
+    bundle = copy_directory_fixture(directory_format, folder)
     directory = local_directory_candidate(
-        bundle, "h/b", _F.COREML_PACKAGE, distribution_path="h/b"
+        bundle, "h/b", directory_format, distribution_path="h/b"
     )
     plan = plan_scan(
         [_candidate(path, f"h/{path.name}")],
@@ -252,6 +263,25 @@ def _anchor(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> ob
         single_model=False,
     )
     return {k: [d.distribution_path for d in v] for k, v in plan.directories.items()}
+
+
+#: A model directory of another format family than each read format's.
+_OTHER_FAMILY = {_F.TFLITE: _F.COREML_PACKAGE, _F.COREML: _F.TF_SAVEDMODEL}
+
+
+def _anchor(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
+    """A file of *fmt* and a model directory of another format family beside
+    a Hugging Face config: whether the directory is listed under the file."""
+    return _beside(fmt, folder, _OTHER_FAMILY[fmt])
+
+
+def _family(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
+    """A ``.mlmodel`` and a Core ML package beside a Hugging Face config:
+    whether the package is listed under the file (*fmt* Core ML; another
+    format has no family to probe)."""
+    if fmt is not _F.COREML:
+        return None
+    return _beside(fmt, folder, _F.COREML_PACKAGE)
 
 
 def _attach(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
@@ -320,6 +350,7 @@ _PROBES: dict[str, _Probe] = {
     "built_late": _late,
     "keeps_format_only_entry": _fallback,
     "listed_in_single_model": _single,
+    "format_family": _family,
 }
 
 
@@ -373,3 +404,23 @@ def test_moving_a_read_format_in_one_ruling_changes_that_ruling_only(
     after = _observe(fmt, tmp_path / "after", caplog)
     changed = [probe for probe in _PROBES if after[probe] != before[probe]]
     assert changed == ([] if name in _NOT_REACHED[fmt] else [name])
+
+
+@pytest.mark.platform
+def test_taking_core_ml_out_of_its_family_changes_that_ruling_only(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The ``.mlmodel`` out of the Core ML family: a package beside it is
+    listed under it again (choice B19 before B22), and no other probe
+    changes."""
+    before = _observe(_F.COREML, tmp_path / "before", caplog)
+    families = dict(format_roles.FORMAT_FAMILIES)
+    assert families.pop(_F.COREML) == "Core ML"
+    monkeypatch.setattr(format_roles, "FORMAT_FAMILIES", families)
+    after = _observe(_F.COREML, tmp_path / "after", caplog)
+    assert before["format_family"] == {}
+    assert [probe for probe in _PROBES if after[probe] != before[probe]] == [
+        "format_family"
+    ]

@@ -15,7 +15,9 @@ Five small real files, copied byte for byte from the upstream repositories
 at a pinned commit (each SHA-256 checked before and after the copy). All
 are Apache-2.0 (the repository `LICENSE` of each project, the same licence
 as Pitloom's, whose `LICENSE` file is the copy of the licence text the
-licence asks for); they carry no `NOTICE` text. Expected values for the
+licence asks for); they carry no `NOTICE` text, and neither repository has a
+`NOTICE` file at the pinned commit
+([notices](../tflite/third-party-notices.md)). Expected values for the
 tests were dumped with the `tflite` 2.18.0 bindings and agreed with a
 standard-library walk on every field compared.
 

@@ -42,7 +42,10 @@ and never the primary. In a directory with such a ``config.json``:
 - a lone unread file is its own model, as before;
 - a model directory (:mod:`pitloom.extract._model_directory`) beside such a
   read model file is another serialisation of it: its files are files of
-  that file's model. Beside none it is its own model: never under an unread
+  that file's model, unless it is of that file's format family
+  (:func:`~pitloom.extract.ai_model.format_roles.format_family`: a Core ML
+  bundle beside a ``.mlmodel`` is one format for this rule), which stays
+  its own model. Beside none it is its own model: never under an unread
   file or another directory (three ``.mlmodelc`` beside one ``config.json``
   are the encoder, decoder and preprocessor of a pipeline, not three
   serialisations of one model);
@@ -67,8 +70,9 @@ serialisation_files`), said in one ``INFO:`` per model. When the primary
 gives no entry, the files grouped under it are listed as if ungrouped
 (:func:`~pitloom.extract.scanner.discover_ai_models`).
 
-See also: :mod:`pitloom.core.model_companion` (the record) and
-:mod:`pitloom.assemble.spdx3._ai_contained_files` (its SPDX mapping).
+See also: :mod:`pitloom.core.model_companion` (the record),
+:mod:`pitloom.assemble.spdx3._ai_contained_files` (its SPDX mapping) and
+:mod:`pitloom.extract._model_grouping_say` (the lines a plan says).
 """
 
 from __future__ import annotations
@@ -76,7 +80,7 @@ from __future__ import annotations
 import functools
 import logging
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence, Set
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, NamedTuple
@@ -97,15 +101,9 @@ from pitloom.extract.ai_model.format_roles import (
 )
 from pitloom.messages import emit
 from pitloom.messages.model_formats import (
-    CONTAINER_BESIDE_SELF_DESCRIBING_LINE,
-    CONTAINER_IN_PACKAGE_LINE,
-    CONTAINER_NOT_GROUPED_LINE,
-    CONTAINER_PRIMARY_NO_ENTRY_LINE,
     SERIALISATION_AMBIGUOUS,
-    SERIALISATION_AMBIGUOUS_MARKER,
     SERIALISATION_NOT_LISTED_LINE,
     SERIALISATIONS_LISTED_LINE,
-    SERIALISATIONS_NAMED_LINE,
 )
 
 if TYPE_CHECKING:
@@ -127,10 +125,6 @@ __all__ = [
     "member_order",
     "own_folder",
     "primary_rank",
-    "say_container_unlisted",
-    "say_containers_left",
-    "say_named_not_primary",
-    "say_unlisted_containers",
 ]
 
 log = logging.getLogger(__name__)
@@ -436,83 +430,3 @@ def _listed_directories(
             why=problem,
         )
     return found
-
-
-def say_named_not_primary(
-    candidate: ModelCandidate | DirectoryCandidate,
-    plan: ScanPlan,
-    *,
-    shown: str | None = None,
-) -> None:
-    """Say, in one ``INFO:``, that *candidate*, named on its own (as *shown*,
-    default its physical path) and listed as its own model, is a file of its
-    directory's model in *plan*; nothing when it is not."""
-    primary = plan.primary_of(candidate)
-    if primary is None:
-        return
-    emit(
-        log,
-        SERIALISATION_AMBIGUOUS,
-        logging.INFO,
-        line=SERIALISATIONS_NAMED_LINE,
-        file=candidate.physical_path if shown is None else shown,
-        files=plan.candidates[primary].physical_path,
-    )
-
-
-def say_container_unlisted(
-    shown: str, fmt: AiModelFormat, *, package: bool, self_describing: bool = False
-) -> None:
-    """Say, in one ``INFO:``, that the directory *shown* holds the marker of
-    the container format *fmt* but is no model directory, and why: it is a
-    Python package or project (*package*); else a model file Pitloom reads
-    is in it, and either that file describes itself (*self_describing*: a
-    GGUF file, which the folder's config does not describe) or nothing
-    shows they are one model. Its files are left as they are."""
-    if package:
-        line = CONTAINER_IN_PACKAGE_LINE
-    elif self_describing:
-        line = CONTAINER_BESIDE_SELF_DESCRIBING_LINE
-    else:
-        line = CONTAINER_NOT_GROUPED_LINE
-    emit(
-        log,
-        SERIALISATION_AMBIGUOUS_MARKER,
-        logging.INFO,
-        line=line,
-        file=shown,
-        format=fmt,
-    )
-
-
-def say_unlisted_containers(demoted: Sequence[Demoted]) -> None:
-    """:func:`say_container_unlisted` for each container of *demoted* whose
-    files are left as they are (none listed under a model)."""
-    for found in demoted:
-        if found.primary is None:
-            directory = found.directory
-            say_container_unlisted(
-                directory.physical_path,
-                directory.model_format,
-                package=found.package,
-                self_describing=found.self_describing,
-            )
-
-
-def say_containers_left(plan: ScanPlan, listed: Set[Key]) -> None:
-    """Say, in one ``INFO:`` each, after the scan's reads, that a container
-    of *plan* whose files its primary would list is left as it is: that
-    primary gave no entry (its key not in *listed*)."""
-    for found in plan.demoted:
-        if found.primary is None or found.primary in listed:
-            continue
-        directory = found.directory
-        emit(
-            log,
-            SERIALISATION_AMBIGUOUS_MARKER,
-            logging.INFO,
-            line=CONTAINER_PRIMARY_NO_ENTRY_LINE,
-            file=directory.physical_path,
-            format=directory.model_format,
-            files=plan.candidates[found.primary].physical_path,
-        )

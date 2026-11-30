@@ -50,12 +50,8 @@ from pitloom.extract._model_directory_disk import (
     shown_from_parent,
 )
 from pitloom.extract._model_directory_walk import walk_directory, walk_quietly
-from pitloom.extract._model_grouping import (
-    ScanPlan,
-    attach_planned,
-    key_of,
-    say_named_not_primary,
-)
+from pitloom.extract._model_grouping import ScanPlan, attach_planned, key_of
+from pitloom.extract._model_grouping_say import say_named_not_primary
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
 from pitloom.extract.ai_model.directory_formats import container_part
