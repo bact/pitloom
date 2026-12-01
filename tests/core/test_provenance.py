@@ -85,8 +85,9 @@ def test_provenance_config_max_source_metadata_bytes_round_trips() -> None:
 
 
 def test_provenance_config_stores_a_plain_int() -> None:
-    # An ``Any`` view: whether np.int64 passes as an int varies with the numpy
-    # and Python versions, so a type: ignore is unused on one of them.
+    # An ``Any`` view: whether np.int64 passes as an int depends on numpy's
+    # stubs (2.2 on Python 3.10, later ones elsewhere), so an ignore is unused
+    # on one of them.
     size: Any = np.int64(4096)
     stored = ProvenanceConfig(max_source_metadata_bytes=size)
     assert stored.max_source_metadata_bytes == 4096
