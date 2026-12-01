@@ -5,10 +5,11 @@
 
 """Tests for pitloom.export.spdx3_json: require_spdx_id(), sha256_hash(),
 sha512_hash(), file_hashes() (and pitloom.export.hashes reading them back),
-annotate_relationships(), and Spdx3JsonExporter's license indexing and
-to_json()/to_file() serialisation.
+and Spdx3JsonExporter's license indexing and to_json()/to_file()
+serialisation.
 
-See also: tests/id_registry/shared.py, which builds a fuller Spdx3JsonExporter
+See also: tests/export/test_spdx3_graph.py (the @graph post-processing);
+tests/id_registry/shared.py, which builds a fuller Spdx3JsonExporter
 document for pitloom.id_registry tests; tests/core/conftest.py, which exercises
 Spdx3JsonExporter indirectly through the full assembler pipeline.
 """
@@ -25,7 +26,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.export._spdx3_graph import annotate_relationships, build_id_to_name_map
+from pitloom.export._spdx3_graph import build_id_to_name_map
 from pitloom.export.hashes import file_digests_of, sha256_of
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -109,172 +110,6 @@ def test_file_hashes_is_sha256_then_sha512(
     element = spdx3.software_File(name="a.py")
     element.verifiedUsing = first
     assert file_digests_of(element) == digests
-
-
-# --- annotate_relationships ---
-
-
-def test_annotate_relationships_uses_name_field() -> None:
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {"spdxId": "urn:x#B", "name": "lib"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": ["urn:x#B"],
-        },
-    ]
-    annotate_relationships(graph)
-    rel = graph[2]
-    assert rel["description"] == "app dependsOn: lib"
-
-
-def test_annotate_relationships_multiple_to_ids_are_joined() -> None:
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {"spdxId": "urn:x#B", "name": "lib-b"},
-        {"spdxId": "urn:x#C", "name": "lib-c"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": ["urn:x#B", "urn:x#C"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert graph[3]["description"] == "app dependsOn: lib-b, lib-c"
-
-
-def test_annotate_relationships_falls_back_to_license_expression() -> None:
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {
-            "spdxId": "urn:x#Lic-1",
-            "simplelicensing_licenseExpression": "MIT",
-        },
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "hasConcludedLicense",
-            "from": "urn:x#A",
-            "to": ["urn:x#Lic-1"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert graph[2]["description"] == "app hasConcludedLicense: MIT"
-
-
-def test_annotate_relationships_falls_back_to_description_field() -> None:
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {"spdxId": "urn:x#B", "description": "a bespoke note"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": ["urn:x#B"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert graph[2]["description"] == "app dependsOn: a bespoke note"
-
-
-def test_annotate_relationships_falls_back_to_id_suffix() -> None:
-    """When an element has neither name, license expression, nor
-    description, its @id/spdxId suffix is used; and an id referenced by a
-    relationship but absent from the graph entirely also falls back to its
-    own suffix."""
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": ["urn:x#Unlisted"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert graph[1]["description"] == "A dependsOn: Unlisted"
-
-
-def test_annotate_relationships_uses_blank_node_id_field() -> None:
-    """Elements identified by @id (blank nodes) rather than spdxId are
-    still indexed by name."""
-    graph: list[dict[str, Any]] = [
-        {"@id": "_:CreationInfo0"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "_:CreationInfo0",
-            "to": ["urn:x#B"],
-        },
-    ]
-    annotate_relationships(graph)
-    # No "#" in the blank-node id, so the id_to_name lookup and the
-    # rsplit("#") fallback both resolve to the id unchanged.
-    assert graph[1]["description"] == "_:CreationInfo0 dependsOn: B"
-
-
-def test_annotate_relationships_skips_nodes_without_relationship_type() -> None:
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {"spdxId": "urn:x#B", "name": "lib", "from": "urn:x#A", "to": ["urn:x#B"]},
-    ]
-    annotate_relationships(graph)
-    assert "description" not in graph[1]
-
-
-def test_annotate_relationships_skips_when_to_is_not_a_list() -> None:
-    """'to' as a bare string (not a list) leaves the node unannotated --
-    the isinstance(to_ids, list) guard rejects it."""
-    graph: list[dict[str, Any]] = [
-        {"spdxId": "urn:x#A", "name": "app"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": "urn:x#B",
-        },
-    ]
-    annotate_relationships(graph)
-    assert "description" not in graph[1]
-
-
-def test_annotate_relationships_skips_element_without_id() -> None:
-    """A graph node with neither ``spdxId`` nor ``@id`` (e.g. a bare
-    ``CreationInfo`` blank node) is skipped when building the id-to-name
-    map, and doesn't prevent later elements' names from being resolved."""
-    graph: list[dict[str, Any]] = [
-        {"type": "CreationInfo", "specVersion": "3.0.1"},
-        {"spdxId": "urn:x#A", "name": "app"},
-        {"spdxId": "urn:x#B", "name": "lib"},
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-            "to": ["urn:x#B"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert graph[3]["description"] == "app dependsOn: lib"
-
-
-def test_annotate_relationships_skips_missing_from_or_to() -> None:
-    graph: list[dict[str, Any]] = [
-        {
-            "spdxId": "urn:x#Rel-1",
-            "relationshipType": "dependsOn",
-            "from": "urn:x#A",
-        },
-        {
-            "spdxId": "urn:x#Rel-2",
-            "relationshipType": "dependsOn",
-            "to": ["urn:x#B"],
-        },
-    ]
-    annotate_relationships(graph)
-    assert "description" not in graph[0]
-    assert "description" not in graph[1]
 
 
 # --- Spdx3JsonExporter: license indexing ---

@@ -192,7 +192,8 @@ def check_no_duplicate_spdx_ids(graph: list[dict[str, Any]]) -> None:
     """Raise ``InternalError`` if two elements of *graph* share a
     ``spdxId`` after :func:`deduplicate_named_elements` has run.
 
-    Runs on that pass's output, not on :attr:`Spdx3JsonExporter.object_set`:
+    Runs on that pass's output, not on
+    :attr:`~pitloom.export.spdx3_json.Spdx3JsonExporter.object_set`:
     byte-identical same-id elements (``set_model()`` called twice, a file
     added as both input and training dataset) are expected and collapse to
     one copy. What reaches here is the "conflict, retain all" branch: same-id

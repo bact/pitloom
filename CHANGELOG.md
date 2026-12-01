@@ -26,8 +26,11 @@ and this project adheres to
 
 - A test fails on an authored file over 500 lines or 30 KiB, or on a listed
   one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+- Modules over the size limit are split, with no behaviour change:
+  `export/spdx3_json.py` ([#594])
 
 [#590]: https://github.com/bact/pitloom/pull/590
+[#594]: https://github.com/bact/pitloom/pull/594
 
 ## [0.25.1] - 2026-11-28
 
