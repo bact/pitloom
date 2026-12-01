@@ -25,7 +25,8 @@ and this project adheres to
 ### Changed
 
 - A test fails on an authored file over 500 lines or 30 KiB, or on a listed
-  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
+  [#592])
 
 ### Fixed
 
@@ -36,6 +37,7 @@ and this project adheres to
 
 [#590]: https://github.com/bact/pitloom/pull/590
 [#591]: https://github.com/bact/pitloom/pull/591
+[#592]: https://github.com/bact/pitloom/pull/592
 [#600]: https://github.com/bact/pitloom/pull/600
 
 ## [0.25.1] - 2026-11-28
