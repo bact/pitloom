@@ -36,8 +36,9 @@ different reasons and share no key strategy worth unifying.
 
 `Spdx3JsonExporter.to_json()` (`src/pitloom/export/spdx3_json.py`, with the
 key in `_spdx3_graph.py`) sorts the JSON-LD `@graph` after deduplicating
-CreationInfo blank nodes and named elements, because `SHACLObjectSet` is unordered and RFC 8785 does not reorder
-arrays. The key, `graph_sort_key()`, has three levels:
+CreationInfo blank nodes and named elements, because `SHACLObjectSet` is
+unordered and RFC 8785 does not reorder arrays. The key, `graph_sort_key()`,
+has three levels:
 
 1. A type tier (`_GRAPH_TYPE_PRIORITY`): `CreationInfo`, `SpdxDocument`, `Bom`,
    `software_Sbom`, then every other type.
