@@ -4,7 +4,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Hugging Face Hub survey: model zoo
+# Hugging Face Hub survey: model zoo (165 model repos)
 
 See also: [README.md](README.md) (the mock data, its source and harness),
 [survey-findings.md](survey-findings.md),

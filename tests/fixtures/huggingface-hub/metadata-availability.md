@@ -138,7 +138,8 @@ of `hidden_size`, and `encoder_layers`/`decoder_layers` alongside
 `num_hidden_layers`.  Only keys in `_HYPER_KEYS` are captured, so `d_model`,
 `encoder_layers`, `encoder_attention_heads`, and their decoder counterparts are
 silently skipped.  This is a general pattern for seq2seq and vision models whose
-config schemas differ from standard decoder-only transformers.  See also §17.
+config schemas differ from standard decoder-only transformers.  See also
+[survey-findings.md](survey-findings.md) §17.
 
 **Tokenizer `model_max_length` sentinel**
 Some tokenizers set `model_max_length` to `1_000_000_000_000_000_019_884_624_838_656`
@@ -152,7 +153,7 @@ are captured normally as `hf.tokenizer_max_length`.
 **Multiple domains from both `pipeline_tag` and card `tags`**
 When `pipeline_tag` is set *and* the `tags` list contains additional values
 that are in `_DOMAIN_TAGS`, the extractor accumulates all of them into
-`usage.domains`.  See §3 for examples and the dedup rule.  Models with three
+`usage.domains`.  See [survey-findings.md](survey-findings.md) §3 for examples and the dedup rule.  Models with three
 domains: `facebook/seamless-m4t-v2-large` (`automatic-speech-recognition` +
 `audio-to-audio` + `text-to-speech`).
 
