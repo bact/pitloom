@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,9 +24,12 @@ and this project adheres to
 
 ### Changed
 
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
 - Each pylint suppression in `src/` covers one statement, making 55 hidden
   violations explicit; 70 useless ones are removed ([#595])
 
+[#590]: https://github.com/bact/pitloom/pull/590
 [#595]: https://github.com/bact/pitloom/pull/595
 
 ## [0.25.1] - 2026-11-28
