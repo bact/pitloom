@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -112,9 +112,11 @@ history.
 - [ ] **PT2 reader never sets `type_of_model` (S).** No
   `ai_typeOfModel` for a `.pt2` (framework `pytorch`).
   *Proposed ruling (2026-11-30, review):* set `neural network` as a fixed
-  fact (`Method: derived_from_format`, `Field: models/model.json`) only when
-  `model.json` parsed with a `graph_module`, as ONNX does
-  (`_onnx_type_of_model`); never an `nn_module_stack` class name. It
+  fact only when `model.json` parsed with a `graph_module`, as ONNX sets it
+  (`_onnx_type_of_model`, though PT2 has no counterpart to ONNX's ML-domain
+  case); the provenance (`Method: derived_from_format`, `Field:
+  models/model.json`) is proposed, not an ONNX precedent; never an
+  `nn_module_stack` class name. It
   reverses the docs matrix's `--` for PT2, so the maintainer decides;
   closing as by design is the alternative.
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
