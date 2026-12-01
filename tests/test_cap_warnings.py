@@ -123,6 +123,7 @@ _ALLOWED = {
     "core/_config_types.py:DEFAULT_MAX_DATASET_HASH_BYTES": "a setting's default",
     "core/_config_types.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": "a setting's default",
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
+    "core/temp_dirs.py:MAX_PATIENCE_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
     "core/provenance_scan_options.py:MAX_SCAN_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,

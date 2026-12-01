@@ -19,12 +19,15 @@ system will not start).
 
 from __future__ import annotations
 
+import hashlib
+import os
 import subprocess  # nosec B404
 import sys
 import tempfile
+import threading
 import zipfile
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Generator, Mapping
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -32,17 +35,25 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import (
+    _generators_git,
+    _generators_pypi,
     _model_generator,
     generate,
+    generate_git_sbom,
     generate_model_sbom,
     generate_project_sbom,
+    generate_pypi_sbom,
 )
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.config import PitloomConfig
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.temp_dirs import temp_dir
+from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, temp_dir
 from pitloom.enrich.provenance_kit import _kit_start, _runner
 from pitloom.enrich.provenance_kit._runner import KitRunner
+from pitloom.extract.model_target import MODEL, PROJECT
+from pitloom.extract.remote.git import GitCheckout
+from pitloom.extract.remote.pypi import SDIST, WHEEL, PypiDownload
 from pitloom.messages import CodedRuntimeError, Frame, code_of
 from tests._author_routes import CREATED, isolate
 from tests._fake_kit import kit_record, write_fake_kit
@@ -76,10 +87,12 @@ class _Starts:
 
     def __init__(self) -> None:
         self.started: list[tuple[list[str], subprocess.Popen[bytes]]] = []
+        self.envs: list[dict[str, str]] = []
 
     def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.Popen[bytes]:
         proc = bounded_run.start(argv, **kwargs)
         self.started.append((list(argv), proc))
+        self.envs.append(dict(kwargs["env"]))
         return proc
 
     @property
@@ -187,6 +200,21 @@ def test_a_startable_kit_is_probed_once_and_the_probe_leaves_nothing(
     assert not list(temp_root.iterdir())
 
 
+def test_the_probe_is_offline_whatever_the_run_s_setting(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch, starts: _Starts
+) -> None:
+    """It only proves the start: no Hub token, no Hub access, also for a
+    run that may reach the Hub."""
+    del temp_root
+    monkeypatch.setenv("HF_TOKEN", "hf_" + "P" * 34)
+    kit = write_fake_kit(tmp_path / "kit")
+    runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
+    assert not runner.offline
+    (env,) = starts.envs
+    assert "HF_TOKEN" not in env
+    assert env["HF_HUB_OFFLINE"] == "1"
+
+
 def test_an_embed_batch_probes_once(
     tmp_path: Path,
     temp_root: Path,
@@ -240,10 +268,72 @@ def _wheel(base: Path, kit: Path, mp: pytest.MonkeyPatch) -> str:
     )
 
 
+def _config(kit: Path) -> PitloomConfig:
+    """A library caller's own config asking for a scan with *kit*."""
+    return PitloomConfig(provenance_scan=ProvenanceScanOptions(command=kit))
+
+
+def _git(base: Path, kit: Path, mp: pytest.MonkeyPatch, kind: str) -> str:
+    """A Git URL, its fetch a stand-in: a project holding a model folder,
+    or (*kind* ``model``) the model file the URL names."""
+    folder, file = project(base, models=1), ""
+    if kind == MODEL:
+        folder, file = make_hf_folder(base / "ft"), "model.safetensors"
+
+    @contextmanager
+    def _fetch(url: str, **_options: object) -> Generator[GitCheckout, None, None]:
+        yield GitCheckout(str(folder), url, None, "c0ffee", "", True, file)
+
+    mp.setattr(_generators_git, "fetch_git_project", _fetch)
+    return generate_git_sbom(
+        "https://git.example/o/r",
+        sbom_kind=kind,
+        pitloom_config=_config(kit),
+        creation_metadata=CREATED,
+    )
+
+
+def _pypi(base: Path, kit: Path, mp: pytest.MonkeyPatch, kind: str) -> str:
+    """A PyPI URL, its download a stand-in: a wheel, or an sdist."""
+    if kind == WHEEL:
+        path = kit_wheel(base / "w")
+    else:
+        metadata = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0.0\n"
+        path = _make_sdist(base, members={"PKG-INFO": metadata})
+    data = path.read_bytes()
+    download = PypiDownload(
+        path=path,
+        filename=path.name,
+        kind=kind,
+        name="demo",
+        version="1.0.0",
+        project_url="https://pypi.org/project/demo/1.0.0/",
+        file_url=f"https://files.example/{path.name}",
+        sha256=hashlib.sha256(data).hexdigest(),
+        size=len(data),
+    )
+
+    @contextmanager
+    def _fetch(_url: str, **_options: object) -> Generator[PypiDownload, None, None]:
+        yield download
+
+    mp.setattr(_generators_pypi, "fetch_pypi_file", _fetch)
+    return generate_pypi_sbom(
+        "https://pypi.org/project/demo/1.0.0/",
+        kind=kind,
+        pitloom_config=_config(kit),
+        creation_metadata=CREATED,
+    )
+
+
 _INERT: Mapping[str, Callable[[Path, Path, pytest.MonkeyPatch], str]] = {
     "hub-model": _hub,
     "sdist": _sdist,
     "wheel": _wheel,
+    "git-project": lambda b, k, mp: _git(b, k, mp, PROJECT),
+    "git-model": lambda b, k, mp: _git(b, k, mp, MODEL),
+    "pypi-wheel": lambda b, k, mp: _pypi(b, k, mp, WHEEL),
+    "pypi-sdist": lambda b, k, mp: _pypi(b, k, mp, SDIST),
 }
 
 
@@ -255,7 +345,9 @@ def test_where_the_scan_has_no_effect_nothing_is_started(
     starts: _Starts,
     route: str,
 ) -> None:
-    """Even a kit the system would not start: none is looked for."""
+    """Even a kit the system would not start: none is looked for, also when
+    a library caller's own config asks for the scan (a Git URL's checkout
+    and a PyPI download are untrusted remote content)."""
     del temp_root
     kit = unstartable_kit(tmp_path / "kit")
     assert _INERT[route](tmp_path, kit, monkeypatch)
@@ -304,6 +396,38 @@ def test_an_interrupt_before_the_capture_takes_over_kills_the_kit(
     assert not list(temp_root.iterdir())
 
 
+def test_a_start_whose_kill_fails_is_waited_for_a_bounded_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The kill the system refuses (Windows: no taskkill, TerminateProcess
+    denied): stop() returns, quietly, the process left with its pipes
+    closed, never waited for without end."""
+    proc = bounded_run.start(
+        [sys.executable, "-c", "import time; time.sleep(600)"],
+        env=dict(os.environ),
+        stdin=subprocess.DEVNULL,
+    )
+
+    def _refused(_proc: subprocess.Popen[bytes]) -> NoReturn:
+        raise PermissionError(13, "Access is denied")
+
+    # The names the module under test reads.
+    monkeypatch.setattr(_kit_start, "kill_tree", _refused)
+    monkeypatch.setattr(_kit_start, "FAILED_KILL_WAIT_SECONDS", 0.05)
+    stopper = threading.Thread(target=_kit_start.stop, args=(proc,), daemon=True)
+    try:
+        stopper.start()
+        stopper.join(10)
+        assert not stopper.is_alive()
+        assert proc.returncode is None  # left running
+        assert proc.stdout is not None and proc.stdout.closed
+        assert proc.stderr is not None and proc.stderr.closed
+    finally:
+        bounded_run.kill_tree(proc)
+        proc.wait()
+        stopper.join(10)
+
+
 def test_the_directories_of_a_start_are_removed_patiently(
     temp_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -321,5 +445,5 @@ def test_the_directories_of_a_start_are_removed_patiently(
     monkeypatch.setattr(_kit_start, "temp_dir", _spy)
     with _kit_start.run_dirs() as dirs:
         assert dirs.work.is_dir()
-    assert asked == [_kit_start.REMOVAL_SECONDS] and asked[0] > 0
+    assert asked == [KILLED_TREE_PATIENCE_SECONDS] and asked[0] > 0
     assert not list(temp_root.iterdir())

@@ -32,6 +32,7 @@ from contextlib import contextmanager, suppress
 from os import lstat
 from pathlib import Path
 from time import monotonic, sleep
+from typing import Final
 
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.quote_source import quote_source
@@ -72,6 +73,16 @@ def registered_temp_dir(
 #: The first wait between two tries of a patient removal, in seconds; each
 #: later wait is twice the one before.
 _FIRST_RETRY_SECONDS = 0.05
+
+#: The patience of the removal of a directory a process tree just killed
+#: worked in (the Model Provenance Kit's, a Git checkout's): a killed tree
+#: on Windows lets go of its working directory a moment after its parent is
+#: reaped. Nothing is waited when the first removal succeeds.
+KILLED_TREE_PATIENCE_SECONDS: Final = 2.0
+
+#: The longest patience of a removal, in seconds: a larger one (``inf``
+#: included) is this.
+MAX_PATIENCE_SECONDS: Final = 60.0
 
 
 @contextmanager
@@ -136,18 +147,26 @@ def remove_temp_dir(path: Path | str, *, frame: Frame, patience: float = 0.0) ->
     (:func:`check_frame`), checked first.
 
     *patience* is for a caller that has just killed a process tree whose
-    working directory is in *path*: on Windows the tree lets go of it a
-    moment after its parent is reaped, so a directory that survives is
-    removed again, after short waits, for at most that many seconds. With
-    ``0.0`` it is tried once."""
+    working directory is in *path*
+    (:data:`KILLED_TREE_PATIENCE_SECONDS`): on Windows the tree lets go of
+    it a moment after its parent is reaped, so a directory that survives is
+    removed again, after short waits, the last one cut to the time left, for
+    at most that many seconds in all (the tries themselves aside). A
+    patience over :data:`MAX_PATIENCE_SECONDS` (``inf`` included) is that
+    many; with ``0.0``, a negative one or NaN it is tried once."""
     check_frame(frame)
     target = Path(path)
     rmtree_quietly(target, frame=frame)
-    deadline = monotonic() + patience
+    # NaN is not > 0: tried once, as a negative patience is.
+    bound = min(patience, MAX_PATIENCE_SECONDS) if patience > 0 else 0.0
+    deadline = monotonic() + bound
     wait = _FIRST_RETRY_SECONDS
     # os.path.lexists never raises (warn_if_left_behind asks the same).
-    while patience > 0 and os.path.lexists(target) and monotonic() < deadline:
-        sleep(wait)
+    while os.path.lexists(target):
+        left = deadline - monotonic()
+        if left <= 0:
+            break
+        sleep(min(wait, left))
         wait *= 2
         rmtree_quietly(target, frame=frame)
     warn_if_left_behind(target, frame=frame)

@@ -184,3 +184,27 @@ def test_a_version_outside_the_tested_range_is_one_warning(
 
 def test_the_tested_range_is_the_one_measured_minor() -> None:
     assert str(SUPPORTED_KIT_VERSIONS) == "==1.2.*"
+
+
+@pytest.mark.parametrize(
+    ("stated", "said"),
+    [
+        ("v1.2.0", _UNCONFIRMED),
+        ("1." + "9" * 70, _UNCONFIRMED),
+        ("1.2.0-not_pep440!", _uncomparable("1.2.0-not_pep440!")),
+    ],
+    ids=["v-prefix", "overlong", "not-pep-440"],
+)
+def test_a_stated_version_is_said_as_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, stated: str, said: str
+) -> None:
+    """Through kit_version: a stated version not in the form taken is one
+    that cannot be told (recorded as none); one in it that is no PEP 440
+    version is named as stated."""
+    _dist(tmp_path / "venv", stated)
+    kit = _script(tmp_path / "venv" / "bin" / "provenancekit", "#!/x/python\n")
+    version = kit_version(str(kit))
+    assert version == (None if said == _UNCONFIRMED else stated)
+    warn_if_untested(version)
+    (record,) = [r for r in caplog.records if r.levelno >= logging.INFO]
+    assert record.getMessage() == said

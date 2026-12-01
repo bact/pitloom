@@ -122,7 +122,8 @@ means:
 - `ERROR: FILE=<file>: could not be started as the provenance kit: <failure> [provenance-scan-unusable/start]`:
   the system would not start it (a file of a format it does not run, say).
   Pitloom starts the executable with `--help` and stops it at once as it
-  looks for the kit, so this is found then too. A later run the system
+  looks for the kit, so this is found then too; that start is given an
+  offline run's environment (no `HF_TOKEN`, no Hub), whatever the run's. A later run the system
   will not start (the file changed meanwhile) is the same error; in an
   `embed-wheel` batch, the wheels embedded before it keep their SBOM.
 
@@ -132,8 +133,9 @@ code. Where the flag has no effect (below), no kit is looked for.
 
 The kit's version is read from its installation (below) and compared with
 the versions Pitloom was tested with (`==1.2.*`). Outside them, when it
-cannot be told, or when it is no PEP 440 version (recorded as stated), the
-kit still runs and its findings are recorded as read, said once per
+cannot be told (a stated version not starting with a digit, such as
+`v1.2.0`, or over 64 characters, included: recorded as none), or when it is
+no PEP 440 version (recorded as stated), the kit still runs and its findings are recorded as read, said once per
 command:
 
 - `WARNING: provenancekit <version> is not a version Pitloom was tested with (<kit-versions>); its report is read as that shape [provenance-kit-untested]`
@@ -182,7 +184,8 @@ starts with an `INFO: Model Provenance Kit: $ <command line>` line.
   A Hugging Face model, a wheel, an sdist, an installed environment and a Git
   URL's repository cannot use the flag at all, and say so with one
   `WARNING: Options:` line (a Git URL's clone is untrusted: run the kit on a
-  local copy you trust); no kit is looked for there, so a missing one is no
+  local copy you trust); no kit is looked for there, also when a library
+  caller's own `PitloomConfig` asks for the scan, so a missing one is no
   error.
 - **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
   passed, and the kit gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`;

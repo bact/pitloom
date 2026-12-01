@@ -52,13 +52,10 @@ from pitloom.extract._model_directory_disk import (
 from pitloom.extract._model_directory_walk import walk_directory, walk_quietly
 from pitloom.extract._model_grouping import ScanPlan, attach_planned, key_of
 from pitloom.extract._model_grouping_say import say_named_not_primary
-from pitloom.extract._model_scan_plan import plan_scan
+from pitloom.extract._model_scan_plan import file_demotes, plan_scan
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
 from pitloom.extract.ai_model.directory_formats import container_part
-from pitloom.extract.ai_model.format_roles import (
-    demotes_container,
-    probes_beside_quietly,
-)
+from pitloom.extract.ai_model.format_roles import probes_beside_quietly
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
 from pitloom.extract.scan_candidates import ModelCandidate, plausible_model_names
 from pitloom.extract.scanner import read_model_candidate, sniff_model_format
@@ -340,8 +337,9 @@ def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> Sca
     """The grouping of the model file *path* (its *candidate*, of *fmt*),
     as a single-model run groups it (one model listed), with the files and
     model directories beside it, and a container whose
-    marker is beside it when *fmt* demotes one
-    (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`),
+    marker is beside it when the file demotes one
+    (:func:`~pitloom.extract._model_scan_plan.file_demotes`, the question
+    the plan asks of every file: its name, then *fmt*),
     sniffed quietly; none unless the ``config.json`` beside it is a Hugging
     Face model config, nor when its directory cannot be listed (quietly: the
     file was just read there) or over :data:`MAX_SIBLINGS` files (one
@@ -364,7 +362,9 @@ def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> Sca
         )
     except OSError:
         directories = []
-    container = own_container(path.parent, where) if demotes_container(fmt) else None
+    # Asked as the plan asks it: a container it would not demote is not built.
+    demoting = file_demotes(candidate, lambda _: fmt)
+    container = own_container(path.parent, where) if demoting else None
     if container is not None:  # a read model file in it: no model directory
         directories.append(container)
     return plan_scan(

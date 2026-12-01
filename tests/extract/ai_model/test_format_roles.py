@@ -30,9 +30,11 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract import _model_named
 from pitloom.extract._model_directory_disk import local_directory_candidate
+from pitloom.extract._model_grouping import ScanPlan
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract.ai_model import format_roles
 from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
+from pitloom.extract.ai_model.sidecar_only import SIDECAR_ONLY_FORMATS
 from pitloom.extract.model_target import read_model_file
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.extract.scanner_project import local_model_candidate
@@ -114,7 +116,10 @@ def test_every_predicate_has_a_ruling_row() -> None:
     assert predicates == set(_RULINGS)
 
 
-def test_the_directory_formats_are_those_of_the_split() -> None:
+def test_the_recognised_formats_are_those_of_the_split() -> None:
+    """The sets are literals, derived from neither: a format newly
+    recognised fails here until each ruling's row and set say what it is."""
+    assert SIDECAR_ONLY_FORMATS == _UNREAD_AT_B0
     assert DIRECTORY_FORMATS == _DIRECTORY_AT_B0
 
 
@@ -126,10 +131,28 @@ def test_each_ruling_answers_every_format_as_at_the_split(name: str) -> None:
     }
 
 
-def test_no_unread_format_is_gated() -> None:
-    """The gate is its own set: an unread format is listed before it is
-    asked, so putting one there would change nothing, silently."""
+#: The formats given a reader since the split that a wheel, a download and
+#: a Git URL's clone read with no ``--trust-model-files``: each one a
+#: decision that its reader cannot crash, hang or exhaust memory on a
+#: hostile file. TensorFlow Lite and Core ML ``.mlmodel`` (choice U4): the
+#: reader of each is Pitloom's own, standard library only, memory-mapped
+#: and bounded by a work budget and its limits (``max_tflite_*``,
+#: ``max_coreml_*``), and hands the file to no native library
+#: (``docs/ai-model-scan-limits.md``, "Formats gated in wheels": not gated).
+_READ_UNGATED: frozenset[AiModelFormat] = frozenset({_F.TFLITE, _F.COREML})
+
+
+def test_the_gate_is_decided_for_each_format_by_itself() -> None:
+    """The gate is its own set. An unread format is listed before it is
+    asked, so putting one there would change nothing, silently; a format
+    that leaves the unread set is read wherever it is met, so it is gated
+    or named in :data:`_READ_UNGATED`, never neither by oversight."""
     assert not format_roles.UNREAD_FORMATS & WHEEL_GATED_FORMATS
+    assert not _READ_UNGATED & (format_roles.UNREAD_FORMATS | WHEEL_GATED_FORMATS)
+    assert (
+        _UNREAD_AT_B0 - format_roles.UNREAD_FORMATS
+        <= WHEEL_GATED_FORMATS | _READ_UNGATED
+    )
 
 
 # -- Each ruling is the one its call site consults ---------------------------
@@ -214,10 +237,15 @@ def _inner(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> obj
     return [c.distribution_path for c in plan.files]
 
 
+def _named_plan(path: Path, fmt: AiModelFormat) -> ScanPlan:
+    return _model_named.named_plan(path, local_model_candidate(path), fmt)
+
+
 def _demote(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> object:
     """A file of *fmt* directly in a SavedModel with a Hugging Face config:
     whether a scan, and the file named on its own, leave the SavedModel a
-    model directory."""
+    model directory, and whether the named file has it as a container that
+    is none."""
     saved = copy_directory_fixture(_F.TF_SAVEDMODEL, folder)
     shutil.copyfile(folder.parent / "config.json", saved / "config.json")
     path = _put(fmt, saved, _INNER[fmt])
@@ -229,10 +257,11 @@ def _demote(fmt: AiModelFormat, folder: Path, _: pytest.LogCaptureFixture) -> ob
         directories=[directory],
         single_model=False,
     )
-    named = _model_named.named_plan(path, local_model_candidate(path), fmt)
+    named = _named_plan(path, fmt)
     return (
         [m.distribution_path for m in plan.models],
         [m.distribution_path for m in named.models],
+        [d.directory.distribution_path for d in named.demoted],
     )
 
 
@@ -377,10 +406,13 @@ _HOLDING = frozenset(
 
 #: The rulings whose set a Core ML file never reaches: a ``.mlmodel`` under
 #: a model directory is a file of it by its name alone (the name gate,
-#: ``_model_scan_plan._files``), before its format is asked (choice B2).
+#: ``_model_scan_plan._files``), before its format is asked (choice B2);
+#: and one directly in a container leaves it standing by its name alone
+#: (the same gate, ``_model_scan_plan.file_demotes``, for a scan and for
+#: the file named on its own alike).
 _NOT_REACHED = {
     _F.TFLITE: frozenset(),
-    _F.COREML: frozenset({"inner_file_is_own_model"}),
+    _F.COREML: frozenset({"inner_file_is_own_model", "demotes_container"}),
 }
 
 
@@ -424,3 +456,62 @@ def test_taking_core_ml_out_of_its_family_changes_that_ruling_only(
     assert [probe for probe in _PROBES if after[probe] != before[probe]] == [
         "format_family"
     ]
+
+
+# -- The two sites that decide a container ask one question ------------------
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("fmt", "name", "demoted"),
+    [
+        pytest.param(_F.SAFETENSORS, "model.safetensors", ["."], id="read"),
+        pytest.param(_F.SAFETENSORS, "weights.dat", [], id="read-odd-name"),
+        pytest.param(_F.TFLITE, "tiny.tflite", [], id="non-demoting"),
+        pytest.param(_F.TFLITE, "w.zip", [], id="non-demoting-read-name"),
+        pytest.param(_F.COREML, "m.mlmodel", [], id="core-ml"),
+    ],
+)
+def test_a_named_file_builds_only_a_container_the_plan_demotes(
+    fmt: AiModelFormat, name: str, demoted: list[str], tmp_path: Path
+) -> None:
+    """A file named in a SavedModel beside a Hugging Face config: its plan
+    never leaves the folder a model directory (the file is the model), and
+    the folder is a container that is none only for a file that demotes
+    one, by its name and its format."""
+    saved = copy_directory_fixture(_F.TF_SAVEDMODEL, tmp_path)
+    hf_folder(saved, _F.FLAX, weights=False)
+    path = put_read(fmt, saved, name)
+    plan = _named_plan(path, fmt)
+    assert not plan.models
+    assert [d.directory.distribution_path for d in plan.demoted] == demoted
+
+
+# -- A line names a self-describing format only where one is -----------------
+
+
+@pytest.mark.platform
+def test_an_unread_demoting_format_is_not_called_self_describing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A format that demotes a container but may not anchor (no format
+    today: TensorFlow Lite, which may anchor and does not demote, made so
+    here in both sets) is not said to be GGUF."""
+    held = format_roles.NON_DEMOTING_FORMATS
+    monkeypatch.setattr(format_roles, "NON_DEMOTING_FORMATS", held - {_F.TFLITE})
+    anchoring = format_roles.NON_ANCHOR_FORMATS
+    assert _F.TFLITE in held and _F.TFLITE not in anchoring
+    monkeypatch.setattr(format_roles, "NON_ANCHOR_FORMATS", anchoring | {_F.TFLITE})
+    saved = copy_directory_fixture(_F.TF_SAVEDMODEL, tmp_path)
+    make_hf_folder(saved)
+    (saved / "model.safetensors").unlink()
+    _put(_F.TFLITE, saved, "w.zip")
+    directory = local_directory_candidate(
+        saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
+    )
+    plan = plan_scan(
+        [_candidate(saved / "w.zip", "s/w.zip")],
+        directories=[directory],
+        single_model=False,
+    )
+    assert [(d.primary, d.self_describing) for d in plan.demoted] == [(None, False)]
