@@ -6,6 +6,8 @@ name: Changelog entry required
 on:
   pull_request:
     branches: [main, develop]
+    # labeled/unlabeled: adding a no-entry label re-runs the check.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths-ignore:
       - "docs/**"
       - "working-docs/**"
@@ -25,6 +27,12 @@ concurrency:
 jobs:
   check:
     name: CHANGELOG.md touched
+    # A change no user sees (a refactor, tests, docs) gets no entry: its
+    # label says so, and the check is skipped.
+    if: >-
+      ${{ !contains(github.event.pull_request.labels.*.name, 'refactoring')
+      && !contains(github.event.pull_request.labels.*.name, 'tests')
+      && !contains(github.event.pull_request.labels.*.name, 'documentation') }}
     runs-on: ubuntu-latest
 
     steps:
@@ -46,6 +54,6 @@ jobs:
             echo "OK: CHANGELOG.md is part of this PR."
           else
             echo "ERROR: this PR changes non-exempt files but doesn't touch CHANGELOG.md." >&2
-            echo "Add an entry, or split out the CI-only/non-user-facing part into paths-ignore." >&2
+            echo "Add an entry, or label a change no user sees refactoring, tests or documentation." >&2
             exit 1
           fi
