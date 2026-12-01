@@ -45,6 +45,11 @@ __all__ = [
 #: if it gets as far as running (the kit has no ``--version``).
 PROBE_ARGUMENT: Final = "--help"
 
+#: How long the removal of a start's directories is tried again: a killed
+#: tree on Windows lets go of its working directory a moment after its
+#: parent is reaped. Nothing is waited when the first removal succeeds.
+REMOVAL_SECONDS: Final = 2.0
+
 
 def stop(proc: subprocess.Popen[bytes]) -> None:
     """Stop *proc*: its tree killed unless its exit is collected (its id
@@ -104,7 +109,7 @@ class RunDirs(NamedTuple):
 def run_dirs() -> Generator[RunDirs, None, None]:
     """The directories of one start, private (``0o700``), in a temporary
     directory removed when the block ends (also after a kill)."""
-    with temp_dir("pitloom-kit-", frame=KIT_FRAME) as root:
+    with temp_dir("pitloom-kit-", frame=KIT_FRAME, patience=REMOVAL_SECONDS) as root:
         dirs = RunDirs(root / "work", root / "cache", root / "tmp")
         for path in dirs:
             path.mkdir(mode=0o700)
