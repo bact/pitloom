@@ -27,24 +27,18 @@ and this project adheres to
 - A test fails on an authored file over 500 lines or 30 KiB, or on a listed
   one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
   [#592])
-- Modules over the size limit are split, with no behaviour change:
-  `extract/_usage_ast.py` ([#593])
+- The Python API page says a generator's `output_path="-"` writes the SBOM to
+  standard output; a test pins it ([#616])
 
 ### Fixed
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
 
-### Security
-
-- CI's duplicate-push check refuses HTTP redirects, so its token reaches only
-  the API URL it checked; `test.yml` grants `contents: read` only ([#608])
-
-[#590]: https://github.com/bact/pitloom/pull/590
 [#591]: https://github.com/bact/pitloom/pull/591
 [#592]: https://github.com/bact/pitloom/pull/592
 [#608]: https://github.com/bact/pitloom/pull/608
-[#593]: https://github.com/bact/pitloom/pull/593
+[#616]: https://github.com/bact/pitloom/pull/616
 
 ## [0.25.1] - 2026-11-28
 
