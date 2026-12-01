@@ -66,7 +66,7 @@ lists its open entries first, ranked as described under
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | 1 | - | 3 | 8 | 14 | - | 26 | 11 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 7 | 9 | 2 | 18 | 5 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 11 | - | 13 | 9 |
-| **Total** | **1** | **3** | **6** | **57** | **101** | **3** | **171** | **108** |
+| **Total** | **1** | **3** | **6** | **57** | **100** | **3** | **170** | **109** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
