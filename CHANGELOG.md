@@ -28,8 +28,6 @@ and this project adheres to
   system's name limit; its temporary file's name no longer goes over it ([#591])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
-Security	- CI's duplicate-push check refuses HTTP redirects, so its token reaches only
-  the API URL it checked; `test.yml` grants `contents: read` only ([#608])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#600]: https://github.com/bact/pitloom/pull/600
