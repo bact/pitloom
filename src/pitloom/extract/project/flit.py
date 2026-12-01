@@ -86,9 +86,13 @@ def resolve_flit_dynamic_metadata(
     if not wanted:
         return {}
 
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from flit_core.common import Module, get_docstring_and_version_via_ast
+
+    # pylint: disable-next=import-outside-toplevel
     from flit_core.config import read_flit_config
+
+    # pylint: disable-next=import-outside-toplevel
     from flit_core.versionno import normalise_version
 
     project_dir = pyproject_path.parent.absolute()

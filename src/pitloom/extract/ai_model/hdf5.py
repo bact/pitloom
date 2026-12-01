@@ -224,16 +224,14 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         ValueError: If the file cannot be read as a valid HDF5 file.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         import h5py
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.HDF5, exc) from exc
 
     try:
         hf = h5py.File(str(model_path), "r")
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(

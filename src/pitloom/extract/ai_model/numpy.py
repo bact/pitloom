@@ -10,8 +10,6 @@ References:
     - https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html
 """
 
-# pylint: disable=protected-access
-
 from __future__ import annotations
 
 import io
@@ -105,7 +103,7 @@ def _read_npy_metadata(
     model_path: Path, source: str
 ) -> tuple[str, dict[str, str], dict[str, str]]:
     """Helper to read .npy format metadata."""
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
     major, minor = _read_npy_version(model_path)
@@ -145,13 +143,14 @@ def _read_npy_metadata(
 
 def _shim_read_array_header(fp: Any, version: tuple[int, int]) -> _ArrayHeader:
     """Shim for reading numpy array headers across numpy 1.x and 2.x."""
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import numpy.lib.format as numpy_format
 
     # Untyped before numpy 2.5 and typed after: an ``Any`` view needs no
     # ``type: ignore`` that one of the two would call unused.
     fmt: Any = numpy_format
     if hasattr(fmt, "_read_array_header"):
+        # pylint: disable-next=protected-access
         return cast(_ArrayHeader, fmt._read_array_header(fp, version))
     if version == (1, 0):
         return cast(_ArrayHeader, fmt.read_array_header_1_0(fp))
@@ -163,10 +162,10 @@ def _shim_read_array_header(fp: Any, version: tuple[int, int]) -> _ArrayHeader:
     # (3, 0) uses 4-byte uint for length and utf-8.
     # Format specification:
     # https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import ast
 
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import struct
 
     hlength_str = fp.read(4)
@@ -180,10 +179,10 @@ def _read_npz_metadata(
     model_path: Path, source: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Helper to read .npz format metadata."""
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from numpy.lib.format import read_magic as numpy_read_magic
 
     read_magic: Callable[..., Any] = numpy_read_magic  # untyped before numpy 2.5
@@ -274,7 +273,6 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
     """
     try:  # once, before any read: the helpers' own imports then cannot fail
         __import__(REQUIREMENTS[AiModelFormat.NUMPY].module)
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.NUMPY, exc) from exc
@@ -294,7 +292,6 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             properties, provenance = _read_npz_metadata(model_path, source)
     except ModelLimitExceeded:
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(
