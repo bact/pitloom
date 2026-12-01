@@ -131,10 +131,6 @@ def _parse_cfg_project_urls(raw: str) -> dict[str, str]:
     return urls
 
 
-#: Provenance of a licence taken from a ``setup.cfg`` classifier.
-CFG_CLASSIFIER_LICENSE_SOURCE = "Source: setup.cfg | Field: metadata.classifiers"
-
-
 def _cfg_list(value: str) -> list[str]:
     """A list-valued ``setup.cfg`` option as setuptools reads it
     (``ConfigHandler._parse_list``): one item per line when *value* has a

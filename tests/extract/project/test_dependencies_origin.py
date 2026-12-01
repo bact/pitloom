@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import io
 import tarfile
+from collections.abc import Callable
 from pathlib import Path
 
 import hatchling.metadata.core as hatchling_metadata_core
@@ -135,6 +136,20 @@ def _dynamic(tmp_path: Path) -> ProjectMetadata:
     return read_pyproject(tmp_path / "pyproject.toml")[0]
 
 
+def _poetry_lists_setuptools_extras(tmp_path: Path) -> ProjectMetadata:
+    """``[project]`` states an empty list and gives way to Poetry's; the
+    extras are a setuptools dynamic table."""
+    (tmp_path / "dev.txt").write_text("b\n", encoding="utf-8")
+    write_pyproject(
+        tmp_path,
+        _HEAD + 'dependencies = []\ndynamic = ["optional-dependencies"]\n'
+        "[tool.setuptools.dynamic]\n"
+        'optional-dependencies = {dev = {file = ["dev.txt"]}}\n'
+        '[tool.poetry.dependencies]\na = "*"\n',
+    )
+    return read_pyproject(tmp_path / "pyproject.toml")[0]
+
+
 @pytest.mark.parametrize(
     ("route", "source", "fields"),
     [
@@ -143,13 +158,14 @@ def _dynamic(tmp_path: Path) -> ProjectMetadata:
         (_sdist, "pyproject.toml", "project.dependencies"),
         (_poetry, "pyproject.toml", "tool.poetry.dependencies"),
         (_dynamic, "pyproject.toml", "tool.setuptools.dynamic.dependencies"),
+        (_poetry_lists_setuptools_extras, "pyproject.toml", "tool.poetry.dependencies"),
     ],
-    ids=["static", "hook", "sdist", "poetry", "setuptools-dynamic"],
+    ids=["static", "hook", "sdist", "poetry", "setuptools-dynamic", "poetry-lists"],
 )
 def test_no_reader_route_reads_the_string_back(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    route: object,
+    route: Callable[[Path], ProjectMetadata],
     source: str,
     fields: str,
 ) -> None:
@@ -160,7 +176,7 @@ def test_no_reader_route_reads_the_string_back(
         raise AssertionError(f"provenance string read back: {value}")
 
     monkeypatch.setattr(_optional_dependencies, "parse_provenance_value", refuse)
-    metadata = route(tmp_path)  # type: ignore[operator]
+    metadata = route(tmp_path)
     assert len(metadata.dependencies) == 2  # the base list and the extra
     text = metadata.provenance["dependencies"]
     assert text.startswith(f"Source: {source} | Field: {fields}, ")

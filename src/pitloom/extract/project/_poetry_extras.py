@@ -79,8 +79,8 @@ def defer_to_poetry_lists(
     ``dependencies`` and ``extras``) replace ``[project]``'s, each empty
     (:func:`project_lists_used`), as *metadata*'s (another source, such as
     a setuptools requirements file, may have filled it). If so,
-    *metadata*'s claim to an empty ``dependencies`` (its provenance) is
-    dropped, so :func:`~pitloom.core.project.merge_project_metadata` fills
+    *metadata*'s claim to an empty ``dependencies`` (its provenance and
+    origin) is dropped, so :func:`~pitloom.core.project.merge_project_metadata` fills
     it from *poetry_meta*, and the caller must not count ``[project]``'s
     ``optional-dependencies`` as declared."""
     if (
@@ -91,6 +91,7 @@ def defer_to_poetry_lists(
     ):
         return False
     metadata.provenance.pop("dependencies", None)
+    metadata.dependencies_origin = None
     return True
 
 

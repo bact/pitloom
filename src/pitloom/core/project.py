@@ -272,8 +272,9 @@ class ProjectMetadata:
     urls: dict[str, str] = field(default_factory=dict)
     dependencies: list[str] = field(default_factory=list)
     #: Where ``dependencies`` is stated (several files or fields joined by
-    #: ``", "``, as provenance shows them), set with its provenance by
-    #: :meth:`record_dependencies_origin`; ``None`` when no reader set it.
+    #: ``", "``, as provenance shows them), the same statement as
+    #: ``provenance["dependencies"]`` (:meth:`record_dependencies_origin`
+    #: writes both); ``None`` when no reader set it.
     dependencies_origin: FieldOrigin | None = None
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
@@ -346,6 +347,16 @@ class ProjectMetadata:
         typed fact and its provenance string, together."""
         self.locked_dependencies_origin = origin
         self.provenance["locked_dependencies"] = lock_provenance(origin)
+
+    def stated_lock_origin(self) -> LockOrigin | None:
+        """:attr:`locked_dependencies_origin` when the provenance string is
+        still the one recorded with it, else ``None`` (the string was set
+        or removed since)."""
+        origin = self.locked_dependencies_origin
+        if origin is None:
+            return None
+        same = self.provenance.get("locked_dependencies") == lock_provenance(origin)
+        return origin if same else None
 
     def locked_dependencies_seed(self) -> str | None:
         """What the lock source adds to the seed of the document id
