@@ -55,6 +55,17 @@ def write_text_lf(path: Path | str, text: str) -> None:
         f.write(text)
 
 
+#: Characters of the target's name a temporary name keeps: at most 4 UTF-8
+#: bytes each plus 22 of its own is 150 bytes, within a 255-byte name limit.
+_TEMP_NAME_CHARS = 32
+
+
+def _temporary_name(name: str) -> str:
+    """A random, hidden name for a file written beside *name*: the start of
+    *name*, so a name at the file system's limit still has room for it."""
+    return f".{name[:_TEMP_NAME_CHARS]}.{secrets.token_hex(8)}.tmp"
+
+
 def replace_text_lf(path: Path | str, text: str) -> None:
     """Write *text* to *path* as :func:`write_text_lf` does, atomically: into
     a new file beside it, then :func:`os.replace` over it, so a reader never
@@ -77,7 +88,7 @@ def replace_text_lf(path: Path | str, text: str) -> None:
     if os.path.exists(target) and not os.access(target, os.W_OK):
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
     directory, name = os.path.split(target)
-    temp = os.path.join(directory, f".{name}.{secrets.token_hex(8)}.tmp")
+    temp = os.path.join(directory, _temporary_name(name))
     # O_BINARY: a Windows descriptor is text mode by default, adding CRs.
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     try:
