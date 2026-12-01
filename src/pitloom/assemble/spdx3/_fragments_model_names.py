@@ -28,6 +28,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller),
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -70,7 +71,8 @@ class _Fold:
     fragment: spdx3.ai_AIPackage
     #: Its comment (count note dropped).
     comment: str | None
-    #: The Annotations its fragment brought of it, or of the base model.
+    #: The Annotations its fragment brought of it, and those naming the base
+    #: model by id when it is the fragment's only fold into that model.
     annotations: list[spdx3.Annotation]
     #: Provenance fields of its own to drop (it restated a value of the base
     #: that another fragment's value replaced), in the order given.
@@ -202,6 +204,8 @@ class ModelNames:
         #: element each is of, and those of an element not in the fragment.
         self._own_annotations: dict[str, list[spdx3.Annotation]] = {}
         self._other_annotations: list[spdx3.Annotation] = []
+        #: How many of the open fragment's models fold into each base model.
+        self._fold_counts: Counter[int] = Counter()
         for obj in base:
             if isinstance(obj, spdx3.Annotation):
                 self._annotations.append(obj)
@@ -213,15 +217,27 @@ class ModelNames:
                 )
 
     def open_fragment(
-        self, kept: Iterable[spdx3.SHACLObject], fragment_ids: set[str]
+        self,
+        kept: Iterable[spdx3.SHACLObject],
+        fragment_ids: set[str],
+        folds: Iterable[tuple[spdx3.SHACLObject, spdx3.SHACLObject]],
     ) -> None:
         """Take the Annotations among *kept*, the elements a fragment adds,
-        as those of the folds :meth:`record` notes next. Call it while each
-        subject is still the fragment's own (an id of *fragment_ids*, before
-        it becomes the surviving element's): two fragment models folding
-        into one base model then keep their Annotations apart."""
+        as those of the *folds* (survivor, fragment element) :meth:`record`
+        notes next. Call it while each subject is still the fragment's own
+        (an id of *fragment_ids*, before it becomes the surviving element's):
+        two fragment models folding into one base model then keep their
+        Annotations apart. An Annotation naming a base model by the base's
+        id is its fold's only when the fragment has one fold into that
+        model; with two or more it cannot be told whose it is and is left
+        untouched, so a stale claim in it survives."""
         self._own_annotations = {}
         self._other_annotations = []
+        self._fold_counts = Counter(
+            id(survivor)
+            for survivor, obj in folds
+            if isinstance(obj, spdx3.ai_AIPackage)
+        )
         for obj in kept:
             if not isinstance(obj, spdx3.Annotation):
                 continue
@@ -241,18 +257,18 @@ class ModelNames:
         if model is None or not isinstance(duplicate, spdx3.ai_AIPackage):
             return frozenset()
         spdx_id = require_spdx_id(model.package)
+        annotations = list(self._own_annotations.get(require_spdx_id(duplicate), ()))
+        if self._fold_counts[id(canonical)] == 1:  # else: whose is it?
+            annotations += (  # of the base model, by an id the fragment has not
+                annotation
+                for annotation in self._other_annotations
+                if _endpoint_id(annotation.subject) == spdx_id
+            )
         model.folds.append(
             _Fold(
                 duplicate,
                 with_parameter_count_note(duplicate.comment, False),
-                [
-                    *self._own_annotations.get(require_spdx_id(duplicate), ()),
-                    *(  # of the base model, by an id the fragment has not
-                        annotation
-                        for annotation in self._other_annotations
-                        if _endpoint_id(annotation.subject) == spdx_id
-                    ),
-                ],
+                annotations,
             )
         )
         if not model.name:  # a base model with no name takes the fragment's

@@ -230,6 +230,33 @@ the one list.
   conclusion); or weaken it to declared. Also check whether the placeholder
   `unknown` belongs in `software_packageVersion` at all.
   *Found 2026-11-27, post-publish verification of 0.25.0.*
+- [ ] **One fragment's two models of a base model keep a stale claim that
+  names the base (S).** A fragment file with a restating and a replacing
+  model, both folding into base `#M` by sha256, each with a `fields`
+  Annotation whose `subject` is `#M`: neither Annotation can be told to be
+  one model's, so both are left untouched and the restating one keeps its
+  `description` claim (the behaviour before #596). An Annotation naming a
+  fragment model, or a fragment with one fold into the base, is right
+  (`ModelNames.open_fragment`). Fix idea: tell them apart by the
+  Annotation's own evidence, or drop the field from every such Annotation
+  whose value equals the replaced one.
+  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **Two fragments' Annotations sharing one spdxId merge by fragment
+  order (S).** Fragment R restates a base model's generated value, C
+  replaces it, and their `fields` Annotations have one spdxId. RC keeps
+  R's Annotation and folds C's into it (`fragment-conflict`), then R's
+  field drop removes the whole Annotation; CR keeps C's with both fields.
+  `main` is order-dependent too (RC keeps the stale claim).
+  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
+  fragment with two sha256 duplicates of a base model: the first-sorted
+  does not outrank the base (`urn:aa#B`), the second does (`urn:pin#P`,
+  its namespace held by two fragments). `_fragments_unify._resolve_ids`
+  maps `B` to the base's id, then `promote` gives the base the id `P`;
+  `id_map[B]` still holds the old id, so the merge ends in
+  `FragmentMergeError: 1 reference(s) to elements not in the merged
+  document`. Fix idea: `promote` rewrites `id_map` values too.
+  *Found 2026-12-01, round-2 review of #596.*
 
 ## Fixed
 

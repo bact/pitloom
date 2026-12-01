@@ -399,7 +399,8 @@ def _merge_fragment_set(
                 events, survivor_id, criterion, dropped_id, fragment_file
             )
 
-    index.model_names.open_fragment(kept, fragment_ids)  # subjects still its own
+    # While each Annotation's subject is still the fragment's own.
+    index.model_names.open_fragment(kept, fragment_ids, folds)
     seen: set[int] = set()
     for obj in objects:
         if not isinstance(obj, _ENVELOPE_TYPES):

@@ -222,13 +222,25 @@ def test_a_reordered_or_respelt_restatement_loses_its_claim(
     assert _fields(annotations, order.index("R")) == ["framework"]
 
 
-@pytest.mark.parametrize("by_id", ["R", "C"])
+@pytest.mark.parametrize(
+    ("by_id", "subject_base", "restated_left"),
+    [
+        ("R", False, None),
+        ("C", False, None),
+        # Both fold by digest and both Annotations name the base model: whose
+        # each is cannot be told, so neither is touched.
+        ("RC", True, ["description"]),
+        ("CR", True, ["description"]),
+    ],
+    ids=["R-by-id", "C-by-id", "of-base-RC", "of-base-CR"],
+)
 def test_two_models_of_one_fragment_keep_their_annotations_apart(
-    tmp_path: Path, by_id: str
+    tmp_path: Path, by_id: str, subject_base: bool, restated_left: list[str] | None
 ) -> None:
     """One fragment file with a restating and a replacing model of one base
     model, one folded by id and one by digest: only the restating model's
-    Annotation loses the field, as when each comes in a file of its own."""
+    Annotation loses the field, as when each comes in a file of its own.
+    The replacing model's is never touched, whichever sorts first."""
     base = _base({"description": _GENERATED})
     _base_model(base).verifiedUsing = [
         spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=_DIGEST)
@@ -239,7 +251,7 @@ def test_two_models_of_one_fragment_keep_their_annotations_apart(
     }
     elements: list[dict[str, Any]] = []
     for n, (letter, (description, fields)) in enumerate(said.items()):
-        spdx_id = _MODEL if letter == by_id else f"{_NS}#other"
+        spdx_id = _MODEL if letter == by_id else f"{_NS}#o{by_id.find(letter)}"
         elements += [
             {
                 "type": "ai_AIPackage",
@@ -255,7 +267,7 @@ def test_two_models_of_one_fragment_keep_their_annotations_apart(
                 "spdxId": f"{_NS}#FA-{n}",
                 "annotationType": "other",
                 "contentType": "application/json",
-                "subject": spdx_id,
+                "subject": _MODEL if subject_base else spdx_id,
                 "statement": _statement(fields),
             },
         ]
@@ -265,5 +277,5 @@ def test_two_models_of_one_fragment_keep_their_annotations_apart(
     models = [e for e in graph if e["type"] == "ai_AIPackage"]
     assert [m["description"] for m in models] == ["curated"]
     annotations = [e for e in graph if e["type"] == "Annotation"]
-    assert _fields(annotations, 0) is None
+    assert _fields(annotations, 0) == restated_left
     assert _fields(annotations, 1) == ["description", "framework"]
