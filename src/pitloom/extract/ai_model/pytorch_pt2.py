@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
 from zipfile import ZipFile
@@ -425,7 +426,6 @@ def _read_pt2_zip(
     )
 
 
-# pylint: disable-next=too-many-locals
 def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
     """Extract metadata from a PyTorch PT2 Archive file (``.pt2``).
 
@@ -469,22 +469,17 @@ def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
             of its members is over a bound (``open_model_zip``,
             ``read_archive_member``).
     """
-    # pylint: disable-next=import-outside-toplevel
-    import zipfile
-
     source = provenance_source(model_path.name)
 
     try:
-        is_zip = zipfile.is_zipfile(str(model_path))
+        if not zipfile.is_zipfile(str(model_path)):
+            raise ValueError(
+                f"PT2 Archive must be a ZIP file, got: {quote_source(model_path)}"
+            )
     except OSError as exc:
         raise ValueError(
             f"Failed to open PT2 Archive: {quote_source(model_path)}"
         ) from exc
-
-    if not is_zip:
-        raise ValueError(
-            f"PT2 Archive must be a ZIP file, got: {quote_source(model_path)}"
-        )
 
     with open_model_zip(model_path) as zf:
         (

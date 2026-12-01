@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- Each pylint suppression in `src/` covers one statement, making 55 hidden
+  violations explicit; 70 useless ones are removed ([#595])
+
+[#595]: https://github.com/bact/pitloom/pull/595
+
 ## [0.25.1] - 2026-11-28
 
 ### Changed
