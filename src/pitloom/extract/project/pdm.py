@@ -126,10 +126,13 @@ def resolve_pdm_dynamic_version(
             )
         return None, None
 
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from pdm.backend.hooks.base import Context
+
+    # pylint: disable-next=import-outside-toplevel
     from pdm.backend.hooks.version import DynamicVersionBuildHook
 
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_pdm import wheel_builder
 
     try:
