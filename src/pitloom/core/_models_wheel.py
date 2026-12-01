@@ -83,7 +83,7 @@ def _resolve_file_header_extras(
     if scan_config.detect_content:
         override = None
         if scan_config.content_type_overrides:
-            # pylint: disable=import-outside-toplevel
+            # pylint: disable-next=import-outside-toplevel
             from pitloom.extract._file_headers import resolve_content_type_override
 
             override = resolve_content_type_override(
@@ -247,7 +247,7 @@ def _same_bytes(included_file: IncludedFile, digest: bytes) -> bool:
         return False
 
 
-# pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-locals,too-many-arguments
 def get_wheel_files(
     project_dir: Path,
     *,
@@ -366,7 +366,7 @@ def get_wheel_files(
 
     detect_content = None
     if detect_content_type:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from pitloom.extract._file_headers import (
             guess_content_type,
             require_magika_available,
@@ -435,7 +435,6 @@ def get_wheel_files(
         return merkle_root, project_files, cleanup_discovery
 
 
-# pylint: disable-next=too-many-arguments
 def _scan_included_files(
     included_files: list[IncludedFile],
     project_dir: Path,

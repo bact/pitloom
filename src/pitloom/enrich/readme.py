@@ -243,7 +243,7 @@ def read_card_frontmatter(
     return None if read is None else read[1]
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter.
 
