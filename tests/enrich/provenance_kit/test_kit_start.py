@@ -24,6 +24,7 @@ import sys
 import tempfile
 import zipfile
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -39,9 +40,10 @@ from pitloom.assemble import (
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.core.temp_dirs import temp_dir
 from pitloom.enrich.provenance_kit import _kit_start, _runner
 from pitloom.enrich.provenance_kit._runner import KitRunner
-from pitloom.messages import CodedRuntimeError, code_of
+from pitloom.messages import CodedRuntimeError, Frame, code_of
 from tests._author_routes import CREATED, isolate
 from tests._fake_kit import kit_record, write_fake_kit
 from tests._model_fixtures import make_hf_folder
@@ -299,4 +301,25 @@ def test_an_interrupt_before_the_capture_takes_over_kills_the_kit(
     assert proc.stdout is not None and proc.stdout.closed
     assert proc.stderr is not None and proc.stderr.closed
     assert wait_pid_gone(proc.pid)
+    assert not list(temp_root.iterdir())
+
+
+def test_the_directories_of_a_start_are_removed_patiently(
+    temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A killed tree on Windows lets go of its working directory late: the
+    removal is asked to try again, for a bounded time."""
+    asked: list[float] = []
+
+    def _spy(
+        prefix: str, *, frame: Frame, patience: float = 0.0
+    ) -> AbstractContextManager[Path]:
+        asked.append(patience)
+        return temp_dir(prefix, frame=frame, patience=patience)
+
+    # The name the module under test calls.
+    monkeypatch.setattr(_kit_start, "temp_dir", _spy)
+    with _kit_start.run_dirs() as dirs:
+        assert dirs.work.is_dir()
+    assert asked == [_kit_start.REMOVAL_SECONDS] and asked[0] > 0
     assert not list(temp_root.iterdir())
