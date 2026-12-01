@@ -43,9 +43,15 @@ def line_count(data: bytes) -> int:
     return data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
 
 
+def byte_size(data: bytes) -> int:
+    """Bytes with LF line ends, as Git stores the file: a Windows checkout
+    writes CRLF, one byte more a line."""
+    return len(data.replace(b"\r\n", b"\n"))
+
+
 def over_limit(data: bytes) -> bool:
     """Whether ``data`` exceeds the soft line limit or the byte limit."""
-    return line_count(data) > SOFT_LINES or len(data) > HARD_BYTES
+    return line_count(data) > SOFT_LINES or byte_size(data) > HARD_BYTES
 
 
 def parse_baseline(text: str) -> dict[str, int]:
@@ -61,7 +67,7 @@ def problems(sizes: dict[str, bytes], baseline: dict[str, int]) -> list[str]:
         data, ceiling = sizes[path], baseline.get(path)
         lines = line_count(data)
         if ceiling is None and over_limit(data):
-            out.append(f"{path}: {lines} lines, {len(data)} bytes: split it")
+            out.append(f"{path}: {lines} lines, {byte_size(data)} bytes: split it")
         elif ceiling is not None and lines > ceiling:
             out.append(f"{path}: grew to {lines} lines (baseline {ceiling})")
         elif ceiling is not None and not over_limit(data):
@@ -147,6 +153,7 @@ WIDE = b"x" * (HARD_BYTES + 1)
     [
         ({"a.py": LIMIT}, {}, []),
         ({"a.py": b"x" * HARD_BYTES}, {}, []),
+        ({"a.py": (b"x" * 1023 + b"\r\n") * 30}, {}, []),  # 30720 bytes as LF
         ({"a.py": OVER}, {}, ["a.py: 501 lines, 1002 bytes: split it"]),
         ({"a.py": WIDE}, {}, [f"a.py: 1 lines, {HARD_BYTES + 1} bytes: split it"]),
         ({"a.py": OVER}, {"a.py": 501}, []),
@@ -162,6 +169,7 @@ WIDE = b"x" * (HARD_BYTES + 1)
     ids=[
         "at-limit",
         "at-bytes",
+        "crlf-at-bytes",
         "over-lines",
         "over-bytes",
         "listed",
