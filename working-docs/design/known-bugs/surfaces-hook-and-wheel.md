@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-23
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,10 +24,6 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **Action `output: "-"` sets `sbom-path=-` (S).** The upload step then
   fails on a path named `-`. Refuse `-` in `action.yml`, or write the SBOM
   to a file (#288 review).
-- [ ] **Library docs never say `output_path="-"` means stdout (S).**
-  `write_sbom_output` gives every generator and `embed_wheel_sbom()` that
-  meaning; neither the docstrings nor `docs/python-api.md` state it, and no
-  library-level test pins it (#288 review).
 - [ ] **GitHub Action drops invalid boolean inputs silently.** Any
   non-empty value other than exactly `true`/`false` (`maybe`, `True`) on
   the tri-state `enrich`, `extract-file-header`, `update-id-registry`,
@@ -116,6 +112,10 @@ release ships.
 
 ### Fixed, P3: after 0.20.0
 
+- [x] **Library docs never say `output_path="-"` means stdout (S).** Fixed
+  by #616: `docs/python-api.md` says it, and
+  `tests/test_library_stdout_output.py` pins it for `generate`, the model,
+  project and merge generators, `"-"` and `Path("-")`. (#288 review.)
 - [x] **`--help` choice order changes per run (S).** Fixed (06d7cc45): `cli/parser.py`
   passes `choices=sorted(VALID_CONTENT_TYPE_METHODS)` and
   `sorted(VALID_CREATOR_TYPES)`. (Was: a frozenset in hash order.)
