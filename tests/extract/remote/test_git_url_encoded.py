@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """A percent-encoded separator in a Git page URL: a ``/`` encoded in one
 segment (``%2F``, ``%2f``) or a ``\\`` (``%5C``) never walks out of the
-checkout, on every page form, nor into its ``.git`` directory (in any letter case, or as
-Windows reads ``.git.``, ``.git ``, ``GIT~1`` and ``.git::$DATA``); a
+checkout, on every page form, nor into its ``.git`` directory (in any letter
+case, or as Windows reads ``.git.``, ``.git ``, ``GIT~1`` and
+``.git::$DATA``); a
 branch named with an encoded ``/`` (Bitbucket's ``feature%2Fx``) is still
 read, as is a name that starts with ``.git`` (``.github``). A host that is
 not plain ASCII, or is percent-encoded, is refused before any git process
