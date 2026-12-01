@@ -1,5 +1,16 @@
 ---
-Last-Modified: 2026-11-30
+### Changed
+
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+
+### Fixed
+
+- The ID registry saves under a file name of 234-255 characters; its temporary
+  file's name no longer goes over the file system's limit ([#591])
+
+[#590]: https://github.com/bact/pitloom/pull/590
+[#591]: https://github.com/bact/pitloom/pull/591
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,11 +33,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+
 ### Fixed
 
 - The ID registry saves under a file name of 234-255 characters; its temporary
   file's name no longer goes over the file system's limit ([#591])
 
+[#590]: https://github.com/bact/pitloom/pull/590
 [#591]: https://github.com/bact/pitloom/pull/591
 
 ## [0.25.1] - 2026-11-28
