@@ -300,7 +300,7 @@ def _query_page(
             return None
         return GitPage(
             _with_path(parts, raw[: index + 2]),
-            _checked(tuple(s for s in path.split("/") if s), url),
+            _segments(path.split("/"), url, decoded=True),  # parse_qs decoded it
             kind=kind,
             plain_url=plain,
             query_style=True,
@@ -357,14 +357,9 @@ def _with_path(parts: SplitResult, segments: list[str]) -> str:
     return urlunsplit((parts.scheme, parts.netloc, "/" + "/".join(segments), "", ""))
 
 
-def _segments(raw: list[str], url: str) -> tuple[str, ...]:
-    """The non-empty path segments of *raw*, percent-decoded and checked."""
-    return _checked(tuple(unquote(s) for s in raw if s), url)
-
-
-def _checked(rest: tuple[str, ...], url: str) -> tuple[str, ...]:
-    """*rest*, decoded path segments (a query's ``path=`` is, once parsed),
-    once :func:`_check_segments` passes them."""
+def _segments(raw: list[str], url: str, *, decoded: bool = False) -> tuple[str, ...]:
+    """The non-empty segments of *raw*, percent-decoded unless *decoded*."""
+    rest = tuple(s if decoded else unquote(s) for s in raw if s)
     _check_segments(rest, url)
     return rest
 
