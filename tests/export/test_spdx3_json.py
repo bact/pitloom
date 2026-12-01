@@ -19,14 +19,12 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.export._spdx3_graph import build_id_to_name_map
 from pitloom.export.hashes import file_digests_of, sha256_of
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -300,37 +298,6 @@ def test_sha256_of(hashes: list[spdx3.Hash] | None, expected: str | None) -> Non
     assert file_digests_of(element) == (
         None if expected is None else HexDigests(expected)
     )
-
-
-def test_a_text_wrapper_is_named_as_its_text() -> None:
-    """A relationship description names the text, not the opaque
-    ``LicenseRef-``."""
-    ref = "LicenseRef-loom-text-0123456789abcdef"
-    graph: list[dict[str, Any]] = [
-        {
-            "spdxId": "urn:x#T",
-            "type": "simplelicensing_SimpleLicensingText",
-            "name": "Acme terms",
-            "simplelicensing_licenseText": "Acme terms v1",
-        },
-        {
-            "spdxId": "urn:x#W",
-            "type": "simplelicensing_LicenseExpression",
-            "simplelicensing_licenseExpression": ref,
-            "simplelicensing_customIdToUri": [
-                {"key": ref, "value": "urn:x#T"},
-                {"key": "LicenseRef-other", "value": "urn:x#Missing"},
-            ],
-        },
-        {
-            "spdxId": "urn:x#E",
-            "type": "simplelicensing_LicenseExpression",
-            "simplelicensing_licenseExpression": "MIT",
-        },
-    ]
-    names = build_id_to_name_map(graph)
-    assert names["urn:x#W"] == "Acme terms"
-    assert names["urn:x#E"] == "MIT"
 
 
 @pytest.mark.parametrize(

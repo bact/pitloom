@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for :mod:`pitloom.export._spdx3_graph`: the relationship
-descriptions ``to_json(describe_relationship=True)`` adds.
+descriptions ``to_json(describe_relationship=True)`` adds and the names they use.
 
 See also: tests/export/test_spdx3_json.py (the exporter) and
 tests/assemble/test_spdx3_compliance_shacl.py (the dedup passes and the sort
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pitloom.export._spdx3_graph import annotate_relationships
+from pitloom.export._spdx3_graph import annotate_relationships, build_id_to_name_map
 
 
 def test_annotate_relationships_uses_name_field() -> None:
@@ -179,3 +179,34 @@ def test_annotate_relationships_skips_missing_from_or_to() -> None:
     annotate_relationships(graph)
     assert "description" not in graph[0]
     assert "description" not in graph[1]
+
+
+def test_a_text_wrapper_is_named_as_its_text() -> None:
+    """A relationship description names the text, not the opaque
+    ``LicenseRef-``."""
+    ref = "LicenseRef-loom-text-0123456789abcdef"
+    graph: list[dict[str, Any]] = [
+        {
+            "spdxId": "urn:x#T",
+            "type": "simplelicensing_SimpleLicensingText",
+            "name": "Acme terms",
+            "simplelicensing_licenseText": "Acme terms v1",
+        },
+        {
+            "spdxId": "urn:x#W",
+            "type": "simplelicensing_LicenseExpression",
+            "simplelicensing_licenseExpression": ref,
+            "simplelicensing_customIdToUri": [
+                {"key": ref, "value": "urn:x#T"},
+                {"key": "LicenseRef-other", "value": "urn:x#Missing"},
+            ],
+        },
+        {
+            "spdxId": "urn:x#E",
+            "type": "simplelicensing_LicenseExpression",
+            "simplelicensing_licenseExpression": "MIT",
+        },
+    ]
+    names = build_id_to_name_map(graph)
+    assert names["urn:x#W"] == "Acme terms"
+    assert names["urn:x#E"] == "MIT"
