@@ -64,8 +64,10 @@ def wheel_builder(project_dir: Path, plugins: list[Any] | None = None) -> WheelB
     the files are listed. The hooks of installed plugins run as usual:
     *plugins* (:func:`plugin_hooks`, loaded before the working directory
     is the clone), else loaded when the builder is made."""
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from pdm.backend.hooks.setuptools import SetuptoolsBuildHook
+
+    # pylint: disable-next=import-outside-toplevel
     from pdm.backend.wheel import WheelBuilder
 
     if not in_remote_clone():
@@ -160,8 +162,10 @@ def discover(
     own ``Config.from_pyproject()`` always re-reads ``pyproject.toml``
     itself, with no variant accepting a pre-parsed mapping.
     """
-    # pylint: disable=import-outside-toplevel,cyclic-import
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from pdm.backend.base import Builder as PDMBuilder
+
+    # pylint: disable-next=import-outside-toplevel
     from pdm.backend.hooks.base import Context
 
     try:

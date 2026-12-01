@@ -335,8 +335,7 @@ def _ensure_directory_chain(
             ctx.exporter.add_relationship(rel)
 
 
-# pylint: disable=too-many-locals
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-locals
 def _add_package_files(
     doc: DocumentModel,
     main_package: spdx3.software_Package,

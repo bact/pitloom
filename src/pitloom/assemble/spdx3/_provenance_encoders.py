@@ -88,7 +88,7 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
     }
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class ProvenanceEncoder(Protocol):
     """Turns Pitloom's ``field -> source string`` map into an SPDX statement."""
 
@@ -100,7 +100,7 @@ class ProvenanceEncoder(Protocol):
         raise NotImplementedError
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class PitloomV1Encoder:
     """Pitloom's own simple JSON schema (the default)."""
 

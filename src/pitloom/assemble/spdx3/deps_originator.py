@@ -171,8 +171,7 @@ def _resolve_remote_authors_file(
         return locator, ctype, None
 
 
-# pylint: disable=too-many-arguments,too-many-locals
-# pylint: disable-next=too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def get_or_create_originator_agent(
     name: str | None,
     email: str | None,
@@ -247,7 +246,7 @@ def get_or_create_originator_agent(
     return require_spdx_id(agent), attribution_text
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _collect_originator_agents(
     originators: list[tuple[str | None, str | None]],
     dep_package: spdx3.software_Package,
@@ -285,7 +284,7 @@ def _collect_originator_agents(
     return originator_ids
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _emit_originator_provenance(
     dep_package: spdx3.software_Package,
     originators_count: int,
@@ -323,7 +322,7 @@ def _emit_originator_provenance(
     )
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _apply_originator(
     originators: list[tuple[str | None, str | None]],
     dep_package: spdx3.software_Package,

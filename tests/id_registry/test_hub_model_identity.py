@@ -111,3 +111,23 @@ def test_id_import_keys_the_model_as_a_loom_run_looks_it_up(
     # Neither the other owner's model nor the bare name takes the held id.
     for other in ("org-b/llama", "llama"):
         assert _used(registry, other, tmp_path / "b.json") != imported
+
+
+def test_a_model_is_not_its_own_base_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another owner's base model of the same last name is a separate stub."""
+    monkeypatch.chdir(tmp_path)
+    with _patch_hf_calls(hub_info=_INFO, card_data={"base_model": "org-a/llama"}):
+        sbom = MODEL_SURFACES["cli-model"](
+            cast(Path, "org-b/llama"), tmp_path, monkeypatch
+        )
+    graph = json.loads(sbom)["@graph"]
+    models = {e["spdxId"] for e in graph if e["type"] == AI_PACKAGE_TYPE}
+    ((model, bases),) = [
+        (e["from"], e["to"])
+        for e in graph
+        if e.get("relationshipType") == "descendantOf"
+    ]
+    assert model not in bases
+    assert models == {model, *bases} and len(models) == 2
