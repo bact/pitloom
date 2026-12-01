@@ -29,7 +29,13 @@ and this project adheres to
 - Modules over the size limit are split, with no behaviour change:
   `extract/_usage_ast.py` ([#593])
 
+### Fixed
+
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
+
 [#590]: https://github.com/bact/pitloom/pull/590
+[#591]: https://github.com/bact/pitloom/pull/591
 [#593]: https://github.com/bact/pitloom/pull/593
 
 ## [0.25.1] - 2026-11-28
