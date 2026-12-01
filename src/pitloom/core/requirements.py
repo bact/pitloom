@@ -62,7 +62,6 @@ __all__ = [
 ]
 
 
-# pylint: disable-next=too-many-arguments
 def warn_skipped_dependency(
     source: str,
     entry: object,
@@ -87,7 +86,6 @@ def warn_skipped_dependency(
     )
 
 
-# pylint: disable-next=too-many-arguments
 def warn_skipped_extra_entry(
     source: str,
     extra: str,
@@ -377,7 +375,6 @@ class _Components:
             self.of[node] = self._index[node]
 
 
-# pylint: disable-next=too-few-public-methods
 class _Expansion:
     """Every extra's requirements, self-references expanded.
 
