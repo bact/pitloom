@@ -27,7 +27,13 @@ and this project adheres to
 - A test fails on an authored file over 500 lines or 30 KiB, or on a listed
   one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
 
+### Fixed
+
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
+
 [#590]: https://github.com/bact/pitloom/pull/590
+[#591]: https://github.com/bact/pitloom/pull/591
 
 ## [0.25.1] - 2026-11-28
 
