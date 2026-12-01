@@ -26,8 +26,6 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
-Security	- CI's duplicate-push check refuses HTTP redirects, so its token reaches only
-  the API URL it checked; `test.yml` grants `contents: read` only ([#608])
 
 ### Fixed
 
