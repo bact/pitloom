@@ -201,7 +201,8 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
-- [x] **A registry file name of 234-255 characters cannot be saved (S).**
+- [x] **A registry file name within 22 bytes of the name limit cannot be saved
+  (S).**
   Fixed by #591: the temporary name beside the target keeps only the first
   32 characters of its name, so it stays within a 255-byte limit. (Was:
   `.{name}.{16 hex}.tmp`, 22 characters longer than the name: a name the

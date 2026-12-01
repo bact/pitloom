@@ -56,7 +56,7 @@ def write_text_lf(path: Path | str, text: str) -> None:
 
 
 #: Characters of the target's name a temporary name keeps: at most 4 UTF-8
-#: bytes each plus 22 of its own stay within a 255-byte name limit.
+#: bytes each plus 22 of its own is 150 bytes, within a 255-byte name limit.
 _TEMP_NAME_CHARS = 32
 
 
