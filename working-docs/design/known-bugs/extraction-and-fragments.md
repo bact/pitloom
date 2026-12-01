@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -95,6 +95,9 @@ the one list.
   of one label become one. A blank node label is scoped to its document, so
   Pitloom's labels are valid. Fix upstream: relabel each document's blank
   nodes (a fresh `BNode()` per label) before the union, then bump the pin.
+  rdflib 7.6 offers no shortcut: `skolemize=True` gives both documents one
+  IRI, and a `Dataset` with a named graph per document still yields one
+  `BNode('CreationInfo0')`.
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or
