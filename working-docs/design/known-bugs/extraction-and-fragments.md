@@ -172,7 +172,7 @@ the one list.
 - [ ] **Usage scan: a long method-call chain costs about 37 us a link (S).**
   About 40 to 48 s a MiB on Python 3.10, inside the caps, so a hostile script
   is slow, not wrong. A three-line change to the receiver walk near
-  `_call_path` (`extract/_usage_ast.py`) was tested by a reviewer at about 4
+  `_call_path` (`extract/_usage_paths.py`) was tested by a reviewer at about 4
   times faster with identical output on 15,000 fuzz programs, but it turns
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.

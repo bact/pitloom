@@ -34,7 +34,7 @@ from pitloom.extract._usage_match import (
     UsageModel,
     matches,
 )
-from pitloom.extract._usage_paths import _PATH_NODES, _PathReader
+from pitloom.extract._usage_paths import PATH_NODES, PathReader
 from pitloom.extract._usage_table import (
     MODE_CALLS,
     RECEIVER_MODE_POSITION,
@@ -47,7 +47,7 @@ from pitloom.extract._usage_table import (
 __all__ = ["find_usages"]
 
 
-class _Scan(_PathReader):
+class _Scan(PathReader):
     """One file's walk: the facts about its names, then the hits."""
 
     def __init__(self, tree: ast.Module, models: Sequence[UsageModel]) -> None:
@@ -118,7 +118,7 @@ class _Scan(_PathReader):
 
     def _hits(self, node: ast.AST) -> list[int]:
         """Indices of *self._models* that top-level path *node* matches."""
-        if not isinstance(node, _PATH_NODES) or self._in_parent_path(node):
+        if not isinstance(node, PATH_NODES) or self._in_parent_path(node):
             return []
         text = self._static(node)
         if text is None:
@@ -151,7 +151,7 @@ class _Scan(_PathReader):
         """A top-level expression that names no model but is only mentioned
         (``print(f"loading {P}")``) reads the constants it is built from for
         no use: they count as reached, as ``print(P)`` does."""
-        if not isinstance(node, _PATH_NODES) or self._in_parent_path(node):
+        if not isinstance(node, PATH_NODES) or self._in_parent_path(node):
             return
         names = self._path_names(node)
         if not names or self._access(node) is not None:

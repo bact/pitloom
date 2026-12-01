@@ -27,6 +27,8 @@ from pitloom.extract._usage_match import (
     percent_template,
 )
 
+__all__ = ["PATH_NODES", "PathReader"]
+
 #: Caps on following one path expression. An expression over either is not
 #: followed at all (no edge from it), not read as its tail.
 _MAX_DEPTH: Final = 64
@@ -45,7 +47,7 @@ _JOINS: Final = frozenset({"os.path.join", "posixpath.join", "ntpath.join"})
 #: Methods that give the receiver's path back (``Path(...).resolve()``).
 _SAME_PATH_METHODS: Final = frozenset({"resolve", "expanduser", "absolute"})
 #: The nodes that can be a whole path expression.
-_PATH_NODES: Final = (ast.Constant, ast.Name, ast.JoinedStr, ast.BinOp, ast.Call)
+PATH_NODES: Final = (ast.Constant, ast.Name, ast.JoinedStr, ast.BinOp, ast.Call)
 
 
 #: The nodes that bind a type parameter (``def f[P]``): Python 3.12 or later.
@@ -102,7 +104,7 @@ def _bind_counts(tree: ast.AST) -> collections.Counter[str]:
 
 
 # pylint: disable-next=too-few-public-methods
-class _PathReader:
+class PathReader:
     """The facts about one file's names, and the paths its expressions spell."""
 
     def __init__(self, tree: ast.Module) -> None:
