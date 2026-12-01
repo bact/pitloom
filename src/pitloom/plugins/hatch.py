@@ -233,7 +233,6 @@ class PitloomBuildHook(PitloomBuildHookBase):
             # the list that accepts it).
             with error_frame(HOOK_FRAME.render({})), advice_surface(SURFACE_HOOK):
                 self._generate(version, build_data)
-        # pylint: disable-next=broad-exception-caught
         except Exception as exc:
             # The one place a failure is reported, as the CLI's handler does;
             # the re-raise fails the build, with Hatchling's own traceback.

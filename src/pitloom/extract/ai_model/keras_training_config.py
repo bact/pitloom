@@ -141,7 +141,6 @@ def _record_json_value(
         record_scalar_property(properties, natives, key, value)
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def parse_training_config_object(
     training_config: dict[str, Any],
     source: str,

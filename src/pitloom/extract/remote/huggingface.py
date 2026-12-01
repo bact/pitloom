@@ -377,7 +377,6 @@ def read_huggingface(
     """
     try:
         __import__(HUB.module)
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise import_failed(HUB, exc) from exc

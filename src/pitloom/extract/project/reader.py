@@ -79,7 +79,7 @@ def _say_fallback(pyproject_path: Path, has_project: bool) -> None:
         )
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def _fallback_to_setuptools(
     project_path: Path,
     metadata: ProjectMetadata,

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,9 +24,12 @@ and this project adheres to
 
 ### Fixed
 
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
 - A Hugging Face model is named and keyed by its whole repository id: two
   owners' models of one name no longer share an spdxId ([#598])
 
+[#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 
 ## [0.25.1] - 2026-11-28

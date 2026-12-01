@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,8 +88,16 @@ the one list.
   Both fragments name their creation info `_:CreationInfo0`, so the
   merged-graph check sees one `CreationInfo` with several `created` values
   (14 `ERROR:` lines); each fragment alone, and `--no-merge`, is valid.
-  `loom merge` of the same three fragments succeeds. Not yet checked
-  whether the validator or Pitloom's blank-node labels are at fault.
+  `loom merge` of the same three fragments succeeds. The validator is at
+  fault (checked 2026-11-30): `spdx3_validate.core.validate` builds the
+  merged graph with `merged += doc.graph`, and rdflib's JSON-LD parser keeps
+  a blank node's label (`BNode("CreationInfo0")`), so two documents' nodes
+  of one label become one. A blank node label is scoped to its document, so
+  Pitloom's labels are valid. Fix upstream: relabel each document's blank
+  nodes (a fresh `BNode()` per label) before the union, then bump the pin.
+  rdflib 7.6 offers no shortcut: `skolemize=True` gives both documents one
+  IRI, and a `Dataset` with a named graph per document still yields one
+  `BNode('CreationInfo0')`.
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or
@@ -172,7 +180,7 @@ the one list.
 - [ ] **Usage scan: a long method-call chain costs about 37 us a link (S).**
   About 40 to 48 s a MiB on Python 3.10, inside the caps, so a hostile script
   is slow, not wrong. A three-line change to the receiver walk near
-  `_call_path` (`extract/_usage_ast.py`) was tested by a reviewer at about 4
+  `_call_path` (`extract/_usage_paths.py`) was tested by a reviewer at about 4
   times faster with identical output on 15,000 fuzz programs, but it turns
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.
