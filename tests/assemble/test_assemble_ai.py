@@ -13,6 +13,8 @@ See also: :mod:`tests.assemble.test_assemble_ai_metadata`,
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -197,7 +199,7 @@ def test_add_base_model_lineage_reuses_existing_package() -> None:
         spdxId=generate_spdx_id(
             "AIPackage-base-model", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID
         ),
-        name="base-model",
+        name="org/base-model",
         creationInfo=ci,
     )
     exporter.add_package(existing_base)
@@ -213,7 +215,7 @@ def test_add_base_model_lineage_reuses_existing_package() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "base-model"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/base-model"
     ]
     assert len(base_packages) == 1
     relationships = [
@@ -287,7 +289,7 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
     monkeypatch.setattr(
-        "pitloom.assemble.spdx3._ai_package.build_relationship",
+        "pitloom.assemble.spdx3._ai_base_model.build_relationship",
         lambda *args, **kwargs: None,
     )
     _add_base_model_lineage(pkg, model, ctx)
@@ -355,25 +357,100 @@ def test_name_provenance_reaches_the_sbom(
     assert (FILE_NAME_STEM_PROVENANCE in text) is derived
 
 
-def test_two_owners_base_models_of_one_name_get_two_stubs() -> None:
-    """``org-a/llama`` and ``org-b/llama`` are two models: each its own stub,
-    named by its repository id, and each finetune links to its own."""
+_HUB = "https://huggingface.co"
+_A, _B = "org-a/llama", "org-b/llama"
+
+
+@pytest.mark.parametrize(
+    ("models", "bases", "stubs"),
+    [
+        # Two owners' base models share a last segment, and a third model's name.
+        (
+            [("llama", None), ("tune-a", _A), ("tune-b", _B)],
+            {"tune-a": _A, "tune-b": _B},
+            {_A: f"{_HUB}/{_A}", _B: f"{_HUB}/{_B}"},
+        ),
+        (
+            [("tune-b", _B), ("tune-a", _A), ("llama", None)],
+            {"tune-a": _A, "tune-b": _B},
+            {_A: f"{_HUB}/{_A}", _B: f"{_HUB}/{_B}"},
+        ),
+        ([("llama", _A)], {"llama": _A}, {_A: f"{_HUB}/{_A}"}),
+        ([(_A, _A)], {_A: _A}, {_A: f"{_HUB}/{_A}"}),  # never itself
+        ([(_A, None), ("tune", _A)], {"tune": _A}, {}),  # the model in the document
+        (
+            [("a", f"{_HUB}/{_A}"), ("b", f"{_HUB}/{_B}")],
+            {"a": _A, "b": _B},
+            {_A: f"{_HUB}/{_A}", _B: f"{_HUB}/{_B}"},
+        ),
+        # A URL and the id of one model meet in one stub, whichever is first.
+        ([("a", f"{_HUB}/{_B}"), ("b", _B)], {"a": _B, "b": _B}, {_B: f"{_HUB}/{_B}"}),
+        (
+            [("a", _A), ("b", f"http://hf.co/{_A}/")],
+            {"a": _A, "b": _A},
+            {_A: f"{_HUB}/{_A}"},
+        ),
+        (
+            [("a", f"{_HUB}/{_A}/tree/main")],
+            {"a": _A},
+            {_A: f"{_HUB}/{_A}/tree/main"},
+        ),
+        (
+            [
+                ("a", "https://example.org/m/llama/"),
+                ("b", "https://example.org/n/llama"),
+            ],
+            {"a": "https://example.org/m/llama", "b": "https://example.org/n/llama"},
+            {
+                "https://example.org/m/llama": "https://example.org/m/llama/",
+                "https://example.org/n/llama": "https://example.org/n/llama",
+            },
+        ),
+    ],
+    ids=[
+        "owners",
+        "owners-reversed",
+        "own-name",
+        "own-id",
+        "in-document",
+        "url-owners",
+        "url-then-id",
+        "id-then-url",
+        "url-page",
+        "url-other",
+    ],
+)
+def test_base_model_is_found_by_its_whole_id(
+    models: list[tuple[str, str | None]], bases: dict[str, str], stubs: dict[str, str]
+) -> None:
+    """A base model is the package of its whole repository id (a Hub URL
+    names that id; another URL names itself), or a stub of that name with
+    the base as written for its locator."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     ctx = _LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    links = {}
-    for owner in ("org-a", "org-b"):
-        model = AiModelMetadata(name=f"{owner}-tune", base_model=f"{owner}/llama")
-        pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
+    built = {}
+    for name, base in models:
+        model = AiModelMetadata(name=name, base_model=base)
+        built[name] = pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
         exporter.add_package(pkg)
         _add_base_model_lineage(pkg, model, ctx)
-        links[owner] = ctx.cache[f"{owner}/llama"]
-    stubs = {
-        obj.name: require_spdx_id(obj)
-        for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and str(obj.name).endswith("/llama")
+    objects = list(exporter.object_set.objects)
+    by_id = {
+        require_spdx_id(obj): obj
+        for obj in objects
+        if isinstance(obj, spdx3.ai_AIPackage)
     }
-    assert stubs == {"org-a/llama": links["org-a"], "org-b/llama": links["org-b"]}
-    assert links["org-a"] != links["org-b"]
+    links = {
+        str(by_id[str(obj.from_)].name): [by_id[str(to)] for to in obj.to]
+        for obj in objects
+        if isinstance(obj, spdx3.Relationship)
+    }
+    assert all(built[name] not in to for name, to in links.items())
+    assert {name: to[0].name for name, to in links.items()} == bases
+    made = [pkg for pkg in by_id.values() if pkg not in built.values()]
+    refs = {str(pkg.name): cast(spdx3.ExternalRef, pkg.externalRef[0]) for pkg in made}
+    assert {name: ref.locator[0] for name, ref in refs.items()} == stubs
+    assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
