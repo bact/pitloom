@@ -359,8 +359,17 @@ def test_a_constant_only_mentioned_gives_no_edge(
         (_M + "raise ValueError(M) from open(M)", {_R}),
         ('raise ValueError("data/model.pkl") from None', set()),
         ('raise OSError("data/model.pkl") from err', set()),
+        ('raise E("x") from (a or open("data/model.pkl"))', {_R}),
+        ('raise E("x") from OSError("data/model.pkl")', set()),
     ],
-    ids=["cause-reads", "constant-cause-reads", "message", "message-with-cause"],
+    ids=[
+        "cause-reads",
+        "constant-cause-reads",
+        "message",
+        "message-with-cause",
+        "cause-in-expression",
+        "cause-is-an-exception",
+    ],
 )
 def test_a_raise_cause_is_a_use_its_exception_a_mention(
     code: str, expected: set[UsageAccess]
