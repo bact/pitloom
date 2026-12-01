@@ -28,8 +28,6 @@ and this project adheres to
   system's name limit; its temporary file's name no longer goes over it ([#591])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
-Security	- CI's duplicate-push check refuses HTTP redirects, so its token reaches only
-  the API URL it checked; `test.yml` grants `contents: read` only ([#608])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#597]: https://github.com/bact/pitloom/pull/597
