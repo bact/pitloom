@@ -11,7 +11,7 @@ that catches a merged element (typically from a fragment) whose ``Relationship``
 ``Annotation`` endpoint doesn't resolve to any object actually present in the
 merged graph (and isn't a declared external reference either). The prototypical
 cause is a fragment built against a base SBOM's old ``doc_uuid`` (see
-:func:`pitloom.assemble._model_generator._doc_identity_of`'s docstring)
+:func:`pitloom.assemble._model_enrich.doc_identity_of`'s docstring)
 merged against a regenerated base SBOM whose element ids have since shifted --
 a dangling reference always fails the merge (:class:`FragmentMergeError`), it
 is never just a warning.

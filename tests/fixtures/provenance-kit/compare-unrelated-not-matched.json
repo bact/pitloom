@@ -1,0 +1,35 @@
+{
+  "model_a": "distilbert/distilgpt2",
+  "model_b": "sshleifer/tiny-gpt2",
+  "signals": {
+    "eas": 0.5029,
+    "nlf": null,
+    "lep": 0.0,
+    "end": 0.7805,
+    "wvc": null,
+    "tfv": 1.0,
+    "voa": 1.0
+  },
+  "scores": {
+    "mfi_score": 0.7339,
+    "mfi_tier": 3,
+    "mfi_match": "soft_match",
+    "identity_score": 0.4639,
+    "tokenizer_score": 1.0,
+    "pipeline_score": 0.4639,
+    "provenance_decision": "Not Matched",
+    "verification": "weights_only"
+  },
+  "interpretation": {
+    "label": "Not Matched",
+    "colour": "#e74c3c"
+  },
+  "time_seconds": 4.95,
+  "timing": {
+    "total_seconds": 4.95,
+    "metadata_extract_seconds": 2.538,
+    "weight_feature_extract_seconds": 2.234,
+    "cache_hit": "ws, mfi, tfv"
+  },
+  "config_inconsistent": []
+}

@@ -24,10 +24,13 @@ from unittest import mock
 
 import pytest
 
+from pitloom.core import bounded_run
+from pitloom.core.bounded_run import kill_tree as _kill
+from pitloom.core.bounded_run import taskkill_path as _taskkill
 from pitloom.core.internal_error import InternalError
-from pitloom.extract.remote import RemoteSourceError, _git_run, git, git_url
+from pitloom.extract.remote import RemoteSourceError, git, git_url
 from pitloom.extract.remote._git_folder import subproject_hint
-from pitloom.extract.remote._git_run import GitRunner, _kill, _taskkill
+from pitloom.extract.remote._git_run import GitRunner
 from pitloom.extract.remote._git_say import folder_to_read, say_resolution
 from pitloom.extract.remote.git import GitCheckout, _checkout, _resolve, _target
 from pitloom.extract.remote.git_url import (
@@ -39,8 +42,8 @@ from pitloom.extract.remote.git_url import (
 )
 from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from pitloom.messages.files import OVER_CAP
+from pitloom.messages.models import MODEL_AMBIGUOUS
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
     PROJECT_FOLDER_HINT_LINE,
     PROJECT_HINT_LINE,
     PROJECT_NOT_FOUND,
@@ -359,9 +362,9 @@ def test_off_posix_the_process_tree_is_killed_then_the_process(
     proc = mock.create_autospec(subprocess.Popen, instance=True)
     proc.pid = 4321
     proc.kill.side_effect = lambda: calls.append("kill")
-    monkeypatch.setattr(_git_run, "_POSIX", False)
-    monkeypatch.setattr(_git_run, "_taskkill", lambda: taskkill)
-    monkeypatch.setattr(_git_run, "_run_command", run)
+    monkeypatch.setattr(bounded_run, "POSIX", False)
+    monkeypatch.setattr(bounded_run, "taskkill_path", lambda: taskkill)
+    monkeypatch.setattr(bounded_run, "run_command", run)
     _kill(proc)
     tree = [(["taskkill.exe", "/F", "/T", "/PID", "4321"], 10.0, False)]
     assert calls == (tree if taskkill else []) + ["kill"]

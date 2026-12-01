@@ -43,14 +43,18 @@ _OPTIONAL = {AiModelFormat.PYTORCH: "fickling"}
 
 
 def _fixtures() -> list[str]:
-    """The model fixtures (the files of each format's folder), as POSIX
-    paths relative to the fixture folder."""
+    """The model fixtures (the files of each format's folder that are a
+    model file of a known format), as POSIX paths relative to the fixture
+    folder. A file beside a model (a ``config.json``, a member of a model
+    directory, a script that makes a fixture) is no model file."""
     return sorted(
         path.relative_to(_ROOT).as_posix()
         for folder in sorted(_ROOT.iterdir())
         if folder.is_dir() and folder.name not in _SKIPPED_DIRS
         for path in folder.rglob("*")
-        if path.is_file() and path.name not in _SKIPPED_NAMES
+        if path.is_file()
+        and path.name not in _SKIPPED_NAMES
+        and detect_ai_model_format(path) is not AiModelFormat.UNKNOWN
     )
 
 

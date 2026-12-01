@@ -32,6 +32,7 @@ from pitloom.cli.options import (
     byte_budget,
     creation_datetime,
     positive_byte_ceiling,
+    scan_timeout_seconds,
 )
 from pitloom.cli.options_config import add_config_argument
 from pitloom.core.config import VALID_CONTENT_TYPE_METHODS
@@ -194,6 +195,59 @@ def _build_parent_parser() -> argparse.ArgumentParser:
             "Run local README/model-card enrichment for discovered AI "
             "models. Defers to [tool.pitloom] enrich (off by default) "
             "when omitted."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-report",
+        action="append",
+        type=non_empty_path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "Read a Model Provenance Kit report (provenancekit compare or "
+            "scan --json output) and record its findings for the AI model "
+            "it names (by folder or Hugging Face id); repeat for more. "
+            "Needs no --enrich. Replaces [tool.pitloom] provenance-report "
+            "when given."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-scan",
+        action="store_true",
+        default=None,
+        help=(
+            "SECURITY: run Cisco's Model Provenance Kit (provenancekit, "
+            "installed separately) on each local AI model folder holding "
+            "config.json: one 'scan', and one 'compare' per declared base "
+            "model's Hugging Face id (none with --offline), and record its "
+            "findings as --provenance-report does. The kit loads the model's "
+            "weights and may contact the Hugging Face Hub. Only for models "
+            "you trust. Each run is bounded (--provenance-scan-timeout), in "
+            "a private temporary directory, with a minimal environment; "
+            "never --trust-remote-code. Needs no --enrich. Deliberately has "
+            "no [tool.pitloom] equivalent."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-kit-command",
+        type=non_empty_path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "With --provenance-scan, the Model Provenance Kit executable to "
+            "run (an existing file, run without a shell) instead of "
+            "provenancekit on PATH. No effect without --provenance-scan."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-scan-timeout",
+        type=scan_timeout_seconds,
+        default=None,
+        metavar="SECONDS",
+        help=(
+            "With --provenance-scan, stop one run of the kit after this many "
+            "seconds (1 to 604800; default 600) and record nothing of it, "
+            "with a WARNING:. No effect without --provenance-scan."
         ),
     )
     parent.add_argument(

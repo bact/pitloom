@@ -8,6 +8,9 @@ named by the model's stable path, not by the name of the file the reader
 was handed (a temporary copy, ``0.gguf``, for a model in a wheel), and a
 catalogued code kept.
 
+The provenance a reader wrote names the copy too: :func:`restore_source_name`
+writes the model's own name back.
+
 See also: :mod:`pitloom.extract.scanner` (the relay of a read's records)
 and :mod:`pitloom.extract._reader_log` (their capture).
 """
@@ -18,9 +21,13 @@ import functools
 import logging
 import re
 from collections.abc import Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import Final
 
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.internal_error import InternalError
+from pitloom.core.provenance import provenance_source
 from pitloom.logging_config import CODE_ATTR, KIND_ATTR, escape_controls
 from pitloom.messages import FIELDS, relay_extra
 from pitloom.messages.datasets import DATASET_METADATA_PREFIX
@@ -96,3 +103,40 @@ def relay(
             log.debug("%s: a reader's line said as read, its file not renamed", code)
         shown = said
     log.log(level, "%s", shown, extra=extra)
+
+
+def restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> None:
+    """Rewrite the ``Source: <file name>`` prefix a reader derived from
+    *path* to *dist_name*, when a copy under another name was read: in every
+    provenance map the reader filled (the model's, each dataset's, each base
+    model's, the converted-from model's and the tokenizer's), so both
+    routes give one record.
+
+    Exact prefix only: a model's own metadata may contain the same text.
+    """
+    if path.name == dist_name:
+        return
+    copied = provenance_source(path.name)
+    real = provenance_source(dist_name)
+
+    def renamed(provenance: Mapping[str, str]) -> dict[str, str]:
+        return {
+            key: (
+                real + value[len(copied) :]
+                if value == copied or value.startswith(copied + " |")
+                else value
+            )
+            for key, value in provenance.items()
+        }
+
+    maps = [meta.provenance]
+    maps.extend(ref.metadata.provenance for ref in meta.datasets)
+    maps.extend(ref.provenance for ref in meta.base_models or [])
+    if meta.converted_from is not None:
+        maps.append(meta.converted_from.provenance)
+    for provenance in maps:
+        provenance.update(renamed(provenance))
+    if meta.tokenizer is not None:  # frozen: its map is replaced, not changed
+        meta.tokenizer = replace(
+            meta.tokenizer, provenance=renamed(meta.tokenizer.provenance)
+        )

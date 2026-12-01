@@ -39,6 +39,7 @@ __all__ = [
     "dataset_key",
     "distinct_dataset_names",
     "distinct_datasets",
+    "hub_name_key",
     "is_hub_repo_id",
     "log_one_dataset",
 ]
@@ -69,11 +70,18 @@ def is_hub_repo_id(name: str) -> bool:
     )
 
 
-def dataset_key(name: str) -> str:
-    """What names one dataset: *name* with each whitespace run one space,
-    in lower case when it is a Hub repository id."""
+def hub_name_key(name: str) -> str:
+    """*name* with each whitespace run one space, in lower case when it is a
+    Hub repository id (the Hub matches an id in any letter case): what names
+    one dataset (:func:`dataset_key`) or one base model
+    (:func:`pitloom.core.base_model.base_model_key`)."""
     collapsed = " ".join(name.split())
     return collapsed.lower() if is_hub_repo_id(collapsed) else collapsed
+
+
+def dataset_key(name: str) -> str:
+    """What names one dataset: its :func:`hub_name_key`."""
+    return hub_name_key(name)
 
 
 #: What tells two dataset entries apart: the name's

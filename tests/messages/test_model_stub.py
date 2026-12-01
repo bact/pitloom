@@ -62,7 +62,7 @@ _LOG = logging.getLogger(f"{TEST_LOGGER_PREFIX}model_stub")
 _ENTRIES = {m.code: m for m in _model_stub.ENTRIES}
 
 
-def test_the_family_has_its_eight_codes() -> None:
+def test_the_family_has_its_nine_codes() -> None:
     assert sorted(_ENTRIES) == [
         "hyperparameter-conflict",
         "library-missing",
@@ -70,11 +70,13 @@ def test_the_family_has_its_eight_codes() -> None:
         "model-unreadable",
         "model-wrong-format",
         "parameter-count-invalid",
+        "reader-missing",
         "reader-unsafe",
         "reader-unsafe/remote",
     ]
     assert {c: m.since for c, m in _ENTRIES.items() if m.since != "0.22.0"} == {
         "library-unusable": "0.23.0",
+        "reader-missing": "0.26.0",
         "reader-unsafe/remote": "0.23.4",
     }
     assert HYPERPARAMETER_CONFLICT.actor == HYPERPARAMETER_CONFLICT.effect == "none"

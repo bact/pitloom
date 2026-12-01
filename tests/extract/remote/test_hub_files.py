@@ -36,6 +36,7 @@ from pitloom.extract.remote._hub_files import (
     file_policy,
     file_url,
     hub_files,
+    local_reason,
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.logging_config import CODE_ATTR
@@ -324,3 +325,45 @@ def test_files_land_in_a_temporary_directory_removed_on_exit(fake: FakeHub) -> N
 def test_a_hub_files_takes_the_policy_cap() -> None:
     hub = HubFiles(RemoteFetchPolicy(max_bytes=7), Path("."), None)
     assert hub.policy.max_bytes == 7
+
+
+def _named(exc: OSError, filename: str | None) -> OSError:
+    exc.filename = filename
+    return exc
+
+
+_PATH_TEXT = "secret-temp-dir"
+
+
+@pytest.mark.parametrize(
+    ("exc", "said"),
+    [
+        pytest.param(
+            _named(PermissionError(13, "Permission denied"), _PATH_TEXT),
+            "Permission denied",
+            id="reason-only",
+        ),
+        pytest.param(
+            _named(OSError(), _PATH_TEXT), "OSError", id="no-reason-names-the-type"
+        ),
+        pytest.param(
+            _named(FileNotFoundError(), _PATH_TEXT),
+            "FileNotFoundError",
+            id="subclass-type",
+        ),
+    ],
+)
+def test_an_os_error_naming_a_file_says_its_reason_without_the_path(
+    exc: OSError, said: str
+) -> None:
+    assert local_reason(exc) == said
+    assert _PATH_TEXT not in str(local_reason(exc))
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [OSError(5, "I/O error"), ValueError("bad"), _named(OSError(5, "x"), "")],
+    ids=["os-error-no-file", "other-error", "empty-file-name"],
+)
+def test_any_other_failure_is_said_as_it_is(exc: BaseException) -> None:
+    assert local_reason(exc) is exc

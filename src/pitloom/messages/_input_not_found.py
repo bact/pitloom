@@ -185,19 +185,30 @@ HUB_URL_NOT_FOUND_LINE: Final = Line(
     template="URL=%(url)s: the Hugging Face Hub knows no such model; "
     f"{_HUB_TOKEN_ACTION}",
 )
+#: A declared base model, named by a two-part Hub id or a Hub page address,
+#: the Hub knows no model for: *outcome* is what is not recorded.
+HUB_BASE_NOT_FOUND_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: the Hugging Face Hub knows no such model; %(outcome)s",
+    since="0.26.0",
+)
 
 INPUT_NOT_FOUND_HUB: Final = Message(
     code="input-not-found/hub",
     condition="not-found",
-    lines=(HUB_ID_NOT_FOUND_LINE, HUB_URL_NOT_FOUND_LINE),
+    lines=(HUB_ID_NOT_FOUND_LINE, HUB_URL_NOT_FOUND_LINE, HUB_BASE_NOT_FOUND_LINE),
     summary="A Hugging Face model id (owner/name, no local path) or Hub "
     "model URL names no model the Hub lets this run read: model_info() "
     "said not found, or no model can have the id. Without a token the Hub "
-    "answers so for a private model too; a gated model is found.",
+    "answers so for a private model too; a gated model is found. As a "
+    "WARNING: the same for a base model a model declares by a two-part Hub "
+    "id or a Hub page address, looked up with enrichment on (a one-part name "
+    "the Hub does not know is silent: it was only guessed to be a Hub id).",
     did="Fetched no file and wrote no SBOM: the command exits 1 (the Action "
     "step fails); generate and generate_model_sbom raise RemoteSourceError "
     "(huggingface.repository-not-found) carrying the code. Other Hub "
-    "failures warn (download-network-failed, download-timeout).",
+    "failures warn (download-network-failed, download-timeout). For a base "
+    "model (the warning), recorded none of its datasets and read the rest.",
     effect="not-written",
     actor="user",
     advice="Tell the user no local path or Hugging Face model was found, "

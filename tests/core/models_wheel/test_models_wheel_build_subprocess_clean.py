@@ -19,10 +19,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.core._models_wheel_build_subprocess import (
-    _clean_line,
     _debug_log_tail,
     _last_message_line,
 )
+from pitloom.core.untrusted_text import terminal_text as _clean_line
 
 pytestmark = pytest.mark.platform
 

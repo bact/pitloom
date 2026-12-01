@@ -420,7 +420,9 @@ def test_a_long_value_is_checked_in_linear_time() -> None:
         {"spdxId": "urn:" + "x:" * 2**19},
     ]
     check_graph_credentials(graph, _REFUSE)
-    assert time.perf_counter() - started < 5
+    assert (
+        time.perf_counter() - started < 20
+    )  # a loaded runner; a quadratic check takes hours
 
 
 def test_a_pointer_token_escapes_tilde_and_slash() -> None:

@@ -13,11 +13,13 @@ of going unchecked. See also: ``_matrix.py`` (runs the plan).
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from _fixtures import Fixtures
+from _harness import REPO_ROOT
 
 from pitloom.core.inert_options import (
     EMBED_PROJECT,
@@ -168,6 +170,23 @@ def _write_config(cell: Path) -> str:
     return str(path)
 
 
+#: A captured Model Provenance Kit report: its subject is a Hub id no cell's
+#: model has, so a live cell says it applies to no model.
+_KIT_REPORT = REPO_ROOT / "tests/fixtures/provenance-kit/scan-confirmed.json"
+
+
+def _write_report(cell: Path) -> str:
+    """Copy a captured Model Provenance Kit report into *cell*; return its
+    path."""
+    path = cell / "kit-report.json"
+    shutil.copyfile(_KIT_REPORT, path)
+    return str(path)
+
+
+_REPORT_VARIANT = Variant(
+    "report", lambda _fx, c: ["--provenance-report", _write_report(c)], "any"
+)
+
 # Option -> handled by a group ("group:NAME"), excluded ("exclude:REASON"),
 # or a list of one-factor variants. Keyed by the option's first spelling
 # as the parser lists it; a (command, option) key overrides for one command.
@@ -256,6 +275,38 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--content-type", "changes", "--content-type"),
         _v("--no-content-type", "same", "--no-content-type"),
     ],
+    # Live on a project, a model and enrich; inert on a wheel and an
+    # environment. A report given but missing stops a live cell.
+    "--provenance-report": [_REPORT_VARIANT],
+    **{
+        (command, "--provenance-report"): [
+            _REPORT_VARIANT,
+            _v("missing", "exit:1", "--provenance-report", "absent.json"),
+        ]
+        for command in ("generate", "project", "model", "enrich", "embed-wheel")
+    },
+    # The matrix runs no Model Provenance Kit (none is installed): a live
+    # cell says provenance-kit-missing and goes on, an inert one warns. A
+    # run of a (fake) kit is tests/enrich/provenance_kit/.
+    "--provenance-scan": [_v("--provenance-scan", "any", "--provenance-scan")],
+    # Without --provenance-scan, each companion warns on every cell.
+    "--provenance-kit-command": [
+        _v(
+            "without --provenance-scan",
+            "warns:--provenance-kit-command",
+            "--provenance-kit-command",
+            "absent-kit",
+        )
+    ],
+    "--provenance-scan-timeout": [
+        _v(
+            "without --provenance-scan",
+            "warns:--provenance-scan-timeout",
+            "--provenance-scan-timeout",
+            "60",
+        ),
+        _v("0", "exit:2", "--provenance-scan-timeout", "0"),
+    ],
     "--scan-model-usage": [
         _v("--scan-model-usage", "changes", "--scan-model-usage"),
         _v("--no-scan-model-usage", "same", "--no-scan-model-usage"),
@@ -302,8 +353,9 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("1", "changes", "--max-model-extract-bytes", "1"),
         _v("0", "exit:2", "--max-model-extract-bytes", "0"),
     ],
-    # Live only for a PyPI or Git URL target (_matrix_targets.py: the cap,
-    # with --network); a cell on a local target warns that it has no effect.
+    # Live for a PyPI or Git URL target (_matrix_targets.py: the cap, with
+    # --network) and for `enrich` (its base model cards); a cell on another
+    # local target, which has no --enrich, warns that it has no effect.
     "--max-download-bytes": [
         _v("1", "any", "--max-download-bytes", "1"),
         _v("0", "exit:2", "--max-download-bytes", "0"),

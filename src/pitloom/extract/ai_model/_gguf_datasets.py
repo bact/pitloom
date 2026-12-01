@@ -142,7 +142,7 @@ def hub_dataset_page(url: str) -> str | None:
     return hub_id if area == "datasets" and is_hub_repo_id(hub_id) else None
 
 
-def _gguf_py_id(repo_url: str, name: str | None) -> GgufPyId | None:
+def gguf_py_id(repo_url: str, name: str | None) -> GgufPyId | None:
     """The Hub id ``gguf-py`` split *repo_url* into when it wrote the entry:
     its pattern matches and the stated *name* is its title of the name
     part; ``None`` otherwise."""
@@ -180,7 +180,7 @@ def _named_entry(
     if repo_url is None:
         written = None
     else:
-        written = _gguf_py_id(repo_url, name)
+        written = gguf_py_id(repo_url, name)
         page_id = hub_dataset_page(repo_url)
         if page_id is not None:
             return _hub_entry(page_id, repo_url, url_field), written
@@ -203,7 +203,7 @@ def _named_entry(
     return meta, written
 
 
-def _made_up(key: str, text: str, written: GgufPyId | None) -> bool:
+def gguf_py_made_up(key: str, text: str, written: GgufPyId | None) -> bool:
     """Whether entry field *key*'s *text* is what ``gguf-py`` derived from
     the Hub id *written*: the owner's title as ``organization``, or words
     of the name part, ``-``-joined in their order, as ``version``."""
@@ -228,7 +228,7 @@ def _numbered_entry(
         for key in keys:
             value = fields.get(_entry_key(index, key))
             text = stated_text(value, scalar=attr == "version")
-            if text and not _made_up(key, text, written):
+            if text and not gguf_py_made_up(key, text, written):
                 setattr(meta, attr, text)
                 meta.provenance[attr] = provenance_segment(
                     source, "Field", _entry_key(index, key)

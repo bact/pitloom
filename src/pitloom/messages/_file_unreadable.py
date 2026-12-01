@@ -104,8 +104,10 @@ FILE_UNREADABLE: Final = Message(
     "leaves it out of the index; an ID registry file read again to save the "
     "ids a run added is not saved; no dependency pins are read from a lock "
     "file; a model whose header could not be read is not listed as an AI "
-    "model; a model or dataset card (the DIR= line too) sets none of the "
-    "fields it states; "
+    "model; a model or dataset card (the DIR= line too), or a model config "
+    "file beside a local model (also when it is no regular file: a directory "
+    "or a FIFO), sets none of the fields it states, and a tokenizer file "
+    "('for the tokenizer') is listed without its digest; "
     "installed project metadata is ignored, and a setup.cfg or setup.py read "
     "beside another source leaves the project read without it. As an "
     "ERROR, the call that named the file raises (a Croissant document: the "
@@ -223,13 +225,17 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     ),
     summary="The build configuration of a project fetched from a Git URL lists "
     "files outside the downloaded repository (an absolute or .. path, as in "
-    "a Hatchling force-include, or its .git directory), and Pitloom "
+    "a Hatchling force-include, or its .git directory), or a model config "
+    "file or another file of a model (an OpenVINO IR's weights, another "
+    "serialisation) beside a model in it is a symbolic link out of it, and Pitloom "
     "reads no file outside it: the repository is untrusted, and such a file "
     "is the host's. A setting entry left out before the files are listed is "
     "named as the configuration writes it, one line each; files left out "
     "once listed are only counted, never named.",
     did="Did not read them and left them out of the SBOM: no hash, no "
-    "copyright or licence text from their headers, no AI model metadata.",
+    "copyright or licence text from their headers, no AI model metadata; a "
+    "model config file sets none of the fields it states; another file of a "
+    "model is listed without its hashes.",
     effect="thinner",
     actor="user",
     advice="Tell the user that the repository's build configuration names "

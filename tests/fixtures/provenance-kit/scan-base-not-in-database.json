@@ -1,0 +1,105 @@
+{
+  "model_info": {
+    "model_path": "bkwalsh/distilgpt2-finetuned-wikitext2",
+    "model_type": "gpt2",
+    "architectures": [
+      "GPT2LMHeadModel"
+    ],
+    "hidden_size": 768,
+    "num_hidden_layers": 6,
+    "num_attention_heads": 12,
+    "num_key_value_heads": null,
+    "head_dim": null,
+    "intermediate_size": 0,
+    "vocab_size": 50257,
+    "tie_word_embeddings": true,
+    "hidden_act": null,
+    "num_parameters": 81912576,
+    "arch_hash": "d64d00f172076bb247333d352da73481d229dea7e0fb87b528d1034237c4c820",
+    "family_hash": "a4eaee7cb4966e6d471d28ab182a55084e64f62c6db46be303e303457dab03a4",
+    "param_bucket": "<=1B",
+    "has_weight_signals": true,
+    "config_inconsistent": []
+  },
+  "matches": [
+    {
+      "asset_id": "gpt2__hf-safetensors",
+      "model_id": "gpt2",
+      "family_id": "openaicommunity--gpt",
+      "family_name": "GPT",
+      "param_bucket": "<=1B",
+      "match_type": "similarity",
+      "scores": {
+        "pipeline_score": 0.5986,
+        "identity_score": 0.5986,
+        "mfi_score": 0.7177,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.092,
+        "eas": 0.5208,
+        "nlf": 0.4919,
+        "lep": 0.9995,
+        "end": 0.934,
+        "wvc": 0.1638,
+        "tfv": 0.3681,
+        "verification": "weights_only"
+      },
+      "provenance_decision": "Not Matched",
+      "elapsed_ms": 41.97
+    },
+    {
+      "asset_id": "Qwen2-1.5B__hf-safetensors",
+      "model_id": "Qwen2-1.5B",
+      "family_id": "qwen--qwen",
+      "family_name": "Qwen",
+      "param_bucket": "1-10B",
+      "match_type": "similarity",
+      "scores": {
+        "pipeline_score": 0.5679,
+        "identity_score": 0.5679,
+        "mfi_score": 0.3223,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.0793,
+        "eas": 0.5297,
+        "nlf": 0.3955,
+        "lep": 0.9855,
+        "end": 0.986,
+        "wvc": 0.0024,
+        "tfv": 0.3172,
+        "verification": "weights_only"
+      },
+      "provenance_decision": "Not Matched",
+      "elapsed_ms": 185.88
+    },
+    {
+      "asset_id": "starcoder2-3b__hf-safetensors",
+      "model_id": "starcoder2-3b",
+      "family_id": "bigcode--starcoder",
+      "family_name": "StarCoder",
+      "param_bucket": "1-10B",
+      "match_type": "similarity",
+      "scores": {
+        "pipeline_score": 0.5655,
+        "identity_score": 0.5655,
+        "mfi_score": 0.5619,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.124,
+        "eas": 0.555,
+        "nlf": 0.3559,
+        "lep": 0.9689,
+        "end": 0.9569,
+        "wvc": 0.0021,
+        "tfv": 0.4961,
+        "verification": "weights_only"
+      },
+      "provenance_decision": "Not Matched",
+      "elapsed_ms": 189.67
+    }
+  ],
+  "match_count": 3,
+  "elapsed_ms": 32720.78,
+  "extract_seconds": 1.391,
+  "lookup_seconds": 31.265
+}

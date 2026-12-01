@@ -16,6 +16,10 @@ test_huggingface_vision.py, test_huggingface_vision_robotics.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_text_generation_instruct import (
     _patch_bloomz_7b1,
     _patch_crow_9b,
@@ -35,8 +39,8 @@ from tests.extract.remote.hf_patches._hf_patches_text_generation_instruct import
 def test_crow_9b_merge_relation() -> None:
     with _patch_crow_9b():
         meta = read_huggingface("Crownelius/Crow-9B-HERETIC-4.6")
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3.5-9B-Base"
-    assert meta.extra_data.get("hf.base_model_relation") == "merge"
+    assert first_base_id(meta) == "Qwen/Qwen3.5-9B-Base"
+    assert first_base_relation(meta) == "merge"
 
 
 def test_crow_9b_26_languages() -> None:
@@ -48,8 +52,8 @@ def test_crow_9b_26_languages() -> None:
 def test_qwen3_reap_merge_relation_moe() -> None:
     with _patch_qwen3_reap():
         meta = read_huggingface("SamsungSAILMontreal/Qwen3-Coder-Next-REAP")
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3-Coder-Next"
-    assert meta.extra_data.get("hf.base_model_relation") == "merge"
+    assert first_base_id(meta) == "Qwen/Qwen3-Coder-Next"
+    assert first_base_relation(meta) == "merge"
     assert meta.type_of_model == "qwen3_moe"
 
 
@@ -70,8 +74,8 @@ def test_tinyllama_chat_architecture_and_depth() -> None:
 def test_llama_3_2_3b_instruct_base_model_finetune() -> None:
     with _patch_llama_3_2_3b_instruct():
         meta = read_huggingface("meta-llama/Llama-3.2-3B-Instruct")
-    assert meta.extra_data.get("hf.base_model") == "meta-llama/Llama-3.2-3B"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "meta-llama/Llama-3.2-3B"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_glm45_air_reap_type_of_model() -> None:
@@ -89,7 +93,7 @@ def test_glm45_air_reap_architecture() -> None:
 def test_glm45_air_reap_merge_relation() -> None:
     with _patch_glm45_air_reap():
         meta = read_huggingface("THUDM/GLM-4.5-Air-REAP")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "merge"
+    assert first_base_relation(meta) == "merge"
 
 
 def test_glm45_air_reap_text_generation_domain() -> None:
@@ -114,8 +118,8 @@ def test_bloomz_7b1_seq_length_captured() -> None:
 def test_bloomz_7b1_base_model_finetune() -> None:
     with _patch_bloomz_7b1():
         meta = read_huggingface("bigscience/bloomz-7b1")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "finetune"
-    assert (meta.extra_data or {}).get("hf.base_model") == "bigscience/bloom-7b1"
+    assert first_base_relation(meta) == "finetune"
+    assert first_base_id(meta) == "bigscience/bloom-7b1"
 
 
 def test_bloomz_7b1_xp3_dataset() -> None:
@@ -140,8 +144,8 @@ def test_occiglot_sliding_window_captured() -> None:
 def test_occiglot_finetune_from_base() -> None:
     with _patch_occiglot():
         meta = read_huggingface("occiglot/occiglot-7b-eu5-instruct")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "finetune"
-    assert (meta.extra_data or {}).get("hf.base_model") == "occiglot/occiglot-7b-eu5"
+    assert first_base_relation(meta) == "finetune"
+    assert first_base_id(meta) == "occiglot/occiglot-7b-eu5"
 
 
 def test_occiglot_five_eu_languages() -> None:
@@ -195,10 +199,8 @@ def test_pharia_aligned_no_architecture() -> None:
 def test_pharia_aligned_finetune_from_control() -> None:
     with _patch_pharia_aligned():
         meta = read_huggingface("Aleph-Alpha/Pharia-1-LLM-7B-control-aligned")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "finetune"
-    assert (meta.extra_data or {}).get(
-        "hf.base_model"
-    ) == "Aleph-Alpha/Pharia-1-LLM-7B-control"
+    assert first_base_relation(meta) == "finetune"
+    assert first_base_id(meta) == "Aleph-Alpha/Pharia-1-LLM-7B-control"
 
 
 def test_pharia_aligned_text_generation_domain() -> None:
@@ -249,4 +251,4 @@ def test_openvino_mixtral_openvino_library() -> None:
 def test_openvino_mixtral_quantized_relation() -> None:
     with _patch_openvino_mixtral():
         meta = read_huggingface("OpenVINO/Mixtral-8x7B-Instruct-v0.1-int8-ov")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
+    assert first_base_relation(meta) == "quantized"

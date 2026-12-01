@@ -67,6 +67,10 @@ DIR_UNLISTABLE = "dir-unlistable"
 #: :data:`pitloom.messages.network.DOWNLOAD_FAILED`). No writer yet.
 DOWNLOAD_TIMEOUT = "download-timeout"
 DOWNLOAD_FAILED = "download-network-failed"
+#: The reason code of a fact that needs a model's weights, for a format
+#: Pitloom recognises but has no reader for: the code of the catalogue's
+#: message too (:data:`pitloom.messages.models.NO_READER`).
+NO_READER = "reader-missing"
 
 #: Provenance field names of the facts a ``not_measured`` entry stands in
 #: for: the hash (``verifiedUsing``) of a file, dataset or model, and a
@@ -86,6 +90,7 @@ REASON_CODES: frozenset[str] = frozenset(
         "lfs-pointer",
         FILE_UNREADABLE,
         DIR_UNLISTABLE,
+        NO_READER,
     }
 )
 

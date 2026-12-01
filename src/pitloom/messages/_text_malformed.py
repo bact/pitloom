@@ -50,9 +50,10 @@ TEXT_MALFORMED: Final = Message(
     lines=(FILE_LINE, ELEMENT_LINE, MODEL_LINE, LICENSE_LINE),
     summary="Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which "
     "UTF-8 cannot hold: a JSON or YAML \\ud800 escape in a file (a model's "
-    "metadata, a model or dataset card, a Croissant document, an SBOM "
-    "fragment, a licence value), or a file name that is not UTF-8. For the "
-    "SBOM itself, the line names the first element holding one: a file by "
+    "metadata, a model or dataset card, a Croissant document, a Model "
+    "Provenance Kit report, an SBOM fragment, a licence value), or a file "
+    "name that is not UTF-8. For the SBOM itself, the line names the first "
+    "element holding one: a file by "
     "its name (FILE=), any other element by its spdxId (ELEMENT=; a blank "
     "node by its @id as read, else its type); for a licence value, the "
     "value (LICENSE=).",

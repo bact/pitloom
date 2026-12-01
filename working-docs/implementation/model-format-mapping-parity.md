@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-11-22
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,6 +32,10 @@ way for every format that can express it, through the shared helper:
 | `quantization`, `hyperparameters` | the reader | Scalars only; arrays by length |
 | `inputs`, `outputs` | the reader | Only what the file states; a derived one says `Method: derived_from_format` |
 | `properties`, `raw_metadata` | `source_metadata()` | Every format keeps its verbatim metadata under the same caps |
+| `type_of_model`, `architecture`, `hyperparameters` from Hugging Face config files | `config_fields()` (`ai_model/hf_config.py`), for the Hub's copies and a local folder's sidecars (`extract/_hf_sidecar.py`) | A sidecar fills only what the model file leaves absent; each value `declared`, its provenance the file and key |
+| `tokenizer` | `tokenizer_info()` (`ai_model/tokenizer_facts.py`) for `tokenizer_config.json`/`tokenizer.json`, `gguf_tokenizer()` for GGUF; `attach_tokenizer()` merges | Facts only as stated; a count from an array's length says `Method: array_length` |
+| `base_models` | `card_base_models()` for a card (Hub and local), `hub_base_models()` for Hub tags, `gguf_lineage()` for GGUF; `fold_base_models()` (`core/base_model.py`) folds a later source in | `None` absent, `[]` stated none; a Hub id in any case is one base; the file's statement first, a card fills its gaps; the derivation kind only as stated |
+| `model_family` | GGUF `general.basename` (`gguf_lineage()`), else `config.json` `model_type` (`config_fields().model_family`, the same statement as `type_of_model`) | Declared, its source in the provenance; the file's own wins |
 
 Rules:
 
@@ -111,7 +115,7 @@ nobody checked the file format for it; do not assume.
 | Format | Versions the code knows | Stored in the file | Not stored (do not read), or stored and deliberately not read | Version-dependent |
 | - | - | - | - | - |
 | fastText | header int32 after magic `793712314` | `dim`, `ws`, `epoch`, `minCount`, `neg`, `wordNgrams`, `loss`, `model`, `bucket`, `minn`, `maxn`, `lrUpdateRate`, `t` (`Args::save`) | Not stored: `lr`, `minCountLabel` (loader defaults); labels of cbow/skipgram are the word vocabulary | version 11: loader resets `maxn` to 0, supervised only (`fasttext.py`) |
-| GGUF | header version (kept as `GGUF.version`) | typed key-value pairs (`general.*`, `<arch>.*`), tensor infos | Stored, recorded by length only: arrays (but `general.datasets`, read as datasets); `general.file_type` 1024 (`GUESSED`) is not a stated type | not the format version: a sharded model (`split.count` above 1) gets no summed parameter count (`gguf.py`) |
+| GGUF | header version (kept as `GGUF.version`) | typed key-value pairs (`general.*`, `<arch>.*`, `tokenizer.ggml.*`), tensor infos; `general.base_model.<id>.*` and `general.source.*` (`_gguf_lineage.py`), `general.basename` | Stored, recorded by length only: arrays (but `general.datasets`, read as datasets; tokenizer arrays, counted); `general.file_type` 1024 (`GUESSED`) is not a stated type; no derivation kind of a base model is stored | not the format version: a sharded model (`split.count` above 1) gets no summed parameter count (`gguf.py`) |
 | ONNX | `ir_version`, opset imports | graph, initializers, `metadata_props`, `model_version`, `producer_*`, `domain` | an unset proto3 scalar reads as `0`/`""` | IR 3 lists weights in `graph.input`; from IR 4 a name in both is an input with a default; `model_version` may be bit-packed SemVer (`onnx.py`) |
 | Safetensors | none in the format | JSON header: tensor dtype, shape, offsets; `__metadata__`: flat string-to-string, free-form | any author, licence or version key: the format has none; conventions only (ModelSpec `modelspec.*`, kohya `ss_*`) | not measured |
 | NumPy | `.npy` format version in bytes 6-7 (1.0, 2.0, 3.0); `.npz` is a ZIP | dtype, shape, order | any model meaning | the header encoding follows the major version (`numpy.py`) |
@@ -121,6 +125,7 @@ nobody checked the file format for it; do not assume.
 | PT2 (`torch.export`) | no format version read (`extra/model_version` is the model's) | ZIP, `extra/` files, `models/model.json` signature and `torch_version`, `data/weights/model_weights_config.json` sizes (the parameter count) | Stored, not read: the weight blobs, constants (not inputs) | not measured |
 | CRFsuite | header version 100, type `FOMC` | header counts, labels | Stored, not read: feature weights, attribute strings | any other version or type is `UnsupportedVersion` (`formats/crfsuite.py`) |
 | Hugging Face Hub | the repository revision (40-digit hash) | API fields, model card YAML | a card's free text as a fact | not a file format |
+| Hugging Face folder (sidecars of a local model file) | none (`transformers_version` is the writer's) | `config.json` (`model_type`, `architectures`, sizes, `torch_dtype`), `generation_config.json`, `tokenizer_config.json`, `tokenizer.json` beside the model file (`_hf_sidecar.py`) | Stored, not read: `config.json` keys outside the hyperparameter list; the vocabulary itself (counted only) | not measured |
 
 ## 3. Lessons that made these rules
 

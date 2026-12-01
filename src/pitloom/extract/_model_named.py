@@ -8,17 +8,28 @@ whether its name is a model's, its read, and its refusal in the words every
 surface uses. In a Git URL's clone a named link, or a path out of the
 folder read, is never opened.
 
+Its read groups it with the other serialisations of its model beside it, by
+the rule a scan applies (:mod:`pitloom.extract._model_grouping`): a primary
+lists the files of formats Pitloom does not read, and the model directories
+beside it, as its own; a file or model directory named that is listed under
+another's model is still the model, as named, said in one ``INFO:``. A
+directory named is read when it is a model directory
+(:mod:`pitloom.extract._model_directory`), else refused.
+
 See also: :mod:`pitloom.extract.model_target` (the rule that uses it, and
 re-exports its public names).
 """
 
 from __future__ import annotations
 
+import dataclasses
+import functools
+import logging
 import os
 import stat
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NoReturn
+from typing import Final, NoReturn
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_file_suffixes
 from pitloom.core.clone_mark import in_remote_clone
@@ -26,27 +37,67 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import refuse_named_pointer
 from pitloom.core.path_confine import regular_file_inside
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._hf_sidecar import shown_beside
+from pitloom.extract._model_directory import (
+    DirectoryCandidate,
+    is_container,
+    read_directory_candidate,
+)
+from pitloom.extract._model_directory_disk import (
+    child_directories,
+    local_directory_candidate,
+    recognise_on_disk,
+    shown_from_parent,
+)
+from pitloom.extract._model_directory_walk import walk_directory, walk_quietly
+from pitloom.extract._model_grouping import (
+    ScanPlan,
+    attach_planned,
+    key_of,
+    say_named_not_primary,
+)
+from pitloom.extract._model_scan_plan import file_demotes, plan_scan
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
+from pitloom.extract.ai_model.directory_formats import container_part
+from pitloom.extract.ai_model.format_roles import probes_beside_quietly
+from pitloom.extract.ai_model.hf_config import CONFIG_FILE
+from pitloom.extract.scan_candidates import ModelCandidate, plausible_model_names
 from pitloom.extract.scanner import read_model_candidate, sniff_model_format
 from pitloom.extract.scanner_project import local_model_candidate, remote_reader_gate
+from pitloom.logging_config import loggable
 from pitloom.messages import (
     CodedValueError,
 )
+from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.models import (
     MODEL_WRONG_FORMAT,
+    NOT_A_MODEL_DIRECTORY_LINE,
     NOT_A_MODEL_LINE,
 )
 from pitloom.messages.targets import MODEL_FILE_KIND, input_not_found
 
 __all__ = [
+    "MAX_SIBLINGS",
     "ModelFile",
+    "folder_shown",
     "has_model_suffix",
+    "own_container",
+    "read_model_directory",
     "named_file",
+    "named_plan",
     "named_model_file",
     "read_model_file",
     "refuse_not_a_model",
     "require_model_file",
+    "scan_candidate_names",
 ]
+
+log = logging.getLogger(__name__)
+
+#: Most files beside a named model file, whose names could be models, that
+#: are sniffed to group it with them: over it none is, said in one
+#: ``over-cap`` warning, and the file is its own model.
+MAX_SIBLINGS: Final = 1000
 
 
 @dataclass(frozen=True)
@@ -106,7 +157,9 @@ def require_model_file(path: Path, shown: str | os.PathLike[str]) -> None:
         raise CodedValueError(MODEL_WRONG_FORMAT, line=NOT_A_MODEL_LINE, path=shown)
 
 
-def read_model_file(path: Path, *, shown: str | None = None) -> AiModelMetadata:
+def read_model_file(
+    path: Path, *, shown: str | None = None, group: bool = True
+) -> AiModelMetadata:
     """Read the model file at *path*, named on its own, by the rule a scan
     applies (:func:`~pitloom.extract.scanner.read_model_candidate`), its
     messages naming it *shown* (default: *path*). In a Git URL's temporary
@@ -114,12 +167,24 @@ def read_model_file(path: Path, *, shown: str | None = None) -> AiModelMetadata:
     :func:`~pitloom.extract.scanner_project.remote_reader_gate` are listed
     without metadata, said in one ``INFO:`` after the read.
 
+    Grouped with the files beside it as a scan groups them
+    (:mod:`pitloom.extract._model_grouping`): as its directory's primary it
+    lists the unread serialisations there; as a file another serialisation's
+    model would list, it is still the model, as named, said in one
+    ``INFO:``. With ``group=False`` (``loom enrich``: its fragment lists no
+    file of the model) none of that: nothing beside the file is looked at,
+    attached or said.
+
+    A directory is read by :func:`read_model_directory`.
+
     Raises:
         pitloom.messages.CodedFileNotFoundError: *path* does not exist
             (:func:`require_model_file`).
         ValueError: The file is not a model (:func:`refuse_not_a_model`).
         OSError: The header cannot be read.
     """
+    if os.path.isdir(path):
+        return read_model_directory(path, shown=shown, group=group)
     require_model_file(path, path if shown is None else shown)
     gate = remote_reader_gate()
     candidate = local_model_candidate(path, shown=shown, gate=gate)
@@ -127,9 +192,184 @@ def read_model_file(path: Path, *, shown: str | None = None) -> AiModelMetadata:
         model = read_model_candidate(candidate)
     except NotAModel as exc:
         refuse_not_a_model(path, exc, shown=shown)
+    if group:
+        plan = named_plan(path, candidate, model.format_info.model_format)
+        attach_planned(model, candidate, plan)
+        say_named_not_primary(candidate, plan)
     if gate is not None:
         gate.report()
     return model
+
+
+def read_model_directory(
+    path: Path, *, shown: str | None = None, group: bool = True
+) -> AiModelMetadata:
+    """Read the model directory at *path*, named on its own, by the rule a
+    scan applies (:func:`~pitloom.extract._model_directory.
+    read_directory_candidate`), its messages naming it *shown* (default:
+    *path*). It is resolved lexically first, so ``.``, its name and its
+    absolute path are one model
+    (:func:`~pitloom.extract._model_directory_disk.local_directory_candidate`).
+    When it is another serialisation of the model beside it (a read model
+    file and a Hugging Face ``config.json`` in its parent), it is still the
+    model, as named, said in one ``INFO:``.
+
+    Raises:
+        pitloom.messages.CodedValueError: ``model-wrong-format``: it is no
+            model directory.
+    """
+    named = str(path) if shown is None else shown
+    fmt = recognise_on_disk(path, named)
+    if fmt is None:
+        raise CodedValueError(
+            MODEL_WRONG_FORMAT, line=NOT_A_MODEL_DIRECTORY_LINE, path=named
+        )
+    candidate = local_directory_candidate(path, named, fmt)
+    model = read_directory_candidate(candidate, None)
+    if group and candidate.sibling is not None and candidate.sibling(CONFIG_FILE):
+        # Named from its parent, so it and the files beside it are in one
+        # folder (``.`` names the directory from inside it).
+        root = candidate.read_path or path
+        beside_it = dataclasses.replace(
+            candidate, physical_path=shown_from_parent(named, root)
+        )
+        siblings = _siblings(root, beside_it.physical_path, exclude=None)
+        if siblings is not None:
+            plan = plan_scan(siblings, directories=[beside_it])
+            say_named_not_primary(beside_it, plan, shown=named)
+    return model
+
+
+def scan_candidate_names(folder: Path) -> list[str]:
+    """The names of *folder*'s regular files that could be AI model files
+    by their names
+    (:func:`~pitloom.extract.scan_candidates.plausible_model_names`: an
+    OpenVINO IR ``.xml`` only beside its ``.bin``), sorted as plain
+    ``str``. In a Git URL's temporary clone a link is not followed: it could
+    lead out of the clone.
+
+    Raises:
+        OSError: *folder* cannot be listed.
+    """
+    follow = not in_remote_clone()
+    with os.scandir(folder) as entries:
+        files = [
+            entry.name for entry in entries if entry.is_file(follow_symlinks=follow)
+        ]
+    return plausible_model_names(files)
+
+
+def _is_named(path: Path, name: str) -> bool:
+    """Whether *name*, listed beside *path*, is the file *path* names (its
+    own name, or that spelt in another case on a file system that ignores
+    case)."""
+    if name == path.name:
+        return True
+    if name.casefold() != path.name.casefold():
+        return False
+    try:
+        return os.path.samefile(path.with_name(name), path)
+    except OSError:
+        return False
+
+
+def folder_shown(shown: str) -> str:
+    """How a line names the folder of the file named *shown*: as the user
+    named it, ``.`` for none."""
+    return shown_beside(shown, "").rstrip("/\\") or "."
+
+
+def _siblings(
+    path: Path, shown: str, *, exclude: Path | None, quiet: bool = False
+) -> list[ModelCandidate] | None:
+    """The files beside *path* (named *shown*) that could be models by
+    their names (:func:`scan_candidate_names`), less *exclude* (in any
+    spelling that names it), as candidates; ``None`` when its directory
+    cannot be listed (quietly: *path* was just read there) or holds over
+    :data:`MAX_SIBLINGS` (one ``over-cap``, once, naming the folder as the
+    user named it; ``DEBUG`` only when *quiet*: a model file of a format
+    Pitloom reads is then listed exactly as it always was)."""
+    try:
+        names = scan_candidate_names(path.parent)
+    except OSError:
+        return None
+    if exclude is not None:
+        names = [name for name in names if not _is_named(exclude, name)]
+    if len(names) > MAX_SIBLINGS:
+        where = folder_shown(shown)
+        if quiet:
+            log.debug(
+                "%s: over %d model files, none grouped", loggable(where), MAX_SIBLINGS
+            )
+            return None
+        cap = Cap(MAX_SIBLINGS, "entry", "model-candidate", "DIR")
+        warn_over_cap(log, cap, where, "its model files not grouped", once=True)
+        return None
+    return [
+        local_model_candidate(path.with_name(name), shown=shown_beside(shown, name))
+        for name in names
+    ]
+
+
+def own_container(folder: Path, shown: str) -> DirectoryCandidate | None:
+    """The folder *folder* (named *shown*, ``.`` for the current one) as a
+    container (a SavedModel, an Orbax step) when its marker shows one, for a
+    plan of the files in it: its distribution path ``.``, as theirs is their
+    name alone, and only its own files listed
+    (:func:`~pitloom.extract.ai_model.directory_formats.container_part`);
+    else ``None``."""
+    fmt = recognise_on_disk(folder, shown)
+    if fmt is None or not is_container(fmt):
+        return None
+    candidate = local_directory_candidate(folder, shown, fmt, distribution_path=".")
+    root = candidate.read_path or folder
+
+    def own(rel: str) -> bool:
+        return container_part(fmt, rel, lambda name: os.path.isfile(root / name))
+
+    return dataclasses.replace(
+        candidate,
+        files=functools.partial(walk_directory, root, shown, None, own),
+        quiet_files=functools.partial(walk_quietly, root, shown, None, own),
+    )
+
+
+def named_plan(path: Path, candidate: ModelCandidate, fmt: AiModelFormat) -> ScanPlan:
+    """The grouping of the model file *path* (its *candidate*, of *fmt*)
+    with the files and model directories beside it, and a container whose
+    marker is beside it when the file demotes one
+    (:func:`~pitloom.extract._model_scan_plan.file_demotes`, the question
+    the plan asks of every file: its name, then *fmt*),
+    sniffed quietly; none unless the ``config.json`` beside it is a Hugging
+    Face model config, nor when its directory cannot be listed (quietly: the
+    file was just read there) or over :data:`MAX_SIBLINGS` files (one
+    ``over-cap``, but for a file of a format Pitloom reads, listed exactly
+    as it always was: ``DEBUG`` only,
+    :func:`~pitloom.extract.ai_model.format_roles.probes_beside_quietly`)."""
+    if candidate.model_config is None or not candidate.model_config():
+        return ScanPlan()
+    quiet = probes_beside_quietly(fmt)  # over a cap: as before the tier
+    siblings = _siblings(path, candidate.physical_path, exclude=path, quiet=quiet)
+    if siblings is None:
+        return ScanPlan()
+    where = folder_shown(candidate.physical_path)
+    try:
+        directories = child_directories(
+            path.parent,
+            functools.partial(shown_beside, candidate.physical_path),
+            MAX_SIBLINGS,
+            None if quiet else where,
+        )
+    except OSError:
+        directories = []
+    # Asked as the plan asks it: a container it would not demote is not built.
+    demoting = file_demotes(candidate, lambda _: fmt)
+    container = own_container(path.parent, where) if demoting else None
+    if container is not None:  # a read model file in it: no model directory
+        directories.append(container)
+    return plan_scan(
+        [candidate, *siblings], {key_of(candidate): fmt}, directories=directories
+    )
 
 
 def has_model_suffix(name: str | os.PathLike[str]) -> bool:

@@ -90,6 +90,18 @@ _FRAGMENT_NO_USAGE = (
     "for an enrichment fragment (scan usage when generating the base SBOM instead)"
 )
 _NO_MODELS = "for this target (it has no AI models to enrich)"
+_NO_KIT = (
+    "for this target (a provenance report applies to the AI models of a local "
+    "project, a local model file or a Hugging Face model only)"
+)
+_HF_NO_SCAN = (
+    "for a Hugging Face model (the Model Provenance Kit is run on a local "
+    "model directory only)"
+)
+_GIT_NO_SCAN = (
+    "for a Git URL target (the Model Provenance Kit would load the weights of "
+    "an untrusted clone; run it on a local copy you trust)"
+)
 _NO_LOCKFILE = (
     "for this target (no lock-file concept applies to env/wheel/"
     "model-file/Hugging-Face targets)"
@@ -103,11 +115,13 @@ _MODEL_NO_DEPENDENCIES = (
     "for a model file (no files or dependencies here for a content-type "
     "method to steer)"
 )
-_MODEL_NO_NETWORK = "for a local model file (nothing here uses the network)"
-_HF_NO_REGISTRY = "for a Hugging Face model (its ids are not looked up in a registry)"
-_HF_NO_LOCAL_ENRICH = (
-    "for a Hugging Face model (its model card is already parsed natively)"
+#: Said only when neither enrichment nor a provenance scan is on: enrichment
+#: looks the declared base models up on the Hub, the kit may ask it too.
+_MODEL_NO_NETWORK = (
+    "for a local model file without enrichment or a provenance scan (nothing "
+    "else here uses the network)"
 )
+_HF_NO_REGISTRY = "for a Hugging Face model (its ids are not looked up in a registry)"
 _FRAGMENT_NO_DESCRIBE = (
     "for an enrichment fragment (describe relationships when generating "
     "the base SBOM instead)"
@@ -143,6 +157,13 @@ _PYPI_PROJECT_DIR = (
 )
 _NOT_A_DOWNLOAD = (
     "for this target (only a PyPI URL, a Git URL or a Hugging Face target downloads)"
+)
+#: Said only when enrichment is off: with it on, the Hub cards of the
+#: declared base models of the target's AI models are downloaded under it.
+_NOT_A_DOWNLOAD_UNLESS_ENRICHED = (
+    "for this target without enrichment (only a PyPI URL, a Git URL or a "
+    "Hugging Face target downloads; enrichment downloads the Hugging Face "
+    "cards of declared base models)"
 )
 _NOT_AN_ARCHIVE = (
     "for this target (it keys the files of an sdist or a wheel below their "
@@ -189,19 +210,28 @@ _SDIST_ROW: dict[str, str] = {
     **_NOT_A_WHEEL_ROW,
     **dict.fromkeys(_FILE_SCAN, _SDIST_FILE_SCAN),
     "enrich": _SDIST_NO_ENRICH,
+    "provenance_report": _SDIST_NO_ENRICH,
+    "provenance_scan": _SDIST_NO_ENRICH,
     "scan_model_usage": _SDIST_NO_MODELS,
     "use_lockfile": _SDIST_NO_LOCKFILE,
 }
 _WHEEL_ROW: dict[str, str] = {
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "enrich": _WHEEL_NO_ENRICH,
+    "provenance_report": _NO_KIT,
+    "provenance_scan": _NO_KIT,
     "use_lockfile": _NO_LOCKFILE,
 }
 
 #: :data:`INERT` but the download cap's entries.
 _ROWS: dict[str, dict[str, str]] = {
     PROJECT: {**_NOT_A_WHEEL_ROW, "project_dir": _PROJECT_IS_DIR},
-    GIT: {**_NO_EXTRACT_ROW, "project_dir": _GIT_PROJECT_DIR},
+    GIT: {
+        **_NO_EXTRACT_ROW,
+        "project_dir": _GIT_PROJECT_DIR,
+        "provenance_report": _NO_KIT,
+        "provenance_scan": _GIT_NO_SCAN,
+    },
     SDIST: _SDIST_ROW,
     WHEEL: _WHEEL_ROW,
     # A downloaded file is read as the local one; only the cap is its own.
@@ -211,6 +241,8 @@ _ROWS: dict[str, dict[str, str]] = {
         **_NOT_A_WHEEL_ROW,
         **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
         "enrich": _NO_MODELS,
+        "provenance_report": _NO_MODELS,
+        "provenance_scan": _NO_MODELS,
         "scan_model_usage": _ENV_NO_MODEL_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
@@ -225,14 +257,15 @@ _ROWS: dict[str, dict[str, str]] = {
     # The fetch consumes offline; the folder is no project of its own.
     GIT_MODEL: {
         **_MODEL_FILE_ROW,
+        "provenance_scan": _GIT_NO_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
     },
     HF: {
         **_MODEL_FILE_ROW,
         **_NO_GATE_ROW,
-        "enrich": _HF_NO_LOCAL_ENRICH,
         "id_registry": _HF_NO_REGISTRY,
+        "provenance_scan": _HF_NO_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
     },
@@ -249,13 +282,18 @@ _ROWS: dict[str, dict[str, str]] = {
     },
     EMBED_STANDALONE: {
         **_EMBED_COMMON,
-        **dict.fromkeys((*_FILE_SCAN, "enrich"), NO_PROJECT_DIR_REASON),
+        **dict.fromkeys(
+            (*_FILE_SCAN, "enrich", "provenance_report", "provenance_scan"),
+            NO_PROJECT_DIR_REASON,
+        ),
     },
     EMBED_SBOM: {
         **dict.fromkeys(
             (
                 *_FILE_SCAN,
                 "enrich",
+                "provenance_report",
+                "provenance_scan",
                 "scan_model_usage",
                 *_WHEEL_MODEL_SCAN,
                 "content_type_method",
@@ -278,16 +316,33 @@ _ROWS: dict[str, dict[str, str]] = {
 #: The target kinds a fetch caps (``max_download_bytes``): a PyPI URL's
 #: download, a Git URL's checkout, a Hugging Face repository's files.
 _DOWNLOADS = (PYPI_WHEEL, PYPI_SDIST, GIT, GIT_MODEL, HF)
+#: The local target kinds whose AI models may be enriched, so whose fetch
+#: options act with enrichment on: the caller settles them only with it off
+#: (:func:`~pitloom.core.config_cascade.enrichment_requested`).
+_ENRICHED_LOCALLY = (PROJECT, MODEL_FILE, EMBED_PROJECT)
+#: The kinds that always enrich (``loom enrich``): the cap always acts.
+_ALWAYS_ENRICHED = (ENRICH, ENRICH_STANDALONE)
+
+
+def _download_reason(kind: str) -> str:
+    """Why ``max_download_bytes`` has no effect for *kind*."""
+    if kind in _ENRICHED_LOCALLY:
+        return _NOT_A_DOWNLOAD_UNLESS_ENRICHED
+    return _NOT_A_DOWNLOAD
+
 
 #: Target kind -> {parameter: reason it has no effect there}. Only a PyPI
 #: URL, a Git URL or a Hugging Face target downloads: the download cap is
 #: inert for every other but the hook, which has no flag and settles only
-#: :func:`configured_options` (no cap among them).
+#: :func:`configured_options` (no cap among them), an enrichment fragment
+#: (:data:`_ALWAYS_ENRICHED`: its base model cards are downloaded), and a
+#: local target whose AI models are enriched (:data:`_ENRICHED_LOCALLY`:
+#: the caller does not give it to :func:`settle_inert` then).
 INERT: dict[str, dict[str, str]] = {
     kind: (
         row
-        if kind in (*_DOWNLOADS, HOOK)
-        else {**row, "max_download_bytes": _NOT_A_DOWNLOAD}
+        if kind in (*_DOWNLOADS, *_ALWAYS_ENRICHED, HOOK)
+        else {**row, "max_download_bytes": _download_reason(kind)}
     )
     for kind, row in _ROWS.items()
 }

@@ -23,7 +23,6 @@ and tests/extract/remote/test_huggingface_parse.py (what is an id).
 
 from __future__ import annotations
 
-import importlib
 import logging
 import sys
 from collections.abc import Callable, Iterator
@@ -33,8 +32,6 @@ from unittest.mock import patch
 
 import huggingface_hub
 import pytest
-from huggingface_hub import hf_raise_for_status
-from huggingface_hub.errors import HfHubHTTPError
 
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
@@ -57,6 +54,7 @@ from pitloom.messages.targets import (
     INPUT_NOT_FOUND_HUB,
 )
 from tests._message_drift import raised_as
+from tests.extract.remote.hf_patches._hf_patches_base import hub_api_error
 
 pytestmark = pytest.mark.platform  # the CLI's exit code, cwd and -o paths
 
@@ -72,17 +70,8 @@ def _text(line: Line, model_id: str = "h/nope") -> str:
 
 def _raised(model_id: str, status: int, headers: dict[str, str]) -> Exception:
     """What ``huggingface_hub`` raises for a *status* answer with *headers*
-    to ``model_info(model_id)``, its response of the HTTP client the
-    library uses (``httpx`` from 1.0, ``httpx2`` in 2.x)."""
-    client = importlib.import_module(
-        HfHubHTTPError.__mro__[1].__module__.split(".", 1)[0]
-    )
-    url = f"https://huggingface.co/api/models/{model_id}"
-    request = client.Request("GET", url)
-    response = client.Response(status, headers=headers, request=request)
-    with pytest.raises(HfHubHTTPError) as raised:
-        hf_raise_for_status(response)
-    return raised.value
+    to ``model_info(model_id)``."""
+    return hub_api_error(model_id, status, headers)
 
 
 @pytest.mark.parametrize(

@@ -55,6 +55,7 @@ KNOWN_KEYS: dict[str, frozenset[str]] = {
             "offline",
             "pretty",
             "provenance",
+            "provenance-report",
             "sbom-basename",
             "scan-model-usage",
             "update-id-registry",

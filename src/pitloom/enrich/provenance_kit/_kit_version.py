@@ -1,0 +1,143 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The version of the Model Provenance Kit installed behind a
+``provenancekit`` executable, read without running any program: the kit has
+no ``--version`` flag, and running its interpreter would run its site
+hooks (``.pth`` files).
+
+The executable is a console script of an installation prefix (a virtual
+environment, a ``pipx`` environment, ``pip install --user``): ``bin/`` or
+``Scripts/`` below the prefix, or a script whose first line names the
+interpreter of one (``#!/venv/bin/python``, or pip's ``/bin/sh``
+trampoline for a long path). The ``cisco-ai-provenance-kit`` distribution's
+``METADATA`` is looked for in that prefix's ``site-packages`` (or
+``dist-packages``); its ``Version:`` is the version when every match states
+the same one. None found, several that disagree, or one that is no version
+string: ``None``, never a guess.
+
+See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
+"""
+
+from __future__ import annotations
+
+import glob
+import os
+import re
+from typing import Final
+
+__all__ = ["KIT_DISTRIBUTION", "kit_version"]
+
+#: The kit's PyPI distribution.
+KIT_DISTRIBUTION: Final = "cisco-ai-provenance-kit"
+
+#: The most bytes read of a script's start, and of a ``METADATA`` file.
+_HEAD_BYTES: Final = 4096
+_METADATA_BYTES: Final = 64 * 1024
+
+#: Where a prefix keeps its packages, below the prefix.
+_SITE_DIRS: Final = (
+    ("lib", "python*", "site-packages"),
+    ("lib64", "python*", "site-packages"),
+    ("lib", "python*", "dist-packages"),
+    ("Lib", "site-packages"),
+    ("lib", "site-packages"),
+)
+#: A distribution's metadata directory, by its normalised name.
+_DIST_DIRS: Final = ("cisco_ai_provenance_kit-*.dist-info",)
+
+#: A version as a ``METADATA`` file may state it (PEP 440 and some slack),
+#: short: anything else is not taken.
+_VERSION_RE: Final = re.compile(r"[0-9][0-9A-Za-z.+!_-]{0,63}")
+#: A quoted interpreter path on the second line of pip's ``/bin/sh``
+#: trampoline (``'''exec' "/long/path/python" "$0" "$@"``).
+_TRAMPOLINE_RE: Final = re.compile(r"""exec'?\s+"([^"]+)\"""")
+
+
+def _normalised(name: str) -> str:
+    """*name* as PEP 503 compares a distribution's name."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _interpreter(executable: str) -> str | None:
+    """The interpreter the script *executable* names on its first lines, or
+    ``None`` (a binary launcher, ``/usr/bin/env``, no script)."""
+    try:
+        with open(executable, "rb") as handle:
+            head = handle.read(_HEAD_BYTES)
+    except OSError:
+        return None
+    lines = head.decode("utf-8", "replace").splitlines()
+    if not lines or not lines[0].startswith("#!"):
+        return None
+    first = lines[0][2:].strip()
+    if first.split(" ", 1)[0].endswith("/sh") and len(lines) > 1:
+        found = _TRAMPOLINE_RE.search(lines[1])
+        return found.group(1) if found else None
+    program = first.split(" ", 1)[0]
+    if not program or os.path.basename(program) == "env":
+        return None
+    return program
+
+
+def _prefixes(executable: str) -> list[str]:
+    """The installation prefixes *executable* may belong to, each once."""
+    found: list[str] = []
+    paths = [executable, os.path.realpath(executable)]
+    interpreter = _interpreter(executable)
+    if interpreter is not None:
+        paths.append(interpreter)
+    for path in paths:
+        prefix = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+        if prefix and prefix not in found:
+            found.append(prefix)
+    return found
+
+
+def _stated(metadata: str) -> tuple[str | None, str | None]:
+    """The ``Name:`` and ``Version:`` of the ``METADATA`` file *metadata*
+    (its header, up to the first blank line)."""
+    name = version = None
+    try:
+        with open(metadata, "rb") as handle:
+            text = handle.read(_METADATA_BYTES).decode("utf-8", "replace")
+    except OSError:
+        return None, None
+    for line in text.splitlines():
+        if not line.strip():
+            break
+        key, _, value = line.partition(":")
+        if key == "Name" and name is None:
+            name = value.strip()
+        elif key == "Version" and version is None:
+            version = value.strip()
+    return name, version
+
+
+def _stated_versions(prefix: str) -> list[str | None]:
+    """The version each :data:`KIT_DISTRIBUTION` ``METADATA`` file below the
+    prefix *prefix* states: ``None`` for one that states no version string."""
+    found: list[str | None] = []
+    for site in _SITE_DIRS:
+        for dist in _DIST_DIRS:
+            pattern = os.path.join(glob.escape(prefix), *site, dist, "METADATA")
+            for metadata in sorted(glob.glob(pattern)):
+                name, version = _stated(metadata)
+                if name is None or _normalised(name) != KIT_DISTRIBUTION:
+                    continue
+                valid = version is not None and _VERSION_RE.fullmatch(version)
+                found.append(version if valid else None)
+    return found
+
+
+def kit_version(executable: str) -> str | None:
+    """The version of :data:`KIT_DISTRIBUTION` installed behind
+    *executable*, or ``None`` when it cannot be told (see the module
+    docstring). Reads files only; never raises."""
+    stated = [v for prefix in _prefixes(executable) for v in _stated_versions(prefix)]
+    versions = set(stated)
+    if None in versions or len(versions) != 1:
+        return None  # none, one that is no version, or several: not a guess
+    return versions.pop()

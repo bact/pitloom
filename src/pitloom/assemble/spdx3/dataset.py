@@ -7,10 +7,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._agents import generic_agent
 from pitloom.assemble.spdx3._ai_package import cap_related_name
+from pitloom.assemble.spdx3._dataset_registry import DatasetRegistry
 from pitloom.assemble.spdx3._display_text import (
     DATASET,
     DATASET_CREATOR,
@@ -30,14 +33,25 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
 from pitloom.messages.datasets import DatasetModel
 
-# Mapping from DatasetReference.role strings to SPDX 3.0.1 RelationshipType.
-# finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
-# they fall back to RelationshipType.other with a comment (see _role_to_rel).
-# RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
-_ROLE_TO_RELATIONSHIP: dict[str, str] = {
-    "trainedOn": spdx3.RelationshipType.trainedOn,
-    "testedOn": spdx3.RelationshipType.testedOn,
+#: The one table of a dataset role (:attr:`~pitloom.core.dataset_metadata.
+#: DatasetReference.role`, recorded as precisely as its source states it) to
+#: the SPDX 3.0.1 RelationshipType written for it, and whether that type is
+#: looser than the role (the role then goes in the comment). 3.0.1 has no
+#: finetunedOn or pretrainedOn (the 3.1 development model adds them, and
+#: validatedOn): both are training, so trainedOn is true of them and a
+#: reader keyed on it keeps the edge (ledger FG-21). A role not here
+#: (validatedOn, which is neither training nor testing; an unknown one) is
+#: ``other`` with a comment (see :func:`_role_to_rel`).
+#: RelationshipType members are plain str NamedIndividual IRIs, not an enum.
+ROLE_TO_RELATIONSHIP_V3_0_1: dict[str, tuple[str, bool]] = {
+    "trainedOn": (spdx3.RelationshipType.trainedOn, False),
+    "testedOn": (spdx3.RelationshipType.testedOn, False),
+    "finetunedOn": (spdx3.RelationshipType.trainedOn, True),
+    "pretrainedOn": (spdx3.RelationshipType.trainedOn, True),
 }
+
+#: The comment of a relationship whose type is looser than its role.
+DATASET_ROLE_COMMENT_PREFIX = "dataset_role:"
 
 # PresenceType mapping for has_sensitive_personal_information.
 # PresenceType members are plain str NamedIndividual IRIs, not an enum type.
@@ -52,13 +66,16 @@ def _role_to_rel(role: str) -> tuple[str, str | None]:
     """Return the SPDX RelationshipType and optional fallback comment for *role*.
 
     Returns:
-        A 2-tuple of ``(RelationshipType, comment_or_None)``.  ``comment``
-        is non-``None`` only when *role* has no direct SPDX 3.0.1 equivalent
-        and ``RelationshipType.other`` is used as a stand-in.
+        A 2-tuple of ``(RelationshipType, comment_or_None)``: the comment is
+        ``dataset_role:<role>`` when the type is looser than *role*
+        (:data:`ROLE_TO_RELATIONSHIP_V3_0_1`), a sentence when *role* has no
+        SPDX 3.0.1 equivalent and ``RelationshipType.other`` stands in,
+        else ``None``.
     """
-    rel_type = _ROLE_TO_RELATIONSHIP.get(role)
-    if rel_type is not None:
-        return rel_type, None
+    mapped = ROLE_TO_RELATIONSHIP_V3_0_1.get(role)
+    if mapped is not None:
+        rel_type, looser = mapped
+        return rel_type, f"{DATASET_ROLE_COMMENT_PREFIX}{role}" if looser else None
     return (
         spdx3.RelationshipType.other,
         f"Intended relationship role '{role}' is not available in SPDX 3.0.1; "
@@ -239,23 +256,23 @@ def add_dataset_license(
 
 def _dataset_relationship(
     ai_package_spdx_id: str,
-    dataset_pkg: spdx3.dataset_DatasetPackage,
+    dataset_spdx_id: str,
     role: str,
     creation_info: spdx3.CreationInfo,
     doc: tuple[str, str],
 ) -> spdx3.Relationship | None:
-    """The relationship from the model to *dataset_pkg* for *role*; *doc* is
-    the document name and uuid."""
+    """The relationship from the model to the dataset package *dataset_spdx_id*
+    for *role*; *doc* is the document name and uuid."""
     rel_type, fallback_comment = _role_to_rel(role)
     rel = build_relationship(
         from_id=ai_package_spdx_id,
-        to_ids=[require_spdx_id(dataset_pkg)],
+        to_ids=[dataset_spdx_id],
         rel_type=rel_type,
         doc_name=doc[0],
         doc_uuid=doc[1],
         creation_info=creation_info,
     )
-    if rel and fallback_comment and rel_type == spdx3.RelationshipType.other:
+    if rel and fallback_comment:
         rel.comment = fallback_comment
     return rel
 
@@ -271,6 +288,74 @@ def dataset_model(ai_model: AiModelMetadata) -> DatasetModel:
     return DatasetModel(name=ai_model.resolve_name()[0])
 
 
+def _add_dataset_elements(
+    meta: DatasetMetadata,
+    creation_info: tuple[spdx3.CreationInfo, spdx3.CreationInfo],
+    doc: tuple[str, str],
+    exporter: Spdx3JsonExporter,
+    ai_model: AiModelMetadata,
+    provenance: tuple[ProvenanceConfig | None, ProvenanceEncoder | None],
+) -> tuple[str, list[tuple[str, spdx3.Element]]]:
+    """The dataset package of *meta* with its provenance, creator and
+    licences, under the first of *creation_info* (the dataset's own: an
+    enrichment run's, for a dataset it added; the document's, for the agent
+    the creator is); *doc* is the document name and uuid. Return its
+    spdxId and the elements holding display text, labelled."""
+    element_creation_info, agent_creation_info = creation_info
+    doc_name, doc_uuid = doc
+    dataset_pkg = _build_dataset_package(
+        meta, element_creation_info, doc_name, doc_uuid
+    )
+    dataset_pkg.name = cap_related_name(meta.name, "dataset name", ai_model)
+    exporter.object_set.add(dataset_pkg)
+    created: list[tuple[str, spdx3.Element]] = [(DATASET, dataset_pkg)]
+    emit_provenance(
+        subject=dataset_pkg,
+        provenance=written_provenance(meta),
+        creation_info=element_creation_info,
+        doc_name=doc_name,
+        doc_uuid=doc_uuid,
+        exporter=exporter,
+        provenance_config=provenance[0],
+        encoder=provenance[1],
+    )
+    if str(meta.creator or "").strip():  # a blank creator names no one
+        created += add_dataset_creator_agent(
+            dataset_pkg_spdx_id=require_spdx_id(dataset_pkg),
+            creator_name=cap_related_name(
+                str(meta.creator).strip(), "dataset creator name", ai_model
+            ),
+            creation_info=element_creation_info,
+            doc_name=doc_name,
+            doc_uuid=doc_uuid,
+            exporter=exporter,
+            agent_creation_info=agent_creation_info,
+        )
+    created += add_dataset_license(
+        dataset_pkg,
+        meta,
+        (element_creation_info, doc_name, doc_uuid),
+        exporter,
+        provenance[0],
+        provenance[1],
+    )
+    return require_spdx_id(dataset_pkg), created
+
+
+def _creation_info_of(
+    names: Iterable[str],
+    by_name: dict[str, spdx3.CreationInfo] | None,
+    default: spdx3.CreationInfo,
+) -> spdx3.CreationInfo:
+    """The ``CreationInfo`` *by_name* holds for the first of *names* it
+    knows, else *default*."""
+    if by_name:
+        for name in names:
+            if name in by_name:
+                return by_name[name]
+    return default
+
+
 # pylint: disable=too-many-arguments,too-many-positional-arguments
 def add_datasets_for_model(
     ai_package_spdx_id: str,
@@ -284,6 +369,8 @@ def add_datasets_for_model(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     dataset_creation_info: dict[str, spdx3.CreationInfo] | None = None,
+    registry: DatasetRegistry | None = None,
+    reuse: bool = False,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build a ``dataset_DatasetPackage`` for each dataset and one
     relationship per role the model has to it; return the elements holding
@@ -298,71 +385,71 @@ def add_datasets_for_model(
     is, with the warning naming *ai_model*
     (:func:`~pitloom.assemble.spdx3._ai_package.cap_related_name`).
 
-    *ai_package_spdx_id* is the model package every relationship starts
-    from. *dataset_creation_info* maps a dataset name to the ``CreationInfo``
+    *ai_package_spdx_id* is the package every relationship starts from.
+    *dataset_creation_info* maps a dataset name to the ``CreationInfo``
     of the enrichment run that produced it (see
     ``creation_info.build_enrichment_creation_info()``); a dataset with no
     entry, or any dataset when it is ``None``, takes *creation_info*.
+
+    *registry* records each package and relationship written. With *reuse*,
+    a dataset the registry holds a package of (the model's own, for a base
+    model's) is not built again, and a relationship of the same type the
+    registry holds between the same two elements is not written twice.
     """
     created: list[tuple[str, spdx3.Element]] = []
     for dataset in merge_dataset_references(datasets, model=dataset_model(ai_model)):
-        meta = dataset.metadata
-        element_creation_info = next(
-            (
-                dataset_creation_info[name]
-                for name in dataset.names
-                if dataset_creation_info and name in dataset_creation_info
-            ),
-            creation_info,
+        element_creation_info = _creation_info_of(
+            dataset.names, dataset_creation_info, creation_info
         )
-        dataset_pkg = _build_dataset_package(
-            meta, element_creation_info, doc_name, doc_uuid
+        dataset_id = (
+            registry.find(dataset.metadata.name, dataset.metadata.version)
+            if registry and reuse
+            else None
         )
-        dataset_pkg.name = cap_related_name(meta.name, "dataset name", ai_model)
-        exporter.object_set.add(dataset_pkg)
-        created.append((DATASET, dataset_pkg))
-        emit_provenance(
-            subject=dataset_pkg,
-            provenance=written_provenance(meta),
-            creation_info=element_creation_info,
-            doc_name=doc_name,
-            doc_uuid=doc_uuid,
-            exporter=exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
-
-        if str(meta.creator or "").strip():  # a blank creator names no one
-            created += add_dataset_creator_agent(
-                dataset_pkg_spdx_id=require_spdx_id(dataset_pkg),
-                creator_name=cap_related_name(
-                    str(meta.creator).strip(), "dataset creator name", ai_model
-                ),
-                creation_info=element_creation_info,
-                doc_name=doc_name,
-                doc_uuid=doc_uuid,
-                exporter=exporter,
-                agent_creation_info=creation_info,
-            )
-
-        created += add_dataset_license(
-            dataset_pkg,
-            meta,
-            (element_creation_info, doc_name, doc_uuid),
-            exporter,
-            provenance_config,
-            encoder,
-        )
-
-        for role in dataset.roles:
-            rel = _dataset_relationship(
-                ai_package_spdx_id,
-                dataset_pkg,
-                role,
-                element_creation_info,
+        if dataset_id is None:
+            built = _add_dataset_elements(
+                dataset.metadata,
+                (element_creation_info, creation_info),
                 (doc_name, doc_uuid),
+                exporter,
+                ai_model,
+                (provenance_config, encoder),
             )
-            if rel:
-                exporter.add_relationship(rel)
-                created.append((DATASET_RELATIONSHIP, rel))
+            dataset_id = built[0]
+            created += built[1]
+            if registry is not None:
+                registry.add(
+                    dataset.metadata.name, dataset.metadata.version, dataset_id
+                )
+        created += _add_dataset_relationships(
+            (ai_package_spdx_id, dataset_id),
+            dataset.roles,
+            element_creation_info,
+            (doc_name, doc_uuid),
+            exporter,
+            None if registry is None else (registry, reuse),
+        )
+    return created
+
+
+def _add_dataset_relationships(
+    ends: tuple[str, str],
+    roles: list[str],
+    creation_info: spdx3.CreationInfo,
+    doc: tuple[str, str],
+    exporter: Spdx3JsonExporter,
+    registry: tuple[DatasetRegistry, bool] | None,
+) -> list[tuple[str, spdx3.Element]]:
+    """One relationship from ``ends[0]`` to the dataset package ``ends[1]``
+    per role; with a *registry* and *once*, ``(registry, True)``, none of a
+    type the registry holds between them already. Return them, labelled."""
+    created: list[tuple[str, spdx3.Element]] = []
+    for role in roles:
+        rel = _dataset_relationship(ends[0], ends[1], role, creation_info, doc)
+        if rel and (
+            registry is None
+            or registry[0].draw(ends, str(rel.relationshipType), once=registry[1])
+        ):
+            exporter.add_relationship(rel)
+            created.append((DATASET_RELATIONSHIP, rel))
     return created

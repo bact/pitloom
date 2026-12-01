@@ -257,6 +257,9 @@ def test_every_expected_id_has_a_case() -> None:
     library_only |= {"one-of-pypi-kind", "one-of-sbom-kind"}
     # IdRegistry.generate()'s paths (tests/core/test_library_argument_types.py).
     library_only |= {"list-of-paths"}
+    # The provenance scan's argument and time limit, never a config key
+    # (tests/enrich/provenance_kit/test_runner_surfaces.py).
+    library_only |= {"provenance-scan", "scan-timeout"}
     # Said by the project metadata readers (metadata-invalid), not config.
     metadata_only = {"array-of-strings", "string-or-array"}
     not_config = library_only | metadata_only
