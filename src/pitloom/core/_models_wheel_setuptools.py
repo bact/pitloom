@@ -364,7 +364,7 @@ def discover(
     :func:`pitloom.extract.project.setuptools.read_pyproject_toml`) -- pass it
     when the caller already parsed the file, to avoid re-parsing it here.
     """
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from setuptools.command.build_py import build_py
 
     # pylint: disable-next=import-outside-toplevel

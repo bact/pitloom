@@ -17,9 +17,10 @@ for the sibling test-suite health effort this doc's structure follows.
   function was above 13; one (`canonical_json.indent_canonical`, 13) blocks 12.
 - Cognitive complexity ratchet: `max-cognitive-complexity = 20` (`.flake8`;
   target 15).
-- File-size refactoring is **not** complete: files drift above the limits (see
-  "File-size limits status"). Unlike complexity, file size has no CI gate, so
-  nothing catches this drift automatically.
+- File-size refactoring is **not** complete (see "File-size limits status").
+  Since 2026-11-30 `tests/test_file_size_limits.py` ratchets it: a new file
+  over 500 lines or 30 KiB fails, and a file in its baseline
+  (`tests/fixtures/file-size/baseline.txt`) may not grow.
 
 ## Why this exists
 
@@ -78,10 +79,10 @@ None of the code files have crossed the 800-line hard cap, so nothing is
 currently broken -- but per AGENTS.md, a file should be split *before* crossing
 the soft limit.
 
-Complexity has a CI gate (the ruff/flake8 ratchets above) that makes
-regressions visible immediately; file size does not, which is how this
-keeps drifting unnoticed. A `wc -l` CI check against the soft limit would
-close that gap -- not yet implemented.
+Complexity has a CI gate (the ruff/flake8 ratchets above); file size had
+none, which is how it drifted unnoticed. The file-size ratchet
+(`tests/test_file_size_limits.py`) closes that gap: the baseline lists the
+files over the limit, and each split deletes or lowers a line.
 
 ## Next steps towards target ceilings
 

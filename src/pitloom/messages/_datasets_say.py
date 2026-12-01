@@ -82,7 +82,6 @@ def _field_line(kind: str, value: object) -> Line:
 
 
 # One value per part of the line.
-# pylint: disable-next=too-many-arguments
 def warn_dataset_field(
     log: logging.Logger,
     kind: str,

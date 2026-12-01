@@ -44,7 +44,6 @@ __all__ = ["WARNINGS_LOCK", "recorded_in_thread"]
 class _ShowWarning(Protocol):
     """The signature of :func:`warnings.showwarning`."""
 
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __call__(
         self,
         message: Warning | str,
@@ -75,7 +74,6 @@ class _Recorder:
         self._accept = accept
         self._owner = threading.get_ident()
 
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __call__(
         self,
         message: Warning | str,

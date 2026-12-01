@@ -56,7 +56,9 @@ generate(Path("/path/to/project"), output_path=Path("sbom.spdx3.json"))
 ```
 
 `generate()` always returns the SBOM as a JSON string; pass `output_path`
-to also write it to disk.
+to also write it to disk, or `"-"` (or `Path("-")`) to write it to standard
+output, as `-o -` does. Every generator and `embed_wheel_sbom()` read
+`output_path` this way.
 
 ### Usage details
 
