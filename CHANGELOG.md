@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,11 +22,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+
 ### Fixed
 
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
 
+[#590]: https://github.com/bact/pitloom/pull/590
+[#591]: https://github.com/bact/pitloom/pull/591
 [#597]: https://github.com/bact/pitloom/pull/597
 
 ## [0.25.1] - 2026-11-28
