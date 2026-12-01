@@ -257,7 +257,7 @@ def build_enrichment_fragment(
     return exporter
 
 
-# pylint: disable=too-many-locals,too-many-arguments
+# pylint: disable-next=too-many-locals,too-many-arguments
 def build_model(
     model: AiModelMetadata,
     creation_metadata: CreationMetadata,

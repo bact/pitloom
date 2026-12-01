@@ -59,7 +59,6 @@ def read_sbom_objects(sbom_path: Path) -> list[Any]:
         raise
     # The deserialiser raises TypeError, ValueError and others on content it
     # cannot follow (an object with no type): all are the SBOM's.
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         raise CodedValueError(

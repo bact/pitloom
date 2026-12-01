@@ -76,7 +76,6 @@ def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
     ``test_graph_element_ordering`` and
     ``test_combined_output_is_deterministic`` after any change here.
     """
-    # pylint: disable=protected-access
     obj_id: str = getattr(obj, "_id", None) or ""
     return (type(obj).__name__, obj_id, _signature(obj))
 
