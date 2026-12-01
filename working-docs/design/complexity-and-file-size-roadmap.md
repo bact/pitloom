@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-17
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026 Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,9 +14,12 @@ for the sibling test-suite health effort this doc's structure follows.
 **Status:**
 - McCabe complexity ratchet: `max-complexity = 13` (`pyproject.toml` ruff
   `C90` and `.flake8`; target 10). Lowered from 14 on 2026-11-30: no
-  function was above 13; one (`canonical_json.indent_canonical`, 13) blocks 12.
+  function was above 13. Blocking 12: `canonical_json.indent_canonical`
+  (ruff and flake8), `setuptools_cfg.read_setup_cfg_options` and
+  `huggingface_fetch._load_model_info` (flake8's count only).
 - Cognitive complexity ratchet: `max-cognitive-complexity = 19` (`.flake8`;
-  target 15). Lowered from 20 on 2026-11-30, four functions split.
+  target 15). Lowered from 20 on 2026-11-30, four functions split; 11
+  functions in `src/` sit at 19 and block 18.
 - File-size refactoring is **not** complete (see "File-size limits status").
   Since 2026-11-30 `tests/test_file_size_limits.py` ratchets it: a new file
   over 500 lines or 30 KiB fails, and a file in its baseline
@@ -30,7 +33,7 @@ violations against AGENTS.md's ultimate targets (McCabe $\le$ 10, Cognitive $\le
 Rather than block the tooling activation on refactoring all of them in a single
 step, both were ratcheted downwards progressively.
 
-Following PR #161's decomposition passes, the ratchet ceilings are:
+Current ratchet ceilings (PR #161's decomposition passes set the first):
 - **McCabe Complexity Ceiling**: 13 (Target: 10)
 - **Cognitive Complexity Ceiling**: 19 (Target: 15)
 
