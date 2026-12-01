@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,10 +22,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590])
+
+[#590]: https://github.com/bact/pitloom/pull/590
+
 ### Fixed
 
-- A fragment that restates a generated model value another fragment's value
-  replaces no longer leaves its "generated" provenance on the kept value ([#596])
+- A fragment restating a generated model value no longer keeps its provenance
+  of it once another fragment's value replaces it ([#596])
 
 [#596]: https://github.com/bact/pitloom/pull/596
 

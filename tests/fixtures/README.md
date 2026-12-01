@@ -62,3 +62,7 @@ SPDX-License-Identifier: CC0-1.0
     - A line absent from it must say a later `since`
       (`tests/messages/test_messages_line_since.py`); refreshed at each
       release bump by `scripts/generate_message_reference.py --snapshot`
+15. File-size baseline (`file-size/`)
+    - Authored text files over the soft size limit, for the file-size
+      ratchet in `tests/test_file_size_limits.py`
+    - [Details](./file-size/README.md)
