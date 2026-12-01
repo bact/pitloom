@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,7 +35,7 @@ old row.
 | [#66] `transformers` | Open | Hub configs read (#71); a `from_pretrained()` use in code is not read (`--scan-model-usage` matches file names, `extract/scanner.py`) | Backlog: ML framework and `transformers` use |
 | [#68] ML framework detection | Open | Not built; only a Hub card's `library_name` is read | Backlog: ML framework and `transformers` use |
 | [#77] G7 SBOM for AI | Open | Fields (#306, #309), checker-based G7 tests (#309), the `sbom-enrich` gap analysis are built; generation does not report missing elements | 1.0 headline; Backlog: SARIF output |
-| [#79] model-provenance-kit | Research | Already named in [scitt-integration.md](scitt-integration.md) | Long-term: SCITT |
+| [#79] model-provenance-kit | Designed | Kit probed 2026-11-28; plan in [model-provenance-kit.md](model-provenance-kit.md) | Roadmap: #79 bullet |
 | [#81] CSVW round trip | Open, needs decision | Not built | To design: CSVW round trip |
 | [#97] Provenance as `Annotation` | Closable | #102 (0.13.0); `format` `annotation`/`comment`/`both`, default `both`; a probe with `detail = "full"` gave an `Annotation` with schema `https://pitloom.dev/provenance/fields/1` beside the comment | - |
 | [#103] Extension vs content | Open | Content type by magika (#138); model format from the header; no warning when a file's extension disagrees with its content | Open follow-ups: AI model scanning |

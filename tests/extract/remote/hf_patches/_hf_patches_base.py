@@ -19,12 +19,14 @@ modules import these names directly from the matching topic module.
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, create_autospec, patch
 
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import HubFiles, file_url
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -49,6 +51,7 @@ def _make_card_data(
     license_name: str | None = None,
     model_index: list[Any] | None = None,
     base_model: Any = None,  # str or list[str]
+    base_model_relation: Any = None,
 ) -> dict[str, Any]:
     data: dict[str, Any] = {}
     if license is not None:
@@ -69,7 +72,19 @@ def _make_card_data(
         data["model-index"] = model_index
     if base_model is not None:
         data["base_model"] = base_model
+    if base_model_relation is not None:
+        data["base_model_relation"] = base_model_relation
     return data
+
+
+def first_base_id(meta: AiModelMetadata) -> str | None:
+    """The id of the first base model *meta* states, or ``None``."""
+    return meta.base_models[0].model_id if meta.base_models else None
+
+
+def first_base_relation(meta: AiModelMetadata) -> str | None:
+    """The derivation kind of the first base model *meta* states, or ``None``."""
+    return meta.base_models[0].relation if meta.base_models else None
 
 
 _MISTRAL_CONFIG: dict[str, Any] = {
@@ -183,7 +198,32 @@ def fake_hub(path: Path | None = None) -> Any:
     hub = create_autospec(HubFiles, instance=True)
     hub.asks_hub = True
     hub.read.return_value = path
+    hub.read_checked.return_value = (path, False)
     return hub
+
+
+def hub_api_error(repo_id: str, status: int, headers: dict[str, str]) -> Exception:
+    """What ``huggingface_hub`` raises for a *status* answer with *headers*
+    to ``model_info(repo_id)``, its response of the HTTP client the library
+    uses (``httpx`` from 1.0, ``httpx2`` in 2.x), raised by its own
+    ``hf_raise_for_status``."""
+    # pylint: disable-next=import-outside-toplevel
+    from huggingface_hub import hf_raise_for_status
+
+    # pylint: disable-next=import-outside-toplevel
+    from huggingface_hub.errors import HfHubHTTPError
+
+    client = importlib.import_module(
+        HfHubHTTPError.__mro__[1].__module__.split(".", 1)[0]
+    )
+    url = f"https://huggingface.co/api/models/{repo_id}"
+    request = client.Request("GET", url)
+    response = client.Response(status, headers=headers, request=request)
+    try:
+        hf_raise_for_status(response)
+    except HfHubHTTPError as exc:
+        return exc
+    raise AssertionError(f"no error raised for HTTP {status}")
 
 
 def patch_hub_fetch(serve: Callable[..., Path | None]) -> Any:

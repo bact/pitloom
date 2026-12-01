@@ -39,11 +39,12 @@ from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.warning_helpers import file_values, logged_warnings
 
 _FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "aimodels"
-# One fixture per format.
+# One fixture per format, and one whose base models carry their own provenance.
 _MODELS = [
     "fasttext/sentimentdemo.bin",
     "fasttext/lid.176.ftz",
     "gguf/stories260K.gguf",
+    "gguf-lineage/lineage-metadata-only.gguf",
     "hdf5/example-model.h5",
     "keras/example-model.keras",
     "numpy/example-model-v1.npy",

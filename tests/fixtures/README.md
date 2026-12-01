@@ -62,3 +62,7 @@ SPDX-License-Identifier: CC0-1.0
     - A line absent from it must say a later `since`
       (`tests/messages/test_messages_line_since.py`); refreshed at each
       release bump by `scripts/generate_message_reference.py --snapshot`
+15. Model Provenance Kit report fixtures (`provenance-kit/`)
+    - Captured `provenancekit compare` / `scan` `--json` output, for the
+      model provenance report reader (issue #79)
+    - [Details](./provenance-kit/README.md)

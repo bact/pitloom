@@ -18,6 +18,7 @@ from typing import Any
 
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata, resolve_source_date_epoch
 from pitloom.core.document import DocumentModel
 from pitloom.core.file_names import default_sbom_basename
@@ -101,7 +102,13 @@ def build_document_model(
     see :func:`~pitloom.plugins._hatch_config.validate_config`), through the same
     ``run_enrichers_for_models()`` call as
     :func:`~pitloom.assemble.generate_project_sbom`, so the hook and
-    ``loom project`` enrich a project alike.
+    ``loom project`` enrich a project alike. With enrichment on, the
+    declared base models of the project's AI models are looked up on the
+    Hugging Face Hub at build time under the policy of the project's own
+    config (its ``offline`` and ``max-download-bytes``); the hook has no
+    caller to give a ``check_url``, so none applies. The SBOM then depends
+    on the Hub's state: ``offline = true``, or enrichment off, keeps a build
+    reproducible.
     """
     metadata = metadata_from_hatchling(hatch_metadata, project_dir)
     creation_metadata = build_creation_metadata(pitloom_config)
@@ -130,7 +137,14 @@ def build_document_model(
     )
     phantom_deps = find_phantom_dependencies(project_files)
     enrichment_results_by_model = run_enrichers_for_models(
-        ai_models, pitloom_config.enrich, project_dir
+        ai_models,
+        pitloom_config.enrich,
+        project_dir,
+        policy=(
+            resolve_fetch_policy(pitloom_config)
+            if pitloom_config.enrich.local
+            else None
+        ),
     )
     document = DocumentModel(
         project=metadata,

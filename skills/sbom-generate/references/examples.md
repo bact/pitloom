@@ -52,6 +52,9 @@ loom model https://github.com/owner/repo/blob/main/models/m.keras
 loom generate https://github.com/owner/repo/blob/main/models/m.keras -o m.spdx3.json
 # A folder holding one model file and no project (read non-recursively)
 loom model https://gitlab.com/group/project/-/tree/main/models
+# A folder, or the repository root, that is itself a model directory (a
+# SavedModel, an Orbax checkpoint, an .mlpackage): every file under it listed
+loom model https://github.com/owner/saved-model-repo
 # Several models in the folder: [model-ambiguous]; rerun with one file's URL
 # Model or project SBOM: fastText/GGUF/HDF5/ONNX/PyTorch files are listed
 # without metadata ([reader-unsafe/remote]): clone, then `loom model <file>`
@@ -179,6 +182,7 @@ loom project dist/mypackage-1.0.0.tar.gz
 loom wheel dist/mypackage-1.0.0-py3-none-any.whl -o wheel.spdx3.json
 loom model models/model.safetensors
 loom model models/                          # a folder holding one model file
+loom model models/tiny.mlpackage            # a model directory (listed, not read)
 loom model https://github.com/owner/repo/blob/main/m.keras   # model in a Git repo
 loom model mistralai/Mistral-7B-v0.1        # Hugging Face model ID
 loom env -o env.spdx3.json

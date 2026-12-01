@@ -22,6 +22,7 @@ import pytest
 
 from pitloom import logging_config
 from pitloom.core.ai_metadata import model_cap
+from pitloom.enrich.provenance_kit import PROVENANCE_REPORT_CAP
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES, read_license_members
 from pitloom.messages.files import (
     Cap,
@@ -55,8 +56,15 @@ _LOG = logging.getLogger("pitloom.test_cap_warnings")
             "FORMAT=gguf FILE=m.gguf: larger than the 4-level GGUF-array-nesting"
             " cap; skipped",
         ),
+        (
+            PROVENANCE_REPORT_CAP,
+            "kit.json",
+            True,
+            "FILE=kit.json: larger than the 16777216-byte provenance-report cap;"
+            " skipped",
+        ),
     ],
-    ids=["file", "field-escaped-once", "model"],
+    ids=["file", "field-escaped-once", "model", "provenance-report"],
 )
 def test_warn_over_cap(
     caplog: pytest.LogCaptureFixture,
@@ -115,7 +123,9 @@ _ALLOWED = {
     "core/_config_types.py:DEFAULT_MAX_DATASET_HASH_BYTES": "a setting's default",
     "core/_config_types.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": "a setting's default",
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
+    "core/temp_dirs.py:MAX_PATIENCE_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
+    "core/provenance_scan_options.py:MAX_SCAN_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/ai_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
@@ -163,7 +173,7 @@ _ALLOWED = {
     "extract/remote/pypi_select.py:_MAX_NAME": (
         "a format rule: a longer name is no file name, refused with a WARNING"
     ),
-    "extract/remote/huggingface_field.py:_TOKENIZER_MAX_LEN_UNLIMITED": _NOT_INPUT,
+    "extract/ai_model/hf_config.py:_TOKENIZER_MAX_LEN_UNLIMITED": _NOT_INPUT,
     # A larger id number cannot be a mint's, so harvest reserves none for it.
     "id_registry/_counters.py:MAX_ID_NUMBER": "over it: ERROR",
 }

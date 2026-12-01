@@ -1,0 +1,300 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a run of the Model Provenance Kit (``--provenance-scan``) says:
+``provenance-kit-missing`` and ``provenance-scan-unusable/kit-command`` (no
+kit Pitloom runs: the run stops), ``provenance-scan-unusable/start`` (the
+kit could not be started: the run stops), ``provenance-scan-unusable`` (a
+run that gave no report: a warning), ``provenance-kit-untested`` (a kit of
+a version Pitloom was not tested with), ``provenance-scan-no-effect``, the
+command line of each run, the kit's own standard error after
+``provenancekit: `` (the frame of the run's temporary directory is
+:data:`~pitloom.messages._frames.KIT_FRAME`). A run whose output is no
+report says the report lines as a ``WARNING`` (``json-malformed``,
+``provenance-report-malformed``); one whose output is over the report's
+cap, ``over-cap``.
+
+See also: :mod:`pitloom.enrich.provenance_kit._runner` (the runner) and
+:mod:`pitloom.messages._provenance_scan_say` (saying them).
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from pitloom.messages._frames import KIT_PREFIX
+from pitloom.messages._summary import Summary
+from pitloom.messages._types import ASK_FIRST, Line, Message
+
+#: The release that first prints these lines.
+_SINCE: Final = "0.26.0"
+#: The page of the reference that lists them.
+_TOPIC: Final = "provenance-kit"
+
+
+#: What every fatal case of a scan does: the same on each surface.
+_STOPPED: Final = (
+    "Started no kit and wrote no SBOM (nor a loom enrich fragment): the call "
+    "raises {error} carrying the code, and a command exits 1"
+)
+#: Where a fatal case is found, and where it is not looked for.
+_EARLY: Final = (
+    "It is found before any model is read or --allow-build build runs, once "
+    "per command (once for every wheel of an embed-wheel batch, none of "
+    "which is embedded), even when the project holds no model. Where "
+    "--provenance-scan has no effect (a Hugging Face model, an sdist, a "
+    "wheel, a PyPI or Git URL, an environment), the kit is not looked for."
+)
+
+#: No kit to run.
+KIT_MISSING_LINE: Final = Line(
+    level="ERROR",
+    template="provenancekit is not on PATH; no provenance scan can run",
+)
+PROVENANCE_KIT_MISSING: Final = Message(
+    code="provenance-kit-missing",
+    condition="missing",
+    lines=(KIT_MISSING_LINE,),
+    summary="--provenance-scan (provenance_scan= in the library) asks Pitloom "
+    "to run Cisco's Model Provenance Kit, and no provenancekit program is on "
+    "PATH (and no --provenance-kit-command names one); on Windows, one found "
+    "only in the current directory counts as none. Pitloom does not install "
+    "the kit and does not depend on it.",
+    did=_STOPPED.format(error="FileNotFoundError") + ". " + _EARLY,
+    effect="not-written",
+    actor="user",
+    advice="Tell the user the Model Provenance Kit is not installed where "
+    "Pitloom can find it. They install it separately (the PyPI package "
+    "cisco-ai-provenance-kit, in an environment of its own: it needs Python "
+    "3.12 or later) and put provenancekit on PATH or name it with "
+    "--provenance-kit-command, or run without --provenance-scan (passing "
+    "the kit's --json output with --provenance-report), and run again. Do "
+    f"not install it for them; {ASK_FIRST}",
+    since=_SINCE,
+)
+
+#: A run stopped at its time limit.
+SCAN_TIMEOUT_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: stopped after %(duration)s, the time allowed; "
+    "no report read",
+)
+#: A run that exited with a status other than 0.
+SCAN_EXIT_LINE: Final = Line(
+    level="WARNING", template="FILE=%(file)s: exited %(exit_code)s; no report read"
+)
+#: A run that exited 0 and wrote nothing.
+SCAN_EMPTY_LINE: Final = Line(
+    level="WARNING", template="FILE=%(file)s: wrote no report; nothing read"
+)
+#: A run that failed after the program started (a read the system refused).
+SCAN_BROKEN_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: failed while it ran: %(failure)s; no report read",
+)
+PROVENANCE_SCAN_UNUSABLE: Final = Message(
+    code="provenance-scan-unusable",
+    condition="unusable",
+    lines=(SCAN_TIMEOUT_LINE, SCAN_EXIT_LINE, SCAN_EMPTY_LINE, SCAN_BROKEN_LINE),
+    summary="A run of the Model Provenance Kit (--provenance-scan) gave no "
+    "report: it did not finish in the time allowed "
+    "(--provenance-scan-timeout, 600 seconds by default; its process group "
+    "was killed), it exited with a status other than 0 (the kit's own "
+    "standard error follows as provenancekit: lines; 126 or 127 from a "
+    "launcher whose interpreter is gone is one of these), it exited 0 and "
+    "wrote nothing, or it failed after it started (the system refused a "
+    "read of its output). The line names the run: provenancekit, its "
+    "subcommand and its operands.",
+    did="Read nothing of that run and removed its temporary directory; the "
+    "model is still listed, with the findings of any other run or report "
+    "file. The exit status does not change.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which run of the kit gave no report and why, as "
+    "the line and the provenancekit: lines after it say: a model the kit "
+    "cannot load, a Hub model it could not fetch, or a run that needs more "
+    "time. They can raise --provenance-scan-timeout, or run the kit "
+    "themselves and pass its --json output with --provenance-report, and "
+    f"generate again. Do not run the kit for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: The kit's executable, which the system would not start.
+SCAN_START_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: could not be started as the provenance kit: %(failure)s",
+)
+PROVENANCE_SCAN_START_UNUSABLE: Final = Message(
+    code="provenance-scan-unusable/start",
+    condition="unusable",
+    lines=(SCAN_START_LINE,),
+    summary="The Model Provenance Kit's executable (--provenance-kit-command, "
+    "or provenancekit as PATH finds it) is there, and the system would not "
+    "start it: a file of a format this system does not run, no permission, "
+    "or a file removed after it was found. The line names the executable "
+    "and what the system reported. Only the start counts: a run that "
+    "started and then failed is provenance-scan-unusable.",
+    did="Wrote no SBOM (nor a loom enrich fragment): the call raises "
+    "RuntimeError carrying the code, and a command exits 1. " + _EARLY + " As "
+    "the kit is looked for, its executable is started with --help and "
+    "stopped at once. A later run the system will not start is the same "
+    "error; in an embed-wheel batch, the wheels embedded before it keep "
+    "their SBOM, and no later one is embedded.",
+    effect="not-written",
+    actor="user",
+    advice="Tell the user the kit's executable could not be started, and "
+    "why, as the line says. They reinstall the kit, or name its working "
+    "executable with --provenance-kit-command, and run again. Do not "
+    f"install, reinstall or change the file for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: A ``--provenance-kit-command`` Pitloom does not run.
+KIT_COMMAND_REFUSED_LINE: Final = Line(
+    level="ERROR", template="FILE=%(file)s: not run as the provenance kit: %(why)s"
+)
+#: A ``provenancekit`` found on ``PATH`` that Pitloom does not run.
+KIT_PATH_REFUSED_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: provenancekit on PATH not run as the provenance "
+    "kit: %(why)s",
+)
+PROVENANCE_KIT_COMMAND_UNUSABLE: Final = Message(
+    code="provenance-scan-unusable/kit-command",
+    condition="unusable",
+    lines=(KIT_COMMAND_REFUSED_LINE, KIT_PATH_REFUSED_LINE),
+    summary="The Model Provenance Kit's executable (--provenance-kit-command, "
+    "or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in "
+    "any letter case, trailing dots and spaces ignored), which Windows runs "
+    "through cmd.exe: an operand, such as the model directory's path, whose "
+    "name the model's author chooses, could then run a command. Refused on "
+    "every operating system, so a command line means the same everywhere. "
+    "On Windows, an executable whose name does not end in .exe is refused "
+    "too: Windows adds .exe to a name without a suffix, and runs another "
+    "kind of file through another program or not at all. Elsewhere, a named "
+    "file without execute permission is refused before any run.",
+    did=_STOPPED.format(error="ValueError") + ", whether the command was "
+    "named or found on PATH. " + _EARLY,
+    effect="not-written",
+    actor="user",
+    advice="Tell the user which executable Pitloom did not run as the "
+    "provenance kit, and why, as the line says. They name the kit's own "
+    "provenancekit executable (provenancekit.exe on Windows: pip installs it "
+    "in the Scripts directory of the environment it installed the kit into) "
+    "with --provenance-kit-command, and run again. Do not write a wrapper, "
+    "rename a file, change its permissions or change PATH for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: A kit of a version outside the range Pitloom was tested with.
+KIT_UNTESTED_LINE: Final = Line(
+    level="WARNING",
+    template="provenancekit %(version)s is not a version Pitloom was tested "
+    "with (%(kit_versions)s); its report is read as that shape",
+)
+#: A kit whose version cannot be told.
+KIT_UNKNOWN_VERSION_LINE: Final = Line(
+    level="WARNING",
+    template="provenancekit version could not be read; tested with "
+    "%(kit_versions)s; support unconfirmed",
+)
+#: A kit whose version is stated, and is no PEP 440 version.
+KIT_UNCOMPARABLE_LINE: Final = Line(
+    level="WARNING",
+    template="provenancekit %(version)s is not a version Pitloom can compare; "
+    "tested with %(kit_versions)s; support unconfirmed",
+)
+PROVENANCE_KIT_UNTESTED: Final = Message(
+    code="provenance-kit-untested",
+    condition="untested",
+    lines=(KIT_UNTESTED_LINE, KIT_UNKNOWN_VERSION_LINE, KIT_UNCOMPARABLE_LINE),
+    summary="--provenance-scan found the Model Provenance Kit, and its "
+    "version is outside the range Pitloom was tested with (the line names "
+    "both), cannot be told (no cisco-ai-provenance-kit metadata in the "
+    "environment its executable belongs to, several that disagree, or a "
+    "stated version Pitloom does not take: not starting with a digit, as "
+    "v1.2.0, over 64 characters, or holding a character other than a "
+    "letter, a digit or one of . + ! _ -), or is stated in that form and "
+    "is no PEP 440 version, so it cannot be compared (the line names it as "
+    "stated). The kit's report format is its own and may "
+    "change between releases. Said once per command, as the kit is found.",
+    did="Ran the kit as for a tested version and read each report as the "
+    "tested shape; the findings are recorded as read, with the kit's "
+    "version as its metadata states it (none when it cannot be told). The "
+    "exit status does not change.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user the kit's version is not one Pitloom was tested "
+    "with, as the line says: its findings are still recorded as read, and "
+    "a provenance-report-malformed line later in the run most likely has "
+    "this cause. They may install a tested version of the kit in its own "
+    "environment, and run again. Do not install, upgrade or downgrade the "
+    f"kit for them; {ASK_FIRST}",
+    since=_SINCE,
+)
+
+#: A model the kit cannot read.
+NOT_SCANNED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: not scanned with provenancekit: %(why)s",
+)
+#: Declared base models no run compares with.
+NOT_COMPARED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: not compared with declared base model %(base)s "
+    "by provenancekit: %(why)s",
+)
+PROVENANCE_SCAN_NO_EFFECT: Final = Message(
+    code="provenance-scan-no-effect",
+    condition="no-effect",
+    lines=(NOT_SCANNED_LINE, NOT_COMPARED_LINE),
+    summary="--provenance-scan was given and the kit is not run on this "
+    "model, or not against a declared base model: the kit reads only a local "
+    "Hugging Face-style directory holding config.json and safetensors or "
+    "PyTorch weights (not a GGUF or ONNX file, nor a file with no "
+    "config.json beside it); a declared base model is compared by its "
+    "Hugging Face model id only, and never with offline mode on (--offline, "
+    "offline in the --config file) or with an HF_ENDPOINT Pitloom does not "
+    "use (url-unsafe/hf-endpoint), since the kit would fetch it from the "
+    "Hub. The line names the model file and, for a base model, each one "
+    "not compared.",
+    did="Started no program for it; the model is still listed with what its "
+    "own files and card state, and each declared base model with its "
+    "descendantOf as stated. The exit status does not change.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which model or base model the kit did not check "
+    "and why, as the line says. For an offline run, they run again without "
+    "--offline; for a refused HF_ENDPOINT, they set it to an https URL "
+    "without credentials, or unset it; or they download the base model, run "
+    "the kit on both directories themselves and pass its --json output with "
+    "--provenance-report. Do not turn offline mode off or change HF_ENDPOINT "
+    f"for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: The command line of each run, as it runs.
+KIT_COMMAND: Final = Summary(
+    template=KIT_PREFIX + "$ %(command_line)s",
+    meaning="Each provenancekit command --provenance-scan runs, as it runs: "
+    "the executable, its subcommand, options and operands (a model directory "
+    "as an absolute path, a base model by its Hugging Face id).",
+    topic=_TOPIC,
+)
+
+ENTRIES: Final = (
+    PROVENANCE_KIT_MISSING,
+    PROVENANCE_KIT_UNTESTED,
+    PROVENANCE_SCAN_UNUSABLE,
+    PROVENANCE_KIT_COMMAND_UNUSABLE,
+    PROVENANCE_SCAN_START_UNUSABLE,
+    PROVENANCE_SCAN_NO_EFFECT,
+)
+SUMMARIES: Final = (KIT_COMMAND,)

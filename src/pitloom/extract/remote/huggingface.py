@@ -43,9 +43,8 @@ Extension slots populated:
 * ``extra_data`` - hub provenance (author, sha, dates, URL), tokenizer class,
   library name, secondary license name, raw evaluation results (``model-index``),
   the raw card YAML licence value when it is overridden by file detection
-  (``hf.license_raw``), base model ID (``hf.base_model``), base model
-  relationship type (``hf.base_model_relation``: ``finetune`` / ``quantized``
-  / ``merge`` / ``adapter``), and DOI (``hf.doi``)
+  (``hf.license_raw``), and DOI (``hf.doi``). The base models (card
+  ``base_model`` and ``base_model:`` tags) are ``base_models``, not a slot
 * ``extra_lists`` - language codes (``hf.language``), model-specific tags
   (``hf.tags``), arXiv paper IDs (``hf.arxiv``)
 
@@ -78,8 +77,10 @@ from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
+from pitloom.core.tokenizer_metadata import attach_tokenizer
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.ai_model.limits import settle_read_text
+from pitloom.extract.ai_model.tokenizer_facts import tokenizer_info
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote.git_url import HUB_HOST_PATTERN, is_hub_model_url
@@ -97,7 +98,7 @@ from pitloom.extract.remote.huggingface_field import (
     _get_library_name,
     _parse_config_data,
     _parse_info_tags,
-    _resolve_base_model_id,
+    hub_base_models,
     hub_producer_and_count,
     hub_revision,
 )
@@ -410,23 +411,22 @@ def _read_repository(
     license_val, vague_raw_license = _resolve_license(
         hub, hf_data, model_id, provenance
     )
-    type_of_model, architecture, hyperparameters = _parse_config_data(
-        hf_data, provenance
-    )
+    config = _parse_config_data(hf_data, provenance)
     tag_data = _parse_info_tags(
         [str(t) for t in (hf_data.get("hub_info") or {}).get("tags", [])]
     )
     usage_domains = _extract_domains(hf_data, provenance)
-    datasets = _extract_datasets(hf_data, tag_data.info_dataset_ids, provenance, hf_url)
+    base_models = hub_base_models(hf_data, tag_data, provenance, url_text(hf_url))
+    datasets = _extract_datasets(
+        hf_data, tag_data.info_dataset_ids, provenance, hf_url, base_models
+    )
     add_hub_dataset_metadata(datasets, hf_url, hub)
-    base_model_id = _resolve_base_model_id(hf_data)
     extra_data = _build_extra_data(
         model_id,
         hf_url,
         hf_data,
         tag_data,
         vague_raw_license,
-        base_model_id,
         provenance,
     )
     extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance)
@@ -440,7 +440,7 @@ def _read_repository(
         format_info=AiModelFormatInfo(
             file_name=None,
             model_format=AiModelFormat.UNKNOWN,
-            framework=library_name or type_of_model,
+            framework=library_name or config.type_of_model,
         ),
         name=model_name,
         version=revision.version,
@@ -453,16 +453,20 @@ def _read_repository(
         doi=tag_data.doi_val,
         arxiv_ids=tag_data.arxiv_ids,
         url=hf_url,
-        base_model=base_model_id,
-        base_model_relation=tag_data.base_model_relation,
-        type_of_model=type_of_model,
-        architecture=architecture,
-        hyperparameters=hyperparameters,
+        base_models=base_models,
+        model_family=config.model_family,
+        type_of_model=config.type_of_model,
+        architecture=config.architecture,
+        hyperparameters=config.hyperparameters,
         usage=AiModelUsage(domains=usage_domains),
         datasets=datasets,
         provenance=provenance,
         extra_data=extra_data,
         extra_lists=extra_lists,
+    )
+    attach_tokenizer(
+        meta,
+        tokenizer_info(hf_data.get("tokenizer_config"), None, (), "Hugging Face Hub"),
     )
     settle_read_text(meta, "huggingface", url_text(hf_url))
     return meta

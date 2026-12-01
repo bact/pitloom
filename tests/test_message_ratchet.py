@@ -289,6 +289,13 @@ def test_the_documented_command_runs_the_ratchet() -> None:
             "fickling: %s",
         ),
         (
+            "src/pitloom/enrich/provenance_kit/_runner.py",
+            "_relay_stderr_line",
+            "prefixed",
+            "logging.log",
+            "provenancekit: %s",
+        ),
+        (
             "src/pitloom/cli/commands/utils.py",
             "report_error_line",
             "exception-param",
@@ -309,11 +316,12 @@ def test_the_documented_command_runs_the_ratchet() -> None:
         "licenseid",
         "setuptools",
         "fickling",
+        "provenancekit",
         "reporter",
         "hook",
     ],
 )
-def test_the_seven_relays_say_no_text_of_their_own(
+def test_the_eight_relays_say_no_text_of_their_own(
     records: list[dict[str, Any]],
     file: str,
     function: str,
@@ -323,12 +331,12 @@ def test_the_seven_relays_say_no_text_of_their_own(
 ) -> None:
     """The command handler, the per-wheel reporter and the build hook's
     failure line say an exception's own text and code, the parser
-    argparse's, the ``licenseid: ``, ``setuptools stderr: `` and
-    ``fickling: `` relays those tools' own words: none counts, known by the
-    code's shape, not by a bare ``%s`` template. They are the only relays,
-    so no other line leaves the count this way."""
+    argparse's, the ``licenseid: ``, ``setuptools stderr: ``,
+    ``fickling: `` and ``provenancekit: `` relays those tools' own words:
+    none counts, known by the code's shape, not by a bare ``%s`` template.
+    They are the only relays, so no other line leaves the count this way."""
     relays = [(r["file"], r["function"], r["relays"]) for r in records if r["relays"]]
-    assert (file, function, kind) in relays and len(relays) == 7
+    assert (file, function, kind) in relays and len(relays) == 8
     (site,) = [r for r in records if (r["file"], r["function"]) == (file, function)]
     assert site["emitter"] == emitter and not load().in_scope(site)
     if kind == "prefixed":  # not left out as a bare "%s" passthrough

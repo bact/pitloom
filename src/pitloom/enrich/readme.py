@@ -34,6 +34,12 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model import (
+    ENRICHED_FIELD_PREFIX,
+    card_base_models,
+    finetune_role_provenance,
+    fold_base_models,
+)
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_names import (
     CARD_DATASETS_CAP,
@@ -93,12 +99,15 @@ class CardKind:
     use: str
 
 
-#: A model card: ``license`` and ``datasets`` are read.
+#: A model card: ``license``, ``datasets``, ``base_model`` and
+#: ``base_model_relation`` are read.
 MODEL_CARD = CardKind(
     _MODEL_CARD_STEMS,
     "model card",
     MODEL_CARD_CAP,
-    field_loss_suffix("skipped", "license", "datasets"),
+    field_loss_suffix(
+        "skipped", "license", "datasets", "base_model", "base_model_relation"
+    ),
     use="for the model card",
 )
 #: A dataset card (Hugging Face convention: the dataset's ``README.md``),
@@ -166,9 +175,17 @@ def _parse_frontmatter(
     ``None`` when absent, malformed (one ``WARNING:``, ``card-malformed``,
     naming the card *shown*), or not a mapping at the top level (quietly:
     it states none of the keys read)."""
+    return _parse_frontmatter_checked(text, kind, shown=shown)[0]
+
+
+def _parse_frontmatter_checked(
+    text: str, kind: CardKind, *, shown: str
+) -> tuple[dict[str, Any] | None, bool]:
+    """:func:`_parse_frontmatter`'s answer, and whether the block was
+    malformed (said)."""
     block = _frontmatter_block(text)
     if block is None:
-        return None
+        return None, False
     try:
         data = yaml.safe_load(block)
     # Any failure of the parser on a third party's text is a parse failure:
@@ -186,8 +203,8 @@ def _parse_frontmatter(
             card=kind.label,
             failure=exc,
         )
-        return None
-    return data if isinstance(data, dict) else None
+        return None, True
+    return (data if isinstance(data, dict) else None), False
 
 
 def _read_card(card_path: Path, kind: CardKind, shown: str) -> str | None:
@@ -231,6 +248,20 @@ def read_card(
     return text, _parse_frontmatter(text, kind, shown=shown)
 
 
+def read_card_strict(
+    card_path: Path, kind: CardKind, *, name: str
+) -> tuple[str, dict[str, Any] | None] | None:
+    """:func:`read_card`, but ``None`` also when the frontmatter is there
+    and malformed (said once, as :func:`read_card` says it): for a reader
+    that must tell a card that states nothing (``(text, None)``) from one
+    it could not read."""
+    text = _read_card(card_path, kind, name)
+    if text is None:
+        return None
+    frontmatter, malformed = _parse_frontmatter_checked(text, kind, shown=name)
+    return None if malformed else (text, frontmatter)
+
+
 def read_card_frontmatter(
     card_path: Path, kind: CardKind = MODEL_CARD
 ) -> dict[str, Any] | None:
@@ -243,9 +274,69 @@ def read_card_frontmatter(
     return None if read is None else read[1]
 
 
+#: The frontmatter keys a model card is read for.
+_CARD_KEYS = ("license", "datasets", "base_model", "base_model_relation")
+
+
+def _plain(value: object) -> str | list[str] | None:
+    """A frontmatter *value* as plain data: a string, the strings of a
+    list, else ``None``; nothing else of the tree is walked."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str)]
+    return None
+
+
+def _fold_card_base_models(
+    model: AiModelMetadata, read: dict[str, Any], card_path: Path
+) -> list[EnrichedField]:
+    """Fold the base models the card *read* states into *model*'s, after
+    what the model file states
+    (:func:`~pitloom.core.base_model.fold_base_models`); one
+    :class:`~pitloom.enrich.base.EnrichedField` per base model added
+    (``base_models:<id>``) and per field filled
+    (``base_models:<id>.<field>``)."""
+    card_source = provenance_source(card_path.name)
+
+    def field_provenance(key: str) -> str:
+        located = provenance_segment(card_source, "Field", key)
+        return provenance_segment(located, "Method", "yaml_frontmatter")
+
+    stated = card_base_models(read, field_provenance, str(card_path))
+    fold = fold_base_models(model.base_models, stated)
+    model.base_models = fold.base_models
+    if fold.added:
+        model.provenance.setdefault("base_models", field_provenance("base_model"))
+    changed = [
+        EnrichedField(
+            field=f"{ENRICHED_FIELD_PREFIX}{ref.model_id}",
+            before=None,
+            after=ref.model_id,
+            role="declared",  # the model's own card
+            source=ref.provenance["model_id"],
+        )
+        for ref in fold.added
+    ]
+    changed += [
+        EnrichedField(
+            field=f"{ENRICHED_FIELD_PREFIX}{ref.model_id}.{name}",
+            before=None,
+            after=getattr(ref, name),
+            role="declared",
+            source=ref.provenance.get(name, field_provenance("base_model")),
+        )
+        for ref, name in fold.filled
+    ]
+    return changed
+
+
 # pylint: disable=too-few-public-methods
 class ReadmeEnricher:
-    """Fills license/dataset gaps from a local model card's YAML frontmatter.
+    """Fills licence, base-model and dataset gaps from a local model card's
+    YAML frontmatter. A dataset is ``finetunedOn`` when the model states a
+    base model with the derivation kind ``finetune`` (from its file or the
+    card), else ``trainedOn``.
 
     Gap-filling only: never overwrites a value the model's own extractor
     already populated, same "primary wins" discipline as
@@ -254,7 +345,11 @@ class ReadmeEnricher:
 
     name: ClassVar[str] = "readme"
 
-    def enrich(self, model: AiModelMetadata, *, model_dir: Path) -> EnrichmentResult:
+    def enrich(
+        self, model: AiModelMetadata, *, model_dir: Path | None
+    ) -> EnrichmentResult:
+        if model_dir is None:  # no local folder: no card beside the model
+            return EnrichmentResult(source_name=self.name)
         card_path = _find_model_card_file(model_dir)
         if card_path is None:
             return EnrichmentResult(source_name=self.name)
@@ -262,19 +357,10 @@ class ReadmeEnricher:
         frontmatter = read_card_frontmatter(card_path, MODEL_CARD)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the two keys read below, and only their strings: YAML aliases
-        # make the whole frontmatter an expanded tree of exponential size (or
-        # a cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
-        license_value = frontmatter.get("license")
-        datasets_value = frontmatter.get("datasets")
-        read = {
-            "license": license_value if isinstance(license_value, str) else None,
-            "datasets": (
-                [e for e in datasets_value if isinstance(e, str)]
-                if isinstance(datasets_value, list)
-                else None
-            ),
-        }
+        # Only the keys read below, and only their strings: YAML aliases make
+        # the whole frontmatter an expanded tree of exponential size (or a
+        # cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
+        read = {key: _plain(frontmatter.get(key)) for key in _CARD_KEYS}
         read, lone = escape_lone_surrogates_in(read)
         if lone:
             warn_lone_surrogates(log, file=card_path)
@@ -283,7 +369,7 @@ class ReadmeEnricher:
         source = provenance_segment(
             provenance_source(card_path.name), "Method", "yaml_frontmatter"
         )
-        changed: list[EnrichedField] = []
+        changed = _fold_card_base_models(model, read, card_path)
 
         if (
             not model.license
@@ -303,6 +389,7 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
+        role_provenance = finetune_role_provenance(model.base_models)
         if isinstance(datasets_value, list):
             existing = {dataset_key(ref.metadata.name) for ref in model.datasets}
             listed = distinct_dataset_names(
@@ -320,15 +407,11 @@ class ReadmeEnricher:
                         source=source,
                     )
                 )
-                model.datasets.append(
-                    DatasetReference(
-                        role="trainedOn",
-                        metadata=DatasetMetadata(
-                            name=dataset_name,
-                            provenance={"name": source},
-                        ),
-                    )
-                )
+                meta = DatasetMetadata(name=dataset_name, provenance={"name": source})
+                if role_provenance is not None:
+                    meta.provenance["role"] = role_provenance
+                role = "trainedOn" if role_provenance is None else "finetunedOn"
+                model.datasets.append(DatasetReference(role=role, metadata=meta))
 
         return EnrichmentResult(source_name=self.name, fields=changed)
 
@@ -341,4 +424,5 @@ __all__ = [
     "find_card_file",
     "read_card",
     "read_card_frontmatter",
+    "read_card_strict",
 ]

@@ -183,6 +183,7 @@ TYPE_EXPECTED: Final = frozenset(
         "list-of-strings",
         "mapping-of-strings",
         "path",
+        "provenance-scan",
         "python-bool",
         "registry-source",
         "string",

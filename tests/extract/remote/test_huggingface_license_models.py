@@ -20,7 +20,11 @@ from pitloom.extract.remote.huggingface import (
 )
 from pitloom.extract.remote.huggingface_fetch import _resolve_license
 from tests._author_routes import CREATED
-from tests.extract.remote.hf_patches._hf_patches_base import fake_hub
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    fake_hub,
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (
     _patch_clip_japanese_v2,
     _patch_codeberta,
@@ -190,8 +194,8 @@ def test_hermes_3_llama_3b_finetune_and_license() -> None:
     with _patch_hermes_3_llama_3b():
         meta = read_huggingface("NousResearch/Hermes-3-Llama-3.2-3B")
     assert meta.license == "llama3"
-    assert meta.extra_data.get("hf.base_model") == "meta-llama/Llama-3.2-3B"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "meta-llama/Llama-3.2-3B"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_deberta_human_value_openrail_license() -> None:

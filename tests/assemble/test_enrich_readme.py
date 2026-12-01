@@ -387,7 +387,7 @@ def test_a_card_over_the_cap(
         [
             f"FILE={card}: larger than the 1048576-byte model-card cap;"
             " frontmatter not closed within it; skipped | Field(s) affected"
-            " (skipped): license, datasets"
+            " (skipped): license, datasets, base_model, base_model_relation"
         ]
         if warned
         else []

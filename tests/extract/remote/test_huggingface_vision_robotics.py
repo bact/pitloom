@@ -19,6 +19,10 @@ test_huggingface_vision.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (
     _patch_rad_dino,
     _patch_timm_convnext,
@@ -93,8 +97,8 @@ def test_sealion_vl_gemma3_architecture_and_base_model() -> None:
     with _patch_sealion_vl():
         meta = read_huggingface("aisingapore/Gemma-SEA-LION-v4-4B-VL")
     assert meta.type_of_model == "gemma3"
-    assert meta.extra_data.get("hf.base_model") == "google/gemma-3-4b-it"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "google/gemma-3-4b-it"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_sealion_vl_image_text_to_text_domain() -> None:
@@ -112,8 +116,8 @@ def test_vilt_vqa_domain() -> None:
 def test_vilt_vqa_base_model_finetune() -> None:
     with _patch_vilt_vqa():
         meta = read_huggingface("dandelin/vilt-b32-finetuned-vqa")
-    assert meta.extra_data.get("hf.base_model") == "dandelin/vilt-b32"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "dandelin/vilt-b32"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_vilt_vqa_arxiv() -> None:
@@ -220,10 +224,8 @@ def test_blenderllm_gguf_text_to_3d_domain() -> None:
 def test_blenderllm_gguf_quantized_relation() -> None:
     with _patch_blenderllm_gguf():
         meta = read_huggingface("hellork/BlenderLLM-IQ3_XXS-GGUF")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
-    assert (meta.extra_data or {}).get(
-        "hf.base_model"
-    ) == "FreedomIntelligence/BlenderLLM"
+    assert first_base_relation(meta) == "quantized"
+    assert first_base_id(meta) == "FreedomIntelligence/BlenderLLM"
 
 
 def test_hy_motion_text_to_3d_domain() -> None:

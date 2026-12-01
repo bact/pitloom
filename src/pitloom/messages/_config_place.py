@@ -278,6 +278,8 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "creation-metadata": "a CreationMetadata",
         "registry-source": "a path to an ID registry file, or an IdRegistry",
         "credential-policy": "a CredentialPolicy",
+        "provenance-scan": "True, False or a ProvenanceScanOptions",
+        "scan-timeout": "an integer of 1 to 604800 (seconds)",
     }
 )
 

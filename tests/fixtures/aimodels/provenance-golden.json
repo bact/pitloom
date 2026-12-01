@@ -1,4 +1,22 @@
 {
+ "coreml/tiny.mlmodel": {
+  "format": "Source: tiny.mlmodel | Field: file name and first bytes | Method: file_name_and_leading_bytes | Evidence: declared",
+  "parameter_count": "Source: tiny.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: tiny.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: tiny.mlmodel | Evidence: not_measured | Reason: reader-missing"
+ },
+ "coreml_compiled/tiny.mlmodelc/model.mlmodel": {
+  "format": "Source: model.mlmodel | Field: file name and first bytes | Method: file_name_and_leading_bytes | Evidence: declared",
+  "parameter_count": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing"
+ },
+ "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
+  "format": "Source: model.mlmodel | Field: file name and first bytes | Method: file_name_and_leading_bytes | Evidence: declared",
+  "parameter_count": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: model.mlmodel | Evidence: not_measured | Reason: reader-missing"
+ },
  "crfsuite/complete.crfsuite": {
   "description": "Source: complete.crfsuite | Field: labels CQDB | Method: generated_from_labels",
   "format_version": "Source: complete.crfsuite | Field: version",
@@ -57,6 +75,35 @@
   "properties.lossName": "Source: sentimentdemo.bin | Field: args.loss",
   "type_of_model": "Source: sentimentdemo.bin | Field: args.model"
  },
+ "flax/flax_model.msgpack": {
+  "format": "Source: flax_model.msgpack | Field: file name and first byte | Method: file_name_and_leading_bytes | Evidence: declared",
+  "parameter_count": "Source: flax_model.msgpack | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: flax_model.msgpack | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: flax_model.msgpack | Evidence: not_measured | Reason: reader-missing"
+ },
+ "gguf-lineage/lineage-metadata-only.gguf": {
+  "architecture": "Source: lineage-metadata-only.gguf | Field: general.architecture",
+  "base_models": "Source: lineage-metadata-only.gguf | Field: general.base_model.<id>.*",
+  "converted_from": "Source: lineage-metadata-only.gguf | Field: general.source.*",
+  "format_version": "Source: lineage-metadata-only.gguf | Field: GGUF.version",
+  "name": "Source: lineage-metadata-only.gguf | Field: general.name",
+  "properties.GGUF.kv_count": "Source: lineage-metadata-only.gguf | Field: GGUF.kv_count",
+  "properties.GGUF.tensor_count": "Source: lineage-metadata-only.gguf | Field: GGUF.tensor_count",
+  "properties.GGUF.version": "Source: lineage-metadata-only.gguf | Field: GGUF.version",
+  "properties.general.architecture": "Source: lineage-metadata-only.gguf | Field: general.architecture",
+  "properties.general.base_model.0.name": "Source: lineage-metadata-only.gguf | Field: general.base_model.0.name",
+  "properties.general.base_model.0.organization": "Source: lineage-metadata-only.gguf | Field: general.base_model.0.organization",
+  "properties.general.base_model.0.repo_url": "Source: lineage-metadata-only.gguf | Field: general.base_model.0.repo_url",
+  "properties.general.base_model.0.version": "Source: lineage-metadata-only.gguf | Field: general.base_model.0.version",
+  "properties.general.base_model.1.name": "Source: lineage-metadata-only.gguf | Field: general.base_model.1.name",
+  "properties.general.base_model.1.organization": "Source: lineage-metadata-only.gguf | Field: general.base_model.1.organization",
+  "properties.general.base_model.1.repo_url": "Source: lineage-metadata-only.gguf | Field: general.base_model.1.repo_url",
+  "properties.general.base_model.count": "Source: lineage-metadata-only.gguf | Field: general.base_model.count",
+  "properties.general.name": "Source: lineage-metadata-only.gguf | Field: general.name",
+  "properties.general.quantized_by": "Source: lineage-metadata-only.gguf | Field: general.quantized_by",
+  "properties.general.source.repo_url": "Source: lineage-metadata-only.gguf | Field: general.source.repo_url",
+  "properties.general.source.url": "Source: lineage-metadata-only.gguf | Field: general.source.url"
+ },
  "gguf/ggml-vocab-bert-bge.gguf": {
   "architecture": "Source: ggml-vocab-bert-bge.gguf | Field: general.architecture",
   "format_version": "Source: ggml-vocab-bert-bge.gguf | Field: GGUF.version",
@@ -84,7 +131,12 @@
   "properties.tokenizer.ggml.token_type_count": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.token_type_count",
   "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
   "properties.tokenizer.ggml.unknown_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.unknown_token_id",
-  "quantization": "Source: ggml-vocab-bert-bge.gguf | Field: general.file_type"
+  "quantization": "Source: ggml-vocab-bert-bge.gguf | Field: general.file_type",
+  "tokenizer.model_type": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.model",
+  "tokenizer.pad_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.padding_token_id",
+  "tokenizer.pre_tokenizer": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.pre",
+  "tokenizer.unk_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.unknown_token_id",
+  "tokenizer.vocab_size": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.tokens | Method: array_length"
  },
  "gguf/ggml-vocab-phi-3.gguf": {
   "architecture": "Source: ggml-vocab-phi-3.gguf | Field: general.architecture",
@@ -119,7 +171,14 @@
   "properties.tokenizer.ggml.token_type.length": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.token_type | Method: array_length",
   "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
   "properties.tokenizer.ggml.unknown_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.unknown_token_id",
-  "quantization": "Source: ggml-vocab-phi-3.gguf | Field: general.file_type"
+  "quantization": "Source: ggml-vocab-phi-3.gguf | Field: general.file_type",
+  "tokenizer.bos_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.bos_token_id",
+  "tokenizer.eos_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.eos_token_id",
+  "tokenizer.model_type": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.model",
+  "tokenizer.pad_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.padding_token_id",
+  "tokenizer.pre_tokenizer": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.pre",
+  "tokenizer.unk_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.unknown_token_id",
+  "tokenizer.vocab_size": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.tokens | Method: array_length"
  },
  "gguf/mmproj-tinygemma3.gguf": {
   "architecture": "Source: mmproj-tinygemma3.gguf | Field: general.architecture",
@@ -176,7 +235,13 @@
   "properties.tokenizer.ggml.seperator_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.seperator_token_id",
   "properties.tokenizer.ggml.token_type.length": "Source: stories260K.gguf | Field: tokenizer.ggml.token_type | Method: array_length",
   "properties.tokenizer.ggml.tokens.length": "Source: stories260K.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
-  "properties.tokenizer.ggml.unknown_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.unknown_token_id"
+  "properties.tokenizer.ggml.unknown_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.unknown_token_id",
+  "tokenizer.bos_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.bos_token_id",
+  "tokenizer.eos_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.eos_token_id",
+  "tokenizer.model_type": "Source: stories260K.gguf | Field: tokenizer.ggml.model",
+  "tokenizer.pad_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.padding_token_id",
+  "tokenizer.unk_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.unknown_token_id",
+  "tokenizer.vocab_size": "Source: stories260K.gguf | Field: tokenizer.ggml.tokens | Method: array_length"
  },
  "hdf5/example-model.h5": {
   "format_version": "Source: example-model.h5 | Field: keras_version attribute (major version)",
@@ -276,6 +341,12 @@
   "parameter_count": "Source: squeezenet1.1-7.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
   "properties.opset.ai.onnx": "Source: squeezenet1.1-7.onnx | Field: opset.ai.onnx"
  },
+ "openvino/openvino_model.xml": {
+  "format": "Source: openvino_model.xml | Field: XML root net with a version number, then layers, and a same-stem .bin | Method: header_prefix_scan",
+  "parameter_count": "Source: openvino_model.xml | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: openvino_model.xml | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: openvino_model.xml | Evidence: not_measured | Reason: reader-missing"
+ },
  "pytorch/example-model.pt": {
   "properties.archive_contents": "Source: example-model.pt | Field: ZIP archive structure",
   "properties.archive_member_count": "Source: example-model.pt | Field: ZIP archive structure | Method: member_count",
@@ -301,6 +372,12 @@
   "properties.tags": "Source: example-model.pt2 | Field: extra/tags",
   "version": "Source: example-model.pt2 | Field: extra/model_version"
  },
+ "rust_ot/rust_model.ot": {
+  "format": "Source: rust_model.ot | Field: file name and ZIP signature | Method: file_name_and_leading_bytes | Evidence: declared",
+  "parameter_count": "Source: rust_model.ot | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: rust_model.ot | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: rust_model.ot | Evidence: not_measured | Reason: reader-missing"
+ },
  "safetensors/marian-tiny-random.safetensors": {
   "framework": "Source: marian-tiny-random.safetensors | Field: __metadata__.format",
   "parameter_count": "Source: marian-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
@@ -325,5 +402,11 @@
   "framework": "Source: whisper-tiny-random.safetensors | Field: __metadata__.format",
   "parameter_count": "Source: whisper-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
   "properties.format": "Source: whisper-tiny-random.safetensors | Field: __metadata__.format"
+ },
+ "tflite/tiny.tflite": {
+  "format": "Source: tiny.tflite | Field: TFL3 at byte offset 4 | Method: magic_bytes",
+  "parameter_count": "Source: tiny.tflite | Evidence: not_measured | Reason: reader-missing",
+  "quantization": "Source: tiny.tflite | Evidence: not_measured | Reason: reader-missing",
+  "raw_metadata": "Source: tiny.tflite | Evidence: not_measured | Reason: reader-missing"
  }
 }

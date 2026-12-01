@@ -1,0 +1,35 @@
+{
+  "model_a": "hf/hub/models--distilbert--distilgpt2/snapshots/2290a62682d06624634c1f46a6ad5be0f47f38aa",
+  "model_b": "hf/hub/models--bkwalsh--distilgpt2-finetuned-wikitext2/snapshots/d6e353acc7a107c314f8fa2f67aa73113c8930c7",
+  "signals": {
+    "eas": 0.5259,
+    "nlf": 1.0,
+    "lep": 1.0,
+    "end": 1.0,
+    "wvc": 1.0,
+    "tfv": 0.3681,
+    "voa": 0.0
+  },
+  "scores": {
+    "mfi_score": 1.0,
+    "mfi_tier": 1,
+    "mfi_match": "exact",
+    "identity_score": 0.8293,
+    "tokenizer_score": 0.092,
+    "pipeline_score": 0.8293,
+    "provenance_decision": "Confirmed Match",
+    "verification": "weights_agree"
+  },
+  "interpretation": {
+    "label": "High-Confidence Match",
+    "colour": "#2ecc71"
+  },
+  "time_seconds": 1.244,
+  "timing": {
+    "total_seconds": 1.244,
+    "metadata_extract_seconds": 0.509,
+    "weight_feature_extract_seconds": 0.705,
+    "cache_hit": "False"
+  },
+  "config_inconsistent": []
+}

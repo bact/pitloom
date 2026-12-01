@@ -31,6 +31,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     cap_model_name,
 )
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
@@ -116,7 +117,7 @@ def test_each_name_is_one_agent_in_order(surface: str, case: str) -> None:
 def test_two_models_share_one_agent_and_neither_is_supplied() -> None:
     graph = _project(
         _model(["Org", "Ann"], name="a"),
-        _model(["Org"], name="b", base_model="up/base"),
+        _model(["Org"], name="b", base_models=[BaseModelReference("up/base")]),
     )
     (agent,) = [e for e in _of_type(graph, "Agent") if e["name"] == "Org"]
     packages = {e["name"]: e for e in _of_type(graph, "ai_AIPackage")}
@@ -297,7 +298,7 @@ def test_adding_an_originator_adds_one_agent_and_shifts_no_other_id() -> None:
     def ids(originators: list[str]) -> tuple[AiModelMetadata, set[str]]:
         model = _model(
             originators,
-            base_model="up/base",
+            base_models=[BaseModelReference("up/base")],
             license="MIT",
             datasets=[
                 DatasetReference(
@@ -422,7 +423,9 @@ def test_a_supplier_adds_at_most_one_agent_and_shifts_no_other_id(
     supplier: str, added: int
 ) -> None:
     def graph(supplier: str | None) -> _Graph:
-        model = _model(["Ann"], supplier=supplier, base_model="up/base")
+        model = _model(
+            ["Ann"], supplier=supplier, base_models=[BaseModelReference("up/base")]
+        )
         creation = _creation(Creator(name="Bot", type="agent"))
         return _project(model, creation=creation, authors=[{"name": "Ann"}])
 

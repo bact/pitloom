@@ -150,6 +150,12 @@ since the Unix epoch`) or is out of range (`out of range for a date`) is an
 ([`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid)), as the
 [specification][source-date-epoch] asks, even with `creation-datetime` set.
 
+With `enrich = true` in `[tool.pitloom]`, the hook also looks the declared base
+models of the project's AI models up on the Hugging Face Hub at build time and
+records the datasets their cards state, so the SBOM depends on the Hub's state
+when the wheel is built. `offline = true`, or leaving enrichment off, keeps the
+build reproducible.
+
 [source-date-epoch]: https://reproducible-builds.org/specs/source-date-epoch/
 
 ## Configuration
