@@ -51,7 +51,6 @@ def usage_code(text: str) -> str | None:
     )
 
 
-# pylint: disable-next=too-many-arguments
 def warn_option_no_effect(
     log: logging.Logger,
     *,

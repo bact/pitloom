@@ -35,13 +35,15 @@ log = logging.getLogger(__name__)
 
 def _flit_files(project_dir: Path) -> list[IncludedFile]:
     """The files flit-core lists for *project_dir* (see :func:`discover`)."""
-    # pylint: disable=import-outside-toplevel,cyclic-import
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from flit_core.common import (
         Module,
         get_docstring_and_version_via_ast,
         normalize_dist_name,
         walk_data_dir,
     )
+
+    # pylint: disable-next=import-outside-toplevel
     from flit_core.config import read_flit_config
 
     loaded_cfg = read_flit_config(project_dir / "pyproject.toml")

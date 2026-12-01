@@ -254,7 +254,7 @@ def resolve_ai_model_entity_hits(
     return ModelHits(session, ids, lookups)
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _add_ai_model_file_relationships(
     ai_model: AiModelMetadata,
     ai_pkg_id: str,
@@ -298,7 +298,7 @@ def _add_ai_model_file_relationships(
                 exporter.add_relationship(rel_usage)
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
 def _add_single_ai_model(
     ai_model: AiModelMetadata,
     model_enrichment_results: list[EnrichmentResult],
@@ -426,7 +426,7 @@ def _add_single_ai_model(
     return ai_pkg_id
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def add_ai_models(
     ai_models: list[AiModelMetadata],
     main_package_spdx_id: str,

@@ -95,8 +95,10 @@ def discover(
     accepts a pre-parsed mapping, so the extra read and parse per call is
     unavoidable.
     """
-    # pylint: disable=import-outside-toplevel,cyclic-import
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from poetry.core.factory import Factory
+
+    # pylint: disable-next=import-outside-toplevel
     from poetry.core.masonry.builders.wheel import WheelBuilder
 
     try:

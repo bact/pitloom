@@ -171,7 +171,6 @@ class _ActiveRun:
             tuple[spdx3.dataset_DatasetPackage, list[str] | None]
         ] = []
 
-    # pylint: disable-next=too-many-arguments
     def set_model(
         self,
         name: str,
@@ -302,7 +301,6 @@ class _ActiveRun:
             ),
         )
 
-    # pylint: disable-next=too-many-arguments
     def add_output_dataset(
         self,
         name: str,

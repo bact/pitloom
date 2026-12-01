@@ -32,8 +32,8 @@ from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_env_sbom(
     *,
     output_path: Path | None = None,
