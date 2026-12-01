@@ -363,7 +363,7 @@ def _group_marker_excludes(
     non-group markers.
     """
     try:
-        # pylint: disable=protected-access
+        # pylint: disable-next=protected-access
         tree = parse_marker(marker_str)._markers  # noqa: SLF001
         return _evaluate_group_node(tree, environment) is False
     except (InvalidMarker, TypeError, ValueError) as exc:

@@ -192,7 +192,7 @@ def _locked_transitive_only_dependencies(
     ]
 
 
-# pylint: disable=useless-return
+# pylint: disable-next=useless-return
 def _locked_dependencies_completeness(metadata: ProjectMetadata) -> str | None:
     """Return the `RelationshipCompleteness` value for the locked-only
     `dependsOn` edges :func:`_locked_transitive_only_dependencies`

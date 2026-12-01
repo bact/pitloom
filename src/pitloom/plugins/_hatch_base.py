@@ -51,6 +51,7 @@ else:
                 not been updated for, a Pitloom compatibility bug fixed by
                 a release, not a user's input.
         """
+        # pylint: disable-next=no-member
         param_count = len(BuildHookInterface.__parameters__)
         if param_count == 1:
             return BuildHookInterface[BuilderConfig]

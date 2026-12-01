@@ -143,7 +143,7 @@ def _element_name(value: str) -> str:
     return name
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _get_or_create_expression(
     value: str,
     provenance: str,
@@ -326,7 +326,7 @@ def _is_noted(provenance: str, source_provenance: str) -> bool:
     )
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def get_or_create_license_element(
     license_id: str,
     license_provenance: str,

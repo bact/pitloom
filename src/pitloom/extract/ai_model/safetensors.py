@@ -136,7 +136,6 @@ def _read_header(
             )
     except ModelLimitExceeded:
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(
@@ -236,9 +235,8 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
         ValueError: If the file cannot be read as a valid Safetensors file.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from safetensors import safe_open
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.SAFETENSORS, exc) from exc

@@ -180,15 +180,10 @@ the one list.
 - [ ] **Usage scan: a long method-call chain costs about 37 us a link (S).**
   About 40 to 48 s a MiB on Python 3.10, inside the caps, so a hostile script
   is slow, not wrong. A three-line change to the receiver walk near
-  `_call_path` (`extract/_usage_ast.py`) was tested by a reviewer at about 4
+  `_call_path` (`extract/_usage_paths.py`) was tested by a reviewer at about 4
   times faster with identical output on 15,000 fuzz programs, but it turns
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.
-  *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
-  `_call_access` (`extract/_usage_ast.py`) treats a call whose parent is a
-  `Raise` as a mention, and the `from` cause has that same parent, so a
-  `load(P)` that does read `P` there is dropped like `raise Error(P)`.
   *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
@@ -306,6 +301,10 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
+  Fixed by #600: only the raised exception's call (`Raise.exc`) is a
+  mention; its `from` cause is read like any other call.
+  *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
   Hatchling project holding a CRFsuite model, with a fragment giving the model
   another `description`; the merged SBOM kept the generated one. See the P0

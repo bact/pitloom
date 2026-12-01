@@ -57,7 +57,7 @@ class _CountingDict(dict[Any, Any]):
 
 
 def _count_reads(source: str, field: str) -> tuple[int, set[UsageAccess]]:
-    """Scan *source*; the reads made of the ``_Scan`` dict *field*, and the
+    """Scan *source*; the reads made of the scan's dict *field*, and the
     accesses found."""
     tree = parse_python(source)
     scan = _Scan(tree, [_MODEL])

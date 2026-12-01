@@ -78,7 +78,7 @@ class EnrichmentResult:
     fields: list[EnrichedField] = field(default_factory=list)
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class Enricher(Protocol):
     """A single enrichment data source.
 

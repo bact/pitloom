@@ -187,7 +187,6 @@ def _value(value: object) -> str:
 
 
 # One keyword per field of the line.
-# pylint: disable-next=too-many-arguments
 def warn_property_conflict(
     log: logging.Logger,
     *,
@@ -228,7 +227,6 @@ def warn_property_conflict(
 
 
 # One keyword per field of the line.
-# pylint: disable-next=too-many-arguments
 def warn_id_conflict(
     log: logging.Logger,
     *,
@@ -268,7 +266,6 @@ def warn_id_conflict(
 
 
 # One keyword per field of the line.
-# pylint: disable-next=too-many-arguments
 def warn_hash_conflict(
     log: logging.Logger,
     *,

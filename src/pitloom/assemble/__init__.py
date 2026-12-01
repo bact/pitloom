@@ -246,8 +246,8 @@ def _generate_remote(
     )
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate(
     target: Path | str = ".",
     *,
