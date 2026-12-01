@@ -179,7 +179,7 @@ def _fickling_get_top_class(pkl_file: IO[bytes]) -> str | None:
         ModelLimitExceeded: The pickle is over a bound.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from fickling.fickle import Pickled
     except ImportError:
         return None
@@ -307,7 +307,7 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The file is over a
             bound.
     """
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     import zipfile
 
     source = provenance_source(model_path.name)
