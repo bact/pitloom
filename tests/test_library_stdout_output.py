@@ -3,9 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A library generator given ``output_path="-"`` (a ``str`` or a ``Path``)
-writes the SBOM it returns to standard output, as the CLI's ``-o -`` does,
-LF-terminated, and makes no file named ``-``.
+"""A library generator (and ``embed_wheel_sbom``) given ``output_path="-"``
+(a ``str`` or a ``Path``) writes the SBOM it returns to standard output, as
+the CLI's ``-o -`` does, LF-terminated, and makes no file named ``-``.
 
 See also: tests/test_library_empty_path.py (``output_path=""``) and
 tests/test_sbom_io.py (the writer).
@@ -21,12 +21,15 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import (
+    enrich_model,
     generate,
     generate_merged_sbom,
     generate_model_sbom,
     generate_project_sbom,
+    generate_wheel_sbom,
 )
-from tests.assemble.embed_surfaces_shared import demo_project
+from pitloom.embed import embed_wheel_sbom
+from tests.assemble.embed_surfaces_shared import demo_project, demo_wheel
 
 pytestmark = pytest.mark.platform
 
@@ -49,6 +52,11 @@ _RUNS: dict[str, Callable[[Path, Any], str]] = {
         demo_project(tmp), output_path=out
     ),
     "merged": lambda tmp, out: generate_merged_sbom(_fragments(tmp), output_path=out),
+    "wheel": lambda tmp, out: generate_wheel_sbom(demo_wheel(tmp), output_path=out),
+    "enrich": lambda tmp, out: enrich_model(_NPY, output_path=out),
+    "embed": lambda tmp, out: embed_wheel_sbom(
+        demo_wheel(tmp), project_dir=demo_project(tmp), output_path=out
+    )[2],
 }
 
 
