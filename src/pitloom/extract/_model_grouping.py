@@ -295,8 +295,10 @@ class Demoted:
             own files (the folder's evidence held), else ``None``: left as
             they are.
         self_describing: Whether the folder's ``config.json`` is a Hugging
-            Face model config but every model file Pitloom reads there
-            describes itself (GGUF), so none lists the container's files.
+            Face model config, no file there is one it describes (no
+            primary) and a model file that describes itself (GGUF) is
+            there: found among the files present, so the line that names
+            that format is said only where one is.
     """
 
     directory: DirectoryCandidate

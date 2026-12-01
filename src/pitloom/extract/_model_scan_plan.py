@@ -15,8 +15,8 @@ step's ``_CHECKPOINT_METADATA`` in a directory of any name) is one only when
 its directory is no Python package or project
 (:attr:`~pitloom.extract._model_directory.DirectoryCandidate.package_root`)
 and no model file of a format Pitloom reads lies directly in it (its header
-sniffed, quietly: :func:`~pitloom.extract.ai_model.format_roles.
-demotes_container`); else it is :class:`~pitloom.extract._model_grouping.
+sniffed, quietly: :func:`file_demotes`, the one question a scan and a named
+file ask); else it is :class:`~pitloom.extract._model_grouping.
 Demoted`, and that read model file is read exactly as before. Only the
 outermost model directories are listed.
 
@@ -42,10 +42,11 @@ See also: :mod:`pitloom.extract.scanner` (the scan that reads the plan).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence, Set
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract._hf_sidecar import SELF_DESCRIBING_FORMATS
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_container,
@@ -76,7 +77,7 @@ from pitloom.extract.scan_candidates import is_model_candidate_name
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
-__all__ = ["plan_scan", "quiet_format"]
+__all__ = ["file_demotes", "plan_scan", "quiet_format"]
 
 
 def quiet_format(candidate: ModelCandidate) -> AiModelFormat | None:
@@ -111,10 +112,25 @@ class _Sniffed:
         return {key: fmt for key, fmt in self.found.items() if fmt is not None}
 
 
-def _demotes(fmt: AiModelFormat | None) -> bool:
-    """Whether a file whose header confirmed *fmt* (``None``: no format)
-    makes the container it lies in no model directory
-    (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`)."""
+def file_demotes(
+    candidate: ModelCandidate,
+    format_of: Callable[[ModelCandidate], AiModelFormat | None],
+) -> bool:
+    """Whether the file *candidate*, directly in a container's directory,
+    makes it no model directory: its name could be a model's of a format
+    Pitloom reads (:func:`~pitloom.extract.scan_candidates.
+    is_model_candidate_name`, asked first: no other file is sniffed) and
+    the format its header confirmed (*format_of*; ``None``: no format)
+    demotes one
+    (:func:`~pitloom.extract.ai_model.format_roles.demotes_container`).
+
+    The one question of every site that decides a container (a scan's
+    :func:`plan_scan`, and :func:`~pitloom.extract._model_named.named_plan`
+    before it builds the container of a named file), so none builds a
+    container the other would not demote."""
+    if not is_model_candidate_name(candidate.distribution_path):
+        return False
+    fmt = format_of(candidate)
     return fmt is not None and demotes_container(fmt)
 
 
@@ -134,9 +150,8 @@ def _settle_containers(
         elif directory.package_root:
             demoted.append((directory, True))
         elif any(
-            _demotes(sniffed(candidate))
+            file_demotes(candidate, sniffed)
             for candidate in by_folder.get(own_folder(directory), [])
-            if is_model_candidate_name(candidate.distribution_path)
         ):
             demoted.append((directory, False))
         else:
@@ -240,17 +255,28 @@ def _settled(
     directory: DirectoryCandidate,
     package: bool,
     primaries: Mapping[Folder, Key],
-    configured: Callable[[Folder], bool],
+    self_described: Set[Folder],
 ) -> Demoted:
     """The :class:`~pitloom.extract._model_grouping.Demoted` record of the
     container *directory* (a Python package's when *package*): the primary
-    of its folder that lists its own files when the folder's config is a
-    model's, else none, and whether that config describes no read file there
-    (each describes itself)."""
+    of its folder that lists its own files (*primaries* has one only where
+    the folder's config is a model's), else none, and whether, with none, a
+    model file that describes itself is there (*self_described*: found
+    among the files present, never inferred from the lack of a primary)."""
     folder = own_folder(directory)
-    held = configured(folder)
-    primary = primaries.get(folder) if held else None
-    return Demoted(directory, package, primary, held and primary is None)
+    primary = primaries.get(folder)
+    return Demoted(
+        directory, package, primary, primary is None and folder in self_described
+    )
+
+
+def _self_described(members: Sequence[Member]) -> frozenset[Folder]:
+    """The folders of *members* (each of a folder whose config is a
+    model's) that hold a model file of a format that describes itself
+    (:data:`~pitloom.extract._hf_sidecar.SELF_DESCRIBING_FORMATS`)."""
+    return frozenset(
+        m.folder for m in members if m.model_format in SELF_DESCRIBING_FORMATS
+    )
 
 
 def plan_scan(
@@ -281,8 +307,9 @@ def plan_scan(
     members = _members(beside, configured, sniffed)
     primaries = _primaries(members, single_model=single_model)
     attached, primary_of = _attach_directories(models, primaries, configured)
+    self_described = _self_described(members)
     settled = tuple(
-        _settled(directory, package, primaries, configured)
+        _settled(directory, package, primaries, self_described)
         for directory, package in demoted
     )
     return ScanPlan(
