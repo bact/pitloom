@@ -26,10 +26,10 @@ and this project adheres to
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
-- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
-  load(P)`) as a use of `P`, not a mention ([#600])
 - A fragment restating a generated model value no longer keeps its provenance
   of it once another fragment's value replaces it ([#596])
+- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
+  load(P)`) as a use of `P`, not a mention ([#600])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#600]: https://github.com/bact/pitloom/pull/600
