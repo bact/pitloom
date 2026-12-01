@@ -37,13 +37,16 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
+from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files, merkle_root_of_files
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.walk_rules import warn_registry_left_out, without_registry_copies
-from pitloom.enrich import run_enrichers_for_models
+from pitloom.enrich import kit_runner, run_enrichers_for_models
+from pitloom.enrich.provenance_kit import KitRunner
 from pitloom.extract.authors import AuthorSplit, warn_author_splits
 from pitloom.extract.binary import find_phantom_dependencies
 from pitloom.extract.scanner_project import scan_project_for_ai_models
@@ -294,6 +297,26 @@ class EmbedFileCache:
                 settled[key] = compute()
             return cast(_T, settled[key])
 
+    def kit_runner(self, config: EnrichConfig) -> KitRunner | None:
+        """The batch's Model Provenance Kit runner of *config*
+        (:func:`~pitloom.enrich.kit_runner`), made on the first call in
+        this block and shared after, so the kit is looked for, and its
+        version said, once per batch, and each run is done once. A caller
+        that makes it before the first embed (``loom embed-wheel``) stops
+        the batch there when the kit is not there.
+
+        Raises:
+            pitloom.core.internal_error.InternalError: Outside a ``with``
+                block.
+            pitloom.messages.CodedFileNotFoundError: As
+                :func:`~pitloom.enrich.kit_runner` (not kept: a later call
+                looks again).
+            pitloom.messages.CodedValueError: As
+                :func:`~pitloom.enrich.kit_runner`.
+        """
+        key = ("kit-runner", config.provenance_scan, config.offline)
+        return self.once(key, lambda: kit_runner(config), "kit_runner")
+
     def first_use(self, key: Hashable) -> bool:
         """Whether this is the first call with *key* in this block, so a
         once-per-batch message is emitted by exactly one caller. Shares
@@ -381,6 +404,9 @@ def _build_sbom_from_project_and_wheel(
         if file_cache is not None
         else EmbedFileCache()
     ) as cache:
+        # Before discovery and any --allow-build build: a kit that is not
+        # there stops the embed before any work.
+        runner = cache.kit_runner(pitloom_config.enrich)
         project_files = cache.resolve(
             project_dir, pitloom_config, build_options, registry_file_path(registry)
         )
@@ -428,8 +454,18 @@ def _build_sbom_from_project_and_wheel(
                 and cache.first_use(("scan-usage-hint", str(project_dir)))
             ),
         )
+        # Enrichment looks the models' base models up on the Hub under the
+        # config's policy (no check_url: embedding takes none).
         enrichment_results = run_enrichers_for_models(
-            ai_models, pitloom_config.enrich, project_dir
+            ai_models,
+            pitloom_config.enrich,
+            project_dir,
+            runner=runner,
+            policy=(
+                resolve_fetch_policy(pitloom_config)
+                if pitloom_config.enrich.local
+                else None
+            ),
         )
     doc = DocumentModel(
         project=project_metadata,

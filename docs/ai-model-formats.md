@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,9 +12,12 @@ See also: [AI model scan limits](ai-model-scan-limits.md) for why a model
 can be missing metadata, and [Metadata provenance](metadata-provenance.md)
 for the annotations named below, and [SBOM from a Git URL](git-urls.md#model-files)
 for a model file in a Git repository. The per-field reference is on
-[AI model formats, fields read](ai-model-formats-fields.md), and models
+[AI model formats, fields read](ai-model-formats-fields.md), models
 read from the Hub on
-[AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md).
+[AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md), and
+the formats recognised but not read, with how the files of one model are
+grouped, on
+[AI model formats, recognised and grouped](ai-model-formats-recognised.md).
 
 Use this when you want to know which AI model file formats `loom model`
 reads, what each format can hold, what Pitloom takes from it, and where
@@ -38,10 +41,14 @@ targets that scan for models.
 A file is a model when its header confirms a format. The header check comes
 first, so a file named on the command line (`loom model`, `loom generate`,
 `generate()`), or by a Git URL, is read whatever its suffix when its header
-has a magic (a `x.dat` with GGUF magic is GGUF); ONNX, Keras v3, PyTorch,
-PT2 and NumPy `.npz` files have none Pitloom can tell from other files (a
-protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not recognised: it keeps its
-suffix. A project or wheel scan, and a folder given for its
+has a magic (a `x.dat` with GGUF magic is GGUF). TensorFlow Lite's `TFL3` at
+offset 4 decides only when the suffix is not one of another format Pitloom
+reads: a `x.dat` with it is TensorFlow Lite, but a `x.onnx` or `x.h5` is read
+as that format and fails (`model-unreadable`), and a `x.pt` or `x.gguf` is no
+model (`model-wrong-format`). ONNX, Keras v3, PyTorch,
+PT2, NumPy `.npz` and Core ML `.mlmodel` files have none Pitloom can tell from
+other files (a protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not
+recognised: it keeps its suffix. A project or wheel scan, and a folder given for its
 one model file, only look at the suffixes below. A header that contradicts the suffix (text named `.gguf`)
 is not a model, and a Git LFS pointer is never one (it is listed as a
 file only); see
@@ -49,6 +56,7 @@ file only); see
 
 | Format | Suffixes scanned | Header check | Reads | Library (extra) |
 | :----- | :--------------- | :----------- | :---- | :-------------- |
+| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf) | `Model` message by Pitloom's own reader (memory-mapped, within a work budget): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, user-defined entries; the parameter count of an ML Program | none |
 | CRFsuite | `.crfsuite`, `.model` | magic `lCRF` | header and label strings | none |
 | fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory | `fasttext-community` (`fasttext`) |
 | GGUF | `.gguf` | magic `GGUF` | key-value header and tensor infos, by Pitloom's own reader (memory-mapped; arrays as length and type) | `gguf` (`gguf`), for quantisation names and tensor sizes |
@@ -59,6 +67,7 @@ file only); see
 | PyTorch classic | `.pt`, `.pth` | ZIP, or pickle protocol 2-5 (a text `.pth` path file is not a model) | archive listing, top of `data.pkl` | `fickling` (`pytorch`), optional: without it, no type of model |
 | PT2 (`torch.export`) | `.pt2` | ZIP | archive listing, small text and JSON members | none |
 | Safetensors | `.safetensors` | 8-byte little-endian header size, then `{` | JSON header | `safetensors` (`safetensors`) |
+| TensorFlow Lite | `.tflite` | bytes `TFL3` at offset 4 | FlatBuffer by Pitloom's own reader (memory-mapped, within a work budget): schema version, first subgraph's inputs and outputs, operators, signatures, Model Metadata | none |
 | Hugging Face Hub | model ID or URL, not a file | -- | Hub API, model card, config files | `huggingface_hub` (`huggingface_hub`) |
 
 An HDF5 file with a `keras_version` attribute is reported as format
@@ -66,6 +75,25 @@ An HDF5 file with a `keras_version` attribute is reported as format
 `.bin` and `.model` are shared with other tools: such a file is a model only
 when it carries a supported format's magic (usually fastText or CRFsuite), and no
 warning is given otherwise.
+
+A TensorFlow Lite or Core ML `.mlmodel` file that is recognised but does not
+parse (damaged, or past a
+[cap](ai-model-scan-limits-caps.md#size-and-count-caps)) keeps the entry it had
+before it was read: the file, its digests and the facts of the files beside it,
+with one `WARNING:`
+([`model-unreadable`](message-codes-models.md#model-unreadable), or
+`over-cap`) and its weight facts (parameter count, `quantization`,
+`raw_metadata`) `Evidence: not_measured | Reason: model-unreadable` (`over-cap`
+when a bound stopped the read).
+
+## Recognised, not read
+
+Flax, OpenVINO IR, `rust_model.ot` and the directory formats (Core ML
+`.mlpackage` and `.mlmodelc`, TensorFlow SavedModel, Orbax) are recognised and
+listed with the facts the files beside them state, but Pitloom has no reader
+for them. How they are found, what their entry records, how the files of one
+model in several serialisations are grouped, and the directory formats are on
+[AI model formats, recognised and grouped](ai-model-formats-recognised.md#recognised-not-read).
 
 ## What each format holds
 
@@ -84,6 +112,8 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (header only) |
+| TensorFlow Lite | `author` of the Model Metadata (`TFLITE_METADATA`), when the file has it: one name | -- | Sum over the buffers that hold data, each once, by the shape of the first tensor that uses it |
+| Core ML | `metadata.author` of the model: one name | -- | An ML Program only: the element counts of its constant tensors, each weight blob once, as the model file states their shapes; none (`not_measured`) for compressed weights or any other model type that stores weights |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
 In the provenance the values are keyed by their field names, `originators`,
@@ -117,8 +147,8 @@ know:
 - The Hub's `author` is the account that owns the repository, recorded with
   `Method: repository_owner` for both `originators` and `supplier`. A
   re-upload, quantisation or fine-tune names the uploader, not the original
-  maker; the base model a card names is recorded separately as
-  `descendantOf`, which records lineage only.
+  maker; the base models a card or a GGUF file names are recorded
+  separately as `descendantOf`, which records lineage only.
 - GGUF, PT2 and Safetensors names are not split: `general.author`,
   `extra/author` and `modelspec.author` hold one name. The raw keys also
   stay in `properties`.
@@ -172,6 +202,25 @@ it labels that too.
 - CRFsuite counts its features (`Method: one_weight_per_feature`): each
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
+- TensorFlow Lite counts each buffer that holds data once, by the shape of
+  the first tensor that uses it (a LiteRT language model shares one buffer
+  among many tensors), never buffer 0; a sparse tensor counts by its dense
+  shape. Per-tensor quantisation parameters are not read.
+- Core ML counts only an ML Program (`mlProgram`): the element count of each
+  `const` operation's tensor, taken from the dimensions the model file states
+  (its provenance says so), each weight blob once; the weight file is never
+  opened, so the count is not checked against it. An ML Program with
+  compressed weights (palettised, quantised or sparse: a `constexpr_`
+  operation, or a weight blob anywhere but in a `const` operation) gets no
+  count, nor does a neural network, pipeline, tree ensemble, generalised
+  linear or other classical model, which keeps its weights where Pitloom's
+  reader does not go: `Evidence: not_measured | Reason:
+  weight-reader-missing`, and one `INFO:` line per model
+  ([`weight-reader-missing`](message-codes-model-formats.md#weight-reader-missing)).
+  A file that names no model type, or one whose type stores no weights
+  (identity, an array feature extractor, a feature vectoriser, a normaliser,
+  non-maximum suppression, sound analysis preprocessing), has no count and
+  no line.
 - A Safetensors file that is one shard of a model gives that file's count,
   and the format has no sign that it is a shard. A GGUF file with
   `split.count` above 1 gives none, since its sum would understate the model.
@@ -220,8 +269,10 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 ## Not yet supported
 
-JAX (Orbax), TensorFlow SavedModel, TensorFlow Lite, and scikit-learn
-(pickle/joblib) are on the roadmap but not implemented yet.
+A reader for scikit-learn models (pickle/joblib) is on the roadmap.
+JAX (Orbax), TensorFlow SavedModel, Core ML `.mlpackage` and `.mlmodelc`
+folders, Flax, OpenVINO IR and `rust_model.ot` have no reader yet: they are
+[recognised and listed](ai-model-formats-recognised.md#recognised-not-read).
 
 ## Adding a format
 

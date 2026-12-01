@@ -12,6 +12,7 @@ delegates here.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -155,19 +156,56 @@ def _promote_alias(
     return _Promoted(changed=moved) if own is not None else _Promoted(added=moved)
 
 
-def _is_model(path: Path) -> bool:
-    """Whether a project scan lists the file at *path* as an AI model: the
-    scan's suffix filter, then its header."""
+def _listed_models(
+    indexed: list[_Indexed], project_root: Path
+) -> tuple[frozenset[str], list[str]]:
+    """The keys of the indexed files a project scan lists as AI models, and
+    of the model directories it lists, by the scan's one plan
+    (:func:`~pitloom.extract._model_scan_plan.plan_scan`, each folder
+    planned once for the whole walk): a file that the scan's suffix filter
+    keeps and whose header confirms a format, unless it is a file of another
+    serialisation's model or, in a format Pitloom does not read, of a model
+    directory; a model directory confirmed by its marker, the outermost of
+    nested ones, unless it is another serialisation's. Each file is the
+    scan's candidate under its key, so the folders are the keys'."""
     # pylint: disable-next=import-outside-toplevel,cyclic-import
-    from pitloom.extract.ai_model import AiModelFormat, detect_ai_model_format
+    from pitloom.core.project import ProjectFile
 
     # pylint: disable-next=import-outside-toplevel,cyclic-import
-    from pitloom.extract.scanner import is_model_candidate_name
+    from pitloom.extract._model_scan_plan import plan_scan, quiet_format
 
-    return (
-        is_model_candidate_name(path.name)
-        and detect_ai_model_format(path) != AiModelFormat.UNKNOWN
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.extract.scan_candidates import is_scan_candidate_name
+
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.extract.scanner_project import (
+        project_candidates,
+        project_directories,
     )
+
+    files = [
+        ProjectFile(os.path.abspath(item.path), item.key, item.sha256)
+        for item in indexed
+    ]
+    plan = plan_scan(
+        [
+            candidate
+            for candidate in project_candidates(project_root, files)
+            if is_scan_candidate_name(candidate.distribution_path)
+        ],
+        directories=project_directories(project_root, files),
+        single_model=False,
+    )
+    models = frozenset(
+        candidate.distribution_path
+        for candidate in plan.files
+        if not plan.is_attached(candidate)
+        and (plan.format_of(candidate) or quiet_format(candidate)) is not None
+    )
+    directories = sorted(
+        model.distribution_path for model in plan.models if not plan.is_attached(model)
+    )
+    return models, directories
 
 
 def _walk_indexed(
@@ -239,14 +277,39 @@ def index_files(
         if prefix is None
         else _Scope(registry.root_dir(), prefix)
     )
+    kept = _one_file_per_key(indexed)
+    models, directories = _listed_models(kept, project_root)
+    _say_moved(*_register(registry, kept, models, (walked, scope)))
+    # A model directory's package has the directory's key, and no hash.
+    for directory in directories:
+        registry.register(AI_PACKAGE_TYPE, directory)
+
+
+def _register(
+    registry: IdRegistry,
+    kept: list[_Indexed],
+    models: frozenset[str],
+    where: tuple[frozenset[str], _Scope],
+) -> tuple[int, int]:
+    """Register each of *kept* as a file, and as a model's package when its
+    key is one of *models*, each moved to its layout alias first
+    (:func:`_promote_alias`, the *walked* keys and the *scope* of *where*);
+    how many keys were moved to a new key and over a held one."""
+    walked, scope = where
     added = changed = 0
-    for item in _one_file_per_key(indexed):
-        # A model's package has its file's key and hash (the one model rule).
-        types = (FILE_TYPE, AI_PACKAGE_TYPE) if _is_model(item.path) else (FILE_TYPE,)
+    for item in kept:
+        types = (FILE_TYPE, AI_PACKAGE_TYPE) if item.key in models else (FILE_TYPE,)
         for type_name in types:
             moved = _promote_alias(registry, type_name, item, walked, scope)
             added, changed = added + moved.added, changed + moved.changed
             registry.register(type_name, item.key, sha256=item.sha256)
+    return added, changed
+
+
+def _say_moved(added: int, changed: int) -> None:
+    """One ``INFO:`` for the keys a layout alias moved (*added*) and for
+    those whose entry it replaced (*changed*), each only when there were
+    some."""
     for line, number in (
         (ALIAS_PROMOTED_LINE, added),
         (ALIAS_CHANGED_LINE, changed),

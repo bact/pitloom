@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,13 +22,13 @@ Highest priority first.
 - [ ] **JAX: Orbax checkpoints and Flax msgpack**: Orbax design checked
   against real output; a Flax file's layout checked on one Hub file. See
   [jax-orbax-support.md](jax-orbax-support.md).
-- [ ] **TensorFlow Lite** (and SavedModel): `TFL3` FlatBuffer checked on two
-  Hub files; design note with open questions. See
+- [ ] **TensorFlow SavedModel**: recognised as a directory, not read; design
+  note with open questions. TensorFlow Lite is built (2026-11-30). See
   [tensorflow-lite-savedmodel-support.md](tensorflow-lite-savedmodel-support.md).
 - [ ] **Fields the built model readers leave unread**: GGUF datasets, PT2
-  and CRFsuite counts built 2026-11-21; open: GGUF `general.base_model.*`/
-  `general.source.*` lineage, PT2 I/O dtypes, the Hub's declared per-file
-  LFS SHA-256. See
+  and CRFsuite counts built 2026-11-21; GGUF `general.base_model.*`/
+  `general.source.*` lineage and `general.basename` built 2026-11-28 (#79);
+  open: PT2 I/O dtypes, the Hub's declared per-file LFS SHA-256. See
   [model-metadata-extraction.md](model-metadata-extraction.md#fields-the-built-readers-could-read).
 - [ ] **Other model formats**: scikit-learn (pickle/joblib). See
   [model-metadata-extraction.md](model-metadata-extraction.md),

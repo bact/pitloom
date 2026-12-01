@@ -28,9 +28,12 @@ from pitloom.messages import (
     emit,
     trusted_message,
 )
-from pitloom.messages.targets import (
+from pitloom.messages.models import (
+    AMBIGUOUS_FILE_LINE,
     MODEL_AMBIGUOUS,
     MODEL_AMBIGUOUS_OVER_CAP,
+)
+from pitloom.messages.targets import (
     MODEL_FILES_LINES,
     NO_SBOM_TARGET,
     ONE_MODEL_LINE,
@@ -179,7 +182,7 @@ def test_the_errors_name_the_directory_quoted() -> None:
 @pytest.mark.parametrize(
     ("message", "values", "complaint"),
     [
-        (MODEL_AMBIGUOUS, {"file": None}, "not a path"),
+        (MODEL_AMBIGUOUS, {"file": None, "line": AMBIGUOUS_FILE_LINE}, "not a path"),
         (MODEL_AMBIGUOUS, {"file": "a", "count": 2}, "name of its INFO lines"),
         (TARGET_AMBIGUOUS, {"file": "a"}, "name of its INFO lines"),
         (

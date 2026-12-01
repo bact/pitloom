@@ -29,6 +29,7 @@ from pitloom.cli._path_args import non_empty_name, non_empty_path
 from pitloom.cli.commands._embed_wheel_batch import (
     EmbedBatchContext,
     batch_options,
+    look_for_batch_kit,
     resolve_batch_id_registry,
     resolve_project_dir_and_config,
     try_embed_one_wheel,
@@ -233,6 +234,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
             overrides=overrides,
             file_cache=file_cache,
         )
+        look_for_batch_kit(batch)
         for wheel_path in unique_wheels:
             output_path = args.output if len(unique_wheels) == 1 else None
             embedded = try_embed_one_wheel(wheel_path, output_path, batch, args)

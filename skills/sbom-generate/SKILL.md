@@ -1,30 +1,28 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-11-27
+# Last-Modified: 2026-12-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
 name: sbom-generate
 description: >-
-  Generate an SPDX 3 SBOM or AIBOM with Pitloom for a Python project, sdist,
-  wheel, installed environment, local AI model file (GGUF, ONNX,
-  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite), Hugging
-  Face model, Git URL (repo, folder, model page) or PyPI URL (wheel/sdist).
-  Triggers:
-  "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "AIBOM", "document this model's
-  provenance". Combined asks (hand off to
-  sbom-enrich): "generate SBOM and enrich it", "complete/full SBOM", "SBOM
-  meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770 wheel
-  embedding ("embed the SBOM in this wheel", "signed wheel / RECORD.jws",
-  "--allow-signed-wheel"),
+  Generate SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
+  wheel, installed environment, AI model file (GGUF, ONNX,
+  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite, TF Lite,
+  Core ML .mlmodel; unread: Flax, OpenVINO, SavedModel, Orbax, .mlpackage)
+  or directory, Hugging Face model, Git URL (repo, folder, model) or PyPI
+  URL. Triggers: "generate/create/give me an SBOM/BOM", "software bill of
+  materials", "dependency inventory", "document this model's provenance",
+  "model not read"/"no parameter count"/model-unreadable. Hand off to
+  sbom-enrich: "generate SBOM and enrich it", "complete/full SBOM", "SBOM
+  meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770 ("embed the
+  SBOM in this wheel", "signed wheel/RECORD.jws"),
   --allow-build/--build-timeout ("generate with a real build", "the build is
-  taking too long"), stable ids ("pin ids", "keep ids stable", "create or update
-  an ID registry", "loom id generate/import"), usage scan
-  ("which files use this model"), "warns about a credential"/"holds a
-  credential" lines.
-  Checking: sbom-validate.
+  taking too long"), "pin ids"/"keep ids stable", "create/update an ID
+  registry",
+  "loom id generate/import", "which files use this model", "warns
+  about/holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.1 (pip, uvx
@@ -64,7 +62,7 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 - **Never create, edit or pass an ID registry the user did not name** in an
   unasked run. Asked to pin ids or create one: "Pinning element ids".
   `sbom-enrich` never does this: it hands the request to this skill.
-- **Scan stderr after every `loom` call** (see "Check stderr").
+- **Scan stderr after every `loom` call.**
 
 ## Requirements
 
@@ -95,14 +93,14 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 Prefer an ephemeral run, to leave the user's environment alone. Snippets are
 POSIX shell; on Windows use `python` or `py` for `python3` and PowerShell
-equivalents (PowerShell 5.1 has no `&&`: one command per line):
+equivalents (5.1 has no `&&`: one command per line):
 
 ```bash
 uvx --from "pitloom>=0.25.1" loom generate <target> -o sbom.spdx3.json
 pipx run --spec "pitloom>=0.25.1" loom generate <target> -o sbom.spdx3.json
 ```
 
-Install normally only if neither `uv` nor `pipx` is available:
+Without `uv` and `pipx`, install normally:
 
 ```bash
 pip install "pitloom>=0.25.1"
@@ -230,6 +228,8 @@ Never add these unless the request or the user calls for it:
 - `--scan-model-usage`: only when asked which code loads a model.
 - `--content-type`: only when the request implies wanting MIME data.
 - `--enrich`: only for a project directory or local model file (see below).
+- `--provenance-scan`: runs the kit on model weights; only when asked and trusted
+  (no kit: exit 1).
 
 Everything else is on request (`--config FILE`, `--pretty`, `--offline`,
 `-v`, `--creator-*`, `--creation-*`, `--id-registry`, ...). If the user asks
@@ -238,7 +238,7 @@ for one, or an `[option-no-effect]` line names one, read
 
 ## Combine with enrichment or a named standard
 
-Plain "generate an SBOM" just runs the base command; a request may ask for more.
+Bare "generate an SBOM" runs the base command; a request may ask for more.
 
 - **Light** ("...and enrich it", "with enrichment"): `loom generate <target>
   --enrich -o sbom.spdx3.json` (Pitloom's own local pass: no prose, no
@@ -269,7 +269,7 @@ installed.
 
 Pitloom's own lines start `INFO:`, `WARNING:` or `ERROR:` (argparse usage
 text and a traceback are untagged). Scan stderr for all three after every
-`loom` call and mention any hit, even on exit 0 with a file written; read
+`loom` call and mention any hit, even on exit 0; read
 `references/messages.md` for what each level means. An `[option-no-effect]`
 `WARNING:` about a flag *you* added means it did not apply to that target:
 drop it next time.
@@ -279,8 +279,8 @@ For `Build: ...` lines from an `--allow-build` run, read
 `references/id-registry-log-lines.md` (routine unless `ERROR:`). When a line
 ends in a `[code]` (`[lfs-pointer]`, `[over-cap]`), read
 `references/messages.md` for what it means and what to tell the user; relay its advice, never run the fix. A
-`[file-unreadable]` or `[dir-unlistable]` line means content Pitloom could not
-read is left out: never change permissions, ownership or files yourself.
+`[file-unreadable]` or `[dir-unlistable]` line means unread content is
+left out: never change permissions, ownership or files yourself.
 A `[credentials-unsafe/written]` `WARNING:` (the SBOM holds a credential, exit
 0) or `[credentials-unsafe/refused]` `ERROR:` (no SBOM, exit 1): read
 `references/url-credentials.md` first; offer the fingerprint only once the
@@ -291,7 +291,7 @@ user confirms the value is no secret.
 Pitloom's extraction is Python-packaging-native; outside it, coverage drops.
 Tell the user plainly rather than hand back a JSON file that looks complete
 but isn't. For the wording and bounds of any case, read
-`references/known-limitations.md`.
+`references/known-limitations.md` (AI models: `references/known-limitations-ai-models.md`).
 
 - **No Python packaging markers** (no `pyproject.toml`/`setup.cfg`/
   `setup.py`; only `package.json`, `Cargo.toml`, `go.mod`, etc.):
@@ -306,15 +306,15 @@ but isn't. For the wording and bounds of any case, read
 - **AI model formats** are broad, not universal: say so when one is not
   scanned.
 - **AI model stubs:** an `ai_AIPackage` with no `ai_*` property and no
-  `Source: <model file> | Field: ...` comment was not read. Its stderr line
+  `Source: <model file> | Field: ...` comment but `format` (a failed
+  `.tflite`/`.mlmodel` keeps it) was not read. Its stderr line
   ends in the cause's code (`[reader-unsafe]`, `[library-missing]`,
   `[library-unusable]`, `[model-unreadable]`, `[over-cap]`); when
   one does, read `references/messages.md` and relay its advice to the user.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
   own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
   header contradicts its suffix is no model (`[model-wrong-format]`, no
-  `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
-  exit 1).
+  `ai_AIPackage`; `loom model FILE`/`loom enrich`: `ERROR:`, exit 1).
 - **Model producer, parameter count** exist for some formats only (no failure
   when absent); **a name ending `...~<hex>`, missing labels or `\u202e` in
   text** are Pitloom's caps and escapes (one `WARNING: FORMAT=<fmt>

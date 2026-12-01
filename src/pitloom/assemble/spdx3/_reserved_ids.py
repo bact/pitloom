@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.base_model import base_model_datasets
 from pitloom.core.models import reserve_spdx_ids
 from pitloom.id_registry import (
     AI_PACKAGE_TYPE,
@@ -41,12 +42,13 @@ def model_dataset_keys(
     models: Iterable[AiModelMetadata],
 ) -> tuple[tuple[str, str], ...]:
     """The (type, name) key of each dataset *models* bring in (a model
-    card's): minted with no lookup, so the id ``id import`` held under it
-    is its own, as for the deployed main package."""
+    card's, and each its base models' cards state): minted with no lookup,
+    so the id ``id import`` held under it is its own, as for the deployed
+    main package."""
     return tuple(
         (DATASET_PACKAGE_TYPE, cap_model_name(ref.metadata.name))
         for model in models
-        for ref in model.datasets
+        for ref in (*model.datasets, *base_model_datasets(model.base_models))
     )
 
 

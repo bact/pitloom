@@ -99,10 +99,17 @@ sys.meta_path.insert(0, Block())
 before = set(sys.modules)
 for module in modules:
     importlib.import_module(package + "." + module)
-from pitloom.extract.ai_model.formats import Limits
+from pitloom.extract.ai_model.formats import Limits, Malformed
 from pitloom.extract.ai_model.formats.pickle_walk import first_pickle
+from pitloom.extract.ai_model.formats.tflite import read_tflite
 
 assert first_pickle(b"\x80\x02N.", Limits()).end == 4
+try:
+    read_tflite(b"\x1c\x00\x00\x00TFL3" + bytes(24), Limits())
+except Malformed:
+    pass
+else:
+    raise AssertionError("the 32-byte placeholder read")
 for name in sorted(set(sys.modules) - before):
     top = name.partition(".")[0]
     if not name.startswith(package) and top not in sys.stdlib_module_names:

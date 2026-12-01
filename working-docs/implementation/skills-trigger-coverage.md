@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,62 @@ drift is silent.
 - **Drift sweeps after a CLI change** (2026-10-19, 2026-10-28,
   2026-11-02, 2026-11-09, 2026-11-10, 2026-11-16): see
   [skills-trigger-coverage-sweeps.md](skills-trigger-coverage-sweeps.md).
+
+- **Model provenance (#79).** `sbom-generate` already triggers on "document
+  this model's provenance", so no trigger was added. Its "Flags" section
+  makes `--provenance-scan` never-unasked (it runs the kit, which loads the
+  weights) and `--provenance-report` on-request; lineage needs no flag.
+  `sbom-enrich`'s `references/deterministic-pass.md` carries the same rule
+  for `loom enrich`, and that a fine-tune's card datasets arrive as `trainedOn`
+  with `dataset_role:finetunedOn`.
+
+- **Recognised, not read formats and model directories (2026-11-29).**
+  User decision: `sbom-generate`'s description names TF Lite, Flax, Core ML,
+  OpenVINO, SavedModel and Orbax as listed unread, and a model directory as
+  a target. Room came from trimming: "local", "or AIBOM" to "/AIBOM",
+  "wheel embedding" to "embedding", "Combined asks (hand off to ...)" to
+  "Hand off to ...". The same day's first cut had also dropped "the build
+  is taking too long" and shortened "create or update an ID registry" to
+  "ID registry"; user decision: both are back. Their room came from the
+  trigger "AIBOM" (the first sentence says SBOM/AIBOM), "listed unread" to
+  "unread:", "model directory" to "directory", "model page" to "model",
+  "(wheel/sdist)" and "embedding"; 1024 of 1024 characters (YAML parsed), so
+  the next addition needs a cut first. The stub definition in
+  `sbom-enrich` step 3, `model-stub-diagnosis.md` and `known-limitations.md`
+  gained the `reader-missing` case (recognised, not read: its `ai_*` facts
+  are from the files beside it, never the weights).
+
+- **TF Lite moved to the read list (2026-11-30).** `sbom-generate`'s
+  description now lists TF Lite with the read formats (`..., CRFsuite, TF
+  Lite; unread: Flax, Core ML, OpenVINO, SavedModel, Orbax`): the same words
+  moved, so the length stays 1024 of 1024 (YAML parsed) with no trigger phrase
+  dropped. `model-stub-diagnosis.md` no longer lists TF Lite as
+  `reader-missing` and says a `.tflite` whose read failed
+  (`model-unreadable`, `over-cap`) is not an unread format;
+  `known-limitations.md` gained TF Lite's parameter count and producer, and
+  gave back the bytes (29,950 of 30,000) by shortening three neighbouring
+  lines. `sbom-enrich`'s body is at its 16,384-byte cap, so its step 3 still
+  names `reader-missing` only.
+
+- **Core ML `.mlmodel` moved to the read list (2026-11-30).** `sbom-generate`'s
+  description now reads `..., CRFsuite, TF Lite, Core ML .mlmodel; unread:
+  Flax, OpenVINO, SavedModel, Orbax, .mlpackage)`: `.mlmodel` is read, the
+  `.mlpackage` and `.mlmodelc` directories are not, so "Core ML" alone would
+  mislead. Room came from "AI model file" to "AI model" and "or directory"
+  (the unread list names the directory formats), "an" before SPDX 3; length
+  1024 of 1024 (YAML parsed), no trigger phrase dropped. `known-limitations.md`
+  was 29,950 of 30,000 bytes: its AI-model part moved to
+  `known-limitations-ai-models.md` (one pointer section stays, so
+  `messages.md`'s link still reaches the stub model), and the
+  `--update-id-registry` fact, the LFS pointer, name-cap and architecture
+  wordings shortened for TF Lite were restored. `sbom-generate`'s body points
+  to the new file in its "Known limitations" sentence and says a failed
+  `.tflite` or `.mlmodel` read keeps its file entry (16,384 of 16,384 bytes).
+  `sbom-enrich` step 3 now routes `weight-reader-missing`, `model-unreadable`
+  and `over-cap` to `model-stub-diagnosis.md` as well as `reader-missing`
+  (made room by dropping a repeated "for a complete example" sentence in step 6,
+  16,379 of 16,384 bytes); `model-stub-diagnosis.md` says a read `.mlmodel`
+  that is not an ML Program has no count (`weight-reader-missing`).
 
 ## Portability across clients (2026-09-29, PR #235)
 

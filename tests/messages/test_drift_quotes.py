@@ -44,6 +44,14 @@ _MARKERS: dict[str, tuple[str, ...]] = {
         "no safe install location",
         "resolves outside the extraction directory",
     ),
+    "base-model-ambiguous": (
+        "cannot tell from the report whether",
+        "was compared with a model named by a local path",
+    ),
+    "base-model-conflict": (
+        "which is not a declared base model; both kept",
+        "does not share weights with declared base model",
+    ),
     "build-code-unsafe": ("--allow-build runs a PEP 517 build",),
     "build-failed": (
         "the build exited with code",
@@ -56,6 +64,25 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "build-timeout": ("the build timed out after",),
     "card-malformed": ("frontmatter is not valid YAML",),
     "config-invalid": (": must be ",),
+    "model-config-conflict": ("states config values its weights contradict",),
+    "provenance-report-malformed": ("not a provenancekit compare or scan report",),
+    "provenance-report-no-effect": ("names no model of this SBOM as its subject",),
+    "provenance-kit-missing": ("provenancekit is not on PATH",),
+    "provenance-kit-untested": (
+        "is not a version Pitloom was tested with",
+        "; support unconfirmed",
+    ),
+    "provenance-scan-unusable": (
+        "the time allowed; no report read",
+        "; no report read",
+        "wrote no report; nothing read",
+        "not run as the provenance kit",
+        "could not be started as the provenance kit",
+    ),
+    "provenance-scan-no-effect": (
+        "not scanned with provenancekit",
+        "by provenancekit: ",
+    ),
     "config-malformed": ("not valid TOML; ", "not valid INI"),
     "config-moved": (": moved to ",),
     "config-unknown-key": (
@@ -365,6 +392,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
+    "reader-missing": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",
@@ -453,6 +481,10 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
+    "serialization-ambiguous": (
+        "other serialisation(s) of this model",
+        "is its directory's model",
+    ),
     "source-date-epoch-invalid": (
         "of seconds since the Unix epoch",
         "out of range for a date",
@@ -482,6 +514,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "url-unsafe": ("redirects to ", "; not fetched", " redirects; "),
     "usage-unparseable": ("could not parse as Python ",),
     "usage-unusable": ("not scanned for usage",),
+    "weight-reader-missing": ("no reader for the weights of this model type",),
     "wheel-invalid": (
         "NUL in member name",
         "duplicate member name",
@@ -525,7 +558,10 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "environment-unreadable",
         "model-field-invalid",
         "project-unreadable",
+        "reader-missing",
         "sbom-name-invalid",
+        "serialization-ambiguous",
+        "weight-reader-missing",
         "wheel-sbom-ambiguous",
         "wheel-sbom-conflict",
         "wheel-sbom-missing",

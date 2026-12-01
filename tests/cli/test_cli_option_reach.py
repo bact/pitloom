@@ -102,6 +102,8 @@ _OUTSIDE: dict[str, str] = {
     "--allow-build": "build flag: tests/test_build_flag_warnings.py",
     "--no-build-isolation": "build flag: tests/test_build_flag_warnings.py",
     "--build-timeout": "build flag: tests/test_build_flag_warnings.py",
+    "--provenance-kit-command": "scan companion: tests/enrich/provenance_kit/",
+    "--provenance-scan-timeout": "scan companion: tests/enrich/provenance_kit/",
     "--sbom": "selects embed-wheel's branch (a target kind here)",
     "--sbom-basename": "embed-wheel archive layout, not an SBOM setting",
     "--allow-mismatch": "embed-wheel --sbom safety valve, not a setting",
@@ -113,11 +115,15 @@ _OUTSIDE: dict[str, str] = {
 # Placeholders in a form's argv, filled per run.
 _CONFIG = "<config>"
 _REGISTRY = "<registry>"
+_REPORT = "<report>"
+#: The file name the ``--provenance-report`` placeholder stands for.
+_REPORT_NAME = "reach-report.json"
 
 #: Value for an option that is neither boolean, int nor a choice.
 _VALUES: dict[str, tuple[str, ...]] = {
     "--config": (_CONFIG,),
     "--id-registry": (_REGISTRY,),
+    "--provenance-report": (_REPORT,),
     "--creator-name": (_CREATOR,),
     "--creation-tool": (_TOOL,),
     "--creation-datetime": (_DATETIME,),
@@ -137,6 +143,16 @@ def _creation(kwargs: dict[str, Any]) -> CreationMetadata | None:
 def _creators(kwargs: dict[str, Any]) -> list[tuple[str, str, str | None]]:
     cm = _creation(kwargs)
     return [] if cm is None else [(c.name, c.type, c.email) for c in cm.creators]
+
+
+def _reports(kwargs: dict[str, Any]) -> tuple[Any, ...]:
+    """The provenance reports an entry point received: its
+    ``provenance_report`` keyword, or the one inside the ``overrides`` of
+    an embed."""
+    given = kwargs.get("provenance_report")
+    if given is None:
+        given = getattr(kwargs.get("overrides"), "provenance_report", None)
+    return tuple(given or ())
 
 
 def _policy(kwargs: dict[str, Any]) -> CredentialPolicy:
@@ -168,6 +184,9 @@ _REACH: dict[str, Callable[[dict[str, Any]], bool]] = {
     ),
     "--accept-url-credential": lambda kw: _policy(kw).accepted == {_FINGERPRINT},
     "--refuse-url-credentials": lambda kw: _policy(kw).refuse is True,
+    "--provenance-report": lambda kw: (
+        [Path(p).name for p in _reports(kw)] == [_REPORT_NAME]
+    ),
 }
 
 
@@ -317,6 +336,7 @@ def _paths(tmp: Path) -> dict[str, str]:
         "out": str(tmp / "out.spdx3.json"),
         _CONFIG: str(config),
         _REGISTRY: str(tmp / "reach-ids.json"),
+        _REPORT: str(tmp / _REPORT_NAME),
     }
 
 
@@ -339,6 +359,7 @@ _STOP_POINTS = (
     "pitloom.assemble._generators_wheel.read_wheel",
     "pitloom.assemble._generators_env.read_environment",
     "pitloom.assemble._model_generator.resolve_standalone_config",
+    "pitloom.assemble._model_enrich.resolve_standalone_config",
     "pitloom._embed_generate.resolve_standalone_config",
     "pitloom._embed_generate.apply_overrides",
     "pitloom.embed._enforce_sbom_name_version",
@@ -391,6 +412,11 @@ def _spy_entry_points(
             monkeypatch.setattr(f"{module}.{real.__name__}", _spy(real))
     for point in _STOP_POINTS:
         monkeypatch.setattr(point, _stop)
+    # The batch looks for the Model Provenance Kit before its first wheel
+    # (tests/enrich/provenance_kit/test_kit_required.py): no kit here.
+    monkeypatch.setattr(
+        "pitloom.cli.commands.embed_wheel.look_for_batch_kit", lambda _batch: None
+    )
     return entries
 
 

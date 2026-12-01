@@ -17,6 +17,10 @@ test_huggingface_vision.py, test_huggingface_vision_robotics.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (
     _patch_clip_japanese_v2,
     _patch_codeberta,
@@ -57,13 +61,13 @@ def test_sonoisa_sentence_bert_tags_in_extra_lists() -> None:
 def test_wangchanx_legal_base_model_extracted() -> None:
     with _patch_wangchanx_legal():
         meta = read_huggingface("airesearch/WangchanX-Legal-ThaiCCL-Retriever")
-    assert meta.extra_data.get("hf.base_model") == "BAAI/bge-m3"
+    assert first_base_id(meta) == "BAAI/bge-m3"
 
 
 def test_wangchanx_legal_base_model_relation_finetune() -> None:
     with _patch_wangchanx_legal():
         meta = read_huggingface("airesearch/WangchanX-Legal-ThaiCCL-Retriever")
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_wangchanx_legal_xlm_roberta_architecture() -> None:
@@ -88,8 +92,8 @@ def test_ruri_arxiv_extracted() -> None:
 def test_ruri_base_model_and_relation() -> None:
     with _patch_ruri():
         meta = read_huggingface("cl-nagoya/ruri-v3-310m")
-    assert meta.extra_data.get("hf.base_model") == "cl-nagoya/ruri-v3-pt-310m"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "cl-nagoya/ruri-v3-pt-310m"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_ruri_modernbert_architecture() -> None:
@@ -101,8 +105,8 @@ def test_ruri_modernbert_architecture() -> None:
 def test_nomic_gguf_base_model_quantized() -> None:
     with _patch_nomic_gguf():
         meta = read_huggingface("nomic-ai/nomic-embed-text-v1.5-GGUF")
-    assert meta.extra_data.get("hf.base_model") == "nomic-ai/nomic-embed-text-v1.5"
-    assert meta.extra_data.get("hf.base_model_relation") == "quantized"
+    assert first_base_id(meta) == "nomic-ai/nomic-embed-text-v1.5"
+    assert first_base_relation(meta) == "quantized"
 
 
 def test_dinov2_image_feature_extraction_domain() -> None:
@@ -279,10 +283,8 @@ def test_cross_encoder_quantized_relation() -> None:
     # base_model:quantized: tag used for layer-reduced/distilled model (not GGUF)
     with _patch_cross_encoder():
         meta = read_huggingface("cross-encoder/ms-marco-MiniLM-L6-v2")
-    assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
-    assert (meta.extra_data or {}).get(
-        "hf.base_model"
-    ) == "cross-encoder/ms-marco-MiniLM-L12-v2"
+    assert first_base_relation(meta) == "quantized"
+    assert first_base_id(meta) == "cross-encoder/ms-marco-MiniLM-L12-v2"
 
 
 def test_cross_encoder_sentence_transformers_library() -> None:

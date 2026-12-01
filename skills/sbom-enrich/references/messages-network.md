@@ -19,7 +19,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`download-network-failed`](#download-network-failed) | ERROR, WARNING | A request to a remote source failed. PyPI, a Hugging Face file: an HTTP status other than 404 (a 401 or 403 for a private or gated repository read without access), a refused or reset connection, a name that did not resolve, or an answer cut short. A Croissant document a library caller names by URL (read_croissant): the same, any HTTP error status, a 404 included. The Hugging Face Hub API (model_info(), dataset_info()): any HTTP error status, or a connection that failed; for a dataset, a repository that does not exist or is private included (for the model a run reads, that is input-not-found/hub, an error). Git: git could not reach the repository (a name that did not resolve, a refused, reset or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure with any other cause is git-repository-unusable. | 0.24.0 |
+| [`download-network-failed`](#download-network-failed) | ERROR, WARNING | A request to a remote source failed. PyPI, a Hugging Face file: an HTTP status other than 404 (a 401 or 403 for a private or gated repository read without access), a refused or reset connection, a name that did not resolve, or an answer cut short. A Croissant document a library caller names by URL (read_croissant): the same, any HTTP error status, a 404 included. The Hugging Face Hub API (model_info(), dataset_info()): any HTTP error status, or a connection that failed; for a dataset, a repository that does not exist or is private included (for the model a run reads, that is input-not-found/hub, an error; for a declared base model, input-not-found/hub, a warning). Git: git could not reach the repository (a name that did not resolve, a refused, reset or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure with any other cause is git-repository-unusable. | 0.24.0 |
 | [`download-timeout`](#download-timeout) | ERROR, WARNING | A request to PyPI, to the host that serves a file (a Croissant document a library caller names by URL included) or to the Hugging Face Hub (a file, or the API's model_info() or dataset_info()), or the git calls that fetch a repository, did not finish within the time Pitloom allows. | 0.24.0 |
 | [`hub-response-invalid`](#hub-response-invalid) | WARNING | The Hugging Face Hub answered model_info() or dataset_info() with something huggingface_hub or Pitloom could not read: not JSON, or JSON without the shape the API gives. | 0.25.0 |
 | [`hub-revision-unpinned`](#hub-revision-unpinned) | WARNING | model_info() stated no revision (commit hash) of a Hugging Face model: the request failed, or the Hub (a mirror, a private Hub) sent none. Its files (config.json, the model card, a licence file) are read at the default branch as it is at the time of the run, which can change between runs. | 0.25.0 |
@@ -29,7 +29,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`url-moved`](#url-moved) | INFO | PyPI, or the host serving a file, redirected a request to another URL on a host Pitloom reads PyPI from (a renamed project, a normalised name); or a Git URL, asked before git is run, redirects to another https URL of a repository (a renamed or moved repository). | 0.24.0 |
 | [`url-moved/hf-endpoint`](#url-movedhf-endpoint) | INFO | huggingface_hub's HF_ENDPOINT names a Hub other than https://huggingface.co (a mirror, a private Hub). | 0.24.0 |
 | [`url-unsafe`](#url-unsafe) | ERROR, WARNING | Pitloom would have to send a request somewhere it does not: a redirect to a URL that is not https or not on a host it reads PyPI or a Hugging Face file from, a Git URL's redirect to a URL that is not https or not a repository's, more redirects than it follows, or a file whose download URL PyPI gives on another host. | 0.24.0 |
-| [`url-unsafe/hf-endpoint`](#url-unsafehf-endpoint) | WARNING | huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL, or one holding user information, a query or a fragment. The Hugging Face token must not be sent over plain http. | 0.24.0 |
+| [`url-unsafe/hf-endpoint`](#url-unsafehf-endpoint) | WARNING | huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL, or one holding user information, a query or a fragment. The Hugging Face token must not be sent over plain http. A Model Provenance Kit run (--provenance-scan) follows the same refusal: the endpoint is not passed on and the kit runs offline. | 0.24.0 |
 | [`url-unsafe/host-spelling`](#url-unsafehost-spelling) | ERROR | A Git URL's host holds a non-ASCII character (a full-width or ideographic dot, a full-width letter, an international name not in its xn-- form) or a percent-encoding. git (through curl) maps it to another host than the URL's text names, past every check that reads that text (a PyPI host is never cloned). Or it holds a character no host name holds (=, !, ;, white space, a leading - or .), the shape of an option or a setting smuggled into git's command line, or is a name in brackets ([v1.x]), which would lose them and name a DNS host. An IPv6 zone id ([fe80::1%25eth0]) is refused too. | 0.24.0 |
 
 ### `download-network-failed`
@@ -44,9 +44,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   Hugging Face Hub API (model_info(), dataset_info()): any HTTP error status, or
   a connection that failed; for a dataset, a repository that does not exist or
   is private included (for the model a run reads, that is input-not-found/hub,
-  an error). Git: git could not reach the repository (a name that did not
-  resolve, a refused, reset or timed-out connection, a TLS failure, an HTTP 5xx
-  answer); a git failure with any other cause is git-repository-unusable.
+  an error; for a declared base model, input-not-found/hub, a warning). Git: git
+  could not reach the repository (a name that did not resolve, a refused, reset
+  or timed-out connection, a TLS failure, an HTTP 5xx answer); a git failure
+  with any other cause is git-repository-unusable.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM (the error: pypi.download-failed,
   git.clone-failed; read_croissant raises ValueError carrying the code); for a
@@ -274,7 +275,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL,
   or one holding user information, a query or a fragment. The Hugging Face token
-  must not be sent over plain http.
+  must not be sent over plain http. A Model Provenance Kit run
+  (--provenance-scan) follows the same refusal: the endpoint is not passed on
+  and the kit runs offline.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Sent no request to the Hub (huggingface_hub would send the
   token to the same endpoint): no file of the Hugging Face repository

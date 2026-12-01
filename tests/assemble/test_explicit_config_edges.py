@@ -430,3 +430,33 @@ def test_standalone_embed_warns_about_file_scan_options(
         named = [w for w in warnings if f": {name} has no effect" in w]
         assert len(named) == 1, (name, warnings)
         assert "no project directory" in named[0]
+
+
+@pytest.mark.parametrize(
+    ("enrich", "cap", "warned"),
+    [
+        pytest.param(False, 4096, 1, id="off-with-cap"),
+        pytest.param(True, 4096, 0, id="on-with-cap"),
+        pytest.param(None, 4096, 0, id="default-with-cap"),
+        pytest.param(False, None, 0, id="off-no-cap"),
+    ],
+)
+def test_enrich_model_warns_once_of_a_cap_with_enrichment_off(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    enrich: bool | None,
+    cap: int | None,
+    warned: int,
+) -> None:
+    """Only ``enrich=False`` is off (calling the function is the opt-in): no
+    base model card is downloaded, so ``max_download_bytes`` has no effect."""
+    with caplog.at_level(logging.WARNING):
+        enrich_model(
+            SAFETENSORS_FIXTURE,
+            creation_metadata=_PINNED,
+            output_path=tmp_path / "frag.json",
+            enrich=enrich,
+            max_download_bytes=cap,
+            pitloom_config=PitloomConfig(offline=True),
+        )
+    assert count_naming(logged_warnings(caplog), "max_download_bytes") == warned

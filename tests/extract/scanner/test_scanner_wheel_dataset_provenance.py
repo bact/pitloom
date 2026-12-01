@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.extract.scanner import _restore_source_name
+from pitloom.extract._reader_relay import restore_source_name
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from tests._wheel_models import write_model_wheel
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
@@ -83,7 +83,7 @@ def test_dataset_provenance_is_restored_by_exact_prefix_only() -> None:
             DatasetReference(role="testedOn", metadata=second),
         ]
     )
-    _restore_source_name(meta, Path("0.gguf"), "real.gguf")
+    restore_source_name(meta, Path("0.gguf"), "real.gguf")
     assert data.provenance == {
         "name": "Source: real.gguf | Field: x",
         "version": "Source: 0.gguf2 | Field: x",

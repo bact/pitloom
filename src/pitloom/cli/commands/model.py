@@ -27,8 +27,15 @@ from pitloom.cli.options import (
 )
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.build_options import BuildOptions
+from pitloom.core.config_cascade import enrichment_requested
 from pitloom.core.given_path import TypedPath
-from pitloom.core.inert_options import GIT_MODEL, HF, MODEL_FILE, forward_options
+from pitloom.core.inert_options import (
+    GIT_MODEL,
+    HF,
+    MODEL_FILE,
+    forward_options,
+    settle_inert,
+)
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.model_target import MODEL, model_path_of
 from pitloom.extract.remote import (
@@ -60,12 +67,21 @@ def _write_model_sbom(
     cannot use are said once against *subject*."""
     pitloom_config, options = explicit_config_and_options(args)
     if kind == GIT_MODEL:
-        # The fetch consumed it: a file of the clone is read with no network.
+        # The fetch consumed it (it refuses offline).
         options.pop("offline", None)
         # Consumed by the fetch too (run_remote): it lifts the clone's gate,
-        # and the cap bounds the checkout.
+        # and the cap bounds the checkout -- and, with enrichment on, the
+        # base model cards the model's enrichment downloads, so it is passed
+        # on then.
         options.pop("trust_model_files", None)
-        options.pop("max_download_bytes", None)
+        cap = options.pop("max_download_bytes", None)
+        if enrichment_requested(options["enrich"], pitloom_config):
+            options["max_download_bytes"] = cap
+        # generate_model_sbom() takes it, and could not tell the clone's file
+        # from a local one: settled here.
+        settle_inert(
+            GIT_MODEL, subject, {"provenance_scan": options.pop("provenance_scan")}
+        )
     generate_model_sbom(
         source,
         output_path=output_path,

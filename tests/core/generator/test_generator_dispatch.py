@@ -43,6 +43,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from tests._model_fixtures import fixture_path
 
 from ..conftest import _make_wheel
@@ -79,6 +80,10 @@ _SENTINELS: dict[str, Any] = {
     "max_download_bytes": 4323,
     # Every target: the URL credentials the caller accepts.
     "credentials": CredentialPolicy(accepted=frozenset({"sha256:" + "ab" * 8})),
+    # A project, a model file or a Hugging Face model.
+    "provenance_report": ("sentinel-report.json",),
+    # A project or a local model: run the Model Provenance Kit.
+    "provenance_scan": ProvenanceScanOptions(timeout=4324),
 }
 
 

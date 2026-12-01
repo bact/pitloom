@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -180,8 +180,8 @@ decisions:
   should also accept `publishedBy`.
 - GGUF `general.quantized_by` (who produced the quantised file; the G7
   producer definition names fine-tuning companies) as a candidate
-  originator, and `general.base_model.N.*` (base-model lineage, which the
-  Hub route already gives as `descendantOf`).
+  originator. (`general.base_model.N.*`, base-model lineage, is read as
+  `descendantOf` since 2026-11-28, #79.)
 - The bact G7 mapping names `context_length`; Pitloom emits source-native
   names (`llama.context_length`).
 - A count for the silent formats: PT2 and the PyTorch pickle once a

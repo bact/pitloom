@@ -27,13 +27,16 @@ from pitloom.messages._sbom_input import VALIDATOR_PREFIX
 #: words follow. LicenseID's warnings
 #: (:mod:`pitloom.extract._licenseid_relay`), setuptools' stderr
 #: (:mod:`pitloom.core._models_wheel_setuptools_relay`), fickling's stderr
-#: (:mod:`pitloom.extract.ai_model.pytorch`) and the SPDX 3 validator's
-#: findings (:data:`~pitloom.messages._sbom_input.VALIDATOR_PREFIX`).
+#: (:mod:`pitloom.extract.ai_model.pytorch`), the SPDX 3 validator's
+#: findings (:data:`~pitloom.messages._sbom_input.VALIDATOR_PREFIX`) and the
+#: Model Provenance Kit's stderr
+#: (:mod:`pitloom.enrich.provenance_kit._runner`).
 RELAY_PREFIXES: Final = (
     "licenseid: ",
     "setuptools stderr: ",
     "fickling: ",
     VALIDATOR_PREFIX,
+    "provenancekit: ",
 )
 
 #: The ``extra`` of a relay record: its kind

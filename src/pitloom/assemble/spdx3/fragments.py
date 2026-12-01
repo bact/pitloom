@@ -171,8 +171,11 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
 
 
 def _dedupe_relationships(exporter: Spdx3JsonExporter) -> None:
-    """Drop duplicate ``Relationship`` elements."""
-    seen: set[tuple[Any, Any, frozenset[Any]]] = set()
+    """Drop duplicate ``Relationship`` elements: one of each ends, type and
+    comment. Two of one type between the same ends that say different
+    things are two statements, both kept (a declared ``descendantOf`` and
+    the Model Provenance Kit's, whose comment holds its scores)."""
+    seen: set[tuple[Any, Any, frozenset[Any], Any]] = set()
     duplicates: list[spdx3.Relationship] = []
 
     for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
@@ -180,7 +183,7 @@ def _dedupe_relationships(exporter: Spdx3JsonExporter) -> None:
             continue
         from_id = _endpoint_id(obj.from_)
         to_ids = frozenset(_endpoint_id(t) for t in obj.to)
-        key = (from_id, obj.relationshipType, to_ids)
+        key = (from_id, obj.relationshipType, to_ids, obj.comment)
         if key in seen:
             duplicates.append(obj)
         else:

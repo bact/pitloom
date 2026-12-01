@@ -27,7 +27,7 @@ from pitloom.assemble._model_generator import generate_model_sbom
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.build_options import REMOTE_REPOSITORY_REASON, BuildOptions
 from pitloom.core.config import PitloomConfig
-from pitloom.core.config_cascade import resolve_fetch_policy
+from pitloom.core.config_cascade import enrichment_requested, resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
@@ -36,6 +36,7 @@ from pitloom.core.inert_options import GIT_MODEL, forward_options
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.enrich import without_scan
 from pitloom.extract.model_target import AUTO, MODEL, PROJECT
 from pitloom.extract.remote.git import fetch_git_project
 from pitloom.extract.remote.git_target import resolve_git_target
@@ -157,13 +158,19 @@ def generate_git_sbom(
         # A relative path means the caller's directory, not the checkout's;
         # a message still names it as given.
         id_registry = GivenPath(absolute_path(id_registry), given_spelling(id_registry))
+    # The checkout is untrusted: no kit is looked for or run on it, also
+    # when a library caller's own config asks for the scan.
+    config = None if pitloom_config is None else without_scan(pitloom_config)
     with fetch_git_project(
         url, policy=policy, trust_model_files=trust_model_files is True
     ) as checkout:
         with checkout.reading():
             target = resolve_git_target(checkout, sbom_kind, url)
             if target.model is not None:
-                # The fetch consumed offline: the model read uses no network.
+                # The fetch consumed offline (it refuses), and the cap and
+                # check_url unless enrichment looks the model's base models
+                # up on the Hub, under the same policy.
+                hub = enrichment_requested(enrich, pitloom_config)
                 return _git_model_sbom(
                     url,
                     target.model.path,
@@ -173,7 +180,7 @@ def generate_git_sbom(
                         "creation_metadata": creation_metadata,
                         "pretty": pretty,
                         "describe_relationship": describe_relationship,
-                        "pitloom_config": pitloom_config,
+                        "pitloom_config": config,
                         "id_registry": id_registry,
                         "provenance": provenance,
                         "enrich": enrich,
@@ -186,9 +193,11 @@ def generate_git_sbom(
                         "max_source_metadata_bytes": max_source_metadata_bytes,
                         "project_metadata": project_metadata,
                         "credentials": credentials,
+                        "max_download_bytes": max_download_bytes if hub else None,
+                        "check_url": check_url if hub else None,
                     },
                 )
-            if pitloom_config is None:
+            if config is None:
                 emit(
                     log,
                     CONFIG_UNSAFE,
@@ -203,9 +212,7 @@ def generate_git_sbom(
                 pretty=pretty,
                 describe_relationship=describe_relationship,
                 project_metadata=project_metadata,
-                pitloom_config=PitloomConfig()
-                if pitloom_config is None
-                else pitloom_config,
+                pitloom_config=PitloomConfig() if config is None else config,
                 id_registry=id_registry,
                 provenance=provenance,
                 enrich=enrich,

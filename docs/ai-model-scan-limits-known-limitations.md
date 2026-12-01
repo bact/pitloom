@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,7 +28,11 @@ it free. Figures are approximate, from measurements on one machine.
   bounds the SBOM, not one model's peak memory (about 0.6 GB for a 16 MiB
   `__metadata__`: 0.53 GB for one model, 0.58 GB for a wheel of 24 of them).
   The trimmed maps are rebuilt and the memory released, so a wheel's peak is
-  its largest model's, not the sum of its models'.
+  its largest model's, not the sum of its models'. A TensorFlow Lite file is
+  memory-mapped, never read whole; its read costs about 60 bytes a tensor
+  (some 6 MiB for 100,000), and its work budget bounds a hostile file to
+  about 3 s. A Core ML `.mlmodel` is memory-mapped too, its weight files
+  never opened; its work budget bounds a hostile file to about 8 s.
 - **Unbounded native parsers** (fastText, HDF5, ONNX). They are not
   bounded, only gated in wheels and for a model file or a project read from
   a Git URL. Where the gate is off (`--trust-model-files` on a wheel or a

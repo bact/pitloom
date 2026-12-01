@@ -1,0 +1,355 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A directory that is an AI model (a Core ML ``.mlpackage`` or ``.mlmodelc``,
+a TensorFlow SavedModel, an Orbax checkpoint:
+:mod:`pitloom.extract.ai_model.directory_formats`): how a producer finds one,
+the files of it, and its entry, the one rule of every surface.
+
+**Found.** From a list of paths (a project's files, a wheel's members): each
+ancestor directory with a bundle suffix, and the directory of each file
+named as a container marker (:func:`directory_paths`), the paths under each
+gathered in one pass (:func:`members_by_directory`); then confirmed by its
+marker, read bounded
+(:func:`~pitloom.extract._model_directory_disk.recognise_on_disk` for a
+directory on disk). A bundle (by its suffix) is always a model directory. A
+container (a marker in a directory of any name) is one only when it is no
+Python package or project (:func:`is_package_root`) and no model file of a
+format Pitloom reads lies directly in it (the scan's plan decides that:
+:mod:`pitloom.extract._model_scan_plan`). Only the outermost of nested ones
+is a model (:func:`outermost`): a model file of a format Pitloom does not
+read under it (the ``model.mlmodel`` of an ``.mlpackage``) is a file of the
+directory's model, never a model of its own (:func:`under_any`); one of a
+format Pitloom reads is still read, as before.
+
+**Its files.** Every regular file under it, by its POSIX path from the
+directory, sorted, each with its measured digests and size: a project's or
+wheel's from its own list; on disk from one bounded walk
+(:func:`~pitloom.extract._model_directory_walk.walk_directory`: its caps,
+and the links it does not follow, are there).
+
+**Its entry** (:func:`read_directory_candidate`): the directory's name and
+format, its files as companion files (role ``directory``) that the model
+package ``contains``, the sidecars *beside* the directory (its parent:
+:func:`~pitloom.extract._hf_sidecar.fill_from_sidecars`), the entry cap and
+one ``reader-missing`` line. Beside a model file of a format Pitloom reads,
+in a directory whose ``config.json`` is a Hugging Face model config, it is
+another serialisation of that file's model instead
+(:func:`directory_serialisation_files`;
+:mod:`pitloom.extract._model_grouping`); so is a container that is no model
+directory because such a file lies in it (:func:`container_serialisation_files`:
+its own files only).
+
+See also: :mod:`pitloom.extract.scanner` (where a scan lists it),
+:mod:`pitloom.extract.model_target` (``loom model DIR``),
+:mod:`pitloom.extract._model_directory_disk` (a directory on disk) and
+:mod:`pitloom.extract._model_directory_walk` (its files on disk).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Collection, Iterable, Sequence, Set
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.evidence import DECLARED, MEASURED_READ
+from pitloom.core.model_companion import (
+    DIRECTORY_ROLE,
+    SERIALISATION_ROLE,
+    CompanionFile,
+    Serialisation,
+)
+from pitloom.core.project_markers import PROJECT_MARKERS
+from pitloom.extract._hf_sidecar import SidecarCache, fill_from_folder
+from pitloom.extract._model_directory_walk import ListedFile
+from pitloom.extract.ai_model.directory_formats import (
+    CONTAINER_FORMATS,
+    MARKER_CAP,
+    Marker,
+    MarkerOverCap,
+    bundle_format,
+    container_part,
+    directory_entry,
+    directory_recognition_of,
+    is_marker_name,
+    recognise_directory,
+)
+from pitloom.extract.ai_model.limits import cap_and_warn
+from pitloom.logging_config import loggable
+from pitloom.messages import emit
+from pitloom.messages.files import warn_over_cap
+from pitloom.messages.model_formats import NO_READER, NO_READER_DIRECTORY_LINE
+
+__all__ = [
+    "PACKAGE_MARKER",
+    "DirectoryCandidate",
+    "Listed",
+    "container_serialisation_files",
+    "directory_paths",
+    "directory_serialisation_files",
+    "is_container",
+    "is_package_root",
+    "members_by_directory",
+    "outermost",
+    "read_directory_candidate",
+    "recognise_said",
+    "sorted_candidates",
+    "under_any",
+]
+
+log = logging.getLogger(__name__)
+
+#: The file that makes a directory a Python package.
+PACKAGE_MARKER = "__init__.py"
+
+
+@dataclass(frozen=True)
+class DirectoryCandidate:
+    """A directory confirmed as a model of a directory format, as one
+    producer sees it.
+
+    Attributes:
+        distribution_path: Its POSIX in-distribution path (its name alone
+            for a directory named on its own; a Git URL's clone root by the
+            repository's name).
+        physical_path: Its stable display path (as
+            :attr:`~pitloom.extract.scan_candidates.ModelCandidate.physical_path`).
+        model_format: The format its marker showed.
+        files: Its files, sorted by name (:class:`ListedFile`); each call
+            lists them (and may warn) again, so a reader calls it once.
+        package_root: Whether a Python package's or project's file is
+            directly in it (:func:`is_package_root`): a container is then no
+            model directory.
+        read_path: The directory on disk, when it is one (its sidecars are
+            read beside it); ``None`` in a wheel.
+        sibling: Whether a regular file of a given name is beside the
+            directory (in its parent), spelt exactly; ``None``: unknown.
+        marker: At most :data:`MAX_MARKER_BYTES` plus one bytes of the file
+            of a given name directly in it, ``None`` when it is not there as
+            a regular file or cannot be read.
+        sidecars_at: The folder whose sidecars describe it (its parent), or
+            ``None`` when none is read (a wheel; a Git URL's clone root,
+            whose parent is no part of the repository).
+        quiet_files: Its files listed saying nothing, with the first problem
+            that listing met (a cap, a file that could not be read), else
+            ``None``: a walk on disk only
+            (:func:`~pitloom.extract._model_directory_walk.walk_quietly`);
+            ``None`` where *files* says nothing (a project's, a wheel's).
+    """
+
+    distribution_path: str
+    physical_path: str
+    model_format: AiModelFormat
+    files: Callable[[], list[ListedFile]]
+    package_root: bool
+    read_path: Path | None = None
+    sibling: Callable[[str], bool] | None = None
+    marker: Callable[[str], bytes | None] | None = None
+    sidecars_at: Path | None = None
+    quiet_files: Callable[[], tuple[list[ListedFile], str | None]] | None = None
+
+
+def is_package_root(names: Collection[str]) -> bool:
+    """Whether a directory whose files directly in it are *names* (bare
+    names) is a Python package's (``__init__.py``) or a project's
+    (:data:`~pitloom.core.project_markers.PROJECT_MARKERS`)."""
+    return PACKAGE_MARKER in names or any(m in names for m in PROJECT_MARKERS)
+
+
+def is_container(fmt: AiModelFormat) -> bool:
+    """Whether *fmt* is recognised by a marker in a directory of any name
+    (:data:`~pitloom.extract.ai_model.directory_formats.CONTAINER_FORMATS`),
+    not by a bundle's suffix."""
+    return fmt in CONTAINER_FORMATS
+
+
+def directory_paths(paths: Iterable[str]) -> list[str]:
+    """The directories of the POSIX *paths* that could be models, sorted:
+    each ancestor with a bundle suffix, and the directory of each file named
+    as a container marker; never the distribution's root."""
+    found: set[str] = set()
+    for path in paths:
+        pure = PurePosixPath(path)
+        for parent in pure.parents:
+            if parent.name and bundle_format(parent.name) is not None:
+                found.add(parent.as_posix())
+        if is_marker_name(pure.name) and pure.parent.name:
+            found.add(pure.parent.as_posix())
+    return sorted(found)
+
+
+def members_by_directory(
+    paths: Iterable[str], directories: Iterable[str]
+) -> dict[str, list[str]]:
+    """Each of the POSIX *directories* to the *paths* under it, in the order
+    of *paths*, from one pass over them (each path's ancestors looked up):
+    never a scan of every path per directory."""
+    found: dict[str, list[str]] = {directory: [] for directory in directories}
+    for path in paths:
+        for parent in PurePosixPath(path).parents:
+            members = found.get(parent.as_posix())
+            if members is not None:
+                members.append(path)
+    return found
+
+
+def under_any(path: str, directories: Set[str]) -> bool:
+    """Whether the POSIX *path* is under one of *directories* (each of its
+    ancestors looked up)."""
+    return any(
+        parent.as_posix() in directories for parent in PurePosixPath(path).parents
+    )
+
+
+def outermost(paths: Iterable[str]) -> list[str]:
+    """The POSIX *paths* not under another of them, sorted."""
+    chosen: set[str] = set()
+    for path in sorted(set(paths)):
+        if not under_any(path, chosen):
+            chosen.add(path)
+    return sorted(chosen)
+
+
+def recognise_said(
+    name: str, read: Callable[[Marker], bytes | None], shown: str
+) -> AiModelFormat | None:
+    """:func:`~pitloom.extract.ai_model.directory_formats.recognise_directory`
+    of the directory *name* (named *shown*), a marker over its cap said once
+    in an ``over-cap`` line: the directory is then no model."""
+    try:
+        return recognise_directory(name, read)
+    except MarkerOverCap as exc:
+        warn_over_cap(
+            log,
+            MARKER_CAP,
+            f"{shown.rstrip('/')}/{exc.marker.name}",
+            "the directory not recognised as a model",
+            once=True,
+        )
+        return None
+
+
+def _name_of(candidate: DirectoryCandidate) -> str:
+    """The directory's own name."""
+    return PurePosixPath(candidate.distribution_path).name
+
+
+def _companions(
+    files: Iterable[ListedFile],
+    name: str,
+    role: str,
+    serialisation: Serialisation | None,
+) -> list[CompanionFile]:
+    """The *files* of a model directory as companion files of *role*, each
+    named by its path from the directory's parent: under *name*, the
+    directory's own (its files' paths alone for ``""``)."""
+    return [
+        CompanionFile(
+            f"{name}/{listed.name}" if name else listed.name,
+            role,
+            listed.sha256,
+            listed.sha512,
+            listed.size,
+            serialisation,
+            listed.unmeasured,
+        )
+        for listed in files
+    ]
+
+
+def read_directory_candidate(
+    candidate: DirectoryCandidate, sidecars: SidecarCache | None
+) -> AiModelMetadata:
+    """The entry of the model directory *candidate*: its name and format,
+    the declared facts of a compiled Core ML model's ``metadata.json``, its
+    files (role ``directory``), what the files beside it state (on disk
+    only), the entry cap, then one ``reader-missing`` line."""
+    fmt = candidate.model_format
+    name = _name_of(candidate)
+    metadata = None
+    if fmt == AiModelFormat.COREML_COMPILED and candidate.marker is not None:
+        metadata = candidate.marker("metadata.json")
+    meta = directory_entry(fmt, name, metadata)
+    info = meta.format_info
+    info.file_name = name
+    info.file_path_relative = candidate.distribution_path
+    info.physical_path = candidate.physical_path
+    meta.companion_files = _companions(candidate.files(), name, DIRECTORY_ROLE, None)
+    if candidate.sidecars_at is not None:
+        fill_from_folder(meta, candidate.sidecars_at, candidate.physical_path, sidecars)
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+    emit(
+        log,
+        NO_READER,
+        logging.INFO,
+        line=NO_READER_DIRECTORY_LINE,
+        format=fmt,
+        file=candidate.physical_path,
+    )
+    return meta
+
+
+def _recognised(fmt: AiModelFormat, directory: str | None) -> Serialisation:
+    """The :class:`Serialisation` of a directory of *fmt* (named
+    *directory*, ``None`` for the model file's own directory)."""
+    recognised = directory_recognition_of(fmt)
+    evidence = DECLARED if recognised.declared else MEASURED_READ
+    return Serialisation(str(fmt), evidence, recognised.field, directory=directory)
+
+
+#: The record of a serialisation listed under a read model: its files, else
+#: none and why (a problem its quiet listing met).
+Listed = tuple[list[CompanionFile], str | None]
+
+
+def _quietly(candidate: DirectoryCandidate) -> tuple[list[ListedFile], str | None]:
+    """The files of *candidate*, listed once, saying nothing: it is listed
+    under a model Pitloom reads, which says nothing new of its own."""
+    if candidate.quiet_files is not None:
+        return candidate.quiet_files()
+    return candidate.files(), None
+
+
+def directory_serialisation_files(candidate: DirectoryCandidate) -> Listed:
+    """The record of *candidate* as another serialisation of the model
+    beside it: each file of it, measured, with the directory's format, how
+    it was recognised and the directory's name; none and why when its
+    listing met a problem (:func:`_quietly`)."""
+    files, problem = _quietly(candidate)
+    if problem is not None:
+        return [], problem
+    name = _name_of(candidate)
+    found = _recognised(candidate.model_format, name)
+    return _companions(files, name, SERIALISATION_ROLE, found), None
+
+
+def container_serialisation_files(candidate: DirectoryCandidate) -> Listed:
+    """The record of the container *candidate* (a SavedModel, an Orbax step)
+    whose directory is the model file's own as another serialisation of
+    that model: only the files that are the container's own
+    (:func:`~pitloom.extract.ai_model.directory_formats.container_part`),
+    named by their path from the directory, measured, with the format and
+    how it was recognised; none and why as
+    :func:`directory_serialisation_files`. Its files are listed once (each
+    read once)."""
+    files, problem = _quietly(candidate)
+    if problem is not None:
+        return [], problem
+    listed = {file.name for file in files}
+    fmt = candidate.model_format
+    own = [f for f in files if container_part(fmt, f.name, listed.__contains__)]
+    return _companions(own, "", SERIALISATION_ROLE, _recognised(fmt, None)), None
+
+
+def sorted_candidates(
+    candidates: Sequence[DirectoryCandidate],
+) -> list[DirectoryCandidate]:
+    """*candidates* sorted by distribution path, then physical path, the
+    outermost only (one under another is a file of it)."""
+    ordered = sorted(candidates, key=lambda c: (c.distribution_path, c.physical_path))
+    keep = set(outermost(c.distribution_path for c in ordered))
+    return [c for c in ordered if c.distribution_path in keep]

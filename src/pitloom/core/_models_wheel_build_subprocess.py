@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import subprocess  # nosec B404
 import sys
 import time
@@ -44,6 +43,7 @@ from pitloom.core._models_wheel_build_kill import (
 )
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.optional_libraries import BUILD, missing
+from pitloom.core.untrusted_text import terminal_text as _clean_line
 from pitloom.log_masking import masked_lines
 from pitloom.messages import BUILD_FRAME
 from pitloom.messages.build import (
@@ -64,15 +64,6 @@ _LOG_FILE_NAME = "build.log"
 _WAIT_SLICE_SECONDS = 0.25
 
 _LOG_TAIL_BYTES = 8192
-
-# String sequences (OSC hyperlinks/titles, DCS, SOS, PM, APC) up to their
-# BEL/ST terminator or the end of the line, CSI sequences (colours, cursor
-# moves), then any other C0/C1 control. 7-bit and 8-bit introducers both.
-_ANSI_STRING_RE = re.compile(
-    r"(?:\x1b[\]PX^_]|[\x90\x98\x9d\x9e\x9f])[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)?"
-)
-_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
-_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 class BuildTimeoutError(Exception):
@@ -323,13 +314,6 @@ def _read_log_tail(log_path: Path) -> list[str]:
     if size > _LOG_TAIL_BYTES and len(lines) > 1:
         lines = lines[1:]
     return lines
-
-
-def _clean_line(line: str) -> str:
-    """*line* without ANSI sequences, each other control character a space:
-    a word boundary a credential masker needs (``abc<BEL>ghp_...``) stays."""
-    line = _ANSI_CSI_RE.sub("", _ANSI_STRING_RE.sub("", line))
-    return _CONTROL_CHARS_RE.sub(" ", line).strip()
 
 
 def _last_message_line(lines: list[str]) -> str:

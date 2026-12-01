@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-23
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -297,3 +297,14 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   figure once, apply that definition in each reader, and keep a narrower
   figure for its own field; check what the format stores once that its index
   lists twice.
+- **A weight-comparison report names its subject, not its bytes.** Cisco's
+  Model Provenance Kit 1.2.0 (`provenancekit compare|scan --json`) states
+  which models share weights, but names each model only as it was typed (a
+  Hub id, or a folder path; `model_info.model_path`, `model_a`, `model_b`)
+  and gives no digest of any weight file it read. A finding can therefore be
+  bound to a model only by that name, never to the bytes the SBOM hashes
+  itself, and a folder rewritten after the run carries the old finding.
+  Measured on the seven captured reports (`tests/fixtures/provenance-kit/`,
+  2026-11-28); ledger FG-23. Do: record such a report's own SHA-256 beside
+  each finding, bind by name, say in the docs that the report must stay with
+  the model it describes, and ask the tool for per-file digests.

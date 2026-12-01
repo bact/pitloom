@@ -1,0 +1,72 @@
+	¹
+
+x
+*
+@ €R
+linear_0*	
+€ €¢‹
+EPitloom test fixture: ML Program, linearly quantised weights (iOS 18)0.0.1Pitloom test suite"CC0-1.0¢:
+,com.github.apple.coremltools.conversion_date
+2026-11-30¢2
+#com.github.apple.coremltools.sourcemilinternal¢+
+$com.github.apple.coremltools.version9.0²”
+main†
+
+x
+
+
+@CoreML8á
+CoreML8Õlinear_0˜
+constexpr_blockwise_shift_scaleE
+data=
+;9
+
+€
+@*"
+@model_path/weights/weight.bin@G
+scale>
+<:
+
+€
+*#
+@model_path/weights/weight.bin€A2
+linear_0_weight_0_quantized
+
+€
+@*1
+name)
+!
+"
+linear_0_weight_0_quantized
+const 
+linear_0_bias_0
+
+€*%
+name
+
+"
+linear_0_bias_0*;
+val4
+
+€*#
+@model_path/weights/weight.binÀE
+linear
+bias
+
+linear_0_bias_0)
+weight
+
+linear_0_weight_0_quantized
+
+x
+
+x
+linear_0
+
+
+€*
+name
+
+"
+
+linear_0

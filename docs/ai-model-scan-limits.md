@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -83,7 +83,8 @@ parse failure (the wheel gate, ceiling and budget apply to wheel scans only).
 The suffix filter of a scan only chooses which files to look at: a file named
 explicitly is read by its content, whatever its suffix (`x.dat` with GGUF
 magic is a GGUF model). A model whose read fails or exceeds a bound is written
-as a stub with that one `WARNING:`, and the command exits 0 (`enrich` writes
+as a stub with that one `WARNING:` (a recognised TensorFlow Lite or Core ML
+`.mlmodel` keeps its file, digests and sidecar facts instead), and the command exits 0 (`enrich` writes
 its fragment: it reads the model too, and its enrichers read the README or
 model card next to the file). A file that is not a model, an absent one or an
 unreadable one fails instead: one `ERROR:` (framed by the command, `loom model`,
@@ -177,8 +178,11 @@ for a wheel you trust`. To read them, for a wheel you trust:
 
 There is no `[tool.pitloom]` key, on purpose: a config file can sit in the
 untrusted tree, so it must not be able to switch the protection off. On any
-other target the option warns that it has no effect. Keras v3, NumPy, PT2
-and CRFsuite readers do not pass the file to a native library, and the
+other target the option warns that it has no effect. Keras v3, NumPy, PT2,
+CRFsuite, TensorFlow Lite and Core ML `.mlmodel` readers do not pass the
+file to a native library (TensorFlow Lite's and Core ML's are Pitloom's own
+bounded standard-library readers, each with a work budget, and need no
+library), and the
 Safetensors reader's Rust library is read in full on purpose: these are not
 gated; the [caps](ai-model-scan-limits-caps.md#size-and-count-caps) still apply to them.
 
@@ -214,7 +218,8 @@ lifts only this gate: the repository's own `[tool.pitloom]` is still ignored
 and its build backend is still not run. Cloning the repository and running `loom model <file>` or `loom
 project <dir>` on the copy reads them too, but also trusts the repository's
 configuration and build file list. Keras v3, Safetensors, NumPy, PT2 and
-CRFsuite files are read in full, with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
+CRFsuite files are read in full, and a TensorFlow Lite or Core ML `.mlmodel`
+file by its bounded reader, with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
 
 ## What is a model
 
@@ -225,6 +230,8 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 | :----- | :---------------------- |
 | CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
+| TensorFlow Lite | The bytes `TFL3` at offset 4, whatever the suffix but one of another format Pitloom reads (a `x.onnx` with them is read as ONNX and fails; a scan looks at `.tflite` files) |
+| Core ML `.mlmodel` | The suffix and the leading bytes `0x08`, a byte under `0x80`, `0x12`: both are needed (no magic) |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |
 | HDF5 | Its magic bytes, whatever the suffix; or, by `.h5`/`.hdf5`, any non-empty header (an HDF5 file may start with a userblock) |

@@ -20,7 +20,8 @@ from collections.abc import Iterator
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
-from pitloom.extract.scanner import UsageSource, attach_usage_references
+from pitloom.extract.scan_candidates import UsageSource
+from pitloom.extract.scanner import attach_usage_references
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from pitloom.messages.models import USAGE_UNUSABLE

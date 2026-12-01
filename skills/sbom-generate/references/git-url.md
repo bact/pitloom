@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -123,7 +123,9 @@ URL is read by the host's conventions. Rules to state to the user:
 ## A model file or folder (Pitloom 0.23.4 and later)
 
 A URL naming an AI model file (any supported format), or a folder or the
-repository holding one, gives a model SBOM; `loom generate <url>` chooses
+repository holding one, or a folder or repository root that is itself a
+model directory (a SavedModel, an Orbax checkpoint, an `.mlpackage`: a root
+named by its repository), gives a model SBOM; `loom generate <url>` chooses
 and `loom model <url>` is model only. `loom project <url>` is project only:
 a folder with models and no project fails with `git.no-project`
 (`[project-not-found/model-files]`), naming `loom model <url>` and `loom
@@ -144,16 +146,21 @@ generate <url>`. Rules to state:
   repository; not read` each (`[file-unreadable/outside-repository]`), and
   counts files found outside later in one more line.
 - A folder is read non-recursively (the repository URL reads the root files
-  only): a model in a subfolder needs that folder's URL or the file's.
+  only): a model in a subfolder needs that folder's URL or the file's. A
+  folder that is a model directory, or holds one directly, lists every file
+  under that directory (listed, not read: `[reader-missing]`).
 - One model per SBOM: several models in a folder give `INFO: FILE=<file>: one
   of several AI model files` per file, then `ERROR: loom <command>: ... several AI model files
-  ...; name one file` (`[model-ambiguous]`). Ask which one and rerun with the
+  ...; name one file` (`[model-ambiguous]`); with a model directory among
+  them, `one of several AI models, a model directory` (or `a model file`)
+  each, then `several AI models (N files or model directories); name one`. Ask which one and rerun with the
   file's URL (non-interactively, report the list). Neither a project nor a
   model: `ERROR: loom <command>: ... no Python project (pyproject.toml, setup.cfg or setup.py)
   and no AI model file of a supported format ...` (`[project-or-model-not-found]`;
   `git.no-project` only when the repository has subprojects). `loom model
-  <url>` on such a folder says `not an AI model file of a supported format`
-  (`[model-wrong-format]`) instead.
+  <url>` on such a folder says `neither an AI model directory of a supported
+  format nor holding an AI model file of one` (`[model-wrong-format]`)
+  instead.
 - In a model SBOM, and in a project SBOM (`loom project`, or `loom generate`
   on a folder with a project config) for the model files in its build file
   list, fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed
@@ -161,7 +168,8 @@ generate <url>`. Rules to state:
   these formats are listed without metadata ... [reader-unsafe/remote]` per
   SBOM): their readers (a C/C++ library, a pickle parser, GGUF's parsing
   loop) are not run on a download. Keras, Safetensors (its Rust library, on
-  purpose), NumPy, CRFsuite and PT2 are read in full. Offer, never do
+  purpose), NumPy, CRFsuite and PT2 are read in full, and so are TensorFlow Lite
+  and Core ML `.mlmodel` (Pitloom's own bounded readers). Offer, never do
   unasked, generating again with `--trust-model-files` for a repository the
   user trusts (it lifts only this gate; the repository's own configuration is
   still ignored). Cloning and running `loom model <file>` or `loom project

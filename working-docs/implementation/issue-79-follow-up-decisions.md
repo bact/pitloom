@@ -1,0 +1,153 @@
+---
+Created: 2026-11-30
+Last-Modified: 2026-12-01
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Issue #79 follow-ups: decision log
+
+See also: [issue-79-follow-up-second-opinion.md](issue-79-follow-up-second-opinion.md)
+(the review this log answers),
+[issue-79-follow-up-decisions-readers.md](issue-79-follow-up-decisions-readers.md)
+(rows B0-B40), [model-provenance-kit.md](../design/model-provenance-kit.md).
+
+Work done after PR #589 while the owner was away (2026-11-30). Every choice
+made without the owner is listed here with the alternative and how to undo
+it, so that each can be changed or reverted. A row's commit is filled in
+when the change lands.
+
+## What the owner decided
+
+| Id | Decision |
+| :- | :------- |
+| U1 | The follow-ups go in new pull requests; #589 is left as it is. |
+| U2 | With `--provenance-scan`, a kit that is not available stops the run with an error. A kit that ran and failed (timeout, non-zero exit, unreadable report) still warns. |
+| U3 | A kit outside the supported version range warns; so does a kit whose version cannot be read ("support unconfirmed"). The scan still runs. |
+| U4 | TensorFlow Lite and Core ML `.mlmodel` get real readers, written by hand with no dependency. |
+| U5 | The coverage gaps inherited from `main` are closed. |
+
+## Branches
+
+| Branch | Base | Work |
+| :----- | :--- | :--- |
+| `cover-main-gaps` | `main` | U5 |
+| `kit-required-when-asked` | `model-provenance-kit` (#589) | U2, U3 |
+| the reader branches (named in their section when created) | `kit-required-when-asked` | U4, in steps |
+
+The reader work is stacked on the kit branch because both regenerate the
+message reference, the skill references and the changelog: in sequence
+they are regenerated, never merged by hand (second opinion, "Overall").
+
+## Choices made without the owner
+
+To revert a choice: revert its commit (each choice is its own commit where
+that was possible), or change the one constant or branch the row names.
+
+### Kit must be available when asked (U2, U3)
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| A1 | A missing kit fails the run even when the project holds no model the kit would read. | Fail only when a scan would have run. | The literal reading of U2; a pipeline does not start failing the day a model is added. | `308ab13` |
+| A1a | The kit is looked for before extraction and any build, beside the place the report files are read, and once per embed batch. | Leave the check where the runner is made today (after extraction). | Second opinion A1: a late error wastes a build, and a batch of N wheels would say it N times. | `308ab13` |
+| A1b | Where the flag has no effect (a Hub model, an sdist, a Git URL) a missing kit is not an error: the existing no-effect warning is said and the run goes on. | Fail there too. | Nothing was asked of the kit on those targets; the flag is already documented as inert there. | `308ab13` |
+| A2 | "Cannot be started" (the program is there but the system refuses to start it) is "not available" and stops the run. Only the start counts: a failure after the program started is "ran and failed". A named command that is not executable is refused before any run. | Treat every `OSError` of a run as a start failure (today's shape). | Second opinion A2: the `except OSError` also wrapped pipe reads and kills after the start. | `308ab13` |
+| A2a | A launcher that starts and exits 126/127 (its interpreter is gone) is "ran and failed": a warning. | Class it as not available. | Pitloom cannot tell it from a kit that chose that exit status; recorded as deliberate. | `308ab13` |
+| A3 | Supported range `==1.2.*` (one constant). Pre-releases of 1.2 count as inside. A version string that is not PEP 440 is "unknown". | `==1.2.0` (warns on every patch) or `>=1.2,<2` (unmeasured). | Only 1.2.0 was measured; the kit calls itself beta. | `308ab13` |
+| A3a | The version warning is a new message code with its own condition, effect `weaker`, never a variant of `provenance-scan-unusable`. A new catalogue condition is added for it. **Flagged for the owner**: a new condition is a catalogue-level change. | A variant of `provenance-scan-unusable`. | Second opinion A3: that code's advice would make a skill report a failed scan when the scan ran. | `308ab13` |
+| A4 | The fatal cases have ERROR-only lines; no code mixes an ERROR and a WARNING for the same situation after this change, except where the catalogue already did (`provenance-scan-unusable/kit-command`: named command versus one found on `PATH`), and there both become errors. | Keep the WARNING twin lines. | Skills key on the code and level. | `308ab13` |
+
+Further points decided while building the kit change (`308ab13`, PR #618):
+
+| Id | Choice | Alternative not taken | Why |
+| :- | :----- | :-------------------- | :-- |
+| A5 | No new exception type for a start failure: `core/bounded_run` has `start()` and `capture_started()`, and `capture()` calls both. | A dedicated exception raised from `capture()`. | It would have been a new uncoded raise site on the path git uses. |
+| A6 | A Hub model never gets a kit runner, also when report files are given with the scan flag. Before, that combination made a runner that only warned "no local directory". | Keep the runner there. | The flag is inert on a Hub model; the runner did nothing. A library caller's own config asking for a scan on a Hub model is now dropped without a warning: **flagged for the owner**. |
+| A7 | `bounded_run` waits for the stderr reader (at most 10 s) before the pipes close. | Leave it. | A real defect the new path exposed: the reader could touch a closed pipe (seen once as a flaky failure, then reproduced). It also affects the git runner, for the better. |
+| A8 | In an embed batch a start failure stops the batch; wheels already embedded keep their SBOM. | Roll back. | Nothing is half-written; the catalogue text says so. |
+| A9 | The kit is started once with `--help` and killed at once when the runner is made (before its version is read), outputs to `DEVNULL`, in the same environment and private working directory as a run; not waited for. A later run that cannot start is the same error. | Start it only at the first run. | A1 says a kit that is not available fails even with no model; a garbage executable on `PATH` passed the lookup and gave exit 0. |
+| A10 | Each start goes through one context manager (`_kit_start.kit_process`) that kills the tree unless the exit was collected, closes the pipes and reaps it on every way out, so an interrupt between the start and `capture_started()` leaves nothing. `capture_started()` joins its cancelled timer (at most 1 s). | Leave the gap; leave the timer thread. | Review: an interrupt there left the kit running with its directory removed under it; the live timer thread made a thread-count test flaky. |
+| A11 | A version the kit's metadata states that is not PEP 440 is recorded as stated (`Tool:` segment, tool version), and the warning names it: "is not a version Pitloom can compare". | Treat it as absent in both places. | Record precisely, map loosely: the metadata states it; only the comparison fails. |
+| A12 | `run_enrichers*` raise `InternalError` for a config asking for a scan with no runner; the Hub-model and sdist routes pass `without_scan(config)`. | Ignore the field silently. | A future caller that forgot `kit_runner()` would get no scan, silently. |
+| A13 | The directories of a start of the kit are removed patiently: when the removal fails it is tried again, after short waits, for at most 2 seconds (`temp_dirs.remove_temp_dir(..., patience=)`; other callers are unchanged). | Wait for every process of the killed tree to end; or loosen the test. | Found by CI on Windows: a killed tree lets go of its working directory a moment after its parent is reaped, so the directory was sometimes left behind with a warning. Windows gives no simple way to wait for a tree; the test was right. The git checkout directory has the same shape and is left as it is. |
+| A14 | Second review of A9-A13. A Git target never looks for or runs the kit, also when a library caller's own config asks for the scan: both Git routes pass `without_scan(config)`, which now takes a `PitloomConfig` too. The scan is dropped without a message, as on the Hub-model and sdist routes. | Say a `WARNING:` that the scan was dropped on these routes. | A1b said so and the docs said so; the code did not for a library config. A warning on all inert routes is a separate, wider change: left for the owner. | |
+| A15 | Each wait of the patient removal is cut to the time left, so the total never passes the patience (it could reach 3.15 s for 2 s). A patience over 60 seconds (`inf` included) is 60; a negative one or NaN tries once. | Refuse a patience that is not finite. | The stated bound was false. A cap cannot loop for ever and needs no new error. | |
+| A16 | The Git checkout directory is removed with the same patience after a timeout or size-cap kill (one constant, `temp_dirs.KILLED_TREE_PATIENCE_SECONDS`). This closes the gap A13 left. | Leave it as A13 did. | Same shape, same Windows hazard; it costs nothing when the first removal succeeds. | |
+| A17 | The start probe always runs in an offline environment (no `HF_TOKEN`, no Hub access). | Give it the run's environment. | It only proves the start; a token is not needed for that. | |
+| A18 | After a kill the system refuses, the exit is waited for at most 2 seconds; a process still running is then left, its pipes closed, without a message. | Wait without bound; or say a warning. | A refused kill must not hang the run; the existing code already treats a failed kill as no error. | |
+| A19 | A version the kit states that the version pattern rejects (`v1.2.0`, over 64 characters) is still recorded as none and warned about as one that cannot be told; only the texts changed to say so. | Accept a leading `v`; record the string as stated. | Smallest change that makes text and behaviour agree; the pattern is what keeps the string from forging a log line or a provenance segment. | |
+
+### Readers for TensorFlow Lite and Core ML (U4)
+
+Rows B0-B40 are in
+[issue-79-follow-up-decisions-readers.md](issue-79-follow-up-decisions-readers.md).
+
+### Coverage gaps from `main` (U5)
+
+| Id | Choice | Alternative not taken | Why | Commit |
+| :- | :----- | :-------------------- | :-- | :----- |
+| C1 | Tests only. A guard that cannot be reached is reported in the pull request, not removed. | Remove dead guards. | Second opinion C: a source change on `main` code should not be made unattended. | |
+
+## What was done about the second opinion
+
+Every point of the review was accepted except as noted in the rows above.
+Its three top risks are guarded as follows:
+
+1. Rulings reversed silently: B0 lands first with a before/after sweep that
+   must be byte-identical; no rulings test is edited in that step.
+2. One remembered schema: B0a.
+3. Behaviour depending on the machine's `PATH`: every kit test and the
+   manual matrix pin `PATH`; no fatal case shares a level with a warning.
+
+## Not done, for the owner
+
+Pull requests, in merge order (none merged; #617 is independent):
+#589 (the original), #618 (kit), #619 (format roles), #620 (TF Lite),
+#621 (Core ML); #617 (coverage gaps from `main`). Each of #618-#621 has
+`main` as base so that CI runs, so its diff includes the ones before it
+until they merge.
+
+To decide:
+
+- A3a: the new catalogue condition `untested` (the kit version warning).
+- A6: a library caller whose own config asks for a scan on a Hub model is
+  ignored without a warning.
+- A9: the kit is started once with `--help` when a scan is set up, to
+  prove it starts. Revert that row if the kit should not be run for a test.
+- B19: in a scan, an unread file (Flax) or a model directory of another
+  format family beside a read TF Lite or Core ML file is listed under it;
+  one test input (`hfanchor`: a `.tflite` beside an `.mlpackage`) and one
+  (`hfrealunread`: Flax beside a `.tflite`) lose a package this way.
+- B31: whether a parameter count from the shapes a file states (the weights
+  not read) is `measured` or `declared`, across formats.
+- The copyright holder of FluidInference's Core ML conversion of Silero VAD
+  (none stated; `coreml/third-party-notices.md`), or replace that fixture
+  with an ML Program made by us.
+- #617: its `CHANGELOG.md touched` check is red by design (tests only), as
+  on #590 and #593; add an entry if it should be green.
+
+Not done:
+
+- No mutation run over the whole of the new readers; each review round
+  broke 5 to 13 checks by hand and a test failed for each.
+- No test against a live kit, and no network route (Hub, Git URL) was run.
+- The `sbom-generate` skill is at its limits (description 1024 of 1024
+  characters, body 16,384 of 16,384 bytes); `docs/ai-model-formats-fields.md`
+  is at 28.9 KB of 30. The next addition to any of them needs a cut or a
+  split first.
+- `ModelDescription` facts the Core ML reader keeps only as properties
+  (states, training inputs) are in the ledger as FG-27.
+- The pull request descriptions carry a "Generated by" footer that the API
+  adds on every write from this session; it has to be removed by hand.
+- A14: a library config's scan is dropped without a message on Git, Hub
+  model and sdist routes. Whether to say a `WARNING:` there.
+- `loom model w.zip` (TF Lite bytes under another suffix) inside a
+  SavedModel lists none of the SavedModel's own files and says nothing.
+  Older than this work; found by the second review, not changed.
+- `tests/messages/test_drift_strict_child.py::test_a_lazy_fixture_keeps_the_watch`
+  (from `main`) failed once on Windows on #619: its child pytest session
+  met a temporary directory that had gone. Green on a re-run; the cause was
+  not found.
+- In this container the 77 tests of `tests/scripts/action` fail (`rm` is
+  not on their `PATH`), also on the untouched base; CI runs them.

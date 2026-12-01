@@ -110,6 +110,7 @@ __all__ = [
     "annotation_fields_statement",
     "build_conflict_annotation",
     "build_enrichment_annotation",
+    "build_json_annotation",
     "build_provenance_annotation",
     "build_provenance_comment",
     "build_source_metadata_annotation",
@@ -138,6 +139,20 @@ def _build_json_annotation(
         contentType="application/json",
         subject=subject_spdx_id,
         statement=canonical_json(statement_obj),
+    )
+
+
+def build_json_annotation(
+    subject_spdx_id: str,
+    statement_obj: dict[str, Any],
+    creation_info: spdx3.CreationInfo,
+    annotation_spdx_id: str,
+) -> spdx3.Annotation:
+    """An ``application/json`` Annotation of *subject_spdx_id* whose
+    statement is *statement_obj* as canonical JSON: the one shape every
+    JSON annotation of Pitloom's has."""
+    return _build_json_annotation(
+        subject_spdx_id, statement_obj, creation_info, annotation_spdx_id
     )
 
 

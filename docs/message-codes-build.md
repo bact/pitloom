@@ -218,6 +218,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Printed after**: `Pitloom build hook: <text>` (the Hatchling build hook, its
   own warnings and notes), on its WARNING lines; the prefix is not part of the
   line.
+- **Printed after**: `Model Provenance Kit: <text>` (--provenance-scan: a run of
+  the Model Provenance Kit, its temporary directory), on its WARNING lines; the
+  prefix is not part of the line.
 - **Lines**:
 
   ```text

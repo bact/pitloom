@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-11-22
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,6 +32,10 @@ way for every format that can express it, through the shared helper:
 | `quantization`, `hyperparameters` | the reader | Scalars only; arrays by length |
 | `inputs`, `outputs` | the reader | Only what the file states; a derived one says `Method: derived_from_format` |
 | `properties`, `raw_metadata` | `source_metadata()` | Every format keeps its verbatim metadata under the same caps |
+| `type_of_model`, `architecture`, `hyperparameters` from Hugging Face config files | `config_fields()` (`ai_model/hf_config.py`), for the Hub's copies and a local folder's sidecars (`extract/_hf_sidecar.py`) | A sidecar fills only what the model file leaves absent; each value `declared`, its provenance the file and key |
+| `tokenizer` | `tokenizer_info()` (`ai_model/tokenizer_facts.py`) for `tokenizer_config.json`/`tokenizer.json`, `gguf_tokenizer()` for GGUF; `attach_tokenizer()` merges | Facts only as stated; a count from an array's length says `Method: array_length` |
+| `base_models` | `card_base_models()` for a card (Hub and local), `hub_base_models()` for Hub tags, `gguf_lineage()` for GGUF; `fold_base_models()` (`core/base_model.py`) folds a later source in | `None` absent, `[]` stated none; a Hub id in any case is one base; the file's statement first, a card fills its gaps; the derivation kind only as stated |
+| `model_family` | GGUF `general.basename` (`gguf_lineage()`), else `config.json` `model_type` (`config_fields().model_family`, the same statement as `type_of_model`) | Declared, its source in the provenance; the file's own wins |
 
 Rules:
 
@@ -76,6 +80,9 @@ Rules:
 | Hugging Face Hub | labels | not read |
 | Hugging Face Hub (model card) | `license_name` beside `license: other` | not read; the card path falls back to licence-file detection |
 | Hugging Face Hub (dataset card) | placeholder rule | its own (`other` only), not the shared `is_vague_license_value` |
+| Core ML | parameter count (every type but ML Program) | weights in nested layer messages, other models or the OS; the whole type member would be read (`weight-reader-missing`, one `INFO:` per model) |
+| TensorFlow Lite | quantization | stored per tensor (`QuantizationParameters`: scale, zero point, quantised dimension), not read (choice B5): no reader derives a model's `quantization` from tensor types, and a per-tensor scale is no model-level value |
+| TensorFlow Lite | licence, author, name, version beyond `TFLITE_METADATA` | the schema has none; only the Model Metadata FlatBuffer states them (1 of 3 real files measured with it states a licence) |
 
 ## 2. What the file records: read the format, not the binding
 
@@ -111,7 +118,7 @@ nobody checked the file format for it; do not assume.
 | Format | Versions the code knows | Stored in the file | Not stored (do not read), or stored and deliberately not read | Version-dependent |
 | - | - | - | - | - |
 | fastText | header int32 after magic `793712314` | `dim`, `ws`, `epoch`, `minCount`, `neg`, `wordNgrams`, `loss`, `model`, `bucket`, `minn`, `maxn`, `lrUpdateRate`, `t` (`Args::save`) | Not stored: `lr`, `minCountLabel` (loader defaults); labels of cbow/skipgram are the word vocabulary | version 11: loader resets `maxn` to 0, supervised only (`fasttext.py`) |
-| GGUF | header version (kept as `GGUF.version`) | typed key-value pairs (`general.*`, `<arch>.*`), tensor infos | Stored, recorded by length only: arrays (but `general.datasets`, read as datasets); `general.file_type` 1024 (`GUESSED`) is not a stated type | not the format version: a sharded model (`split.count` above 1) gets no summed parameter count (`gguf.py`) |
+| GGUF | header version (kept as `GGUF.version`) | typed key-value pairs (`general.*`, `<arch>.*`, `tokenizer.ggml.*`), tensor infos; `general.base_model.<id>.*` and `general.source.*` (`_gguf_lineage.py`), `general.basename` | Stored, recorded by length only: arrays (but `general.datasets`, read as datasets; tokenizer arrays, counted); `general.file_type` 1024 (`GUESSED`) is not a stated type; no derivation kind of a base model is stored | not the format version: a sharded model (`split.count` above 1) gets no summed parameter count (`gguf.py`) |
 | ONNX | `ir_version`, opset imports | graph, initializers, `metadata_props`, `model_version`, `producer_*`, `domain` | an unset proto3 scalar reads as `0`/`""` | IR 3 lists weights in `graph.input`; from IR 4 a name in both is an input with a default; `model_version` may be bit-packed SemVer (`onnx.py`) |
 | Safetensors | none in the format | JSON header: tensor dtype, shape, offsets; `__metadata__`: flat string-to-string, free-form | any author, licence or version key: the format has none; conventions only (ModelSpec `modelspec.*`, kohya `ss_*`) | not measured |
 | NumPy | `.npy` format version in bytes 6-7 (1.0, 2.0, 3.0); `.npz` is a ZIP | dtype, shape, order | any model meaning | the header encoding follows the major version (`numpy.py`) |
@@ -120,7 +127,10 @@ nobody checked the file format for it; do not assume.
 | PyTorch classic | not read | ZIP members and the top class of `data.pkl` (found without running it), or an old raw pickle (`format_detail: raw pickle`) | Stored, not read: the pickled objects | pickle protocol: not measured |
 | PT2 (`torch.export`) | no format version read (`extra/model_version` is the model's) | ZIP, `extra/` files, `models/model.json` signature and `torch_version`, `data/weights/model_weights_config.json` sizes (the parameter count) | Stored, not read: the weight blobs, constants (not inputs) | not measured |
 | CRFsuite | header version 100, type `FOMC` | header counts, labels | Stored, not read: feature weights, attribute strings | any other version or type is `UnsupportedVersion` (`formats/crfsuite.py`) |
+| Core ML `.mlmodel` | `specificationVersion` (int32; 1 to 10 seen in the schema, 0 absent), recorded as `format_version` | protobuf `Model` (coremltools 9.0 schema, 428d4b2): the `Type` member, `description.input`/`output` (name, short description, feature type and its shape, data type, image size, key type), predicted feature names, `metadata` (`shortDescription`, `versionString`, `author`, `license`, `userDefined` map), an ML Program's `const` tensor types (the parameter count, each blob once) | Stored, not read: neural-network, pipeline and classical weights (no count: `weight-reader-missing`), a pipeline's nested models, `state`, `trainingInput`, shape flexibility, default values; an unset proto3 scalar reads as `0`/`""` and is treated as absent; `userDefined` map order is not stable (sorted) | from 9, `description.functions` and `defaultFunctionName`: a multi-function model's I/O is its default function's (`formats/coreml.py`) |
+| TensorFlow Lite | `Model.version` 3, the schema version (`format_version`; any other is `UnsupportedVersion`, as the runtime refuses it); schema TF `fa4d0f8` (`formats/tflite_tables.py`) | `description`; subgraphs (name, inputs, outputs; every tensor's `shape`, `type`, `buffer`, `external_buffer`; an input's or output's `name`, `shape_signature`); operator codes; buffers (`data`, or `offset`/`size` past the FlatBuffer); `metadata` entries (`min_runtime_version`; `TFLITE_METADATA`, the Model Metadata FlatBuffer `M001`: `name`, `description`, `version`, `author`, `license`, `min_parser_version`); `signature_defs` (`formats/tflite.py`, measured on 17 real files) | Stored, not read: per-tensor quantisation and sparsity parameters, operators and their options, `CONVERSION_METADATA`, the deprecated `metadata_buffer`, the Model Metadata's subgraph and tensor metadata, the associated files of a ZIP appended to the file. Read, not a description: a converter's `description` (`MLIR Converted.`, `TOCO Converted.`, a subgraph's name), kept as `properties.description`. Not what the file stores: the `tflite` 2.18.0 bindings' `OperatorCode.BuiltinCode()` (it returns `deprecated_builtin_code` under 127). `type_of_model`: `--` (a graph may be no network: tflite-micro's audio preprocessor) | the operator is `max(builtin_code, deprecated_builtin_code)` (TF `schema_utils.cc`); `Buffer.offset` is valid only above 1; a buffer shared by many tensors (LiteRT LLMs) is counted once |
 | Hugging Face Hub | the repository revision (40-digit hash) | API fields, model card YAML | a card's free text as a fact | not a file format |
+| Hugging Face folder (sidecars of a local model file) | none (`transformers_version` is the writer's) | `config.json` (`model_type`, `architectures`, sizes, `torch_dtype`), `generation_config.json`, `tokenizer_config.json`, `tokenizer.json` beside the model file (`_hf_sidecar.py`) | Stored, not read: `config.json` keys outside the hyperparameter list; the vocabulary itself (counted only) | not measured |
 
 ## 3. Lessons that made these rules
 

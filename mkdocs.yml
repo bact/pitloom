@@ -31,7 +31,9 @@ nav:
   - G7 SBOM for AI: g7-sbom-for-ai.md
   - AI model formats: ai-model-formats.md
   - AI model formats, fields read: ai-model-formats-fields.md
+  - AI model formats, recognised and grouped: ai-model-formats-recognised.md
   - AI model formats, Hugging Face Hub: ai-model-formats-hugging-face.md
+  - Model Provenance Kit reports: model-provenance-kit.md
   - AI model scan limits: ai-model-scan-limits.md
   - AI model scan limits, size and count caps: ai-model-scan-limits-caps.md
   - AI model scan limits, known limitations: ai-model-scan-limits-known-limitations.md
@@ -60,6 +62,8 @@ nav:
           - Index: message-codes.md
           - AI models: message-codes-models.md
           - Model fields: message-codes-model-fields.md
+          - Model formats not read: message-codes-model-formats.md
+          - Model Provenance Kit reports: message-codes-provenance-kit.md
           - Targets: message-codes-targets.md
           - Options: message-codes-options.md
           - Configuration: message-codes-config.md

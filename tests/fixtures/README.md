@@ -15,7 +15,16 @@ SPDX-License-Identifier: CC0-1.0
     - [Details](./fragments/README.md)
 3. AI model fixtures (`aimodels/`)
     - For AI model metadata extraction testing
-    - [Details](./aimodels/README.md)
+    - [Details](./aimodels/README.md); the five real TensorFlow Lite files
+      (Apache-2.0, sources and SHA-256): [details](./aimodels/details/tflite.md),
+      [notices](./aimodels/tflite/third-party-notices.md)
+    - `tflite_build.py` builds the TensorFlow Lite cases no small real file
+      is, in the tests (standard library only)
+    - The Core ML reader's files: two real ML Programs (MIT, Apache-2.0;
+      [notices](./aimodels/coreml/third-party-notices.md)) and nine generated
+      with coremltools 9.0 by `aimodels/coreml/generate_fixtures.py`
+      (CC0-1.0), sources and SHA-256:
+      [details](./aimodels/details/coreml-reader.md)
 4. Hugging Face Hub fixtures (`huggingface-hub/`)
     - For AI model metadata retrieval from HG Hub testing
     - [Details](./huggingface-hub/README.md)
@@ -62,3 +71,7 @@ SPDX-License-Identifier: CC0-1.0
     - A line absent from it must say a later `since`
       (`tests/messages/test_messages_line_since.py`); refreshed at each
       release bump by `scripts/generate_message_reference.py --snapshot`
+15. Model Provenance Kit report fixtures (`provenance-kit/`)
+    - Captured `provenancekit compare` / `scan` `--json` output, for the
+      model provenance report reader (issue #79)
+    - [Details](./provenance-kit/README.md)

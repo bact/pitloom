@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,34 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.1...HEAD>
 
 ## [Unreleased]
+
+### Added
+
+- A local model file gets its type, architecture, hyperparameters and tokenizer
+  (`tokenizer.*`, files it `contains`) from the Hugging Face files beside it ([#589])
+- Base models from a card, Hub tags or GGUF are `descendantOf` with their kind;
+  `--enrich` adds a Hub base model's datasets as `trainedOn` ([#589])
+- `--provenance-report` reads a Model Provenance Kit report and `--provenance-scan`
+  (opt-in) runs the kit; confirmed weight matches become relationships ([#589])
+- Flax, OpenVINO, `rust_model.ot`, Core ML bundles, SavedModel and Orbax are listed
+  unread with digests; same-folder serialisations link by `hasVariant` ([#589])
+- `--provenance-scan` stops with an error when the kit is missing, refused or cannot
+  start; a kit version not tested warns ([#618])
+- TensorFlow Lite files are read (inputs, outputs, parameter count, operators, Model
+  Metadata), with no extra, and linked as variants ([#620])
+- Core ML `.mlmodel` files are read (type, inputs, outputs, states, a plain ML Program's
+  parameter count), with no extra, and linked as variants ([#621])
+
+### Changed
+
+- `finetunedOn` and `pretrainedOn` datasets are `trainedOn` with the role in a
+  comment, not `other` ([#589])
+- A fragment merge keeps two same-type relationships whose comments differ ([#589])
+
+[#589]: https://github.com/bact/pitloom/pull/589
+[#618]: https://github.com/bact/pitloom/pull/618
+[#620]: https://github.com/bact/pitloom/pull/620
+[#621]: https://github.com/bact/pitloom/pull/621
 
 ## [0.25.1] - 2026-11-28
 

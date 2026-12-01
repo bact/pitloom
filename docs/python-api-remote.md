@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -172,7 +172,8 @@ whether a model SBOM describes it or a project's build file list holds it
 (`"project"`, or `"auto"` with a project config): it is listed with its name,
 format and hash only, and one `INFO:` per SBOM says so, unless you pass
 `trust_model_files=True` for a repository you trust. Keras, Safetensors,
-NumPy, CRFsuite and PT2 files are read in full. `generate_project_sbom()` on
+NumPy, CRFsuite and PT2 files are read in full, and TensorFlow Lite and Core ML
+`.mlmodel` files by Pitloom's own bounded readers. `generate_project_sbom()` on
 a local directory reads every format. `check_url=`, `offline=` and `max_download_bytes=` apply as for a project;
 options a model SBOM cannot use warn once.
 
