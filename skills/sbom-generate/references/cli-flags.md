@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,7 +31,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--pretty` -- indent the JSON (default: compact).
 - `--offline`/`--no-offline` -- forbid/allow network (`project`, `wheel`,
   `env`, `model`, `embed-wheel`; `generate` follows its target; `enrich` has
-  none). On a local model file or folder it has no effect (a `WARNING:`); on a
+  none). On a local model file or folder it has no effect (a `WARNING:`)
+  unless `--enrich` (base model cards are looked up on the Hub) or
+  `--provenance-scan` is on; on a
   Hugging Face model, a Git URL or a PyPI URL it is an `ERROR:` ending
   `[offline-unusable]`, as nothing can be fetched.
 - `-v` / `--verbose` -- `INFO:` lines: every effective option and its source
@@ -52,6 +54,32 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   for a project directory or a local model file: on a wheel, env, sdist
   or Hugging Face target it has no effect and logs a `WARNING:`. See
   "Combine with enrichment or a named standard" in `../SKILL.md`.
+- `--provenance-report FILE` (repeatable; `[tool.pitloom] provenance-report`
+  replaced by it) -- a Model Provenance Kit report (`provenancekit compare` or
+  `scan --json` output) recorded for the model it names. Needs no `--enrich`.
+  A report naming no model of the SBOM is not applied, with one `WARNING:`
+  (`provenance-report-no-effect`). Only when the user has such a report.
+- `--provenance-scan` -- **SECURITY, opt-in, no config key**: runs
+  `provenancekit` (installed separately) on each local model folder holding
+  `config.json`: a `scan`, and a `compare` per declared base model's Hugging
+  Face id (none with `--offline`). The kit loads the weights and may contact
+  the Hub. Never add it unless the user asks and trusts the models.
+  `--provenance-kit-command FILE` names another executable (run without a
+  shell); `--provenance-scan-timeout SECONDS` (1 to 604800, default 600) bounds
+  each run. Both have no effect without `--provenance-scan`. A `.bat` or
+  `.cmd` kit executable is refused (on Windows, so is any name not ending in
+  `.exe`; elsewhere a named file without execute permission). No kit on
+  `PATH` (`provenance-kit-missing`), a refused one
+  (`provenance-scan-unusable/kit-command`) or one that cannot be started
+  (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
+  written, said before any model is read (the kit is started once with
+  `--help` as it is looked for; a later run that cannot start is the same
+  error); where the flag has no effect (Hub model, wheel, sdist, env, Git
+  or PyPI URL) no kit is looked for. A
+  run that fails or times out is a `WARNING:` and the run goes on; so is a
+  kit version not tested (`provenance-kit-untested`). A refused
+  `HF_ENDPOINT` is not passed on, so the kit runs offline; `HF_TOKEN` goes
+  only to a Hub Pitloom itself would ask.
 - `--extract-file-header` / `--no-extract-file-header` -- per-file SPDX
   header tag scanning (copyright, contributor, licence, file type). On by
   default; cheap, no need to pass it explicitly.
@@ -83,9 +111,11 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   targets (a PyPI URL's sdist among them) and `embed-wheel --project-dir`
   warn that it has no effect.
 - `--max-download-bytes BYTES` -- a PyPI URL, Git URL or Hugging Face model
-  target only: the largest file downloaded, or the most disk a checkout takes
-  (default 512 MiB; over it, `[over-cap]` and no SBOM; a Hugging Face
-  metadata file over it is left out with a `WARNING:`). Only when asked.
+  target, or with enrichment on (`--enrich`, `enrich`) the Hub cards of
+  declared base models: the largest file downloaded, or the most disk a
+  checkout takes (default 512 MiB; over it, `[over-cap]` and no SBOM; a
+  Hugging Face metadata file over it is left out with a `WARNING:`). Only
+  when asked.
 - `--max-model-extract-bytes BYTES` -- on a built wheel, read a model file
   only up to BYTES (four times it per wheel; default 512 MiB); a larger one
   is listed without metadata. Only when asked.

@@ -20,6 +20,7 @@ discovery's), :mod:`pitloom.messages._fields_git` (the Git URL lines'),
 :mod:`pitloom.messages._fields_authors` (the author lines'),
 :mod:`pitloom.messages._fields_datasets` (the dataset and loom run lines'),
 :mod:`pitloom.messages._fields_text` (the ``text-unsafe`` lines'),
+:mod:`pitloom.messages._fields_provenance` (the Model Provenance Kit lines'),
 :mod:`pitloom.messages._field_type` (:class:`Field`),
 :mod:`pitloom.messages._field_tables` (the closed tables),
 :mod:`pitloom.messages._types` (the templates),
@@ -74,6 +75,7 @@ from pitloom.messages._fields_git import GIT_FIELDS
 from pitloom.messages._fields_licence import LICENCE_FIELDS
 from pitloom.messages._fields_lock import LOCK_FIELDS
 from pitloom.messages._fields_metadata import METADATA_FIELDS
+from pitloom.messages._fields_provenance import PROVENANCE_FIELDS
 from pitloom.messages._fields_registry import REGISTRY_FIELDS
 from pitloom.messages._fields_text import TEXT_FIELDS
 from pitloom.messages._fields_wheels import WHEEL_FIELDS
@@ -406,7 +408,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             "URL, a Git URL, a request URL, huggingface_hub's HF_ENDPOINT, or "
             "the page of the Hugging Face model or dataset a Hub API request "
             "asked about); in quotes, escaped, when it holds a control "
-            "character",
+            "character; `''` when empty",
             free=True,
         ),
         "use": Field(
@@ -438,8 +440,9 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             free_text,
             "<version>",
-            "a release version as the URL, PyPI or a lock file gives it; in "
-            "quotes, escaped, when it holds a control character",
+            "a release version as the URL, PyPI, a lock file or an installed "
+            "distribution's metadata gives it; in quotes, escaped, when it "
+            "holds a control character",
             free=True,
         ),
         "when": Field(
@@ -497,4 +500,5 @@ FIELDS: Final[Mapping[str, Field]] = _merged(
     AUTHOR_FIELDS,
     DATASET_FIELDS,
     TEXT_FIELDS,
+    PROVENANCE_FIELDS,
 )

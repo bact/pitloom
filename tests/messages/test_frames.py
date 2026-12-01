@@ -48,6 +48,7 @@ from pitloom.messages import (
     HOOK_FRAME,
     HOOK_PREFIX,
     HOOK_STEP_FRAME,
+    KIT_FRAME,
     LOOM_COMMANDS,
     PYPI_FRAME,
     RELAY_FRAME,
@@ -131,7 +132,7 @@ def test_a_line_framed_by_any_command_is_trusted_and_a_forged_one_is_not(
     assert not says(INPUT_NOT_FOUND, "WARNING", framed)  # a frame is an ERROR's
 
 
-def test_the_table_is_the_ten_frames() -> None:
+def test_the_table_is_the_eleven_frames() -> None:
     assert FRAMES == (
         COMMAND_FRAME,
         TOP_FRAME,
@@ -143,6 +144,7 @@ def test_the_table_is_the_ten_frames() -> None:
         PYPI_FRAME,
         SCAN_FRAME,
         HOOK_STEP_FRAME,
+        KIT_FRAME,
     )
     assert {f.surface for f in FRAMES} == {
         "the command line, each subcommand",
@@ -155,6 +157,7 @@ def test_the_table_is_the_ten_frames() -> None:
         "a PyPI URL download, its temporary directory",
         "the AI model scan of a wheel, its temporary copy",
         "the Hatchling build hook, its own warnings and notes",
+        "--provenance-scan: a run of the Model Provenance Kit, its temporary directory",
     }
     # The hook's warnings and notes and its error share one text, at disjoint
     # levels, and the literal its summary and datetime-unpinned carry.

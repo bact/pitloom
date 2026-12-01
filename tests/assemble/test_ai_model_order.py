@@ -25,11 +25,11 @@ from unittest.mock import create_autospec
 
 import pytest
 
+from pitloom import enrich as pitloom_enrich
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectFile
-from pitloom.enrich import run_enrichers
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from tests.registry_helpers import make_registry
@@ -153,9 +153,11 @@ def test_enrichment_results_stay_with_their_model(
             )
         ]
 
+    # The per-model step run_enrichers_for_models shares with run_enrichers.
     monkeypatch.setattr(
-        "pitloom.enrich.run_enrichers",
-        create_autospec(run_enrichers, side_effect=_fake),
+        "pitloom.enrich._run",
+        # pylint: disable-next=protected-access
+        create_autospec(pitloom_enrich._run, side_effect=_fake),
     )
     graph = _graph(_generate(_project(tmp_path), monkeypatch, reverse=True)[0])
     package_file = _package_files(graph)

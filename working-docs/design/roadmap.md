@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,6 +86,12 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **`License-File:` selection** for wheels (the unknown-id warning in an
   SPDX-only field is built, #357). See
   [license-pr276-followups.md](license-pr276-followups.md#a-to-fix).
+- [ ] **#79: model provenance, lineage, tokenizer and folder metadata**: a
+  local Hugging Face-style folder read like a Hub model; a Model Provenance
+  Kit report checked against the declared base model. Folder, tokenizer,
+  lineage, the kit report reader and the opt-in `--provenance-scan` built;
+  gaps in the ledger (FG-18 to FG-22). See
+  [model-provenance-kit.md](model-provenance-kit.md).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. See
   [model-metadata-readers.md](model-metadata-readers.md).
@@ -268,7 +274,7 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 CycloneDX and other output formats, `pixi.lock`/`conda-lock.yml`,
 MLflow/W&B Weave/DVC extractors and fragment Phases 2-4, SARIF, SCITT,
 PEP 740, remote ingestion, codename retirement, `loom fragment sign`,
-generic multi-candidate fields, JAX/Orbax and TensorFlow Lite (first in the
+generic multi-candidate fields, JAX/Orbax and TensorFlow SavedModel (first in the
 [Backlog](roadmap-backlog.md#backlog-designed-not-scheduled)).
 
 ## `loom` SDK (code-model-dataset annotation)

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,8 +23,9 @@ of a Git repository, or of one of its web pages, and Pitloom fetches the
 repository shallowly into a temporary directory, reads the Python project in it
 (or, for `loom model` and for `loom generate` on a folder with models and no
 project, an AI model file; see [Model files](#model-files)) and writes the
-SBOM. The directory is removed afterwards (one that cannot be fully removed,
-such as a file still held open on Windows, is one `WARNING:` ending
+SBOM. The directory is removed afterwards, tried again for up to 2 seconds
+while a `git` killed for time or size still holds it on Windows (one that
+cannot be fully removed, such as a file still held open, is one `WARNING:` ending
 `[temp-dir-unwritable]`, not an error: the SBOM is already written), and a message that would name it says
 `<checkout>` instead, so two runs print the same text. It needs the `git`
 program (without it: `git is not installed or not on PATH; nothing fetched
@@ -192,7 +193,7 @@ model file (also a `src/<ref>/<file>` page of Forgejo, Codeberg or Bitbucket,
 and a SourceHut `blob` page), or a `tree` page (or the repository itself) of a
 folder that holds one. The SBOM is then the model SBOM `loom model` writes for a local file,
 whatever the format (CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX,
-PyTorch, PT2, Safetensors). Which command reads which URL:
+PyTorch, PT2, Safetensors, TensorFlow Lite). Which command reads which URL:
 
 | Command | A model file URL | A folder URL (or the repository) |
 | :------ | :--------------- | :------------------------------- |
@@ -254,7 +255,8 @@ PyTorch, PT2, Safetensors). Which command reads which URL:
   file list of a project from a Git URL holds, is listed with its name,
   format and hash only, and one `INFO:` per SBOM says so. Keras, Safetensors
   (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
-  files are read in full. To read the others from a repository you trust, pass
+  files are read in full, and TensorFlow Lite files by Pitloom's own bounded
+  reader. To read the others from a repository you trust, pass
   `--trust-model-files` (library `trust_model_files=True`, Action input
   `trust-model-files`): it lifts only this gate, and the repository's own
   `[tool.pitloom]` is still ignored. Cloning the repository (with Git LFS,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # SBOM format gaps: what a standard cannot record precisely
 
-See also: [roadmap.md](roadmap.md),
+See also: [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md)
+(entries FG-18 to FG-26), [roadmap.md](roadmap.md),
 [generation-gaps-extraction-and-recording.md](generation-gaps-extraction-and-recording.md)
 (this ledger holds the recording gaps; the ladder of ways to record one),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md) (the G7
@@ -20,6 +21,37 @@ The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
 the input to change proposals to those standards: review it, group the
 entries, write the proposal, and note the outcome here.
+
+## Index
+
+| Id | Title | File |
+| --- | --- | --- |
+| FG-1 | A parameter count has no property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-1-a-parameter-count-has-no-property) |
+| FG-2 | Model type and architecture share one list | [sbom-format-gaps.md](sbom-format-gaps.md#fg-2-model-type-and-architecture-share-one-list) |
+| FG-3 | `ai_informationAboutApplication` is read as intended use, preprocessing and I/O | [sbom-format-gaps.md](sbom-format-gaps.md#fg-3-aiinformationaboutapplication-is-read-as-intended-use-preprocessing-and-io) |
+| FG-4 | Twenty G7 elements have no SPDX 3.0.1 property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-4-twenty-g7-elements-have-no-spdx-301-property) |
+| FG-5 | A dataset's publisher and its originator are different roles | [sbom-format-gaps.md](sbom-format-gaps.md#fg-5-a-datasets-publisher-and-its-originator-are-different-roles) |
+| FG-6 | A licence value as written has no place beside its SPDX reading | [sbom-format-gaps.md](sbom-format-gaps.md#fg-6-a-licence-value-as-written-has-no-place-beside-its-spdx-reading) |
+| FG-7 | How a licence was identified, and how sure, has no property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-7-how-a-licence-was-identified-and-how-sure-has-no-property) |
+| FG-8 | `createdUsing` cannot say which Tool is the generator | [sbom-format-gaps.md](sbom-format-gaps.md#fg-8-createdusing-cannot-say-which-tool-is-the-generator) |
+| FG-9 | A file has no size property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-9-a-file-has-no-size-property) |
+| FG-10 | A hash copied from a statement looks like a computed one | [sbom-format-gaps.md](sbom-format-gaps.md#fg-10-a-hash-copied-from-a-statement-looks-like-a-computed-one) |
+| FG-11 | Nothing marks a Merkle root built partly from stated hashes | [sbom-format-gaps.md](sbom-format-gaps.md#fg-11-nothing-marks-a-merkle-root-built-partly-from-stated-hashes) |
+| FG-12 | A dataset's record count has no property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-12-a-datasets-record-count-has-no-property) |
+| FG-13 | No property states how sure a value is, or that a hash was skipped | [sbom-format-gaps.md](sbom-format-gaps.md#fg-13-no-property-states-how-sure-a-value-is-or-that-a-hash-was-skipped) |
+| FG-14 | `hasDataFile` does not distinguish read access from write access | [sbom-format-gaps.md](sbom-format-gaps.md#fg-14-hasdatafile-does-not-distinguish-read-access-from-write-access) |
+| FG-15 | No property says how a package's archive was obtained and verified | [sbom-format-gaps.md](sbom-format-gaps.md#fg-15-no-property-says-how-a-packages-archive-was-obtained-and-verified) |
+| FG-16 | The tool that wrote a model file has no property | [sbom-format-gaps.md](sbom-format-gaps.md#fg-16-the-tool-that-wrote-a-model-file-has-no-property) |
+| FG-17 | FSCT counts only a concluded licence, and a dependency's is declared | [sbom-format-gaps.md](sbom-format-gaps.md#fg-17-fsct-counts-only-a-concluded-licence-and-a-dependencys-is-declared) |
+| FG-18 | No relationship marks a file as a model's tokenizer | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-18-no-relationship-marks-a-file-as-a-models-tokenizer) |
+| FG-19 | A base model's derivation kind has no property | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-19-a-base-models-derivation-kind-has-no-property) |
+| FG-20 | A model family has no property | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-20-a-model-family-has-no-property) |
+| FG-21 | `finetunedOn`, `pretrainedOn` and `validatedOn` are not in 3.0.1 | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-21-finetunedon-pretrainedon-and-validatedon-are-not-in-301) |
+| FG-22 | No relationship type says two models share weights | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-22-no-relationship-type-says-two-models-share-weights) |
+| FG-23 | A Model Provenance Kit report states no digest of the weights | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-23-a-model-provenance-kit-report-states-no-digest-of-the-weights) |
+| FG-24 | No relationship marks a file as another serialisation of a model | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-24-no-relationship-marks-a-file-as-another-serialisation-of-a-model) |
+| FG-25 | No element says a directory is the model | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-25-no-element-says-a-directory-is-the-model) |
+| FG-26 | A `hasVariant` cannot say why or how sure | [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md#fg-26-a-hasvariant-cannot-say-why-or-how-sure) |
 
 ## When to add an entry
 

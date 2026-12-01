@@ -35,6 +35,8 @@ from pitloom.core.ai_metadata import SOURCE_METADATA_MAX_DEPTH, AiModelFormat
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.scalar_text import scalar_text
 from pitloom.extract.ai_model import read_ai_model
+from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
+from tests._model_fixtures import TFLITE_UNREADABLE
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     FLOAT32,
@@ -47,18 +49,27 @@ from tests.extract.ai_model.gguf_builders import (
 _AIMODELS = Path(__file__).parents[1] / "fixtures" / "aimodels"
 
 # Fixture folder -> format. The hdf5/ fixture carries keras_version, so it
-# reads as Keras; a plain HDF5 model is a crafted case below.
+# reads as Keras; a plain HDF5 model is a crafted case below. The formats
+# recognised but not read (coreml, flax, openvino, rust_ot) have fixtures of
+# a few bytes: no metadata, so nothing to preserve. TensorFlow Lite is read
+# (choice U4); its 32-byte tiny.tflite is the unreadable case, kept entry.
 _FOLDER_FORMATS = {
+    "coreml": AiModelFormat.COREML,
     "crfsuite": AiModelFormat.CRFSUITE,
     "fasttext": AiModelFormat.FASTTEXT,
+    "flax": AiModelFormat.FLAX,
     "gguf": AiModelFormat.GGUF,
+    "gguf-lineage": AiModelFormat.GGUF,
     "hdf5": AiModelFormat.KERAS,
     "keras": AiModelFormat.KERAS,
     "numpy": AiModelFormat.NUMPY,
     "onnx": AiModelFormat.ONNX,
+    "openvino": AiModelFormat.OPENVINO,
     "pytorch": AiModelFormat.PYTORCH,
     "pytorch_pt2": AiModelFormat.PYTORCH_PT2,
+    "rust_ot": AiModelFormat.RUST_OT,
     "safetensors": AiModelFormat.SAFETENSORS,
+    "tflite": AiModelFormat.TFLITE,
 }
 
 # Library each format's reader needs.
@@ -80,6 +91,18 @@ _FOLDER_LISTS = {
     "pytorch_pt2": {"archive_contents", "tags"},
 }
 
+# Keys whose value is a collection, per fixture whose lists differ from its
+# folder's: TensorFlow Lite's reader (choice U4) records a list only when
+# the file has one of its items.
+_TFLITE_LISTS = frozenset({"metadata_names", "operators", "tensor_types"})
+_FILE_LISTS = {
+    "hello_world_float.tflite": _TFLITE_LISTS | {"signature_defs"},
+    "micro_speech_quantized.tflite": _TFLITE_LISTS,
+    "multi_signatures.tflite": _TFLITE_LISTS | {"signature_defs"},
+    "sparse_tensor.tflite": {"custom_operators", "operators", "tensor_types"},
+    "test_model.tflite": {"custom_operators", "operators", "tensor_types"},
+}
+
 _TRAINING_CONFIG = {
     "loss": "mse",
     "optimizer_config": {"class_name": "Adam", "config": {}},
@@ -94,11 +117,8 @@ class _Case(NamedTuple):
 
 
 def _fixture(path: Path) -> _Case:
-    return _Case(
-        _FOLDER_FORMATS[path.parent.name],
-        lambda _tmp: path,
-        frozenset(_FOLDER_LISTS.get(path.parent.name, ())),
-    )
+    lists = _FILE_LISTS.get(path.name, _FOLDER_LISTS.get(path.parent.name, ()))
+    return _Case(_FOLDER_FORMATS[path.parent.name], lambda _tmp: path, frozenset(lists))
 
 
 def _h5(attrs: dict[str, str]) -> Callable[[Path], Path]:
@@ -228,7 +248,13 @@ _FIXTURES = sorted(
     p
     for folder in _FOLDER_FORMATS
     for p in (_AIMODELS / folder).iterdir()
-    if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
+    if p.is_file()
+    and p.suffix not in {".md", ".py"}
+    and p.name != ".gitkeep"
+    # An OpenVINO IR's weights are its model's companion, not a model.
+    and not (p.suffix == ".bin" and p.with_suffix(".xml").exists())
+    # Recognised, not parsed: no reader result to compare (choice B3; below).
+    and p != TFLITE_UNREADABLE
 )
 _CASES = {f"{p.parent.name}/{p.name}": _fixture(p) for p in _FIXTURES} | _CRAFTED
 
@@ -301,6 +327,12 @@ def _file_keys(path: Path, fmt: AiModelFormat) -> dict[str, str] | None:
 _INTEGER_PROPERTIES = frozenset(
     {
         "archive_member_count",
+        # TensorFlow Lite's counts and schema version (choice U4).
+        "buffer_count",
+        "schema_version",
+        "subgraph_count",
+        "tensor_count",
+        "weight_buffer_count",
         "layer_count",
         "num_attributes",
         "num_features",
@@ -428,15 +460,25 @@ def test_every_embedded_json_text_is_canonical(case_id: str, tmp_path: Path) -> 
         assert text == canonical_json(json.loads(text)), text
 
 
+def test_a_tflite_file_that_does_not_parse_preserves_no_metadata() -> None:
+    """The 32-byte placeholder keeps its entry (choice B3) and, as when it
+    was recognised but not read, no artifact-metadata statement."""
+    assert _sbom(TFLITE_UNREADABLE).statement is None
+
+
 def test_every_model_format_has_a_case() -> None:
+    """Every format a file is has a case; a directory format has no file to
+    read source metadata from (its entry is the format and its files)."""
     covered = {case.fmt for case in _CASES.values()}
-    assert covered == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    assert not covered & DIRECTORY_FORMATS
+    assert covered | DIRECTORY_FORMATS == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
     model_folders = {
         p.parent.name
         for p in _AIMODELS.glob("*/*")
         if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
     }
-    assert model_folders - {"hostile"} == set(_FOLDER_FORMATS)
+    # hf-folder/ holds sidecar text files only, no model file.
+    assert model_folders - {"hostile", "hf-folder"} == set(_FOLDER_FORMATS)
 
 
 @pytest.mark.parametrize("depth", [500, 800], ids=["500", "800"])

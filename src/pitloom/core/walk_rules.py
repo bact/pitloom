@@ -44,6 +44,7 @@ __all__ = [
     "PROJECT_FILES",
     "RegistryCopy",
     "SameFile",
+    "VCS_DIR_NAMES",
     "same_path",
     "shortened_by",
     "warn_registry_left_out",
@@ -52,6 +53,11 @@ __all__ = [
 
 #: The files that make a directory a Python project's.
 PROJECT_FILES = ("pyproject.toml", "setup.cfg", "setup.py")
+
+#: The directories a version control system keeps its own data in: never
+#: walked as files of a model directory (a Git URL's clone root holds
+#: ``.git``). :data:`IGNORED_DIR_NAMES` prunes ``.git`` of these.
+VCS_DIR_NAMES = frozenset({".git", ".hg", ".svn"})
 
 #: Directory names every walk prunes (``id generate``, a directory
 #: dataset), matched against the path parts below the walk's base only:

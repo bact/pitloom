@@ -54,9 +54,9 @@ def test_extract_description_empty_result_sets_no_provenance() -> None:
 def test_parse_info_tags_unrecognised_base_model_relation_ignored() -> None:
     # "base_model:xyz:some/model" has the "base_model:{relation}:{id}"
     # shape, but "xyz" isn't a recognised relation keyword, so it's skipped
-    # and base_model_relation stays None.
+    # and no base model is read from it.
     result = _parse_info_tags(["base_model:xyz:some/model"])
-    assert result.base_model_relation is None
+    assert result.base_model_tags == []
 
 
 def test_parse_info_tags_empty_arxiv_value_skipped() -> None:
@@ -85,7 +85,7 @@ def test_parse_info_tags_mixed_valid_and_invalid_tags() -> None:
             "dataset:squad",
         ]
     )
-    assert result.base_model_relation is None
+    assert result.base_model_tags == []
     assert result.arxiv_ids == ["2301.00001"]
     assert result.info_dataset_ids == ["squad"]
 

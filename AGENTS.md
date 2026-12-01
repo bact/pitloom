@@ -44,6 +44,7 @@ Surfaces: CLI, Hatchling hook, library API, GitHub Action, AI skills (`skills/*/
 - **Resource efficiency**: cache and route to limit network access; stream large structures; never load whole files (ML models, archives) into memory: chunked reads (`read(8192)`), memory mapping or lazy header extraction.
 - **Explicit pin beats local environment**: a version pinned by its own data source is authoritative and never overridden by introspecting Pitloom's own environment, which is a fallback for the unpinned case only.
 - **Absent source data is not an error; a read/access failure is.** A field a source lacks stays `None`/empty/absent, silently; `WARNING:`/`ERROR:`/raising only for real disruption (corruption, a truncated archive, a network error, a parse failure on data its format marker says is well-formed). Why: [rationale](working-docs/implementation/agents-md-rationale.md#design-principles).
+- **Record precisely, map loosely**: extraction keeps each fact as precise as its source states it; only assembly decides what a format can say (a gap: nearest true mapping plus the ledger, below). A fact not recorded is lost even after formats improve. [Why](working-docs/implementation/agents-md-rationale.md#design-principles).
 - **Caps bound reading, never reporting; every fact has an evidence level**: a size or time cap is for security and hangs only; record the first of **measured**, **declared** (with its source, never passed off as measured), a **lower bound** (provenance only), else `not_measured` and why. A declared value never gates a cap or a read. Rule: [evidence-levels.md](working-docs/design/evidence-levels.md#the-agentsmd-rule).
 
 ## Code health and continuous refactoring
@@ -234,7 +235,7 @@ A new CLI option or subcommand needs an entry in `scripts/manual_cli_checks/_mat
 ## SPDX / Output Specifics
 
 - SPDX 3 JSON: canonical serialisation and RFC 8785. JSON-LD: RDF canonicalization. Dates: ISO 8601, UTC+0.
-- **Format gaps go in a ledger**: a fact a format or mapping cannot record precisely gets an entry in `working-docs/design/sbom-format-gaps.md` in the same change; never work around a gap silently.
+- **Format gaps go in a ledger**: a fact a format cannot record precisely gets an entry in `working-docs/design/sbom-format-gaps.md` in the same change; never silently.
 - **`spdx3` vocabulary terms are plain `str`** (`RelationshipType`/`RelationshipCompleteness` members are IRIs, not enum instances): type a parameter as `str`, never as the class.
 
 ## Writing style

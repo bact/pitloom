@@ -18,6 +18,10 @@ test_huggingface_vision_robotics.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_gated_metadata import (
     _patch_hunyuan_mt,
     _patch_hunyuan_mt7b,
@@ -190,7 +194,7 @@ def test_hy_mt_gguf_multilingual_keyword_preserved() -> None:
 def test_hy_mt_gguf_base_model_quantized() -> None:
     with _patch_hy_mt_gguf():
         meta = read_huggingface("tencent/Hy-MT1.5-1.8B-2bit-GGUF")
-    assert meta.extra_data.get("hf.base_model_relation") == "quantized"
+    assert first_base_relation(meta) == "quantized"
 
 
 def test_hunyuan_mt7b_translation_from_tag_no_pipeline() -> None:
@@ -238,8 +242,8 @@ def test_typhoon_pretrained_tag_in_extra_lists() -> None:
 def test_chinda_base_model_and_relation() -> None:
     with _patch_chinda():
         meta = read_huggingface("iapp/chinda-qwen3-4b")
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3-4B"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "Qwen/Qwen3-4B"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_chinda_doi_extracted() -> None:
@@ -259,13 +263,13 @@ def test_chinda_gguf_base_model_string_form() -> None:
     # base_model as a scalar string (not a list) must still be extracted.
     with _patch_chinda_gguf():
         meta = read_huggingface("iapp/chinda-qwen3-4b-gguf")
-    assert meta.extra_data.get("hf.base_model") == "iapp/chinda-qwen3-4b"
+    assert first_base_id(meta) == "iapp/chinda-qwen3-4b"
 
 
 def test_chinda_gguf_quantized_relation() -> None:
     with _patch_chinda_gguf():
         meta = read_huggingface("iapp/chinda-qwen3-4b-gguf")
-    assert meta.extra_data.get("hf.base_model_relation") == "quantized"
+    assert first_base_relation(meta) == "quantized"
 
 
 def test_chinda_gguf_no_architecture_without_config() -> None:
@@ -278,7 +282,7 @@ def test_darwin_kr_legal_architecture_and_finetune() -> None:
     with _patch_darwin_kr_legal():
         meta = read_huggingface("FINAL-Bench/Darwin-28B-KR-Legal")
     assert meta.type_of_model == "qwen3_5"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_relation(meta) == "finetune"
     assert "ko" in meta.extra_lists.get("hf.language", [])
 
 
@@ -288,7 +292,7 @@ def test_qwen3_swallow_sft_japanese_finetune() -> None:
     assert meta.type_of_model == "qwen3"
     langs = meta.extra_lists.get("hf.language", [])
     assert "ja" in langs and "en" in langs
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_sealion_27b_it_image_text_tag_also_domain() -> None:

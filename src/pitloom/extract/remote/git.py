@@ -50,7 +50,7 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
-from pitloom.core.temp_dirs import temp_dir
+from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, temp_dir
 from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
 from pitloom.extract.remote._git_credentials import host_is_plain
 from pitloom.extract.remote._git_folder import subproject_hint
@@ -69,6 +69,7 @@ from pitloom.extract.remote.git_url import (
     GitPage,
     GitTarget,
     parse_git_page,
+    repository_name,
     scheme_allowed,
     split_ref,
 )
@@ -159,6 +160,13 @@ class GitCheckout:
         depth = len(self.subdir.split("/")) if self.subdir else 0
         return str(Path(self.folder).parents[depth - 1]) if depth else self.folder
 
+    @property
+    def name(self) -> str:
+        """The repository's name (:func:`~pitloom.extract.remote.git_url.
+        repository_name` of :attr:`repo_url`): what names the checkout's
+        root, never its temporary directory's name."""
+        return repository_name(self.repo_url)
+
     @contextmanager
     def reading(self) -> Iterator[None]:
         """The context in which a caller reads :attr:`folder`: failures are
@@ -167,7 +175,9 @@ class GitCheckout:
         nothing is read
         (:func:`~pitloom.core.clone_mark.reading_remote_clone`)."""
         with (
-            reading_remote_clone(self.root, trust_model_files=self.trust_model_files),
+            reading_remote_clone(
+                self.root, trust_model_files=self.trust_model_files, name=self.name
+            ),
             self.explaining_failures(),
         ):
             yield
@@ -227,11 +237,17 @@ def fetch_git_project(
     configure_logging()
     require_text_argument(url, "url")
     runner = GitRunner(max_bytes=policy.max_bytes)
-    # Each git call has ended (its process group too) before the removal.
-    with temp_dir(CHECKOUT_DIR_PREFIX, frame=GIT_FRAME) as work:
+    # Each git call has ended (its process group too) before the removal;
+    # one killed (a timeout, the size cap) may still hold the checkout on
+    # Windows for a moment.
+    with temp_dir(
+        CHECKOUT_DIR_PREFIX, frame=GIT_FRAME, patience=KILLED_TREE_PATIENCE_SECONDS
+    ) as work:
         checkout = _prepare(url, str(work), runner, policy)
         checkout = replace(checkout, trust_model_files=trust_model_files)
-        with reading_remote_clone(checkout.root, trust_model_files=trust_model_files):
+        with reading_remote_clone(
+            checkout.root, trust_model_files=trust_model_files, name=checkout.name
+        ):
             yield checkout
 
 

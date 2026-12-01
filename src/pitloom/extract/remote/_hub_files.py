@@ -52,6 +52,7 @@ from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import HUB_DIR_PREFIX
+from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
 from pitloom.extract.remote._http_credential import (
     DEFAULT_PORTS,
     Credential,
@@ -120,11 +121,10 @@ CDN_DOMAINS: frozenset[str] = frozenset({"cdn.hf.co"})
 ROUTE: Final = "huggingface"
 
 #: The most bytes of one Hub JSON file read (``config.json``,
-#: ``tokenizer_config.json``, ``generation_config.json``): each is parsed
-#: whole, which takes about ten times its size in memory. These are a few
-#: KiB; a ``tokenizer_config.json`` listing thousands of added tokens, about
-#: a MiB. 16 MiB leaves room for an order of magnitude more.
-HUB_JSON_MAX_BYTES: Final = 16 * 1024 * 1024
+#: ``tokenizer_config.json``, ``generation_config.json``): the cap of a local
+#: model folder's copy of them too
+#: (:data:`~pitloom.extract.ai_model.hf_config.MODEL_CONFIG_MAX_BYTES`).
+HUB_JSON_MAX_BYTES: Final = MODEL_CONFIG_MAX_BYTES
 #: :data:`HUB_JSON_MAX_BYTES` as an ``over-cap`` line names it.
 HUB_JSON_CAP: Final = Cap(HUB_JSON_MAX_BYTES, "byte", "Hub-JSON")
 
@@ -411,17 +411,45 @@ class HubFiles:
                 (a :class:`RemoteSourceError` of its own included): the
                 caller's address policy stops the read.
         """
+        return self.read_checked(
+            repo_id, filename, revision=revision, kind=kind, repo_type=repo_type
+        )[0]
+
+    def read_checked(
+        self,
+        repo_id: str,
+        filename: str,
+        *,
+        revision: str | None,
+        kind: FileKind,
+        repo_type: str = "model",
+    ) -> tuple[Path | None, bool]:
+        """:meth:`read`'s answer, and whether the file was not read for a
+        failure (said): ``(None, False)`` for one the repository does not
+        hold, or with no Hub to fetch from; ``(None, True)`` for one whose
+        download failed or was over the cap.
+
+        Raises:
+            Exception: As :meth:`read`.
+        """
         if self.base is None:
-            return None
+            return None, False
         try:
-            return self.fetch(
-                repo_id, filename, revision=revision, cap=kind.cap, repo_type=repo_type
+            return (
+                self.fetch(
+                    repo_id,
+                    filename,
+                    revision=revision,
+                    cap=kind.cap,
+                    repo_type=repo_type,
+                ),
+                False,
             )
         except RemoteSourceError as exc:
             if exc.said is None:
                 raise
             warn_instead(log, exc, kind.outcome)
-            return None
+            return None, True
 
 
 @contextmanager

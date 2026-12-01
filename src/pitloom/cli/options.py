@@ -40,6 +40,7 @@ from pitloom.core.build_options import BuildOptions
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.model_extract_limit import positive_problem
 from pitloom.core.provenance import budget_problem
+from pitloom.core.provenance_scan_options import MAX_SCAN_TIMEOUT_SECONDS
 from pitloom.messages.config import must_be
 
 __all__ = [
@@ -66,6 +67,7 @@ __all__ = [
     "build_options_from_args",
     "add_debug_argument",
     "byte_budget",
+    "scan_timeout_seconds",
 ]
 
 
@@ -248,6 +250,16 @@ def byte_budget(text: str) -> int:
     problem = budget_problem(value)
     if problem is not None:
         raise argparse.ArgumentTypeError(must_be(problem, value))
+    return value
+
+
+def scan_timeout_seconds(text: str) -> int:
+    """``--provenance-scan-timeout``: whole seconds, 1 to 7 days, as
+    :func:`~pitloom.core.provenance_scan_options.validate_scan_timeout`
+    checks them."""
+    value = _flag_integer(text)
+    if not 1 <= value <= MAX_SCAN_TIMEOUT_SECONDS:
+        raise argparse.ArgumentTypeError(must_be("scan-timeout", value))
     return value
 
 

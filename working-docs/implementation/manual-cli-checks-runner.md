@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,7 +70,12 @@ cover a new option, add it to `PLAN` in `_matrix_plan.py` -- a variant
 with an expectation, a group, or an exclusion with its reason. The
 `warns:` variants per command are derived from
 `pitloom.core.inert_options.INERT`, not listed by hand, so the matrix
-cannot disagree with the library on which options have no effect.
+cannot disagree with the library on which options have no effect. A
+variant may set variables of its cell's environment (`Variant.env`): the
+`--provenance-scan` cells pin `PATH` to an empty directory, so a live cell
+always ends `fails:provenance-kit-missing` (exit 1, one `ERROR:` with that
+code, nothing written) and an inert one `warns:`, whatever the machine has
+installed.
 
 ## Order matrix (`O1`-`O6`)
 

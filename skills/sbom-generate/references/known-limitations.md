@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,7 +87,12 @@ suffixes).
 A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
 entry `Source: <model file> | Field: ...`; its `name` is the file's stem
 (`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
-`Method: yaml_frontmatter`) does not make it read. The stderr line says why
+`Method: yaml_frontmatter`) does not make it read. A `[reader-missing]` model
+(a format recognised, not read) has a `Source: <model file>` entry for its
+`format` only, its weight facts `Reason: reader-missing`, and `ai_*` facts
+from the files beside it: say it was recognised, not read, and never present
+those facts as read from the weights. A `.tflite` whose read failed
+(`[model-unreadable]`, `[over-cap]`) is the same, with that `Reason`. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
 
@@ -102,10 +107,9 @@ Pitloom did, what to tell the user):
   are cut with one `WARNING:` ending in `[over-cap]`.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
-  `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
-  that stands in for the real content in a repository: Pitloom lists it by
-  the SHA-256 the placeholder states (no SHA-512, no content type) and never
-  reads or downloads the content.
+  `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder for
+  content the repository lacks: listed by the SHA-256 it states (no SHA-512,
+  no content type), its content never read or downloaded.
 
 You explain and relay the advice; you never run the fix, install an extra,
 add `--trust-model-files` or raise a cap.
@@ -164,7 +168,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
   `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
-  `modelspec.author`; the Hub repository owner, `Method: repository_owner`).
+  `modelspec.author`; TF Lite Model Metadata `author`; the Hub repository owner, `Method: repository_owner`).
   `suppliedBy` is set only on the Hub route, to the same repository owner
   (the distribution source); no model file format sets it, and a model never
   inherits the main package's. A GGUF `general.organization` is
@@ -175,8 +179,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `ai_hyperparameter` entry `parameters`, a decimal integer, with a `comment`
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
-  (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX and PT2 (the
-  sizes its weights config states), or the Hub's own sum
+  (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX, PT2 (the
+  sizes its weights config states) and TF Lite (each data buffer once), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`, same method); for CRFsuite, its
   feature count (`Method: one_weight_per_feature`). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied
@@ -212,12 +216,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   names. A base model's or dataset's registry key and `spdxId` use the same cut
   name (a model with a file is keyed by its path instead); a generic `Agent`
   (originator, supplier, dataset creator) has an id carrying its name,
-  `Agent-<name>-1` (`--update-id-registry` records it by name, but nothing
-  looks it up).
+  `Agent-<name>-1`.
   `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1024-character name
   cap; model name cut` (or `base model name`, `dataset name`, `dataset
-  creator name`, `model originator name`, the last one warning once per
-  model however many names are cut).
+  creator name`, `model originator name`; the last once per model).
 - A `\udXXX` in a name or value was a lone surrogate in the file (a JSON
   or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
   FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
@@ -240,9 +242,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   <https://bact.github.io/pitloom/metadata-reading-back/>.
 - `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
   (written in ai_typeOfModel) [field-not-recordable]`, once per model: the
-  architecture has no property of its own, so it is recorded beside the model
-  type. Expected, not a problem; mention it when the user asks where the
-  architecture is.
+  architecture is recorded beside the model type. Expected, not a problem;
+  mention it when the user asks where it is.
 - No `ai_typeOfModel` on an ONNX model: a node uses an `ai.onnx.ml`
   operator (trees, linear models, SVMs), and the file does not say which
   kind of model that is, so it is left unset, silently. Otherwise it is

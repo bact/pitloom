@@ -30,6 +30,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model import detect_ai_model_format, read_ai_model
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
+from pitloom.extract.model_target import read_model_file
 
 pytestmark = pytest.mark.platform  # files, a memory map
 
@@ -40,17 +41,24 @@ _SKIPPED_DIRS = {"hostile", "details"}
 _SKIPPED_NAMES = {".gitkeep", "generate_fixtures.py"}
 #: A library whose absence is no error but changes what a reader can state.
 _OPTIONAL = {AiModelFormat.PYTORCH: "fickling"}
+#: Fixtures recognised but not parsed: their reader refuses them, so what is
+#: pinned is the entry every surface lists for them (choice B3), the scan's.
+_FAILED_READ = frozenset({"tflite/tiny.tflite"})
 
 
 def _fixtures() -> list[str]:
-    """The model fixtures (the files of each format's folder), as POSIX
-    paths relative to the fixture folder."""
+    """The model fixtures (the files of each format's folder that are a
+    model file of a known format), as POSIX paths relative to the fixture
+    folder. A file beside a model (a ``config.json``, a member of a model
+    directory, a script that makes a fixture) is no model file."""
     return sorted(
         path.relative_to(_ROOT).as_posix()
         for folder in sorted(_ROOT.iterdir())
         if folder.is_dir() and folder.name not in _SKIPPED_DIRS
         for path in folder.rglob("*")
-        if path.is_file() and path.name not in _SKIPPED_NAMES
+        if path.is_file()
+        and path.name not in _SKIPPED_NAMES
+        and detect_ai_model_format(path) is not AiModelFormat.UNKNOWN
     )
 
 
@@ -63,7 +71,9 @@ def _library(path: Path) -> str:
 
 
 def _provenance(rel: str) -> dict[str, str]:
-    return dict(sorted(read_ai_model(_ROOT / rel).provenance.items()))
+    path = _ROOT / rel
+    meta = read_model_file(path) if rel in _FAILED_READ else read_ai_model(path)
+    return dict(sorted(meta.provenance.items()))
 
 
 def _golden() -> dict[str, dict[str, str]]:

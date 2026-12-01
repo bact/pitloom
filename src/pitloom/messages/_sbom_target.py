@@ -49,17 +49,68 @@ NO_PROJECT_ONE_MODEL_LINE: Final = Line(
 ONE_MODEL_LINE: Final = Line(
     level="INFO", template="FILE=%(file)s: the one AI model file; reading it"
 )
+#: The release that first prints the lines of a model directory.
+_DIRECTORY_SINCE: Final = "0.26.0"
+#: A folder with no project config whose one model is a model directory in
+#: it (a Core ML ``.mlpackage``), for whichever SBOM it holds.
+NO_PROJECT_ONE_DIRECTORY_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: no Python project; reading this AI model directory",
+    since=_DIRECTORY_SINCE,
+)
+#: The same, for a model SBOM.
+ONE_DIRECTORY_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: the one AI model directory; reading it",
+    since=_DIRECTORY_SINCE,
+)
+#: A folder whose one model file of a format Pitloom reads is read, beside
+#: models of formats it recognises but does not read that are no part of it.
+OTHER_MODELS_UNLISTED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: the one AI model file of a format Pitloom reads in "
+    "its directory; %(number)s other model(s) there, recognised but not read "
+    "(%(files)s), are no part of its model and not listed",
+    since=_DIRECTORY_SINCE,
+)
+#: The same folder's other models of a format Pitloom reads but finds by
+#: their content, not their name (TensorFlow Lite, which has no suffix of
+#: its own) that its read does not group with it: models of their own, not
+#: listed.
+OTHER_READ_MODELS_UNLISTED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: read as its directory's model; %(number)s other "
+    "model(s) there, of a format Pitloom knows by its content (%(files)s), are "
+    "models of their own and not listed",
+    since=_DIRECTORY_SINCE,
+)
 TARGET_AMBIGUOUS: Final = Message(
     code="target-ambiguous",
     condition="ambiguous",
-    lines=(NAMED_NOT_A_MODEL_LINE, NO_PROJECT_ONE_MODEL_LINE, ONE_MODEL_LINE),
+    lines=(
+        NAMED_NOT_A_MODEL_LINE,
+        NO_PROJECT_ONE_MODEL_LINE,
+        ONE_MODEL_LINE,
+        NO_PROJECT_ONE_DIRECTORY_LINE,
+        ONE_DIRECTORY_LINE,
+        OTHER_MODELS_UNLISTED_LINE,
+        OTHER_READ_MODELS_UNLISTED_LINE,
+    ),
     summary="The path named for an SBOM is a directory, or a file in it whose "
     "name no AI model file has and that is not one, or is missing (a Git URL "
     "of README.md), so it does not say by itself "
     "what the SBOM describes; Pitloom decided by the rule: a project config "
     "makes it a project's, else the directory's one AI model file is read.",
-    did="Read what the line names: the directory, or its one model file. The "
-    "SBOM describes that file, or the directory's project.",
+    did="Read what the line names: the directory, or its one model file or "
+    "model directory. A directory whose one model file of a format Pitloom "
+    "reads sits beside models of formats it recognises but does not read "
+    "(nothing making them one model: no Hugging Face config.json, or a GGUF "
+    "file, which describes itself) is read for that "
+    "file, as before, and the line names the others, which are not listed; "
+    "so does a second line for the models there of a format Pitloom reads "
+    "but knows by its content (TensorFlow Lite) that are not files of its "
+    "model, each a model of its own. "
+    "The SBOM describes that model, or the directory's project.",
     effect="none",
     actor="none",
     advice="the SBOM describes what the line names; to describe another file "
@@ -211,18 +262,44 @@ NO_SBOM_TARGET: Final = Message(
 AMBIGUOUS_FILE_LINE: Final = Line(
     level="INFO", template="FILE=%(file)s: one of several AI model files"
 )
+#: The same when a model directory (a Core ML ``.mlpackage``) is among
+#: them: for a model directory, and for a model file.
+AMBIGUOUS_DIRECTORY_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: one of several AI models, a model directory",
+    since=_DIRECTORY_SINCE,
+)
+AMBIGUOUS_MIXED_FILE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: one of several AI models, a model file",
+    since=_DIRECTORY_SINCE,
+)
 #: The refusal of a folder that holds several model files.
 AMBIGUOUS_ERROR_LINE: Final = Line(
     level="ERROR", template="%(path)s: several AI model files%(count)s; name one file"
 )
+#: The same, when a model directory is among them.
+AMBIGUOUS_MODELS_ERROR_LINE: Final = Line(
+    level="ERROR",
+    template="%(path)s: several AI models (%(number)s files or model "
+    "directories); name one",
+    since=_DIRECTORY_SINCE,
+)
 MODEL_AMBIGUOUS: Final = Message(
     code="model-ambiguous",
     condition="ambiguous",
-    lines=(AMBIGUOUS_FILE_LINE, AMBIGUOUS_ERROR_LINE),
-    summary="A directory named for an AI model SBOM holds several AI model files, "
-    "and no file was named: one SBOM describes one model.",
-    did="Wrote no SBOM. One INFO line per model file found names it, in "
-    "sorted order, before the error.",
+    lines=(
+        AMBIGUOUS_FILE_LINE,
+        AMBIGUOUS_DIRECTORY_LINE,
+        AMBIGUOUS_MIXED_FILE_LINE,
+        AMBIGUOUS_ERROR_LINE,
+        AMBIGUOUS_MODELS_ERROR_LINE,
+    ),
+    summary="A directory named for an AI model SBOM holds several AI model files "
+    "(or model directories, such as a Core ML .mlpackage), and none was named: "
+    "one SBOM describes one model.",
+    did="Wrote no SBOM. One INFO line per model file or model directory found "
+    "names it, in sorted order, before the error.",
     effect="not-written",
     actor="user",
     advice="Tell the user which model files the directory holds, as the INFO "

@@ -107,6 +107,9 @@ def test_reason_codes_are_the_starting_set() -> None:
         "lfs-pointer",
         "file-unreadable",
         "dir-unlistable",
+        "reader-missing",
+        # A recognised model whose reader failed (choice B3).
+        "model-unreadable",
     }
 
 

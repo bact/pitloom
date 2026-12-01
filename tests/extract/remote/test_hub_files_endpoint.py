@@ -225,6 +225,7 @@ def test_an_endpoint_like_the_default_is_another_hub(
         ("https://huggingface.co?x=1", "it holds a query or a fragment"),
         ("https://hub.example/?x=1", "it holds a query or a fragment"),
         ("https://hub.example/#x", "it holds a query or a fragment"),
+        ("", "it is not a URL with a host"),
         ("https://", "it is not a URL with a host"),
         ("https://hub.example:x", "it is not a URL with a host"),
         ("hub.example", "it is not a URL with a host"),

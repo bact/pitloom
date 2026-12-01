@@ -11,6 +11,7 @@ modules; callers should use the facade functions exported below.
 
 from __future__ import annotations
 
+from pitloom.extract.remote._hub_files import endpoint_refusal, hub_files
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import GitCheckout, fetch_git_project
 from pitloom.extract.remote.git_url import (
@@ -41,8 +42,10 @@ __all__ = [
     "PypiDownload",
     "PypiTarget",
     "RemoteSourceError",
+    "endpoint_refusal",
     "fetch_git_project",
     "fetch_pypi_file",
+    "hub_files",
     "is_git_url",
     "is_hub_model_target",
     "is_huggingface_source",

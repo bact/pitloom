@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,8 +22,11 @@ pitloom/
 │       ├── assemble/               # Layers 2+3 -- build DocumentModel + map to spec
 │       │   ├── spdx3/  # SPDX 3 specific (future: spdx23, cyclonedx)
 │       │   │   ├── _agents.py  # The one generic Agent per name (originators, supplier, dataset creators)
+│       │   │   ├── _ai_batches.py  # A document's models in two batches: recognised-not-read ones last, moving no other id
+│       │   │   ├── _ai_contained_files.py  # Files a model package contains (tokenizer, companions), companions in their own id series
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
+│       │   │   ├── _ai_variants.py  # hasVariant from the primary's package to each read variant of one model
 │       │   │   ├── _dep_groups.py  # Declared dependencies resolved and grouped into packages
 │       │   │   ├── _dep_scope.py  # Edge kind of a dependency: required or optional (extras)
 │       │   │   ├── _display_text.py  # Display text of an element from untrusted model data
@@ -72,7 +75,9 @@ pitloom/
 │       │   ├── _generators_merge.py  # Merged SBOM generator: a directory of fragments
 │       │   ├── _generators_shared.py # Helpers shared by every generator (_sync_registry)
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
-│       │   ├── _model_generator.py # Model SBOM generator and enrichment orchestration
+│       │   ├── _model_enrich.py  # enrich_model(), doc_identity_of(), project_document_id()
+│       │   ├── _model_generator.py # Model SBOM generator (generate_model_sbom)
+│       │   ├── _model_local.py  # Local model file steps both generators share (read, digests, registry id)
 │       │   └── __init__.py  # Public assemble facade and generate() entrypoint
 │       ├── cli/                    # CLI: argparse, options, dispatch
 │       │   ├── commands/  # One module per subcommand: _run_<verb>_command() + add_parser()
@@ -123,7 +128,11 @@ pitloom/
 │       │   ├── _models_wheel_unlistable.py  # Warn about project directories file discovery could not list
 │       │   ├── _models_wheel_types.py # IncludedFile, BackendDiscoverer protocol, shared helpers
 │       │   ├── ai_metadata.py  # AiModelMetadata, ModelFormat
+│       │   ├── model_companion.py  # CompanionFile, Serialisation: a model's files beside its model file (OpenVINO weights, other serialisations) or in its directory
+│       │   ├── model_variant.py  # VariantSet, VariantFile: read model files that are serialisations of one model, each its own entry
 │       │   ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
+│       │   ├── base_model.py  # BaseModelReference: a declared base model, its identity and Hub id
+│       │   ├── bounded_run.py  # capture(): run a program with a time limit and bounded output (git, the kit)
 │       │   ├── build_options.py  # BuildOptions: --allow-build flags, validation, no-effect warnings
 │       │   ├── build_signals.py  # TerminationGuard: SIGTERM/SIGHUP cleanup of a build-and-read
 │       │   ├── canonical_json.py  # The one serialisation of JSON text embedded in an SBOM string
@@ -166,16 +175,21 @@ pitloom/
 │       │   ├── project.py  # ProjectMetadata, ProjectFile
 │       │   ├── provenance.py  # ProvenanceConfig, provenance-string parser, builders and sanitiser
 │       │   ├── scalar_text.py  # The one spelling of a scalar as text
+│       │   ├── provenance_finding.py  # KitReport, KitFinding: what a Model Provenance Kit report states
+│       │   ├── provenance_scan_options.py  # ProvenanceScanOptions: --provenance-scan command and time limit
 │       │   ├── purl.py  # pkg:huggingface and pkg:generic package URLs
 │       │   ├── quote_source.py  # Quote a path or file name for a message
 │       │   ├── untrusted_text.py  # Untrusted text shown to a reader, controls made visible
+│       │   ├── tokenizer_metadata.py  # TokenizerInfo, SpecialToken, TokenizerFile
 │       │   ├── temp_dirs.py  # registered_temp_dir(): temp dirs removed via TerminationGuard
 │       │   ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _params.py: secret parameters; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
 │       │   ├── walk_rules.py  # Rules shared by every project file walk
 │       │   ├── warning_capture.py  # The one lock on Python's warning state; per-thread warning recorder
 │       │   └── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
-│       ├── enrich/                 # Local README/model-card frontmatter enrichment
+│       ├── enrich/                 # Enrichment: README/model-card frontmatter, base-model datasets, kit reports
+│       │   ├── provenance_kit/  # Model Provenance Kit: report reader, binding to models, opt-in bounded runner
 │       │   ├── base.py  # Enricher protocol + run_enrichers_for_models()
+│       │   ├── base_datasets.py  # A declared base model's datasets, read from its Hub card
 │       │   └── readme.py  # README.md/MODEL_CARD.md YAML frontmatter enricher
 │       ├── export/                 # Layer 4 -- serialise to physical format
 │       │   ├── _spdx3_credentials/  # Warn of or refuse an SBOM whose URL-typed field holds a credential; __init__ re-exports
@@ -186,7 +200,7 @@ pitloom/
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
 │       ├── extract/                # Layer 1 -- read sources
-│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, reader)
+│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, sidecar_only (formats recognised, not read), directory_formats (directory formats recognised, not read: .mlpackage, .mlmodelc, SavedModel, Orbax), format_roles (one set and predicate per tier ruling: unread, file of a model directory, container demotion, anchor, serialisation, quiet probe, late batch), reader)
 │       │   │   └── formats/  # Metadata-only format readers, stdlib only, no Pitloom import (pickle_walk, crfsuite)
 │       │   ├── dataset/  # Dataset extractors (card, croissant, croissant_key, licence, reader)
 │       │   ├── lock/  # Lockfile extractors (cascade, poetry, pdm, uv, pylock, pipfile, requirements, _common, _hash, etc.)
@@ -202,7 +216,17 @@ pitloom/
 │       │   ├── _license_classify.py  # Classify a licence value; provenance notes for a rewrite
 │       │   ├── _license.py  # Licence facade of the project readers (uses licenseid)
 │       │   ├── _reader_log.py  # Capture of the log records an AI model reader emits
+│       │   ├── _model_directory.py  # A directory that is a model: found from a path list in one pass, its entry, its record as another serialisation
+│       │   ├── _model_directory_disk.py  # A model directory on disk: marker, candidate, its name and sidecar folder, child_directories
+│       │   ├── _model_directory_walk.py  # The files of a model directory on disk: bounded walk, links, junctions, caps; measure_file
+│       │   ├── _model_evidence.py  # What a producer answers beside a model file: listed siblings, a Hugging Face model config
+│       │   ├── _model_folder.py  # The models directly in a folder target: its read model files first, then the unread ones
+│       │   ├── _model_grouping.py  # One model in several serialisations in one directory: the primary, its unread files and model directories (the one rule of every surface)
+│       │   ├── _model_scan_plan.py  # The plan of one scan: candidates read, model directories listed (containers settled), grouping
+│       │   ├── _model_variants.py  # Read model files of one model: variant_sets (the rule), record_variants (on each entry)
+│       │   ├── _sidecar_only_entry.py  # The entry of a recognised, unread model file; its record as another serialisation; measure_beside
 │       │   ├── _scanner_messages.py  # Text helpers for AI model scanner messages
+│       │   ├── _scanner_wheel_directories.py  # The model directories of a built wheel's members; a bounded member read
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
 │       │   ├── _license_names.py  # When two classified licence values name one licence
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
@@ -215,7 +239,8 @@ pitloom/
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
 │       │   ├── license_refs.py  # Several License:: classifiers as one licence expression
 │       │   ├── model_target.py  # What a path, folder or Git folder names: a project or one model file (resolve_sbom_target)
-│       │   ├── scanner.py  # AI model discovery policy: ModelCandidate, discover/attach passes
+│       │   ├── scan_candidates.py  # What a producer hands the scanner: ModelCandidate, ReaderGate, UsageSource, the scan's name filters
+│       │   ├── scanner.py  # AI model discovery policy: discover/attach passes
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner
 │       │   ├── scanner_wheel.py  # Built-wheel producer for the AI model scanner
 │       │   ├── stderr_capture.py  # Per-thread capture of what third-party code writes to sys.stderr

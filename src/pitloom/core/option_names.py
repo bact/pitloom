@@ -49,6 +49,8 @@ PARAM_TO_FLAG: Final[Mapping[str, str]] = MappingProxyType(
         "pretty": "--pretty/--no-pretty",
         "describe_relationship": "--describe-relationship/--no-describe-relationship",
         "enrich": "--enrich/--no-enrich",
+        "provenance_report": "--provenance-report",
+        "provenance_scan": "--provenance-scan",
         "extract_file_header": "--extract-file-header/--no-extract-file-header",
         "content_type": "--content-type/--no-content-type",
         "scan_model_usage": "--scan-model-usage/--no-scan-model-usage",

@@ -6,7 +6,9 @@
 """Extractor for model metadata from AI model files.
 
 Supports CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX, PyTorch,
-PyTorch PT2, and Safetensors formats.
+PyTorch PT2, Safetensors and TensorFlow Lite formats, and recognises
+(without reading) Flax, Core ML ``.mlmodel``, OpenVINO IR and
+``rust_model.ot`` (:mod:`pitloom.extract.ai_model.sidecar_only`).
 
 Per-format extractors in this subpackage are internal implementation
 modules; callers should use the facade functions exported below.

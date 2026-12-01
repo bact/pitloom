@@ -38,9 +38,14 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.enrich_config import ReportArgument, provenance_report_argument
 from pitloom.core.inert_options import INERT, PYPI_SDIST, PYPI_WHEEL, settle_inert
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.pypi import SDIST, WHEEL, PypiDownload, fetch_pypi_file
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API, parse_pypi_url
@@ -195,6 +200,8 @@ def generate_pypi_sbom_with_download(
     build_options: BuildOptions = BuildOptions(),
     project_dir: Path | str | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_report: ReportArgument = None,
+    provenance_scan: ScanArgument = None,
 ) -> PypiSbom:
     """Generate an SPDX 3 SBOM for the wheel (*kind* ``"wheel"``, an
     Analyzed SBOM) or the sdist (``"sdist"``, a Source SBOM) of the release
@@ -291,6 +298,8 @@ def generate_pypi_sbom_with_download(
         "max_model_extract_bytes": max_model_extract_bytes,
         "project_dir": project_dir,
         "credentials": credentials,
+        "provenance_report": provenance_report_argument(provenance_report),
+        "provenance_scan": provenance_scan_argument(provenance_scan),
     }
     # Settled here, against the URL: the local generator never names the
     # temporary file in a warning.

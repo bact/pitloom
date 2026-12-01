@@ -283,10 +283,10 @@ def _texts(tree: ast.Module) -> dict[str, str]:
     return {
         target.id: node.value.value
         for node in tree.body
-        if isinstance(node, ast.Assign)
+        if isinstance(node, (ast.Assign, ast.AnnAssign))
         and isinstance(node.value, ast.Constant)
         and isinstance(node.value.value, str)
-        for target in node.targets
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
         if isinstance(target, ast.Name)
     }
 
@@ -314,6 +314,7 @@ _USE_TAKERS = frozenset(
         "file_unreadable_error",
         "load_project_toml",
         "load_project_toml_bytes",
+        "_with_file",  # a local model folder's sidecar files
         "warn_dir_unlistable",
         "warn_file_unreadable",
     }

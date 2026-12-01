@@ -7,8 +7,9 @@
 "stub") or not listed as a model, and why its parameter count is missing or
 replaced: ``library-missing``, ``library-unusable``, ``reader-unsafe`` (and
 its Git URL variant), ``model-unreadable``, ``model-wrong-format``,
-``parameter-count-invalid`` and ``hyperparameter-conflict``. An input over
-a cap is ``over-cap``; a Git LFS pointer is ``lfs-pointer``.
+``parameter-count-invalid`` and ``hyperparameter-conflict``; a format that is
+recognised but has no reader is ``reader-missing``. An input over a cap is
+``over-cap``; a Git LFS pointer is ``lfs-pointer``.
 
 See also: :mod:`pitloom.extract.scanner` (the one read rule every surface
 applies), :mod:`pitloom.messages._model_limits` (the bound-check reasons) and
@@ -284,6 +285,45 @@ MODEL_UNREADABLE: Final = Message(
     subject_key="FILE",
 )
 
+#: A recognised format Pitloom has no reader for. The code equals the
+#: evidence reason ``reader-missing`` (:data:`pitloom.core.evidence.REASON_CODES`).
+NO_READER_FILE_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: no reader for this format; "
+    "listed by its file, hashes and the files beside it only",
+)
+#: The same, for a model that is a directory (a Core ML ``.mlpackage``).
+NO_READER_DIRECTORY_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: no reader for this format, a "
+    "directory; listed by the files in it, their hashes and the files beside "
+    "it only",
+)
+NO_READER: Final = Message(
+    code="reader-missing",
+    condition="missing",
+    lines=(NO_READER_FILE_LINE, NO_READER_DIRECTORY_LINE),
+    summary="A model file is in a format Pitloom recognises (Flax, Core ML, "
+    "OpenVINO IR, rust_model.ot) but cannot read yet, or a model "
+    "is a directory in such a format (a Core ML .mlpackage or compiled "
+    ".mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, "
+    "tensor type or format metadata is parsed.",
+    did="Listed the model by its file name, format and measured hashes (a "
+    "directory: by its name, format and each file in it with its measured "
+    "hashes), with what the config, tokenizer and card files beside it state. "
+    "Recorded its parameter count, tensor data type and the format's own "
+    "metadata as not_measured, reason reader-missing. One line per model.",
+    effect="none",
+    actor="none",
+    advice="The model is listed without what only its weights state "
+    "(parameter count, tensor types, the format's own metadata), and its entry "
+    "says so; the files beside it (config, tokenizer, card) are recorded as for "
+    "any other format. Mention it only when the user asks why those facts are "
+    "missing.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: A file named as a model, on its own, whose header is another format's.
 HEADER_IS_NOT_LINE: Final = Line(
     level="ERROR", template="%(path)s: header is not %(format)s"
@@ -293,6 +333,20 @@ EMPTY_LINE: Final = Line(level="ERROR", template="%(path)s: file is empty")
 #: A file named on its own that is no model of any supported format.
 NOT_A_MODEL_LINE: Final = Line(
     level="ERROR", template="%(path)s: not an AI model file of a supported format"
+)
+#: A directory named on its own that is no model directory of a supported
+#: format (a Core ML ``.mlpackage`` whose marker is gone).
+NOT_A_MODEL_DIRECTORY_LINE: Final = Line(
+    level="ERROR",
+    template="%(path)s: not an AI model directory of a supported format",
+    since="0.26.0",
+)
+#: A directory named for a model SBOM that is none and holds none directly.
+NO_MODEL_IN_DIRECTORY_LINE: Final = Line(
+    level="ERROR",
+    template="%(path)s: neither an AI model directory of a supported format nor "
+    "holding an AI model file of one",
+    since="0.26.0",
 )
 MODEL_WRONG_FORMAT: Final = Message(
     code="model-wrong-format",
@@ -306,10 +360,13 @@ MODEL_WRONG_FORMAT: Final = Message(
         HEADER_IS_NOT_LINE,
         EMPTY_LINE,
         NOT_A_MODEL_LINE,
+        NOT_A_MODEL_DIRECTORY_LINE,
+        NO_MODEL_IN_DIRECTORY_LINE,
     ),
     summary="A file named as an AI model is not one: its header is not the "
     "format its suffix names, it is empty, or (a file named on its own) it is "
-    "no model of a supported format.",
+    "no model of a supported format; or a directory named as an AI model is "
+    "no model directory and holds no model file directly in it.",
     did="In a scan, listed it as a file with its hashes, not as an AI model. "
     "loom model, loom enrich and loom generate refuse a file named on its own.",
     effect="thinner",
@@ -406,6 +463,7 @@ ENTRIES: Final = (
     READER_UNSAFE_REMOTE,
     MODEL_UNREADABLE,
     MODEL_WRONG_FORMAT,
+    NO_READER,
     PARAMETER_COUNT_INVALID,
     HYPERPARAMETER_CONFLICT,
 )

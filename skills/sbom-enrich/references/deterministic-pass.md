@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-13
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,13 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship. A frontmatter `license` is only logged in the
+`trainedOn` relationship; when the model states a base model of kind
+`finetune` (its file or the card's `base_model_relation`), the role is
+fine-tuning, written as `trainedOn` with the `comment`
+`dataset_role:finetunedOn` (SPDX 3.0.1 has no `finetunedOn`). Each
+`base_model` entry the model file does not already name becomes an
+`ai_AIPackage` with a `descendantOf` from the model, its kind in the
+`comment` (`base_model_relation:finetune`). A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's
 `@graph` to see what it filled. A card whose frontmatter does not parse fills
@@ -76,3 +82,48 @@ no `--project-dir` for it.
 `loom enrich` has no such flag and computes the base document's identity
 from static file discovery, so the ids match only when the real build's
 file list equals the static one.
+
+## A Model Provenance Kit report
+
+`--provenance-report FILE` (repeatable; `[tool.pitloom] provenance-report`,
+`provenance_report=` in the library) records a report of Cisco's Model
+Provenance Kit (`provenancekit compare A B --json`, `provenancekit scan A
+--json`): which models the weights show the model shares weights with. It
+needs no `--enrich`, and works on `loom enrich`, `loom model` and a project.
+Pitloom runs the kit itself only with `--provenance-scan` (`provenance_scan=`;
+no `[tool.pitloom]` key, so never in the build hook): one `scan` and one
+`compare` per declared base model's Hub id, bounded, offline with
+`--offline`; the kit is installed separately, loads the weights and may
+contact the Hugging Face Hub. Never add `--provenance-scan` (or run the kit)
+on your own: if the user wants the declared base model checked, tell them
+either way exists; ask first, and with nobody to ask, report it only.
+Asked for and not available, the kit stops the run (an `ERROR:`, exit 1,
+no SBOM or fragment written): `provenance-kit-missing` means no
+`provenancekit` on `PATH`, `provenance-scan-unusable/kit-command` an
+executable Pitloom refuses, `provenance-scan-unusable/start` one the system
+would not start (as the kit is looked for, or at a later run); relay the line and do not install the kit. Each `WARNING:`
+lets the run go on: `provenance-scan-unusable` a run that gave no report
+(relay its `provenancekit: ` lines as the kit's own words);
+`provenance-kit-untested` a kit version Pitloom was not tested with (the
+findings are still recorded); `provenance-scan-no-effect` a model or base
+model the kit was not run on, and why.
+
+Only a confirmed match (`weights_agree`, `Confirmed Match`) becomes a
+relationship: a second `descendantOf` to a declared base model (comment
+`weights-agree-with-declared-base`), else `other` with the comment
+`shares-weights-with`. Other candidates are only counted on stderr. A
+`base-model-conflict` or `model-config-conflict` `WARNING:` means the card
+and the weights disagree: relay it as the line says; never edit the card,
+drop the declared base model or write a fragment that "fixes" either. A
+`provenance-report-no-effect` `WARNING:` means the report names another
+model (its subject is a Hub id or the model's directory); a report given but
+missing or malformed is an `ERROR:` and no SBOM is written.
+
+## Fine-tune datasets
+
+When the model declares a base model of kind `finetune`, the datasets its card
+names are its fine-tuning data. The pass writes them as `trainedOn` with the
+comment `dataset_role:finetunedOn` (SPDX 3.0.1 has no `finetunedOn`), not
+`other`. This is the deterministic result: do not re-propose the same dataset
+under another role; a dataset the base model's own card names is a separate
+`trainedOn` from the base package (`--enrich`, Hub base models only).
