@@ -210,8 +210,8 @@ def install_fake_launch(monkeypatch: pytest.MonkeyPatch) -> None:
     if not _WINDOWS:
         return
 
-    def probed(argv: list[str], *, offline: bool) -> None:
-        probe_kit(_launched_argv(argv), offline=offline)
+    def probed(argv: list[str]) -> None:
+        probe_kit(_launched_argv(argv))
 
     # The name the module under test calls.
     monkeypatch.setattr(_runner, "probe_kit", probed)

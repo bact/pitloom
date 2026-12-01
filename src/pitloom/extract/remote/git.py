@@ -50,7 +50,7 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
-from pitloom.core.temp_dirs import temp_dir
+from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, temp_dir
 from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
 from pitloom.extract.remote._git_credentials import host_is_plain
 from pitloom.extract.remote._git_folder import subproject_hint
@@ -237,8 +237,12 @@ def fetch_git_project(
     configure_logging()
     require_text_argument(url, "url")
     runner = GitRunner(max_bytes=policy.max_bytes)
-    # Each git call has ended (its process group too) before the removal.
-    with temp_dir(CHECKOUT_DIR_PREFIX, frame=GIT_FRAME) as work:
+    # Each git call has ended (its process group too) before the removal;
+    # one killed (a timeout, the size cap) may still hold the checkout on
+    # Windows for a moment.
+    with temp_dir(
+        CHECKOUT_DIR_PREFIX, frame=GIT_FRAME, patience=KILLED_TREE_PATIENCE_SECONDS
+    ) as work:
         checkout = _prepare(url, str(work), runner, policy)
         checkout = replace(checkout, trust_model_files=trust_model_files)
         with reading_remote_clone(

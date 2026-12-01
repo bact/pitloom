@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Final, NamedTuple
 
 from pitloom.core.bounded_run import kill_tree, start
-from pitloom.core.temp_dirs import temp_dir
+from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, temp_dir
 from pitloom.enrich.provenance_kit._kit_env import kit_environment
 from pitloom.messages import KIT_FRAME
 from pitloom.messages.provenance_kit import kit_not_started
@@ -45,21 +45,37 @@ __all__ = [
 #: if it gets as far as running (the kit has no ``--version``).
 PROBE_ARGUMENT: Final = "--help"
 
-#: How long the removal of a start's directories is tried again: a killed
-#: tree on Windows lets go of its working directory a moment after its
-#: parent is reaped. Nothing is waited when the first removal succeeds.
-REMOVAL_SECONDS: Final = 2.0
+
+#: Seconds a start whose kill failed is waited for before it is left
+#: running, its pipes closed: a kill the system refuses cannot hang the run.
+FAILED_KILL_WAIT_SECONDS: Final = 2.0
 
 
 def stop(proc: subprocess.Popen[bytes]) -> None:
     """Stop *proc*: its tree killed unless its exit is collected (its id
     then still names it), then its pipes closed and its exit reaped. A kill
-    that fails is no error here: it would hide what the caller raises."""
+    that fails is no error here: it would hide what the caller raises; the
+    exit is then waited for at most :data:`FAILED_KILL_WAIT_SECONDS`, and a
+    process still running is left as it is, its pipes closed."""
     if proc.returncode is None:
-        with contextlib.suppress(OSError):
+        try:
             kill_tree(proc)
+        except OSError:
+            try:
+                proc.wait(FAILED_KILL_WAIT_SECONDS)
+            except subprocess.TimeoutExpired:
+                _close_pipes(proc)
+                return
     with proc:  # closes the pipes and waits for the exit
         pass
+
+
+def _close_pipes(proc: subprocess.Popen[bytes]) -> None:
+    """Close each pipe of *proc*, each failure passed over."""
+    for pipe in (proc.stdin, proc.stdout, proc.stderr):
+        if pipe is not None:
+            with contextlib.suppress(OSError):
+                pipe.close()
 
 
 @contextlib.contextmanager
@@ -73,8 +89,9 @@ def kit_process(
     """*argv* (its first item the kit's executable) started in *env* and
     *cwd*, no standard input (:func:`pitloom.core.bounded_run.start`;
     *discard_output* as it takes it), and stopped (:func:`stop`) when the
-    block ends, however it ends: no gap between the start and the block
-    in which an interrupt leaves it running.
+    block ends, however it ends. The block is entered as soon as the start
+    returns: only an interrupt landing in the few bytecodes in between
+    leaves it running.
 
     Raises:
         pitloom.messages.CodedRuntimeError: The system would not start it
@@ -109,26 +126,29 @@ class RunDirs(NamedTuple):
 def run_dirs() -> Generator[RunDirs, None, None]:
     """The directories of one start, private (``0o700``), in a temporary
     directory removed when the block ends (also after a kill)."""
-    with temp_dir("pitloom-kit-", frame=KIT_FRAME, patience=REMOVAL_SECONDS) as root:
+    with temp_dir(
+        "pitloom-kit-", frame=KIT_FRAME, patience=KILLED_TREE_PATIENCE_SECONDS
+    ) as root:
         dirs = RunDirs(root / "work", root / "cache", root / "tmp")
         for path in dirs:
             path.mkdir(mode=0o700)
         yield dirs
 
 
-def probe_kit(argv: list[str], *, offline: bool) -> None:
+def probe_kit(argv: list[str]) -> None:
     """Start *argv* (the kit's executable, then :data:`PROBE_ARGUMENT`) as
     a run is started (:func:`kit_process`: the kit's environment, an empty
     working directory of a private temporary directory, no standard input,
     its outputs discarded) and stop it at once: the start is the proof, so
     it is not waited for. Nothing is left: the process, its pipes, the
-    directory.
+    directory. Its environment is an offline run's whatever the run's
+    setting (no Hub token, no Hub access): it only proves the start.
 
     Raises:
         pitloom.messages.CodedRuntimeError: The system would not start it
             (``provenance-scan-unusable/start``).
     """
     with run_dirs() as dirs:
-        env = kit_environment(str(dirs.temp), offline=offline)
+        env = kit_environment(str(dirs.temp), offline=True)
         with kit_process(argv, env=env, cwd=str(dirs.work), discard_output=True):
             pass

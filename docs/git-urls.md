@@ -23,8 +23,9 @@ of a Git repository, or of one of its web pages, and Pitloom fetches the
 repository shallowly into a temporary directory, reads the Python project in it
 (or, for `loom model` and for `loom generate` on a folder with models and no
 project, an AI model file; see [Model files](#model-files)) and writes the
-SBOM. The directory is removed afterwards (one that cannot be fully removed,
-such as a file still held open on Windows, is one `WARNING:` ending
+SBOM. The directory is removed afterwards, tried again for up to 2 seconds
+while a `git` killed for time or size still holds it on Windows (one that
+cannot be fully removed, such as a file still held open, is one `WARNING:` ending
 `[temp-dir-unwritable]`, not an error: the SBOM is already written), and a message that would name it says
 `<checkout>` instead, so two runs print the same text. It needs the `git`
 program (without it: `git is not installed or not on PATH; nothing fetched

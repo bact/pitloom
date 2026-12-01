@@ -18,8 +18,10 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TypeVar
 
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
+from pitloom.core.config import PitloomConfig
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
@@ -49,17 +51,26 @@ def kit_runner(config: EnrichConfig) -> KitRunner | None:
             not there (``input-not-found``).
         pitloom.messages.CodedValueError: The kit's executable is a file
             not run (``provenance-scan-unusable/kit-command``).
+        pitloom.messages.CodedRuntimeError: The system would not start the
+            kit's executable (``provenance-scan-unusable/start``).
     """
     if config.provenance_scan is None:
         return None
     return KitRunner.create(config.provenance_scan, offline=config.offline)
 
 
-def without_scan(config: EnrichConfig) -> EnrichConfig:
+#: A config that can ask for a scan: a run's settings, or their enrichment.
+_ScanConfig = TypeVar("_ScanConfig", EnrichConfig, PitloomConfig)
+
+
+def without_scan(config: _ScanConfig) -> _ScanConfig:
     """*config* with no scan asked for: what a route where the scan has no
     effect (a Hugging Face model, an sdist archive) passes to
     :func:`run_enrichers` or :func:`run_enrichers_for_models`, which take a
-    scan request with no runner for a caller that forgot to make one."""
+    scan request with no runner for a caller that forgot to make one, and
+    what a route reading untrusted remote content (a Git URL's checkout)
+    passes to the local generator it delegates to, so no kit is looked for
+    or run there."""
     return dataclasses.replace(config, provenance_scan=None)
 
 
