@@ -65,6 +65,10 @@ class Limits:
             feature's, or an ML Program tensor's). Core ML ranks reach 5.
         max_coreml_operations: Most operations an ML Program walk visits,
             in every block, nested ones included.
+        max_coreml_functions: Most functions an ML Program walk keeps, and
+            most block specializations of one function (which of them is
+            walked is known only once all are seen). Real programs have
+            one function, or a few, of one specialization each.
         max_coreml_nesting: Deepest ML Program block walked, a function's
             block being level 1 (control flow nests blocks in operations),
             and deepest value looked into for a weight file reference (a
@@ -128,6 +132,7 @@ class Limits:
     max_coreml_total_string_bytes: int = 16 << 20
     max_coreml_shape_rank: int = 64
     max_coreml_operations: int = 1_000_000
+    max_coreml_functions: int = 4096
     max_coreml_nesting: int = 16
     max_coreml_name_bytes: int = 4096
     max_coreml_type_members: int = 16
@@ -161,6 +166,7 @@ class Limits:
             "max_coreml_total_string_bytes",
             "max_coreml_shape_rank",
             "max_coreml_operations",
+            "max_coreml_functions",
             "max_coreml_nesting",
             "max_coreml_name_bytes",
             "max_coreml_type_members",

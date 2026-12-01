@@ -6,7 +6,8 @@
 """The Core ML adapter's parameter count beyond plain ML Programs: an ML
 Program with compressed weights, the model types that store no weights,
 the ``Type`` member beside undeclared fields, the bound on the numbers kept,
-and the state features and training inputs as properties.
+the bound on the functions kept, and the state features and training inputs
+as properties.
 
 See also: ``test_coreml.py`` (the adapter's other rules) and
 ``formats/test_coreml_program_weights.py`` (the walk).
@@ -22,14 +23,19 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract.ai_model import coreml
 from pitloom.extract.ai_model._coreml_fields import WEIGHTLESS_MODEL_TYPES
 from pitloom.extract.ai_model.coreml import read_coreml
-from pitloom.extract.ai_model.formats import coreml_tables
+from pitloom.extract.ai_model.formats import Limits, coreml_tables
 from pitloom.logging_config import CODE_ATTR
 from tests.extract.ai_model.formats.protobuf_builders import (
     COREML_FIXTURES,
+    const,
+    function,
     lfield,
     model,
+    program,
+    tensor_type,
 )
 from tests.warning_helpers import logged_warnings
 
@@ -170,6 +176,25 @@ def test_too_many_type_members_are_cut_said_once(
     assert logged_warnings(caplog) == [
         f"FORMAT=coreml FILE={path}: larger than the 16-entry Core-ML-Type-member "
         "cap; later field numbers not listed"
+    ]
+
+
+def test_more_functions_than_the_walk_keeps_leave_the_count_out(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(coreml, "COREML_LIMITS", Limits(max_coreml_functions=1))
+    block = {"CoreML5": const(tensor_type(4))}
+    path = _write(
+        tmp_path, model(program({"a": function(block), "b": function(block)}))
+    )
+    meta = read_coreml(path)
+    assert meta.parameter_count is None
+    assert meta.provenance["parameter_count"] == (
+        "Source: m.mlmodel | Evidence: not_measured | Reason: over-cap"
+    )
+    assert logged_warnings(caplog) == [
+        f"FORMAT=coreml FILE={path}: larger than the 1-item ML-Program-function cap; "
+        "parameter count not recorded"
     ]
 
 

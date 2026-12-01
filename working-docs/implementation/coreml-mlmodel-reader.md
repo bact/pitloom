@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,7 +86,9 @@ whether that is measured or declared is left to the owner across formats
 - Walk: `Program.functions` -> each function's active block (the
   specialization `Function.opset` names; every one when `opset` names
   none) -> `Block.operations` -> `Operation.attributes["val"]`, and the
-  blocks nested in operations (control flow), with an explicit stack.
+  blocks nested in operations (control flow), each where the file gives it
+  (so the constants are recorded in file order), to `max_coreml_nesting`
+  levels.
 - A `blobFileValue` is counted once per `(fileName, offset)` (shared weights
   of a multi-function model); an `immediateValue` tensor as stored. Both
   are stored tensors, counted as ONNX counts every initializer, never
@@ -116,6 +118,24 @@ whether that is measured or declared is left to the owner across formats
   (its bias, a plain `const`) palettised for iOS 16 or quantised for iOS
   18 before this rule; now no count. Not looked into: `TensorType.attributes`
   of a value's type.
+- A `const` whose `val` is no tensor (a list, tuple or dictionary of values,
+  or a value with no type) yet names a blob, itself or in a nested value,
+  stops the walk the same way: weights the count would miss. coremltools 9.0
+  never writes one (`translate_const` writes one tensor value); without a
+  blob such a `val` is not counted, silently, as before.
+- Memory: every value is looked into as the walk meets it and nothing of it
+  is kept; an operation holds its type and its last `val` only until its
+  end, where the type says what `val` is. Kept: the shapes returned, and a
+  program's functions and a function's block specializations (the one to
+  walk is known only once all are seen: a repeated name's last, the block
+  `opset` names), `max_coreml_functions` of each. Measured (`tracemalloc`,
+  100,000 empty repeats of one field, about 1 MB of file): 22.3 to 22.4 MB
+  before for the attributes of an operation, block, function or program,
+  an operation's blocks, inputs or bindings and a tuple's values (224 bytes
+  each: 225 MB for 1,000,000 attributes, 450 MB for 2,000,000 blocks in the
+  review); 0.01 MB now, the count unchanged. 100,000 functions or
+  specializations: 24.5 and 36.7 MB before; now the walk stops at 4,097
+  with 0.9 and 1.5 MB.
 - Not counted: an `immediateValue` bound inline to an operation's input
   (coremltools emits constants as `const` operations).
 - Names (B25): an operation type and an attribute key are compared by their
@@ -154,6 +174,7 @@ one seek.
 | `max_coreml_total_string_bytes` | 16 MiB | all strings decoded in one file, the walk's names included | later strings unread; "Core-ML-strings" (in the walk: no count) |
 | `max_coreml_shape_rank` | 64 | Core ML ranks reach 5 | that shape unread (`None`); "Core-ML-shape" (in the walk: no count) |
 | `max_coreml_operations` | 1,000,000 | operations an ML Program walk visits | no count; "ML-Program-operation" |
+| `max_coreml_functions` | 4,096 | functions of a program kept, and block specializations of one function (real programs: one function, or a few, of one specialization) | no count; "ML-Program-function" |
 | `max_coreml_nesting` | 16 | block levels (control flow), and values nested in a value | no count; "ML-Program-nesting" |
 | `max_coreml_name_bytes` | 4,096 | an opset, a block key as long as it, a function name, a blob file name (real ones: tens of bytes) | no count; "ML-Program-name" |
 | `max_coreml_type_members` | 16 | `Type` member numbers kept, declared or not, together (real files: one) | later numbers not listed; "Core-ML-Type-member" |
@@ -161,7 +182,8 @@ one seek.
 
 The walk cannot amplify: protobuf is a tree, every region is entered at
 most once, so the work is linear in the bytes, and a skipped payload costs
-a seek. Nesting is bounded without recursion.
+a seek. Nesting is bounded before each level is entered (16 levels of
+blocks, 16 of values), so the walk's own calls nest that far at most.
 
 ## Measured facts relied on (readers-measure REPORT, matrix.md)
 

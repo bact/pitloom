@@ -25,10 +25,14 @@ again by `formats/test_coreml_bindings.py` wherever coremltools is installed.
 Made by `generate_fixtures.py` beside them with coremltools 9.0 (its
 pure-Python builders and generated protobuf classes; the native library is
 not needed), in a throwaway venv that is never a Pitloom dependency. The
-bytes are reproducible: no clock, fixed weights, and
+script uses no clock, fixed weights, and
 `SerializeToString(deterministic=True)`, because coremltools' `save_spec`
 writes the `userDefined` map in an order that changes per process (two
-orders seen in four runs). Every file has the same metadata:
+orders seen in four runs). Checked on 2026-12-01: two runs with coremltools
+9.0, numpy 2.5.5 and protobuf 7.36.2 on Python 3.13 (Linux) gave all nine
+generated files with the SHA-256 listed here; other versions and platforms
+were not tried (the script's instructions pin `coremltools==9.0` and
+`numpy==2.5.5`). Every file has the same metadata:
 `shortDescription` `Pitloom test fixture: <kind>`, `versionString` `0.0.1`,
 `author` `Pitloom test suite`, `license` `CC0-1.0`, and `userDefined`
 `com.github.apple.coremltools.version` `9.0`,

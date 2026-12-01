@@ -22,8 +22,8 @@ Rules:
 - A function's active block is the specialization its ``opset`` names, as
   ``MIL.proto`` says; when ``opset`` names none (the schema says it must),
   every specialization is walked, the blobs still counted once.
-- Blocks nested in an operation (control flow) are walked, with an
-  explicit stack, to :attr:`Limits.max_coreml_nesting` levels.
+- Blocks nested in an operation (control flow) are walked where the file
+  gives them, to :attr:`Limits.max_coreml_nesting` levels.
 - Only a ``const`` operation's ``val`` is counted; a value whose type is no
   tensor (a list, a tuple, a dictionary, a state) or that holds no value
   is not counted. A dimension that is ``unknown``, or a ``rank`` that
@@ -33,11 +33,18 @@ Rules:
   quantised and sparse weights, whose parameters are the operation's
   attributes up to iOS 17 and inline ``inputs`` bindings from iOS 18), or a
   ``blobFileValue`` anywhere but in a ``const`` operation's ``val`` (an
-  attribute of an operation, a block, a function or the program, or a
-  value bound to an operation's input, nested values included), stops the
-  walk with :attr:`MlProgramCount.weights_outside_const` set: the stored
-  tensors' dimensions are not the parameters' there, and counting only the
+  attribute of an operation, a block, a function or the program, a value
+  bound to an operation's input, or a ``const``'s ``val`` that is no
+  tensor, nested values included), stops the walk with
+  :attr:`MlProgramCount.weights_outside_const` set: the stored tensors'
+  dimensions are not the parameters' there, and counting only the
   ``const`` ones would give a far smaller number with nothing to say so.
+- Memory: a value is looked into as the walk meets it and nothing of it is
+  kept. What the walk holds is the shapes it returns (an operation each,
+  within ``max_coreml_operations``), one type and one ``val`` per operation
+  being read, and a program's functions and a function's block
+  specializations, :attr:`Limits.max_coreml_functions` of each (which one
+  is walked is known only once all are seen).
 - Names are compared by their length first: an operation type or an
   attribute key is read only when it is as long as ``const``, ``val`` or
   the ``constexpr_`` prefix; a function name, an ``opset`` (and a block
@@ -45,8 +52,8 @@ Rules:
   :attr:`Limits.max_coreml_name_bytes`. Every byte read is charged to
   :attr:`Limits.max_coreml_total_string_bytes`.
 - A bound reached (:attr:`Limits.max_coreml_work`,
-  ``max_coreml_operations``, ``max_coreml_nesting``,
-  ``max_coreml_shape_rank``, ``max_coreml_name_bytes``,
+  ``max_coreml_operations``, ``max_coreml_functions``,
+  ``max_coreml_nesting``, ``max_coreml_shape_rank``, ``max_coreml_name_bytes``,
   ``max_coreml_total_string_bytes``) stops the walk: no shape is returned,
   and :attr:`MlProgramCount.unread` names the bound.
 
@@ -194,46 +201,52 @@ class _Walk:
         """Whether string *field* is *expected*."""
         return self._prefix_is(field, expected, whole=True)
 
-    def entries(self, region: Field, number: int) -> dict[bytes, Field]:
-        """The map field *number* of *region* whose keys are names: key ->
-        message value, the last value of a repeated key kept (an absent
-        value is skipped: an empty message holds nothing to count)."""
-        found: dict[bytes, Field] = {}
-        for field in self.fields(region):
-            if field.number == number and field.wire_type == LENGTH_DELIMITED:
-                key, value = map_entry(self.source, field, self.budget)
-                if value is not None and value.wire_type == LENGTH_DELIMITED:
-                    found[self.name(key)] = value
-        return found
-
     def map_value(self, entry: Field) -> Field | None:
-        """The message value of map entry *entry*, ``None`` when absent.
-        A repeated key's earlier value is looked into for a weight file
-        reference too: it can only take a count away."""
+        """The message value of map entry *entry*, ``None`` when absent."""
         _key, value = map_entry(self.source, entry, self.budget)
         if value is None or value.wire_type != LENGTH_DELIMITED:
             return None
         return value
 
-    def attribute_values(self, region: Field, number: int) -> list[Field]:
-        """The values of the attributes map, field *number*, of *region*."""
-        found: list[Field] = []
-        for field in self.fields(region):
-            if field.number == number and field.wire_type == LENGTH_DELIMITED:
-                value = self.map_value(field)
-                if value is not None:
-                    found.append(value)
-        return found
+    def attribute(self, entry: Field) -> None:
+        """Look into the value of attributes map entry *entry* for a weight
+        file reference. A repeated key's earlier value is looked into too:
+        it can only take a count away."""
+        value = self.map_value(entry)
+        if value is not None:
+            self.no_blob_in(value)
+
+    def _check_kept(self, kept: int) -> None:
+        """Stop the walk at more functions, or more block specializations
+        of one function, than it keeps."""
+        if kept > self.limits.max_coreml_functions:
+            raise LimitExceeded(
+                f"more than {self.limits.max_coreml_functions} functions or"
+                " block specializations of one",
+                "max_coreml_functions",
+            )
 
     def program(self, region: Field) -> None:
-        self.no_blob_in(self.attribute_values(region, t.PROGRAM_ATTRIBUTES))
-        for function in self.entries(region, t.PROGRAM_FUNCTIONS).values():
+        """Every function of *region*, the last value of a repeated name
+        (an absent value is skipped: an empty message holds nothing to
+        count)."""
+        functions: dict[bytes, Field] = {}
+        for field in self.fields(region):
+            if field.wire_type != LENGTH_DELIMITED:
+                continue
+            if field.number == t.PROGRAM_ATTRIBUTES:
+                self.attribute(field)
+            elif field.number == t.PROGRAM_FUNCTIONS:
+                key, value = map_entry(self.source, field, self.budget)
+                if value is not None and value.wire_type == LENGTH_DELIMITED:
+                    functions[self.name(key)] = value
+                    self._check_kept(len(functions))
+        for function in functions.values():
             self.function(function)
 
     def function(self, region: Field) -> None:
         opset: Field | None = None
         blocks: list[tuple[Field | None, Field]] = []
-        attributes: list[Field] = []
         for field in self.fields(region):
             if field.wire_type != LENGTH_DELIMITED:
                 continue
@@ -243,13 +256,11 @@ class _Walk:
                 key, value = map_entry(self.source, field, self.budget)
                 if value is not None and value.wire_type == LENGTH_DELIMITED:
                     blocks.append((key, value))
+                    self._check_kept(len(blocks))
             elif field.number == t.FUNCTION_ATTRIBUTES:
-                value = self.map_value(field)
-                if value is not None:
-                    attributes.append(value)
-        self.no_blob_in(attributes)
+                self.attribute(field)
         for block in self.active(opset, blocks):
-            self.blocks(block)
+            self.block(block, 1)
 
     def active(
         self, opset: Field | None, blocks: list[tuple[Field | None, Field]]
@@ -266,25 +277,17 @@ class _Walk:
             found[self.name(key)] = block
         return list(found.values())
 
-    def blocks(self, region: Field) -> None:
-        """*region* and every block nested in its operations."""
-        stack = [(region, 1)]
-        while stack:
-            block, depth = stack.pop()
-            self.check_depth(depth)
-            attributes: list[Field] = []
-            for field in self.fields(block):
-                if field.wire_type != LENGTH_DELIMITED:
-                    continue
-                if field.number == t.BLOCK_OPERATIONS:
-                    stack.extend(
-                        (nested, depth + 1) for nested in self.operation(field)
-                    )
-                elif field.number == t.BLOCK_ATTRIBUTES:
-                    value = self.map_value(field)
-                    if value is not None:
-                        attributes.append(value)
-            self.no_blob_in(attributes)
+    def block(self, region: Field, depth: int) -> None:
+        """The ``Block`` *region*, level *depth*: each operation, and each
+        block nested in one, as the file gives them."""
+        self.check_depth(depth)
+        for field in self.fields(region):
+            if field.wire_type != LENGTH_DELIMITED:
+                continue
+            if field.number == t.BLOCK_OPERATIONS:
+                self.operation(field, depth)
+            elif field.number == t.BLOCK_ATTRIBUTES:
+                self.attribute(field)
 
     def check_depth(self, depth: int) -> None:
         """Stop the walk at a block or value nested too deep."""
@@ -294,62 +297,58 @@ class _Walk:
                 "max_coreml_nesting",
             )
 
-    def operation(self, region: Field) -> list[Field]:
-        """Count *region*'s constant, if it is one, and look into its other
-        values for weights it does not count; return its blocks."""
+    def operation(self, region: Field, depth: int) -> None:
+        """Count the ``Operation`` *region*'s constant, if it is one, look
+        into its other values for weights it does not count, and walk its
+        blocks. Each value is looked into as it is met; only the type (the
+        last given) and the ``val`` attribute (the last) are held to the
+        operation's end, where the type says what ``val`` is."""
         self.operations += 1
         if self.operations > self.limits.max_coreml_operations:
             raise LimitExceeded(
                 f"more than {self.limits.max_coreml_operations} operations",
                 "max_coreml_operations",
             )
-        op_type, value, others, nested = self.parts(region)
-        if self._prefix_is(op_type, t.COMPRESSED_OPERATION_PREFIX, whole=False):
-            raise _WeightsOutsideConst
-        if self.is_name(op_type, t.CONST_OPERATION):
-            if value is not None:
-                self.value(value)
-        elif value is not None:
-            others.append(value)
-        self.no_blob_in(others)
-        return nested
-
-    def parts(
-        self, region: Field
-    ) -> tuple[Field | None, Field | None, list[Field], list[Field]]:
-        """The ``Operation`` *region*'s type (the last given), its ``val``
-        attribute (the last), its other values (attributes and values bound
-        to its inputs) and its blocks."""
         op_type: Field | None = None
         value: Field | None = None
-        others: list[Field] = []
-        nested: list[Field] = []
         for field in self.fields(region):
             if field.wire_type != LENGTH_DELIMITED:
                 continue
             if field.number == t.OPERATION_TYPE:
                 op_type = field
             elif field.number == t.OPERATION_BLOCKS:
-                nested.append(field)
+                self.block(field, depth + 1)
             elif field.number == t.OPERATION_INPUTS:
-                others.extend(self.bound_values(field))
+                self.bound_values(field)
             elif field.number == t.OPERATION_ATTRIBUTES:
-                key, entry = map_entry(self.source, field, self.budget)
-                if entry is None or entry.wire_type != LENGTH_DELIMITED:
-                    continue
-                if self.is_name(key, t.CONST_VALUE_ATTRIBUTE):
-                    value = entry  # an earlier ``val`` is replaced
-                else:
-                    others.append(entry)
-        return op_type, value, others, nested
+                value = self._val_or_checked(field) or value  # the last ``val``
+        if self._prefix_is(op_type, t.COMPRESSED_OPERATION_PREFIX, whole=False):
+            raise _WeightsOutsideConst
+        if value is None:
+            return
+        if self.is_name(op_type, t.CONST_OPERATION):
+            self.value(value)
+        else:
+            self.no_blob_in(value)
 
-    def bound_values(self, entry: Field) -> list[Field]:
-        """The values bound to the input of ``Operation.inputs`` map entry
-        *entry* (``Argument.arguments`` -> ``Binding.value``)."""
+    def _val_or_checked(self, entry: Field) -> Field | None:
+        """The value of ``Operation.attributes`` map entry *entry* when its
+        key is ``val``; any other value is looked into, and ``None``
+        returned."""
+        key, value = map_entry(self.source, entry, self.budget)
+        if value is None or value.wire_type != LENGTH_DELIMITED:
+            return None
+        if self.is_name(key, t.CONST_VALUE_ATTRIBUTE):
+            return value
+        self.no_blob_in(value)
+        return None
+
+    def bound_values(self, entry: Field) -> None:
+        """Look into the values bound to the input of ``Operation.inputs``
+        map entry *entry* (``Argument.arguments`` -> ``Binding.value``)."""
         argument = self.map_value(entry)
         if argument is None:
-            return []
-        found: list[Field] = []
+            return
         for binding in self.fields(argument):
             if (
                 binding.number != t.ARGUMENT_ARGUMENTS
@@ -361,51 +360,54 @@ class _Walk:
                     field.number == t.BINDING_VALUE
                     and field.wire_type == LENGTH_DELIMITED
                 ):
-                    found.append(field)
-        return found
+                    self.no_blob_in(field)
 
-    def no_blob_in(self, values: list[Field]) -> None:
-        """Stop the walk when one of the ``Value`` messages *values*, or a
-        value nested in it (a tuple, list or dictionary), names a blob."""
-        stack = [(value, 1) for value in values]
-        while stack:
-            region, depth = stack.pop()
-            self.check_depth(depth)
-            for field in self.fields(region):
-                if field.wire_type != LENGTH_DELIMITED:
-                    continue
-                if field.number == t.VALUE_BLOB_FILE:
-                    raise _WeightsOutsideConst
-                if field.number == t.VALUE_IMMEDIATE:
-                    stack.extend((nested, depth + 1) for nested in self.nested(field))
+    def no_blob_in(self, region: Field, depth: int = 1) -> None:
+        """Stop the walk when the ``Value`` *region*, or a value nested in
+        it (a tuple, list or dictionary), names a blob."""
+        self.check_depth(depth)
+        for field in self.fields(region):
+            if field.wire_type != LENGTH_DELIMITED:
+                continue
+            if field.number == t.VALUE_BLOB_FILE:
+                raise _WeightsOutsideConst
+            if field.number == t.VALUE_IMMEDIATE:
+                for nested in self.nested(field):
+                    self.no_blob_in(nested, depth + 1)
 
-    def nested(self, immediate: Field) -> list[Field]:
+    def nested(self, immediate: Field) -> Iterator[Field]:
         """The values an ``ImmediateValue`` holds: a tuple's or a list's
         values, a dictionary's keys and values."""
-        found: list[Field] = []
         for member in self.fields(immediate):
-            if member.wire_type != LENGTH_DELIMITED:
-                continue
-            if member.number not in t.IMMEDIATE_CONTAINERS:
+            if (
+                member.wire_type != LENGTH_DELIMITED
+                or member.number not in t.IMMEDIATE_CONTAINERS
+            ):
                 continue
             for item in self.fields(member):
-                if item.number != t.CONTAINER_VALUES:
+                if (
+                    item.number != t.CONTAINER_VALUES
+                    or item.wire_type != LENGTH_DELIMITED
+                ):
                     continue
-                if item.wire_type != LENGTH_DELIMITED:
-                    continue
-                if member.number != t.IMMEDIATE_DICTIONARY:
-                    found.append(item)
-                    continue
-                found.extend(
-                    pair
-                    for pair in self.fields(item)
-                    if pair.wire_type == LENGTH_DELIMITED
-                    and pair.number in t.DICTIONARY_PAIR_VALUES
-                )
-        return found
+                if member.number == t.IMMEDIATE_DICTIONARY:
+                    yield from self._pair_values(item)
+                else:
+                    yield item
+
+    def _pair_values(self, pair: Field) -> Iterator[Field]:
+        """The key and the value of a dictionary's ``KeyValuePair``."""
+        for field in self.fields(pair):
+            if (
+                field.wire_type == LENGTH_DELIMITED
+                and field.number in t.DICTIONARY_PAIR_VALUES
+            ):
+                yield field
 
     def value(self, region: Field) -> None:
-        """Record the tensor of ``Value`` *region*, when it holds one."""
+        """Record the tensor of ``Value`` *region*, a ``const``'s ``val``,
+        when it holds one; stop the walk when it holds no tensor yet names a
+        blob."""
         value_type: Field | None = None
         stored: Field | None = None  # the ``value`` oneof's member
         for field in self.fields(region):
@@ -415,10 +417,13 @@ class _Walk:
                 value_type = field
             elif field.number in (t.VALUE_IMMEDIATE, t.VALUE_BLOB_FILE):
                 stored = field
-        if stored is None or value_type is None:
-            return
-        shape = self.tensor_shape(value_type)
-        if shape is None:
+        shape = None
+        if stored is not None and value_type is not None:
+            shape = self.tensor_shape(value_type)
+        if stored is None or shape is None:
+            # No tensor to count: a list, tuple or dictionary of values that
+            # name a blob, or a blob of no tensor type, is weights all the same.
+            self.no_blob_in(region)
             return
         if stored.number == t.VALUE_IMMEDIATE:
             self.immediates.append(shape)

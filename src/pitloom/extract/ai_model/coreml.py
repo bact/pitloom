@@ -91,6 +91,7 @@ _CAPS: Final = {
     ),
     "max_coreml_shape_rank": ("element", "Core-ML-shape", "longer shapes not read"),
     "max_coreml_operations": ("item", "ML-Program-operation", PARAMETER_COUNT_SKIPPED),
+    "max_coreml_functions": ("item", "ML-Program-function", PARAMETER_COUNT_SKIPPED),
     "max_coreml_nesting": ("level", "ML-Program-nesting", PARAMETER_COUNT_SKIPPED),
     "max_coreml_name_bytes": ("byte", "ML-Program-name", PARAMETER_COUNT_SKIPPED),
     "max_coreml_type_members": (

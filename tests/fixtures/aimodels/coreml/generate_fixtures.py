@@ -1,18 +1,20 @@
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: CC0-1.0
-"""Generate the seven small Core ML test fixtures (coremltools 9.0).
+"""Generate the nine small Core ML test fixtures (coremltools 9.0).
 
-Not imported by tests; the committed files are the reference. Bytes are
-reproducible: no clock, fixed weights, and ``SerializeToString(
-deterministic=True)``, because coremltools' own ``save_spec`` writes the
-``userDefined`` map in an order that changes per process. Run from the
-repository root, in a throwaway venv that is never a Pitloom dependency
-(the coremltools native library need not load: only its generated protobuf
-classes and pure-Python builders are used):
+Not imported by tests; the committed files are the reference. The script
+uses no clock, fixed weights, and ``SerializeToString(deterministic=True)``,
+because coremltools' own ``save_spec`` writes the ``userDefined`` map in an
+order that changes per process. Two runs with coremltools 9.0, numpy 2.5.5
+and protobuf 7.36.2 on Python 3.13 (Linux) gave the nine committed files
+byte for byte (2026-12-01); other versions and platforms were not tried.
+Run from the repository root, in a throwaway venv that is never a Pitloom
+dependency (the coremltools native library need not load: only its
+generated protobuf classes and pure-Python builders are used):
 
     python -m venv .coreml-venv
-    .coreml-venv/bin/pip install coremltools==9.0 numpy
+    .coreml-venv/bin/pip install coremltools==9.0 numpy==2.5.5
     .coreml-venv/bin/python \
         tests/fixtures/aimodels/coreml/generate_fixtures.py
 
