@@ -27,6 +27,8 @@ and this project adheres to
 - A test fails on an authored file over 500 lines or 30 KiB, or on a listed
   one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
   [#592])
+- A test passes `np.int64` through an `Any` view, so mypy is clean with every
+  numpy CI installs ([#603])
 
 ### Fixed
 
@@ -42,6 +44,7 @@ and this project adheres to
 [#591]: https://github.com/bact/pitloom/pull/591
 [#592]: https://github.com/bact/pitloom/pull/592
 [#608]: https://github.com/bact/pitloom/pull/608
+[#603]: https://github.com/bact/pitloom/pull/603
 
 ## [0.25.1] - 2026-11-28
 
