@@ -18,7 +18,10 @@ SPDX-License-Identifier: CC0-1.0
     - [Details](./aimodels/README.md)
 4. Hugging Face Hub fixtures (`huggingface-hub/`)
     - For AI model metadata retrieval from HG Hub testing
-    - [Details](./huggingface-hub/README.md)
+    - [Details](./huggingface-hub/README.md); the survey of 165 model repos:
+      [findings](./huggingface-hub/survey-findings.md),
+      [metadata availability](./huggingface-hub/metadata-availability.md),
+      [model zoo](./huggingface-hub/model-zoo.md)
 5. Croissant fixtures (`croissant/`)
     - For Dataset metadata extraction testing
     - [Details](./croissant/README.md)
