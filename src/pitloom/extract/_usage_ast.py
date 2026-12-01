@@ -243,7 +243,7 @@ class _Scan(PathReader):
 
     def _call_access(self, call: ast.Call, argument: ast.AST) -> UsageAccess | None:
         """What a call does with the path it is given as *argument*."""
-        if isinstance(self._parents.get(call), ast.Raise):
+        if getattr(self._parents.get(call), "exc", None) is call:  # not a cause
             return None
         _, last = self._callee(call.func)
         if last is None:

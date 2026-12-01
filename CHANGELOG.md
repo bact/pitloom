@@ -28,9 +28,12 @@ and this project adheres to
   system's name limit; its temporary file's name no longer goes over it ([#591])
 - A Hugging Face model is named and keyed by its whole repository id: two
   owners' models of one name no longer share an spdxId ([#598])
+- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
+  load(P)`) as a use of `P`, not a mention ([#600])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
+[#600]: https://github.com/bact/pitloom/pull/600
 
 ## [0.25.1] - 2026-11-28
 
