@@ -446,19 +446,20 @@ def test_main_writes_output_and_exits_zero(
 
 
 @pytest.mark.loopback
-def test_fetch_json_sends_the_token_and_parses(
-    mod: ModuleType,
+@pytest.mark.parametrize("code", [200, 302, 307])
+def test_fetch_json_sends_the_token_once_and_follows_no_redirect(
+    mod: ModuleType, code: int
 ) -> None:
-    seen: dict[str, str] = {}
+    hits: list[tuple[str, str]] = []
 
     class Handler(BaseHTTPRequestHandler):
-        """Answer one GET with a JSON body."""
+        """Answer one GET with JSON, or redirect it; record path and token."""
 
         def do_GET(self) -> None:  # pylint: disable=invalid-name
-            seen["path"] = self.path
-            seen["auth"] = self.headers.get("Authorization", "")
-            body = b'{"workflow_runs": []}'
-            self.send_response(200)
+            hits.append((self.path, self.headers.get("Authorization", "")))
+            body = b'{"workflow_runs": []}' if code == 200 else b""
+            self.send_response(code)
+            self.send_header("Location", "/elsewhere")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -468,12 +469,20 @@ def test_fetch_json_sends_the_token_and_parses(
             """Stay quiet."""
 
     with LoopbackHTTPServer(("127.0.0.1", 0), Handler) as server:
-        thread = threading.Thread(target=server.handle_request)
+        # Serve until shut down: a followed redirect is a second hit, at once.
+        thread = threading.Thread(target=server.serve_forever)
         thread.start()
         url = f"http://127.0.0.1:{server.server_port}/x?y=1"
-        assert mod.make_fetch_json("tok")(url) == {"workflow_runs": []}
+        if code == 200:
+            assert mod.make_fetch_json("tok")(url) == {"workflow_runs": []}
+        else:
+            with pytest.raises(urllib.error.HTTPError) as excinfo:
+                mod.make_fetch_json("tok")(url)
+            with excinfo.value:
+                assert excinfo.value.code == code
+        server.shutdown()
         thread.join(10)
-    assert seen == {"path": "/x?y=1", "auth": "Bearer tok"}
+    assert hits == [("/x?y=1", "Bearer tok")]  # never sent on to /elsewhere
 
 
 def test_fetch_json_refuses_plain_http_to_other_hosts(mod: ModuleType) -> None:

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,8 +38,22 @@ and this project adheres to
 - `finetunedOn` and `pretrainedOn` datasets are `trainedOn` with the role in a
   comment, not `other` ([#589])
 - A fragment merge keeps two same-type relationships whose comments differ ([#589])
+- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
+  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
+  [#592])
+- The Python API page says a generator's `output_path="-"` writes the SBOM to
+  standard output; a test pins it ([#616])
+
+### Fixed
+
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
 
 [#589]: https://github.com/bact/pitloom/pull/589
+[#591]: https://github.com/bact/pitloom/pull/591
+[#592]: https://github.com/bact/pitloom/pull/592
+[#608]: https://github.com/bact/pitloom/pull/608
+[#616]: https://github.com/bact/pitloom/pull/616
 
 ## [0.25.1] - 2026-11-28
 

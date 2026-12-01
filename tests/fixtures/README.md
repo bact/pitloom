@@ -18,7 +18,10 @@ SPDX-License-Identifier: CC0-1.0
     - [Details](./aimodels/README.md)
 4. Hugging Face Hub fixtures (`huggingface-hub/`)
     - For AI model metadata retrieval from HG Hub testing
-    - [Details](./huggingface-hub/README.md)
+    - [Details](./huggingface-hub/README.md); the survey of 165 model repos:
+      [findings](./huggingface-hub/survey-findings.md),
+      [metadata availability](./huggingface-hub/metadata-availability.md),
+      [model zoo](./huggingface-hub/model-zoo.md)
 5. Croissant fixtures (`croissant/`)
     - For Dataset metadata extraction testing
     - [Details](./croissant/README.md)
@@ -62,7 +65,11 @@ SPDX-License-Identifier: CC0-1.0
     - A line absent from it must say a later `since`
       (`tests/messages/test_messages_line_since.py`); refreshed at each
       release bump by `scripts/generate_message_reference.py --snapshot`
-15. Model Provenance Kit report fixtures (`provenance-kit/`)
+15. File-size baseline (`file-size/`)
+    - Authored text files over the soft size limit, for the file-size
+      ratchet in `tests/test_file_size_limits.py`
+    - [Details](./file-size/README.md)
+16. Model Provenance Kit report fixtures (`provenance-kit/`)
     - Captured `provenancekit compare` / `scan` `--json` output, for the
       model provenance report reader (issue #79)
     - [Details](./provenance-kit/README.md)
