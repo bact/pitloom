@@ -32,8 +32,14 @@ and this project adheres to
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
 
+### Security
+
+- CI's duplicate-push check refuses HTTP redirects, so its token reaches only
+  the API URL it checked; `test.yml` grants `contents: read` only ([#608])
+
 [#590]: https://github.com/bact/pitloom/pull/590
 [#591]: https://github.com/bact/pitloom/pull/591
+[#608]: https://github.com/bact/pitloom/pull/608
 
 ## [0.25.1] - 2026-11-28
 

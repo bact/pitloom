@@ -172,7 +172,8 @@ def decide(
     try:
         return _decide(env, workflow, git, fetch)
     except urllib.error.HTTPError as exc:
-        return Decision(False, f"API error HTTP {exc.code}")
+        with exc:  # closes the response a 3xx or 4xx carries
+            return Decision(False, f"API error HTTP {exc.code}")
     except Exception as exc:  # pylint: disable=broad-exception-caught
         return Decision(False, f"check failed: {type(exc).__name__}")
 

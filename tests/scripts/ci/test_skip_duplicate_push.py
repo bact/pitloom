@@ -469,7 +469,8 @@ def test_fetch_json_sends_the_token_once_and_follows_no_redirect(
             """Stay quiet."""
 
     with LoopbackHTTPServer(("127.0.0.1", 0), Handler) as server:
-        thread = threading.Thread(target=server.handle_request)
+        # Serve until shut down: a followed redirect is a second hit, at once.
+        thread = threading.Thread(target=server.serve_forever)
         thread.start()
         url = f"http://127.0.0.1:{server.server_port}/x?y=1"
         if code == 200:
@@ -479,6 +480,7 @@ def test_fetch_json_sends_the_token_once_and_follows_no_redirect(
                 mod.make_fetch_json("tok")(url)
             with excinfo.value:
                 assert excinfo.value.code == code
+        server.shutdown()
         thread.join(10)
     assert hits == [("/x?y=1", "Bearer tok")]  # never sent on to /elsewhere
 
