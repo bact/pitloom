@@ -15,13 +15,14 @@ interpreter of one (``#!/venv/bin/python``, or pip's ``/bin/sh``
 trampoline for a long path). The ``cisco-ai-provenance-kit`` distribution's
 ``METADATA`` is looked for in that prefix's ``site-packages`` (or
 ``dist-packages``); its ``Version:`` is the version when every match states
-the same one. None found, several that disagree, or one that is no version
-string: ``None``, never a guess.
+the same one. None found, several that disagree, or one not in the form
+:data:`_VERSION_RE` takes (``v1.2.0``, over 64 characters): ``None``, never
+a guess.
 
 :func:`warn_if_untested` compares it with :data:`SUPPORTED_KIT_VERSIONS`,
 the versions Pitloom was tested with: one outside them, one that cannot
-be told, or one stated that is no PEP 440 version (kept as stated: the
-kit's record says what its metadata says), is one ``WARNING:``
+be told, or one in that form that is no PEP 440 version (kept as stated:
+the kit's record says what its metadata says), is one ``WARNING:``
 (``provenance-kit-untested``); the scan runs either way.
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).

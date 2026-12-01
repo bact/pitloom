@@ -48,6 +48,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager
 from shutil import which as _which
 from subprocess import run as run_command  # nosec B404
+from threading import Timer
 from typing import IO, Any, Literal, NamedTuple, cast
 
 __all__ = [
@@ -310,7 +311,7 @@ def _settle_drain(drain: threading.Thread) -> None:
         drain.join(DRAIN_SECONDS)
 
 
-def _end_timer(timer: threading.Timer) -> None:
+def _end_timer(timer: Timer) -> None:
     """Wait, at most :data:`TIMER_END_SECONDS`, for the thread of *timer*,
     cancelled once its run is collected, to end: it wakes at once and calls
     nothing, or its :meth:`_Expiry.expire` finds the run collected and kills
@@ -449,7 +450,7 @@ def capture_started(
             target=errors.drain, args=(cast(IO[bytes], proc.stderr),), daemon=True
         )
         expiry = _Expiry(proc, drain)
-        timer = threading.Timer(seconds, expiry.expire)
+        timer = Timer(seconds, expiry.expire)
         try:
             # Started inside the try: a Ctrl-C landing in a thread's start()
             # must kill the program.

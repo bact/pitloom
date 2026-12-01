@@ -21,7 +21,6 @@ import os
 import subprocess  # nosec B404
 import sys
 import threading
-import types
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import IO, Any
@@ -149,11 +148,8 @@ def _timer(monkeypatch: pytest.MonkeyPatch) -> type[_FiringTimer]:
     a spy on its kills."""
     _FiringTimer.made = []
     _FiringTimer.on_cancel = False
-    monkeypatch.setattr(
-        bounded_run,
-        "threading",
-        types.SimpleNamespace(**{**vars(threading), "Timer": _FiringTimer}),
-    )
+    # The name the module under test calls, not threading's own.
+    monkeypatch.setattr(bounded_run, "Timer", _FiringTimer)
     return _FiringTimer
 
 
@@ -376,6 +372,41 @@ def test_a_program_the_system_will_not_start_raises_from_start_alone(
         capture(absent, 60, env=_ENV, stdout_limit=1, stderr_limit=1)
 
 
+class _HeldTimer(threading.Timer):
+    """A time limit's thread that ends only once joined: a run that does
+    not join it leaves it alive, with no race against its own end."""
+
+    def __init__(self, interval: float, function: Callable[..., object]) -> None:
+        super().__init__(interval, function)
+        self.release = threading.Event()
+
+    def run(self) -> None:
+        self.release.wait()
+        super().run()
+
+    def join(self, timeout: float | None = None) -> None:
+        self.release.set()
+        super().join(timeout)
+
+
+@pytest.fixture(name="held_timers")
+def _held_timers(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[_HeldTimer]]:
+    """Every time limit of the test's runs a :class:`_HeldTimer`, each
+    released and ended at teardown."""
+    made: list[_HeldTimer] = []
+
+    def _timer(interval: float, function: Callable[..., object]) -> _HeldTimer:
+        made.append(_HeldTimer(interval, function))
+        return made[-1]
+
+    # The name the module under test calls, not threading's own.
+    monkeypatch.setattr(bounded_run, "Timer", _timer)
+    yield made
+    for timer in made:
+        timer.join(5)
+
+
+@pytest.mark.usefixtures("held_timers")
 def test_a_failure_after_the_start_is_raised_by_capture_started(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -427,7 +458,7 @@ def _timers_of(proc: subprocess.Popen[bytes]) -> list[threading.Thread]:
 
 @pytest.mark.parametrize("fails", [False, True], ids=["ends", "read-fails"])
 def test_no_thread_of_a_run_outlives_it(
-    monkeypatch: pytest.MonkeyPatch, fails: bool
+    monkeypatch: pytest.MonkeyPatch, held_timers: list[_HeldTimer], fails: bool
 ) -> None:
     """Its time limit's thread is joined once cancelled, on each way out."""
     proc = bounded_run.start(_python("print('x')"), env=_ENV)
@@ -437,6 +468,7 @@ def test_no_thread_of_a_run_outlives_it(
         )
     with contextlib.suppress(OSError):
         bounded_run.capture_started(proc, 60, stdout_limit=10, stderr_limit=10)
+    assert len(held_timers) == 1  # the run's own, held until joined
     assert proc.returncode is not None and not _timers_of(proc)
 
 

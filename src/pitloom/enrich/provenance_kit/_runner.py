@@ -295,7 +295,7 @@ class KitRunner:
                 it (``provenance-scan-unusable/start``).
         """
         executable = find_kit(options.command)
-        probe_kit([executable, PROBE_ARGUMENT], offline=offline)
+        probe_kit([executable, PROBE_ARGUMENT])
         version = kit_version(executable)
         warn_if_untested(version)
         refused = None if offline else refused_endpoint()
