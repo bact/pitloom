@@ -18,14 +18,30 @@ from __future__ import annotations
 
 import json
 import logging
+from itertools import permutations
 from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from tests.assemble.test_fragments_generated import _NS, _base, _levels, _merge
+from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core.config import FragmentConfig
+from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._license_graph import fragment_graph, write_fragment
+from tests.assemble.test_fragments_generated import (
+    _MODEL,
+    _NS,
+    _base,
+    _levels,
+    _merge,
+    _statement,
+)
 
 _GENERATED = "generated_from_labels"
+_DERIVED = "derived_from_format"
+_APPLICATION = "ai_informationAboutApplication"
+_DIGEST = "ab" * 32
 _LINE = "Metadata provenance: "
 _CLAIM = f"description: Source: m | Method: {_GENERATED}"
 _OWN_CLAIM = f"description: Source: f | Method: {_GENERATED}"
@@ -39,6 +55,10 @@ def _fields(annotations: list[dict[str, Any]], fragment: int) -> list[str] | Non
         if annotation["spdxId"] == f"{_NS}#FA-{fragment}":
             return sorted(json.loads(annotation["statement"])["fields"])
     return None
+
+
+def _base_model(base: Spdx3JsonExporter) -> spdx3.ai_AIPackage:
+    return next(o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage))
 
 
 def _in_order(order: str, **fragments: dict[str, Any]) -> list[dict[str, Any]]:
@@ -144,3 +164,106 @@ def test_a_restating_fragments_other_annotation_is_untouched(
     )
     assert model["description"] == "curated"
     assert [a["statement"] for a in annotations] == [_FOREIGN]
+
+
+@pytest.mark.parametrize("order", ["".join(p) for p in permutations("ABC")])
+def test_every_restating_fragment_loses_its_claim(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, order: str
+) -> None:
+    """Two fragments restate, one replaces: wherever the replacement comes."""
+    restated = {"description": "generated", "_provenance": {"description": _GENERATED}}
+    curated = {"description": "curated", "_provenance": {"description": None}}
+    fragments = _in_order(order, A=restated, B=restated, C=curated)
+    model, records, annotations = _merge(
+        tmp_path, caplog, _base({"description": _GENERATED}), fragments
+    )
+    assert (model["description"], _levels(records)) == ("curated", [logging.INFO])
+    assert _GENERATED not in json.dumps([model, annotations])
+    left = [_fields(annotations, order.index(letter)) for letter in "ABC"]
+    assert left == [None, None, ["description"]]
+
+
+#: A property's value restated in another order or spelling, and a new one.
+_RESPELT: dict[str, tuple[Any, Any]] = {
+    "ai_domain": (["d0", "d1"], ["curated"]),
+    _APPLICATION: ('{ "outputs": ["x"] }', '{"outputs":["y"]}'),
+}
+
+
+@pytest.mark.parametrize("order", ["RC", "CR"])
+@pytest.mark.parametrize(
+    ("key", "claimed"),
+    [
+        ("ai_domain", ["domain"]),
+        (_APPLICATION, ["inputs"]),
+        (_APPLICATION, ["outputs"]),
+        (_APPLICATION, ["inputs", "outputs"]),
+    ],
+    ids=["list-reordered", "json-inputs", "json-outputs", "json-both"],
+)
+def test_a_reordered_or_respelt_restatement_loses_its_claim(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    order: str,
+    key: str,
+    claimed: list[str],
+) -> None:
+    """A restatement in another list order or JSON spelling is one all the
+    same: every field of the property goes from its provenance, no other."""
+    base = _base({"domain": _DERIVED, "outputs": _DERIVED})
+    _base_model(base).ai_domain = ["d1", "d0"]
+    restated, curated = _RESPELT[key]
+    claims = {**dict.fromkeys(claimed, _DERIVED), "framework": None}
+    fragments = _in_order(
+        order, R={key: restated, "_provenance": claims}, C={key: curated}
+    )
+    model, records, annotations = _merge(tmp_path, caplog, base, fragments)
+    assert (model[key], _levels(records)) == (curated, [logging.INFO])
+    assert _fields(annotations, order.index("R")) == ["framework"]
+
+
+@pytest.mark.parametrize("by_id", ["R", "C"])
+def test_two_models_of_one_fragment_keep_their_annotations_apart(
+    tmp_path: Path, by_id: str
+) -> None:
+    """One fragment file with a restating and a replacing model of one base
+    model, one folded by id and one by digest: only the restating model's
+    Annotation loses the field, as when each comes in a file of its own."""
+    base = _base({"description": _GENERATED})
+    _base_model(base).verifiedUsing = [
+        spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=_DIGEST)
+    ]
+    said: dict[str, tuple[str, dict[str, str | None]]] = {
+        "R": ("generated", {"description": _GENERATED}),
+        "C": ("curated", {"description": None, "framework": None}),
+    }
+    elements: list[dict[str, Any]] = []
+    for n, (letter, (description, fields)) in enumerate(said.items()):
+        spdx_id = _MODEL if letter == by_id else f"{_NS}#other"
+        elements += [
+            {
+                "type": "ai_AIPackage",
+                "spdxId": spdx_id,
+                "name": "m",
+                "description": description,
+                "verifiedUsing": [
+                    {"type": "Hash", "algorithm": "sha256", "hashValue": _DIGEST}
+                ],
+            },
+            {
+                "type": "Annotation",
+                "spdxId": f"{_NS}#FA-{n}",
+                "annotationType": "other",
+                "contentType": "application/json",
+                "subject": spdx_id,
+                "statement": _statement(fields),
+            },
+        ]
+    write_fragment(tmp_path / "f.spdx3.json", fragment_graph(elements))
+    merge_fragments(tmp_path, [FragmentConfig(path="f.spdx3.json")], base)
+    graph = json.loads(base.to_json())["@graph"]
+    models = [e for e in graph if e["type"] == "ai_AIPackage"]
+    assert [m["description"] for m in models] == ["curated"]
+    annotations = [e for e in graph if e["type"] == "Annotation"]
+    assert _fields(annotations, 0) is None
+    assert _fields(annotations, 1) == ["description", "framework"]

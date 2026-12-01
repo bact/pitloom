@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -47,6 +47,21 @@ the one list.
   `Author-email` display name or address (#300), but the year is still the
   SBOM's year, not the package's. Not re-checked since #300: the wheel
   route had no supplier where the hook records the author.
+- [ ] **A fragment's "generated" claim for its own losing value outlives it
+  (S, found in the 2026-12-01 review of #596).** The base `description` is
+  generated; fragment A restates it, B gives "curated", D gives "generated
+  anew" with its own Annotation `Method: generated_from_labels`. In the orders
+  ABD, BAD and BDA the output holds "curated" with D's Annotation (or comment
+  line) saying it was generated, and a `fragment-conflict` warning for D's
+  value; in the other three D's value is kept and the claim is true. The
+  first replacement wins (so the kept value depends on fragment order too)
+  and a later different value loses in the plain field merge, which never
+  touches provenance. #596 covers the restated value only. P2, not P0: the
+  false claim is the fixed P0's, but it needs two fragments that each replace
+  the generated value, one of them with a generated value of its own, and the
+  warning names the property. Fix lead: drop a fragment's generated-method
+  provenance of a property whose value lost to the replacement
+  (`GeneratedValues.replace`, where `_restate` handles the restated case).
 
 ### P3: after 0.20.0
 
@@ -243,8 +258,9 @@ release ships.
   the model (one left with no field is removed). A fragment whose own value is
   the one kept, or whose restated value nothing replaces, keeps its claim.
   `GeneratedValues` notes the restating fragments, `ModelNames.finish` drops
-  per fold. Not covered: a fragment whose different value loses with a
-  `fragment-conflict` warning keeps its provenance, as in every plain merge.
+  per fold. Still open: a fragment whose different value loses keeps its
+  own claim, see "A fragment's 'generated' claim for its own losing value
+  outlives it" under [P2](#p2-0210-and-later).
 
 ### Fixed, P2: 0.21.0 and later
 

@@ -70,7 +70,7 @@ class _Fold:
     fragment: spdx3.ai_AIPackage
     #: Its comment (count note dropped).
     comment: str | None
-    #: The Annotations of the base model that came in its fragment.
+    #: The Annotations its fragment brought of it, or of the base model.
     annotations: list[spdx3.Annotation]
     #: Provenance fields of its own to drop (it restated a value of the base
     #: that another fragment's value replaced), in the order given.
@@ -198,7 +198,10 @@ class ModelNames:
         self._exporter = exporter
         self._models: dict[int, _BaseModel] = {}
         self._annotations: list[spdx3.Annotation] = []
-        self._fragment_annotations: list[spdx3.Annotation] = []
+        #: The open fragment's Annotations: by the id of the fragment
+        #: element each is of, and those of an element not in the fragment.
+        self._own_annotations: dict[str, list[spdx3.Annotation]] = {}
+        self._other_annotations: list[spdx3.Annotation] = []
         for obj in base:
             if isinstance(obj, spdx3.Annotation):
                 self._annotations.append(obj)
@@ -209,13 +212,24 @@ class ModelNames:
                     with_parameter_count_note(obj.comment, False),
                 )
 
-    def open_fragment(self, kept: Iterable[spdx3.SHACLObject]) -> None:
+    def open_fragment(
+        self, kept: Iterable[spdx3.SHACLObject], fragment_ids: set[str]
+    ) -> None:
         """Take the Annotations among *kept*, the elements a fragment adds,
-        as those of the folds :meth:`record` notes next; their subjects are
-        the ids of the surviving elements."""
-        self._fragment_annotations = [
-            obj for obj in kept if isinstance(obj, spdx3.Annotation)
-        ]
+        as those of the folds :meth:`record` notes next. Call it while each
+        subject is still the fragment's own (an id of *fragment_ids*, before
+        it becomes the surviving element's): two fragment models folding
+        into one base model then keep their Annotations apart."""
+        self._own_annotations = {}
+        self._other_annotations = []
+        for obj in kept:
+            if not isinstance(obj, spdx3.Annotation):
+                continue
+            subject = _endpoint_id(obj.subject)
+            if subject in fragment_ids:
+                self._own_annotations.setdefault(str(subject), []).append(obj)
+            else:
+                self._other_annotations.append(obj)
 
     def record(
         self, canonical: spdx3.SHACLObject, duplicate: spdx3.SHACLObject
@@ -232,9 +246,12 @@ class ModelNames:
                 duplicate,
                 with_parameter_count_note(duplicate.comment, False),
                 [
-                    annotation
-                    for annotation in self._fragment_annotations
-                    if _endpoint_id(annotation.subject) == spdx_id
+                    *self._own_annotations.get(require_spdx_id(duplicate), ()),
+                    *(  # of the base model, by an id the fragment has not
+                        annotation
+                        for annotation in self._other_annotations
+                        if _endpoint_id(annotation.subject) == spdx_id
+                    ),
                 ],
             )
         )
