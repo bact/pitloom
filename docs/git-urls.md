@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,15 +50,15 @@ from the server's own branches and tags, longest match first.
 
 | Platform | Page URL read | Names |
 | :------- | :------------ | :---- |
-| GitLab | `…/-/tree/<ref>/<folder>`, `…/-/blob/<ref>/<file>`, `…/-/raw/<ref>/<file>` | branch, tag, commit; folder, file |
-| GitHub | `…/tree/<ref>/<folder>`, `…/blob/<ref>/<file>`, `…/raw/<ref>/<file>` | branch, tag, commit; folder, file |
-| Gitea, Forgejo, Codeberg | `…/src/branch/<ref>/…`, `…/src/tag/<ref>/…`, `…/src/commit/<sha>/…`, `…/raw/branch/<ref>/<file>`, `…/raw/tag/<ref>/<file>`, `…/raw/commit/<sha>/<file>` | branch, tag, commit; folder, file |
-| Bitbucket Cloud | `…/src/<ref>/<folder>`, `…/raw/<ref>/<file>`, `…/branch/<ref>`, `…/commits/branch/<ref>`, `…/commits/tag/<ref>`, `…/commits/<sha>` | branch, tag, commit; folder, file |
-| SourceHut | `…/tree/<ref>/item/<folder>`, `…/log/<ref>` | branch, tag; folder |
-| Gitiles (Gerrit's code browser, `*.googlesource.com`) | `…/+/refs/heads/<ref>/<folder>`, `…/+/refs/tags/<ref>/<folder>`, `…/+/<ref>/<folder>` | branch, tag; folder |
-| cgit (kernel.org, Launchpad) | `…/tree/<folder>?h=<ref>`, `…/log/?h=<ref>`, `…/commit/?id=<sha>` | branch, tag, commit; folder |
-| Azure DevOps | `…/_git/<repo>?path=/<folder>&version=GB<branch>` (`GT` tag, `GC` commit) | branch, tag, commit; folder |
-| Hugging Face Space or dataset | `huggingface.co/spaces/<org>/<name>`, `…/datasets/<org>/<name>`, with `…/tree/<ref>/<folder>` or `…/blob/<ref>/<file>` | branch, tag, commit; folder |
+| GitLab | `.../-/tree/<ref>/<folder>`, `.../-/blob/<ref>/<file>`, `.../-/raw/<ref>/<file>` | branch, tag, commit; folder, file |
+| GitHub | `.../tree/<ref>/<folder>`, `.../blob/<ref>/<file>`, `.../raw/<ref>/<file>` | branch, tag, commit; folder, file |
+| Gitea, Forgejo, Codeberg | `.../src/branch/<ref>/...`, `.../src/tag/<ref>/...`, `.../src/commit/<sha>/...`, `.../raw/branch/<ref>/<file>`, `.../raw/tag/<ref>/<file>`, `.../raw/commit/<sha>/<file>` | branch, tag, commit; folder, file |
+| Bitbucket Cloud | `.../src/<ref>/<folder>`, `.../raw/<ref>/<file>`, `.../branch/<ref>`, `.../commits/branch/<ref>`, `.../commits/tag/<ref>`, `.../commits/<sha>` | branch, tag, commit; folder, file |
+| SourceHut | `.../tree/<ref>/item/<folder>`, `.../log/<ref>` | branch, tag; folder |
+| Gitiles (Gerrit's code browser, `*.googlesource.com`) | `.../+/refs/heads/<ref>/<folder>`, `.../+/refs/tags/<ref>/<folder>`, `.../+/<ref>/<folder>` | branch, tag; folder |
+| cgit (kernel.org, Launchpad) | `.../tree/<folder>?h=<ref>`, `.../log/?h=<ref>`, `.../commit/?id=<sha>` | branch, tag, commit; folder |
+| Azure DevOps | `.../_git/<repo>?path=/<folder>&version=GB<branch>` (`GT` tag, `GC` commit) | branch, tag, commit; folder |
+| Hugging Face Space or dataset | `huggingface.co/spaces/<org>/<name>`, `.../datasets/<org>/<name>`, with `.../tree/<ref>/<folder>` or `.../blob/<ref>/<file>` | branch, tag, commit; folder |
 
 - A page URL naming a **file** (`blob` or `raw`) reads the folder that holds it,
   unless the file is an AI model: then it is the model that is read (see
@@ -165,10 +165,10 @@ a release):
   `--filter=blob:limit` with HTTP 400. Pitloom asks again without the filter
   (an `INFO:` says so), also for a tag or commit page; a size cap, where one is
   set (see below), still bounds the transfer.
-- **GNU Savannah**: the web pages (`/cgit/…`, `/gitweb/…`) redirect to hosts
+- **GNU Savannah**: the web pages (`/cgit/...`, `/gitweb/...`) redirect to hosts
   that answered 502 when tried; only the clone URL was fetched.
 - **Gogs**: not tried live (the public demo, `try.gogs.io`, holds no
-  repository with commits). Its page form, `…/src/<ref>/<folder>`, is the one
+  repository with commits). Its page form, `.../src/<ref>/<folder>`, is the one
   Bitbucket uses and is parsed.
 - **Self-hosted GitLab with a URL prefix**: `labs.etsi.org/rep` (ETSI),
   `code.europa.eu`, `gitlab.opencode.de`, `forge.apps.education.fr`,

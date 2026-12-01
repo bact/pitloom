@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -41,8 +41,11 @@ targets that scan for models.
 A file is a model when its header confirms a format. The header check comes
 first, so a file named on the command line (`loom model`, `loom generate`,
 `generate()`), or by a Git URL, is read whatever its suffix when its header
-has a magic (a `x.dat` with GGUF magic is GGUF, one with `TFL3` at offset 4
-is TensorFlow Lite); ONNX, Keras v3, PyTorch,
+has a magic (a `x.dat` with GGUF magic is GGUF). TensorFlow Lite's `TFL3` at
+offset 4 decides only when the suffix is not one of another format Pitloom
+reads: a `x.dat` with it is TensorFlow Lite, but a `x.onnx` or `x.h5` is read
+as that format and fails (`model-unreadable`), and a `x.pt` or `x.gguf` is no
+model (`model-wrong-format`). ONNX, Keras v3, PyTorch,
 PT2, NumPy `.npz` and Core ML `.mlmodel` files have none Pitloom can tell from
 other files (a protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not
 recognised: it keeps its suffix. A project or wheel scan, and a folder given for its
@@ -266,10 +269,10 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 ## Not yet supported
 
+A reader for scikit-learn models (pickle/joblib) is on the roadmap.
 JAX (Orbax), TensorFlow SavedModel, Core ML `.mlpackage` and `.mlmodelc`
-folders, and scikit-learn (pickle/joblib) are on the roadmap but not
-implemented yet. Flax, OpenVINO IR and `rust_model.ot` are
-[recognised, not read](ai-model-formats-recognised.md#recognised-not-read).
+folders, Flax, OpenVINO IR and `rust_model.ot` have no reader yet: they are
+[recognised and listed](ai-model-formats-recognised.md#recognised-not-read).
 
 ## Adding a format
 

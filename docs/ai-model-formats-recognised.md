@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -122,12 +122,16 @@ file list, as the wheel built from it does from its members.
   itself), nor is a NumPy, fastText or CRFsuite file, nor is anything when the
   primary's own format is met twice (a sharded checkpoint). `loom model` lists
   one model, so it draws none.
-- **Several of these formats with no model file Pitloom reads** are one
-  model: the first by format name (Core ML `.mlmodel`, Flax, OpenVINO IR,
-  `rust_model.ot`, TensorFlow Lite), then by path, is its package and lists
-  the others. A `.mlmodel` or `.tflite` taking the package is read; in
-  `loom model` neither ever takes it from a model file of a suffix Pitloom
-  reads. A lone file is its own model.
+- **Several of these formats with no model file of a suffix Pitloom reads**
+  are one model. In `loom model`, the first by format name (Core ML
+  `.mlmodel`, Flax, OpenVINO IR, `rust_model.ot`, TensorFlow Lite), then by
+  path, is its package and lists the others; a `.mlmodel` or `.tflite`
+  taking the package is read. In a project, wheel or build hook SBOM, a
+  `.mlmodel` or `.tflite` is a model file Pitloom reads and takes the others
+  (bullets above), whatever the name order: `flax_model.msgpack` beside
+  `model.tflite` is a file of the TensorFlow Lite model there, but
+  `loom model DIR` lists `model.tflite` under Flax. A lone file is its own
+  model.
 - **Naming one of them** (`loom model flax_model.msgpack`) makes it the
   model, as named: it is listed on its own, and one `INFO:` names the
   folder's model it is otherwise a file of. Naming the model file Pitloom

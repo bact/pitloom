@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-11-30
+# Last-Modified: 2026-12-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -8,22 +8,21 @@
 name: sbom-generate
 description: >-
   Generate SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
-  wheel, installed environment, AI model (GGUF, ONNX,
+  wheel, installed environment, AI model file (GGUF, ONNX,
   PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite, TF Lite,
-  Core ML .mlmodel; unread: Flax, OpenVINO, SavedModel, Orbax, .mlpackage),
-  Hugging Face model, Git URL (repo, folder, model) or PyPI URL. Triggers:
-  "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "document this model's
-  provenance". Hand off to sbom-enrich: "generate SBOM and enrich it",
-  "complete/full SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum
-  elements". PEP 770 ("embed the SBOM in this wheel",
-  "signed wheel/RECORD.jws", "--allow-signed-wheel"),
+  Core ML .mlmodel; unread: Flax, OpenVINO, SavedModel, Orbax, .mlpackage)
+  or directory, Hugging Face model, Git URL (repo, folder, model) or PyPI
+  URL. Triggers: "generate/create/give me an SBOM/BOM", "software bill of
+  materials", "dependency inventory", "document this model's provenance",
+  "model not read"/"no parameter count"/model-unreadable. Hand off to
+  sbom-enrich: "generate SBOM and enrich it", "complete/full SBOM", "SBOM
+  meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770 ("embed the
+  SBOM in this wheel", "signed wheel/RECORD.jws"),
   --allow-build/--build-timeout ("generate with a real build", "the build is
-  taking too long"), stable ids ("pin ids", "keep ids stable", "create or
-  update an ID registry", "loom id generate/import"),
-  usage scan ("which files use this model"), "warns about a
-  credential"/"holds a credential" lines.
-  Checking: sbom-validate.
+  taking too long"), "pin ids"/"keep ids stable", "create/update an ID
+  registry",
+  "loom id generate/import", "which files use this model", "warns
+  about/holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.1 (pip, uvx
@@ -307,16 +306,15 @@ but isn't. For the wording and bounds of any case, read
 - **AI model formats** are broad, not universal: say so when one is not
   scanned.
 - **AI model stubs:** an `ai_AIPackage` with no `ai_*` property and no
-  `Source: <model file> | Field: ...` comment was not read. Its stderr line
+  `Source: <model file> | Field: ...` comment but `format` (a failed
+  `.tflite`/`.mlmodel` keeps it) was not read. Its stderr line
   ends in the cause's code (`[reader-unsafe]`, `[library-missing]`,
   `[library-unusable]`, `[model-unreadable]`, `[over-cap]`); when
   one does, read `references/messages.md` and relay its advice to the user.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
-  own. A failed read leaves a stub (a `.tflite`/`.mlmodel` keeps its file) with a
-  `WARNING:` (exit 0); a file whose
+  own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
   header contradicts its suffix is no model (`[model-wrong-format]`, no
-  `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
-  exit 1).
+  `ai_AIPackage`; `loom model FILE`/`loom enrich`: `ERROR:`, exit 1).
 - **Model producer, parameter count** exist for some formats only (no failure
   when absent); **a name ending `...~<hex>`, missing labels or `\u202e` in
   text** are Pitloom's caps and escapes (one `WARNING: FORMAT=<fmt>

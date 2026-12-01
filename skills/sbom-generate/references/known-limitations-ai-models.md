@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -60,12 +60,16 @@ Pitloom did, what to tell the user):
 You explain and relay the advice; you never run the fix, install an extra,
 add `--trust-model-files` or raise a cap.
 
-A model whose read fails is a stub (a `.tflite` or `.mlmodel` keeps its file
-entry instead), never dropped, with the same `WARNING:` from a scan and from
-`loom model FILE` (exit 0). Beyond that:
+A model whose read fails is a stub, never dropped, with the same `WARNING:`
+from a scan and from `loom model FILE` (exit 0). A failed `.tflite` or
+`.mlmodel` keeps its format-only entry: one `Source: <file> | Field: ...`
+provenance entry, for `format`, and its weight facts `Evidence:
+not_measured | Reason: <code>`. A file that is no model makes `loom model
+FILE` and `loom enrich` exit 1 with an `ERROR:`. Beyond that:
 
 - A file-named entry with other properties was read: NumPy, fastText,
-  CRFsuite and classic PyTorch carry no model name, nor does an ONNX file
+  CRFsuite, classic PyTorch and Core ML carry no model name, nor does a TF
+  Lite file with no Model Metadata `name`, nor an ONNX file
   whose `graph.name` is a tool's default (`main_graph`, `merged`, ...) or
   its writing tool's name (`spox_graph` from `spox`).
 - A GGUF header over a bound is read in part, with one `WARNING: ... cap;

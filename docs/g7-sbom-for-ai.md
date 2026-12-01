@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -229,7 +229,7 @@ that does not give them. For Pitloom's test SBOMs:
 
 Where BSI's own tables and the SPDX mapping differ, the checker accepts both
 (see its BSI page). Like the other standards, BSI also judges the datasets
-linked by `trainedOn` and `testedOn`. The coverage figures are 29–40% of the
+linked by `trainedOn` and `testedOn`. The coverage figures are 29-40% of the
 checked rules.
 
 ## Parity

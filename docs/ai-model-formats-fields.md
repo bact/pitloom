@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
 
 | Format | Name | Description | Version | Licence | Type, architecture | Hyperparameters | Inputs, outputs | Labels | Training, evaluation | Other keys |
 | :----- | :--- | :---------- | :------ | :------ | :----------------- | :-------------- | :-------------- | :----- | :-------------- | :--------- |
-| Core ML | -- | Yes [32] | Yes [32] | Yes [32] | Yes [32] | -- | Yes [32] | -- | -- | Kept [32] |
+| Core ML | -- | Yes [32] | Yes [32] | Yes [32] | Yes [32] | No [32] | Yes [32] | No [32] | Part [32] | Kept [32] |
 | CRFsuite | -- | Part [1] | -- | -- | Fixed | -- | Part [2] | Kept | -- | Kept |
 | fastText | -- | -- | -- | -- | Yes [3] | Part [4] | Part [2] | Kept | Kept (loss) | -- |
 | GGUF | Yes | Yes | Yes | Yes [5] | Yes | Part [6] | -- | Kept [7] | Part [29] | Kept |
@@ -256,15 +256,20 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     and outputs (the model's, or the default function's) give name,
     `description` and `feature_type`, and what the feature states: a
     multi-array's `dtype` and `shape` (as stored), a
-    scalar's `dtype`, an image's `width`, `height` and `color_space`. The
+    scalar's `dtype`, an image's `width`, `height` and `color_space`, a
+    dictionary's `key_dtype`, a sequence's `element_dtype`, and `optional`. The
     writing tool is `coremltools` with the version in `userDefined`
     (`com.github.apple.coremltools.version`). Properties:
-    `specification_version`, `model_type`, `undeclared_fields`,
+    `specification_version`, `model_type` (else `model_type_field`, the
+    member's field number, when the schema does not know it; `type_members`
+    when several are set), `undeclared_fields`,
     `is_updatable`, `states` and `training_inputs` (each a JSON list of
     features, as inputs are given), `predicted_feature_name`,
     `predicted_probabilities_name`, `functions`,
     `default_function_name`, and each `userDefined` entry as
-    `user_defined.<key>`, sorted by key. `quantization` is not set. Parameter
+    `user_defined.<key>`, sorted by key. `quantization` is not set. A
+    classifier's class labels and an updatable model's update parameters
+    (loss, optimiser, epochs) are not read. Parameter
     count, an ML Program only: [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count).
 
 A `.keras` archive member that cannot be read (not valid JSON, its top level

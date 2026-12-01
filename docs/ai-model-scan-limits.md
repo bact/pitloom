@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -230,7 +230,7 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 | :----- | :---------------------- |
 | CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
-| TensorFlow Lite | The bytes `TFL3` at offset 4, whatever the suffix (a scan looks at `.tflite` files) |
+| TensorFlow Lite | The bytes `TFL3` at offset 4, whatever the suffix but one of another format Pitloom reads (a `x.onnx` with them is read as ONNX and fails; a scan looks at `.tflite` files) |
 | Core ML `.mlmodel` | The suffix and the leading bytes `0x08`, a byte under `0x80`, `0x12`: both are needed (no magic) |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |

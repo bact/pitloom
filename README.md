@@ -285,7 +285,7 @@ per-field metadata provenance. See a more complete example in [examples/].
   carry, as `ntia-conformance-checker` reads them.
 - [Resources]: SBOM, AIBOM and SPDX reading list.
 - [SPDX 3.0 Specification], [PEP 770] and Bennet et al.,
-  [“Implementing AI Bill of Materials with SPDX 3.0”][ai-bom],
+  ["Implementing AI Bill of Materials with SPDX 3.0"][ai-bom],
   The Linux Foundation, 2024.
 
 [Creation metadata]: https://bact.github.io/pitloom/creation-metadata/
