@@ -298,9 +298,11 @@ release ships.
 - [x] **Usage scan: a latin-1 coding cookie skips the file, and
   `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
   decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
-  byte-order mark, else UTF-8; a cookie Python refuses leaves UTF-8, so the
-  parse says why), and a bytes literal is a path decoded as a POSIX file
-  name is (UTF-8, `surrogateescape`).
+  byte-order mark, else UTF-8; a cookie that names no usable codec is
+  ignored and the file read as UTF-8; text that is not of the encoding the
+  cookie names says `[file-unreadable/not-declared-encoding]`), and a bytes
+  literal is a path decoded as a POSIX file name is (UTF-8,
+  `surrogateescape`).
 - [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
   Fixed by #600: only the raised exception's call (`Raise.exc`) is a
   mention; its `from` cause is read like any other call.

@@ -446,7 +446,11 @@ def attach_usage_references(
             reraise_internal(e)
             if not (isinstance(e, OSError) and is_missing_errno(e)):
                 warn_file_unreadable(
-                    log, e, file=source.physical_path, use="for usage scanning"
+                    log,
+                    e,
+                    file=source.physical_path,
+                    use="for usage scanning",
+                    by_cookie=True,
                 )
             continue
         attach_from_source(source, text, candidates)

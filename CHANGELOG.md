@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Message code `file-unreadable/not-declared-encoding`: a script the usage
+  scan reads is not text of the encoding its coding cookie names ([#602])
+
 ### Changed
 
 - A Safetensors model's framework from `__metadata__.format` reads as
@@ -41,8 +46,8 @@ and this project adheres to
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
-[#606]: https://github.com/bact/pitloom/pull/606
 [#602]: https://github.com/bact/pitloom/pull/602
+[#606]: https://github.com/bact/pitloom/pull/606
 
 ## [0.25.1] - 2026-11-28
 
