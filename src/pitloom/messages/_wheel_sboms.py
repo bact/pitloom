@@ -282,14 +282,22 @@ FLOORED_LINE: Final = Line(
     "archive can record; the SBOM's created keeps the true date",
 )
 
+CEILED_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ARCHIVE}: SBOM entry dated 2107-12-31, the latest a ZIP "
+    "archive can record; the SBOM's created keeps the true date",
+    since="0.25.2",
+)
+
 DATETIME_NOT_RECORDABLE: Final = Message(
     code="datetime-not-recordable",
     condition="not-recordable",
-    lines=(FLOORED_LINE,),
+    lines=(FLOORED_LINE, CEILED_LINE),
     summary="The SBOM's creation time (--creation-datetime, else "
-    "SOURCE_DATE_EPOCH) is before 1980, which a ZIP archive cannot record "
-    "as a member's date (SOURCE_DATE_EPOCH=0 is the usual case).",
-    did="Dated the embedded SBOM's ZIP entry 1980-01-01; the SBOM's own "
+    "SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual "
+    "case) or after 2107 (WARNING), which a ZIP archive cannot record as a "
+    "member's date.",
+    did="Dated the embedded SBOM's ZIP entry 1980-01-01, or 2107-12-31; the SBOM's own "
     "created keeps the date given, so the wheel is still reproducible.",
     effect="none",
     actor="none",

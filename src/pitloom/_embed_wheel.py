@@ -68,6 +68,7 @@ from pitloom.messages.config import (
 from pitloom.messages.files import (
     FILE_UNWRITABLE_MODE,
 )
+from pitloom.messages.wheel_sboms import say_entry_date_ceiled
 
 log = logging.getLogger(__name__)
 
@@ -172,6 +173,10 @@ def _plan_embed(
     timestamp, timestamp_floored = resolve_zip_timestamp(
         record_info.date_time if record_info else None
     )
+    if timestamp_floored and timestamp[0] > 2000:
+        # Clamped to the ZIP ceiling, not raised to the 1980 floor.
+        say_entry_date_ceiled(log, archive)
+        timestamp_floored = False
     return _EmbedPlan(
         sbom_arcname=sbom_arcname,
         record_arcname=record_arcname,

@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`datetime-not-recordable`](#datetime-not-recordable) | INFO | The SBOM's creation time (--creation-datetime, else SOURCE_DATE_EPOCH) is before 1980, which a ZIP archive cannot record as a member's date (SOURCE_DATE_EPOCH=0 is the usual case). | 0.25.0 |
+| [`datetime-not-recordable`](#datetime-not-recordable) | WARNING, INFO | The SBOM's creation time (--creation-datetime, else SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's date. | 0.25.0 |
 | [`sbom-name-conflict`](#sbom-name-conflict) | ERROR | The build hook's SBOM file name is also, ignoring letter case, the name of an SBOM Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a 'loom project' output of the same default name): one would overwrite the other, on a case-insensitive file system too. | 0.25.0 |
 | [`wheel-sbom-ambiguous`](#wheel-sbom-ambiguous) | ERROR | A wheel holds several SBOMs under its own .dist-info/sboms/ (PEP 770 allows any number) and the command was not told which one to check. | 0.25.0 |
 | [`wheel-sbom-conflict`](#wheel-sbom-conflict) | ERROR, WARNING | An SBOM embedded in a wheel, or given to embed (embed-wheel --sbom), names a subject whose name or version differs from the wheel's own METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440 versions): an SBOM of another package or release. One line per part that differs. | 0.25.0 |
@@ -31,20 +31,25 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 ### `datetime-not-recordable`
 
-- **Level**: INFO.
+- **Level**: WARNING, INFO.
 - **Means**: The SBOM's creation time (--creation-datetime, else
-  SOURCE_DATE_EPOCH) is before 1980, which a ZIP archive cannot record as a
-  member's date (SOURCE_DATE_EPOCH=0 is the usual case).
+  SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual
+  case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's
+  date.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Dated the embedded SBOM's ZIP entry 1980-01-01; the SBOM's
-  own created keeps the date given, so the wheel is still reproducible.
+- **Pitloom did**: Dated the embedded SBOM's ZIP entry 1980-01-01, or
+  2107-12-31; the SBOM's own created keeps the date given, so the wheel is still
+  reproducible.
 - **Nothing to do**: The line says why the entry's date and the SBOM's created
   differ; mention it only when the user asks about the dates.
 - **Lines**:
 
   ```text
   INFO: ARCHIVE='<archive>': SBOM entry dated 1980-01-01, the earliest a ZIP archive can record; the SBOM's created keeps the true date [datetime-not-recordable]
+  WARNING: ARCHIVE='<archive>': SBOM entry dated 2107-12-31, the latest a ZIP archive can record; the SBOM's created keeps the true date [datetime-not-recordable]
   ```
+
+- **Since**: 0.25.0; line 2: 0.25.2
 
 ### `sbom-name-conflict`
 
