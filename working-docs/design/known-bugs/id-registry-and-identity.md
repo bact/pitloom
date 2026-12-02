@@ -184,14 +184,14 @@ release ships.
   and the key is the one `loom.use_model("org-a/llama")` looks up. Decided:
   change the name, not add a second identity field (`id import` reads only
   the name; one copy cannot drift); the id was kept as spelt (letter case
-  included; reversed by #627, next entry), a one-part id (`gpt2`)
+  included; reversed by #632, next entry), a one-part id (`gpt2`)
   stays; the default output file keeps the last segment, as a local model's
   keeps its file name. The pinned remote key (`huggingface.co/<id>@<sha40>`,
   entry above) takes this id unchanged. (Was: `loom model org-a/llama` and
   `org-b/llama` at one commit got identical spdxIds, no registry needed, and
   `id import` keyed the model `llama`.)
 - [x] **A Hub model's identity followed the letter case typed (S).** Fixed by
-  #627. The Hub compares ids without regard to case and answers a moved model
+  #632. The Hub compares ids without regard to case and answers a moved model
   under its old id, so `loom model OpenAI-Community/GPT2` and
   `openai-community/gpt2` (one revision) got two names, two document ids and
   two registry keys; base-model stub matching and the own-base check (#604)

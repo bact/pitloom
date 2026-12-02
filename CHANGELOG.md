@@ -58,11 +58,11 @@ and this project adheres to
   `quantization` `product quantization` and `qout` ([#614])
 - A Hugging Face model is named by the id the Hub gives it, not as typed
   (letter case, a moved model): one name and document id; `INFO:` if they
-  differ ([#627])
+  differ ([#632])
 - A Hub id is one ID registry key (lower case) and one base-model stub in any
-  letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#627])
+  letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#632])
 - An ID registry's 0.25.1 Hugging Face model entry (keyed by the last part,
-  `llama`) is no longer used: rename its key to the whole id, or delete it ([#627])
+  `llama`) is no longer used: rename its key to the whole id, or delete it ([#632])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -76,7 +76,7 @@ and this project adheres to
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
 [#604]: https://github.com/bact/pitloom/pull/604
-[#627]: https://github.com/bact/pitloom/pull/627
+[#632]: https://github.com/bact/pitloom/pull/632
 
 ## [0.25.1] - 2026-11-28
 
