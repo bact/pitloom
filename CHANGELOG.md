@@ -60,6 +60,8 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
 - A fastText model that is truncated or would crash or hang the loader is refused
   before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 
@@ -77,6 +79,7 @@ and this project adheres to
 [#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
 [#634]: https://github.com/bact/pitloom/pull/634
 
 ## [0.25.1] - 2026-11-28
