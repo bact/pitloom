@@ -143,6 +143,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: failed to read fastText model.f.getArgs(): <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to read fastText model labels: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
+  WARNING: failed to read fastText model.f.isQuant(): <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling failed to parse pickle bytes: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: fickling parsed pickle but AST walk failed: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: failed to inspect <entry> in <name>: <error> | Field(s) affected (skipped): <fields> [model-field-unreadable]
@@ -159,7 +160,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: <part> <error>; the other archive members are read | Field(s) affected (skipped): <fields> [model-field-unreadable]
   ```
 
-- **Since**: 0.23.0; lines 1-2, 5-10: 0.25.0
+- **Since**: 0.23.0; lines 1-2, 6-11: 0.25.0; line 3: 0.25.2
 
 ### `parameter-count-invalid`
 

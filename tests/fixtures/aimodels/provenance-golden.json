@@ -34,11 +34,13 @@
   "hyperparameters.minCount": "Source: lid.176.ftz | Field: args.minCount",
   "hyperparameters.minn": "Source: lid.176.ftz | Field: args.minn",
   "hyperparameters.neg": "Source: lid.176.ftz | Field: args.neg",
+  "hyperparameters.qout": "Source: lid.176.ftz | Field: args.qout",
   "hyperparameters.wordNgrams": "Source: lid.176.ftz | Field: args.wordNgrams",
   "hyperparameters.ws": "Source: lid.176.ftz | Field: args.ws",
   "outputs": "Source: lid.176.ftz | Field: labels (supervised class count) | Method: derived_from_format",
   "properties.labels": "Source: lid.176.ftz | Field: labels",
   "properties.lossName": "Source: lid.176.ftz | Field: args.loss",
+  "quantization": "Source: lid.176.ftz | Field: quant_input",
   "type_of_model": "Source: lid.176.ftz | Field: args.model"
  },
  "fasttext/sentimentdemo.bin": {
@@ -50,11 +52,13 @@
   "hyperparameters.minCount": "Source: sentimentdemo.bin | Field: args.minCount",
   "hyperparameters.minn": "Source: sentimentdemo.bin | Field: args.minn",
   "hyperparameters.neg": "Source: sentimentdemo.bin | Field: args.neg",
+  "hyperparameters.qout": "Source: sentimentdemo.bin | Field: args.qout",
   "hyperparameters.wordNgrams": "Source: sentimentdemo.bin | Field: args.wordNgrams",
   "hyperparameters.ws": "Source: sentimentdemo.bin | Field: args.ws",
   "outputs": "Source: sentimentdemo.bin | Field: labels (supervised class count) | Method: derived_from_format",
   "properties.labels": "Source: sentimentdemo.bin | Field: labels",
   "properties.lossName": "Source: sentimentdemo.bin | Field: args.loss",
+  "quantization": "Source: sentimentdemo.bin | Field: quant_input",
   "type_of_model": "Source: sentimentdemo.bin | Field: args.model"
  },
  "gguf/ggml-vocab-bert-bge.gguf": {

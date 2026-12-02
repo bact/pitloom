@@ -48,6 +48,9 @@ FASTTEXT_ARGS_LINE: Final = _skipped(
 FASTTEXT_LABELS_LINE: Final = _skipped(
     "failed to read fastText model labels: %(error)s", _LOWER_SINCE
 )
+FASTTEXT_QUANT_LINE: Final = _skipped(
+    "failed to read fastText model.f.isQuant(): %(error)s", "0.25.2"
+)
 #: fickling refused the pickle (shared by the bound and the parse).
 FICKLING_PARSE_LINE: Final = _skipped(
     "fickling failed to parse pickle bytes: %(error)s"
@@ -105,6 +108,7 @@ MODEL_FIELD_UNREADABLE: Final = Message(
     lines=(
         FASTTEXT_ARGS_LINE,
         FASTTEXT_LABELS_LINE,
+        FASTTEXT_QUANT_LINE,
         FICKLING_PARSE_LINE,
         FICKLING_WALK_LINE,
         PICKLE_MEMBER_LINE,
