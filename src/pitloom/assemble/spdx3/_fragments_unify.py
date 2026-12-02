@@ -76,7 +76,6 @@ def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
     ``test_graph_element_ordering`` and
     ``test_combined_output_is_deterministic`` after any change here.
     """
-    # pylint: disable=protected-access
     obj_id: str = getattr(obj, "_id", None) or ""
     return (type(obj).__name__, obj_id, _signature(obj))
 
@@ -159,6 +158,14 @@ class _MergeIndex:
                 self.by_hash.setdefault((type(obj).__name__, digest), element)
         if isinstance(obj, _STRUCTURAL_TYPES):
             self.structural.setdefault(type(obj), []).append(obj)
+
+    def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
+        """Fold the fields of *obj* into *survivor*; a base model's fold is
+        noted before its generated values are replaced, which reads the note."""
+        self.folded.setdefault(id(survivor), survivor)
+        skip = self.model_names.record(survivor, obj)
+        self.generated.replace(survivor, obj)
+        _merge_properties(_as_element(survivor), _as_element(obj), skip)
 
     def finish(self) -> None:
         """Settle what needs every fragment folded: the base models' names
@@ -391,18 +398,14 @@ def _merge_fragment_set(
                 events, survivor_id, criterion, dropped_id, fragment_file
             )
 
+    # While each Annotation's subject is still the fragment's own.
+    index.model_names.open_fragment(kept, fragment_ids, folds)
     seen: set[int] = set()
     for obj in objects:
         if not isinstance(obj, _ENVELOPE_TYPES):
             _to_id_refs(obj, id_map, seen)
     for survivor, obj in folds:
-        index.folded.setdefault(id(survivor), survivor)
-        index.generated.replace(survivor, obj)
-        _merge_properties(
-            _as_element(survivor),
-            _as_element(obj),
-            index.model_names.record(survivor, obj),
-        )
+        index.fold(survivor, obj)
     for obj in kept:
         index.register(obj)
     return _envelope_roots(envelopes, id_map)

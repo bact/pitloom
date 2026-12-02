@@ -304,25 +304,33 @@ def _path_root(raw_path: Path, project_root: Path) -> Path:
     return raw_path if raw_path.is_absolute() else project_root / raw_path
 
 
-def _root_files(
+def _root_stat(
     root: Path, project_root: Path, explicit: bool, shown: str | os.PathLike[str]
-) -> Iterable[Path]:
-    """The files the PATH *root* (named *shown*) names: see
-    :func:`_root_candidates`."""
+) -> os.stat_result | None:
+    """The status of the PATH *root* (named *shown*); ``None`` when it names
+    nothing to read (said where :func:`_root_files` says so)."""
     try:
         root_stat = stat_if_present(root)
     except OSError as exc:
         if explicit:
             raise file_unreadable_error(exc, file=shown, use=INPUT_USE) from exc
         warn_unreadable_file(root, project_root, exc)
-        return ()
-    if root_stat is None:
-        # Absent: an explicit PATH is an input that is not there; a default
-        # root the caller chose (gone since) is absent data, said nothing of.
-        if explicit:
-            raise input_not_found("PATH", shown)
-        return ()
+        return None
+    # Absent: an explicit PATH is an input that is not there; a default root
+    # the caller chose (gone since) is absent data, said nothing of.
+    if root_stat is None and explicit:
+        raise input_not_found("PATH", shown)
+    return root_stat
 
+
+def _root_files(
+    root: Path, project_root: Path, explicit: bool, shown: str | os.PathLike[str]
+) -> Iterable[Path]:
+    """The files the PATH *root* (named *shown*) names: see
+    :func:`_root_candidates`."""
+    root_stat = _root_stat(root, project_root, explicit, shown)
+    if root_stat is None:
+        return ()
     is_dir = stat.S_ISDIR(root_stat.st_mode)
     skipped = _skipped_name_in(root, project_root, is_dir)
     if skipped is not None:

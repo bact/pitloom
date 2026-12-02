@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -219,7 +219,7 @@ pitloom/
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner
 │       │   ├── scanner_wheel.py  # Built-wheel producer for the AI model scanner
 │       │   ├── stderr_capture.py  # Per-thread capture of what third-party code writes to sys.stderr
-│       │   ├── _usage_ast.py, _usage_attach.py, _usage_match.py, _usage_parse.py, _usage_table.py  # AI model usage scan of Python files
+│       │   ├── _usage_ast.py, _usage_attach.py, _usage_match.py, _usage_parse.py, _usage_paths.py, _usage_table.py  # AI model usage scan of Python files
 │       │   └── wheel.py  # Analyzed SBOM: project metadata + file records from a built .whl
 │       ├── id_registry/             # Loom ID registry (loom-id-registry.json)
 │       │   ├── __init__.py  # Public API re-exports (IdRegistry, IdRegistrySession, resolve_registry)
@@ -246,7 +246,9 @@ pitloom/
 │       ├── _embed_build_sbom.py    # embed-wheel Build SBOM: project rescan + wheel files, EmbedFileCache
 │       ├── _embed_generate.py      # Embed SBOM JSON: registry peek, batch option settling, standalone/project branch
 │       ├── _embed_stale.py         # Which earlier SBOMs a wheel embed replaces
-│       ├── _embed_wheel.py         # Low-level ZIP rewriting and RECORD injection
+│       ├── _embed_wheel.py         # Low-level ZIP rewriting: the embed itself
+│       ├── _embed_wheel_checks.py  # Embed refusals: SBOM file name, .dist-info name, signed RECORD
+│       ├── _embed_wheel_record.py  # Embed RECORD rewrite and ZIP entry timestamp
 │       ├── _loom_caller.py         # Caller stack inspection and provenance helpers
 │       ├── _loom_active_run.py     # Active-run state machine
 │       ├── _loom_dataset.py        # Loom datasets: package plus contained file, hash, registry lookup

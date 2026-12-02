@@ -24,21 +24,31 @@ and this project adheres to
 
 ### Changed
 
-- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
-  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
-  [#592])
-- The Python API page says a generator's `output_path="-"` writes the SBOM to
-  standard output; a test pins it ([#616])
+- A Safetensors model's framework from `__metadata__.format` reads as
+  `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 
 ### Fixed
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
+- A fragment restating a generated model value no longer keeps its provenance
+  of it once another fragment's value replaces it ([#596])
+- An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
+  (`a%20b`) keeps its name ([#597])
+- A Hugging Face model is named and keyed by its whole repository id: two
+  owners' models of one name no longer share an spdxId ([#598])
+- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
+  load(P)`) as a use of `P`, not a mention ([#600])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 
 [#591]: https://github.com/bact/pitloom/pull/591
-[#592]: https://github.com/bact/pitloom/pull/592
-[#608]: https://github.com/bact/pitloom/pull/608
-[#616]: https://github.com/bact/pitloom/pull/616
+[#598]: https://github.com/bact/pitloom/pull/598
+[#600]: https://github.com/bact/pitloom/pull/600
+[#606]: https://github.com/bact/pitloom/pull/606
+[#597]: https://github.com/bact/pitloom/pull/597
+[#596]: https://github.com/bact/pitloom/pull/596
+[#609]: https://github.com/bact/pitloom/pull/609
 
 ## [0.25.1] - 2026-11-28
 

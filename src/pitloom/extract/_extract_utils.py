@@ -234,7 +234,6 @@ def _read_local(source: str | Path, size: int, input_kind: str) -> bytes:
         return fh.read(size)
 
 
-# pylint: disable-next=too-many-arguments
 def fetch_json(
     source: str | Path,
     timeout: float = 30.0,

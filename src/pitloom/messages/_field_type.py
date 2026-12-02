@@ -11,6 +11,7 @@ See also: :mod:`pitloom.messages._fields` (every field) and
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
@@ -32,6 +33,11 @@ class Field:
     #: start with it or put it beside another field: it would take in what
     #: lies next to it.
     free: bool = False
+
+
+def one_of(table: tuple[str, ...]) -> str:
+    """A pattern matching exactly one entry of *table*, in its order."""
+    return "|".join(re.escape(entry) for entry in table)
 
 
 #: A path or a text in quotes, as

@@ -184,11 +184,9 @@ def parse_standard_metadata_with_retry(
                 ),
                 data,
             )
-        # pylint: disable-next=broad-exception-caught
         except Exception as retry_exc:
             reraise_internal(retry_exc)
             raise _invalid_project(pyproject_path, retry_exc) from retry_exc
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         raise _invalid_project(pyproject_path, exc) from exc

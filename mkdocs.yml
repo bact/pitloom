@@ -23,6 +23,7 @@ nav:
   - SBOM from a Git URL, behaviour and messages: git-urls-behaviour.md
   - SBOM from a PyPI URL: pypi-urls.md
   - Wheel SBOMs (PEP 770): wheel-sbom.md
+  - Wheel SBOMs from Python: wheel-sbom-from-python.md
   - SBOM fragments: fragments.md
   - Loom ID registry: id-registry.md
   - Loom ID registry, creating one: id-registry-create.md

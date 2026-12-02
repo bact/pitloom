@@ -19,7 +19,7 @@ idea: which framework loads a model),
 
 Status: built 2026-10-31, shipped in 0.22.1 (#413; limits #432):
 `core/model_usage.py`, `extract/_usage_table.py`, `extract/_usage_match.py`,
-`extract/_usage_ast.py`, `extract/_usage_attach.py`,
+`extract/_usage_ast.py`, `extract/_usage_paths.py`, `extract/_usage_attach.py`,
 `messages/_usage_unparseable.py`. The sections below are the design as
 decided; "Problem" describes the substring scan it replaced; "Open points"
 are follow-ups.
