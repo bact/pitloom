@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,7 +35,8 @@ and Python build version.
 ## Architecture
 
 Wheel embedding is implemented in `pitloom.embed` (the facade over
-`_embed_wheel.py`, `_embed_generate.py`, `_embed_build_sbom.py`):
+`_embed_wheel.py`, `_embed_wheel_checks.py`, `_embed_wheel_record.py`,
+`_embed_generate.py`, `_embed_build_sbom.py`):
 
 ```text
 Built .whl archive (ZIP)
@@ -69,7 +70,7 @@ The RECORD file itself is listed as `<dist_info>/RECORD,,`.
 
 ### Determinism, atomic writing, and memory efficiency
 
-- `_resolve_zip_timestamp`: Honours the standard `SOURCE_DATE_EPOCH`
+- `resolve_zip_timestamp`: Honours the standard `SOURCE_DATE_EPOCH`
   environment variable if set; otherwise reuses the existing `RECORD`
   `date_time` or the current UTC timestamp.
 - Atomic replacement: New entries and existing members are written to

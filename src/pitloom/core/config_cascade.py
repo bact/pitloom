@@ -157,7 +157,7 @@ class ConfigOverrides:
             :func:`apply_overrides` never touches it, and
             ``generate_project_sbom()`` takes its own ``build_options``
             parameter. It reaches the project-directory rescan of
-            ``_build_sbom_from_project_and_wheel()``, which only layers
+            ``build_sbom_from_project_and_wheel()``, which only layers
             content-type and file-header extras onto the wheel's own file
             list, so enabling it on a project without a static discovery
             module runs a real PEP 517 build for those extras alone.

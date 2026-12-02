@@ -163,7 +163,7 @@ def test_build_ai_package_external_identifiers_and_refs() -> None:
     assert ref_1.comment == "Model page URL"
 
 
-def testadd_base_model_lineage_no_base_model_is_noop() -> None:
+def test_add_base_model_lineage_no_base_model_is_noop() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     model = AiModelMetadata(name="standalone")
@@ -176,7 +176,7 @@ def testadd_base_model_lineage_no_base_model_is_noop() -> None:
     assert len(exporter.object_set.objects) == 1
 
 
-def testadd_base_model_lineage_creates_stub_package() -> None:
+def test_add_base_model_lineage_creates_stub_package() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     model = AiModelMetadata(
@@ -209,7 +209,7 @@ def testadd_base_model_lineage_creates_stub_package() -> None:
     assert relationships[0].relationshipType == spdx3.RelationshipType.descendantOf
 
 
-def testadd_base_model_lineage_reuses_the_document_model_by_key() -> None:
+def test_add_base_model_lineage_reuses_the_document_model_by_key() -> None:
     """A base model that is a model of the document (here by its Hub id) is
     that model's package; a package that only shares its short name is
     not: two models, two ids."""
@@ -249,7 +249,7 @@ def testadd_base_model_lineage_reuses_the_document_model_by_key() -> None:
     assert require_spdx_id(namesake) != require_spdx_id(hub_pkg)
 
 
-def testadd_base_model_lineage_caches_across_calls() -> None:
+def test_add_base_model_lineage_caches_across_calls() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     ctx = LineageContext(
@@ -278,7 +278,7 @@ def testadd_base_model_lineage_caches_across_calls() -> None:
     assert len(base_packages) == 1
 
 
-def testadd_base_model_lineage_relation_comment() -> None:
+def test_add_base_model_lineage_relation_comment() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     model = AiModelMetadata(
@@ -300,7 +300,7 @@ def testadd_base_model_lineage_relation_comment() -> None:
     assert relationships[0].comment == "base_model_relation:quantized"
 
 
-def testadd_base_model_lineage_no_relationship_when_build_relationship_none(
+def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """If build_relationship() ever returns None (e.g. from_id somehow

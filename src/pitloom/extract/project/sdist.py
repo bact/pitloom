@@ -31,6 +31,7 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
+from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.provenance import provenance_source
@@ -42,7 +43,10 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract.authors import collapse_whitespace
-from pitloom.extract.project._sdist_pyproject import metadata_from_pyproject
+from pitloom.extract.project._sdist_pyproject import (
+    PYPROJECT_NAME_SOURCE,
+    metadata_from_pyproject,
+)
 from pitloom.extract.project._sdist_scan import (
     PKG_INFO,
     PYPROJECT,
@@ -77,7 +81,7 @@ def _parse_pkg_info(
     address) when the archive's ``pyproject.toml`` declares the authors,
     which then replace these: a discarded read."""
     msg = email.message_from_string(pkg_info_text)
-    name = msg.get("Name", "unknown")
+    name = stated_name(msg.get("Name"))
     version = msg.get("Version")
     summary = msg.get("Summary")
     license_name, license_source = core_metadata_license_with_source(msg, source_label)
@@ -85,13 +89,14 @@ def _parse_pkg_info(
     requires_python = msg.get("Requires-Python")
 
     metadata = ProjectMetadata(
-        name=name,
+        name=name or UNKNOWN_NAME,
         version=version,
         description=summary,
         license_name=license_name,
         requires_python=requires_python,
     )
-    metadata.provenance["name"] = source_label
+    if name:
+        metadata.provenance["name"] = source_label
     # Unlike Poetry's `python = "*"` or setup.cfg's `python_requires =`,
     # PKG-INFO has no convention where an empty header value means
     # "explicitly no constraint", so truthy-gating these is correct.
@@ -256,6 +261,16 @@ def _apply_declared_authors(
     metadata.provenance["authors"] = declared.source
 
 
+def _apply_declared_name(metadata: ProjectMetadata, pyproject: Any) -> None:
+    """Name *metadata*, read from a ``PKG-INFO`` that states no name, by
+    the ``[project].name`` of the archive's parsed *pyproject*, if any."""
+    project = pyproject.get("project") if isinstance(pyproject, dict) else None
+    name = stated_name(project.get("name")) if isinstance(project, dict) else None
+    if name and "name" not in metadata.provenance:
+        metadata.name = name
+        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+
+
 def _optional_pyproject(raw: bytes | Cap, sdist_name: str) -> Any:
     """The root ``pyproject.toml`` parsed only for the declared authors, or
     ``None`` with one ``WARNING:`` when it cannot be (``config-malformed``
@@ -377,10 +392,11 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
             provenance_source("sdist PKG-INFO", file=sdist_path.name),
             quiet_authors=declared_authors is not None,
         )
+        _apply_declared_name(metadata, pyproject)
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name)
     else:
-        metadata = ProjectMetadata(name="unknown")
+        metadata = ProjectMetadata(name=UNKNOWN_NAME)
     _apply_declared_authors(metadata, declared_authors)
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)

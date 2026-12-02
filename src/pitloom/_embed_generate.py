@@ -25,7 +25,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._embed_build_sbom import (
     EmbedFileCache,
-    _build_sbom_from_project_and_wheel,
+    build_sbom_from_project_and_wheel,
 )
 from pitloom._sbom_format import read_given_sbom
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
@@ -297,7 +297,7 @@ def _generate_embed_sbom_json(
 
     *file_cache*: see :func:`~pitloom.embed.embed_wheel_sbom`'s own
     docstring -- passed through unchanged to
-    :func:`_build_sbom_from_project_and_wheel`, the only branch below that
+    :func:`build_sbom_from_project_and_wheel`, the only branch below that
     reaches file discovery at all.
 
     Runs on :func:`~pitloom.messages.overrides_route`: in the library, a
@@ -390,7 +390,7 @@ def _generate_embed_sbom_json(
     )
     _note_inert_config(proj_root, cfg, given, file_cache)
     cfg = apply_overrides(cfg, overrides)
-    sbom_json = _build_sbom_from_project_and_wheel(
+    sbom_json = build_sbom_from_project_and_wheel(
         proj_root,
         wheel_metadata,
         cfg,
