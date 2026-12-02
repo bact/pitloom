@@ -13,14 +13,13 @@ See also: :mod:`pitloom.messages._fields` (every field, these included) and
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import one_line
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import number_text, plain_text
 
 #: The signals that end Pitloom after a cleanup, as their names: SIGHUP is
@@ -63,16 +62,11 @@ def output_text(value: object) -> str:
     return one_line(plain_text(value), limit=OUTPUT_CHARACTERS, ellipsis=True)
 
 
-def _one_of(names: tuple[str, ...]) -> str:
-    """A pattern matching exactly one of *names*."""
-    return "|".join(re.escape(name) for name in names)
-
-
 #: The build lines' fields.
 BUILD_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
         "activity": Field(
-            _one_of(ACTIVITIES),
+            one_of(ACTIVITIES),
             plain_text,
             "<activity>",
             "what was running when the signal came: "
@@ -107,7 +101,7 @@ BUILD_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "processes share",
         ),
         "signal": Field(
-            _one_of(TERMINATION_SIGNALS),
+            one_of(TERMINATION_SIGNALS),
             plain_text,
             "<signal>",
             "the signal that ended Pitloom: "

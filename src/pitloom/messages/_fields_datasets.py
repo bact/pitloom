@@ -25,7 +25,7 @@ from typing import Final
 
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._field_tables import VALUE_TYPES
-from pitloom.messages._field_type import QUOTED, Field
+from pitloom.messages._field_type import QUOTED, Field, one_of
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     NAME_CUT_MARK,
@@ -162,7 +162,7 @@ DATASET_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             f"a Python file mentions, {_SHOWN_TEXT}",
         ),
         "dataset_value_type": Field(
-            "|".join(re.escape(name) for name in _TYPE_NAMES),
+            one_of(_TYPE_NAMES),
             dataset_value_type_text,
             "<dataset-value-type>",
             "the type of the value that is not text, as Python names it: "

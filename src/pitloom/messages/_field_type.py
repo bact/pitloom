@@ -35,11 +35,11 @@ class Field:
     free: bool = False
 
 
-#: A path or a text in quotes, as
-#: :func:`~pitloom.core.quote_source.quote_source` writes it.
 def one_of(table: tuple[str, ...]) -> str:
-    """A pattern matching exactly one entry of *table*."""
+    """A pattern matching exactly one entry of *table*, in its order."""
     return "|".join(re.escape(entry) for entry in table)
 
 
+#: A path or a text in quotes, as
+#: :func:`~pitloom.core.quote_source.quote_source` writes it.
 QUOTED: Final = r"'[^']*'|\"[^\"]*\"|'(?:[^'\\]|\\.)*'"
