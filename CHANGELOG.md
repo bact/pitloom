@@ -48,6 +48,8 @@ and this project adheres to
   base that is no Hub id or URL gets no Hub locator ([#604])
 - A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
   a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - A model's provenance and enrichment statements write bidi controls as `\uXXXX`,
   named `statement` in `text-unsafe`; new dataset names capped ([#609], [#630])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
@@ -60,6 +62,8 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -75,6 +79,7 @@ and this project adheres to
 [#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
 [#630]: https://github.com/bact/pitloom/pull/630
 
 ## [0.25.1] - 2026-11-28

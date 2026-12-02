@@ -26,13 +26,15 @@ from pitloom.messages._sbom_input import VALIDATOR_PREFIX
 #: What a relay line's text starts with, after at most one frame: whose
 #: words follow. LicenseID's warnings
 #: (:mod:`pitloom.extract._licenseid_relay`), setuptools' stderr
-#: (:mod:`pitloom.core._models_wheel_setuptools_relay`), fickling's stderr
+#: (:mod:`pitloom.core._models_wheel_setuptools_relay`), poetry-core's stderr
+#: (:mod:`pitloom.core._models_wheel_poetry_relay`), fickling's stderr
 #: (:mod:`pitloom.extract.ai_model.pytorch`) and the SPDX 3 validator's
 #: findings (:data:`~pitloom.messages._sbom_input.VALIDATOR_PREFIX`).
 RELAY_PREFIXES: Final = (
     "licenseid: ",
     "setuptools stderr: ",
     "fickling: ",
+    "poetry-core: ",
     VALIDATOR_PREFIX,
 )
 
