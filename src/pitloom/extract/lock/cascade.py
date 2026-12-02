@@ -196,6 +196,19 @@ def _declares_dependencies(
     )
 
 
+def _previous_lock_source(metadata: ProjectMetadata) -> tuple[bool, str | None]:
+    """``(has one, its source name)`` of the lock result *metadata* already
+    carries: the typed origin a reader recorded, else (a caller that set
+    only the provenance string) the ``Source`` of that string."""
+    origin = metadata.locked_dependencies_origin
+    if origin is not None:
+        return True, origin.source
+    previous = metadata.provenance.get("locked_dependencies")
+    if previous is None:
+        return False, None
+    return True, parse_provenance_value(previous).get("source")
+
+
 def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> None:
     """Overlay the highest-priority available lock/pin source's resolved
     dependencies onto *metadata*, in place.
@@ -234,10 +247,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
     # One memo per run: the runtime walk and the extras pass of a lock say a
     # line once between them, and a later run on another project says it again.
     said: Said = set()
-    previous = metadata.provenance.get("locked_dependencies")
-    previous_source = (
-        parse_provenance_value(previous).get("source") if previous is not None else None
-    )
+    has_previous, previous_source = _previous_lock_source(metadata)
     previous_rank = next(
         (
             rank
@@ -246,7 +256,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
         ),
         None,
     )
-    if previous is not None and previous_rank is None:
+    if has_previous and previous_rank is None:
         # previous_source doesn't match any _LOCK_SOURCES entry -- a
         # provenance-string source name has drifted from this table (a
         # bug, not a real absence of a prior result). Without this,
@@ -268,7 +278,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
         if dependencies is None:
             continue
 
-        superseded = None if previous is None else str(previous_source)
+        superseded = str(previous_source) if has_previous else None
         if superseded is not None:
             say_lock_file(log, LOCK_CONFLICT_LINE, kept=source.name, dropped=superseded)
 
