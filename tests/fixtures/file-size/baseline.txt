@@ -15,7 +15,6 @@
 533 src/pitloom/core/ai_metadata.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
-501 src/pitloom/extract/ai_model/formats/gguf_header.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
 502 src/pitloom/extract/remote/_git_run.py
 517 src/pitloom/extract/remote/huggingface_field.py

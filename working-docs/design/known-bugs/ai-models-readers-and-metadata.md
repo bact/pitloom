@@ -227,12 +227,6 @@ history.
   surrogate escaped. Display text only; the same fallback as "Deep metadata
   text depends on call-stack depth" above.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **A text file starting with `GGUF` is treated as a model by content (S).**
-  A file named on its own is a model when its header has a magic, so
-  `generate notes.txt` on text that begins `GGUF` is read as GGUF and fails or
-  gives a thin entry. By design for the content rule; decide whether a
-  non-model suffix should need more than four bytes.
-  *Found 2026-11-09, review of #464.*
 - [ ] **The `git.url-invalid` ERROR carries no catalogue code (S).** `Invalid
   path in URL` is a plain `RemoteSourceError` text, so a skill sees no
   `[code]`. Add a catalogued message when the `git.*` family is catalogued.
@@ -279,6 +273,12 @@ release ships.
   #597: the query parse alone decodes `path=`, so a folder named `a%20b`
   keeps its name; a `%` left in it is never a separator.
   *Found 2026-11-09, review of #464.*
+- [x] **A text file starting with `GGUF` is treated as a model by content
+  (S).** Fixed by #613: under a suffix not naming GGUF, the `GGUF` magic also
+  needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
+  no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
+  `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
+  what is wrong. (Found 2026-11-09, review of #464.)
 
 ### Fixed, P3: after 0.24.0
 

@@ -80,9 +80,9 @@ no licence relationship -- Pitloom never asserts a licence it was not told
 Formats, suffixes and header checks:
 <https://bact.github.io/pitloom/ai-model-formats/>; what counts as a model:
 <https://bact.github.io/pitloom/ai-model-scan-limits/#what-is-a-model>. A
-`.bin` or `.model` file without a format's magic, and a Python
-path-configuration `.pth`, are silently not models (other tools use those
-suffixes).
+`.bin` or `.model` file without a format's magic (or text that only opens
+with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
+not models (other tools use those suffixes).
 
 A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
 entry `Source: <model file> | Field: ...`; its `name` is the file's stem

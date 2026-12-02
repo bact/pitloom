@@ -5,6 +5,7 @@
 
 """A file Pitloom could not read and a directory it could not list:
 ``file-unreadable``, its variants ``file-unreadable/not-utf8``,
+``file-unreadable/not-declared-encoding``,
 ``file-unreadable/outside-project`` and
 ``file-unreadable/outside-repository``, and ``dir-unlistable``. A file or
 directory that is absent is none of them: absent data is quiet.
@@ -157,7 +158,8 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     ),
     summary="A text file Pitloom read is not UTF-8, the encoding it must be "
     "in: a requirements file or a file a setup.cfg directive lists, a "
-    "Python file read for the model usage scan (a WARNING:), or an SBOM "
+    "Python file read for the model usage scan whose coding cookie names "
+    "no other encoding (a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
     "(an ERROR:).",
@@ -175,6 +177,36 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     "again) and run again. Do not convert, edit or replace the file for "
     f"them; {ASK_FIRST}",
     subject_key="FILE",
+)
+
+FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
+    code="file-unreadable/not-declared-encoding",
+    condition="unreadable",
+    lines=(
+        Line(
+            level="WARNING",
+            template="FILE=%(file)s: could not read %(use)s; not text of the "
+            "encoding its coding cookie names: %(failure)s",
+        ),
+    ),
+    summary="A Python file read for the model usage scan is not text of the "
+    "encoding its coding cookie (a '# coding: <name>' comment in its first "
+    "two lines) names, so Python could not run it either. The failure names "
+    "the decoder that failed, which may be a family name such as charmap "
+    "(for cp1252), not the name in the cookie. A file whose cookie names "
+    "UTF-8, or that has none, says "
+    "file-unreadable/not-utf8.",
+    did="Went on without what the file holds: the usage scan records no "
+    "model reference from it.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which file is not text of the encoding it declares "
+    "and what the decoder reported, as the line says. They correct the "
+    "coding cookie, or save the file in the encoding it names, and generate "
+    "again; for an installed dependency, only its maintainers can fix it. "
+    f"Do not convert or edit the file for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.25.2",
 )
 
 FILE_UNREADABLE_OUTSIDE: Final = Message(
@@ -278,6 +310,7 @@ DIR_UNLISTABLE: Final = Message(
 ENTRIES: Final = (
     FILE_UNREADABLE,
     FILE_UNREADABLE_NOT_UTF8,
+    FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_OUTSIDE,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     DIR_UNLISTABLE,

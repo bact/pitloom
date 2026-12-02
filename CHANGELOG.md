@@ -39,6 +39,9 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
+- The usage scan reads a script in the encoding its coding cookie names (else
+  warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
+  ([#602])
 - A base-model stub is named by its whole repository id (two owners' bases no
   longer share one); a self-named base gives a `WARNING:` and no link ([#604])
 - `id import` and a harvest leave a base-model stub out of the ID registry; a
@@ -47,16 +50,20 @@ and this project adheres to
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
   the ID registry; two such sdists get different document ids ([#612])
+- Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
+  suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
-[#604]: https://github.com/bact/pitloom/pull/604
 [#606]: https://github.com/bact/pitloom/pull/606
 [#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
 [#609]: https://github.com/bact/pitloom/pull/609
 [#612]: https://github.com/bact/pitloom/pull/612
+[#602]: https://github.com/bact/pitloom/pull/602
+[#613]: https://github.com/bact/pitloom/pull/613
+[#604]: https://github.com/bact/pitloom/pull/604
 
 ## [0.25.1] - 2026-11-28
 

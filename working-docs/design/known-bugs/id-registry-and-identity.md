@@ -113,6 +113,18 @@ entries stay in the last section for history.
   `doc.project.name`. Same before #612. Fix: filter only when
   `doc.identity_known`.
   *Found 2026-12-02, review of #612.*
+- [ ] **`loom id generate` and the scan name a model file differently (S).**
+  `_is_model` (`id_registry/_generate.py`) passes the physical name to the
+  suffix filter and to `detect_ai_model_format`; the scan
+  (`scanner.sniff_model_format`) uses the distribution path. A force-include
+  rename that changes the suffix (`weights.dat` shipped as `weights.gguf`)
+  makes them disagree: for the suffix filter in general, and since #613 for
+  a header that passes the magic and fails the second check (GGUF version,
+  CRFsuite `FOMC`), which is a model only under its own suffix. The registry
+  then indexes an `ai_AIPackage` key the scan never asks for, or misses one.
+  Fix: give both checks the file's distribution path (the registry key is
+  the physical one, so it needs the build's rename map).
+  *Found 2026-12-02, review of #613.*
 
 ### Leads to verify
 
