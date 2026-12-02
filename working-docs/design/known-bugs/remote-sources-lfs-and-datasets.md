@@ -143,6 +143,11 @@ entries stay in the last section for history.
   in the locator; `v1` stays only in the source-metadata blob. Two revisions
   of one base share one stub.
   *Found 2026-12-02, round-3 review of #604.*
+- [ ] **A base model listed after its finetune is not reused (S).** `[t with
+  base o/m, then model o/m]` gives a stub `o/m` plus the real package:
+  `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
+  packages added before it.
+  *Found 2026-12-02, round-2 review of #604.*
 
 ## Fixed
 
