@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-11-22
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -110,7 +110,7 @@ nobody checked the file format for it; do not assume.
 
 | Format | Versions the code knows | Stored in the file | Not stored (do not read), or stored and deliberately not read | Version-dependent |
 | - | - | - | - | - |
-| fastText | header int32 after magic `793712314` | `dim`, `ws`, `epoch`, `minCount`, `neg`, `wordNgrams`, `loss`, `model`, `bucket`, `minn`, `maxn`, `lrUpdateRate`, `t` (`Args::save`) | Not stored: `lr`, `minCountLabel` (loader defaults); labels of cbow/skipgram are the word vocabulary | version 11: loader resets `maxn` to 0, supervised only (`fasttext.py`) |
+| fastText | header int32 after magic `793712314` | `dim`, `ws`, `epoch`, `minCount`, `neg`, `wordNgrams`, `loss`, `model`, `bucket`, `minn`, `maxn`, `lrUpdateRate`, `t` (`Args::save`); outside `Args::save`, around the input matrix: `quant_input` (before it) and `qout` (after it), read as `quantization` and, when quantised, `qout` | Not stored: `lr`, `minCountLabel`, and the quantisation arguments `dsub`, `qnorm`, `cutoff`, `retrain` (loader defaults, not read); labels of cbow/skipgram are the word vocabulary | version 11: loader resets `maxn` to 0, supervised only (`fasttext.py`) |
 | GGUF | header version (kept as `GGUF.version`) | typed key-value pairs (`general.*`, `<arch>.*`), tensor infos | Stored, recorded by length only: arrays (but `general.datasets`, read as datasets); `general.file_type` 1024 (`GUESSED`) is not a stated type | not the format version: a sharded model (`split.count` above 1) gets no summed parameter count (`gguf.py`) |
 | ONNX | `ir_version`, opset imports | graph, initializers, `metadata_props`, `model_version`, `producer_*`, `domain` | an unset proto3 scalar reads as `0`/`""` | IR 3 lists weights in `graph.input`; from IR 4 a name in both is an input with a default; `model_version` may be bit-packed SemVer (`onnx.py`) |
 | Safetensors | none in the format | JSON header: tensor dtype, shape, offsets; `__metadata__`: flat string-to-string, free-form | any author, licence or version key: the format has none; conventions only (ModelSpec `modelspec.*`, kohya `ss_*`) | not measured |

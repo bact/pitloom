@@ -32,17 +32,23 @@ def test_a_quantised_model_records_product_quantization(name: str) -> None:
     meta = read_fasttext(_FT / name)
     assert meta.quantization == "product quantization"
     assert meta.hyperparameters["qout"] is False
-    assert meta.provenance["quantization"] == f"Source: {name} | Field: quant_input"
+    assert meta.provenance["quantization"] == (
+        f"Source: {name} | Field: quant_input | Method: derived_from_format"
+    )
 
 
-def _wrapped_model(is_quant: Any) -> MagicMock:
+def _wrapped_model(is_quant: Any, qout: bool) -> MagicMock:
     """The real ``sentimentdemo.bin`` behind a mock whose ``f.isQuant`` is
-    *is_quant* (a return value, or an exception to raise)."""
+    *is_quant* (a return value, or an exception to raise), its ``args.qout``
+    set to *qout*."""
     import fasttext  # pylint: disable=import-outside-toplevel
 
     real = fasttext.load_model(str(_SENTIMENT))
-    wrapped = MagicMock(spec=["f", "get_labels"])
-    wrapped.f.getArgs.return_value = real.f.getArgs()
+    args = real.f.getArgs()
+    args.qout = qout
+    wrapped = MagicMock(spec=fasttext.FastText._FastText)
+    wrapped.f = MagicMock(spec=type(real.f))
+    wrapped.f.getArgs.return_value = args
     if isinstance(is_quant, Exception):
         wrapped.f.isQuant.side_effect = is_quant
     else:
@@ -52,23 +58,31 @@ def _wrapped_model(is_quant: Any) -> MagicMock:
 
 
 @pytest.mark.parametrize(
-    "is_quant", [False, RuntimeError("binding mismatch")], ids=["plain", "raises"]
+    ("is_quant", "qout"),
+    [(False, True), (RuntimeError("binding mismatch"), True), (True, True)],
+    ids=["plain", "raises", "qout"],
 )
-def test_no_quantization_without_the_flag(
-    is_quant: Any, caplog: pytest.LogCaptureFixture
+def test_the_flag_decides_quantization_and_qout(
+    is_quant: Any, qout: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Not quantised, or the flag unreadable: neither ``quantization`` nor
-    ``qout``; an unreadable flag warns once and the rest is read."""
+    ``qout`` (even with ``args.qout`` set); an unreadable flag warns once and
+    the rest is read. Quantised: ``qout`` is recorded as stored."""
     pytest.importorskip("fasttext")
-    model = _wrapped_model(is_quant)
+    model = _wrapped_model(is_quant, qout)
     target = "pitloom.extract.ai_model.fasttext._load_fasttext_model"
     with patch(target, return_value=model):
         meta = read_fasttext(_SENTIMENT)
+    assert meta.hyperparameters["dim"] == 21 and meta.properties["labels"]
+    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    if is_quant is True:
+        assert meta.quantization == "product quantization"
+        assert meta.hyperparameters["qout"] is True
+        assert not warnings
+        return
     assert meta.quantization is None
     assert "qout" not in meta.hyperparameters
     assert "quantization" not in meta.provenance
-    assert meta.hyperparameters["dim"] == 21 and meta.properties["labels"]
-    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     if isinstance(is_quant, Exception):
         (message,) = warnings
         assert "isQuant(): binding mismatch" in message

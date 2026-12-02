@@ -101,7 +101,7 @@ def _make_fasttext_model(
     """Build a mock fasttext model backed by a mock args object."""
     config = cast(_FasttextArgsConfig, {**_FASTTEXT_ARGS_DEFAULTS, **kwargs})
     args = _make_fasttext_args(config)
-    mock_f = MagicMock(**{"getArgs.return_value": args, "isQuant.return_value": 0})
+    mock_f = MagicMock(**{"getArgs.return_value": args, "isQuant.return_value": False})
 
     mock_model = MagicMock()
     mock_model.f = mock_f
