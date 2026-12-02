@@ -151,6 +151,20 @@ entries stay in the last section for history.
   `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
   packages added before it.
   *Found 2026-12-02, round-2 review of #604.*
+- [ ] **A target on a reserved Hub name is still read as a model id (S).**
+  #604 keeps the reserved names (`core.hub_areas.HUB_NOT_OWNERS`) out of
+  base-model and GGUF dataset links only. `parse_hf_model_id`
+  (`extract/remote/huggingface.py`), so `loom model`, `loom project` and
+  `generate()`, still reads `https://huggingface.co/docs/hub`,
+  `https://huggingface.co/learn/x` or a bare `kernels/gemm`, `spaces/o` as
+  the model id `docs/hub`, `learn/x`, ... and sends a Hub request that fails
+  as a model not found. The mirror: a Hub Git-area URL short of its three
+  segments (`https://huggingface.co/kernels/<org>`, `.../spaces`,
+  `.../datasets/o`) is taken as a Git URL and fails at the clone
+  (`git.clone-failed`), not as a malformed address. Fix: one check of the
+  first segment against `HUB_NOT_OWNERS` in `parse_hf_model_id`
+  (`hf-url-invalid`), and a segment count in `is_git_url`.
+  *Found 2026-12-02, round-5 review of #604 (S3, N4).*
 
 ## Fixed
 

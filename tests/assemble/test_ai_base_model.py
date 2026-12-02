@@ -173,7 +173,19 @@ _SHOWN = escape_display_controls(_RAW)
 #: No Hub repository id: a revision, no scheme, a plain name, three parts,
 #: another repository area, a site page.
 _TEXTS = ["o/m@main", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
-_SECRET_URL = "https://user:TOKEN@example.org/m?k=TOKEN#TOKEN"
+_SECRET_URL = "https://user:TOKEN@example.org/m/?token=TOKEN&v=2#sig=TOKEN"
+_NESTED_URL = "https://example.org/m/?next=https://u:TOKEN@h/n#x"
+_SECRET_NAME = "https://example.org/m?token&v=2#sig"
+#: URLs that differ by a parameter that is no credential, or a fragment.
+_QUERY_URLS = [
+    "https://example.org/m?a=1",
+    "https://example.org/m?a=2",
+    "https://drive.example.org/uc?id=abc/",
+    "https://drive.example.org/uc?id=abd",
+    "https://example.org/m#q4",
+    "https://example.org/m?next=https://example.org/n",
+    "https://example.org/m",
+]
 _PAGES = [
     f"{_HUB}/{path}"
     for path in ("collections/o/c-123", "Docs/hub", "blog/post", "papers/2301.1")
@@ -279,18 +291,43 @@ _PAGES = [
                 "https://example.org/n/llama": "https://example.org/n/llama",
             },
         ),
-        # Another URL is named without what can hold a credential; its
-        # locator is the URL as written, and the two spellings meet.
+        # Another URL is named without its user information and with its
+        # credential parameters' values dropped; its locator is the URL as written.
         (
-            [("a", _SECRET_URL), ("b", "https://example.org/m/")],
-            {"a": "https://example.org/m", "b": "https://example.org/m"},
-            {"https://example.org/m": _SECRET_URL},
+            [("a", _SECRET_URL), ("b", "https://example.org/m?token=T2&v=2#sig=S")],
+            {"a": _SECRET_NAME, "b": _SECRET_NAME},
+            {_SECRET_NAME: _SECRET_URL},
         ),
+        (
+            [("a", "https://u:TOKEN@example.org/m/"), ("b", "https://example.org/m")],
+            {"a": "https://example.org/m", "b": "https://example.org/m"},
+            {"https://example.org/m": "https://u:TOKEN@example.org/m"},
+        ),
+        # A credential left in the query: named without query and fragment.
+        (
+            [("a", _NESTED_URL)],
+            {"a": "https://example.org/m"},
+            {"https://example.org/m": _NESTED_URL},
+        ),
+        # A parameter that is no credential tells two models apart.
+        (
+            [(str(n), url) for n, url in enumerate(_QUERY_URLS)],
+            {str(n): url for n, url in enumerate(_QUERY_URLS)},
+            {url: url for url in _QUERY_URLS},
+        ),
+        # A Hub URL with user information names its model id all the same.
+        (
+            [("a", f"https://u:p@huggingface.co/{_A}"), ("b", _A)],
+            {"a": _A, "b": _A},
+            {_A: f"{_HUB}/{_A}"},
+        ),
+        ([(_A, f"https://u:p@huggingface.co/{_A}")], {}, {}),
+        ([("gpt2", "https://u:p@hf.co/gpt2/")], {}, {}),
         # A URL with no host is a plain text: no locator.
         (
             [("a", "https://"), ("b", "HTTP://?x"), ("c", "https:///m/")],
-            {"a": "https://", "b": "HTTP://", "c": "https:///m/"},
-            {"https://": None, "HTTP://": None, "https:///m/": None},
+            {"a": "https://", "b": "HTTP://?x", "c": "https:///m/"},
+            {"https://": None, "HTTP://?x": None, "https:///m/": None},
         ),
     ],
     ids=[
@@ -319,6 +356,12 @@ _PAGES = [
         "url-case-and-space",
         "url-other",
         "url-credential",
+        "url-userinfo",
+        "url-nested-userinfo",
+        "url-benign-query",
+        "url-hub-userinfo",
+        "own-url-userinfo",
+        "own-one-part-url-userinfo",
         "url-no-host",
     ],
 )
@@ -421,7 +464,7 @@ def test_a_url_base_keeps_its_credential_out_of_the_stub_name_and_id(
     with _patch_hf_calls(card_data={"base_model": _SECRET_URL}):
         sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
     graph = json.loads(sbom)["@graph"]
-    (stub,) = [e for e in graph if e.get("name") == "https://example.org/m"]
+    (stub,) = [e for e in graph if e.get("name") == _SECRET_NAME]
     assert "TOKEN" not in stub["spdxId"] and "user" not in stub["spdxId"]
     assert [ref.get("locator") for ref in stub["externalRef"]] == [[_SECRET_URL]]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]

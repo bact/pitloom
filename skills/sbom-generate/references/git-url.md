@@ -28,8 +28,8 @@ URL is read by the host's conventions. Rules to state to the user:
   fetched [git-url-invalid]` (exit 1). Give the https address (the one the
   host's Clone button shows), or clone it and run on the local copy
   (non-interactively, report only; never rewrite the URL for them). A Hugging Face model address is a model, not a repository: use
-  `loom model`; a Space or dataset (`huggingface.co/spaces/...`) is a
-  repository.
+  `loom model`; a Space, dataset or kernel (`huggingface.co/spaces/...`,
+  `.../datasets/...`, `.../kernels/...`) is a repository.
 - The repository is untrusted: its own `[tool.pitloom]` is ignored (an `INFO:`
   says so, `[config-unsafe]`; `--config FILE` applies) and `--allow-build` gets
   `WARNING: Build: <url>: --allow-build has no effect for a remote repository`.
@@ -92,7 +92,7 @@ URL is read by the host's conventions. Rules to state to the user:
   `.../-/raw/main/f`, Codeberg/Gitea `.../raw/branch/main/f`, Bitbucket
   `.../raw/main/f`) reads the folder that holds it, unless the file is an AI
   model (below). A `raw.githubusercontent.com` URL, or the `/resolve/` link
-  of a Hugging Face Space or dataset, is taken as a repository and its clone
+  of a Hugging Face Space, dataset or kernel, is taken as a repository and its clone
   fails (`git.clone-failed`); a model's `/resolve/` link is read as the Hub
   model, its file part dropped. Use the repository's page URL (`github.com`
   `blob`/`raw` page) instead. A commit needs its full 40 (or 64) hex

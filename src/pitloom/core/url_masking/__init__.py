@@ -47,6 +47,7 @@ from pitloom.core.url_masking._params import (
     mask_free_param,
     mask_free_params,
     mask_param,
+    strip_param,
     sub_params,
 )
 from pitloom.core.url_masking._userinfo import (
@@ -74,6 +75,7 @@ __all__ = [
     "sanitize_url",
     "sanitize_url_credentials",
     "split_userinfo",
+    "strip_secret_params",
     "userinfo_end",
     "without_format",
 ]
@@ -149,6 +151,15 @@ def sanitize_url(url: str) -> str:
     a ``;``, a quote or white space."""
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
     return sub_params(WHOLE_PARAM_RE, mask_param, masked)
+
+
+def strip_secret_params(url: str) -> str:
+    """*url*, a text that is one URL, with each query or fragment parameter
+    that :func:`sanitize_url` masks written as its name alone
+    (``?token=T&id=3`` -> ``?token&id=3``): a text to name or key a thing
+    by, which the detector reports no parameter of. Any other parameter,
+    and the user information, are kept."""
+    return sub_params(WHOLE_PARAM_RE, strip_param, url)
 
 
 #: A URL at the start of a text, also as ``Path`` collapses its ``//``

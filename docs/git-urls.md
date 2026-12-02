@@ -102,7 +102,7 @@ from the server's own branches and tags, longest match first.
   page of the file instead. A Hugging Face `/resolve/` file link of a model
   (`huggingface.co/<org>/<name>/resolve/main/<file>`) is read as the Hub
   model `<org>/<name>`: the file part is dropped and no model file is read.
-  The `/resolve/` link of a Space or a dataset is taken as a repository and
+  The `/resolve/` link of a Space, a dataset or a kernel is taken as a repository and
   fails as `raw.githubusercontent.com` does: give the repository address.
 - A **PyPI** address is not a Git URL: `pypi.org`, `www.pypi.org`, any other
   `*.pypi.org` host and `pypi.python.org` are never cloned. `loom wheel`,
@@ -166,6 +166,9 @@ a release):
   `--filter=blob:limit` with HTTP 400. Pitloom asks again without the filter
   (an `INFO:` says so), also for a tag or commit page; a size cap, where one is
   set (see below), still bounds the transfer.
+- **Hugging Face kernel** (`huggingface.co/kernels/...`, 2026-12-02,
+  `kernels-community/activation`): the bare URL and a `/tree/<branch>` page
+  were cloned by hand; a kernel is in no live test.
 - **GNU Savannah**: the web pages (`/cgit/…`, `/gitweb/…`) redirect to hosts
   that answered 502 when tried; only the clone URL was fetched.
 - **Gogs**: not tried live (the public demo, `try.gogs.io`, holds no
@@ -277,7 +280,7 @@ PyTorch, PT2, Safetensors). Which command reads which URL:
   the checkout.
 - `--offline` is an error for `loom model <url>` too: nothing is fetched.
 - Only a Git repository is read this way. A Hugging Face **model** (not
-  Space or dataset) address is read through the Hub, which reads the model
+  Space, dataset or kernel) address is read through the Hub, which reads the model
   card and repository metadata and never opens a weights file: see
   [AI model formats](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 
