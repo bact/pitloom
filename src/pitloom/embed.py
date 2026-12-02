@@ -165,9 +165,8 @@ def _enforce_sbom_name_version(
     raise identity_mismatch_error(log, wheel_filename, mismatches)
 
 
-# pylint: disable=too-many-arguments
 @checked_bools
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def embed_wheel_sbom(
     wheel_path: Path | str,
     *,

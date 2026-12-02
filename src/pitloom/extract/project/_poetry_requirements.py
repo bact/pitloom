@@ -76,13 +76,23 @@ class _PoetryCore(NamedTuple):
 def _poetry_core() -> _PoetryCore | None:
     """poetry-core's functions, or ``None`` with one ``WARNING:`` per
     process when a release moved one (an import or attribute error)."""
-    # pylint: disable=import-outside-toplevel
     try:
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.constraints.generic import parse_constraint as generic
+
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.constraints.version import parse_constraint
+
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.factory import Factory
+
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.packages.dependency import Dependency
+
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.packages.utils.utils import create_nested_marker
+
+        # pylint: disable-next=import-outside-toplevel
         from poetry.core.version.markers import parse_marker
 
         if not hasattr(Dependency, "base_pep_508_name"):

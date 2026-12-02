@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,6 +35,10 @@ or another page kind: `blob`, `resolve`, `commit`, `commits`, `discussions`,
 here `gpt2`; with nothing after the page kind it is read as a two-part id. A
 bare ID is `owner/name`, and is read as one only when no local path of that
 name exists (a dangling symbolic link is a local path).
+
+The model's `name` in the SBOM is its whole ID as given (`owner/name`, or the
+one part of a one-part id), so two owners' models of one name are two models
+with two spdxIds.
 
 An ID follows the Hub's own rule (as `huggingface_hub` checks it): each part
 is 1 to 96 of `A-Z`, `a-z`, `0-9`, `_`, `.`, `-`, starts and ends with a

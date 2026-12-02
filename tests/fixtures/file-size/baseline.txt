@@ -17,7 +17,6 @@
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 619 src/pitloom/export/spdx3_json.py
-619 src/pitloom/extract/_usage_ast.py
 501 src/pitloom/extract/ai_model/formats/gguf_header.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
 502 src/pitloom/extract/remote/_git_run.py
@@ -67,7 +66,6 @@
 501 tests/extract/scanner/test_scanner_reader_logs.py
 689 tests/extract/test_license_resolve.py
 507 tests/extract/test_model_target.py
-839 tests/fixtures/huggingface-hub/README.md
 691 tests/messages/test_drift_quotes.py
 502 tests/messages/test_fragments.py
 515 tests/messages/test_generated_reference.py

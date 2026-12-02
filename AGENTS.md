@@ -13,7 +13,7 @@ Long-form rationale and examples for the rules below (marked "Why:") are in
 - `working-docs/` is internal notes only -- content can change without notice. The user-facing website (`docs/`) must never link into it; reference a PR or issue number instead.
 - **Global file size**: soft limit ~400-500 lines, hard limit ~800 lines (~30KB), for ALL files (source, tests, docs). Split before crossing. Filenames: kebab-case, topic-first; 3+ closely related files go in a same-named subfolder; every split or grouped file gets a "See also" pointer near the top. `tests/test_file_size_limits.py` ratchets it.
 - Every commit needs a sign-off line (DCO) in the commit message.
-- **CHANGELOG entries** (`CHANGELOG.md`; `CHANGELOG-archive.md` is frozen): concise, no rationale, link the PR; ~160 chars per bullet. Merge related PRs into one entry; sort per section by lowest PR number; skip docs/version-bump/CI-only noise.
+- **CHANGELOG entries** (`CHANGELOG.md`; `CHANGELOG-archive.md` is frozen): concise, no rationale, link the PR; ~160 chars per bullet. Merge related PRs into one entry; sort per section by lowest PR number; only user-facing changes: no entry for docs, refactors, tests, CI or version bumps (label such a PR `refactoring`, `tests` or `documentation`; the CHANGELOG check skips it).
 
 ### SBOM output
 
