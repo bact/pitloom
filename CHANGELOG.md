@@ -39,6 +39,9 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
+- The usage scan reads a script in the encoding its coding cookie names (else
+  warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
+  ([#602])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
@@ -54,6 +57,7 @@ and this project adheres to
 [#596]: https://github.com/bact/pitloom/pull/596
 [#609]: https://github.com/bact/pitloom/pull/609
 [#612]: https://github.com/bact/pitloom/pull/612
+[#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 
 ## [0.25.1] - 2026-11-28

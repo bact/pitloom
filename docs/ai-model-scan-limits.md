@@ -290,7 +290,9 @@ that table:
   `unknown access`) exist only with `--scan-model-usage`. They come from an
   AST walk of `.py` files whose text mentions the model's file name:
   path-shaped string literals (and single-assignment constants, `Path /`,
-  `os.path.join`, f-strings, `.format()` and `%` within one file) are matched
+  `os.path.join`, f-strings, `.format()` and `%` within one file; a bytes
+  literal too where Python takes one as a path: by itself, in bytes `+` bytes
+  or in an all-bytes `os.path.join`) are matched
   against the model's file name and directory suffix, then classified by the
   enclosing call or open mode. Comments, docstrings and mention-only calls
   (`print`, logging, exceptions) produce no edge, nor does a constant read
