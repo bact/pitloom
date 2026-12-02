@@ -153,8 +153,8 @@ def test_rewording_the_provenance_keeps_the_document_id(
 
 
 def test_seed_of_a_caller_built_metadata_is_its_provenance_string() -> None:
-    """Without an origin the provenance string seeds as given; with one,
-    the origin does and the string is not read."""
+    """Without an origin the provenance string seeds as given; a recorded
+    origin seeds while its string is the one recorded with it."""
     by_hand = ProjectMetadata(
         name="demo", provenance={"locked_dependencies": "Source: my lock"}
     )
@@ -163,8 +163,25 @@ def test_seed_of_a_caller_built_metadata_is_its_provenance_string() -> None:
 
     origin = LockOrigin("uv.lock", "resolved_lockfile")
     by_hand.record_lock_origin(origin)
-    by_hand.provenance["locked_dependencies"] = "Source: reworded"
     assert by_hand.locked_dependencies_seed() == lock_seed_text(origin)
+
+
+@pytest.mark.parametrize("later", ["Source: my lock", None])
+def test_a_string_set_after_the_origin_seeds_in_its_place(
+    later: str | None,
+) -> None:
+    """A provenance string a caller set or removed after a reader recorded
+    the origin is the newer statement: it seeds the id (none: no seed),
+    not the origin."""
+    metadata = ProjectMetadata(name="demo", locked_dependencies=["idna==3.7"])
+    origin = LockOrigin("uv.lock", "resolved_lockfile")
+    metadata.record_lock_origin(origin)
+    if later is None:
+        del metadata.provenance["locked_dependencies"]
+    else:
+        metadata.provenance["locked_dependencies"] = later
+    assert metadata.locked_dependencies_seed() == later
+    assert metadata.locked_dependencies_seed() != lock_seed_text(origin)
 
 
 def test_merge_keeps_the_origin_with_its_provenance() -> None:

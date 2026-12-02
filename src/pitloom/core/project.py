@@ -362,12 +362,14 @@ class ProjectMetadata:
         """What the lock source adds to the seed of the document id
         (:func:`~pitloom.core.models.compute_doc_uuid`), ``None`` for none.
 
-        From the typed origin when a reader recorded one, so the wording of
-        the provenance string is no id input. A caller-built instance with
-        a provenance string and no origin seeds from that string as given.
+        From the typed origin a reader recorded
+        (:meth:`stated_lock_origin`), so the wording of the provenance
+        string is no id input. A provenance string a caller set, with no
+        origin or after one was recorded, seeds as given; none, no seed.
         """
-        if self.locked_dependencies_origin is not None:
-            return lock_seed_text(self.locked_dependencies_origin)
+        origin = self.stated_lock_origin()
+        if origin is not None:
+            return lock_seed_text(origin)
         return self.provenance.get("locked_dependencies")
 
 
