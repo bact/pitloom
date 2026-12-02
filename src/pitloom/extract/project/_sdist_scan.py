@@ -180,6 +180,16 @@ def _warn_shared_paths(files: list[ProjectFile], archive: str) -> None:
         warn_shared_paths(log, archive, list(shared))
 
 
+def _wanted_root(name: str, basename: str, members: ArchiveMembers) -> bool:
+    """Whether *name* is the first root-level member of its
+    :data:`ROOT_MEMBERS` *basename* seen."""
+    return (
+        _root_parts(name) is not None
+        and basename in ROOT_MEMBERS
+        and basename not in members.root
+    )
+
+
 def _scan(
     entries: Iterator[_Entry],
     *,
@@ -208,11 +218,7 @@ def _scan(
     members = ArchiveMembers({}, [], {})
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
-        wanted = (
-            _root_parts(name) is not None
-            and basename in ROOT_MEMBERS
-            and basename not in members.root
-        )
+        wanted = _wanted_root(name, basename, members)
         if root_only and not wanted:
             continue
         stream = open_member()
