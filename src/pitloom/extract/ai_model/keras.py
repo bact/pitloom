@@ -126,7 +126,6 @@ def read_keras(model_path: Path) -> AiModelMetadata:
             f"Failed to read Keras file {quote_source(model_path)}: "
             "not a valid ZIP archive"
         ) from exc
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(

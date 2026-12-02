@@ -60,7 +60,6 @@ def read_fragment_bytes(fragment_path: Path) -> bytes:
         return fragment_path.read_bytes()
     except (InternalError, MemoryError):
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         raise FragmentReadError("read", exc) from exc
 
@@ -82,7 +81,6 @@ def _json_of(raw: bytes) -> tuple[Any, bool]:
         return escape_lone_surrogates_in(json.loads(raw))
     except (InternalError, MemoryError):
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         raise FragmentReadError("json", exc) from exc
 
@@ -112,7 +110,6 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
         spdx3.JSONLDDeserializer().read(io.BytesIO(raw), objects)
     except (InternalError, MemoryError):
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         raise FragmentReadError("spdx", exc) from exc
     if lone:
