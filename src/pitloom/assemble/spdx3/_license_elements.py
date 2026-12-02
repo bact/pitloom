@@ -26,6 +26,7 @@ from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.license_individuals import INDIVIDUAL_BY_KIND
 from pitloom.core.models import generate_spdx_id
@@ -155,6 +156,8 @@ def _get_or_create_expression(
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
     custom_ids: list[tuple[str, str]] | None = None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> LicenseElement:
     """The ``LicenseExpression`` of *value*, made unless one exists;
     *custom_ids* maps each ``LicenseRef-`` it names to an element id."""
@@ -180,6 +183,7 @@ def _get_or_create_expression(
         exporter=exporter,
         provenance_config=provenance_config,
         encoder=encoder,
+        escapes=escapes,
     )
     return LicenseElement(require_spdx_id(element), value, provenance, True, noted)
 
@@ -195,6 +199,8 @@ def _get_or_create_text_body(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> str:
     """The id of the ``SimpleLicensingText`` of *value* (as *verbatim*, else
     *value*), made, with its name and provenance, unless one exists. It is
@@ -218,6 +224,7 @@ def _get_or_create_text_body(
         exporter=exporter,
         provenance_config=provenance_config,
         encoder=encoder,
+        escapes=escapes,
     )
     return require_spdx_id(text)
 
@@ -234,6 +241,8 @@ def _get_or_create_text(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> LicenseElement:
     """The ``LicenseExpression`` a relationship targets for a licence text
     (an ``AnyLicenseInfo``; a ``SimpleLicensingText`` is not one): one
@@ -255,6 +264,7 @@ def _get_or_create_text(
         exporter,
         provenance_config,
         encoder,
+        escapes=escapes,
     )
     wrapper = spdx3.simplelicensing_LicenseExpression(
         spdxId=generate_spdx_id("License", doc_name=doc_name, doc_uuid=doc_uuid),
@@ -279,6 +289,8 @@ def _classifier_and(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> LicenseElement:
     """The ``AND`` of several ``License ::`` classifiers: one
     ``LicenseExpression`` whose ``customIdToUri`` maps each
@@ -299,6 +311,7 @@ def _classifier_and(
             exporter,
             provenance_config,
             encoder,
+            escapes=escapes,
         )
         custom_ids.append((ref, text_id))
     return _get_or_create_expression(
@@ -311,6 +324,7 @@ def _classifier_and(
         exporter,
         provenance_config,
         encoder,
+        escapes=escapes,
         custom_ids=custom_ids,
     )
 
@@ -337,6 +351,7 @@ def get_or_create_license_element(
     *,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> LicenseElement | None:
     """Get or create the licence element for *license_id*, deduped by
     ``(kind, value)`` (an expression and a text of the same string stay
@@ -349,6 +364,9 @@ def get_or_create_license_element(
     ``None`` when *license_id* states no licence (blank).
     ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
     an element; the relationship then carries the source's provenance.
+    The provenance statement of an element made here is noted in *escapes*
+    when display-escaped: the collector of the model stating the licence,
+    if any (a reused element was the first stater's to note).
     """
     license_id = _without_blank_ends(license_id)
     terms = classifier_terms(license_id.strip())
@@ -363,6 +381,7 @@ def get_or_create_license_element(
             exporter,
             provenance_config,
             encoder,
+            escapes=escapes,
         )
     classified = classify_license(license_id)
     if classified is None:
@@ -394,6 +413,7 @@ def get_or_create_license_element(
             exporter,
             provenance_config,
             encoder,
+            escapes=escapes,
         )
     return _get_or_create_text(
         classified.value,
@@ -406,4 +426,5 @@ def get_or_create_license_element(
         exporter,
         provenance_config,
         encoder,
+        escapes=escapes,
     )

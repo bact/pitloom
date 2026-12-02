@@ -28,6 +28,7 @@ from pitloom.assemble.spdx3._display_text import escape_element_display_text
 from pitloom.assemble.spdx3.ai import add_ai_models
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import (
     escape_display_controls_in_iri,
     escape_display_controls_in_json,
@@ -175,6 +176,80 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
         )
 
 
+_SOURCE = "Source: {}.gguf | Field: general.license"
+# The models, then each warning as "<file>: <properties>": a model names a
+# statement only when it wrote it, never one of an element it reuses.
+_REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
+    "shared-licence": (
+        [
+            AiModelMetadata(
+                name=name, license="MIT", provenance={"license": _SOURCE.format(file)}
+            )
+            for name, file in (("a", f"a{_RLO}"), ("b", "b"))
+        ],
+        ["a: license statement, statement"],
+    ),
+    "base-model": (
+        [
+            AiModelMetadata(name="a", provenance={"name": _SOURCE.format(_RLO)}),
+            AiModelMetadata(name="c", base_model="a"),
+        ],
+        ["a: statement"],
+    ),
+    # b's "mit" reuses a's MIT element: the normalisation note is on b's
+    # dataset's licence relationship, not on b's own package
+    "dataset-licence-relationship": (
+        [
+            AiModelMetadata(
+                name=name,
+                datasets=[
+                    DatasetReference(
+                        role="training",
+                        metadata=DatasetMetadata(
+                            name=f"d{name}",
+                            license=licence,
+                            provenance={"license": f"Source: {file}.json"},
+                        ),
+                    )
+                ],
+            )
+            for name, licence, file in (("a", "MIT", "x"), ("b", "mit", f"x{_RLO}"))
+        ],
+        ["b: dataset statement, license relationship statement"],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("models", "named"), _REUSE_CASES.values(), ids=list(_REUSE_CASES)
+)
+def test_a_reused_element_s_statement_is_named_by_its_maker_only(
+    models: list[AiModelMetadata], named: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    exporter = Spdx3JsonExporter()
+    add_ai_models(
+        models,
+        "urn:main",
+        {},
+        _make_ci(),
+        _DOC_NAME,
+        _DOC_UUID,
+        exporter,
+        provenance_config=ProvenanceConfig(format="annotation"),
+    )
+    escaped = [
+        o.subject
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation) and "\\u202e" in str(o.statement)
+    ]
+    assert len(escaped) == len(named[0].split(","))  # one per element named
+    messages = _escape_warnings(caplog)
+    assert [
+        f"{m.split('FILE=', 1)[1].split(':', 1)[0]}: {m.rsplit(' in ', 1)[1]}"
+        for m in messages
+    ] == named
+
+
 def test_an_enrichment_dataset_is_escaped(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -187,7 +262,7 @@ def test_an_enrichment_dataset_is_escaped(
     (dataset,) = _by_type(graph, "dataset_DatasetPackage")
     assert dataset["name"] == "tiny\\u202enet"
     (message,) = _escape_warnings(caplog)
-    assert message.endswith(" in dataset name")
+    assert message.endswith(" in dataset name, statement")
 
 
 _CLASSES = (

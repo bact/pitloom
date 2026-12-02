@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._ai_package import (
     finish_ai_package,
     finish_display_text,
 )
-from pitloom.assemble.spdx3._display_text import LICENSE
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
@@ -94,16 +94,19 @@ def add_model_license(
     exporter: Spdx3JsonExporter,
     config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build *ai_model*'s licence element and its declared or concluded
-    relationship, when it states a licence; return the licence elements,
-    labelled :data:`~pitloom.assemble.spdx3._display_text.LICENSE` for
-    :func:`finish_ai_package`, whose text came
-    from the model. *doc* is the creation info, document name and uuid;
-    *default_source* is the provenance when the model records none."""
+    relationship, when it states a licence; return both, labelled for
+    :func:`finish_ai_package`
+    (:func:`~pitloom.assemble.spdx3.deps_license.add_license_relationships`).
+    *doc* is the creation info, document name and uuid; *default_source*
+    is the provenance when the model records none; *escapes* is the
+    model's collector."""
     if not ai_model.license:
         return []
-    licenses = add_license_relationships(
+    return add_license_relationships(
         ai_model.license,
         package_spdx_id,
         ai_model.provenance.get("license", default_source),
@@ -111,8 +114,8 @@ def add_model_license(
         exporter,
         config,
         encoder,
+        escapes=escapes,
     )
-    return [(LICENSE, element) for element in licenses]
 
 
 def _ai_model_label(ai_model: AiModelMetadata, index: int) -> str:
@@ -340,6 +343,7 @@ def _add_single_ai_model(
     related += add_model_originators(
         ai_pkg, ai_model, (creation_info, doc_name, doc_uuid), exporter
     )
+    escapes = StatementEscapes()
 
     emit_provenance(
         subject=ai_pkg,
@@ -350,6 +354,7 @@ def _add_single_ai_model(
         exporter=exporter,
         provenance_config=config,
         encoder=encoder,
+        escapes=escapes,
     )
     _emit_source_metadata(
         ai_model,
@@ -379,6 +384,7 @@ def _add_single_ai_model(
             provenance_config=config,
             encoder=encoder,
             dataset_creation_info=dataset_creation_info,
+            escapes=escapes,
         )
 
     for enrich_ci, changes in annotation_groups:
@@ -390,6 +396,7 @@ def _add_single_ai_model(
                 annotation_spdx_id=generate_spdx_id(
                     "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
+                escapes=escapes,
             )
         )
     related += add_model_license(
@@ -400,8 +407,9 @@ def _add_single_ai_model(
         exporter,
         config,
         encoder,
+        escapes=escapes,
     )
-    finish_ai_package(ai_pkg, ai_model, related)
+    finish_ai_package(ai_pkg, ai_model, related, escapes=escapes)
 
     rel = build_relationship(
         from_id=main_package_spdx_id,
