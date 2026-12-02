@@ -141,7 +141,12 @@ def test_model_version_is_the_last_version_key(
 @pytest.mark.parametrize(
     ("metadata", "framework", "key"),
     [
-        ({"format": "pt"}, "pt", "format"),
+        ({"format": "pt"}, "pytorch", "format"),
+        ({"format": " tf "}, "tensorflow", "format"),
+        ({"format": "np"}, "numpy", "format"),
+        ({"format": "jax"}, "jax", "format"),
+        ({"format": "PT"}, "PT", "format"),
+        ({"modelspec.implementation": "pt"}, "pt", "modelspec.implementation"),
         (
             {"format": " ", "modelspec.implementation": "sgm"},
             "sgm",
@@ -149,7 +154,16 @@ def test_model_version_is_the_last_version_key(
         ),
         ({"format": "  "}, None, None),
     ],
-    ids=["format", "blank-gives-way", "blank"],
+    ids=[
+        "format",
+        "tf-stripped",
+        "np",
+        "unknown",
+        "case-kept",
+        "implementation-kept",
+        "blank-gives-way",
+        "blank",
+    ],
 )
 def test_the_framework_cites_its_key_and_a_blank_one_is_none(
     tmp_path: Path, metadata: dict[str, object], framework: str | None, key: str | None

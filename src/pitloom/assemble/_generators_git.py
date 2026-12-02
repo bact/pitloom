@@ -75,8 +75,8 @@ def _git_model_sbom(
     )
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_sbom(
     url: str,
     *,
@@ -221,8 +221,8 @@ def generate_git_sbom(
             )
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_project_sbom(
     url: str,
     *,

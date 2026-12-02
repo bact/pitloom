@@ -29,21 +29,9 @@ entries stay in the last section for history.
   fields `remote` and `iri`, `revision=` on `loom.use_model` and
   `add_*_dataset`; an unpinned one keeps the bare key with one `INFO:`, never
   aliasing a pinned key. Git sources wait for `pkg:git`.
-- [ ] **A Hugging Face model is named and keyed by the last segment of its repo
-  id (S-M).** `loom model org-a/llama` and `org-b/llama` at one commit get
-  identical spdxIds (no registry needed), and `id import` keys such a model
-  `llama` while `loom.Run` looks it up as `org-a/llama`.
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **A registry file name of 234-255 characters cannot be saved (S).**
-  `_sbom_io.replace_text_lf` (the registry's only writer) writes
-  `.{name}.{16 hex}.tmp` beside the target, 22 characters longer than the
-  name, so a name the file system accepts fails with `ENAMETOOLONG`
-  (errno 63 on macOS, reproduced). Fix: a temporary name that does not
-  hold the whole name (cut, or a fixed prefix plus the random part).
-  *Found 2026-11-26, mutation backfill
-  ([mutation-backfill.md](../../implementation/mutation-backfill.md)).*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
@@ -170,6 +158,19 @@ release ships.
   (Q-D: PEP 503 name plus PEP 440 version). Fixed by #407: registry version 4
   keys a package `name@version` (a range by its resolved version); a version 3
   file is refused, never migrated.
+- [x] **A Hugging Face model is named and keyed by the last segment of its repo
+  id (S-M).** Fixed by #598: the model's `name` is its whole repository id
+  (`org-a/llama`, as the Hub and `pkg:huggingface` show it), so the document
+  uuid, the `ai_AIPackage` spdxId and the `id import` key all carry the owner,
+  and the key is the one `loom.use_model("org-a/llama")` looks up. Decided:
+  change the name, not add a second identity field (`id import` reads only
+  the name; one copy cannot drift); the id is kept as spelt (letter case
+  included: the Hub's own spelling is not asked for), a one-part id (`gpt2`)
+  stays; the default output file keeps the last segment, as a local model's
+  keeps its file name. The pinned remote key (`huggingface.co/<id>@<sha40>`,
+  entry above) takes this id unchanged. (Was: `loom model org-a/llama` and
+  `org-b/llama` at one commit got identical spdxIds, no registry needed, and
+  `id import` keyed the model `llama`.)
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.
@@ -210,6 +211,14 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A registry file name within 22 bytes of the name limit cannot be saved
+  (S).**
+  Fixed by #591: the temporary name beside the target keeps only the first
+  32 characters of its name, so it stays within a 255-byte limit. (Was:
+  `.{name}.{16 hex}.tmp`, 22 characters longer than the name: a name the
+  file system accepts failed with `ENAMETOOLONG`.)
+  *Found 2026-11-26, mutation backfill
+  ([mutation-backfill.md](../../implementation/mutation-backfill.md)).*
 - [x] **A pointer's registry entry flipped between routes (M), fixed in
   #378.** Each harvest wrote its SBOM's hash, the `oid` (checkout) or the
   pointer text's digest (wheel, sdist, `--allow-build`), so alternating runs

@@ -97,8 +97,8 @@ def _warn_if_metadata_without_config(
     )
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_project_sbom(
     project_target: Path | str,
     *,

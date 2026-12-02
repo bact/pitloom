@@ -326,7 +326,7 @@ def _initializer_shapes(model: Any, onnx: Any) -> Iterator[list[int]]:
                     graphs.extend(attr.graphs)
 
 
-# pylint: disable=too-many-locals
+# pylint: disable-next=too-many-locals
 def read_onnx(model_path: Path) -> AiModelMetadata:
     """Extract metadata from an ONNX model file.
 
@@ -355,9 +355,8 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     Requires the ``onnx`` package (``pip install onnx``).
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         import onnx
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.ONNX, exc) from exc
@@ -365,7 +364,6 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     try:
         # load_external_data=False avoids loading large external tensor files
         model = onnx.load(str(model_path), load_external_data=False)
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(

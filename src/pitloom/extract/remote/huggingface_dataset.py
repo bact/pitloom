@@ -107,7 +107,7 @@ def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
         InternalError: Raised by the request, unchanged.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import dataset_info
 
         info = dataset_info(dataset_id, timeout=SOCKET_TIMEOUT_SECONDS)

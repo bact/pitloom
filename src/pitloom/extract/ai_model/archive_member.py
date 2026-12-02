@@ -181,7 +181,6 @@ def _zip64_start_shift(api: _ZipfileApi) -> int:
             endrec[api.size_at],
             endrec[api.location_at],
         )
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
@@ -219,7 +218,6 @@ def _directory_start_and_size(fh: IO[bytes]) -> tuple[int, int] | None:
         endrec = api.end_record(fh)
     except (OSError, zipfile.BadZipFile):
         return None  # ZipFile turns both into BadZipFile
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
