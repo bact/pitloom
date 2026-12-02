@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 from typing import Any, Protocol
 
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
@@ -22,6 +24,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
 )
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 #: Transparent, re-readable manifest sources.
 TRANSPARENT_SOURCES: frozenset[str] = frozenset(
@@ -72,6 +75,25 @@ def fields_statement_key(field: str) -> str:
     """*field* as :func:`display_statement` spells it as a key of a
     ``fields`` statement: what a reader of the statement looks up."""
     return escape_display_controls(field)
+
+
+def add_provenance_annotation(
+    exporter: Spdx3JsonExporter,
+    annotation: spdx3.Annotation | None,
+    provenance: dict[str, str],
+    encoder: ProvenanceEncoder | None,
+) -> spdx3.Annotation | None:
+    """Add *annotation* (``None``: none) to *exporter*, noting whether the
+    display escape changed its statement, which only :class:`PitloomV1Encoder`
+    writes; another encoder's text is its own. Return it."""
+    if annotation is not None:
+        enc = encoder or resolve_encoder()
+        exporter.add_annotation(
+            annotation,
+            display_escaped=isinstance(enc, PitloomV1Encoder)
+            and annotation.statement != enc.statement(provenance),
+        )
+    return annotation
 
 
 def _source_name(entry: dict[str, str]) -> str:
@@ -143,12 +165,16 @@ class PitloomV1Encoder:
     schema_url = "https://pitloom.dev/provenance/fields/1"
     content_type = "application/json"
 
-    def encode(self, provenance: dict[str, str]) -> str:
+    def statement(self, provenance: dict[str, str]) -> str:
+        """The ``fields`` statement text as read, before its display escape."""
         fields = {
             field: parse_provenance_value(src) for field, src in provenance.items()
         }
         envelope = {"schema": self.schema_url, "kind": "fields", "fields": fields}
-        return display_statement(envelope)
+        return canonical_json(envelope)
+
+    def encode(self, provenance: dict[str, str]) -> str:
+        return escape_display_controls_in_json(self.statement(provenance))
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {

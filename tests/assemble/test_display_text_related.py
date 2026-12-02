@@ -187,7 +187,7 @@ def test_an_enrichment_dataset_is_escaped(
     (dataset,) = _by_type(graph, "dataset_DatasetPackage")
     assert dataset["name"] == "tiny\\u202enet"
     (message,) = _escape_warnings(caplog)
-    assert message.endswith(" in dataset name")
+    assert message.endswith(" in dataset name, statement")
 
 
 _CLASSES = (

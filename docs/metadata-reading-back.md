@@ -81,7 +81,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `simplelicensing_licenseExpression` of the model's licence element;
    and the comments of their relationships. One `WARNING: FORMAT=<fmt>
    FILE=<path>: invisible or bidi control characters written as \uXXXX
-   in <properties> [text-unsafe]` per model names them. Provenance text quoting a file or
+   in <properties> [text-unsafe]` per model names them (`statement` for such an
+   annotation's statement). Provenance text quoting a file or
    key name (`Source:`, `Field:`) is escaped the same way, and so is every
    string, key or value, of a provenance annotation's `fields` statement
    and of an enrichment annotation's `changes` (`field`, `after`), where a

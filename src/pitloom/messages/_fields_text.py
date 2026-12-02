@@ -60,6 +60,7 @@ TEXT_PROPERTIES: Final = (
     "ai_hyperparameter",
     "externalRef",
     "externalIdentifier",
+    "statement",
 )
 
 

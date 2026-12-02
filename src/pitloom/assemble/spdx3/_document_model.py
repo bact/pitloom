@@ -16,6 +16,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
+from pitloom.assemble.spdx3._provenance_enrichment import emit_enrichment_annotation
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3.ai import (
     _add_base_model_lineage,
@@ -33,7 +34,6 @@ from pitloom.assemble.spdx3.creation_info import (
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
-    build_enrichment_annotation,
     emit_provenance,
     resolve_encoder,
 )
@@ -229,6 +229,7 @@ def build_enrichment_fragment(
         for dataset_ref in model.datasets
         if dataset_ref.metadata.name in dataset_creation_info
     ]
+    related: list[tuple[str, spdx3.Element]] = []
     if new_datasets:
         related = add_datasets_for_model(
             ai_package_spdx_id=ai_package_spdx_id,
@@ -240,19 +241,19 @@ def build_enrichment_fragment(
             exporter=exporter,
             dataset_creation_info=dataset_creation_info,
         )
-        finish_display_text(model, related)
 
     for enrich_ci, changes in annotation_groups:
-        exporter.add_annotation(
-            build_enrichment_annotation(
-                subject_spdx_id=ai_package_spdx_id,
-                changes=changes,
-                creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-            )
+        emit_enrichment_annotation(
+            exporter,
+            subject_spdx_id=ai_package_spdx_id,
+            changes=changes,
+            creation_info=enrich_ci,
+            annotation_spdx_id=generate_spdx_id(
+                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+            ),
         )
+
+    finish_display_text(model, related, exporter, ai_package_spdx_id)
 
     return exporter
 
@@ -356,15 +357,14 @@ def build_model(
         )
 
     for enrich_ci, changes in annotation_groups:
-        exporter.add_annotation(
-            build_enrichment_annotation(
-                subject_spdx_id=require_spdx_id(ai_pkg),
-                changes=changes,
-                creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-            )
+        emit_enrichment_annotation(
+            exporter,
+            subject_spdx_id=require_spdx_id(ai_pkg),
+            changes=changes,
+            creation_info=enrich_ci,
+            annotation_spdx_id=generate_spdx_id(
+                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+            ),
         )
     related += add_model_license(
         model,
@@ -375,7 +375,7 @@ def build_model(
         prov_cfg,
         encoder,
     )
-    finish_ai_package(ai_pkg, model, related)
+    finish_ai_package(ai_pkg, model, related, exporter)
 
     sbom = spdx3.software_Sbom(
         spdxId=generate_spdx_id("Sbom", doc_name=doc_name, doc_uuid=doc_uuid),

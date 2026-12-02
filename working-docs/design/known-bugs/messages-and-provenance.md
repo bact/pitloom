@@ -136,10 +136,14 @@ entries stay in the last section for history.
   shows it (S, latent).** `_drop_annotation_field`
   (`_fragments_model_names.py`) finds a `fields` key through
   `fields_statement_key`; its comment sibling matches the field with
-  `escape_provenance_comment_part` only. Right today, as
-  `build_provenance_comment` writes the field without the display escape;
-  a comment read back display-escaped (or escaped at the writer later)
-  would keep a dropped field's entry. Give both one lookup helper.
+  `escape_provenance_comment_part` only. The comment is already
+  display-escaped when a drop reads it (`finish_ai_package`), so a field
+  with a control (`k\u202ex`) is shown as `k\u202ex` and the raw lookup
+  misses it: the entry stays. Probed: the line is kept whole. Latent in the
+  output only because every dropped field (`description`, `domain`,
+  `inputs`, `outputs`, `name`, the measured properties) is ASCII. Give both
+  lookups one helper (`escape_display_controls`, then
+  `escape_provenance_comment_part`).
   *Found 2026-12-02, review of #609.*
 
 ## Fixed

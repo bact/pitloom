@@ -294,13 +294,21 @@ def _populate_ai_pkg_io_application(
 
 
 def finish_display_text(
-    ai_model: AiModelMetadata, elements: Iterable[tuple[str, spdx3.Element]]
+    ai_model: AiModelMetadata,
+    elements: Iterable[tuple[str, spdx3.Element]],
+    exporter: Spdx3JsonExporter | None = None,
+    own_id: str | None = None,
 ) -> None:
     """Escape the invisible and bidi controls in the display text of each
     of *elements*, built from *ai_model* and each labelled for the warning
     (``""`` for the model's own package), and say once which properties had
-    one (``text-unsafe``); quiet when none had."""
-    changed = escaped_properties(elements)
+    one (``text-unsafe``); quiet when none had. The Annotation statements
+    of *exporter* written with a control escaped count as a ``statement`` of
+    their subject, which is one of *elements* or *own_id* (the model's own
+    package, when it is not among them)."""
+    changed = escaped_properties(
+        elements, exporter.escaped_statement_subjects if exporter else (), own_id
+    )
     if changed:
         fmt, where = _model_where(ai_model)
         warn_text_unsafe(log, changed, format=fmt, file=where)
@@ -310,6 +318,7 @@ def finish_ai_package(
     ai_pkg: spdx3.ai_AIPackage,
     ai_model: AiModelMetadata,
     related: Iterable[tuple[str, spdx3.Element]] = (),
+    exporter: Spdx3JsonExporter | None = None,
 ) -> None:
     """:func:`finish_display_text` for *ai_pkg*, built from *ai_model*, and
     the *related* elements the model brought in (its base model, its
@@ -318,7 +327,7 @@ def finish_ai_package(
     ``spdxId`` keeps the name as resolved (its IRI percent-encodes these
     controls), so it still agrees with the registry; the artifact-metadata
     annotation keeps the model's metadata as read."""
-    finish_display_text(ai_model, [("", ai_pkg), *related])
+    finish_display_text(ai_model, [("", ai_pkg), *related], exporter)
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

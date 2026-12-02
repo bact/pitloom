@@ -32,12 +32,12 @@ from pitloom.assemble.spdx3._ai_package import (
     finish_display_text,
 )
 from pitloom.assemble.spdx3._display_text import LICENSE
+from pitloom.assemble.spdx3._provenance_enrichment import emit_enrichment_annotation
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
-    build_enrichment_annotation,
     emit_provenance,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -382,15 +382,14 @@ def _add_single_ai_model(
         )
 
     for enrich_ci, changes in annotation_groups:
-        exporter.add_annotation(
-            build_enrichment_annotation(
-                subject_spdx_id=ai_pkg_id,
-                changes=changes,
-                creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-            )
+        emit_enrichment_annotation(
+            exporter,
+            subject_spdx_id=ai_pkg_id,
+            changes=changes,
+            creation_info=enrich_ci,
+            annotation_spdx_id=generate_spdx_id(
+                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+            ),
         )
     related += add_model_license(
         ai_model,
@@ -401,7 +400,7 @@ def _add_single_ai_model(
         config,
         encoder,
     )
-    finish_ai_package(ai_pkg, ai_model, related)
+    finish_ai_package(ai_pkg, ai_model, related, exporter)
 
     rel = build_relationship(
         from_id=main_package_spdx_id,

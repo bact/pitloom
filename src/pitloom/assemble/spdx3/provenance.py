@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV1Encoder,
     ProvenanceEncoder,
+    add_provenance_annotation,
     display_escaped,
     filter_high_signal,
     is_license_concluded,
@@ -483,9 +484,7 @@ def emit_provenance(
             encoder=encoder,
             annotation_spdx_id=annotation_spdx_id,
         )
-        if annotation is not None:
-            exporter.add_annotation(annotation)
-        return annotation
+        return add_provenance_annotation(exporter, annotation, provenance, encoder)
     return None
 
 

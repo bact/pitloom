@@ -190,9 +190,14 @@ def metadata_from_hatchling(
     dependencies = [
         normalize_dependency_specifier(dep) for dep in (core.dependencies or [])
     ]
-    dependencies_origin = None
-    if _hatchling_field_declared(core, "dependencies"):
-        dependencies_origin = FieldOrigin(_SOURCE_NAME, "project.dependencies")
+    dependencies_origin = (
+        FieldOrigin(_SOURCE_NAME, "project.dependencies")
+        if _hatchling_field_declared(core, "dependencies")
+        else None
+    )
+    if dependencies_origin is not None:
+        # In place, so the provenance keeps its order; the origin is
+        # recorded with it by `record_dependencies_origin` below.
         provenance["dependencies"] = field_provenance(dependencies_origin)
 
     if _hatchling_field_declared(core, "keywords"):
@@ -211,9 +216,10 @@ def metadata_from_hatchling(
         authors=authors,
         urls=urls,
         dependencies=dependencies,
-        dependencies_origin=dependencies_origin,
         provenance=provenance,
     )
+    if dependencies_origin is not None:
+        metadata.record_dependencies_origin(dependencies_origin)
     apply_in_package_license_files(metadata, read_license_members(project_dir))
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what

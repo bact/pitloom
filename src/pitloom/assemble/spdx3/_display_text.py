@@ -40,10 +40,14 @@ __all__ = [
     "MODEL_SUPPLIER",
     "LABELS",
     "PROPERTIES",
+    "STATEMENT",
     "escape_element_display_text",
     "escaped_properties",
 ]
 
+#: The property a warning names for an Annotation statement written with a
+#: control escaped (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`).
+STATEMENT = "statement"
 #: Labels naming, in the warning, the element a property belongs to.
 BASE_MODEL = "base model"
 BASE_MODEL_RELATIONSHIP = "base model relationship"
@@ -103,7 +107,7 @@ _ENTRY_FIELDS: dict[str, tuple[tuple[str, _Escape, bool], ...]] = {
 }
 
 #: Every property name a warning gives, for the catalogue's drift test.
-PROPERTIES = (*(prop for prop, _, _ in _FIELDS), *_ENTRY_FIELDS)
+PROPERTIES = (*(prop for prop, _, _ in _FIELDS), *_ENTRY_FIELDS, STATEMENT)
 
 
 def _escape_field(obj: Any, prop: str, escape: _Escape, is_list: bool) -> bool:
@@ -157,17 +161,28 @@ def escape_element_display_text(element: spdx3.Element) -> list[str]:
 
 def escaped_properties(
     elements: Iterable[tuple[str, spdx3.Element]],
+    statement_subjects: Iterable[str] = (),
+    own_id: str | None = None,
 ) -> tuple[str, ...]:
     """Escape the display text of each of *elements*
     (:func:`escape_element_display_text`), each labelled for the warning
     (``""`` for a model's own package); return the properties changed, each
-    after its label, sorted and once each (``dataset name``, ``name``)."""
-    return tuple(
-        sorted(
-            {
-                f"{label} {prop}" if label else prop
-                for label, element in elements
-                for prop in escape_element_display_text(element)
-            }
-        )
-    )
+    after its label, sorted and once each (``dataset name``, ``name``).
+    *statement_subjects* are the subjects of the Annotations whose statement
+    had a control escaped when written: each of an element of *elements*
+    (or *own_id*, the model's own package) adds ``statement`` after that
+    element's label."""
+    items = list(elements)
+    labels = {e.spdxId: label for label, e in items}
+    if own_id is not None:
+        labels[own_id] = ""
+    names = {
+        f"{label} {prop}" if label else prop
+        for label, element in items
+        for prop in escape_element_display_text(element)
+    }
+    for subject in statement_subjects:
+        if subject in labels:
+            label = labels[subject]
+            names.add(f"{label} {STATEMENT}" if label else STATEMENT)
+    return tuple(sorted(names))

@@ -17,6 +17,7 @@ test_display_text_escape.py (the display properties).
 from __future__ import annotations
 
 import json
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import __main__
+from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._fragments_model_names import (
     drop_annotation_provenance,
 )
@@ -39,9 +41,11 @@ from pitloom.assemble.spdx3.provenance import (
     build_provenance_annotation,
 )
 from pitloom.core.ai_metadata import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -186,3 +190,56 @@ def test_loom_enrich_writes_no_control_from_a_card(
     (change,) = [c for s in statements for c in json.loads(s)["changes"]]
     assert change["field"] == "datasets:o/d\\u202es"
     assert not any(_has_control(statement) for statement in statements)
+
+
+def _safetensors_with_key(path: Path, key: str) -> Path:
+    header = {
+        "__metadata__": {key: "v", "modelspec.title": "m"},
+        "t": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]},
+    }
+    blob = json.dumps(header).encode()
+    path.write_bytes(struct.pack("<Q", len(blob)) + blob + bytes(4))
+    return path
+
+
+@pytest.mark.parametrize(
+    ("form", "named"),
+    [
+        ("annotation", "statement"),
+        ("comment", "comment"),
+        ("both", "comment, statement"),
+    ],
+)
+def test_a_statement_escape_is_warned_once_per_model(
+    form: str, named: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    model = _safetensors_with_key(tmp_path / "m.safetensors", "k\u202ex")
+    sbom = generate_model_sbom(
+        model,
+        provenance=ProvenanceConfig(format=form),
+        creation_metadata=None,
+    )
+    statements = [
+        e["statement"]
+        for e in json.loads(sbom)["@graph"]
+        if "provenance/fields/" in e.get("statement", "")
+    ]
+    assert bool(statements) == (form != "comment")
+    assert all("\\u202e" in s and not _has_control(s) for s in statements)
+    messages = [m for m in logged_warnings(caplog) if "bidi control" in m]
+    assert [m.rsplit(" in ", 1)[1] for m in messages] == [named]
+
+
+def test_an_enrichment_statement_escape_is_warned(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + bytes(16))
+    (tmp_path / "README.md").write_text(
+        '---\ndatasets: ["o/d\\u202Es"]\n---\n', encoding="utf-8"
+    )
+    out = tmp_path / "f.json"
+    monkeypatch.setattr("sys.argv", ["loom", "enrich", str(model), "-o", str(out)])
+    assert __main__.main() == 0
+    named = [m.rsplit(" in ", 1)[1] for m in logged_warnings(caplog) if "bidi" in m]
+    assert named == ["dataset name, statement"]
