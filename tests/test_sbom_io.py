@@ -109,44 +109,48 @@ def test_replace_text_lf_keeps_the_symlink_and_the_mode(
 _READ_ONLY_REFUSES = sys.platform == "win32" or os.geteuid() != 0
 
 
-@pytest.mark.skipif(not _READ_ONLY_REFUSES, reason="root writes a read-only file")
-def test_replace_text_lf_refuses_a_read_only_file(tmp_path: Path) -> None:
-    """A read-only target raises, as ``open(path, "w")`` does, on every
-    platform: replacing the directory entry would bypass the mode."""
+class _NoWrite:
+    """``os`` as the module sees it, but ``access`` refuses."""
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(os, name)
+
+    @staticmethod
+    def access(*_args: object, **_kwargs: object) -> bool:
+        return False
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        "patched",
+        pytest.param(
+            "chmod",
+            marks=pytest.mark.skipif(
+                not _READ_ONLY_REFUSES, reason="root writes a read-only file"
+            ),
+        ),
+    ],
+)
+def test_replace_text_lf_refuses_a_file_the_process_may_not_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    """A target the process may not write raises ``PermissionError`` naming
+    *path*, as ``open(path, "w")`` does: the file untouched, no temporary
+    file left (replacing the directory entry would bypass the mode).
+    ``patched`` makes ``os.access`` refuse, so it holds for root too;
+    ``chmod`` is a real read-only file."""
     path = tmp_path / "ids.json"
     path.write_bytes(b"old\n")
-    os.chmod(path, 0o444)
+    if how == "patched":
+        monkeypatch.setattr("pitloom._sbom_io.os", _NoWrite())
+    else:
+        os.chmod(path, 0o444)
     try:
-        with pytest.raises(PermissionError):
+        with pytest.raises(PermissionError) as excinfo:
             replace_text_lf(path, _TEXT)
-        assert path.read_bytes() == b"old\n"
     finally:
         os.chmod(path, 0o644)
-    assert sorted(os.listdir(tmp_path)) == ["ids.json"]
-
-
-def test_replace_text_lf_refuses_a_file_the_process_may_not_write(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The refusal comes from ``os.access``, so it holds for root too (which
-    writes through a read-only mode): ``PermissionError`` naming *path*, the
-    file untouched and no temporary file left."""
-    path = tmp_path / "ids.json"
-    path.write_bytes(b"old\n")
-
-    class _NoWrite:
-        """``os`` as the module sees it, but ``access`` refuses."""
-
-        def __getattr__(self, name: str) -> object:
-            return getattr(os, name)
-
-        @staticmethod
-        def access(*_args: object, **_kwargs: object) -> bool:
-            return False
-
-    monkeypatch.setattr("pitloom._sbom_io.os", _NoWrite())
-    with pytest.raises(PermissionError) as excinfo:
-        replace_text_lf(path, _TEXT)
     assert excinfo.value.filename == str(path)
     assert path.read_bytes() == b"old\n"
     assert sorted(os.listdir(tmp_path)) == ["ids.json"]
