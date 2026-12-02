@@ -94,7 +94,6 @@ def _unused_fetch_options(
     }
 
 
-# pylint: disable=too-many-arguments,too-many-locals
 def _refuse_pypi_url(source: Path | str) -> None:
     """Raise ``pypi-url-unusable`` when *source* is a PyPI URL, which would
     otherwise be read as a missing local path.
@@ -114,6 +113,7 @@ def _refuse_pypi_url(source: Path | str) -> None:
 
 
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_model_sbom(
     source: Path | str,
     *,

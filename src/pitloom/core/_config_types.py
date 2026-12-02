@@ -184,7 +184,7 @@ class FragmentConfig:
 
 
 @dataclass
-# pylint: disable=too-many-instance-attributes
+# pylint: disable-next=too-many-instance-attributes
 class PitloomConfig:
     """Settings from the ``[tool.pitloom]`` section of ``pyproject.toml``.
 

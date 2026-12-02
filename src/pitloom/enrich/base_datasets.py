@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 __all__ = ["BaseModelDatasetsEnricher"]
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class BaseModelDatasetsEnricher:
     """Reads the datasets of each base model of a model known by a Hub id
     from its Hub card, once per base model for the life of the instance (a
@@ -99,8 +99,10 @@ class BaseModelDatasetsEnricher:
             return EnrichmentResult(source_name=self.name)
         # Imported here: pitloom.extract.dataset.card imports this package,
         # and the Hub readers import that one.
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from pitloom.extract.remote import hub_files
+
+        # pylint: disable-next=import-outside-toplevel
         from pitloom.extract.remote.huggingface_base import add_base_model_datasets
 
         # pylint: enable=import-outside-toplevel

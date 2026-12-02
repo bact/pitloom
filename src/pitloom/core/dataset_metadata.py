@@ -54,7 +54,7 @@ class FurtherLicences:
 
 
 @dataclass
-# pylint: disable=too-many-instance-attributes
+# pylint: disable-next=too-many-instance-attributes
 class DatasetMetadata:
     """Metadata describing a dataset.
 

@@ -244,7 +244,7 @@ pitloom/
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner
 │       │   ├── scanner_wheel.py  # Built-wheel producer for the AI model scanner
 │       │   ├── stderr_capture.py  # Per-thread capture of what third-party code writes to sys.stderr
-│       │   ├── _usage_ast.py, _usage_attach.py, _usage_match.py, _usage_parse.py, _usage_table.py  # AI model usage scan of Python files
+│       │   ├── _usage_ast.py, _usage_attach.py, _usage_match.py, _usage_parse.py, _usage_paths.py, _usage_table.py  # AI model usage scan of Python files
 │       │   └── wheel.py  # Analyzed SBOM: project metadata + file records from a built .whl
 │       ├── id_registry/             # Loom ID registry (loom-id-registry.json)
 │       │   ├── __init__.py  # Public API re-exports (IdRegistry, IdRegistrySession, resolve_registry)

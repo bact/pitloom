@@ -331,7 +331,7 @@ def _fold_card_base_models(
     return changed
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills licence, base-model and dataset gaps from a local model card's
     YAML frontmatter. A dataset is ``finetunedOn`` when the model states a

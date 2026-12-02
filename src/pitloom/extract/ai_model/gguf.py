@@ -119,8 +119,7 @@ def _resolve_quantization(file_type_value: Any) -> str | None:
     int_val = file_type_value
 
     try:
-        # pylint: disable=import-outside-toplevel
-
+        # pylint: disable-next=import-outside-toplevel
         from gguf import LlamaFileType
 
         name = str(LlamaFileType(int_val).name)
@@ -304,7 +303,6 @@ def _load_fields(model_path: Path, source: str) -> _Loaded:
     try:
         # pylint: disable-next=import-outside-toplevel,unused-import
         import gguf  # noqa: F401  # quantisation names, tensor type sizes
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.GGUF, exc) from exc

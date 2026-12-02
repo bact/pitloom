@@ -130,8 +130,8 @@ def project_document_id(project_dir: Path) -> str:
     return generate_spdx_id("SpdxDocument", doc_name=doc_name, doc_uuid=doc_uuid)
 
 
-# pylint: disable=too-many-arguments,too-many-locals
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(
     source: Path | str,
     *,

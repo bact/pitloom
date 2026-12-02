@@ -97,7 +97,7 @@ class EnrichmentResult:
     tools: tuple[OtherTool, ...] = ()
 
 
-# pylint: disable=too-few-public-methods
+# pylint: disable-next=too-few-public-methods
 class Enricher(Protocol):
     """A single enrichment data source.
 

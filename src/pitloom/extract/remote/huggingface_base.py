@@ -148,7 +148,7 @@ def _base_info(base: _HubBase) -> dict[str, object] | None:
     """
     hub_id = base.hub_id
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
         info = model_info(hub_id, timeout=SOCKET_TIMEOUT_SECONDS)

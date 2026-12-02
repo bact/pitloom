@@ -374,8 +374,7 @@ def _resolve_version(
     return "unknown", None
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
-# pylint: disable=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def _enrich_from_installed(
     dep_name: str,
     dep_package: spdx3.software_Package,

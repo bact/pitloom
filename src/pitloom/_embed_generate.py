@@ -273,8 +273,8 @@ def _settle_project_build_options(
     return _settle_build_options(build_options, file_cache, proj_root, reason)
 
 
-# pylint: disable=too-many-arguments
 @overrides_route()
+# pylint: disable-next=too-many-arguments
 def _generate_embed_sbom_json(
     wheel_metadata: ProjectMetadata,
     *,

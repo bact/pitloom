@@ -149,7 +149,7 @@ def test_wav2vec2_id_asr_domain_three_languages() -> None:
 def test_kokoro_name() -> None:
     with _patch_kokoro():
         meta = read_huggingface("hexgrad/Kokoro-82M")
-    assert meta.name == "Kokoro-82M"
+    assert meta.name == "hexgrad/Kokoro-82M"
 
 
 def test_kokoro_tts_domain() -> None:

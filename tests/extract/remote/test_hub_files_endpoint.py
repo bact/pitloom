@@ -158,7 +158,7 @@ def test_a_refused_endpoint_is_asked_nothing_not_even_by_huggingface_hub(
             meta = read_huggingface("o/m")
         assert not endpoint.seen
     assert (meta.name, meta.url, meta.license) == (
-        "m",
+        "o/m",
         "https://huggingface.co/o/m",
         None,
     )

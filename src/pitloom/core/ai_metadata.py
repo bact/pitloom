@@ -66,7 +66,7 @@ class AiModelFormat(str, Enum):
 
     def __init__(
         self,
-        # pylint: disable=unused-argument  # consumed by __new__
+        # pylint: disable-next=unused-argument  # consumed by __new__
         value: str,
         extensions: tuple[str, ...] = (),
         magic: bytes | None = None,
@@ -374,7 +374,7 @@ class AiModelUsage:
 
 
 @dataclass
-# pylint: disable=too-many-instance-attributes
+# pylint: disable-next=too-many-instance-attributes
 class AiModelMetadata:
     """Metadata extracted from an AI model file.
 

@@ -29,10 +29,6 @@ entries stay in the last section for history.
   fields `remote` and `iri`, `revision=` on `loom.use_model` and
   `add_*_dataset`; an unpinned one keeps the bare key with one `INFO:`, never
   aliasing a pinned key. Git sources wait for `pkg:git`.
-- [ ] **A Hugging Face model is named and keyed by the last segment of its repo
-  id (S-M).** `loom model org-a/llama` and `org-b/llama` at one commit get
-  identical spdxIds (no registry needed), and `id import` keys such a model
-  `llama` while `loom.Run` looks it up as `org-a/llama`.
 - [ ] **sdist placeholder names.** An sdist with no `Name` is `unknown` and is
   still looked up and harvested; two sdists whose PKG-INFO lacks `Name` share one
   doc uuid and reuse a pinned `unknown` id. (Wheels: fixed in PR #305 with
@@ -167,6 +163,19 @@ release ships.
   (Q-D: PEP 503 name plus PEP 440 version). Fixed by #407: registry version 4
   keys a package `name@version` (a range by its resolved version); a version 3
   file is refused, never migrated.
+- [x] **A Hugging Face model is named and keyed by the last segment of its repo
+  id (S-M).** Fixed by #598: the model's `name` is its whole repository id
+  (`org-a/llama`, as the Hub and `pkg:huggingface` show it), so the document
+  uuid, the `ai_AIPackage` spdxId and the `id import` key all carry the owner,
+  and the key is the one `loom.use_model("org-a/llama")` looks up. Decided:
+  change the name, not add a second identity field (`id import` reads only
+  the name; one copy cannot drift); the id is kept as spelt (letter case
+  included: the Hub's own spelling is not asked for), a one-part id (`gpt2`)
+  stays; the default output file keeps the last segment, as a local model's
+  keeps its file name. The pinned remote key (`huggingface.co/<id>@<sha40>`,
+  entry above) takes this id unchanged. (Was: `loom model org-a/llama` and
+  `org-b/llama` at one commit got identical spdxIds, no registry needed, and
+  `id import` keyed the model `llama`.)
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.

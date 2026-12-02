@@ -238,8 +238,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             (the target was spelt as an id).
     """
     try:
-        # pylint: disable=import-outside-toplevel
-
+        # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
         info = model_info(model_id, timeout=SOCKET_TIMEOUT_SECONDS)

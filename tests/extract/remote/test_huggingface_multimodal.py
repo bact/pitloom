@@ -54,7 +54,7 @@ def test_kimi_multimodal_domain() -> None:
 def test_sealion_gguf_name() -> None:
     with _patch_sealion_gguf():
         meta = read_huggingface("aisingapore/Gemma-SEA-LION-v4-4B-VL-GGUF")
-    assert meta.name == "Gemma-SEA-LION-v4-4B-VL-GGUF"
+    assert meta.name == "aisingapore/Gemma-SEA-LION-v4-4B-VL-GGUF"
 
 
 def test_sealion_gguf_sea_languages() -> None:

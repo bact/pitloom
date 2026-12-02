@@ -154,7 +154,6 @@ def _dictionary(hyperparameters: dict[str, str]) -> list[spdx3.DictionaryEntry]:
 class LoomModels:
     """The model declarations of one loom run, resolved at its exit."""
 
-    # pylint: disable-next=too-many-arguments
     def __init__(
         self,
         *,
@@ -179,7 +178,6 @@ class LoomModels:
         #: Whether this run said its registry has no file to save to.
         self._no_file_said = False
 
-    # pylint: disable-next=too-many-arguments
     def declare(
         self,
         name: str,

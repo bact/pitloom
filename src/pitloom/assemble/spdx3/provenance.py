@@ -226,7 +226,6 @@ def build_enrichment_annotation(
     )
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _artifact_metadata_envelope(
     source_format: str,
     kept_metadata: dict[str, Any],
@@ -450,7 +449,7 @@ def build_provenance_annotation(
         ) from exc
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def emit_provenance(
     subject: spdx3.Element,
     provenance: dict[str, str],

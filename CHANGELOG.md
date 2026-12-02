@@ -38,22 +38,23 @@ and this project adheres to
 - `finetunedOn` and `pretrainedOn` datasets are `trainedOn` with the role in a
   comment, not `other` ([#589])
 - A fragment merge keeps two same-type relationships whose comments differ ([#589])
-- A test fails on an authored file over 500 lines or 30 KiB, or on a listed
-  one that grows; `tests/fixtures/file-size/baseline.txt` lists them ([#590],
-  [#592])
-- The Python API page says a generator's `output_path="-"` writes the SBOM to
-  standard output; a test pins it ([#616])
+- A Safetensors model's framework from `__metadata__.format` reads as
+  `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 
 ### Fixed
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
+- A Hugging Face model is named and keyed by its whole repository id: two
+  owners' models of one name no longer share an spdxId ([#598])
+- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
+  load(P)`) as a use of `P`, not a mention ([#600])
 
 [#589]: https://github.com/bact/pitloom/pull/589
 [#591]: https://github.com/bact/pitloom/pull/591
-[#592]: https://github.com/bact/pitloom/pull/592
-[#608]: https://github.com/bact/pitloom/pull/608
-[#616]: https://github.com/bact/pitloom/pull/616
+[#598]: https://github.com/bact/pitloom/pull/598
+[#600]: https://github.com/bact/pitloom/pull/600
+[#606]: https://github.com/bact/pitloom/pull/606
 
 ## [0.25.1] - 2026-11-28
 

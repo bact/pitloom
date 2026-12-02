@@ -135,8 +135,7 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     return _with_canonical_dependencies(doc)
 
 
-# pylint: disable=too-many-locals
-# pylint: disable-next=too-many-arguments,too-many-statements
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
 def build(
     doc: DocumentModel,
     merkle_root: str | None = None,

@@ -125,8 +125,8 @@ def _enrichment_policy(
     return resolve()
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_project_sbom(
     project_target: Path | str,
     *,
