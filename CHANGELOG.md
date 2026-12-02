@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -56,6 +56,8 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
+  fails with `project-name-missing`, not an empty-named package ([#629])
 - A Hugging Face model is named by the id the Hub gives it, not as typed
   (letter case, a moved model): one name and document id; `INFO:` if they
   differ ([#632])
@@ -75,6 +77,7 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
+[#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#632]: https://github.com/bact/pitloom/pull/632
 
