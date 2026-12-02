@@ -32,13 +32,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_segment,
-    provenance_source,
-)
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
@@ -52,6 +48,7 @@ from pitloom.extract.project._requirements_files import (
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     merge_setup_options,
+    option_origin,
     read_listed_requirements,
     split_extras,
 )
@@ -71,7 +68,8 @@ log = logging.getLogger(__name__)
 
 #: The table, as warnings and provenance name it.
 DYNAMIC_TABLE = "tool.setuptools.dynamic"
-_PYPROJECT = "Source: pyproject.toml"
+_PYPROJECT_NAME = "pyproject.toml"
+_PYPROJECT = f"Source: {_PYPROJECT_NAME}"
 
 _FIELDS = ("dependencies", "optional-dependencies")
 #: The setuptools option a dynamic field keeps when the table has no key.
@@ -87,19 +85,18 @@ class SetuptoolsDynamic:
 
     ``None``: the field is not read (not listed in ``dynamic``, no usable
     key). A list or mapping, even empty: it is declared, so provenance
-    names it: *dependencies_source* and *optional_source* (``(Source,
-    Field)``). *files*: the requirements files read, as listed.
+    names it: *dependencies_source* and *optional_source* (the file and
+    field). *files*: the requirements files read, as listed.
     """
 
     dependencies: list[str] | None = None
     optional: dict[str, list[str]] | None = None
     files: tuple[str, ...] = ()
-    dependencies_source: str = provenance_segment(
-        _PYPROJECT, "Field", f"{DYNAMIC_TABLE}.dependencies"
+    dependencies_source: FieldOrigin = FieldOrigin(
+        _PYPROJECT_NAME, f"{DYNAMIC_TABLE}.dependencies"
     )
-    optional_source: tuple[str, str] = (
-        _PYPROJECT,
-        f"{DYNAMIC_TABLE}.optional-dependencies",
+    optional_source: FieldOrigin = FieldOrigin(
+        _PYPROJECT_NAME, f"{DYNAMIC_TABLE}.optional-dependencies"
     )
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
@@ -111,7 +108,7 @@ class SetuptoolsDynamic:
         metadata.dependencies += [
             normalize_dependency_specifier(d) for d in self.dependencies
         ]
-        metadata.provenance["dependencies"] = self.dependencies_source
+        metadata.record_dependencies_origin(self.dependencies_source)
 
     def add_extras(
         self,
@@ -124,16 +121,16 @@ class SetuptoolsDynamic:
         """:func:`add_optional_dependencies` with the extras read here, else
         with *static* (``[project.optional-dependencies]``, *declared*)."""
         dynamic = self.optional is not None
-        source, field = (
+        own, field = (
             self.optional_source
             if dynamic
-            else (_PYPROJECT, OPTIONAL_DEPENDENCIES_FIELD)
+            else (_PYPROJECT_NAME, OPTIONAL_DEPENDENCIES_FIELD)
         )
         add_optional_dependencies(
             metadata,
             self.optional if dynamic else static,
             declared=dynamic or declared,
-            source=source,
+            own=own,
             quiet=quiet,
             field=field,
         )
@@ -291,15 +288,14 @@ def _from_setup_files(
     optional, optional_source = found.optional, found.optional_source
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
-        option = parse_provenance_value(merged["extras_require"].source)
-        optional_source = (provenance_source(option["source"]), option["location"])
+        optional_source = option_origin(merged["extras_require"])
         if unconditional and deps is None:
-            deps_source = merged["extras_require"].source
+            deps_source = optional_source
         if unconditional:
             deps = (deps or []) + unconditional
     if "install_requires" in merged:
         deps = list(merged["install_requires"].value) + (deps or [])
-        deps_source = merged["install_requires"].source
+        deps_source = option_origin(merged["install_requires"])
     return SetuptoolsDynamic(
         deps,
         optional,
