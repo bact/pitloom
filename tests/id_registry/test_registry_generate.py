@@ -99,8 +99,9 @@ def test_generate_registers_ai_model_entity(tmp_path: Path) -> None:
     root = tmp_path
     models = root / "models"
     models.mkdir()
-    # GGUF magic bytes make this file a detectable AI model.
-    (models / "sentimentdemo.bin").write_bytes(b"GGUF" + b"\x00" * 16)
+    # A GGUF header (magic, version 3) makes this file a detectable AI model.
+    data = b"GGUF\x03" + b"\x00" * 15
+    (models / "sentimentdemo.bin").write_bytes(data)
 
     registry = IdRegistry.new("proj")
     registry.generate([Path("models")], root)
@@ -111,23 +112,28 @@ def test_generate_registers_ai_model_entity(tmp_path: Path) -> None:
     assert entity is not None
     assert registry.get(AI_PACKAGE_TYPE, "sentimentdemo") is None
     assert entity.spdx_id.startswith(f"{registry.namespace}#AIPackage-")
-    assert entity.sha256 == _sha256(b"GGUF" + b"\x00" * 16)  # the model gate (D3)
+    assert entity.sha256 == _sha256(data)  # the model gate (D3)
 
 
 _LFS = b"version https://git-lfs.github.com/spec/v1\noid sha256:00\n"
 _GGUF = AiModelFormat.GGUF.magic or b""
 _HDF5 = AiModelFormat.HDF5.magic or b""
 _CRF = AiModelFormat.CRFSUITE.magic or b""
+#: Off its own suffix a printable magic needs more: a GGUF version, ``FOMC``.
+_GGUF_V3 = _GGUF + b"\x03\0\0\0"
+_CRF_FOMC = _CRF + b"\0" * 4 + b"FOMC"
 
 
 @pytest.mark.parametrize(
     ("name", "data", "is_model"),
     [
         ("ok.gguf", _GGUF + b"\0" * 16, True),
-        ("ok.bin", _GGUF + b"\0" * 16, True),  # magic, a suffix a scan reads
+        ("ok.bin", _GGUF_V3 + b"\0" * 12, True),  # magic, a suffix a scan reads
+        ("text.bin", _GGUF + b"\0" * 16, False),  # no GGUF version: not a model
         ("ok.h5", _HDF5 + b"\0" * 16, True),
         # ``.model`` is shared: a model only with the CRFsuite signature
-        ("ok.model", _CRF + b"\0" * 16, True),
+        ("ok.model", _CRF_FOMC + b"\0" * 8, True),
+        ("text.model", _CRF + b"\0" * 16, False),
         ("sp.model", b"\n\x0f" + b"\0" * 16, False),
         ("lfs.model", _LFS, False),
         ("ok.onnx", b"\x08\x07", True),
