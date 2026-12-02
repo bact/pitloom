@@ -189,7 +189,7 @@ def test_the_reader_goes_on_without_the_hub_api(
     with patch_hub_fetch(serve):
         model = read_huggingface("o/m")
     assert hub.requests, "the request never arrived"
-    assert model.name == "m" and model.supplier is None
+    assert model.name == "o/m" and model.supplier is None
     assert model.type_of_model == "bert"  # read from config.json all the same
     assert [getattr(r, CODE_ATTR) for r in _warnings(caplog)] == [
         DOWNLOAD_FAILED.code,
