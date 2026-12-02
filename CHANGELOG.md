@@ -28,6 +28,7 @@ and this project adheres to
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 
 ### Fixed
+- `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to 2107-12-31 with a `WARNING:`, not a crash ([#615])
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
@@ -68,6 +69,7 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
+[#615]: https://github.com/bact/pitloom/pull/615
 [#604]: https://github.com/bact/pitloom/pull/604
 
 ## [0.25.1] - 2026-11-28
