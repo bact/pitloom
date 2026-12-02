@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -126,6 +126,45 @@ entries stay in the last section for history.
   C and is lost if a library swallows `BaseException` (dropping folder links is
   the main loop guard). A licence file pointing into `.git` now fails to read.
   `fetch_git_project(file:///C:/...)` is untested on Windows.
+- [ ] **A base model is matched to the model itself by name alone (S).**
+  `_add_base_model_lineage` (`assemble/spdx3/_ai_base_model.py`) reads a base
+  whose key is the model's own name as the model itself
+  (`model-field-invalid/own-base`, no `descendantOf`). Two false matches: a
+  library caller's `AiModelMetadata(name="gpt2", base_model="gpt2")` for a
+  local file that is not the Hub's `gpt2`; and a one-part organisation URL
+  (`https://huggingface.co/acme`), read as the one-part model id `acme`, for
+  a model named `acme`. The catalogue summary says the match is by name. A
+  fix needs the model's own source (a Hub id against a file path) at the
+  match. The match is also case-sensitive, where the Hub's ids are not: the
+  model `Org-A/Llama` with the base `org-a/llama` gets no own-base warning
+  and a stub of its own base, and two cards' `Org-A/Llama` and `org-a/llama`
+  give two stubs; the follow-up case-folding PR addresses it.
+  *Found 2026-12-02, round-3 review of #604; case point from its round 4.*
+- [ ] **A base model URL with a revision loses it in the stub (S).** A card's
+  `base_model: https://huggingface.co/o/m/tree/v1` gives the stub `o/m` with
+  the locator `https://huggingface.co/o/m`: no `packageVersion`, no revision
+  in the locator; `v1` stays only in the source-metadata blob. Two revisions
+  of one base share one stub.
+  *Found 2026-12-02, round-3 review of #604.*
+- [ ] **A base model listed after its finetune is not reused (S).** `[t with
+  base o/m, then model o/m]` gives a stub `o/m` plus the real package:
+  `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
+  packages added before it.
+  *Found 2026-12-02, round-2 review of #604.*
+- [ ] **A target on a reserved Hub name is still read as a model id (S).**
+  #604 keeps the reserved names (`core.hub_areas.HUB_NOT_OWNERS`) out of
+  base-model and GGUF dataset links only. `parse_hf_model_id`
+  (`extract/remote/huggingface.py`), so `loom model`, `loom project` and
+  `generate()`, still reads `https://huggingface.co/docs/hub`,
+  `https://huggingface.co/learn/x` or a bare `kernels/gemm`, `spaces/o` as
+  the model id `docs/hub`, `learn/x`, ... and sends a Hub request that fails
+  as a model not found. The mirror: a Hub Git-area URL short of its three
+  segments (`https://huggingface.co/kernels/<org>`, `.../spaces`,
+  `.../datasets/o`) is taken as a Git URL and fails at the clone
+  (`git.clone-failed`), not as a malformed address. Fix: one check of the
+  first segment against `HUB_NOT_OWNERS` in `parse_hf_model_id`
+  (`hf-url-invalid`), and a segment count in `is_git_url`.
+  *Found 2026-12-02, round-5 review of #604 (S3, N4).*
 
 ## Fixed
 

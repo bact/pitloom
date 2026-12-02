@@ -100,8 +100,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   project' and 'loom generate' exit 1; generate, generate_model_sbom,
   generate_project_sbom, generate_git_project_sbom and read_huggingface raise
   ValueError carrying the code. An http(s) URL on huggingface.co or hf.co that
-  is no Space or dataset is taken as a model URL, so a malformed one says this,
-  not that a model file is not found.
+  is no Space, dataset or kernel is taken as a model URL, so a malformed one
+  says this, not that a model file is not found.
 - **Tell the user**: the URL or id was not read, as the line gives it. They
   check it and run again. Do not guess another model and run for them; ask
   first, and with nobody to ask, report it only.

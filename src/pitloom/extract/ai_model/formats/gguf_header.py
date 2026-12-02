@@ -197,11 +197,7 @@ class DeclaredBeyondFile(Malformed):
 
 
 class UnknownVersion(UnsupportedVersion):
-    """A version other than :data:`SUPPORTED_VERSIONS`.
-
-    Attributes:
-        version: The version the header states.
-    """
+    """A version other than :data:`SUPPORTED_VERSIONS`, kept as ``version``."""
 
     def __init__(self, version: int) -> None:
         super().__init__(f"GGUF version {version} is not supported")
@@ -368,16 +364,19 @@ class _Walker:
         return offset
 
 
+def version_and_order(data: Buffer) -> tuple[int, str]:
+    """The uint32 at bytes 4-8 and its byte order, unchecked: a GGUF version."""
+    endian = ">" if bytes(data[4:6]) == b"\0\0" else "<"  # the other byte order
+    return int(struct.unpack_from(endian + "I", data, 4)[0]), endian
+
+
 def _byte_order(data: Buffer) -> tuple[int, str]:
     """The version and the :mod:`struct` byte order of the header."""
     if len(data) < _HEADER_BYTES:
         raise Malformed("shorter than a GGUF header")
     if bytes(data[:4]) != MAGIC:
         raise Malformed("GGUF magic invalid")
-    version = int(struct.unpack_from("<I", data, 4)[0])
-    endian = "<"
-    if version & 0xFFFF == 0:  # written in the other byte order
-        version, endian = int(struct.unpack_from(">I", data, 4)[0]), ">"
+    version, endian = version_and_order(data)
     if version not in SUPPORTED_VERSIONS:
         raise UnknownVersion(version)
     return version, endian

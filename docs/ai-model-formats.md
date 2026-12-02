@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,7 +38,7 @@ targets that scan for models.
 A file is a model when its header confirms a format. The header check comes
 first, so a file named on the command line (`loom model`, `loom generate`,
 `generate()`), or by a Git URL, is read whatever its suffix when its header
-has a magic (a `x.dat` with GGUF magic is GGUF); ONNX, Keras v3, PyTorch,
+has a magic (a GGUF file named `x.dat` is GGUF); ONNX, Keras v3, PyTorch,
 PT2 and NumPy `.npz` files have none Pitloom can tell from other files (a
 protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not recognised: it keeps its
 suffix. A project or wheel scan, and a folder given for its
@@ -50,7 +50,7 @@ file only); see
 | Format | Suffixes scanned | Header check | Reads | Library (extra) |
 | :----- | :--------------- | :----------- | :---- | :-------------- |
 | CRFsuite | `.crfsuite`, `.model` | magic `lCRF` | header and label strings | none |
-| fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory | `fasttext-community` (`fasttext`) |
+| fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory, once a walk of its layout finds it whole, holding no value known to crash or hang the loader and its n-grams within the subword cap | `fasttext-community` (`fasttext`) |
 | GGUF | `.gguf` | magic `GGUF` | key-value header and tensor infos, by Pitloom's own reader (memory-mapped; arrays as length and type) | `gguf` (`gguf`), for quantisation names and tensor sizes |
 | HDF5, Keras v1-v2 | `.h5`, `.hdf5` | HDF5 magic, or any non-empty file (a userblock moves the signature) | root attributes | `h5py` (`hdf5`) |
 | Keras v3 | `.keras` | ZIP | `metadata.json`, `config.json` (architecture, compile settings) and the member list | none |
@@ -65,7 +65,14 @@ An HDF5 file with a `keras_version` attribute is reported as format
 `keras`, otherwise as `hdf5` (and then only its format is recorded).
 `.bin` and `.model` are shared with other tools: such a file is a model only
 when it carries a supported format's magic (usually fastText or CRFsuite), and no
-warning is given otherwise.
+warning is given otherwise. GGUF and CRFsuite magics are printable, so text can
+begin with one: under a suffix other than its own (`.gguf`; `.crfsuite`), a GGUF
+file also needs a version from 1 to 65535 at bytes 4-8, read in either byte order,
+and a CRFsuite file its model type `FOMC` at bytes 8-12. `.model` is scanned
+for CRFsuite but is not its own suffix for this rule (only `.crfsuite` is), so
+a `.model` file needs the magic and `FOMC`. A text file
+`notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
+read as GGUF, and the reader says what is wrong with it.
 
 ## What each format holds
 

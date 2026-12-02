@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-17
-Last-Modified: 2026-11-19
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026 Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,13 +12,18 @@ See also: [cli-test-coverage-roadmap.md](../implementation/cli-test-coverage-roa
 for the sibling test-suite health effort this doc's structure follows.
 
 **Status:**
-- McCabe complexity ratchet: `max-complexity = 14` (`pyproject.toml` ruff
-  `C90` and `.flake8`; target 10).
-- Cognitive complexity ratchet: `max-cognitive-complexity = 20` (`.flake8`;
-  target 15).
-- File-size refactoring is **not** complete: files drift above the limits (see
-  "File-size limits status"). Unlike complexity, file size has no CI gate, so
-  nothing catches this drift automatically.
+- McCabe complexity ratchet: `max-complexity = 13` (`pyproject.toml` ruff
+  `C90` and `.flake8`; target 10). Lowered from 14 on 2026-11-30: no
+  function was above 13. Blocking 12: `canonical_json.indent_canonical`
+  (ruff and flake8), `setuptools_cfg.read_setup_cfg_options` and
+  `huggingface_fetch._load_model_info` (flake8's count only).
+- Cognitive complexity ratchet: `max-cognitive-complexity = 19` (`.flake8`;
+  target 15). Lowered from 20 on 2026-11-30, four functions split; 11
+  functions in `src/` sit at 19 and block 18.
+- File-size refactoring is **not** complete (see "File-size limits status").
+  Since 2026-11-30 `tests/test_file_size_limits.py` ratchets it: a new file
+  over 500 lines or 30 KiB fails, and a file in its baseline
+  (`tests/fixtures/file-size/baseline.txt`) may not grow.
 
 ## Why this exists
 
@@ -28,9 +33,9 @@ violations against AGENTS.md's ultimate targets (McCabe $\le$ 10, Cognitive $\le
 Rather than block the tooling activation on refactoring all of them in a single
 step, both were ratcheted downwards progressively.
 
-Following PR #161's decomposition passes, the ratchet ceilings are:
-- **McCabe Complexity Ceiling**: 14 (Target: 10)
-- **Cognitive Complexity Ceiling**: 20 (Target: 15)
+Current ratchet ceilings (PR #161's decomposition passes set the first):
+- **McCabe Complexity Ceiling**: 13 (Target: 10)
+- **Cognitive Complexity Ceiling**: 19 (Target: 15)
 
 ## File-size limits status (DRIFTED -- needs a follow-up pass)
 
@@ -77,14 +82,14 @@ None of the code files have crossed the 800-line hard cap, so nothing is
 currently broken -- but per AGENTS.md, a file should be split *before* crossing
 the soft limit.
 
-Complexity has a CI gate (the ruff/flake8 ratchets above) that makes
-regressions visible immediately; file size does not, which is how this
-keeps drifting unnoticed. A `wc -l` CI check against the soft limit would
-close that gap -- not yet implemented.
+Complexity has a CI gate (the ruff/flake8 ratchets above); file size had
+none, which is how it drifted unnoticed. The file-size ratchet
+(`tests/test_file_size_limits.py`) closes that gap: the baseline lists the
+files over the limit, and each split deletes or lowers a line.
 
 ## Next steps towards target ceilings
 
 The final target floors are:
-- `[tool.ruff.lint.mccabe] max-complexity`: 14 -> target 10.
-- `.flake8 max-cognitive-complexity`: 20 -> target 15.
+- `[tool.ruff.lint.mccabe] max-complexity`: 13 -> target 10.
+- `.flake8 max-cognitive-complexity`: 19 -> target 15.
 - `[tool.pylint.design]`: `max-args` 6 -> target 5, `max-locals` 17 -> target 15.

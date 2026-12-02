@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import logging
-import struct
 from pathlib import Path
 from typing import Any
 
@@ -24,8 +23,12 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._extract_utils import record_dict_field_provenance
-from pitloom.extract.ai_model.formats import Limits
-from pitloom.extract.ai_model.limits import NO_LABEL, recordable_labels
+from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
+from pitloom.extract.ai_model.formats.fasttext_layout import (
+    MAXN_RESET_VERSION,
+    check_fasttext_layout,
+)
+from pitloom.extract.ai_model.limits import NO_LABEL, ModelOverCap, recordable_labels
 from pitloom.extract.ai_model.reader_requirements import missing_library
 from pitloom.logging_config import loggable, one_line
 from pitloom.messages import emit
@@ -36,6 +39,7 @@ from pitloom.messages.files import (
 from pitloom.messages.model_fields import (
     FASTTEXT_ARGS_LINE,
     FASTTEXT_LABELS_LINE,
+    FASTTEXT_QUANT_LINE,
     MODEL_FIELD_UNREADABLE,
 )
 
@@ -45,6 +49,9 @@ _LIMITS = Limits()
 #: Most labels recorded, as CRFsuite's label count: a model with more keeps
 #: its label count (``outputs``) and records no label.
 _LABELS_CAP = Cap(MAX_MODEL_ENTRIES, "label", "label-count")
+#: Most work the native loader may do computing a dictionary's character
+#: n-grams, as the layout check bounds it: a model over it is not loaded.
+MAX_FASTTEXT_SUBWORD_UNITS = _LIMITS.max_fasttext_subword_units
 
 # Maps Args attribute names (from model.f.getArgs()) to hyperparameter keys.
 # The Python fasttext package exposes training configuration via the C++
@@ -66,40 +73,51 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
 )
 
 
-_FASTTEXT_MAGIC = 793712314
-#: The loader resets ``maxn`` to 0 for a supervised model of this file version
-#: (fastText ``src/fasttext.cc``: old supervised models used no character
-#: n-grams), so the value is a default there; cbow and skipgram keep theirs.
-_FASTTEXT_MAXN_RESET_VERSION = 11
+#: fastText's only quantiser (``FastText::quantize``): a quantised model's
+#: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
+_FASTTEXT_QUANTIZATION = "product quantization"
 
 
-def _file_version(model_path: Path) -> int | None:
-    """The fastText file version (the second int32 of the header), or
-    ``None`` when the header cannot be read or has no fastText magic."""
+def _check_layout(model_path: Path) -> int:
+    """The file's format version, once the file is known to be one the
+    native loader can load safely: whole (the loader never checks, and on a
+    truncated file reports uninitialised values or reads without end),
+    holding no value that crashes or hangs it, and its dictionary's
+    character n-grams within :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
+
+    Raises:
+        pitloom.extract.ai_model.limits.ModelOverCap: The n-grams are over
+            :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
+        ValueError: The file is not such a model, or cannot be read.
+    """
     try:
         with model_path.open("rb") as handle:
-            header = handle.read(8)
-    except OSError:
-        return None
-    if len(header) < 8:
-        return None
-    magic, version = struct.unpack("<ii", header)
-    return version if magic == _FASTTEXT_MAGIC else None
+            return check_fasttext_layout(handle, _LIMITS)
+    except LimitExceeded:
+        raise ModelOverCap(
+            Cap(MAX_FASTTEXT_SUBWORD_UNITS, "unit", "fastText-subword")
+        ) from None
+    except FormatError as exc:
+        raise ValueError(f"not a readable fastText model: {exc.reason}") from exc
+    except OSError as exc:
+        raise ValueError(
+            f"Failed to read fastText file {quote_source(model_path)}: {exc}"
+        ) from exc
 
 
-def _load_fasttext_model(model_path: Path) -> Any:
-    """Load a fastText model with consistent dependency and format errors."""
+def _load_fasttext_model(model_path: Path) -> tuple[Any, int]:
+    """Load a fastText model with consistent dependency and format errors;
+    the model and its file version."""
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         import fasttext
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.FASTTEXT, exc) from exc
 
+    version = _check_layout(model_path)
     try:
-        return fasttext.load_model(str(model_path))
-    # pylint: disable-next=broad-exception-caught
+        return fasttext.load_model(str(model_path)), version
     except Exception as exc:
         reraise_internal(exc)
         log.debug(
@@ -112,10 +130,31 @@ def _load_fasttext_model(model_path: Path) -> Any:
         ) from exc
 
 
+def _read_fasttext_quantised(model: Any) -> bool:
+    """Whether the model is quantised: the ``quant_input`` flag the file
+    stores before its input matrix (``False`` when it cannot be read)."""
+    try:
+        return bool(model.f.isQuant())
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        emit(
+            log,
+            MODEL_FIELD_UNREADABLE,
+            logging.WARNING,
+            line=FASTTEXT_QUANT_LINE,
+            error=one_line(exc),
+            fields=("quantization", "hyperparameters.qout"),
+        )
+        return False
+
+
 def _extract_fasttext_args(
     model: Any,
+    quantised: bool,
 ) -> tuple[dict[str, Any], dict[str, str], str | None]:
-    """Read optional training arguments exposed by the fastText binding."""
+    """Read optional training arguments exposed by the fastText binding;
+    ``qout`` (the output matrix quantised) only from a *quantised* model."""
     hyperparameters: dict[str, Any] = {}
     properties: dict[str, str] = {}
     type_of_model: str | None = None
@@ -145,6 +184,9 @@ def _extract_fasttext_args(
         value = getattr(args, attr, None)
         if value is not None:
             hyperparameters[param_key] = value
+    qout = getattr(args, "qout", None) if quantised else None
+    if qout is not None:
+        hyperparameters["qout"] = qout
 
     model_enum = getattr(args, "model", None)
     type_of_model = getattr(model_enum, "name", None) or None
@@ -198,9 +240,20 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     in ``outputs``.
 
     Extracted hyperparameters: dim, epoch, wordNgrams, minCount, minn, maxn,
-    neg, bucket, ws (window size).  ``lr`` and ``minCountLabel`` are not
-    stored in the file, so they are not read; ``maxn`` is not read from a
-    supervised model of file version 11 (the loader resets it).
+    neg, bucket, ws (window size), and ``qout`` from a quantised model, whose
+    ``quantization`` is ``product quantization`` (the ``quant_input`` flag,
+    not the file suffix: a ``.bin`` can be quantised).  ``lr`` and
+    ``minCountLabel`` are not stored in the file, so they are not read;
+    ``maxn`` is not read from a supervised model of file version 11 (the
+    loader resets it).
+
+    Before the native loader runs, the file is walked in Python
+    (:func:`~pitloom.extract.ai_model.formats.fasttext_layout.check_fasttext_layout`):
+    one that does not hold every byte its header declares, or holds a value
+    the loader cannot load safely (one that crashes or hangs it), is
+    refused, as the loader checks neither; so is one whose dictionary's
+    character n-grams would cost the loader more than
+    :data:`MAX_FASTTEXT_SUBWORD_UNITS` units.
 
     Args:
         model_path: Path to a ``.bin`` or ``.ftz`` fastText model file.
@@ -210,15 +263,20 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     Raises:
         ImportError: If ``fasttext`` is not installed.
-        ValueError: If the file cannot be loaded as a valid fastText model.
+        pitloom.extract.ai_model.limits.ModelOverCap: The dictionary's
+            n-grams are over :data:`MAX_FASTTEXT_SUBWORD_UNITS`.
+        ValueError: If the file is not a fastText model the loader can
+            load safely, or cannot be loaded as one.
     """
-    model = _load_fasttext_model(model_path)
+    model, version = _load_fasttext_model(model_path)
 
     source = provenance_source(model_path.name)
     provenance: dict[str, str] = {}
-    hyperparameters, args_properties, type_of_model = _extract_fasttext_args(model)
-    version = _file_version(model_path)
-    if version == _FASTTEXT_MAXN_RESET_VERSION and type_of_model == "supervised":
+    quantised = _read_fasttext_quantised(model)
+    hyperparameters, args_properties, type_of_model = _extract_fasttext_args(
+        model, quantised
+    )
+    if version == MAXN_RESET_VERSION and type_of_model == "supervised":
         hyperparameters.pop("maxn", None)
     # Only a supervised model is a classifier with labels: on a cbow or
     # skipgram model get_labels() returns the word vocabulary (training
@@ -249,6 +307,12 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     record_dict_field_provenance(
         provenance, "hyperparameters", hyperparameters, source, location_prefix="args."
     )
+    quantization = _FASTTEXT_QUANTIZATION if quantised else None
+    if quantization:
+        # A label for the stored flag, as ``type_of_model`` is for args.model;
+        # not a generated method, since it is one hyperparameter entry, not a
+        # property a fragment may replace.
+        provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
     if type_of_model:
         provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
     # Not stated in the file: derived from the format and the model kind.
@@ -281,6 +345,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
         ),
         domain=domain,
         type_of_model=type_of_model,
+        quantization=quantization,
         hyperparameters=hyperparameters,
         properties=properties,
         **source_metadata(properties, collections),

@@ -329,11 +329,19 @@ def _discover_included_files(
     backend -- for callers that already know it by construction (e.g.
     the Hatchling build hook, which is definitionally always Hatchling).
     """
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_flit import discover as discover_flit
+
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_pdm import discover as discover_pdm
+
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_poetry import discover as discover_poetry
+
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_setuptools import discover as discover_setuptools
+
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.project.setuptools import (
         detect_build_backend,
         read_pyproject_toml,

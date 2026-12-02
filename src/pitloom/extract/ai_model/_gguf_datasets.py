@@ -56,6 +56,7 @@ from pitloom.core.dataset_names import (
     distinct_datasets,
     is_hub_repo_id,
 )
+from pitloom.core.hub_areas import HUB_NOT_OWNERS
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.dataset.values import stated_url
@@ -111,10 +112,6 @@ def gguf_py_title(text: str) -> str:
 #: The ``repo_url`` ``gguf-py`` writes for a card's Hub id ``owner/name``,
 #: and the pattern it reads a card's Hub link by (``gguf/metadata.py``).
 _GGUF_PY_HUB_URL = re.compile(r"https?://huggingface\.co/([^/]+)/([^/]+)")
-
-#: First path segments of ``huggingface.co`` that are a site area, not a
-#: repository owner.
-_HUB_AREAS = frozenset({"api", "blog", "collections", "docs", "papers", "spaces"})
 
 
 class GgufPyId(NamedTuple):
@@ -184,7 +181,7 @@ def _named_entry(
         page_id = hub_dataset_page(repo_url)
         if page_id is not None:
             return _hub_entry(page_id, repo_url, url_field), written
-        if written is not None and written.owner not in _HUB_AREAS:
+        if written is not None and written.owner.lower() not in HUB_NOT_OWNERS:
             hub_id = "/".join(written)
             if is_hub_repo_id(hub_id):
                 return _hub_entry(hub_id, None, url_field), written

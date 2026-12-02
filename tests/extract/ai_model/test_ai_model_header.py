@@ -32,6 +32,8 @@ from pitloom.extract.ai_model import (
     read_ai_model,
     read_ai_model_header,
 )
+from pitloom.extract.model_target import named_model_file
+from pitloom.messages import code_of
 
 _NOT_A_MODEL = "not an AI model file"  # what a refusal with no reason says
 
@@ -50,7 +52,7 @@ def _fixture(rel: str) -> Callable[[Path], Path]:
 
 def _gguf_as_onnx(tmp: Path) -> Path:
     f = tmp / "x.onnx"
-    f.write_bytes(_magic(AiModelFormat.GGUF) + b"\x00" * 20)
+    f.write_bytes(_GGUF_V3 + b"\x00" * 16)
     return f
 
 
@@ -179,18 +181,21 @@ _GGUF, _NPY, _FT, _CRF = (
         AiModelFormat.CRFSUITE,
     )
 )
+# Off their own suffix, GGUF needs a version and CRFsuite its model type.
+_GGUF_V3 = _GGUF + (3).to_bytes(4, "little")
+_CRF_FOMC = _CRF + b"\0" * 4 + b"FOMC"
 
 
 @pytest.mark.parametrize(
     ("header", "name", "expected"),
     [
         # magic beats a disagreeing extension, in both directions
-        (_GGUF + b"\0" * 5, "x.npy", AiModelFormat.GGUF),
+        (_GGUF_V3 + b"\0", "x.npy", AiModelFormat.GGUF),
         (_NPY + b"\0" * 5, "x.bin", AiModelFormat.NUMPY),
         (_FT + b"\0" * 5, "", AiModelFormat.FASTTEXT),
-        (_GGUF, "x.onnx", AiModelFormat.GGUF),
-        (_CRF + b"\0" * 5, "x.model", AiModelFormat.CRFSUITE),
-        (_CRF + b"\0" * 5, "x.bin", AiModelFormat.CRFSUITE),
+        (_GGUF_V3, "x.onnx", AiModelFormat.GGUF),
+        (_CRF_FOMC + b"\0", "x.model", AiModelFormat.CRFSUITE),
+        (_CRF_FOMC, "x.bin", AiModelFormat.CRFSUITE),
         (_CRF[:-1], "x.crfsuite", AiModelFormat.UNKNOWN),
         (_CRF[:-1], "x.model", AiModelFormat.UNKNOWN),
         (_LFS, "x.crfsuite", AiModelFormat.UNKNOWN),
@@ -249,7 +254,7 @@ _GGUF, _NPY, _FT, _CRF = (
         (b"\x80\x01", "x.pth", AiModelFormat.UNKNOWN),
         (b"\x80\x06", "x.pth", AiModelFormat.UNKNOWN),
         (b"PK\x03", "x.pt", AiModelFormat.UNKNOWN),
-        (_GGUF, "x.pth", AiModelFormat.GGUF),
+        (_GGUF_V3, "x.pth", AiModelFormat.GGUF),
         (b"", "x.bin", AiModelFormat.UNKNOWN),
         # Safetensors heuristic: needs all 9 bytes, 0 < size <= the format's
         # limit (safetensors' own, inclusive), then "{"
@@ -265,6 +270,82 @@ _GGUF, _NPY, _FT, _CRF = (
 )
 def test_detect_from_header(header: bytes, name: str, expected: AiModelFormat) -> None:
     assert detect_ai_model_format_from_header(header, name) == expected
+
+
+def _gguf(raw_version: bytes) -> bytes:
+    return _GGUF + raw_version + b"\0" * 8
+
+
+_TEXT_GGUF = b"GGUF is a file format for models\n"
+_TEXT_CRF = b"lCRF notes: FOMC is its model type\n"
+
+
+@pytest.mark.parametrize(
+    ("header", "name", "expected"),
+    [
+        # text opening with a printable magic is no model off its own suffix
+        (_TEXT_GGUF, "notes.txt", AiModelFormat.UNKNOWN),
+        (_TEXT_GGUF, "x.bin", AiModelFormat.UNKNOWN),
+        (_TEXT_GGUF, "x.onnx", AiModelFormat.ONNX),  # the suffix then decides
+        (_TEXT_CRF, "notes.txt", AiModelFormat.UNKNOWN),
+        (_TEXT_CRF, "x.model", AiModelFormat.UNKNOWN),
+        # GGUF: a uint32 version 1..65535 in either byte order
+        (_gguf((3).to_bytes(4, "little")), "x.txt", AiModelFormat.GGUF),
+        (_gguf((3).to_bytes(4, "big")), "x.txt", AiModelFormat.GGUF),
+        (_gguf((3).to_bytes(4, "little")), "x.bin", AiModelFormat.GGUF),
+        (_gguf((3).to_bytes(4, "big")), "x.bin", AiModelFormat.GGUF),
+        (_gguf((1).to_bytes(4, "little")), "x", AiModelFormat.GGUF),
+        (_gguf((0xFFFF).to_bytes(4, "big")), "x", AiModelFormat.GGUF),
+        (_gguf(b"\0" * 4), "x.txt", AiModelFormat.UNKNOWN),
+        (_gguf(b"\1\0\0\1"), "x.txt", AiModelFormat.UNKNOWN),  # both > 65535
+        (_gguf(b"\xff" * 4), "x.bin", AiModelFormat.UNKNOWN),
+        (_GGUF, "x.txt", AiModelFormat.UNKNOWN),
+        (_GGUF + b"\3\0\0", "x.txt", AiModelFormat.UNKNOWN),
+        # CRFsuite: the model type FOMC at bytes 8-12
+        (_CRF_FOMC, "x.txt", AiModelFormat.CRFSUITE),
+        (_CRF_FOMC[:-1], "x.bin", AiModelFormat.UNKNOWN),
+        (_CRF + b"\0" * 4 + b"FOMX", "x.model", AiModelFormat.UNKNOWN),
+        # under its own suffix the magic alone suffices (the reader then
+        # says what is wrong), in any letter case
+        (_TEXT_GGUF, "x.gguf", AiModelFormat.GGUF),
+        (_TEXT_GGUF, "x.GGUF", AiModelFormat.GGUF),
+        (_GGUF, "x.gguf", AiModelFormat.GGUF),
+        (_TEXT_CRF, "x.crfsuite", AiModelFormat.CRFSUITE),
+    ],
+    ids=(
+        "text-gguf-txt text-gguf-bin text-gguf-onnx text-crf-txt text-crf-model "
+        "v3-le-txt v3-be-txt v3-le-bin v3-be-bin v1-le v65535-be v0 both-over "
+        "all-ff magic-only version-cut fomc fomc-cut fomx "
+        "text-own-gguf text-own-GGUF magic-own-gguf text-own-crfsuite"
+    ).split(),
+)
+def test_a_printable_magic_needs_a_second_check_off_its_suffix(
+    header: bytes, name: str, expected: AiModelFormat
+) -> None:
+    assert detect_ai_model_format_from_header(header, name) == expected
+
+
+_REAL = sorted(_AIMODELS.glob("gguf/*.gguf")) + sorted(_AIMODELS.glob("crfsuite/*.*"))
+
+
+@pytest.mark.parametrize(
+    "model", [m for m in _REAL if m.suffix != ".py"], ids=lambda m: str(m.name)
+)
+def test_a_real_model_under_another_suffix_passes_the_second_check(
+    tmp_path: Path, model: Path
+) -> None:
+    """Drift guard: the second check admits what the format's reader reads."""
+    fmt = AiModelFormat[model.parent.name.upper()]
+    copy = shutil.copy(model, tmp_path / "x.dat")
+    assert detect_ai_model_format(Path(copy)) == fmt
+
+
+def test_text_named_gguf_is_still_read_as_gguf_and_refused(tmp_path: Path) -> None:
+    f = tmp_path / "x.gguf"
+    f.write_bytes(_TEXT_GGUF)
+    assert detect_ai_model_format(f) == AiModelFormat.GGUF
+    with pytest.raises(ValueError):
+        read_ai_model(f)
 
 
 @pytest.mark.parametrize(
@@ -294,7 +375,7 @@ def test_detect_from_header(header: bytes, name: str, expected: AiModelFormat) -
         (b"/opt/lib\n", "x.pth", None),
         (b"/opt/lib\n", "x.pt", None),
         (b"", "x.gguf", None),
-        (_GGUF, "x.keras", None),
+        (_GGUF_V3, "x.keras", None),
     ],
 )
 def test_contradicted_format(
@@ -393,3 +474,26 @@ def test_a_git_lfs_version_line_must_be_complete(
     f.write_bytes(f"version {url}".encode() + tail + b"oid sha256:00\n")
     assert is_git_lfs_pointer(read_ai_model_header(f)) is is_pointer
     assert (detect_ai_model_format(f) == AiModelFormat.UNKNOWN) is is_pointer
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "code"),
+    [
+        ("notes.txt", b"GGUF is a file format\n", None),
+        ("notes.txt", b"lCRF notes: FOMC\n", None),
+        ("x.bin", b"GGUF is a file format\n", "model-wrong-format"),
+    ],
+    ids=["gguf-text", "crf-text", "gguf-text-bin"],
+)
+def test_generate_file_takes_text_with_a_magic_for_no_model(
+    tmp_path: Path, name: str, content: bytes, code: str | None
+) -> None:
+    """``generate FILE``'s resolver: text is no model off its own suffix, and
+    a model suffix (``.bin``) with no model is refused."""
+    (tmp_path / name).write_bytes(content)
+    if code is None:
+        assert named_model_file(tmp_path / name, name) is None
+        return
+    with pytest.raises(ValueError) as caught:
+        named_model_file(tmp_path / name, name)
+    assert code_of(caught.value) == code

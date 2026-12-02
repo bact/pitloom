@@ -120,7 +120,7 @@ def test_two_models_share_one_agent_and_neither_is_supplied() -> None:
     )
     (agent,) = [e for e in _of_type(graph, "Agent") if e["name"] == "Org"]
     packages = {e["name"]: e for e in _of_type(graph, "ai_AIPackage")}
-    assert set(packages) == {"a", "b", "base"}
+    assert set(packages) == {"a", "b", "up/base"}
     assert packages["a"]["originatedBy"][0] == agent["spdxId"]
     assert packages["b"]["originatedBy"] == [agent["spdxId"]]
     assert all("suppliedBy" not in e for e in packages.values())

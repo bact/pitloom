@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -75,11 +75,11 @@ Ids, names and output:
   2026-10-15 for wheels: `identity_known` is `False`, the package is not looked
   up or recorded, one `INFO:`, and the base file name seeds the document uuid.
   Embed routes (standalone, `--project-dir`) share the helper
-  `wheel_document_identity()`, the `INFO:` once per batch. Still open: the
-  sdist placeholders (two sdists with PKG-INFO lacking `Name` share a doc uuid
-  and reuse a pinned `unknown` id)
-  (`extract/project/sdist.py` `Name` default `unknown`, `_sdist_pyproject.py`;
-  `_parse_pkg_info` sets `provenance['name']` even when absent) are unfixed.
+  `wheel_document_identity()`, the `INFO:` once per batch. Resolved for
+  sdists by #612 the same way (`core.document.archive_identity()`, which the
+  wheel helper now calls; `name_known()`, one predicate for both, a blank or
+  legacy `UNKNOWN` name being none): neither sdist reader claims
+  `provenance['name']` for a name it did not read.
 - **Default SBOM file name:** switch embed, the Hatchling hook and `loom
   project` default output to PEP 427 escaped `<name>-<version>` together, own
   PR after #266 (user 2026-10-02). Include the Windows-invalid characters

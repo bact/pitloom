@@ -5,14 +5,15 @@
 
 """AI model package building and external references for SPDX 3.
 
-See also: :mod:`pitloom.assemble.spdx3.ai` for model assembly into SBOM documents.
+See also: :mod:`pitloom.assemble.spdx3.ai` for model assembly into SBOM
+documents, :mod:`pitloom.assemble.spdx3._ai_base_model` for base-model lineage.
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -20,8 +21,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_package_comment import package_comment
 from pitloom.assemble.spdx3._display_text import (
-    BASE_MODEL,
-    BASE_MODEL_RELATIONSHIP,
     escaped_properties,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
@@ -47,9 +46,8 @@ from pitloom.core.model_parameters import (
     ParameterCountRejected,
     stated_parameter_count,
 )
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.models import generate_spdx_id
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
-from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -189,7 +187,6 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
-    cache: dict[str, str] = field(default_factory=dict)
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
@@ -216,86 +213,6 @@ def warn_related_name_cut(label: str, ai_model: AiModelMetadata) -> None:
     was cut to the name cap."""
     fmt, where = _model_where(ai_model)
     warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, f"{label} cut")
-
-
-def _find_or_create_base_pkg(
-    base_model_str: str, ctx: _LineageContext, ai_model: AiModelMetadata
-) -> tuple[str, spdx3.ai_AIPackage | None]:
-    """Find an existing base model package, or create a new external
-    reference node; return its spdxId and the package when created."""
-    pkg_name = cap_related_name(
-        base_model_str.rsplit("/", maxsplit=1)[-1], "base model name", ai_model
-    )
-    # A package already finished has its name escaped.
-    names = {base_model_str, pkg_name}
-    names |= {escape_display_controls(name) for name in names}
-    for obj in ctx.exporter.object_set.objects:
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
-            return require_spdx_id(obj), None
-
-    base_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-    )
-    base_pkg = spdx3.ai_AIPackage(
-        spdxId=base_spdx_id,
-        name=pkg_name,
-        creationInfo=ctx.creation_info,
-    )
-    url = (
-        base_model_str
-        if base_model_str.startswith(("http://", "https://"))
-        else f"https://huggingface.co/{base_model_str}"
-    )
-    base_pkg.externalRef.append(
-        spdx3.ExternalRef(
-            externalRefType=spdx3.ExternalRefType.altWebPage,
-            locator=[url],
-            comment="Base model repository",
-        )
-    )
-    ctx.exporter.add_package(base_pkg)
-    return base_spdx_id, base_pkg
-
-
-def _add_base_model_lineage(
-    ai_pkg: spdx3.ai_AIPackage,
-    ai_model: AiModelMetadata,
-    ctx: _LineageContext,
-) -> list[tuple[str, spdx3.Element]]:
-    """Add native descendantOf Relationship linking ai_pkg to its base model;
-    return the elements created, labelled for :func:`finish_ai_package`."""
-    base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
-    if not base_model_id:
-        return []
-
-    created: list[tuple[str, spdx3.Element]] = []
-    base_model_str = str(base_model_id)
-    base_spdx_id = ctx.cache.get(base_model_str)
-    if base_spdx_id is None:
-        base_spdx_id, base_pkg = _find_or_create_base_pkg(base_model_str, ctx, ai_model)
-        ctx.cache[base_model_str] = base_spdx_id
-        if base_pkg is not None:
-            created.append((BASE_MODEL, base_pkg))
-
-    rel_relation = ai_model.base_model_relation or ai_model.extra_data.get(
-        "hf.base_model_relation"
-    )
-
-    rel = build_relationship(
-        from_id=require_spdx_id(ai_pkg),
-        to_ids=[base_spdx_id],
-        rel_type=spdx3.RelationshipType.descendantOf,
-        doc_name=ctx.doc_name,
-        doc_uuid=ctx.doc_uuid,
-        creation_info=ctx.creation_info,
-        id_suffix="Relationship-lineage",
-    )
-    if rel:
-        if rel_relation:
-            rel.comment = f"base_model_relation:{rel_relation}"
-        ctx.exporter.add_relationship(rel)
-        created.append((BASE_MODEL_RELATIONSHIP, rel))
-    return created
 
 
 def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:

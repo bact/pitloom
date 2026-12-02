@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV1Encoder,
     ProvenanceEncoder,
+    display_escaped,
     filter_high_signal,
     is_license_concluded,
     resolve_encoder,
@@ -204,14 +205,13 @@ def build_enrichment_annotation(
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "changes": changes,
+        "changes": display_escaped(changes),
     }
     return _build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _artifact_metadata_envelope(
     source_format: str,
     kept_metadata: dict[str, Any],
@@ -435,7 +435,7 @@ def build_provenance_annotation(
         ) from exc
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def emit_provenance(
     subject: spdx3.Element,
     provenance: dict[str, str],

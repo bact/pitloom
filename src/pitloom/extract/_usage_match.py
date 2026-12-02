@@ -12,7 +12,8 @@ if any, end the model's own path. ``"model.ftz"`` names every model called
 part that is not known (``%s``, ``{}``, a part of an f-string) hides the
 directories before it.
 
-See also: :mod:`pitloom.extract._usage_ast` (which finds the paths).
+See also: :mod:`pitloom.extract._usage_paths` (which joins the paths) and
+:mod:`pitloom.extract._usage_ast` (what each is used for).
 """
 
 from __future__ import annotations
@@ -71,8 +72,13 @@ class UsageModel:
 
 
 def literal_text(value: object) -> str | None:
-    """The text of a string literal; ``None`` for any other value, and for a
-    string holding :data:`_HOLE` (a NUL, which no path can hold)."""
+    """The text of a string or bytes literal (a bytes path, decoded as a
+    POSIX file system name is; Windows reads one as strict UTF-8); ``None``
+    for any other value, and for one holding :data:`_HOLE` (a NUL, which no
+    path can hold). Where a bytes literal is a path at all is for the caller
+    (:class:`pitloom.extract._usage_paths.PathReader`) to say."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "surrogateescape")
     if isinstance(value, str) and _HOLE not in value:
         return value
     return None

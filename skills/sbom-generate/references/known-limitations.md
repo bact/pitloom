@@ -80,9 +80,9 @@ no licence relationship -- Pitloom never asserts a licence it was not told
 Formats, suffixes and header checks:
 <https://bact.github.io/pitloom/ai-model-formats/>; what counts as a model:
 <https://bact.github.io/pitloom/ai-model-scan-limits/#what-is-a-model>. A
-`.bin` or `.model` file without a format's magic, and a Python
-path-configuration `.pth`, are silently not models (other tools use those
-suffixes).
+`.bin` or `.model` file without a format's magic (or text that only opens
+with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
+not models (other tools use those suffixes).
 
 A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
 entry `Source: <model file> | Field: ...`; its `name` is the file's stem
@@ -209,8 +209,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   points), the digest of the whole name keeping two long names apart: the
   model's own name, or its file name stem, whichever is shown, and its
   base model, dataset and dataset creator names, and the model originator
-  names. A base model's or dataset's registry key and `spdxId` use the same cut
-  name (a model with a file is keyed by its path instead); a generic `Agent`
+  names. A dataset's registry key, and a base model's or dataset's `spdxId`,
+  use the same cut name (a model with a file is keyed by its path instead; a
+  base-model stub is never in the registry); a generic `Agent`
   (originator, supplier, dataset creator) has an id carrying its name,
   `Agent-<name>-1` (`--update-id-registry` records it by name, but nothing
   looks it up).

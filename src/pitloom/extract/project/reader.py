@@ -41,11 +41,13 @@ from pitloom.extract.project.installed import (
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.project.setuptools import read_setuptools
-from pitloom.messages import CodedFileNotFoundError, emit
+from pitloom.messages import CodedFileNotFoundError, CodedValueError, emit
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
+    PROJECT_NAME_MISSING,
     PROJECT_NO_NAME_LINE,
+    PYPROJECT_NAME_LINE,
 )
 from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
@@ -79,7 +81,7 @@ def _say_fallback(pyproject_path: Path, has_project: bool) -> None:
         )
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def _fallback_to_setuptools(
     project_path: Path,
     metadata: ProjectMetadata,
@@ -128,6 +130,27 @@ def _fallback_to_setuptools(
     if source == PYPROJECT_SOURCE:
         return metadata, pitloom_config, pyproject_path
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
+
+
+def _require_project_name(pyproject_path: Path, metadata: ProjectMetadata) -> None:
+    """Refuse a ``[project]`` table with no name (*metadata* has none), called
+    only when no setup.cfg or setup.py can name the project: PEP 621 requires
+    ``name``, and an empty-named package would drop the table's version and
+    dependencies.
+
+    A file with no ``[project]`` table (``[build-system]`` only) is left to
+    the caller: it names nothing, but is no PEP 621 error.
+
+    Raises:
+        pitloom.messages.CodedValueError: ``project-name-missing``.
+    """
+    if metadata.name:
+        return
+    data = load_project_toml(pyproject_path, kind="pyproject.toml", use=METADATA_USE)
+    if "project" in data:
+        raise CodedValueError(
+            PROJECT_NAME_MISSING, line=PYPROJECT_NAME_LINE, file=pyproject_path
+        )
 
 
 def read_project(
@@ -233,6 +256,7 @@ def read_project(
                 read_config=read_config,
             )
         else:
+            _require_project_name(pyproject_path, metadata)
             config_path = pyproject_path
     elif setup_cfg.exists() or setup_py.exists():
         metadata, pitloom_config = read_setuptools(

@@ -311,9 +311,11 @@ def test_a_local_path_that_looks_like_an_address_is_still_a_path(
         "https://huggingface.co/spaces/o/app",
         "https://huggingface.co/spaces/o/app/tree/main/src",
         "https://huggingface.co/datasets/o/data",
+        "https://huggingface.co/kernels/o/gemm",
+        "https://hf.co/kernels/o/gemm/tree/main/src",
     ],
 )
-def test_a_hugging_face_space_or_dataset_is_fetched_as_a_git_repository(
+def test_a_hugging_face_space_dataset_or_kernel_is_fetched_as_a_git_repository(
     command: str,
     url: str,
     fetched: dict[str, object],

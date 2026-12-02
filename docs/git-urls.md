@@ -58,7 +58,7 @@ from the server's own branches and tags, longest match first.
 | Gitiles (Gerrit's code browser, `*.googlesource.com`) | `…/+/refs/heads/<ref>/<folder>`, `…/+/refs/tags/<ref>/<folder>`, `…/+/<ref>/<folder>` | branch, tag; folder |
 | cgit (kernel.org, Launchpad) | `…/tree/<folder>?h=<ref>`, `…/log/?h=<ref>`, `…/commit/?id=<sha>` | branch, tag, commit; folder |
 | Azure DevOps | `…/_git/<repo>?path=/<folder>&version=GB<branch>` (`GT` tag, `GC` commit) | branch, tag, commit; folder |
-| Hugging Face Space or dataset | `huggingface.co/spaces/<org>/<name>`, `…/datasets/<org>/<name>`, with `…/tree/<ref>/<folder>` or `…/blob/<ref>/<file>` | branch, tag, commit; folder |
+| Hugging Face Space, dataset or kernel | `huggingface.co/spaces/<org>/<name>`, `…/datasets/<org>/<name>`, `…/kernels/<org>/<name>`, with `…/tree/<ref>/<folder>` or `…/blob/<ref>/<file>` | branch, tag, commit; folder |
 
 - A page URL naming a **file** (`blob` or `raw`) reads the folder that holds it,
   unless the file is an AI model: then it is the model that is read (see
@@ -88,8 +88,9 @@ from the server's own branches and tags, longest match first.
   the repository is not found, the whole URL as the repository.
 - A Hugging Face **model** address (`huggingface.co/<org>/<name>`, also `hf.co`
   and `www.` forms) is not a Git repository for Pitloom: `loom model` reads it,
-  and `loom project` refuses it with a message naming `loom model`. A **Space**
-  or **dataset** (`huggingface.co/spaces/...`, `.../datasets/...`) is a Git
+  and `loom project` refuses it with a message naming `loom model`. A **Space**,
+  **dataset** or **kernel** (`huggingface.co/spaces/...`, `.../datasets/...`,
+  `.../kernels/...`) is a Git
   repository and is fetched like any other (Git LFS files stay pointers; see
   below). A Space with no `pyproject.toml`, `setup.cfg` or `setup.py` has no
   Python project to read, and `loom project` says so (naming `loom model` when
@@ -101,7 +102,7 @@ from the server's own branches and tags, longest match first.
   page of the file instead. A Hugging Face `/resolve/` file link of a model
   (`huggingface.co/<org>/<name>/resolve/main/<file>`) is read as the Hub
   model `<org>/<name>`: the file part is dropped and no model file is read.
-  The `/resolve/` link of a Space or a dataset is taken as a repository and
+  The `/resolve/` link of a Space, a dataset or a kernel is taken as a repository and
   fails as `raw.githubusercontent.com` does: give the repository address.
 - A **PyPI** address is not a Git URL: `pypi.org`, `www.pypi.org`, any other
   `*.pypi.org` host and `pypi.python.org` are never cloned. `loom wheel`,
@@ -165,6 +166,9 @@ a release):
   `--filter=blob:limit` with HTTP 400. Pitloom asks again without the filter
   (an `INFO:` says so), also for a tag or commit page; a size cap, where one is
   set (see below), still bounds the transfer.
+- **Hugging Face kernel** (`huggingface.co/kernels/...`, 2026-12-02,
+  `kernels-community/activation`): the bare URL and a `/tree/<branch>` page
+  were cloned by hand; a kernel is in no live test.
 - **GNU Savannah**: the web pages (`/cgit/…`, `/gitweb/…`) redirect to hosts
   that answered 502 when tried; only the clone URL was fetched.
 - **Gogs**: not tried live (the public demo, `try.gogs.io`, holds no
@@ -276,7 +280,7 @@ PyTorch, PT2, Safetensors). Which command reads which URL:
   the checkout.
 - `--offline` is an error for `loom model <url>` too: nothing is fetched.
 - Only a Git repository is read this way. A Hugging Face **model** (not
-  Space or dataset) address is read through the Hub, which reads the model
+  Space, dataset or kernel) address is read through the Hub, which reads the model
   card and repository metadata and never opens a weights file: see
   [AI model formats](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 

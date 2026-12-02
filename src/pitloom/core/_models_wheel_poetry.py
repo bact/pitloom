@@ -19,6 +19,7 @@ from typing import Any
 
 from pitloom.core._models_wheel_clone import LeftOut
 from pitloom.core._models_wheel_guard import discovery_deadline
+from pitloom.core._models_wheel_poetry_relay import relay_poetry_core_output
 from pitloom.core._models_wheel_types import (
     IncludedFile,
     to_posix_distribution_path,
@@ -95,12 +96,14 @@ def discover(
     accepts a pre-parsed mapping, so the extra read and parse per call is
     unavoidable.
     """
-    # pylint: disable=import-outside-toplevel,cyclic-import
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from poetry.core.factory import Factory
+
+    # pylint: disable-next=import-outside-toplevel
     from poetry.core.masonry.builders.wheel import WheelBuilder
 
     try:
-        with discovery_deadline(project_dir):
+        with relay_poetry_core_output(), discovery_deadline(project_dir):
             poetry_project = Factory().create_poetry(project_dir)
             if in_remote_clone():
                 _confine(poetry_project.package, project_dir)

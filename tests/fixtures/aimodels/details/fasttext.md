@@ -31,8 +31,9 @@ File details for `fasttext/`. See also: [AI model fixtures](../README.md)
 Notable metadata extracted by the fastText extractor:
 
 - `type_of_model` = `"supervised"` (from `args.model`)
+- `quantization` = `"product quantization"` (the `quant_input` flag)
 - `hyperparameters`: `dim=16`, `epoch=5`, `wordNgrams=1`,
-  `minCount=1000`, `minn=2`, `maxn=4`, `neg=5`, `bucket=2000000`, `ws=5`
+  `minCount=1000`, `minn=2`, `maxn=4`, `neg=5`, `bucket=2000000`, `ws=5`, `qout=false`
   (`lr` is not in the file: a loaded model reports the default 0.05, so it
   is not read)
 - `properties["lossName"]` = `"hs"` (hierarchical softmax)
@@ -63,8 +64,9 @@ Notable metadata extracted by the fastText extractor:
 Notable metadata extracted by the fastText extractor:
 
 - `type_of_model` = `"supervised"` (from `args.model`)
+- `quantization` = `"product quantization"` (the `quant_input` flag)
 - `hyperparameters`: `dim=21`, `epoch=100`, `wordNgrams=4`,
-  `minCount=1`, `minn=3`, `maxn=6`, `neg=5`, `bucket=33502`, `ws=5`
+  `minCount=1`, `minn=3`, `maxn=6`, `neg=5`, `bucket=33502`, `ws=5`, `qout=false`
   (no `lr`, as above)
 - `properties["lossName"]` = `"softmax"`
 - `properties["labels"]` = `'["__label__q","__label__pos","__label__neu","__label__neg"]'`

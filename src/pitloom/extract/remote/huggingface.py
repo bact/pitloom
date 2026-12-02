@@ -76,6 +76,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.hub_areas import HUB_GIT_AREAS
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.core.url_masking import sanitize_url
@@ -128,10 +129,11 @@ __all__ = [
 
 # Match full HF model URLs: https://huggingface.co/owner/name[/anything], also
 # as http, www.huggingface.co or hf.co, in any case of the scheme and host. A
-# Space or a dataset (``/spaces/...``, ``/datasets/...``) is a Git repository,
-# not a model.
+# Space, a dataset or a kernel (``HUB_GIT_AREAS``) is a Git repository, not a
+# model.
 _HF_URL_RE = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/(?!(?:spaces|datasets)/)"
+    rf"https?://{HUB_HOST_PATTERN}/"
+    rf"(?!(?:{'|'.join(sorted(map(re.escape, HUB_GIT_AREAS)))})/)"
     r"([^/?#]+/[^/?#]+?)(?:[/?#].*)?$",
     re.IGNORECASE,
 )
@@ -377,7 +379,6 @@ def read_huggingface(
     """
     try:
         __import__(HUB.module)
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise import_failed(HUB, exc) from exc
@@ -402,7 +403,6 @@ def _read_repository(
 ) -> AiModelMetadata:
     """:func:`read_huggingface` of *model_id*, its files downloaded by
     *hub*; *as_id*: the target was spelt as a model id."""
-    model_name = model_id.split("/")[-1]
     provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
 
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)
@@ -442,7 +442,7 @@ def _read_repository(
             model_format=AiModelFormat.UNKNOWN,
             framework=library_name or type_of_model,
         ),
-        name=model_name,
+        name=model_id,
         version=revision.version,
         release_time=revision.release_time,
         description=description,

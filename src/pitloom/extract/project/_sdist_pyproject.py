@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -32,6 +33,7 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
+PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
 _PYPROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
 
 
@@ -102,13 +104,16 @@ def metadata_from_pyproject(
         proj = {}
     license_name, license_prov = license_from_project_table(proj, licence.get)
     dependencies = _base_dependencies(proj, where)
+    name = stated_name(proj.get("name"))
     metadata = ProjectMetadata(
-        name=proj.get("name", "unknown"),
+        name=name or UNKNOWN_NAME,
         version=proj.get("version"),
         description=proj.get("description"),
         license_name=license_name,
         dependencies=dependencies or [],
     )
+    if name:
+        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)

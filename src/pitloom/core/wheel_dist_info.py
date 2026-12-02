@@ -245,7 +245,6 @@ def open_wheel_zip(path: Path, *, name: Path | str | None = None) -> zipfile.Zip
         raise
     except MemoryError:
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         raise refuse_unopenable(given.name, exc) from exc

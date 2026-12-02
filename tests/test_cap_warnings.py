@@ -146,14 +146,15 @@ _ALLOWED = {
     "extract/_file_headers.py:_HEADER_SCAN_MAX_BYTES": "headers lead a file",
     "extract/_file_headers.py:_HEADER_SCAN_MAX_LINES": "headers lead a file",
     "extract/_interrupt_hold.py:HOLD_LIMIT": _NOT_INPUT,
-    "extract/_usage_ast.py:_MAX_DEPTH": "over it: the expression gives no edge",
-    "extract/_usage_ast.py:_MAX_PATH_CHARS": "over it: the expression gives no edge",
+    "extract/_usage_paths.py:_MAX_DEPTH": "over it: the expression gives no edge",
+    "extract/_usage_paths.py:_MAX_PATH_CHARS": "over it: the expression gives no edge",
     "extract/_license_resolve.py:_MAX_RESOLUTIONS": (
         "a cache size: answers are asked again"
     ),
     "cli/commands/utils.py:_MAX_LIST_ENDS": "a search bound: the text stays as is",
     "extract/_license_text_match.py:_SCORE_CAP": _NOT_INPUT,
     "extract/_license_classify.py:_MAX_EXPRESSION_LENGTH": _HEURISTIC,
+    "extract/ai_model/_header_confirm.py:_MAX_GGUF_VERSION": _HEURISTIC,
     "extract/ai_model/safetensors.py:SAFETENSORS_FORMAT_MAX_HEADER_BYTES": _HEURISTIC,
     "extract/remote/_git_folder.py:_HINT_LIMIT": _DISPLAY,
     "extract/remote/_git_redirect.py:MAX_REDIRECTS": "over it: ERROR",

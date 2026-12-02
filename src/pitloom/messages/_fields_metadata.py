@@ -15,12 +15,11 @@ and :mod:`pitloom.messages._file_discovery` (the lines).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import free_text, joined, plain_text
 
 #: The file discoverers a line names, as Pitloom names each one.
@@ -44,7 +43,7 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "discoverer": Field(
-            "|".join(re.escape(name) for name in DISCOVERERS),
+            one_of(DISCOVERERS),
             plain_text,
             "<discoverer>",
             "the file discoverer of the project's build backend: "

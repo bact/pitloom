@@ -205,7 +205,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         MAX_MODEL_NAME_CHARS
     }
     base = [e for e in graph if e["type"] == "ai_AIPackage" and e["name"] != "m"]
-    assert [e["name"] for e in base] == [cap_model_name(_LONG)]
+    assert [e["name"] for e in base] == [cap_model_name(f"org/{_LONG}")]
     assert sorted(logged_warnings(caplog)) == [
         f"FORMAT=gguf FILE=m.gguf: larger than the 1024-character name cap; {label} cut"
         for label in ("base model name", "dataset creator name", "dataset name")

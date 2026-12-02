@@ -27,7 +27,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 13 codes
-- [Model fields](message-codes-model-fields.md): 6 codes
+- [Model fields](message-codes-model-fields.md): 7 codes
 - [Targets](message-codes-targets.md): 17 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
@@ -35,7 +35,7 @@ the table of prefixes.
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
 - [Builds and temporary directories](message-codes-build.md): 7 codes
-- [Files and size caps](message-codes-files.md): 9 codes
+- [Files and size caps](message-codes-files.md): 10 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
@@ -84,7 +84,7 @@ the table of prefixes.
 | [`dataset-field-invalid`](message-codes-datasets.md#dataset-field-invalid) | WARNING | 0.25.0 |
 | [`dataset-name-missing`](message-codes-datasets.md#dataset-name-missing) | ERROR | 0.25.0 |
 | [`datetime-missing`](message-codes-fragments.md#datetime-missing) | WARNING | 0.25.0 |
-| [`datetime-not-recordable`](message-codes-wheel-sboms.md#datetime-not-recordable) | INFO | 0.25.0 |
+| [`datetime-not-recordable`](message-codes-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO | 0.25.0 |
 | [`datetime-unpinned`](message-codes-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](message-codes-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](message-codes-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
@@ -106,6 +106,7 @@ the table of prefixes.
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](message-codes-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](message-codes-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/not-declared-encoding`](message-codes-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
@@ -172,6 +173,7 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](message-codes-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
+| [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](message-codes-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](message-codes-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](message-codes-models.md#model-unreadable) | WARNING | 0.22.0 |

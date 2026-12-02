@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,9 +10,11 @@ SPDX-License-Identifier: CC0-1.0
 
 Status: planned; only the library skeleton, the pickle opcode walker
 (`formats/pickle_walk.py`), the CRFsuite reader (`formats/crfsuite.py`) and
-the GGUF header reader (`formats/gguf_header.py`, step 3, #517) are built;
-the other readers are still to do. 0.20.0's #263 gates and bounds are the
-stable baseline the new readers are tested against. Replaces the
+the GGUF header reader (`formats/gguf_header.py`, step 3, #517) are built,
+with fastText's layout walk (`formats/fasttext_layout.py`, part of step 4)
+as a check before the native load; the other readers are still to do.
+0.20.0's #263 gates and bounds are the stable baseline the new readers are
+tested against. Replaces the
 earlier subprocess-isolation plan (kept below as the fallback for HDF5
 only). Summarised in
 [roadmap.md](roadmap.md) as one bullet linking here.
@@ -166,7 +168,10 @@ settle on the easy ones):
    dictionary (`nwords`, `nlabels`, per entry a NUL-terminated string,
    `int64` count, `int8` type) keeping only labels, bounded by the entry
    cap; stop before the input matrix. Quantised `.ftz` shares the header
-   and dictionary layout: verify on a real `.ftz`.
+   and dictionary layout (verified on `lid.176.ftz`). Built: the walk of
+   the whole layout, refusing before the native load a cut file, a value
+   that crashes or hangs the loader, and n-grams over a subword bound
+   (#634); still to do: keeping the Args and labels and dropping the load.
 5. **ONNX.** Walk the `ModelProto` wire format by field number and wire
    type: read `ir_version`, `producer_*`, `domain`, `model_version`,
    `doc_string`, `opset_import` and `metadata_props`; inside `graph`,

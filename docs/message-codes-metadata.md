@@ -28,7 +28,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
 | [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
-| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
+| [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 
 ### `dynamic-field-needs-build`
 
@@ -238,6 +238,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   writes nothing for it (exit 1).
 - **Means**: No project name is found where the project's build backend reads
   it: a Poetry project names it in neither [tool.poetry] nor [project]; a
+  [project] table without name, and no setup.cfg or setup.py to read instead; a
   setuptools project in neither setup.cfg [metadata] nor a setup(name=...)
   string literal (a name computed by code is not read). A setup.py that does not
   parse says metadata-malformed first.
@@ -264,4 +265,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: DIR=<dir>: no project name in setup.cfg [metadata] or a literal setup(name=...) [project-name-missing]
   WARNING: FILE=<file>: [metadata] has no project name [project-name-missing]
   WARNING: FILE=<file>: no project name: setup(name=...) is not a string literal [project-name-missing]
+  ERROR: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
   ```
+
+- **Since**: 0.25.0; line 9: 0.25.2

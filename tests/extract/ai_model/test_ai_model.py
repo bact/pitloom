@@ -225,6 +225,7 @@ def test_detect_format_bin_without_file_is_unknown() -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.platform
 @pytest.mark.parametrize(
     "fmt",
     [
@@ -236,7 +237,8 @@ def test_detect_format_bin_without_file_is_unknown() -> None:
 )
 def test_sniff_magic_beats_wrong_extension(tmp_path: Path, fmt: AiModelFormat) -> None:
     f = tmp_path / "model.bin"
-    f.write_bytes(_magic(fmt) + b"\x00" * 20)
+    # a GGUF version 3 (off its suffix GGUF needs one); the rest ignore it
+    f.write_bytes(_magic(fmt) + b"\x03" + b"\x00" * 19)
     assert detect_ai_model_format(f) == fmt
 
 

@@ -40,7 +40,7 @@ from pitloom.id_registry._ambiguous import (
     unique_file_keys,
 )
 from pitloom.id_registry._harvest._index import SpdxIdIndex
-from pitloom.id_registry._harvest._skip import unrecordable
+from pitloom.id_registry._harvest._skip import unrecordable, without_base_stubs
 from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
@@ -270,7 +270,9 @@ def _harvest_elements(
     untouched; an element R-keep skips (:func:`_r_kept`), a stale one or a
     Git LFS pointer's twin (:func:`~pitloom.id_registry._ambiguous._stale`,
     :func:`~pitloom.id_registry._ambiguous.pointer_twins`: never written,
-    its id reserved) neither counts toward nor blocks one. *imported*: ``id
+    its id reserved) neither counts toward nor blocks one, nor does a
+    base-model stub (:func:`~pitloom.id_registry._harvest._skip.without_base_stubs`),
+    left out on every route. *imported*: ``id
     import`` (see :func:`_import_sbom_element`), else a run's auto-harvest,
     which first keys its fragment models (:func:`_model_file_keys`).
     *keys*: the keys the run's lookups recorded, or (``id import``) the
@@ -284,7 +286,7 @@ def _harvest_elements(
     run's auto-harvest passes no element that never looked the registry up
     (see :func:`~pitloom.id_registry._ambiguous._ambiguous_keys`).
     """
-    objects = list(sorted_objects)
+    objects = without_base_stubs(sorted_objects, registry.reserve_id)
     if not imported:
         objects, keys = _model_file_keys(registry, objects, keys, hashes)
     stale = _stale(objects, keys, hashes)

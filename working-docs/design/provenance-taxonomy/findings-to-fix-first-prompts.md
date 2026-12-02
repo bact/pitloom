@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-11-28
+Last-Modified: 2026-11-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -201,7 +201,8 @@ Ruled 2026-11-28 (resweep-rulings.md, C10): a released term is never
 renamed, so the first release of the new vocabulary must be right, and
 nothing may hang on today's wording when it lands.
 
-2a. PIT-3 [main 88ad620e]. The document id hangs on a provenance string.
+2a. PIT-3 [main 88ad620e]. DONE: pull request 582.
+  The document id hangs on a provenance string.
   core/models.py:192-199, compute_doc_uuid: the seed takes
   "\x00" + locked_dependencies_provenance. Two callers pass it:
   assemble/spdx3/document.py:187 and assemble/_model_generator.py:195
@@ -239,6 +240,8 @@ nothing may hang on today's wording when it lands.
   function that names the target, and no other trace.
 
 2b. PIT-1 [main 88ad620e, counted by a scan of the syntax tree].
+  DONE for the 62 and the 4: pull request 583. The 61 whole literals
+  are open.
   Provenance segments built by hand: 62 strings with an interpolated
   value and 4 suffix constants (core/model_originators.py:31,34;
   core/model_parameters.py:42,44); 55 of the 62 are in

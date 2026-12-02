@@ -9,7 +9,7 @@ Zstandard error probe.
 See also: tests/core/test_wheel_dist_info_names.py (the file name and the
 directory name), tests/extract/test_wheel_identity.py (``read_wheel``),
 tests/test_wheel_identity_surfaces.py (every surface) and
-tests/assemble/test_embed_internals.py (``_find_dist_info_prefix``).
+tests/assemble/test_embed_internals.py (``find_dist_info_prefix``).
 """
 
 # pylint: disable=missing-function-docstring,protected-access

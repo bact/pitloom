@@ -6,8 +6,9 @@
 """A model read whole but for some of its fields: a part the reader could
 not read (``model-field-unreadable``), a key the file states twice
 (``model-field-conflict``), a field SPDX 3.0.1 has no property for
-(``field-not-recordable``), and a value its property cannot hold
-(``model-field-invalid``).
+(``field-not-recordable``), a value its property cannot hold
+(``model-field-invalid``), and a base model that is the model itself
+(``model-field-invalid/own-base``).
 
 A reader's line names no model: the scan puts
 :data:`~pitloom.messages.RELAY_FRAME` (``FORMAT=<fmt> FILE=<path>: ``)
@@ -46,6 +47,9 @@ FASTTEXT_ARGS_LINE: Final = _skipped(
 )
 FASTTEXT_LABELS_LINE: Final = _skipped(
     "failed to read fastText model labels: %(error)s", _LOWER_SINCE
+)
+FASTTEXT_QUANT_LINE: Final = _skipped(
+    "failed to read fastText model.f.isQuant(): %(error)s", "0.25.2"
 )
 #: fickling refused the pickle (shared by the bound and the parse).
 FICKLING_PARSE_LINE: Final = _skipped(
@@ -104,6 +108,7 @@ MODEL_FIELD_UNREADABLE: Final = Message(
     lines=(
         FASTTEXT_ARGS_LINE,
         FASTTEXT_LABELS_LINE,
+        FASTTEXT_QUANT_LINE,
         FICKLING_PARSE_LINE,
         FICKLING_WALK_LINE,
         PICKLE_MEMBER_LINE,
@@ -213,9 +218,36 @@ MODEL_FIELD_INVALID: Final = Message(
     since="0.25.0",
 )
 
+MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
+    code="model-field-invalid/own-base",
+    condition="invalid",
+    lines=(
+        Line(
+            level="WARNING",
+            template="FORMAT=%(format)s FILE=%(file)s: base model is the model "
+            "itself; no descendantOf relationship",
+        ),
+    ),
+    summary="A model names itself as its base model: the base model's name "
+    "(a repository id, or the id a Hugging Face URL names) is the model's own "
+    "name. The match is by name alone.",
+    did="Added no descendantOf relationship and no second package of that "
+    "name; the rest of the model is recorded.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which model has no base model in the SBOM, and "
+    "why: its stated base model has the model's own name. A model is not its "
+    "own base; a different model of the same name (a library caller's, a "
+    "local file's) is matched too. Do not edit the model card or the source "
+    "for them.",
+    subject_key="FILE",
+    since="0.25.2",
+)
+
 ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
     FIELD_NOT_RECORDABLE,
     MODEL_FIELD_INVALID,
+    MODEL_FIELD_INVALID_OWN_BASE,
 )
