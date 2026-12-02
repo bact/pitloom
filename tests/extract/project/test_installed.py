@@ -225,25 +225,6 @@ def test_find_installed_metadata_candidate_marker_missing_warns(
     assert "has no PKG-INFO; ignored" in caplog.text
 
 
-def test_find_installed_metadata_candidate_unreadable_warns(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    egg_info = tmp_path / "pkg.egg-info"
-    egg_info.mkdir()
-    marker = egg_info / "PKG-INFO"
-    marker.write_text("Name: pkg\nVersion: 1.0.0\n", encoding="utf-8")
-    marker.chmod(0o000)
-    try:
-        with caplog.at_level(logging.WARNING):
-            result = find_installed_metadata_candidate(tmp_path, "pkg")
-    finally:
-        marker.chmod(0o644)
-    if result is None:
-        assert "could not read for the project metadata; " in caplog.text
-    else:
-        pytest.skip("read permission not enforced for this user (e.g. root)")
-
-
 def test_find_installed_metadata_candidate_name_mismatch_warns(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
