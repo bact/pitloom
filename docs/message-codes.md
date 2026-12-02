@@ -28,7 +28,7 @@ the table of prefixes.
 
 - [AI models](message-codes-models.md): 13 codes
 - [Model fields](message-codes-model-fields.md): 7 codes
-- [Targets](message-codes-targets.md): 17 codes
+- [Targets](message-codes-targets.md): 15 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 9 codes
@@ -46,7 +46,7 @@ the table of prefixes.
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 15 codes
 - [Licences](message-codes-licences.md): 8 codes
-- [SBOM fragments](message-codes-fragments.md): 12 codes
+- [SBOM fragments](message-codes-fragments.md): 14 codes
 - [Wheels](message-codes-wheels.md): 10 codes
 - [Embedded SBOMs](message-codes-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](message-codes-datasets.md): 6 codes
@@ -228,10 +228,10 @@ the table of prefixes.
 | [`release-unusable`](message-codes-pypi.md#release-unusable) | INFO | 0.24.0 |
 | [`requirement-invalid`](message-codes-dependencies.md#requirement-invalid) | WARNING | 0.25.0 |
 | [`requirement-unusable`](message-codes-dependencies.md#requirement-unusable) | WARNING | 0.25.0 |
-| [`sbom-invalid`](message-codes-targets.md#sbom-invalid) | ERROR, WARNING | 0.25.0 |
+| [`sbom-invalid`](message-codes-fragments.md#sbom-invalid) | ERROR, WARNING | 0.25.0 |
 | [`sbom-name-conflict`](message-codes-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](message-codes-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
-| [`sbom-wrong-format`](message-codes-targets.md#sbom-wrong-format) | ERROR | 0.25.0 |
+| [`sbom-wrong-format`](message-codes-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |

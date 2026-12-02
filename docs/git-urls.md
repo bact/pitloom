@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,7 +92,14 @@ from the server's own branches and tags, longest match first.
   **dataset** or **kernel** (`huggingface.co/spaces/...`, `.../datasets/...`,
   `.../kernels/...`) is a Git
   repository and is fetched like any other (Git LFS files stay pointers; see
-  below). A Space with no `pyproject.toml`, `setup.cfg` or `setup.py` has no
+  below). Its URL names `<area>/<owner>/<name>`: a shorter one
+  (`huggingface.co/kernels/<org>`, which the Hub answers with the
+  organisation's page, or `huggingface.co/spaces` alone) is refused before
+  any request
+  ([`git-url-invalid`](message-codes-git.md#git-url-invalid), its line naming
+  the shape needed). A URL of one of the site's own pages
+  (`huggingface.co/docs/hub`) is no model either and is refused
+  ([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)). A Space with no `pyproject.toml`, `setup.cfg` or `setup.py` has no
   Python project to read, and `loom project` says so (naming `loom model` when
   the folder holds files that may be models).
 - Not read as a file: `raw.githubusercontent.com` is a file host, not a

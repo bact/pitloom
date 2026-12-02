@@ -21,10 +21,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.extract.remote.huggingface import read_huggingface
 from pitloom.id_registry._sbom_read import read_sbom_objects
-from pitloom.messages.targets import (
-    HF_URL_INVALID,
-    SBOM_INVALID,
-)
+from pitloom.messages.fragments import SBOM_INVALID
+from pitloom.messages.targets import HF_URL_INVALID
 from tests._message_drift import raised_as
 
 pytestmark = pytest.mark.platform

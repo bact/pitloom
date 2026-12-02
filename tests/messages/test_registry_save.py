@@ -39,6 +39,7 @@ from pitloom.messages.files import (
     Cap,
     file_unreadable_error,
 )
+from pitloom.messages.fragments import SBOM_GRAPH_NOT_LIST_LINE, SBOM_INVALID
 from pitloom.messages.id_registry import (
     ADDED_IDS,
     CONFIG_HINT_ADD,
@@ -60,8 +61,6 @@ from pitloom.messages.id_registry import (
 from pitloom.messages.targets import (
     INPUT_NOT_FILE_LINE,
     INPUT_NOT_FOUND,
-    SBOM_GRAPH_NOT_LIST_LINE,
-    SBOM_INVALID,
     input_not_found,
 )
 from pitloom.messages.text import JSON_MALFORMED

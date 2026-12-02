@@ -32,6 +32,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; or a merged element now holds a value its not_measured provenance entry says was not measured. | 0.25.0 |
 | [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. | 0.25.0 |
 | [`reference-not-found/dataset`](#reference-not-founddataset) | WARNING | A loom run's add_output_dataset names, in input_datasets, a dataset no add_input_dataset of the same run declared (a typo, or an input declared in another run). | 0.25.0 |
+| [`sbom-invalid`](#sbom-invalid) | ERROR, WARNING | An SBOM given to read is JSON but not a valid SPDX 3 document: its @graph is not a list of objects ('embed-wheel --sbom', 'loom id import'; checked before the format, whatever the file is named), an object of it names one key twice (JSON readers disagree on which value counts, so what was checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id import': an object with no type, a property of the wrong kind; the reader's text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom --validate', 'loom validate-wheel', 'loom fragment validate': its findings come before, each line after spdx3-validate: , then one line per document, or for the documents merged; a document it could not load says why the same way). As a WARNING: 'loom id import' into an empty registry finds a document id that cannot be a namespace: not an absolute IRI, holding '#', or holding a character an IRI cannot hold (a space). | 0.25.0 |
+| [`sbom-wrong-format`](#sbom-wrong-format) | ERROR | An SBOM given to embed or to import into an ID registry is named as SPDX 3 JSON-LD (.spdx3.json) but holds another format (a CycloneDX document, say). | 0.25.0 |
 
 ### `datetime-missing`
 
@@ -306,6 +308,69 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: loom SDK: add_output_dataset('<dataset>') names input_datasets='<dataset-input>', which no add_input_dataset of this run declared; not linked [reference-not-found/dataset]
+  ```
+
+### `sbom-invalid`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: An SBOM given to read is JSON but not a valid SPDX 3 document: its
+  @graph is not a list of objects ('embed-wheel --sbom', 'loom id import';
+  checked before the format, whatever the file is named), an object of it names
+  one key twice (JSON readers disagree on which value counts, so what was
+  checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id
+  import': an object with no type, a property of the wrong kind; the reader's
+  text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom
+  --validate', 'loom validate-wheel', 'loom fragment validate': its findings
+  come before, each line after spdx3-validate: , then one line per document, or
+  for the documents merged; a document it could not load says why the same way).
+  As a WARNING: 'loom id import' into an empty registry finds a document id that
+  cannot be a namespace: not an absolute IRI, holding '#', or holding a
+  character an IRI cannot hold (a space).
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote nothing: no wheel is changed, no ID is imported. The
+  command exits 1 ('loom validate-wheel' reports the wheel failed and goes on
+  with the next); the library (embed_wheel_sbom with sbom_path,
+  IdRegistry.import_sbom) raises ValueError carrying the code for an @graph that
+  is not a list of objects, a key given twice or an SBOM the SPDX 3 reader
+  refuses. As a WARNING, the import goes on and the registry keeps the namespace
+  it was created with.
+- **Tell the user**: which SBOM is not valid, and what the validator reported.
+  They fix or regenerate it and run again. Do not edit the SBOM for them; ask
+  first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]
+  ERROR: FILE=<file>: SBOM @graph is not a list [sbom-invalid]
+  ERROR: FILE=<file>: SBOM @graph holds an element that is not an object [sbom-invalid]
+  ERROR: FILE=<file>: SBOM holds an object with a key given twice [sbom-invalid]
+  ERROR: FILE=<file>: SBOM cannot be read as SPDX 3; <failure> [sbom-invalid]
+  WARNING: FILE=<file>: SBOM namespace <why>; the ID registry keeps its own, not <namespace> [sbom-invalid]
+  ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]
+  ERROR: the SBOMs together are not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]
+  ERROR: FILE=<file>: could not be validated; spdx3-validate says why above [sbom-invalid]
+  ERROR: the SBOMs could not be validated; spdx3-validate says why above [sbom-invalid]
+  ```
+
+### `sbom-wrong-format`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: An SBOM given to embed or to import into an ID registry is named as
+  SPDX 3 JSON-LD (.spdx3.json) but holds another format (a CycloneDX document,
+  say).
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Wrote nothing: no wheel is changed and no ID registry
+  written; the command exits 1, the library raises ValueError carrying the code.
+- **Tell the user**: which file is named as SPDX 3 but is not, as the line names
+  it. They give the right file, or rename it to match its format, and run again.
+  Do not rename or convert the file for them; ask first, and with nobody to ask,
+  report it only.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: named .spdx3.json but not SPDX 3 JSON-LD [sbom-wrong-format]
   ```
 
 ## Summaries

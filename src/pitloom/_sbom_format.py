@@ -35,7 +35,7 @@ from pitloom.core.pep440 import parse_version
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import SBOM_USE, file_unreadable_error
-from pitloom.messages.targets import (
+from pitloom.messages.fragments import (
     SBOM_DUPLICATE_KEY_LINE,
     SBOM_GRAPH_ELEMENT_LINE,
     SBOM_GRAPH_NOT_LIST_LINE,

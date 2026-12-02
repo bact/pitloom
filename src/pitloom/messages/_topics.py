@@ -87,8 +87,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "model-ambiguous",
             "project-not-found",
             "project-or-model-not-found",
-            "sbom-invalid",
-            "sbom-wrong-format",
             "target-ambiguous",
             "target-wrong-format",
         ),
@@ -238,6 +236,8 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "fragment-unusable",
             "generated-value-conflict",
             "reference-not-found",
+            "sbom-invalid",
+            "sbom-wrong-format",
         ),
         "wheels": (
             "archive-member-conflict",

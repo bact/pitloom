@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,6 +65,10 @@ and this project adheres to
   a moved model keeps the id given, with a `WARNING:` naming the new one ([#632])
 - A Hub id is one ID registry key (lower case) and one base-model stub in any
   letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#632])
+- A Hub site page's URL (`huggingface.co/docs/hub`) or a bare id on a reserved
+  name (`kernels/gemm`) is refused (`hf-url-invalid`) before any request ([#998])
+- A Space, dataset or kernel URL short of `<area>/<owner>/<name>`
+  (`huggingface.co/kernels/<org>`) is refused before the clone ([#998])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -81,6 +85,7 @@ and this project adheres to
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
 [#632]: https://github.com/bact/pitloom/pull/632
+[#998]: https://github.com/bact/pitloom/pull/998
 
 ## [0.25.1] - 2026-11-28
 

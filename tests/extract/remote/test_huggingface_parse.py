@@ -19,14 +19,14 @@ from pitloom.assemble import generate, generate_model_sbom
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.extract.remote import is_git_url
-from pitloom.extract.remote.errors import RemoteSourceError
-from pitloom.extract.remote.huggingface import (
+from pitloom.extract.remote._hub_url import (
     is_huggingface_source,
     parse_hf_model_id,
-    read_huggingface,
     require_hf_model_id,
     url_revision,
 )
+from pitloom.extract.remote.errors import RemoteSourceError
+from pitloom.extract.remote.huggingface import read_huggingface
 from pitloom.messages import CodedValueError
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 

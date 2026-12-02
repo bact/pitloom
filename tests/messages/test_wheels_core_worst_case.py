@@ -25,7 +25,7 @@ from pitloom.messages import wheel_sboms as s
 from pitloom.messages._field_writers import NAME_CHARACTERS, NAME_CUT_MARK
 from pitloom.messages._types import Line
 from pitloom.messages.files import MODE_NOT_RESTORED_LINE
-from pitloom.messages.targets import (
+from pitloom.messages.fragments import (
     DOCUMENT_INVALID_LINE,
     MERGED_INVALID_LINE,
     NONE_VALIDATED_LINE,

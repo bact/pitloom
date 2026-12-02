@@ -24,7 +24,7 @@ from pitloom.assemble.spdx3._ai_package import (
 )
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
-from pitloom.core.hub_areas import HUB_NOT_OWNERS
+from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -35,7 +35,6 @@ from pitloom.core.url_masking import (
     strip_secret_params,
 )
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.extract.remote.git_url import HUB_HOST_PATTERN
 from pitloom.extract.remote.huggingface import parse_hf_model_id
 from pitloom.messages import emit
 from pitloom.messages.model_fields import MODEL_FIELD_INVALID_OWN_BASE
@@ -54,12 +53,9 @@ _ONE_PART_URL_RE: Final = re.compile(
 
 def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
     """Whether *hub_id* is a Hub model's repository id: an id whose first
-    part is no other repository area and no site page."""
-    return (
-        hub_id is not None
-        and is_hub_repo_id(hub_id)
-        and hub_id.split("/")[0].lower() not in HUB_NOT_OWNERS
-    )
+    part is no other repository area and no site page
+    (:func:`~pitloom.core.hub_areas.is_hub_model_id`)."""
+    return hub_id is not None and is_hub_model_id(hub_id)
 
 
 def _base_model_key(base_model_str: str) -> tuple[str, str | None]:

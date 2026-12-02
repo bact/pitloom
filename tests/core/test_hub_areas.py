@@ -21,7 +21,14 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_NOT_OWNERS
+from pitloom.core.hub_areas import (
+    HUB_GIT_AREAS,
+    HUB_NOT_OWNERS,
+    HUB_SITE_PAGES,
+    first_part_reserved,
+    hub_area_url_short,
+    is_hub_model_id,
+)
 from pitloom.core.hub_repo_id import is_hub_repo_id
 
 _READERS = (
@@ -29,6 +36,7 @@ _READERS = (
     "pitloom.assemble.spdx3._ai_base_model",
     "pitloom.extract.ai_model._gguf_datasets",
     "pitloom.extract.remote.git_url",
+    "pitloom.extract.remote._hub_url",
     "pitloom.id_registry",
 )
 
@@ -39,6 +47,56 @@ def test_one_list_holds_the_repository_areas_and_the_site_pages() -> None:
     assert {"api", "blog", "collections", "docs", "learn", "papers"} < HUB_NOT_OWNERS
     # Each is spelt as a one-part id would be, in lower case: a caller folds.
     assert all(is_hub_repo_id(a) and a == a.lower() for a in HUB_NOT_OWNERS)
+    assert HUB_SITE_PAGES == HUB_NOT_OWNERS - HUB_GIT_AREAS
+
+
+@pytest.mark.parametrize(
+    ("name", "reserved"),
+    [
+        ("docs/hub", True),
+        ("Kernels/gemm", True),
+        ("models", True),
+        ("docsx/hub", False),
+        ("o/docs", False),
+        ("\u212aernels/x", False),  # the Kelvin sign folds to k: not ASCII
+        ("", False),
+    ],
+    ids=["page", "area-case", "one-part", "prefix", "second", "kelvin", "empty"],
+)
+def test_first_part_reserved_folds_ascii_only(name: str, reserved: bool) -> None:
+    assert first_part_reserved(name) is reserved
+    assert is_hub_model_id(name) is (is_hub_repo_id(name) and not reserved)
+
+
+@pytest.mark.parametrize(
+    ("url", "short"),
+    [
+        ("https://huggingface.co/kernels/org", True),
+        ("https://HF.co/Spaces", True),
+        ("http://www.huggingface.co/datasets/o/?x=1", True),
+        ("https://huggingface.co/datasets//o", True),
+        ("https://huggingface.co/kernels/o/n", False),
+        ("https://huggingface.co/spaces/o/n/tree/main/x", False),
+        ("https://huggingface.co/o/m", False),
+        ("https://huggingface.co/", False),
+        ("https://github.com/kernels/org", False),
+        ("https://huggingface.co.evil/spaces/o", False),
+    ],
+    ids=[
+        "kernel-org",
+        "area-case",
+        "query",
+        "empty-part",
+        "kernel",
+        "space-folder",
+        "model",
+        "host-only",
+        "other-host",
+        "lookalike-host",
+    ],
+)
+def test_hub_area_url_short_needs_three_parts(url: str, short: bool) -> None:
+    assert hub_area_url_short(url) is short
 
 
 @pytest.mark.parametrize("first", _READERS)

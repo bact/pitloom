@@ -59,14 +59,11 @@ from pitloom.core.build_options import (
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import emit
+from pitloom.messages.fragments import SBOM_INVALID, SBOM_NOT_VALID_LINE
 from pitloom.messages.options import (
     CANNOT_BE_USED_LINE,
     OPTION_CONFLICT,
     OPTION_MISSING_PROJECT_DIR,
-)
-from pitloom.messages.targets import (
-    SBOM_INVALID,
-    SBOM_NOT_VALID_LINE,
 )
 
 log = logging.getLogger(__name__)

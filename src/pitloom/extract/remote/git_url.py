@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import SplitResult, parse_qs, unquote, urlsplit, urlunsplit
 
-from pitloom.core.hub_areas import HUB_GIT_AREAS
+from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_HOST_PATTERN
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -44,7 +44,6 @@ __all__ = [
     "ALLOWED_SCHEMES",
     "GitPage",
     "GitTarget",
-    "HUB_HOST_PATTERN",
     "is_git_url",
     "is_hub_model_url",
     "is_unsupported_remote_url",
@@ -88,9 +87,8 @@ _COMMIT = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 #: SourceHut (owners are ``~name``) puts ``item`` between the ref and the path.
 _SOURCEHUT_ITEM = "item"
 
-#: Hosts whose URLs are models, not Git repositories (``huggingface.co``, its
-#: ``www.`` form and the ``hf.co`` short name), any case.
-HUB_HOST_PATTERN = r"(?:www\.)?(?:huggingface|hf)\.co"
+#: Hosts whose URLs are models, not Git repositories, but for a
+#: :data:`HUB_GIT_AREAS` URL.
 _HF_HOST = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
 
 

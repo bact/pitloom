@@ -55,14 +55,32 @@ HF_URL_LINE: Final = Line(
     level="ERROR",
     template="URL=%(url)s: not a valid Hugging Face URL or model ID",
 )
+#: A Hub URL of one of the site's own pages (``/docs/hub``, ``/models``).
+HF_URL_SITE_PAGE_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: a Hugging Face site page, not a model repository",
+    since="0.25.2",
+)
+#: A bare ``owner/name`` whose first part the Hub reserves (``docs/hub``,
+#: ``kernels/gemm``) and no local path has.
+HF_ID_RESERVED_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: no local path, and no model ID: the Hugging Face "
+    "Hub reserves its first part; give a Space, dataset or kernel as its URL, "
+    "huggingface.co/<area>/<owner>/<name>",
+    since="0.25.2",
+)
 
 HF_URL_INVALID: Final = Message(
     code="hf-url-invalid",
     condition="invalid",
-    lines=(HF_URL_LINE,),
+    lines=(HF_URL_LINE, HF_URL_SITE_PAGE_LINE, HF_ID_RESERVED_LINE),
     summary="A Hugging Face target is neither a Hub model URL "
     "(https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), "
-    "or a Hub URL of an id no repository can have (/a/b--c).",
+    "or a Hub URL of an id no repository can have (/a/b--c), or one of the "
+    "site's own pages (/docs/hub, /learn/x, /models), or a bare id whose "
+    "first part the Hub reserves (docs/hub, kernels/gemm) where no local "
+    "path of that name exists.",
     did="Read nothing and sent no request: 'loom model', 'loom project' and "
     "'loom generate' exit 1; generate, generate_model_sbom, "
     "generate_project_sbom, generate_git_project_sbom and read_huggingface "
@@ -72,7 +90,9 @@ HF_URL_INVALID: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user the URL or id was not read, as the line gives it. "
-    "They check it and run again. Do not guess another model and run for "
+    "They check it and run again; for a Space, dataset or kernel they give "
+    "its full https://huggingface.co/<area>/<owner>/<name> URL. Do not "
+    "guess another model and run for "
     f"them; {ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,

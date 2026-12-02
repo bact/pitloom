@@ -227,13 +227,16 @@ repository areas and the site's pages (`api`, `blog`, `brand`, `chat`,
 `login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
 `pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
 `welcome`). No user or organisation can own
-one, so in a base model link and in a GGUF dataset link Pitloom never reads
-such a segment, in any letter case, as the owner of a model or dataset:
-there `https://huggingface.co/docs/hub` is a page, not the repository
-`docs/hub`. A base model link of that form names its base model by the URL;
-a dataset link of that form is only the dataset's download location. A
-target given to `loom model` or `loom project` is not checked against these
-names.
+one, so Pitloom never reads such a segment, in any letter case, as the
+owner of a model or dataset: `https://huggingface.co/docs/hub` is a page, not
+the repository `docs/hub`. A base model link of that form names its base
+model by the URL; a dataset link of that form is only the dataset's download
+location. A target given to `loom model`, `loom project`, `loom generate` or
+the library is refused before any request
+([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)): a site page's
+URL, and a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm` when no
+local path has that name (a Space, dataset or kernel is given by its full
+URL, `https://huggingface.co/kernels/<owner>/<name>`).
 
 ## Where each field goes
 

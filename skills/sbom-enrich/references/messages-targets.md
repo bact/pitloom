@@ -21,7 +21,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`config-unsafe`](#config-unsafe) | INFO | The [tool.pitloom] settings of a project fetched from a Git URL, or of an sdist downloaded from a PyPI URL, if it has any, are not applied: they could point Pitloom at files, a registry or the network as the project chooses, and the project is untrusted. | 0.23.4 |
 | [`config-unsafe/build-code`](#config-unsafebuild-code) | WARNING | The build configuration of a project fetched from a Git URL names Python code of the repository that listing the wheel's files would run: a Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global] section, which sets setuptools' own options (where it reads files from, which command code it loads). The repository is untrusted, so that code is not run and those options are not set. The line names the file that holds the settings and the settings ignored. | 0.23.4 |
-| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c). | 0.25.0 |
+| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists. | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
@@ -30,8 +30,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
 | [`project-or-model-not-found`](#project-or-model-not-found) | ERROR | A directory named for an SBOM holds neither a Python project (pyproject.toml, setup.cfg or setup.py) nor, directly in it, an AI model file of a supported format. | 0.23.4 |
-| [`sbom-invalid`](#sbom-invalid) | ERROR, WARNING | An SBOM given to read is JSON but not a valid SPDX 3 document: its @graph is not a list of objects ('embed-wheel --sbom', 'loom id import'; checked before the format, whatever the file is named), an object of it names one key twice (JSON readers disagree on which value counts, so what was checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id import': an object with no type, a property of the wrong kind; the reader's text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom --validate', 'loom validate-wheel', 'loom fragment validate': its findings come before, each line after spdx3-validate: , then one line per document, or for the documents merged; a document it could not load says why the same way). As a WARNING: 'loom id import' into an empty registry finds a document id that cannot be a namespace: not an absolute IRI, holding '#', or holding a character an IRI cannot hold (a space). | 0.25.0 |
-| [`sbom-wrong-format`](#sbom-wrong-format) | ERROR | An SBOM given to embed or to import into an ID registry is named as SPDX 3 JSON-LD (.spdx3.json) but holds another format (a CycloneDX document, say). | 0.25.0 |
 | [`target-ambiguous`](#target-ambiguous) | INFO | The path named for an SBOM is a directory, or a file in it whose name no AI model file has and that is not one, or is missing (a Git URL of README.md), so it does not say by itself what the SBOM describes; Pitloom decided by the rule: a project config makes it a project's, else the directory's one AI model file is read. | 0.23.4 |
 | [`target-ambiguous/git-page`](#target-ambiguousgit-page) | INFO | A Git URL names more than a repository, or names it in another spelling: a web page of a repository (with a branch, tag or commit, a directory or a file), a URL that is not itself a repository's, or a page of a file that is a directory (or of a directory that is a file). Pitloom decided by its rule what the URL names. | 0.25.0 |
 | [`target-ambiguous/hf-url`](#target-ambiguoushf-url) | INFO | A Hugging Face model URL spelt otherwise than https://huggingface.co/<owner>/<name> (hf.co, www.huggingface.co, http://, a scheme or host in another case). Pitloom decided by its rule which model it names. | 0.25.0 |
@@ -93,7 +91,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   nothing for it (exit 1).
 - **Means**: A Hugging Face target is neither a Hub model URL
   (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a
-  Hub URL of an id no repository can have (/a/b--c).
+  Hub URL of an id no repository can have (/a/b--c), or one of the site's own
+  pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub
+  reserves (docs/hub, kernels/gemm) where no local path of that name exists.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing and sent no request: 'loom model', 'loom
   project' and 'loom generate' exit 1; generate, generate_model_sbom,
@@ -102,13 +102,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   is no Space, dataset or kernel is taken as a model URL, so a malformed one
   says this, not that a model file is not found.
 - **Tell the user**: the URL or id was not read, as the line gives it. They
-  check it and run again. Do not guess another model and run for them; ask
-  first, and with nobody to ask, report it only.
+  check it and run again; for a Space, dataset or kernel they give its full
+  https://huggingface.co/<area>/<owner>/<name> URL. Do not guess another model
+  and run for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: URL=<url>: not a valid Hugging Face URL or model ID [hf-url-invalid]
+  ERROR: URL=<url>: a Hugging Face site page, not a model repository [hf-url-invalid]
+  ERROR: URL=<url>: no local path, and no model ID: the Hugging Face Hub reserves its first part; give a Space, dataset or kernel as its URL, huggingface.co/<area>/<owner>/<name> [hf-url-invalid]
   ```
+
+- **Since**: 0.25.0; lines 2-3: 0.25.2
 
 ### `input-not-found`
 
@@ -315,69 +320,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```
 
 - **Since**: 0.23.4; lines 1-3: 0.25.0
-
-### `sbom-invalid`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: An SBOM given to read is JSON but not a valid SPDX 3 document: its
-  @graph is not a list of objects ('embed-wheel --sbom', 'loom id import';
-  checked before the format, whatever the file is named), an object of it names
-  one key twice (JSON readers disagree on which value counts, so what was
-  checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id
-  import': an object with no type, a property of the wrong kind; the reader's
-  text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom
-  --validate', 'loom validate-wheel', 'loom fragment validate': its findings
-  come before, each line after spdx3-validate: , then one line per document, or
-  for the documents merged; a document it could not load says why the same way).
-  As a WARNING: 'loom id import' into an empty registry finds a document id that
-  cannot be a namespace: not an absolute IRI, holding '#', or holding a
-  character an IRI cannot hold (a space).
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote nothing: no wheel is changed, no ID is imported. The
-  command exits 1 ('loom validate-wheel' reports the wheel failed and goes on
-  with the next); the library (embed_wheel_sbom with sbom_path,
-  IdRegistry.import_sbom) raises ValueError carrying the code for an @graph that
-  is not a list of objects, a key given twice or an SBOM the SPDX 3 reader
-  refuses. As a WARNING, the import goes on and the registry keeps the namespace
-  it was created with.
-- **Tell the user**: which SBOM is not valid, and what the validator reported.
-  They fix or regenerate it and run again. Do not edit the SBOM for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  ERROR: FILE=<file>: SBOM is not valid; no wheel was written [sbom-invalid]
-  ERROR: FILE=<file>: SBOM @graph is not a list [sbom-invalid]
-  ERROR: FILE=<file>: SBOM @graph holds an element that is not an object [sbom-invalid]
-  ERROR: FILE=<file>: SBOM holds an object with a key given twice [sbom-invalid]
-  ERROR: FILE=<file>: SBOM cannot be read as SPDX 3; <failure> [sbom-invalid]
-  WARNING: FILE=<file>: SBOM namespace <why>; the ID registry keeps its own, not <namespace> [sbom-invalid]
-  ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]
-  ERROR: the SBOMs together are not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]
-  ERROR: FILE=<file>: could not be validated; spdx3-validate says why above [sbom-invalid]
-  ERROR: the SBOMs could not be validated; spdx3-validate says why above [sbom-invalid]
-  ```
-
-### `sbom-wrong-format`
-
-- **Level**: ERROR. As an ERROR, the command stops for that input and writes
-  nothing for it (exit 1).
-- **Means**: An SBOM given to embed or to import into an ID registry is named as
-  SPDX 3 JSON-LD (.spdx3.json) but holds another format (a CycloneDX document,
-  say).
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote nothing: no wheel is changed and no ID registry
-  written; the command exits 1, the library raises ValueError carrying the code.
-- **Tell the user**: which file is named as SPDX 3 but is not, as the line names
-  it. They give the right file, or rename it to match its format, and run again.
-  Do not rename or convert the file for them; ask first, and with nobody to ask,
-  report it only.
-- **Lines**:
-
-  ```text
-  ERROR: FILE=<file>: named .spdx3.json but not SPDX 3 JSON-LD [sbom-wrong-format]
-  ```
 
 ### `target-ambiguous`
 

@@ -42,6 +42,11 @@ from pitloom.core.wheel_dist_info import (
 from pitloom.logging_config import print_error, print_traceback
 from pitloom.messages import SURFACE_CLI, CodedValueError, advice_surface, code_of
 from pitloom.messages.files import SBOM_USE, file_unreadable_error
+from pitloom.messages.fragments import (
+    relay_validator_text,
+    say_validation_findings,
+    say_validator_failure,
+)
 from pitloom.messages.models import (
     LIBRARY_MISSING,
     LIBRARY_UNUSABLE,
@@ -53,10 +58,7 @@ from pitloom.messages.targets import (
     input_exists,
     input_not_found,
     is_input_file,
-    relay_validator_text,
     say_input_not_found,
-    say_validation_findings,
-    say_validator_failure,
 )
 from pitloom.messages.wheel_sboms import wheel_sbom_missing
 
@@ -401,7 +403,7 @@ def _validate_spdx3_documents(
     Shared by ``loom fragment validate`` and ``loom validate-wheel``
     -- same underlying `spdx3_validate.validate()` call, same install-hint
     on missing dependency, same relay of the validator's own text
-    (:func:`~pitloom.messages.targets.say_validation_findings`: each line
+    (:func:`~pitloom.messages.fragments.say_validation_findings`: each line
     after ``spdx3-validate: ``, then one ``sbom-invalid`` line per document).
     Returns the CLI exit code (0 valid, 1 otherwise); prints nothing on
     success -- callers print their own success message. *names* maps a path

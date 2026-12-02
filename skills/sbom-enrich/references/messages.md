@@ -51,7 +51,7 @@ the table of prefixes.
 
 - [AI models](messages-models.md): 13 codes
 - [Model fields](messages-model-fields.md): 7 codes
-- [Targets](messages-targets.md): 17 codes
+- [Targets](messages-targets.md): 15 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
 - [Project metadata](messages-metadata.md): 9 codes
@@ -69,7 +69,7 @@ the table of prefixes.
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 15 codes
 - [Licences](messages-licences.md): 8 codes
-- [SBOM fragments](messages-fragments.md): 12 codes
+- [SBOM fragments](messages-fragments.md): 14 codes
 - [Wheels](messages-wheels.md): 10 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](messages-datasets.md): 6 codes
@@ -251,10 +251,10 @@ the table of prefixes.
 | [`release-unusable`](messages-pypi.md#release-unusable) | INFO | 0.24.0 |
 | [`requirement-invalid`](messages-dependencies.md#requirement-invalid) | WARNING | 0.25.0 |
 | [`requirement-unusable`](messages-dependencies.md#requirement-unusable) | WARNING | 0.25.0 |
-| [`sbom-invalid`](messages-targets.md#sbom-invalid) | ERROR, WARNING | 0.25.0 |
+| [`sbom-invalid`](messages-fragments.md#sbom-invalid) | ERROR, WARNING | 0.25.0 |
 | [`sbom-name-conflict`](messages-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](messages-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
-| [`sbom-wrong-format`](messages-targets.md#sbom-wrong-format) | ERROR | 0.25.0 |
+| [`sbom-wrong-format`](messages-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
 | [`source-date-epoch-invalid`](messages-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
