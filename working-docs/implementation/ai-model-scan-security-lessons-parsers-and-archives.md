@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-23
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,6 +49,14 @@ Lessons:
 - **Version drift is a bypass.** The pre-check knew GGUF v2-v3; a future
   version the library accepts would skip the check. Fail closed on a
   version the library reads but the check does not know.
+- **A loader that never checks its stream reports uninitialised memory as
+  metadata.** fastText's `loadModel` never tests its `istream` after a
+  read: an 8-byte cut of a quantised model sometimes loaded, its
+  `isQuant()` and `qout` uninitialised, so two runs gave two SBOMs; a cut
+  inside the dictionary reads one word for ever (`get()` gives EOF, never
+  the NUL). A check that the fixed header fits misses a cut after it, so
+  Pitloom walks the whole layout in Python, seeking over the matrices, and
+  refuses a cut file before the load (#999).
 - **The real fix is not reading the structure at all**: header-only,
   stdlib-only readers that seek past what they do not emit, tested for
   parity against the libraries. Built: the pickle walker, CRFsuite (0.21.0)
