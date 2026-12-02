@@ -12,7 +12,13 @@ import zipfile
 from pathlib import Path
 
 from pitloom._wheel_sbom_location import name_version_from_email_message
-from pitloom.core.document import ArchiveIdentity, archive_identity
+from pitloom.core.document import (
+    UNKNOWN_NAME,
+    ArchiveIdentity,
+    archive_identity,
+    name_known,
+    stated_name,
+)
 from pitloom.core.file_hash import DigestHasher
 from pitloom.core.project import (
     FilesOrigin,
@@ -122,7 +128,8 @@ def _populate_metadata_from_email(
 ) -> None:
     """Populate ProjectMetadata and provenance from parsed METADATA msg;
     *author_splits* as for :func:`read_wheel`."""
-    name, version = name_version_from_email_message(msg)
+    raw_name, version = name_version_from_email_message(msg)
+    name = stated_name(raw_name)
     if name:
         metadata.name = name
         provenance["name"] = source
@@ -155,10 +162,12 @@ def wheel_identity(metadata: ProjectMetadata) -> tuple[str | None, str | None]:
     :func:`read_wheel` returned: ``None`` for each it did not.
 
     ``metadata.name`` is the sentinel ``"unknown"`` where the header is
-    absent, so only ``provenance`` says whether either was read.
+    absent or the legacy ``UNKNOWN``
+    (:func:`~pitloom.core.document.name_known`); only ``provenance`` says
+    whether the version was read.
     """
     return (
-        metadata.name if "name" in metadata.provenance else None,
+        metadata.name if name_known(metadata) else None,
         metadata.version if "version" in metadata.provenance else None,
     )
 
@@ -246,7 +255,7 @@ def read_wheel(
         OSError: *wheel_path* cannot be opened (permission denied).
     """
     wheel_path_obj = Path(wheel_path)
-    metadata = ProjectMetadata(name="unknown")
+    metadata = ProjectMetadata(name=UNKNOWN_NAME)
     project_files: list[ProjectFile] = []
     provenance: dict[str, str] = {}
     archive = wheel_path_obj.name

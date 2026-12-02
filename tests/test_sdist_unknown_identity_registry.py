@@ -28,9 +28,10 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
+from pitloom.core.config import PitloomConfig
+from pitloom.core.document import name_known
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
-from pitloom.extract.project.sdist import sdist_name_known
 from pitloom.id_registry import PACKAGE_TYPE
 from tests.registry_helpers import make_registry
 
@@ -48,6 +49,10 @@ _NAMELESS: dict[str, dict[str, str]] = {
     "no-metadata": {},
     "pyproject-no-name": {"pyproject.toml": '[project]\nversion = "1.0"\n'},
     "pyproject-name-not-text": {"pyproject.toml": "[project]\nname = 1\n"},
+    "pyproject-blank": {"pyproject.toml": '[project]\nname = "  "\n'},
+    # Legacy setuptools' placeholder for a missing name: not a name.
+    "legacy": {"PKG-INFO": "Metadata-Version: 2.1\nName: UNKNOWN\nVersion: 1.0\n"},
+    "pyproject-legacy": {"pyproject.toml": '[project]\nname = "UNKNOWN"\n'},
 }
 _NAMED = {"PKG-INFO": "Metadata-Version: 2.1\nName: unknown\nVersion: 1.0\n"}
 
@@ -63,10 +68,15 @@ def _sdist(tmp_path: Path, stem: str, root: dict[str, str]) -> Path:
     return path
 
 
-def _main_id(sbom_json: str) -> str:
+def _main(sbom_json: str) -> dict[str, str]:
     graph = json.loads(sbom_json)["@graph"]
     (pkg,) = [e for e in graph if e["type"] == "software_Package"]
-    return str(pkg["spdxId"])
+    assert isinstance(pkg, dict)
+    return pkg
+
+
+def _main_id(sbom_json: str) -> str:
+    return str(_main(sbom_json)["spdxId"])
 
 
 def _doc_id(sbom_json: str) -> str:
@@ -128,7 +138,9 @@ def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("surface", _SURFACES, ids=_SURFACE_IDS)
-@pytest.mark.parametrize("case", ["no-name", "no-metadata", "pyproject-no-name"])
+@pytest.mark.parametrize(
+    "case", ["no-name", "no-metadata", "pyproject-no-name", "legacy"]
+)
 @pytest.mark.parametrize("declared", [True, False], ids=["declared", "undeclared"])
 def test_placeholder_name_skips_registry(
     tmp_path: Path,
@@ -148,6 +160,7 @@ def test_placeholder_name_skips_registry(
         for stem in ("a", "b")
     ]
     ids = [_main_id(sbom) for sbom in sboms]
+    assert [_main(sbom)["name"] for sbom in sboms] == ["unknown", "unknown"]
     assert not {entry[0] for entry in _PINS.values()} & set(ids)
     assert ids[0] != ids[1]
     assert _doc_id(sboms[0]) != _doc_id(sboms[1])
@@ -207,16 +220,20 @@ def test_reader_claims_no_name_it_did_not_read(tmp_path: Path, case: str) -> Non
     metadata, _, _ = read_project(_sdist(tmp_path, "a", _NAMELESS[case]))
     assert metadata.name == "unknown"
     assert "name" not in metadata.provenance
-    assert not sdist_name_known(metadata)
+    assert not name_known(metadata)
 
 
 @pytest.mark.parametrize(
     ("root", "source"),
     [
         (_NAMED, "sdist PKG-INFO"),
-        ({"pyproject.toml": '[project]\nname = "unknown"\n'}, "project.name"),
+        ({"pyproject.toml": '[project]\nname = " unknown "\n'}, "project.name"),
+        (  # PKG-INFO states none: the next source names it
+            {**_NAMELESS["legacy"], "pyproject.toml": '[project]\nname = "unknown"\n'},
+            "project.name",
+        ),
     ],
-    ids=["pkg-info", "pyproject"],
+    ids=["pkg-info", "pyproject", "pkg-info-then-pyproject"],
 )
 def test_reader_records_where_a_name_came_from(
     tmp_path: Path, root: dict[str, str], source: str
@@ -224,9 +241,27 @@ def test_reader_records_where_a_name_came_from(
     metadata, _, _ = read_project(_sdist(tmp_path, "a", root))
     assert metadata.name == "unknown"
     assert source in metadata.provenance["name"]
-    assert sdist_name_known(metadata)
+    assert name_known(metadata)
 
 
 def test_metadata_a_caller_built_names_the_project() -> None:
-    assert sdist_name_known(ProjectMetadata(name="demo"))
-    assert not sdist_name_known(ProjectMetadata(name="unknown"))
+    assert name_known(ProjectMetadata(name="demo"))
+    assert not name_known(ProjectMetadata(name="unknown"))
+    assert not name_known(ProjectMetadata(name="UNKNOWN", provenance={"name": "x"}))
+
+
+def test_directory_metadata_named_unknown_is_a_name(tmp_path: Path) -> None:
+    """Only an archive has a placeholder name: a directory's metadata that a
+    caller built is looked up as it is named."""
+    reg = tmp_path / "reg.json"
+    make_registry({(PACKAGE_TYPE, "unknown@1.0"): (_PINNED, None)}, path=reg)
+    project = tmp_path / "proj"
+    (project / "pkg").mkdir(parents=True)
+    (project / "pkg" / "__init__.py").write_bytes(b"")
+    sbom = generate_project_sbom(
+        project,
+        id_registry=reg,
+        project_metadata=ProjectMetadata(name="unknown", version="1.0"),
+        pitloom_config=PitloomConfig(),
+    )
+    assert _main_id(sbom) == _PINNED

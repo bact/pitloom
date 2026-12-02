@@ -26,6 +26,30 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.models import archive_base_name
 from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
 
+#: The name of a project whose archive states none: a placeholder.
+UNKNOWN_NAME = "unknown"
+#: What legacy setuptools writes as ``Name`` for a project that has none.
+_LEGACY_PLACEHOLDER = "UNKNOWN"
+
+
+def stated_name(value: object) -> str | None:
+    """*value*, a ``Name`` header or ``[project].name`` as read, stripped,
+    when it names a project; ``None`` when it is not text, is blank or is
+    the exact ``UNKNOWN`` legacy setuptools writes for a missing name."""
+    name = value.strip() if isinstance(value, str) else ""
+    return name if name and name != _LEGACY_PLACEHOLDER else None
+
+
+def name_known(metadata: ProjectMetadata) -> bool:
+    """Whether *metadata* names the project: ``False`` for the placeholder
+    :data:`UNKNOWN_NAME` an archive reader leaves where no ``Name`` header
+    or ``[project].name`` states one (only ``provenance`` tells it from a
+    project of that name), and for a name :func:`stated_name` refuses. Any
+    other name is one, whoever built *metadata*."""
+    if stated_name(metadata.name) is None:
+        return False
+    return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
+
 
 class ArchiveIdentity(TypedDict):
     """The :class:`DocumentModel` fields that say whether an archive's name

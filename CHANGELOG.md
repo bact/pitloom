@@ -35,9 +35,8 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
-- An sdist that states no name is no longer looked up in or recorded into an
-  ID registry as `unknown`; two such sdists get different document ids
-  ([#612])
+- An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
+  the ID registry; two such sdists get different document ids ([#612])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

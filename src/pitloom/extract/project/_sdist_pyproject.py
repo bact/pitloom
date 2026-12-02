@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -31,10 +32,7 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-#: The name of a project whose archive states none: a placeholder.
-UNKNOWN_NAME = "unknown"
-
-_PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
+PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
 _PYPROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
 _PYPROJECT_DEPENDENCIES_SOURCE = "Source: pyproject.toml | Field: project.dependencies"
 
@@ -106,8 +104,7 @@ def metadata_from_pyproject(
         proj = {}
     license_name, license_prov = license_from_project_table(proj, licence.get)
     dependencies = _base_dependencies(proj, where)
-    declared = proj.get("name")
-    name = declared if isinstance(declared, str) else None
+    name = stated_name(proj.get("name"))
     metadata = ProjectMetadata(
         name=name or UNKNOWN_NAME,
         version=proj.get("version"),
@@ -116,7 +113,7 @@ def metadata_from_pyproject(
         dependencies=dependencies or [],
     )
     if name:
-        metadata.provenance["name"] = _PYPROJECT_NAME_SOURCE
+        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
     if dependencies is not None:
         metadata.provenance["dependencies"] = _PYPROJECT_DEPENDENCIES_SOURCE
     optional = _optional_dependencies_table(proj, where)

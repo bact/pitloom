@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,7 +77,8 @@ Ids, names and output:
   Embed routes (standalone, `--project-dir`) share the helper
   `wheel_document_identity()`, the `INFO:` once per batch. Resolved for
   sdists by #612 the same way (`core.document.archive_identity()`, which the
-  wheel helper now calls; `sdist_name_known()`): neither sdist reader claims
+  wheel helper now calls; `name_known()`, one predicate for both, a blank or
+  legacy `UNKNOWN` name being none): neither sdist reader claims
   `provenance['name']` for a name it did not read.
 - **Default SBOM file name:** switch embed, the Hatchling hook and `loom
   project` default output to PEP 427 escaped `<name>-<version>` together, own

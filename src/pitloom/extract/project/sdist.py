@@ -31,6 +31,7 @@ from pitloom.core.config import (
     pyproject_config_applies,
     select_project_config,
 )
+from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.provenance import provenance_source
@@ -43,7 +44,7 @@ from pitloom.extract._core_metadata import (
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract.authors import collapse_whitespace
 from pitloom.extract.project._sdist_pyproject import (
-    UNKNOWN_NAME,
+    PYPROJECT_NAME_SOURCE,
     metadata_from_pyproject,
 )
 from pitloom.extract.project._sdist_scan import (
@@ -80,7 +81,7 @@ def _parse_pkg_info(
     address) when the archive's ``pyproject.toml`` declares the authors,
     which then replace these: a discarded read."""
     msg = email.message_from_string(pkg_info_text)
-    name = msg.get("Name")
+    name = stated_name(msg.get("Name"))
     version = msg.get("Version")
     summary = msg.get("Summary")
     license_name, license_source = core_metadata_license_with_source(msg, source_label)
@@ -260,6 +261,16 @@ def _apply_declared_authors(
     metadata.provenance["authors"] = declared.source
 
 
+def _apply_declared_name(metadata: ProjectMetadata, pyproject: Any) -> None:
+    """Name *metadata*, read from a ``PKG-INFO`` that states no name, by
+    the ``[project].name`` of the archive's parsed *pyproject*, if any."""
+    project = pyproject.get("project") if isinstance(pyproject, dict) else None
+    name = stated_name(project.get("name")) if isinstance(project, dict) else None
+    if name and "name" not in metadata.provenance:
+        metadata.name = name
+        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+
+
 def _optional_pyproject(raw: bytes | Cap, sdist_name: str) -> Any:
     """The root ``pyproject.toml`` parsed only for the declared authors, or
     ``None`` with one ``WARNING:`` when it cannot be (``config-malformed``
@@ -381,6 +392,7 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
             provenance_source("sdist PKG-INFO", file=sdist_path.name),
             quiet_authors=declared_authors is not None,
         )
+        _apply_declared_name(metadata, pyproject)
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name)
     else:
@@ -398,15 +410,6 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     # Archive order is the writer's; SPDX ids are minted in file order.
     members.files.sort(key=lambda f: f.distribution_path)
     return SdistContents(metadata, members.files, config, member)
-
-
-def sdist_name_known(metadata: ProjectMetadata) -> bool:
-    """Whether *metadata*, read by :func:`read_sdist`, names the project:
-    ``False`` for the placeholder ``"unknown"`` that stands in where no
-    ``Name`` header or ``[project].name`` states one (only ``provenance``
-    tells it from a project of that name). Any other name is one, whoever
-    built *metadata*."""
-    return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
 
 
 def sdist_config_source(sdist_path: Path) -> tuple[str | None, dict[str, Any]]:
