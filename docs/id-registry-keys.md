@@ -288,6 +288,16 @@ no recorded key (a merged loom fragment, `id import`) follows three rules:
 - A hashed model is recorded only under the key of its one same-hash file in
   the document; with none, it is not recorded.
 
+A base-model stub (the package a model's SBOM holds for the base model its
+card names, marked by the `Base model repository` external reference) is
+never recorded, by a harvest or by `id import`: it has the base model's name
+and an id in the other model's document, so it would take the base model's
+own entry. A marked package that states a digest (`verifiedUsing`, as an
+enrichment fragment can add to a stub) is no stub: its content was read, so
+it is recorded as a hashed model is (above). A registry written before version 0.25.2 may hold such an entry
+under the old short name (`llama` for the base model `org-a/llama`); nothing
+removes it, so delete it from the registry file by hand.
+
 `id import` of a loom fragment keys its datasets and models by their same-hash
 file, as above. Each document (`project`, `wheel`, `env`, `model`, `enrich`, the hook and
 `embed-wheel`) reserves every id the registry holds for a file, package, AI

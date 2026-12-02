@@ -8,8 +8,9 @@ instances of public bodies), Gitea, Forgejo (Codeberg, code.overheid.nl),
 Bitbucket Cloud and SourceHut.
 
 See also: :mod:`tests.extract.remote.test_git_fetch` for a real checkout,
-:mod:`tests.extract.remote.test_git_url_raw` (``raw`` file pages) and
-:mod:`tests.extract.remote.test_git_url_encoded`.
+:mod:`tests.extract.remote.test_git_url_raw` (``raw`` file pages),
+:mod:`tests.extract.remote.test_git_url_encoded` and
+:mod:`tests.extract.remote.test_git_url_hub` (Hugging Face repository areas).
 """
 
 from __future__ import annotations
@@ -419,6 +420,7 @@ def test_the_whole_url_is_kept_for_a_page_whose_marker_is_part_of_the_path() -> 
         ("https://huggingface.co/spaces/o/app", True),
         ("https://hf.co/datasets/o/data/tree/main", True),
         ("https://www.huggingface.co/Spaces/o/app", True),
+        ("https://huggingface.co/kernels/kernels-community/gemm", True),
         ("https://huggingface.co/spacesx/o", False),
         ("https://huggingface.co/", False),
         ("git@github.com:o/r.git", False),
@@ -723,32 +725,3 @@ def test_a_queried_ref_that_is_no_ref_is_refused() -> None:
             split_ref(parse_git_page(f"https://h/o/r/tree/?h={ref}"), _REFS)
         assert excinfo.value.code == "git.ref-not-found"
         assert ref in str(excinfo.value)
-
-
-@pytest.mark.parametrize(
-    ("url", "repo", "rest"),
-    [
-        (
-            "https://huggingface.co/spaces/o/app/tree/main/src",
-            "https://huggingface.co/spaces/o/app",
-            ("main", "src"),
-        ),
-        (
-            "https://huggingface.co/datasets/o/data/blob/main/f.csv",
-            "https://huggingface.co/datasets/o/data",
-            ("main", "f.csv"),
-        ),
-        (
-            "https://huggingface.co/spaces/o/app",
-            "https://huggingface.co/spaces/o/app",
-            (),
-        ),
-    ],
-    ids=["space-folder", "dataset-file", "space"],
-)
-def test_a_hugging_face_space_or_dataset_page_is_read_like_a_git_page(
-    url: str, repo: str, rest: tuple[str, ...]
-) -> None:
-    """The repository is ``spaces/<owner>/<name>``, three segments."""
-    page = parse_git_page(url)
-    assert (page.repo_url, page.rest) == (repo, rest)

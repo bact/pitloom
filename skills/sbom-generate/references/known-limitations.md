@@ -209,8 +209,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   points), the digest of the whole name keeping two long names apart: the
   model's own name, or its file name stem, whichever is shown, and its
   base model, dataset and dataset creator names, and the model originator
-  names. A base model's or dataset's registry key and `spdxId` use the same cut
-  name (a model with a file is keyed by its path instead); a generic `Agent`
+  names. A dataset's registry key, and a base model's or dataset's `spdxId`,
+  use the same cut name (a model with a file is keyed by its path instead; a
+  base-model stub is never in the registry); a generic `Agent`
   (originator, supplier, dataset creator) has an id carrying its name,
   `Agent-<name>-1` (`--update-id-registry` records it by name, but nothing
   looks it up).

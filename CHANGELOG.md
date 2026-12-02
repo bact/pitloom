@@ -42,6 +42,12 @@ and this project adheres to
 - The usage scan reads a script in the encoding its coding cookie names (else
   warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
   ([#602])
+- A base-model stub is named by its whole repository id (two owners' bases no
+  longer share one); a self-named base gives a `WARNING:` and no link ([#604])
+- `id import` and a harvest leave a base-model stub out of the ID registry; a
+  base that is no Hub id or URL gets no Hub locator ([#604])
+- A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
+  a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
@@ -62,6 +68,7 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
+[#604]: https://github.com/bact/pitloom/pull/604
 
 ## [0.25.1] - 2026-11-28
 

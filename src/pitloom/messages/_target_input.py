@@ -67,8 +67,8 @@ HF_URL_INVALID: Final = Message(
     "'loom generate' exit 1; generate, generate_model_sbom, "
     "generate_project_sbom, generate_git_project_sbom and read_huggingface "
     "raise ValueError carrying the code. An http(s) URL on huggingface.co or "
-    "hf.co that is no Space or dataset is taken as a model URL, so a malformed one "
-    "says this, not that a model file is not found.",
+    "hf.co that is no Space, dataset or kernel is taken as a model URL, so a "
+    "malformed one says this, not that a model file is not found.",
     effect="not-written",
     actor="user",
     advice="Tell the user the URL or id was not read, as the line gives it. "

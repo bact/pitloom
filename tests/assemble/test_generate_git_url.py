@@ -88,6 +88,7 @@ def _seen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         ("https://huggingface.co/o/m", False, False),
         ("https://huggingface.co/spaces/o/app", True, False),
         ("https://huggingface.co/datasets/o/data/tree/main", True, False),
+        ("https://huggingface.co/kernels/o/gemm", True, False),
         (".", False, True),
     ],
 )
@@ -260,12 +261,14 @@ def test_a_refused_url_is_raised_with_its_code() -> None:
         ("o/no-such-local-dir", "hf"),
         ("https://huggingface.co/spaces/o/app", "git"),
         ("https://hf.co/datasets/o/data", "git"),
+        ("https://huggingface.co/kernels/o/gemm", "git"),
+        ("https://hf.co/kernels/o/gemm/tree/main", "git"),
         ("https://gitlab.com/g/p", "git"),
         ("ssh://git@host/o/r.git", "git"),
         (".", "project"),
     ],
 )
 def test_every_target_is_one_kind(target: str, kind: str) -> None:
-    """The one classification behind ``generate()``: a Hugging Face Space or
-    dataset is a Git repository, a Hugging Face model is a model."""
+    """The one classification behind ``generate()``: a Hugging Face Space,
+    dataset or kernel is a Git repository, a Hugging Face model is a model."""
     assert _classify_target(target) == kind

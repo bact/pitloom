@@ -174,7 +174,7 @@ def test_base_model_lineage_present() -> None:
     derived_pkg = next(
         p for p in ai_pkgs if p["name"] == "native-spdx-integrated-model"
     )
-    base_pkg = next(p for p in ai_pkgs if p["name"] == "gpt2")
+    base_pkg = next(p for p in ai_pkgs if p["name"] == "openai-community/gpt2")
 
     base_refs = [
         r

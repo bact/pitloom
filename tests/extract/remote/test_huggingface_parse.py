@@ -99,6 +99,8 @@ _GIT_AREAS = [
     "https://hf.co/spaces/org/app/tree/main/src",
     "https://www.HuggingFace.co/Datasets/org/data",
     "http://huggingface.co/SPACES/org/app/blob/main/app.py",
+    "https://huggingface.co/kernels/kernels-community/gemm",
+    "https://hf.co/Kernels/org/k/tree/main/build",
 ]
 
 
