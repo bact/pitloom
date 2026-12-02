@@ -432,7 +432,7 @@ def test_embed_after_2107_clamps_the_zip_date_and_warns(
     """SOURCE_DATE_EPOCH after 2107 is no crash: the entries are dated
     2107-12-31 23:59:58 and one coded WARNING says so."""
     wheel_path = _make_dummy_wheel(tmp_path, "demo_pkg", "1.0.0")
-    monkeypatch.setenv("SOURCE_DATE_EPOCH", "99999999999")
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "32503679999"  # 2999-12-31: past 2107, within Windows' date range)
     with caplog.at_level("WARNING"):
         _, arcname, _, floored = embed_sbom_in_wheel(wheel_path, _SAMPLE_SPDX3_JSON)
     assert floored is False
