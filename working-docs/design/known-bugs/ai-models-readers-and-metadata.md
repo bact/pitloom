@@ -74,10 +74,6 @@ history.
   2.0" gives a `SimpleLicensingText` holding the name, not `Apache-2.0`; a
   URL is kept as text, not a reference. The rule to apply is open: C12 and
   C18 in [canonical-output-followups.md](../canonical-output-followups.md).
-- [ ] **`loom model` on a 100-byte truncated `lid.176.ftz` ran to about
-  20 GB RSS (S).** Native fastText reader on a hostile header, found in the
-  CRFsuite review (a 400-byte cut reached about 7 GB); the metadata-only fastText reader in
-  [model-metadata-readers.md](../model-metadata-readers.md) closes it.
 - [ ] **ONNX graph and input names are not in the artifact-metadata
   annotation (S).** Found in #294: the docs say the annotation keeps the
   text the display escape changed, but ONNX `raw_metadata` holds only
@@ -429,6 +425,10 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 
 ### Fixed, P3: after 0.20.0
 
+- [x] **`loom model` on a 100-byte truncated `lid.176.ftz` ran to about
+  20 GB RSS (S).** Fixed by #634: a Python walk of the layout refuses a
+  file shorter than its header declares (`model-unreadable`) before the
+  native loader runs; an 8-byte cut had also claimed `quantization`.
 - [x] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
   Fixed by #614: `quantization` is `product quantization` when the file's
   `quant_input` flag (`model.f.isQuant()`) is set, with `qout`; keyed on the

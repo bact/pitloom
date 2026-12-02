@@ -72,7 +72,7 @@ def test_the_flag_decides_quantization_and_qout(
     pytest.importorskip("fasttext")
     model = _wrapped_model(is_quant, qout)
     target = "pitloom.extract.ai_model.fasttext._load_fasttext_model"
-    with patch(target, return_value=model):
+    with patch(target, return_value=(model, 12)):
         meta = read_fasttext(_SENTIMENT)
     assert meta.hyperparameters["dim"] == 21 and meta.properties["labels"]
     warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]

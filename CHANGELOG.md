@@ -68,6 +68,8 @@ and this project adheres to
   typed in another letter case on a case-insensitive file system ([#631])
 - poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
   `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
+- A fastText model that is truncated or would crash or hang the loader is refused
+  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -85,6 +87,7 @@ and this project adheres to
 [#628]: https://github.com/bact/pitloom/pull/628
 [#633]: https://github.com/bact/pitloom/pull/633
 [#631]: https://github.com/bact/pitloom/pull/631
+[#634]: https://github.com/bact/pitloom/pull/634
 
 ## [0.25.1] - 2026-11-28
 
