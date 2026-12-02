@@ -55,7 +55,7 @@
 561 tests/extract/remote/test_git_edges.py
 574 tests/extract/remote/test_git_hardening.py
 514 tests/extract/remote/test_git_redirect.py
-754 tests/extract/remote/test_git_url.py
+727 tests/extract/remote/test_git_url.py
 524 tests/extract/remote/test_huggingface_fetch.py
 531 tests/extract/scanner/test_scanner.py
 501 tests/extract/scanner/test_scanner_reader_logs.py

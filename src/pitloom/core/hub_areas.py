@@ -17,8 +17,8 @@ from typing import Final
 __all__ = ["HUB_GIT_AREAS", "HUB_NOT_OWNERS"]
 
 #: The areas whose repositories are Git repositories, not models: a Space,
-#: a dataset (``/spaces/<id>``, ``/datasets/<id>``).
-HUB_GIT_AREAS: Final = frozenset({"spaces", "datasets"})
+#: a dataset, a kernel (``/spaces/<id>``, ``/datasets/<id>``, ``/kernels/<id>``).
+HUB_GIT_AREAS: Final = frozenset({"spaces", "datasets", "kernels"})
 
 #: Every first segment that is no repository owner and no one-part model
 #: id: :data:`HUB_GIT_AREAS` and the site's own pages (names the Hub
@@ -26,7 +26,7 @@ HUB_GIT_AREAS: Final = frozenset({"spaces", "datasets"})
 HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
     {
         *("api", "blog", "brand", "chat", "classrooms", "collections", "docs"),
-        *("enterprise", "join", "kernels", "languages", "learn", "login"),
+        *("enterprise", "join", "languages", "learn", "login"),
         *("models", "new", "organizations", "papers", "playground", "posts"),
         *("pricing", "privacy", "search", "settings", "storage", "support"),
         *("tasks", "welcome"),

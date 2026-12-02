@@ -221,9 +221,9 @@ wrong type is dropped with one `WARNING:` per part (the metadata, the model
 config, the compile config).
 
 Reserved Hub names. Hugging Face gives some first path segments of
-`huggingface.co` a meaning of its own: the `spaces` and `datasets` areas and
-the site's pages (`api`, `blog`, `brand`, `chat`, `classrooms`,
-`collections`, `docs`, `enterprise`, `join`, `kernels`, `languages`, `learn`,
+`huggingface.co` a meaning of its own: the `spaces`, `datasets` and `kernels`
+repository areas and the site's pages (`api`, `blog`, `brand`, `chat`,
+`classrooms`, `collections`, `docs`, `enterprise`, `join`, `languages`, `learn`,
 `login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
 `pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
 `welcome`). No user or organisation can own

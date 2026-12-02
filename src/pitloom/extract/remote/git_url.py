@@ -97,8 +97,9 @@ _HF_HOST = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
 def is_git_url(source: str) -> bool:
     """Whether *source* is an ``http`` or ``https`` URL of a Git repository or
     of one of its web pages: any such URL that is not a Hugging Face model
-    one. A Hugging Face Space or dataset (``/spaces/...``, ``/datasets/...``)
-    is a Git repository, a model is read by :func:`read_huggingface`.
+    one. A Hugging Face Space, dataset or kernel (``/spaces/...``,
+    ``/datasets/...``, ``/kernels/...``: :data:`HUB_GIT_AREAS`) is a Git
+    repository, a model is read by :func:`read_huggingface`.
 
     Only the scheme, host and, for Hugging Face, the first path segment are
     read; the server decides whether it is a repository. A local path is

@@ -34,7 +34,7 @@ _READERS = (
 
 
 def test_one_list_holds_the_repository_areas_and_the_site_pages() -> None:
-    assert HUB_GIT_AREAS == {"spaces", "datasets"}
+    assert HUB_GIT_AREAS == {"spaces", "datasets", "kernels"}
     assert HUB_GIT_AREAS < HUB_NOT_OWNERS
     assert {"api", "blog", "collections", "docs", "learn", "papers"} < HUB_NOT_OWNERS
     # Each is spelt as a one-part id would be, in lower case: a caller folds.

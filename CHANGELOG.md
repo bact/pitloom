@@ -48,6 +48,8 @@ and this project adheres to
   base that is no Hub id or URL gets no Hub locator ([#604])
 - A GGUF dataset link whose owner is a reserved Hub name (`Docs/x`, any letter
   case) is no longer read as a Hub dataset id ([#604])
+- A Hugging Face kernel URL (`huggingface.co/kernels/<owner>/<name>`) is a Git
+  repository, as a Space is, not a model id ([#604])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips

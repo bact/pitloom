@@ -76,6 +76,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.hub_areas import HUB_GIT_AREAS
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.core.url_masking import sanitize_url
@@ -128,10 +129,11 @@ __all__ = [
 
 # Match full HF model URLs: https://huggingface.co/owner/name[/anything], also
 # as http, www.huggingface.co or hf.co, in any case of the scheme and host. A
-# Space or a dataset (``/spaces/...``, ``/datasets/...``) is a Git repository,
-# not a model.
+# Space, a dataset or a kernel (``HUB_GIT_AREAS``) is a Git repository, not a
+# model.
 _HF_URL_RE = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/(?!(?:spaces|datasets)/)"
+    rf"https?://{HUB_HOST_PATTERN}/"
+    rf"(?!(?:{'|'.join(sorted(map(re.escape, HUB_GIT_AREAS)))})/)"
     r"([^/?#]+/[^/?#]+?)(?:[/?#].*)?$",
     re.IGNORECASE,
 )
