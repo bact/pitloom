@@ -21,6 +21,9 @@ import pytest
 
 from pitloom.extract.ai_model.fasttext import read_fasttext
 
+# Real binary fixtures, loaded through the native binding.
+pytestmark = pytest.mark.platform
+
 _FT = Path(__file__).parents[2] / "fixtures" / "aimodels" / "fasttext"
 _SENTIMENT = _FT / "sentimentdemo.bin"
 
