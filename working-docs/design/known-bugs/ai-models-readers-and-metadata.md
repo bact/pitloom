@@ -127,8 +127,9 @@ history.
   question, moved to
   [canonical-output-followups.md](../canonical-output-followups.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
   (C17).
-- [ ] **Safetensors framework (S).** Framework is the raw `format` value
-  `pt`, not `pytorch`. The name no longer falls back to
+- [ ] **Safetensors name candidate (S).** The framework is no longer the raw
+  `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
+  an unknown token stays as written; #606). The name no longer falls back to
   `ss_base_model_version` (Fixed, below); kohya-ss `ss_output_name` (the
   trainer's output name) is an unread name candidate, to decide.
 - [ ] **Keras `layer_count` counts `InputLayer` (S, needs a decision).**
