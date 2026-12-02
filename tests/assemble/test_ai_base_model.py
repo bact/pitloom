@@ -13,17 +13,22 @@ See also: :mod:`tests.assemble.test_assemble_ai` (the package itself).
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import cast
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
-from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
 from pitloom.core.models import generate_spdx_id
+from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests._author_routes import CREATED
+from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -107,31 +112,6 @@ def test_add_base_model_lineage_reuses_existing_package() -> None:
     assert relationships[0].to == [require_spdx_id(existing_base)]
 
 
-def test_add_base_model_lineage_caches_across_calls() -> None:
-    ci = _make_ci()
-    exporter = Spdx3JsonExporter()
-    ctx = _LineageContext(
-        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
-    )
-
-    model_a = AiModelMetadata(name="model-a", base_model="org/shared-base")
-    pkg_a = _build_ai_package(model_a, ci, _DOC_NAME, _DOC_UUID)
-    exporter.add_package(pkg_a)
-    _add_base_model_lineage(pkg_a, model_a, ctx)
-
-    model_b = AiModelMetadata(name="model-b", base_model="org/shared-base")
-    pkg_b = _build_ai_package(model_b, ci, _DOC_NAME, _DOC_UUID)
-    exporter.add_package(pkg_b)
-    _add_base_model_lineage(pkg_b, model_b, ctx)
-
-    base_packages = [
-        obj
-        for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/shared-base"
-    ]
-    assert len(base_packages) == 1
-
-
 def test_add_base_model_lineage_relation_comment() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
@@ -185,6 +165,15 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
 
 _HUB = "https://huggingface.co"
 _A, _B = "org-a/llama", "org-b/llama"
+_LONG = "o/" + "x" * 3000  # over the name cap
+_CUT = cap_model_name(_LONG)
+_RAW = "o/a\x1bb"  # as a card states it; a finished package has it escaped
+_SHOWN = escape_display_controls(_RAW)
+_PAGES = [
+    f"{_HUB}/{path}"
+    for path in ("collections/o/c-123", "Docs/hub", "blog/post", "papers/2301.1")
+    + ("tasks/x", "spaces/o/n", "api", "new")
+]
 
 
 @pytest.mark.parametrize(
@@ -241,6 +230,23 @@ _A, _B = "org-a/llama", "org-b/llama"
             {"a": f"{_HUB}/spaces", "b": f"{_HUB}/datasets", "c": f"{_HUB}/Docs"},
             {f"{_HUB}/{p}": f"{_HUB}/{p}" for p in ("spaces", "datasets", "Docs")},
         ),
+        # A site page of two parts or more is no model id either.
+        (
+            [(str(n), f"{page}/") for n, page in enumerate(_PAGES)],
+            {str(n): page for n, page in enumerate(_PAGES)},
+            {page: page for page in _PAGES},
+        ),
+        # No Hub id (".git"): the URL names itself.
+        (
+            [("a", f"{_HUB}/gpt2.git")],
+            {"a": f"{_HUB}/gpt2.git"},
+            {f"{_HUB}/gpt2.git": f"{_HUB}/gpt2.git"},
+        ),
+        ([("a", "  "), ("b", "\n")], {}, {}),  # blank: no base model stated
+        # A name over the cap is found by its cut spelling.
+        ([(_LONG, _LONG)], {}, {}),
+        ([(_LONG, None), ("t", _LONG)], {"t": _CUT}, {}),
+        ([(_SHOWN, None), ("t", _RAW)], {"t": _SHOWN}, {}),
         (
             [("a", f" HTTPS://huggingface.co/{_A}\n"), ("b", f"\t{_A} ")],
             {"a": _A, "b": _A},
@@ -273,6 +279,12 @@ _A, _B = "org-a/llama", "org-b/llama"
         "url-first-spelling",
         "url-one-part",
         "url-hub-area",
+        "url-hub-page",
+        "url-no-hub-id",
+        "blank",
+        "own-long-name",
+        "in-document-long-name",
+        "in-document-escaped",
         "url-case-and-space",
         "url-other",
     ],
@@ -295,7 +307,9 @@ def test_base_model_is_found_by_its_whole_id(
     caplog.set_level(logging.INFO, logger="pitloom")
     for name, base in models:
         model = AiModelMetadata(name=name, base_model=base)
-        built[name] = pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
+        built[cap_model_name(name)] = pkg = _build_ai_package(
+            model, ci, _DOC_NAME, _DOC_UUID
+        )
         exporter.add_package(pkg)
         _add_base_model_lineage(pkg, model, ctx)
     objects = list(exporter.object_set.objects)
@@ -316,13 +330,32 @@ def test_base_model_is_found_by_its_whole_id(
     assert {name: ref.locator[0] for name, ref in refs.items()} == stubs
     assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
     assert [r.getMessage() for r in caplog.records] == [
-        f"FORMAT=unknown FILE={name}: base model is the model itself; "
+        f"FORMAT=unknown FILE={cap_model_name(name)}: base model is the model itself; "
         "no descendantOf relationship"
         for name, base in models
-        if base and name not in links
+        if base and base.strip() and name not in links
     ]
     assert all(
         (r.levelname, getattr(r, "pitloom_code", None))
         == ("WARNING", "model-field-invalid/own-base")
         for r in caplog.records
     )
+
+
+@pytest.mark.parametrize("base", ["acme/model", f"{_HUB}/acme/model/tree/main"])
+def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
+    base: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with _patch_hf_calls(card_data={"base_model": base}):
+        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    graph = json.loads(sbom)["@graph"]
+    assert [e["name"] for e in graph if e["type"] == "ai_AIPackage"] == ["acme/model"]
+    assert not [e for e in graph if e.get("relationshipType") == "descendantOf"]
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [(r.getMessage(), getattr(r, "pitloom_code", None)) for r in warnings] == [
+        (
+            f"FORMAT=huggingface FILE={_HUB}/acme/model: base model is the model "
+            "itself; no descendantOf relationship",
+            "model-field-invalid/own-base",
+        )
+    ]

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -187,7 +187,6 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
-    cache: dict[str, str] = field(default_factory=dict)
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:

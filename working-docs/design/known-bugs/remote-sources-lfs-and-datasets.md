@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -126,6 +126,23 @@ entries stay in the last section for history.
   C and is lost if a library swallows `BaseException` (dropping folder links is
   the main loop guard). A licence file pointing into `.git` now fails to read.
   `fetch_git_project(file:///C:/...)` is untested on Windows.
+- [ ] **A base model is matched to the model itself by name alone (S).**
+  `_add_base_model_lineage` (`assemble/spdx3/_ai_base_model.py`) reads a base
+  whose key is the model's own name as the model itself
+  (`model-field-invalid/own-base`, no `descendantOf`). Two false matches: a
+  library caller's `AiModelMetadata(name="gpt2", base_model="gpt2")` for a
+  local file that is not the Hub's `gpt2`; and a one-part organisation URL
+  (`https://huggingface.co/acme`), read as the one-part model id `acme`, for
+  a model named `acme`. The catalogue summary says the match is by name. A
+  fix needs the model's own source (a Hub id against a file path) at the
+  match.
+  *Found 2026-12-02, round-3 review of #604.*
+- [ ] **A base model URL with a revision loses it in the stub (S).** A card's
+  `base_model: https://huggingface.co/o/m/tree/v1` gives the stub `o/m` with
+  the locator `https://huggingface.co/o/m`: no `packageVersion`, no revision
+  in the locator; `v1` stays only in the source-metadata blob. Two revisions
+  of one base share one stub.
+  *Found 2026-12-02, round-3 review of #604.*
 
 ## Fixed
 

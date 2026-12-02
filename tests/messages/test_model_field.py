@@ -70,7 +70,7 @@ def test_the_entries() -> None:
         ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),
-        ("none", "none"),
+        ("thinner", "user"),
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
 

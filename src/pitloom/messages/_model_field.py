@@ -224,14 +224,18 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
             "itself; no descendantOf relationship",
         ),
     ),
-    summary="A model names itself as its base model (its own repository id, "
-    "or its Hugging Face URL).",
+    summary="A model names itself as its base model: the base model's name "
+    "(a repository id, or the id a Hugging Face URL names) is the model's own "
+    "name. The match is by name alone.",
     did="Added no descendantOf relationship and no second package of that "
     "name; the rest of the model is recorded.",
-    effect="none",
-    actor="none",
-    advice="Nothing to do: a model is not its own base. Mention it only when "
-    "the user asks why a model has no base model.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which model has no base model in the SBOM, and "
+    "why: its stated base model has the model's own name. A model is not its "
+    "own base; a different model of the same name (a library caller's, a "
+    "local file's) is matched too. Do not edit the model card or the source "
+    "for them.",
     subject_key="FILE",
     since="0.25.2",
 )

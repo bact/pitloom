@@ -28,7 +28,7 @@ from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.extract.remote.git_url import HUB_GIT_AREAS, HUB_HOST_PATTERN
+from pitloom.extract.remote.git_url import HUB_HOST_PATTERN
 from pitloom.extract.remote.huggingface import parse_hf_model_id
 from pitloom.messages import emit
 from pitloom.messages.model_fields import MODEL_FIELD_INVALID_OWN_BASE
@@ -42,27 +42,31 @@ _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _ONE_PART_URL_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
 )
-_NOT_REPOS: Final = HUB_GIT_AREAS | {
-    *("blog", "collections", "docs", "login", "models", "organizations"),
-    *("papers", "pricing", "settings", "tasks"),
-}
+#: First path segments of the Hub that are no model's owner or one-part id:
+#: the other repository areas and the site's own pages.
+_NOT_REPOS: Final = frozenset(
+    {
+        *("api", "blog", "chat", "collections", "datasets", "docs"),
+        *("enterprise", "join", "login", "models", "new", "organizations"),
+        *("papers", "posts", "pricing", "search", "settings", "spaces", "tasks"),
+    }
+)
 
 
 def _base_model_key(base_model_str: str) -> tuple[str, str]:
     """What names the base model *base_model_str* (surrounding white space
     apart), and its locator: a repository id is its own key, a Hub URL that
     model's id (so the URL and the id of one model meet), both at the Hub's
-    canonical URL; any other URL is both, less trailing slashes."""
+    canonical URL; any other URL (a Hub site page too) is both, less
+    trailing slashes."""
     text = base_model_str.strip()
     if not _URL_RE.match(text):
         return text, f"{_HUB}/{text}"
     hub_id = parse_hf_model_id(text)
     one_part = _ONE_PART_URL_RE.fullmatch(text)
-    if hub_id is None and one_part is not None:
-        part = one_part.group(1)
-        if part.lower() not in _NOT_REPOS and is_hub_repo_id(part):
-            hub_id = part
-    if hub_id is not None:
+    if one_part is not None and is_hub_repo_id(one_part.group(1)):
+        hub_id = one_part.group(1)
+    if hub_id is not None and hub_id.split("/")[0].lower() not in _NOT_REPOS:
         return hub_id, f"{_HUB}/{hub_id}"
     url = text.rstrip("/")
     return url, url
@@ -121,16 +125,15 @@ def _add_base_model_lineage(
 
     created: list[tuple[str, spdx3.Element]] = []
     key, url = _base_model_key(str(base_model_id))
+    if not key:  # a blank value states no base model
+        return []
     if ai_pkg.name in _spellings(key):  # never its own base, nor a twin stub
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
         return []
-    base_spdx_id = ctx.cache.get(key)
-    if base_spdx_id is None:
-        base_spdx_id, base_pkg = _find_or_create_base_pkg(key, url, ctx, ai_model)
-        ctx.cache[key] = base_spdx_id
-        if base_pkg is not None:
-            created.append((BASE_MODEL, base_pkg))
+    base_spdx_id, base_pkg = _find_or_create_base_pkg(key, url, ctx, ai_model)
+    if base_pkg is not None:
+        created.append((BASE_MODEL, base_pkg))
 
     rel_relation = ai_model.base_model_relation or ai_model.extra_data.get(
         "hf.base_model_relation"
