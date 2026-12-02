@@ -48,6 +48,7 @@ from typing import Final
 from pitloom.log_masking import UNSHOWN_MESSAGE
 from pitloom.logging_config import DETAIL_KIND, RELAY_KIND, SUMMARY_KIND
 from pitloom.messages._catalogue import MESSAGES, SUMMARIES
+from pitloom.messages._field_type import one_of
 from pitloom.messages._frames import FRAMES
 from pitloom.messages._lines import LINE_RE, LONGEST_LINE, trusted_message
 from pitloom.messages._relays import RELAY_PREFIXES
@@ -99,7 +100,7 @@ def _relay_re(level: str) -> re.Pattern[str]:
     level, then a relay prefix; compiled once per level."""
     frames = [template_pattern(f.template) for f in FRAMES if level in f.levels]
     head = f"(?:{'|'.join(frames)})?" if frames else ""
-    prefixes = "|".join(re.escape(prefix) for prefix in RELAY_PREFIXES)
+    prefixes = one_of(RELAY_PREFIXES)
     return re.compile(f"{head}(?:{prefixes})")
 
 
