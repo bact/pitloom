@@ -53,7 +53,7 @@ def _assert_ten_distinct_ai_package_ids(exporter: object) -> None:
     """Count ``ai_AIPackage`` objects directly on the exporter's own
     in-memory object set, never via serialised JSON-LD: serialisation
     itself does not merge by id, but Pitloom's own
-    ``_deduplicate_named_elements`` (``export/spdx3_json.py``) drops a
+    ``deduplicate_named_elements`` (``export/_spdx3_graph.py``) drops a
     second element sharing a ``spdxId`` with an earlier one whenever every
     field is identical -- which two same-prefix, same-fallback-name AI
     model elements colliding on one id often are, masking exactly the
