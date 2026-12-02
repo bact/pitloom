@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 import logging
-import struct
 from pathlib import Path
 from typing import Any, TypedDict, cast
 from unittest.mock import MagicMock, patch
@@ -26,6 +25,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.fasttext import read_fasttext
+from tests.extract.ai_model.fasttext_builders import fasttext_file
 
 # The Python fasttext package exposes training configuration via the C++
 # binding at model.f.getArgs().  Loss and model type are enum objects whose
@@ -110,6 +110,8 @@ def _make_fasttext_model(
 
 
 def test_fasttext_missing_library(tmp_path: Path) -> None:
+    """``library-missing`` comes before the layout check: a cut file is not
+    reported as unreadable when the library could not read it anyway."""
     model_file = tmp_path / "model.bin"
     model_file.write_bytes(b"fake")
     with patch.dict("sys.modules", {"fasttext": None}):
@@ -121,7 +123,7 @@ def test_fasttext_load_failure(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"corrupt")
+    model_file.write_bytes(fasttext_file())
 
     mock_fasttext = MagicMock()
     mock_fasttext.load_model.side_effect = OSError("bad file")
@@ -142,7 +144,7 @@ def test_fasttext_get_args_failure_logs_and_returns_empty(
     caught, logged, and hyperparameters/type_of_model fall back to empty/None
     rather than raising."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = MagicMock()
     mock_model.f.getArgs.side_effect = RuntimeError("binding mismatch")
@@ -170,7 +172,7 @@ def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
     """model.get_labels() failing is caught, logged, and outputs/labels fall
     back to empty rather than raising."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model(model_name="supervised")
     mock_model.get_labels.side_effect = RuntimeError("binding mismatch")
@@ -189,7 +191,7 @@ def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
 
 def test_fasttext_basic_extraction(tmp_path: Path) -> None:
     model_file = tmp_path / "skipgram.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model(
         model_name="skipgram", dim=300, lr=0.025, epoch=10
@@ -213,7 +215,7 @@ def test_fasttext_basic_extraction(tmp_path: Path) -> None:
 
 def test_fasttext_all_hyperparameters(tmp_path: Path) -> None:
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model(
         word_ngrams=2,
@@ -244,7 +246,7 @@ def test_fasttext_all_hyperparameters(tmp_path: Path) -> None:
 
 def test_fasttext_supervised_with_labels(tmp_path: Path) -> None:
     model_file = tmp_path / "classifier.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model(
         model_name="supervised",
@@ -276,7 +278,7 @@ def test_fasttext_supervised_with_labels(tmp_path: Path) -> None:
 def test_fasttext_labels_json_round_trip(tmp_path: Path, labels: list[str]) -> None:
     """Labels are a JSON array string: awkward characters survive, order kept."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"\x00")
+    model_file.write_bytes(fasttext_file())
     mock_fasttext = MagicMock()
     mock_fasttext.load_model.return_value = _make_fasttext_model(
         model_name="supervised", loss_name="softmax", labels=labels
@@ -294,7 +296,7 @@ def test_fasttext_label_over_the_cap_keeps_the_count(
     """Same rule as CRFsuite: no label recorded, one warning, the label
     count still in ``outputs``."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"\x00")
+    model_file.write_bytes(fasttext_file())
     mock_fasttext = MagicMock()
     mock_fasttext.load_model.return_value = _make_fasttext_model(
         model_name="supervised", labels=["__label__a", "x" * 4097]
@@ -313,7 +315,7 @@ def test_fasttext_label_over_the_cap_keeps_the_count(
 
 def test_fasttext_supervised_outputs_label_count(tmp_path: Path) -> None:
     model_file = tmp_path / "classifier.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     labels = ["__label__pos", "__label__neg", "__label__neu"]
     mock_model = _make_fasttext_model(
@@ -346,7 +348,7 @@ def test_fasttext_labels_and_classification_only_when_supervised(
     vocabulary (training text): never called, so no labels, no outputs and
     no text-classification domain; the training args are still read."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
     words = ["</s>", "secret", "words"]
     mock_model = _make_fasttext_model(model_name=model_name, labels=words)
     mock_fasttext = MagicMock()
@@ -365,7 +367,7 @@ def test_fasttext_labels_and_classification_only_when_supervised(
 
 def test_fasttext_ftz_extension(tmp_path: Path) -> None:
     model_file = tmp_path / "model.ftz"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model(model_name="cbow")
     mock_fasttext = MagicMock()
@@ -383,7 +385,7 @@ def test_fasttext_args_partial_attributes_skip_none_values(tmp_path: Path) -> No
     attrs (e.g. an older binding missing a field), those keys are simply
     skipped rather than added with a None value."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     # pylint: disable-next=too-few-public-methods
     class _PartialArgs:
@@ -416,7 +418,7 @@ def test_fasttext_no_loss_attribute_skips_loss_name(tmp_path: Path) -> None:
     """When args.loss is absent/falsy, "lossName" is not added to
     properties and no properties.lossName provenance entry is recorded."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model()
     mock_model.f.getArgs.return_value.loss = None
@@ -438,7 +440,7 @@ def test_fasttext_no_get_labels_method_returns_empty_outputs(
     to it raising), properties/outputs stay empty without touching
     get_labels."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_f = MagicMock()
     mock_f.getArgs.return_value = _make_fasttext_args(
@@ -461,7 +463,7 @@ def test_fasttext_no_get_labels_method_returns_empty_outputs(
 def test_fasttext_no_name_or_description(tmp_path: Path) -> None:
     """fastText models do not store a name or description field."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
 
     mock_model = _make_fasttext_model()
     mock_fasttext = MagicMock()
@@ -476,22 +478,20 @@ def test_fasttext_no_name_or_description(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("header", "model_name", "maxn_kept"),
+    ("version", "model_name", "maxn_kept"),
     [
-        (struct.pack("<ii", 793712314, 12), "supervised", True),
-        (struct.pack("<ii", 793712314, 11), "supervised", False),  # loader resets
-        (struct.pack("<ii", 793712314, 11), "skipgram", True),  # only supervised
-        (struct.pack("<ii", 1234, 11), "supervised", True),  # no magic: no claim
-        (b"fake", "supervised", True),  # too short to hold a version
+        (12, "supervised", True),
+        (11, "supervised", False),  # loader resets
+        (11, "skipgram", True),  # only supervised
     ],
-    ids=["v12", "v11-supervised", "v11-skipgram", "no-magic", "short"],
+    ids=["v12", "v11-supervised", "v11-skipgram"],
 )
 def test_maxn_is_not_read_from_a_version_11_supervised_model(
-    tmp_path: Path, header: bytes, model_name: str, maxn_kept: bool
+    tmp_path: Path, version: int, model_name: str, maxn_kept: bool
 ) -> None:
     """The loader resets ``maxn`` there: the binding reports a default."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(header)
+    model_file.write_bytes(fasttext_file(version=version))
     mock_fasttext = MagicMock()
     mock_fasttext.load_model.return_value = _make_fasttext_model(model_name=model_name)
     with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
@@ -500,14 +500,13 @@ def test_maxn_is_not_read_from_a_version_11_supervised_model(
     assert meta.hyperparameters["minn"] == 3  # the rest is read as before
 
 
-def test_a_file_that_goes_away_after_loading_keeps_every_hyperparameter(
-    tmp_path: Path,
-) -> None:
-    """The header is read after the model is loaded: if it cannot be read, no
-    claim is made about ``maxn`` and the rest is unchanged."""
+def test_the_version_is_read_before_loading(tmp_path: Path) -> None:
+    """With the layout check, before the loader runs: a file gone after
+    loading still drops a version 11 supervised model's ``maxn``, and the
+    rest is unchanged."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(b"fake")
-    mock_model = _make_fasttext_model()
+    model_file.write_bytes(fasttext_file(version=11))
+    mock_model = _make_fasttext_model(model_name="supervised")
 
     def load_then_vanish(_path: str) -> MagicMock:
         model_file.unlink()
@@ -517,4 +516,4 @@ def test_a_file_that_goes_away_after_loading_keeps_every_hyperparameter(
     mock_fasttext.load_model.side_effect = load_then_vanish
     with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
         meta = read_fasttext(model_file)
-    assert meta.hyperparameters["maxn"] == 6 and meta.hyperparameters["minn"] == 3
+    assert "maxn" not in meta.hyperparameters and meta.hyperparameters["minn"] == 3
