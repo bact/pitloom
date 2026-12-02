@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 """A percent-encoded separator in a Git page URL: a ``/`` encoded in one
-segment (``%2F``, ``%2f``, Azure DevOps' ``path=`` decoded twice:
-``%252F``) or a ``\\`` (``%5C``) never walks out of the checkout, on every
-page form, nor into its ``.git`` directory (in any letter case, or as
-Windows reads ``.git.``, ``.git ``, ``GIT~1`` and ``.git::$DATA``); a
+segment (``%2F``, ``%2f``) or a ``\\`` (``%5C``) never walks out of the
+checkout, on every page form, nor into its ``.git`` directory (in any letter
+case, or as Windows reads ``.git.``, ``.git ``, ``GIT~1`` and
+``.git::$DATA``); a
 branch named with an encoded ``/`` (Bitbucket's ``feature%2Fx``) is still
 read, as is a name that starts with ``.git`` (``.github``). A host that is
 not plain ASCII, or is percent-encoded, is refused before any git process
@@ -110,20 +110,19 @@ def test_an_azure_path_is_a_path_once_the_query_is_parsed() -> None:
 
 
 @pytest.mark.parametrize(
-    "query",
+    ("query", "rest"),
     [
-        "path=%252F..%252F..%252Fetc&version=GBmain",
-        "path=/a%252F..%252F..&version=GBmain",
-        "path=/a%255Cb",
+        ("path=/a%2520b", ("a%20b",)),
+        ("path=%252F..%252F..%252Fetc&version=GBmain", ("%2F..%2F..%2Fetc",)),
+        ("path=/a%252F..%252F..&version=GBmain", ("a%2F..%2F..",)),
+        ("path=/a%255Cb", ("a%5Cb",)),
     ],
-    ids=["leading", "inner", "backslash"],
+    ids=["percent-name", "leading", "inner", "backslash"],
 )
-def test_an_azure_path_encoded_twice_is_checked_once_decoded(query: str) -> None:
-    """``path=`` is decoded by the query parse and again as a segment: what
-    the second decoding yields is checked."""
-    with pytest.raises(RemoteSourceError) as excinfo:
-        parse_git_page("https://dev.azure.com/o/p/_git/r?" + query)
-    assert excinfo.value.code == "git.url-invalid"
+def test_an_azure_path_is_decoded_once(query: str, rest: tuple[str, ...]) -> None:
+    """``path=`` is decoded by the query parse alone: a ``%`` left in it is
+    part of a folder's name, never a separator."""
+    assert parse_git_page("https://dev.azure.com/o/p/_git/r?" + query).rest == rest
 
 
 @pytest.mark.parametrize(
