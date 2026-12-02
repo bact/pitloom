@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -98,7 +98,7 @@ is open; see [open-items.md](open-items.md).
 > 3 has no "this property came from source X, that one from source Y"
 > construct at the field level) -- would need a custom Annotation
 > similar to E1/E2's, which hasn't been designed. Separately,
-> `_deduplicate_creation_infos()` (`export/spdx3_json.py`) collapses
+> `deduplicate_creation_infos()` (`export/_spdx3_graph.py`) collapses
 > `CreationInfo` nodes by content fingerprint (`specVersion`, `created`,
 > `createdBy`, `createdUsing`, `comment` -- excluding the id), which is
 > by design for the common "same generation event, minted twice" case,

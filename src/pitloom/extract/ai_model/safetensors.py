@@ -11,7 +11,8 @@ import heapq
 import logging
 import struct
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Final
 
 from pitloom.core.ai_metadata import (
     MAX_MODEL_ENTRIES,
@@ -25,7 +26,7 @@ from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originato
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._extract_utils import record_dict_field_provenance
-from pitloom.extract.ai_model._stated_text import first_stated_text
+from pitloom.extract.ai_model._stated_text import first_stated_text, stated_text
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
@@ -56,6 +57,11 @@ MAX_SAFETENSORS_HEADER_BYTES = 16 * 1024 * 1024
 #: The ``__metadata__`` keys of the framework (``pt`` for PyTorch), in the
 #: order tried.
 _FRAMEWORK_KEYS = ("format", "modelspec.implementation")
+#: The framework each ``format`` token names, as sibling readers spell it; an
+#: unknown token stays as written, and ``properties`` keeps the raw one.
+_FORMAT_FRAMEWORKS: Final = MappingProxyType(
+    {"pt": "pytorch", "tf": "tensorflow", "flax": "flax", "np": "numpy", "mlx": "mlx"}
+)
 
 #: The ``__metadata__`` keys of each field, in the order tried:
 #: name, description, version, architecture, quantization. kohya-ss
@@ -130,7 +136,6 @@ def _read_header(
             )
     except ModelLimitExceeded:
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(
@@ -230,9 +235,8 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
         ValueError: If the file cannot be read as a valid Safetensors file.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from safetensors import safe_open
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.SAFETENSORS, exc) from exc
@@ -246,6 +250,8 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
     framework = _stated_field(
         metadata, "framework", _FRAMEWORK_KEYS, source, provenance
     )
+    if framework is not None and framework == stated_text(metadata.get("format")):
+        framework = _FORMAT_FRAMEWORKS.get(framework, framework)
 
     # Well-known keys of __metadata__; a blank value reads as absent and
     # gives way to the next key.

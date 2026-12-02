@@ -19,7 +19,8 @@ on:
     # labeled: the `test-all-os` label runs every test on Windows and macOS.
     types: [opened, synchronize, reopened, labeled]
 
-permissions: read-all
+permissions:
+  contents: read
 
 concurrency:
   # An unrelated label starts a run of its own (its jobs are skipped), so it

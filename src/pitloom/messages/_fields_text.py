@@ -17,12 +17,11 @@ and :mod:`pitloom.messages._text_unsafe` (the lines).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import joined
 
 #: The labels naming the element a property belongs to (none for a model's
@@ -66,7 +65,7 @@ TEXT_PROPERTIES: Final = (
 
 def _one_of(texts: tuple[str, ...]) -> str:
     """A pattern matching one of *texts*, the longest first."""
-    return "|".join(re.escape(t) for t in sorted(texts, key=len, reverse=True))
+    return one_of(tuple(sorted(texts, key=len, reverse=True)))
 
 
 #: One property, its element's label before it when it has one.

@@ -144,7 +144,7 @@ def add_license_relationships(
     return [licenses[key] for key in sorted(licenses)]
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
 def build_license_elements(
     license_id: str,
     package_spdx_id: str,
@@ -319,7 +319,7 @@ def build_license_elements(
     return rel_declared, rel_concluded
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def build_file_declared_license(
     license_id: str,
     file_spdx_id: str,
@@ -390,7 +390,7 @@ class WeakLicense:
             self.raw, self.provenance = raw, provenance
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _apply_license(
     license_id: str | None,
     license_provenance: str,
@@ -444,7 +444,7 @@ def _apply_license(
     return added
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def emit_weak_license(
     weak: WeakLicense,
     dep_package: spdx3.software_Package,
@@ -472,7 +472,7 @@ def emit_weak_license(
         )
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def attach_main_package_license(
     metadata: ProjectMetadata,
     main_package: spdx3.software_Package,

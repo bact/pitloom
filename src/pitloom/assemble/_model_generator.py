@@ -213,7 +213,6 @@ def project_document_id(project_dir: Path) -> str:
     return generate_spdx_id("SpdxDocument", doc_name=doc_name, doc_uuid=doc_uuid)
 
 
-# pylint: disable=too-many-arguments,too-many-locals
 def _refuse_pypi_url(source: Path | str) -> None:
     """Raise ``pypi-url-unusable`` when *source* is a PyPI URL, which would
     otherwise be read as a missing local path.
@@ -233,6 +232,7 @@ def _refuse_pypi_url(source: Path | str) -> None:
 
 
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_model_sbom(
     source: Path | str,
     *,
@@ -383,8 +383,8 @@ def generate_model_sbom(
     return sbom_json
 
 
-# pylint: disable=too-many-arguments,too-many-locals
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(
     source: Path | str,
     *,

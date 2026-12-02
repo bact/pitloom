@@ -90,16 +90,14 @@ def _file_version(model_path: Path) -> int | None:
 def _load_fasttext_model(model_path: Path) -> Any:
     """Load a fastText model with consistent dependency and format errors."""
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         import fasttext
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise missing_library(AiModelFormat.FASTTEXT, exc) from exc
 
     try:
         return fasttext.load_model(str(model_path))
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         log.debug(

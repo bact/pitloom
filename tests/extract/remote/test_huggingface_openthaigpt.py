@@ -18,7 +18,7 @@ from tests.extract.remote.hf_patches._hf_patches_text_generation_regional import
 def test_openthaigpt_name() -> None:
     with _patch_openthaigpt():
         meta = read_huggingface("openthaigpt/openthaigpt-r1-32b-instruct")
-    assert meta.name == "openthaigpt-r1-32b-instruct"
+    assert meta.name == "openthaigpt/openthaigpt-r1-32b-instruct"
 
 
 def test_openthaigpt_architecture() -> None:

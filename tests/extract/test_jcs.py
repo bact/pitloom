@@ -151,7 +151,7 @@ def test_compact_output_has_no_extra_whitespace() -> None:
 def test_compact_output_graph_array_order_preserved() -> None:
     """RFC 8785 Section 3.2.2 requires that array element order is not changed.
 
-    The @graph array is pre-sorted by _graph_sort_key before rfc8785.dumps()
+    The @graph array is pre-sorted by graph_sort_key before rfc8785.dumps()
     is applied.  This test verifies that rfc8785 does not disturb the
     intended element order.
     """
