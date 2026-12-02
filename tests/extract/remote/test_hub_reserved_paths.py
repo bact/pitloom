@@ -31,7 +31,7 @@ from pitloom.assemble import (
     generate_model_sbom,
     generate_project_sbom,
 )
-from pitloom.extract.remote import git, huggingface
+from pitloom.extract.remote import git, huggingface, read_huggingface
 from pitloom.extract.remote._hub_url import (
     is_huggingface_source,
     parse_hf_model_id,
@@ -44,10 +44,15 @@ from pitloom.logging_config import CODE_ATTR
 pytestmark = pytest.mark.platform
 
 _PAGE = ": a Hugging Face site page, not a model repository"
-_RESERVED = (
+_NO_PATH = (
     ": no such local path, and not a Hugging Face model ID (the Hub reserves "
-    "its first part); check the path, or give a Space, dataset or kernel as "
-    "its Hub URL, huggingface.co/<area>/<owner>/<name>"
+    "its first part); check the path"
+)
+#: A bare id on a repository area also says how to give one.
+_RESERVED = (
+    f"{_NO_PATH}, or give a Space or kernel as its Hub URL, "
+    "huggingface.co/<area>/<owner>/<name>, a dataset as "
+    "huggingface.co/datasets/<name> or longer"
 )
 _SHORT = (
     ": a Hugging Face Space or kernel URL needs <area>/<owner>/<name> as its "
@@ -63,14 +68,25 @@ _SITE_PAGES = [
     "https://huggingface.co/papers?q=x",
 ]
 _SITE_IDS = ["docs", "learn-case", "one-part", "legacy-page", "query"]
-_BARE = ["kernels/gemm", "docs/hub", "Spaces/o"]
+_BARE = ["kernels/gemm", "docs/hub", "Spaces/o", "models/x.gguf"]
+#: The line each of :data:`_BARE` gets: a site page's says only the path.
+_BARE_LINE = {"docs/hub": _NO_PATH, "models/x.gguf": _NO_PATH}
 _SHORT_AREAS = [
     "https://huggingface.co/kernels/org",
     "https://hf.co/SPACES",
     "https://huggingface.co/datasets/",
     "https://huggingface.co/spaces/o/",
+    "https://huggingface.co/kernels/o/tree/main",
+    "https://huggingface.co/spaces/o/blob/main/app.py",
 ]
-_SHORT_IDS = ["kernel-org", "area-only", "dataset-area", "space-slash"]
+_SHORT_IDS = [
+    "kernel-org",
+    "area-only",
+    "dataset-area",
+    "space-slash",
+    "kernel-org-page",
+    "space-owner-file",
+]
 
 
 class _Requested(Exception):
@@ -158,7 +174,7 @@ def test_a_bare_reserved_id_is_refused_where_a_model_id_is_read(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    line = f"URL={bare}{_RESERVED}"
+    line = f"URL={bare}{_BARE_LINE.get(bare, _RESERVED)}"
     runs = _cli_runs(tmp_path)
     for name in ("model", "generate"):
         argv = runs[name]
@@ -245,8 +261,16 @@ def test_a_short_hub_area_url_is_refused_before_the_clone(
         "https://hf.co/Datasets/o/n/blob/main/x.csv",
         "https://huggingface.co/datasets/squad",
         "https://huggingface.co/Datasets/o/",
+        "https://huggingface.co/spaces/o/n/blob/main/app.py",
     ],
-    ids=["kernel", "space-folder", "dataset-file", "dataset-one-part", "dataset-slash"],
+    ids=[
+        "kernel",
+        "space-folder",
+        "dataset-file",
+        "dataset-one-part",
+        "dataset-slash",
+        "space-file",
+    ],
 )
 def test_a_full_hub_area_url_reaches_the_fetch(url: str, asked: list[str]) -> None:
     """A dataset's legacy one-part id (``datasets/squad``, which the Hub
@@ -254,3 +278,15 @@ def test_a_full_hub_area_url_reaches_the_fetch(url: str, asked: list[str]) -> No
     with pytest.raises(_Requested), fetch_git_project(url):
         pass  # pragma: no cover -- the spy stops the fetch
     assert asked == ["git"]
+
+
+def test_a_repository_area_url_is_no_site_page_to_the_library() -> None:
+    """``read_huggingface`` of a Space URL: not a model, and not called one
+    of the site's own pages (an area is reserved too)."""
+    with pytest.raises(ValueError) as caught:
+        read_huggingface("https://huggingface.co/spaces/o/x")
+    assert str(caught.value) == (
+        "URL=https://huggingface.co/spaces/o/x: not a valid Hugging Face URL "
+        "or model ID"
+    )
+    assert getattr(caught.value, CODE_ATTR) == _HF

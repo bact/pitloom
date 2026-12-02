@@ -61,20 +61,35 @@ HF_URL_SITE_PAGE_LINE: Final = Line(
     template="URL=%(url)s: a Hugging Face site page, not a model repository",
     since="0.25.2",
 )
-#: A bare ``owner/name`` whose first part the Hub reserves (``docs/hub``,
-#: ``kernels/gemm``) and no local path has.
+#: A bare ``owner/name`` whose first part is a Hub repository area
+#: (``kernels/gemm``, ``spaces/o``) and no local path has.
 HF_ID_RESERVED_LINE: Final = Line(
     level="ERROR",
     template="URL=%(url)s: no such local path, and not a Hugging Face model "
-    "ID (the Hub reserves its first part); check the path, or give a Space, "
-    "dataset or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>",
+    "ID (the Hub reserves its first part); check the path, or give a Space "
+    "or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a "
+    "dataset as huggingface.co/datasets/<name> or longer",
+    since="0.25.2",
+)
+#: A bare ``owner/name`` whose first part is one of the site's own pages
+#: (``docs/hub``, ``models/x.gguf``) and no local path has: most often a
+#: mistyped path.
+HF_ID_SITE_PAGE_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: no such local path, and not a Hugging Face model "
+    "ID (the Hub reserves its first part); check the path",
     since="0.25.2",
 )
 
 HF_URL_INVALID: Final = Message(
     code="hf-url-invalid",
     condition="invalid",
-    lines=(HF_URL_LINE, HF_URL_SITE_PAGE_LINE, HF_ID_RESERVED_LINE),
+    lines=(
+        HF_URL_LINE,
+        HF_URL_SITE_PAGE_LINE,
+        HF_ID_RESERVED_LINE,
+        HF_ID_SITE_PAGE_LINE,
+    ),
     summary="A Hugging Face target is neither a Hub model URL "
     "(https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), "
     "or a Hub URL of an id no repository can have (/a/b--c), or one of the "

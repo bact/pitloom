@@ -37,6 +37,7 @@ from pitloom.messages import CodedValueError, emit
 from pitloom.messages.network import HUB_REVISION_UNPINNED_URL
 from pitloom.messages.targets import (
     HF_ID_RESERVED_LINE,
+    HF_ID_SITE_PAGE_LINE,
     HF_URL_INVALID,
     HF_URL_LINE,
     HF_URL_SITE_PAGE_LINE,
@@ -255,7 +256,8 @@ def require_hf_model_id(source: str) -> str:
         text = source.strip()
         line = HF_URL_LINE
         if _reserved_bare_id(text):
-            line = HF_ID_RESERVED_LINE
+            area = is_hub_git_area(text.split("/", 1)[0])
+            line = HF_ID_RESERVED_LINE if area else HF_ID_SITE_PAGE_LINE
         elif _site_page_url(text):
             line = HF_URL_SITE_PAGE_LINE
         raise CodedValueError(HF_URL_INVALID, line=line, url=sanitize_url(text))

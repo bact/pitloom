@@ -160,20 +160,15 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   is read at the default branch, said by `[hub-revision-unpinned/url]`: tell
   the user the SBOM is not of that revision. An id breaking the Hub's rule
   (`a/b--c`) is refused in a URL (`[hf-url-invalid]`) and is a local path bare.
-  A site page's URL (`huggingface.co/docs/hub`) is refused too, and so is a
-  bare id whose first part the Hub reserves (`docs/hub`, `kernels/gemm`) with
-  no local path of that name (`loom model`, `loom generate`; to `loom
-  project` it is a missing path, `[input-not-found]`): ask whether the user
-  mistyped a local path; a Space, dataset or kernel needs its full URL.
-  An id typed in another letter case is named as the Hub spells it
-  (`[url-moved/hub-id-case]`). A renamed or moved model (`gpt2`, now
-  `openai-community/gpt2`) keeps the id given, online or not
-  (`[url-moved/hub-id]`): tell the user the new id; to use it, they give it
-  in every run and registry entry that names the model. Its document id and
-  spdxIds still differ between a run the Hub answers and one it does not
-  (no commit, no version) unless an ID registry pins the model. A one-part
-  id typed in another case (`GPT2`) is named `gpt2` only when the Hub
-  answers.
+  Also refused: a site page's URL (`huggingface.co/docs/hub`) and a bare id on a
+  reserved first part (`docs/hub`, `kernels/gemm`) with no such local path
+  (to `loom project`, `[input-not-found]`): ask whether a local path was
+  mistyped; a Space, dataset or kernel needs its full URL. An id typed in
+  another case is named as the Hub spells it (`[url-moved/hub-id-case]`;
+  `GPT2` only when the Hub answers). A moved model (`gpt2`, now
+  `openai-community/gpt2`) keeps the id given (`[url-moved/hub-id]`): tell
+  the user the new id, which they then give in every run and registry entry;
+  its spdxIds differ when the Hub does not answer, unless a registry pins it.
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2

@@ -78,6 +78,7 @@ from pitloom.messages._sbom_target import (
 )
 from pitloom.messages._target_input import (
     HF_ID_RESERVED_LINE,
+    HF_ID_SITE_PAGE_LINE,
     HF_URL_INVALID,
     HF_URL_LINE,
     HF_URL_SITE_PAGE_LINE,
@@ -103,6 +104,7 @@ __all__ = [
     "GIT_PAGE_REF_FOLDER_LINE",
     "GIT_PAGE_REF_LINE",
     "HF_ID_RESERVED_LINE",
+    "HF_ID_SITE_PAGE_LINE",
     "HF_URL_INVALID",
     "HF_URL_LINE",
     "HF_URL_REWRITE_LINE",

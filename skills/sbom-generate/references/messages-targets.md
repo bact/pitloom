@@ -111,10 +111,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   ERROR: URL=<url>: not a valid Hugging Face URL or model ID [hf-url-invalid]
   ERROR: URL=<url>: a Hugging Face site page, not a model repository [hf-url-invalid]
-  ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space, dataset or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name> [hf-url-invalid]
+  ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a dataset as huggingface.co/datasets/<name> or longer [hf-url-invalid]
+  ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path [hf-url-invalid]
   ```
 
-- **Since**: 0.25.0; lines 2-3: 0.25.2
+- **Since**: 0.25.0; lines 2-4: 0.25.2
 
 ### `input-not-found`
 

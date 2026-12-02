@@ -238,8 +238,11 @@ the library, or a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm`
 that no local path has, given to `loom model`, `loom generate`,
 `generate_model_sbom()` or `generate()`. `loom project` and
 `generate_project_sbom()` read a bare target as a path only, so a missing one
-is `input-not-found` there. A Space, dataset or kernel is given by its full
-URL, `https://huggingface.co/kernels/<owner>/<name>`.
+is `input-not-found` there. A Space or kernel is given by its full URL,
+`https://huggingface.co/kernels/<owner>/<name>`, a dataset by
+`https://huggingface.co/datasets/<name>` or longer; a bare target on a site
+page's name (`models/x.gguf`) is most often a mistyped path, and its line
+says only to check the path.
 
 ## Where each field goes
 

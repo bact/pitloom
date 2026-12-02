@@ -44,6 +44,8 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
         ({"id": "a/b--c"}, "Org-A/Llama"),  # a server's text that is no id
         ({"id": "o/m\nWARNING: forged"}, "Org-A/Llama"),
         ({"id": "https://evil.example/o/m"}, "Org-A/Llama"),
+        ({"id": "datasets/llama"}, "Org-A/Llama"),  # no model's id
+        ({"id": "Docs/llama"}, "Org-A/Llama"),
     ],
 )
 def test_the_hub_names_a_repository_only_by_a_repository_id(
