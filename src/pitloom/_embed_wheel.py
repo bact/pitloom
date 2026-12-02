@@ -43,6 +43,7 @@ from pitloom._wheel_sbom_location import (
     read_wheel_name_version,
 )
 from pitloom.core.bool_arguments import checked_bools
+from pitloom.core.document import stated_name
 from pitloom.core.file_names import (
     default_sbom_basename,
     escape_file_name_part,
@@ -97,13 +98,15 @@ def _derive_wheel_sbom_filename(
     ``:`` are replaced in name and version
     (:func:`pitloom.core.file_names.escape_file_name_part`). Where the name
     would exceed ``MAX_NAME_CHARS`` characters (no file system installs
-    it), the ``.dist-info`` directory's name is used, as with no name/version."""
+    it), the ``.dist-info`` directory's name is used, as with no name/version
+    (a blank name or the legacy ``UNKNOWN`` is none:
+    :func:`~pitloom.core.document.stated_name`)."""
     meta_name, meta_version = (
         identity
         if identity is not None
         else read_wheel_name_version(zf, dist_info, members=members)
     )
-    if meta_name and meta_version:
+    if meta_name and meta_version and stated_name(meta_name):
         derived = (
             f"{default_sbom_basename(meta_name, meta_version)}{SPDX3_JSONLD_EXTENSION}"
         )

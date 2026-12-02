@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -56,6 +56,12 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
+  give an sdist that states no name the document id its SBOM has ([#627])
+- A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
+  default SBOM file name: the name check is skipped, with a `WARNING:` ([#627])
+- A wheel or sdist that states no name keeps its document id when its path is
+  typed in another letter case on a case-insensitive file system ([#627])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -68,6 +74,7 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
+[#627]: https://github.com/bact/pitloom/pull/627
 [#604]: https://github.com/bact/pitloom/pull/604
 
 ## [0.25.1] - 2026-11-28

@@ -27,6 +27,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.document import DocumentModel, document_uuid, project_identity
 from pitloom.core.file_hash import HexDigests, file_digests, sha256_digest
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
@@ -36,7 +37,7 @@ from pitloom.core.inert_options import (
     SDIST,
     settle_inert,
 )
-from pitloom.core.models import compute_doc_uuid, generate_spdx_id, get_wheel_files
+from pitloom.core.models import generate_spdx_id, get_wheel_files
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance import ProvenanceConfig
@@ -160,19 +161,20 @@ def _doc_identity_of(
     registry: IdRegistry | None = None,
 ) -> tuple[str, str]:
     """``(doc_name, doc_uuid)`` for *project_metadata*, resolved from
-    *project_dir* (see :func:`~pitloom.core.models.compute_doc_uuid` for
-    the content-addressing this ``doc_uuid`` is built from).
+    *project_dir* as its SBOM's are
+    (:func:`~pitloom.core.document.project_identity`,
+    :func:`~pitloom.core.document.document_uuid`).
 
     For a project directory, ``doc_uuid`` includes the Merkle root of
     :func:`~pitloom.core.models.get_wheel_files`'s resolved file set, so it
     changes whenever that set changes for this project -- including when a
     backend's file-discovery accuracy improves without any file on disk
-    actually changing. An sdist target has no file walk, so no Merkle root.
-    Callers merging an enrichment fragment against a
-    previously-generated SBOM should regenerate that base SBOM first
-    after a Pitloom upgrade that changes file discovery for this
-    project's backend, or the fragment's element references may not
-    match the base document's spdxIds.
+    actually changing. An sdist target has no file walk, so no Merkle root;
+    one that states no name is seeded by its file name. Callers merging an
+    enrichment fragment against a previously-generated SBOM should
+    regenerate that base SBOM first after a Pitloom upgrade that changes
+    file discovery for this project's backend, or the fragment's element
+    references may not match the base document's spdxIds.
 
     The file walk leaves out *registry*'s own file, as in the project's
     SBOM, so both compute the same Merkle root.
@@ -186,15 +188,10 @@ def _doc_identity_of(
         )
         _cleanup()
         project_metadata.files = project_files
-    doc_uuid = compute_doc_uuid(
-        name=project_metadata.name,
-        version=project_metadata.version or "unknown",
-        dependencies=project_metadata.dependencies,
-        merkle_root=merkle_root,
-        locked_dependencies=project_metadata.locked_dependencies,
-        locked_dependencies_seed=project_metadata.locked_dependencies_seed(),
+    doc = DocumentModel(
+        project=project_metadata, **project_identity(project_metadata, project_dir)
     )
-    return project_metadata.name, doc_uuid
+    return project_metadata.name, document_uuid(doc, merkle_root)
 
 
 def project_document_id(project_dir: Path) -> str:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -118,7 +118,8 @@ Other flags:
   refused by the option itself (exit 2), not read as the default. The default is
   `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
   control character, whitespace, `/`, `\` or `:` becoming `_`; with no name or
-  version in `METADATA`, or a name over 255 characters, the wheel's
+  version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
+  setuptools writes, is no name), or a name over 255 characters, the wheel's
   `.dist-info` directory name (escaped the same way) is used.
 - `-o`/`--output FILE` also writes a copy of the embedded SBOM to *FILE* and
   prints `PITLOOM_SBOM_OUTPUT_PATH=<FILE>`; it is an `ERROR:` with more than one
@@ -286,6 +287,8 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   or SPDX 3 with an unexpected graph shape), the cross-check is skipped with a
   `WARNING:` naming why, regardless of `--fail-on-mismatch`
   ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
+  So is the name's half for a wheel whose `METADATA` states no `Name`, or the
+  placeholder `UNKNOWN`: `embed-wheel` skips it the same way.
 - A summary `INFO: verify-wheel: <number> wheel(s) OK` closes a run that
   found every wheel's SBOM; it carries no code.
 

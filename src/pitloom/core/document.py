@@ -16,6 +16,7 @@ Architecture::
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import TypedDict
@@ -23,7 +24,8 @@ from typing import TypedDict
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.models import archive_base_name
+from pitloom.core.file_identity import on_disk_name
+from pitloom.core.models import archive_base_name, compute_doc_uuid
 from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
 
 #: The name of a project whose archive states none: a placeholder.
@@ -38,6 +40,12 @@ def stated_name(value: object) -> str | None:
     the exact ``UNKNOWN`` legacy setuptools writes for a missing name."""
     name = value.strip() if isinstance(value, str) else ""
     return name if name and name != _LEGACY_PLACEHOLDER else None
+
+
+def placeholder_name(value: object) -> bool:
+    """Whether *value*, read as :func:`stated_name` reads it, is the legacy
+    ``UNKNOWN``: stated, but no name (an absent or blank one is not stated)."""
+    return isinstance(value, str) and value.strip() == _LEGACY_PLACEHOLDER
 
 
 def name_known(metadata: ProjectMetadata) -> bool:
@@ -62,17 +70,33 @@ class ArchiveIdentity(TypedDict):
 def archive_identity(known: bool, archive_path: PurePath | str) -> ArchiveIdentity:
     """``identity_known`` and ``identity_seed`` for a document of the wheel
     or sdist at *archive_path*, *known* saying whether its metadata named
-    it: every route that builds one passes them on, so each treats a
-    placeholder name alike.
+    it: every route that builds one, or computes its id, passes them on, so
+    each treats a placeholder name alike.
 
     An archive whose name was not read is not looked up in an ID registry,
     and its base file name seeds the document UUID (see
-    :func:`~pitloom.core.models.archive_base_name`).
+    :func:`~pitloom.core.models.archive_base_name`), spelt as its directory
+    lists it (:func:`~pitloom.core.file_identity.on_disk_name`): a name
+    typed in another letter case on a case-insensitive file system seeds
+    the same id.
     """
-    return {
-        "identity_known": known,
-        "identity_seed": None if known else archive_base_name(archive_path),
-    }
+    if known:
+        return {"identity_known": True, "identity_seed": None}
+    text = os.fspath(archive_path)
+    listed = on_disk_name(os.path.dirname(text) or os.curdir, os.path.basename(text))
+    return {"identity_known": False, "identity_seed": archive_base_name(listed)}
+
+
+def project_identity(
+    metadata: ProjectMetadata, target: PurePath | str
+) -> ArchiveIdentity:
+    """:func:`archive_identity` for a document of the project at *target*,
+    read as *metadata*: a directory is known by the name read; an sdist (a
+    file) that states none (:func:`name_known`) is a placeholder.
+
+    Shared by the route that builds the project's SBOM and those that only
+    compute its document id, so both seed one id."""
+    return archive_identity(not os.path.isfile(target) or name_known(metadata), target)
 
 
 @dataclass
@@ -112,3 +136,20 @@ class DocumentModel:
     identity_seed: str | None = None
     files_origin: FilesOrigin = FilesOrigin()
     acquisition: Acquisition | None = None
+
+
+def document_uuid(doc: DocumentModel, merkle_root: str | None = None) -> str:
+    """The UUID of *doc*'s SPDX document
+    (:func:`~pitloom.core.models.compute_doc_uuid`), *merkle_root* that of
+    its main package's files: the one derivation for the route that builds
+    the document and those that only compute its id."""
+    metadata = doc.project
+    return compute_doc_uuid(
+        name=metadata.name,
+        version=metadata.version or "unknown",
+        dependencies=metadata.dependencies,
+        merkle_root=merkle_root,
+        locked_dependencies=metadata.locked_dependencies,
+        locked_dependencies_seed=metadata.locked_dependencies_seed(),
+        identity_seed=doc.identity_seed,
+    )
