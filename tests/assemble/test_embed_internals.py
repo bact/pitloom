@@ -62,7 +62,7 @@ def test_find_dist_info_prefix_edge_cases(tmp_path: Path) -> None:
             find_dist_info_prefix(zf, p3)
 
 
-def testresolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_resolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test resolve_zip_timestamp under invalid and fallback conditions."""
     # An invalid SOURCE_DATE_EPOCH fails, whatever the fallback
     for invalid in ("not-a-number", "99999999999999999999999999999999999"):
@@ -88,7 +88,7 @@ def testresolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     assert floored_epoch is True
 
 
-def testupdate_record_lines_empty_rows() -> None:
+def test_update_record_lines_empty_rows() -> None:
     """Test update_record_lines skips empty rows in RECORD string."""
     raw_record = "pkg/__init__.py,sha256=abc,10\n\n\npkg-1.0.dist-info/RECORD,,\n"
     updated = update_record_lines(

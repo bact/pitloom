@@ -355,7 +355,7 @@ def test_cli_wheel_embed_flag(
         wf.validate_record()
 
 
-def testvalidate_sbom_filename_edge_cases() -> None:
+def test_validate_sbom_filename_edge_cases() -> None:
     """Test validate_sbom_filename rejects null bytes, traversal, and whitespace."""
     for bad in ("", "   ", "\x00", "a/b", "a\\b", "..", ".", "C:x", "a:b"):
         with pytest.raises(ValueError, match="sbom_filename: must be a file name"):
