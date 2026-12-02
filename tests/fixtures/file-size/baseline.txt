@@ -3,7 +3,6 @@
 # Format: <lines> <path>, sorted by path. See README.md.
 565 .github/workflows/build.yml
 643 action.yml
-515 docs/wheel-sbom.md
 515 scripts/manual_cli_checks/_checks_core.py
 522 scripts/manual_cli_checks/_order_invariants.py
 523 src/pitloom/_embed_wheel.py
@@ -11,12 +10,11 @@
 517 src/pitloom/assemble/spdx3/deps.py
 556 src/pitloom/assemble/spdx3/deps_license.py
 521 src/pitloom/assemble/spdx3/fragments.py
-503 src/pitloom/assemble/spdx3/provenance.py
+501 src/pitloom/assemble/spdx3/provenance.py
 505 src/pitloom/core/_models_wheel.py
 519 src/pitloom/core/ai_metadata.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
-619 src/pitloom/export/spdx3_json.py
 501 src/pitloom/extract/ai_model/formats/gguf_header.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
 510 src/pitloom/extract/remote/git_url.py
@@ -36,7 +34,6 @@
 504 tests/core/test_config.py
 531 tests/core/test_loom_model.py
 550 tests/core/test_wheel_dist_info.py
-528 tests/export/test_spdx3_json.py
 521 tests/extract/ai_model/test_fasttext_mocked.py
 749 tests/extract/ai_model/test_gguf_datasets.py
 518 tests/extract/ai_model/test_onnx_mocked.py
@@ -72,8 +69,3 @@
 534 tests/test_credential_surfaces.py
 548 tests/test_network_helpers.py
 505 tests/test_wheel_identity_surfaces.py
-550 working-docs/design/canonical-output-followups.md
-602 working-docs/design/mlflow-extractor.md
-514 working-docs/implementation/id-registry-v3.md
-504 working-docs/implementation/pre-release-review-0.25.0.md
-515 working-docs/implementation/wheel-sbom-verification-history.md

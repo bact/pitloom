@@ -59,7 +59,8 @@ CRFsuite model built from its labels, the `domain` of a fastText model, the
 outputs a format fixes (their provenance says `Method: generated_from_labels`
 or `derived_from_format`). A fragment's different value for that property
 replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]`,
-and the property's provenance is dropped. A property whose provenance says it
+and the property's provenance is dropped, with what a fragment that restated
+the generated value says of it. A property whose provenance says it
 was not measured, and that a fragment now gives a value, drops that entry with
 one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not_measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
 conflicts with it as above. Either provenance form (`annotation`, `comment`,

@@ -29,7 +29,7 @@ plans; the lesson holds without the code.
   states), and only a package that states no version keeps the bare name,
   which never stands for a versioned key. Releases are linked by
   relationships, not by a shared id
-  ([id-registry-v3.md](../id-registry-v3.md#61-package-keys-q-d-version-4)).
+  ([id-registry-v3-file-format.md](../id-registry-v3-file-format.md#61-package-keys-q-d-version-4)).
   Do: include the version in any package identity key.
 - **A Merkle root over content digests alone does not bind file names.**
   The wheel `verifiedUsing` hash is a Merkle root over sorted per-file

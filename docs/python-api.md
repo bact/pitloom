@@ -26,8 +26,8 @@ Three entry points:
   evaluation script with `@loom.run(...)` to emit a small SPDX fragment
   describing what that run produced, to be merged into the SBOM later.
 
-To embed an SBOM in a built wheel from code, see [Wheel SBOMs: From
-Python](wheel-sbom.md#from-python).
+To embed an SBOM in a built wheel from code, see [Wheel SBOMs from
+Python](wheel-sbom-from-python.md).
 
 See the [API reference](api.md) for exact call signatures, parameter
 types, and defaults, generated from the docstrings.
@@ -299,7 +299,7 @@ tracking decorator](python-api-tracking.md).
   and Hugging Face targets from code.
 - [Python API: tracking decorator](python-api-tracking.md) -- `loom.run`
   fragments from a training or evaluation script.
-- [Wheel SBOMs](wheel-sbom.md#from-python) -- embedding an SBOM in a wheel.
+- [Wheel SBOMs from Python](wheel-sbom-from-python.md) -- embedding an SBOM in a wheel.
 - [Loom ID registry](id-registry.md#from-python) and
   [`--allow-build`](allow-build.md#from-python) -- their library arguments.
 - [Dependency sources and precedence](dependency-sources.md) -- how

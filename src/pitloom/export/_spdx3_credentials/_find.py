@@ -234,6 +234,15 @@ def element_name(element: dict[str, Any]) -> str:
     return masked_given_path(name if isinstance(name, str) else str(name))
 
 
+def _first_hit(read: str, reading: Reading) -> Finding | None:
+    """The first strong credential in *read*, else the first weak one, read
+    as *reading* says; ``None`` for none."""
+    hits = find_url_credentials(
+        read, scp=reading.scp, account=reading.account, embedded=reading.embedded
+    )
+    return next((hit for hit in hits if not hit.weak), hits[0] if hits else None)
+
+
 def find_graph_credentials(
     graph: list[dict[str, Any]], *, every_string: bool = False
 ) -> list[GraphFinding]:
@@ -247,16 +256,8 @@ def find_graph_credentials(
             if value in found and not found[value].finding.weak:
                 continue
             read = unescape_display_controls(value) if reading.escaped else value
-            hits = find_url_credentials(
-                read,
-                scp=reading.scp,
-                account=reading.account,
-                embedded=reading.embedded,
-            )
-            if not hits:
-                continue
-            first = next((hit for hit in hits if not hit.weak), hits[0])
-            if value in found and first.weak:
+            first = _first_hit(read, reading)
+            if first is None or (value in found and first.weak):
                 continue
             found[value] = GraphFinding(
                 element_name(element),

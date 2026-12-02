@@ -370,3 +370,24 @@ def test_dataset_elements_validate(
 
     _run(output, make_registry(project_root=project), body)
     assert_spdx3_valid(output)
+
+
+def test_a_repeat_without_sources_adds_only_its_kind(project: Path) -> None:
+    """``LoomElements.dataset`` called again for one name with no *sources*
+    (its default) is the same package, with both kinds, and one element."""
+    name = "hf://datasets/org/corpus"
+    registry = make_registry(
+        {(DATASET_PACKAGE_TYPE, name): (f"{_NS}#DatasetPackage-9", None)},
+        project_root=project,
+    )
+    held: list[Any] = []
+
+    def body(run: _ActiveRun) -> None:
+        held.append(run.elements.dataset(name, "text", "a.py:1"))
+        held.append(run.elements.dataset(name, "image", "a.py:2"))
+
+    graph = _run(project / "out.json", registry, body)
+
+    (package,) = _of(graph, "dataset_DatasetPackage")
+    assert held[0] is held[1]
+    assert package["dataset_datasetType"] == ["text", "image"]

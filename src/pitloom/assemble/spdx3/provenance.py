@@ -31,16 +31,14 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV1Encoder,
     ProvenanceEncoder,
+    display_escaped,
     filter_high_signal,
     is_license_concluded,
     resolve_encoder,
 )
 from pitloom.assemble.spdx3._provenance_json import build_json_annotation
 from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
-from pitloom.core.canonical_json import (
-    canonical_json_bytes,
-    json_safe,
-)
+from pitloom.core.canonical_json import canonical_json_bytes, json_safe
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -190,7 +188,7 @@ def build_enrichment_annotation(
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "changes": changes,
+        "changes": display_escaped(changes),
     }
     return build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
