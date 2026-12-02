@@ -5,16 +5,35 @@
 
 """First path segments of a ``huggingface.co`` URL that name no model's
 owner: the areas of its other repositories and the site's own pages. One
-list for every reader of a Hub URL. Lower case; a caller folds the segment.
+list for every reader of a Hub URL. Lower case; a caller folds the segment
+(:func:`first_part_reserved`).
 
-No Pitloom imports.
+Imports only :mod:`pitloom.core.hub_repo_id`.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Final
+from urllib.parse import urlsplit
 
-__all__ = ["HUB_GIT_AREAS", "HUB_NOT_OWNERS"]
+from pitloom.core.hub_repo_id import is_hub_repo_id
+
+__all__ = [
+    "HUB_GIT_AREAS",
+    "HUB_HOST_PATTERN",
+    "HUB_NOT_OWNERS",
+    "HUB_SITE_PAGES",
+    "first_part_reserved",
+    "hub_area_url_short",
+    "is_hub_git_area",
+    "is_hub_model_id",
+]
+
+#: The Hub's hosts (``huggingface.co``, its ``www.`` form and the ``hf.co``
+#: short name), as a pattern to match in any case.
+HUB_HOST_PATTERN: Final = r"(?:www\.)?(?:huggingface|hf)\.co"
+_HUB_HOST: Final = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
 
 #: The areas whose repositories are Git repositories, not models: a Space,
 #: a dataset, a kernel (``/spaces/<id>``, ``/datasets/<id>``, ``/kernels/<id>``).
@@ -32,3 +51,74 @@ HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
         *("tasks", "welcome"),
     }
 )
+
+#: The site's own pages (``/docs``, ``/learn``, ``/models``): no repository.
+HUB_SITE_PAGES: Final = HUB_NOT_OWNERS - HUB_GIT_AREAS
+
+
+def _ascii_folded(part: str) -> str:
+    """*part* in lower case when it is all ASCII, else as given, so it
+    matches none of the (ASCII) names here: ``str.lower`` folds the Kelvin
+    sign (U+212A) to ``k``, which the Hub does not."""
+    return part.lower() if part.isascii() else part
+
+
+def is_hub_git_area(part: str) -> bool:
+    """Whether the Hub path part *part*, ASCII-folded, is one of
+    :data:`HUB_GIT_AREAS` (``spaces``, ``Datasets``; not ``\u212aernels``)."""
+    return _ascii_folded(part) in HUB_GIT_AREAS
+
+
+def first_part_reserved(path: str) -> bool:
+    """Whether the first part of the Hub path or id *path* (up to its first
+    ``/``), ASCII-folded, is in :data:`HUB_NOT_OWNERS`."""
+    return _ascii_folded(path.split("/", 1)[0]) in HUB_NOT_OWNERS
+
+
+def is_hub_model_id(name: str) -> bool:
+    """Whether *name* is a Hub model's repository id: a repository id
+    (:func:`~pitloom.core.hub_repo_id.is_hub_repo_id`) whose first part is
+    no other repository area and no site page (:func:`first_part_reserved`)."""
+    return is_hub_repo_id(name) and not first_part_reserved(name)
+
+
+#: The Hub's page kinds after a repository's id (``<id>/tree/<rev>``,
+#: ``<id>/blob/<rev>/<file>``): what follows is no part of the id.
+_HUB_PAGE_KINDS: Final = frozenset(
+    {"tree", "blob", "resolve", "raw", "commit", "commits", "edit"}
+)
+
+
+def _repository_parts(segments: list[str]) -> list[str]:
+    """The parts of the Hub repository path *segments* (the area first)
+    before the first page kind (:data:`_HUB_PAGE_KINDS`) that has a part
+    after it: ``spaces/o/tree/main`` is ``spaces/o``, while a repository
+    named ``tree`` (``spaces/o/tree``) keeps it. A Space or kernel has an
+    owner part, so a page kind is looked for from its name position (index
+    2): ``spaces/tree/foo`` is an owner named ``tree``. A dataset may have a
+    one-part id, so its scan starts at index 1 (``datasets/tree/main``)."""
+    first = 1 if _ascii_folded(segments[0]) == "datasets" else 2
+    for index in range(first, len(segments) - 1):
+        if segments[index] in _HUB_PAGE_KINDS:
+            return segments[:index]
+    return segments
+
+
+def hub_area_url_short(url: str) -> bool:
+    """Whether *url* is a Hub URL of a repository area
+    (:data:`HUB_GIT_AREAS`, :func:`is_hub_git_area`) that names no
+    repository to clone: the area alone (``/spaces``), or a Space or kernel
+    short of ``<area>/<owner>/<name>`` (``/kernels/<org>``, which the Hub
+    answers with ``/<org>/kernels``), counted before a page kind
+    (``/kernels/<org>/tree/main``, ``/spaces/<org>/blob/main/app.py``: the
+    repository part, :func:`_repository_parts`). A dataset may still have a
+    legacy one-part id (``/datasets/squad``), so ``/datasets/<name>`` is not
+    short. *url* is one ``urlsplit`` parses."""
+    parts = urlsplit(url.strip())
+    segments = [part for part in parts.path.split("/") if part]
+    if _HUB_HOST.fullmatch(parts.hostname or "") is None or not segments:
+        return False
+    if not is_hub_git_area(segments[0]):
+        return False
+    needed = 2 if _ascii_folded(segments[0]) == "datasets" else 3
+    return len(_repository_parts(segments)) < needed

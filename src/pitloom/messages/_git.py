@@ -45,6 +45,17 @@ GIT_URL_NO_REPOSITORY_LINE: Final = Line(
     template="URL=%(url)s: the URL names a host but no repository; nothing fetched",
     since="0.25.1",
 )
+#: A Hugging Face Space, dataset or kernel URL that names no repository: the
+#: area alone (``/spaces``), or a Space or kernel short of
+#: ``<area>/<owner>/<name>`` (``/kernels/<org>``). A dataset may have a
+#: one-part id (``/datasets/squad``).
+GIT_URL_HUB_AREA_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: a Hugging Face Space or kernel URL needs "
+    "<area>/<owner>/<name> as its path, a dataset URL at least "
+    "datasets/<name>; nothing fetched",
+    since="0.25.2",
+)
 #: A URL whose port is no number.
 GIT_URL_PORT_LINE: Final = Line(
     level="ERROR", template="URL=%(url)s: the port is not a number; nothing fetched"
@@ -64,13 +75,17 @@ GIT_URL_INVALID: Final = Message(
         GIT_URL_SCHEME_LINE,
         GIT_URL_HOST_LINE,
         GIT_URL_NO_REPOSITORY_LINE,
+        GIT_URL_HUB_AREA_LINE,
         GIT_URL_PORT_LINE,
         GIT_URL_PATH_LINE,
     ),
     summary="A Git URL is not one Pitloom fetches: its scheme is not http or "
     "https (ssh://, git://, file:// or an scp-style user@host:path), it names "
     "no host (https:///o/r, https://:443/o/r), it names a host but no "
-    "repository (https://github.com/), its port is not a number, or a "
+    "repository (https://github.com/), it names a Hugging Face Space, "
+    "dataset or kernel area but no repository in it (https://huggingface.co/"
+    "spaces, or a Space or kernel short of <area>/<owner>/<name>: "
+    "https://huggingface.co/kernels/<org>), its port is not a number, or a "
     "part of its path, once decoded, is ., .., empty, "
     "or holds a backslash, a NUL or .git, which would read outside the "
     "checkout or git's own files.",

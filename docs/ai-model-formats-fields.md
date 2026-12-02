@@ -227,13 +227,22 @@ repository areas and the site's pages (`api`, `blog`, `brand`, `chat`,
 `login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
 `pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
 `welcome`). No user or organisation can own
-one, so in a base model link and in a GGUF dataset link Pitloom never reads
-such a segment, in any letter case, as the owner of a model or dataset:
-there `https://huggingface.co/docs/hub` is a page, not the repository
-`docs/hub`. A base model link of that form names its base model by the URL;
-a dataset link of that form is only the dataset's download location. A
-target given to `loom model` or `loom project` is not checked against these
-names.
+one, so Pitloom never reads such a segment, in any ASCII letter case, as the
+owner of a model or dataset: `https://huggingface.co/docs/hub` is a page, not
+the repository `docs/hub`. A base model link of that form names its base
+model by the URL; a dataset link of that form is only the dataset's download
+location. A target is refused before any request
+([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)) when it is a
+site page's URL, given to `loom model`, `loom project`, `loom generate` or
+the library, or a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm`
+that no local path has, given to `loom model`, `loom generate`,
+`generate_model_sbom()` or `generate()`. `loom project` and
+`generate_project_sbom()` read a bare target as a path only, so a missing one
+is `input-not-found` there. A Space or kernel is given by its full URL,
+`https://huggingface.co/kernels/<owner>/<name>`, a dataset by
+`https://huggingface.co/datasets/<name>` or longer; a bare target on a site
+page's name (`models/x.gguf`) is most often a mistyped path, and its line
+says only to check the path.
 
 ## Where each field goes
 

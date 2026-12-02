@@ -29,7 +29,8 @@ import sys
 from collections.abc import Mapping
 from typing import Any, Final
 
-from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
+from pitloom.core.hub_areas import is_hub_model_id
+from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
@@ -77,12 +78,13 @@ def hub_named_id(repo_id: str, info: Mapping[str, Any]) -> str:
     """The id the Hub names the repository *repo_id* by: *info*'s ``id``
     (what ``model_info()`` answered, however *repo_id* was spelt: an id is
     case-insensitive, and a renamed or moved repository answers to its old
-    id) when it is a repository id
-    (:func:`~pitloom.core.hub_repo_id.is_hub_repo_id`: an answer is a
-    server's text); else *repo_id*, as with no answer (the request failed,
-    or nothing was asked)."""
+    id) when it is a model's repository id
+    (:func:`~pitloom.core.hub_areas.is_hub_model_id`: an answer is a
+    server's text, and a model id never starts with a name the Hub
+    reserves); else *repo_id*, as with no answer (the request failed, or
+    nothing was asked)."""
     named = info.get("id")
-    return named if isinstance(named, str) and is_hub_repo_id(named) else repo_id
+    return named if isinstance(named, str) and is_hub_model_id(named) else repo_id
 
 
 def hub_model_name(repo_id: str, named: str) -> str:

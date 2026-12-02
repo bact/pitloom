@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,7 +29,11 @@ URL is read by the host's conventions. Rules to state to the user:
   host's Clone button shows), or clone it and run on the local copy
   (non-interactively, report only; never rewrite the URL for them). A Hugging Face model address is a model, not a repository: use
   `loom model`; a Space, dataset or kernel (`huggingface.co/spaces/...`,
-  `.../datasets/...`, `.../kernels/...`) is a repository.
+  `.../datasets/...`, `.../kernels/...`) is a repository, named
+  `<area>/<owner>/<name>` (a dataset also `datasets/<name>`): a shorter URL
+  (`huggingface.co/kernels/<org>`) is refused before any request (`[git-url-invalid]`, its line naming the shape
+  needed); ask the user for the repository's full URL. A site
+  page (`huggingface.co/docs/hub`) is `[hf-url-invalid]`.
 - The repository is untrusted: its own `[tool.pitloom]` is ignored (an `INFO:`
   says so, `[config-unsafe]`; `--config FILE` applies) and `--allow-build` gets
   `WARNING: Build: <url>: --allow-build has no effect for a remote repository`.

@@ -77,6 +77,7 @@ from pitloom.messages.config import (
     invalid_value,
     require_path_argument,
 )
+from pitloom.messages.fragments import SBOM_INVALID, SBOM_NAMESPACE_LINE
 from pitloom.messages.id_registry import (
     MINT_LINE,
     REGISTRY_FILE_MISSING,
@@ -93,11 +94,7 @@ from pitloom.messages.options import (
     OPTION_CONFLICT,
     PROJECT_ROOT_CONFLICT_LINE,
 )
-from pitloom.messages.targets import (
-    SBOM_INVALID,
-    SBOM_NAMESPACE_LINE,
-    refuse_empty_input,
-)
+from pitloom.messages.targets import refuse_empty_input
 from pitloom.messages.text import registry_name_error
 
 log = logging.getLogger("pitloom.id_registry")

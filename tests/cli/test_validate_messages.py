@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from pitloom.cli.commands import utils
-from pitloom.messages.targets import say_validator_failure
+from pitloom.messages.fragments import say_validator_failure
 
 # pylint: disable=protected-access
 

@@ -163,20 +163,6 @@ entries stay in the last section for history.
   `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
   packages added before it.
   *Found 2026-12-02, round-2 review of #604.*
-- [ ] **A target on a reserved Hub name is still read as a model id (S).**
-  #604 keeps the reserved names (`core.hub_areas.HUB_NOT_OWNERS`) out of
-  base-model and GGUF dataset links only. `parse_hf_model_id`
-  (`extract/remote/huggingface.py`), so `loom model`, `loom project` and
-  `generate()`, still reads `https://huggingface.co/docs/hub`,
-  `https://huggingface.co/learn/x` or a bare `kernels/gemm`, `spaces/o` as
-  the model id `docs/hub`, `learn/x`, ... and sends a Hub request that fails
-  as a model not found. The mirror: a Hub Git-area URL short of its three
-  segments (`https://huggingface.co/kernels/<org>`, `.../spaces`,
-  `.../datasets/o`) is taken as a Git URL and fails at the clone
-  (`git.clone-failed`), not as a malformed address. Fix: one check of the
-  first segment against `HUB_NOT_OWNERS` in `parse_hf_model_id`
-  (`hf-url-invalid`), and a segment count in `is_git_url`.
-  *Found 2026-12-02, round-5 review of #604 (S3, N4).*
 
 ## Fixed
 
@@ -193,6 +179,30 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A target on a reserved Hub name was read as a model id (S), fixed.**
+  #604 keeps the reserved names (`core.hub_areas.HUB_NOT_OWNERS`) out of
+  base-model and GGUF dataset links only. `parse_hf_model_id`
+  (`extract/remote/huggingface.py`), so `loom model`, `loom project` and
+  `generate()`, still reads `https://huggingface.co/docs/hub`,
+  `https://huggingface.co/learn/x` or a bare `kernels/gemm`, `spaces/o` as
+  the model id `docs/hub`, `learn/x`, ... and sends a Hub request that fails
+  as a model not found. The mirror: a Hub Git-area URL short of its three
+  segments (`https://huggingface.co/kernels/<org>`, `.../spaces`,
+  `.../datasets/o`) is taken as a Git URL and fails at the clone
+  (`git.clone-failed`), not as a malformed address. Fix: one check of the
+  first segment against `HUB_NOT_OWNERS` in `parse_hf_model_id`
+  (`hf-url-invalid`), and a segment count in `is_git_url`.
+  *Found 2026-12-02, round-5 review of #604 (S3, N4).* Fixed in #636:
+  `core.hub_areas.is_hub_model_id` keeps a reserved first part out of
+  `parse_hf_model_id` (now `extract/remote/_hub_url.py`), so a site page's URL
+  and a bare reserved id with no local path are `hf-url-invalid` (a line of
+  its own each) on every surface before any request; `hub_area_url_short`
+  refuses an area alone (`/spaces`) and a Space or kernel URL short of
+  `<area>/<owner>/<name>` in `git._read_url` (`git.url-invalid`,
+  `git-url-invalid`), before the redirect probe. `datasets/<name>` is still
+  fetched: a legacy one-part dataset id (`datasets/squad`) is a Git
+  repository (`git ls-remote` checked 2026-12-02), while `spaces/<name>`
+  asks for credentials and `kernels/<org>` is an organisation page.
 - [x] **`git.py` said the blob filter omits blobs over 10 MB (S), fixed.** The module
   docstring and `BLOB_LIMIT` comment (`extract/remote/git.py`) describe
   `--filter=blob:limit=10m` as leaving out large files. It leaves out only

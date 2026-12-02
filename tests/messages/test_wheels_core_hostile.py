@@ -33,7 +33,7 @@ from pitloom.messages import wheel_sboms as s
 from pitloom.messages import wheels as w
 from pitloom.messages._field_writers import NAME_CHARACTERS, NAME_CUT_MARK
 from pitloom.messages._fields_wheels import identity_part_text, quoted_names_text
-from pitloom.messages.targets import relay_validator_text
+from pitloom.messages.fragments import relay_validator_text
 
 pytestmark = pytest.mark.platform  # escapes, NUL and line ends in names
 

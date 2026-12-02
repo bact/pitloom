@@ -22,7 +22,7 @@ from pitloom._sbom_format import read_given_sbom
 from pitloom.core.internal_error import reraise_internal
 from pitloom.id_registry._harvest import _sorted_by_spdx_id
 from pitloom.messages import CodedValueError, emit
-from pitloom.messages.targets import SBOM_INVALID, SBOM_UNREADABLE_LINE
+from pitloom.messages.fragments import SBOM_INVALID, SBOM_UNREADABLE_LINE
 from pitloom.messages.text import JSON_MALFORMED_BOM
 
 log = logging.getLogger(__name__)

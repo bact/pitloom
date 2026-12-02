@@ -85,7 +85,11 @@ is 1 to 96 of `A-Z`, `a-z`, `0-9`, `_`, `.`, `-`, starts and ends with a
 letter, digit or `_`, holds no `--` or `..`, and does not end in `.git`. A
 URL naming another ID is refused before any request
 ([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)); a bare name
-breaking the rule (`a/b--c`) is read as a local path.
+breaking the rule (`a/b--c`) is read as a local path. A URL of one of the
+site's own pages (`https://huggingface.co/docs/hub`, `/learn/<x>`,
+`/models`) is refused too, and so is a bare ID whose first part the Hub
+reserves (`docs/hub`, `kernels/gemm`) when no local path has its name: see
+[Reserved Hub names](ai-model-formats-fields.md).
 
 A model the Hub does not know is an error: nothing is fetched, no SBOM is
 written, exit 1

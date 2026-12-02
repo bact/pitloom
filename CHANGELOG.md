@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,6 +74,8 @@ and this project adheres to
   `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
 - A fastText model that is truncated or would crash or hang the loader is refused
   before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
+- A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
+  area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -94,6 +96,7 @@ and this project adheres to
 [#634]: https://github.com/bact/pitloom/pull/634
 [#630]: https://github.com/bact/pitloom/pull/630
 [#632]: https://github.com/bact/pitloom/pull/632
+[#636]: https://github.com/bact/pitloom/pull/636
 
 ## [0.25.1] - 2026-11-28
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -190,7 +190,7 @@ coded `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above)
 finding(s) above) [sbom-invalid]` for the merged graph), and no empty `ERROR:`
 line. A document the validator could not load says why the same way, then ends
 `could not be validated; spdx3-validate says why above`. See
-[Message codes: Targets](message-codes-targets.md#sbom-invalid).
+[Message codes: SBOM fragments](message-codes-fragments.md#sbom-invalid).
 
 `FILE=<file> STATUS=valid` lines are printed only when every check
 passes: if only the merged check fails, no document gets one, though each

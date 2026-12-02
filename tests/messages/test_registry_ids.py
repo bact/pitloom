@@ -34,9 +34,9 @@ from pitloom.id_registry import (
 from pitloom.id_registry._counters import MAX_ID_NUMBER
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import CodedValueError, code_of, emit
+from pitloom.messages.fragments import SBOM_INVALID, SBOM_NAMESPACE_LINE
 from pitloom.messages.id_registry_ids import INDEX_PATH_NO_EFFECT, SKIPPED_PATH_LINE
 from pitloom.messages.options import OPTION_INVALID, REGISTRY_PATH_OUTSIDE_LINE
-from pitloom.messages.targets import SBOM_INVALID, SBOM_NAMESPACE_LINE
 from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform
