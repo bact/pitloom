@@ -35,7 +35,7 @@ the table of prefixes.
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
 - [Builds and temporary directories](message-codes-build.md): 7 codes
-- [Files and size caps](message-codes-files.md): 9 codes
+- [Files and size caps](message-codes-files.md): 10 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
@@ -106,6 +106,7 @@ the table of prefixes.
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](message-codes-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](message-codes-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/not-declared-encoding`](message-codes-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |

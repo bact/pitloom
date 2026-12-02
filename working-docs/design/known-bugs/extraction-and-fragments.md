@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -194,12 +194,6 @@ the one list.
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
   a mention.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: a latin-1 coding cookie skips the file, and
-  `open(b"model.pkl")` is not matched (S).** A `.py` file with `# -*- coding:
-  latin-1 -*-` is skipped as `[file-unreadable/not-utf8]` (the scan reads
-  UTF-8 only), and a bytes path in `open(...)` is not taken as the model's
-  name.
-  *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: the parse thread's stack on a free-threaded build and on
   Windows (low, note).** `_start_with_stack` (`extract/_usage_parse.py`) sets
   the stack size, starts the thread and puts the size back in one run of C
@@ -346,6 +340,19 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Usage scan: a latin-1 coding cookie skips the file, and
+  `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
+  decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
+  byte-order mark, else UTF-8; a cookie that names no usable codec is
+  ignored and the file read as UTF-8; text that is not of the encoding the
+  cookie names says `[file-unreadable/not-declared-encoding]`), and a bytes
+  literal is a path where Python takes one: by itself or through a
+  single-assignment constant, in bytes `+` bytes and in an all-bytes
+  `os.path.join`; not in an f-string, `%`, `.format()`, `Path(...)` or a mix
+  with `str`, nor as an `open` mode. It is decoded as UTF-8
+  (`surrogateescape`), which reaches a non-ASCII directory only: a script is
+  parsed only when its text holds the model's file name, and a non-ASCII
+  name in a bytes literal is written as escapes (`b"mod\xc3\xa8le.pkl"`).
 - [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
   Fixed by #600: only the raised exception's call (`Raise.exc`) is a
   mention; its `from` cause is read like any other call.

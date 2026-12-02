@@ -26,23 +26,34 @@ See also: :mod:`pitloom.extract._usage_ast` (the walk of the tree) and
 from __future__ import annotations
 
 import ast
+import io
 import logging
+import re
 import sys
 import warnings
 from _thread import LockType, allocate_lock, start_new_thread
+from codecs import BOM_UTF8
 from collections import deque
 from collections.abc import Callable
 from functools import partial
+from itertools import islice
 from operator import methodcaller
 from sys import setprofile, settrace
 from threading import Lock, getprofile, gettrace, stack_size
 from time import sleep
+from tokenize import detect_encoding
 from typing import Final, TypeVar
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.warning_capture import WARNINGS_LOCK
 
-__all__ = ["PARSE_ERRORS", "parse_python", "python_version", "stack_bytes"]
+__all__ = [
+    "PARSE_ERRORS",
+    "decode_python",
+    "parse_python",
+    "python_version",
+    "stack_bytes",
+]
 
 log = logging.getLogger("pitloom.extract.scanner")
 
@@ -68,6 +79,15 @@ _CALL: Final = methodcaller("__call__")
 #: of :mod:`threading` and begin its work: on Python 3.10 and 3.11 an install
 #: fails while another thread is installing one, until that one is done.
 _HOOK_RETRY_WAITS: Final = (0.001, 0.004, 0.016)
+
+#: What :func:`tokenize.detect_encoding` calls UTF-8, without and with a
+#: byte-order mark.
+_UTF_8: Final = "utf-8"
+_UTF_8_NAMES: Final = frozenset({_UTF_8, "utf-8-sig"})
+#: Each byte of 0x80 or over as ``?``, a character no codec name holds.
+_ASCII_MASK: Final = bytes(range(128)) + b"?" * 128
+#: One line of a script and what ends it, as the interpreter splits lines.
+_LINE: Final = re.compile(rb"([^\r\n]*)(\r\n|\r|\n|\Z)")
 
 _T = TypeVar("_T")
 
@@ -209,6 +229,67 @@ def _start_with_stack(work: Callable[[], None], size: int) -> bool:
         finally:
             stack_size(previous)
     return True
+
+
+def _masked_head(raw: bytes) -> bytes:
+    r"""The first two lines of *raw*, where a coding cookie is, each ended
+    by a line feed whichever of ``\r\n``, ``\r`` and ``\n`` ends it in *raw*
+    (the interpreter ends a line at each; :func:`tokenize.detect_encoding`
+    at a line feed only), and each byte of 0x80 or over masked after a UTF-8
+    byte-order mark: Python 3.10 to 3.13's detection refuses a line that is
+    not UTF-8 before it looks for the cookie, and the interpreter does not
+    (``# Auteur: Jos\xe9`` above a latin-1 cookie)."""
+    head = b"".join(
+        match[1] + (b"\n" if match[2] else b"")
+        for match in islice(_LINE.finditer(raw), 2)
+    )
+    bom = BOM_UTF8 if head.startswith(BOM_UTF8) else b""
+    return bom + head[len(bom) :].translate(_ASCII_MASK)
+
+
+def _declared_encoding(head: bytes) -> str:
+    """The encoding *head* (of :func:`_masked_head`) declares by a coding
+    cookie or a UTF-8 byte-order mark, else UTF-8; UTF-8 too when the cookie
+    names no codec, or one the detection refuses (which differs by Python
+    version, so :func:`_reads_ascii` asks again)."""
+    try:
+        return detect_encoding(io.BytesIO(head).readline)[0]
+    except (SyntaxError, LookupError, UnicodeError):
+        return _UTF_8
+
+
+def _reads_ascii(encoding: str, head: bytes) -> bool:
+    """Whether *encoding* reads the ASCII text *head* as ASCII does: a
+    cookie can be read only in such an encoding. False for a codec that is
+    no text encoding (``hex``, ``rot13``), that refuses every text
+    (``undefined``) or that reads ASCII as other text (``utf-16``)."""
+    try:
+        return head.decode(encoding) == head.decode("ascii")
+    except (LookupError, UnicodeError):
+        return False
+
+
+def decode_python(raw: bytes) -> str:
+    """*raw*, a script's bytes, decoded as Python reads them: by its coding
+    cookie or byte-order mark, else as UTF-8. A cookie that names no usable
+    codec (none of that name, or one :func:`_reads_ascii` refuses) is
+    ignored, and *raw* is read as UTF-8. What a codec warns of (an invalid
+    escape under ``unicode_escape``) is dropped, as :func:`_parse` drops the
+    parser's. A byte-order mark stays, as the first character.
+
+    Raises:
+        UnicodeDecodeError: *raw* is not text of its encoding (its
+            ``encoding`` is other than ``utf-8`` only for one a cookie
+            named).
+    """
+    head = _masked_head(raw)
+    if b"coding" in head:
+        with WARNINGS_LOCK, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            encoding = _declared_encoding(head)
+            if encoding not in _UTF_8_NAMES and _reads_ascii(encoding, head):
+                return raw.decode(encoding)
+    return raw.decode(_UTF_8)
 
 
 def parse_python(text: str) -> ast.Module:

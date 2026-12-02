@@ -31,6 +31,7 @@ from pitloom.messages._file_unreadable import (
     DIR_UNLISTABLE,
     FILE_ERROR_LINE,
     FILE_UNREADABLE,
+    FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_NOT_UTF8,
     FILE_UNREADABLE_OUTSIDE,
     HEADER_ERROR_LINE,
@@ -81,12 +82,15 @@ def _refuse_absent(exc: BaseException) -> None:
         raise InternalError(f"an absent path is not unreadable (errno {exc.errno})")
 
 
-def _entry(exc: BaseException) -> Message:
-    """The entry *exc* says: a path out of the project, a text not UTF-8,
+def _entry(exc: BaseException, *, by_cookie: bool = False) -> Message:
+    """The entry *exc* says: a path out of the project, a text not UTF-8
+    (*by_cookie*: or not of the other encoding its coding cookie names),
     else the file's own failure."""
     if isinstance(exc, OutsideRootError):
         return FILE_UNREADABLE_OUTSIDE
     if isinstance(exc, UnicodeDecodeError):
+        if by_cookie and exc.encoding != "utf-8":
+            return FILE_UNREADABLE_NOT_DECLARED_ENCODING
         return FILE_UNREADABLE_NOT_UTF8
     return FILE_UNREADABLE
 
@@ -101,6 +105,7 @@ def warn_file_unreadable(
     field: str | None = None,
     model_format: str | None = None,
     once: str | None = None,
+    by_cookie: bool = False,
 ) -> None:
     """The one ``WARNING:`` on *log* for the file *file* (as the line names
     it) that *exc* stopped Pitloom reading, for exactly one of: *use* (one
@@ -112,9 +117,12 @@ def warn_file_unreadable(
     is ``file-unreadable/outside-project``, :class:`UnicodeDecodeError`
     ``file-unreadable/not-utf8``, anything else ``file-unreadable``; the line
     says what *exc* reports (an :class:`OSError`'s ``strerror``), never its
-    text, which quotes the path. *once*: said once per key and process (a
-    repeat is ``DEBUG``); the key names the file, as one run may read it
-    twice.
+    text, which quotes the path. *by_cookie*: the file is a Python script
+    decoded as its coding cookie says, read for a *use*, so a
+    :class:`UnicodeDecodeError` of a codec other than UTF-8 (the one the
+    cookie names) is ``file-unreadable/not-declared-encoding``. *once*: said
+    once per key and process (a repeat is ``DEBUG``); the key names the
+    file, as one run may read it twice.
 
     Raises:
         pitloom.core.internal_error.InternalError: *exc* says the file is
@@ -129,7 +137,11 @@ def warn_file_unreadable(
     }
     if len(named) != 1:
         raise InternalError(f"one of use, field, model_format, not {sorted(named)}")
-    entry = FILE_UNREADABLE if model_format is not None else _entry(exc)
+    entry = (
+        FILE_UNREADABLE
+        if model_format is not None
+        else _entry(exc, by_cookie=by_cookie)
+    )
     values: dict[str, object] = {"file": file, **named}
     if entry is not FILE_UNREADABLE_OUTSIDE:
         values["failure"] = exc

@@ -18,6 +18,7 @@ import ast
 import errno
 import logging
 import sys
+from typing import Any
 
 import pytest
 
@@ -36,6 +37,7 @@ from pitloom.messages.files import (
     CONFIG_USE,
     DIR_UNLISTABLE,
     FILE_UNREADABLE,
+    FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_NOT_UTF8,
     FILE_UNREADABLE_OUTSIDE,
     INPUT_USE,
@@ -109,12 +111,49 @@ def test_the_entry_and_the_failure_are_the_exceptions(
     exc: BaseException,
     entry: Message,
     tail: str,
-    purpose: dict[str, str],
+    purpose: dict[str, Any],
     said: str,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         warn_file_unreadable(_LOG, exc, file="a.txt", **purpose)
     _check(_said(caplog), entry, f"FILE=a.txt: {said}; {tail}")
+
+
+_ASCII = UnicodeDecodeError("ascii", b"\xc3", 0, 1, "ordinal not in range(128)")
+_NOT_DECLARED = (
+    "not text of the encoding its coding cookie names: 'ascii' codec can't "
+    "decode byte 0xc3 in position 0: ordinal not in range(128)"
+)
+
+
+@pytest.mark.parametrize(
+    ("exc", "by_cookie", "entry", "tail"),
+    [
+        (_ASCII, True, FILE_UNREADABLE_NOT_DECLARED_ENCODING, _NOT_DECLARED),
+        (_ASCII, False, FILE_UNREADABLE_NOT_UTF8, "not UTF-8: 'ascii' codec"),
+        (_DECODE, True, FILE_UNREADABLE_NOT_UTF8, f"not UTF-8: {_DECODED}"),
+        (ValueError(), True, FILE_UNREADABLE, "ValueError"),
+    ],
+    ids=["declared", "no-cookie-read", "utf-8", "no-decode-error"],
+)
+def test_a_script_not_text_of_its_declared_encoding_has_its_own_entry(
+    caplog: pytest.LogCaptureFixture,
+    exc: BaseException,
+    by_cookie: bool,
+    entry: Message,
+    tail: str,
+) -> None:
+    """Only a decode failure of another codec than UTF-8, in a script read
+    by its coding cookie."""
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        warn_file_unreadable(
+            _LOG, exc, file="a.py", use="for usage scanning", by_cookie=by_cookie
+        )
+    record = _said(caplog)
+    assert getattr(record, CODE_ATTR) == entry.code
+    text = record.getMessage()
+    assert text.startswith(f"FILE=a.py: could not read for usage scanning; {tail}")
+    assert trusted_message(f"WARNING: {text} [{entry.code}]") is entry
 
 
 @pytest.mark.parametrize(
@@ -233,7 +272,7 @@ def test_an_absent_path_never_carries_the_code(
     [{}, {"use": "for file scanning", "field": "project.readme"}],
     ids=["none", "two"],
 )
-def test_exactly_one_purpose_is_named(purpose: dict[str, str]) -> None:
+def test_exactly_one_purpose_is_named(purpose: dict[str, Any]) -> None:
     denied = PermissionError(13, "Permission denied")
     with pytest.raises(InternalError, match="one of"):
         warn_file_unreadable(_LOG, denied, file="a.txt", **purpose)
