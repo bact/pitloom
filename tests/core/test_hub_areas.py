@@ -27,6 +27,7 @@ from pitloom.core.hub_areas import (
     HUB_SITE_PAGES,
     first_part_reserved,
     hub_area_url_short,
+    is_hub_git_area,
     is_hub_model_id,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
@@ -69,12 +70,30 @@ def test_first_part_reserved_folds_ascii_only(name: str, reserved: bool) -> None
 
 
 @pytest.mark.parametrize(
+    ("part", "area"),
+    [
+        ("datasets", True),
+        ("SPACES", True),
+        ("\u212aernels", False),  # str.lower folds the Kelvin sign to k
+        ("docs", False),
+        ("", False),
+    ],
+    ids=["area", "area-case", "kelvin", "site-page", "empty"],
+)
+def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
+    assert is_hub_git_area(part) is area
+
+
+@pytest.mark.parametrize(
     ("url", "short"),
     [
         ("https://huggingface.co/kernels/org", True),
         ("https://HF.co/Spaces", True),
-        ("http://www.huggingface.co/datasets/o/?x=1", True),
-        ("https://huggingface.co/datasets//o", True),
+        ("http://www.huggingface.co/spaces/o/?x=1", True),
+        ("https://huggingface.co/kernels//o", True),
+        ("https://huggingface.co/datasets/", True),
+        ("https://huggingface.co/Datasets/squad?x=1", False),
+        ("https://huggingface.co/\u212aernels/org", False),
         ("https://huggingface.co/kernels/o/n", False),
         ("https://huggingface.co/spaces/o/n/tree/main/x", False),
         ("https://huggingface.co/o/m", False),
@@ -87,6 +106,9 @@ def test_first_part_reserved_folds_ascii_only(name: str, reserved: bool) -> None
         "area-case",
         "query",
         "empty-part",
+        "dataset-area",
+        "dataset-one-part",
+        "kelvin",
         "kernel",
         "space-folder",
         "model",
@@ -95,7 +117,8 @@ def test_first_part_reserved_folds_ascii_only(name: str, reserved: bool) -> None
         "lookalike-host",
     ],
 )
-def test_hub_area_url_short_needs_three_parts(url: str, short: bool) -> None:
+def test_hub_area_url_short_names_no_repository(url: str, short: bool) -> None:
+    """A Space or kernel needs three parts, a dataset two (``squad``)."""
     assert hub_area_url_short(url) is short
 
 

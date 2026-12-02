@@ -67,8 +67,8 @@ and this project adheres to
   letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#632])
 - A Hub site page's URL (`huggingface.co/docs/hub`) or a bare id on a reserved
   name (`kernels/gemm`) is refused (`hf-url-invalid`) before any request ([#636])
-- A Space, dataset or kernel URL short of `<area>/<owner>/<name>`
-  (`huggingface.co/kernels/<org>`) is refused before the clone ([#636])
+- A Hub area URL naming no repository (`huggingface.co/spaces`, a Space or
+  kernel short of `<area>/<owner>/<name>`) is refused before the clone ([#636])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

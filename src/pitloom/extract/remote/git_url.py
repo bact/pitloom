@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import SplitResult, parse_qs, unquote, urlsplit, urlunsplit
 
-from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_HOST_PATTERN
+from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_git_area
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -116,8 +116,7 @@ def is_git_url(source: str) -> bool:
         return False
     if _HF_HOST.fullmatch(host) is None:
         return True
-    area = parts.path.lstrip("/").split("/", 1)[0].lower()
-    return area in HUB_GIT_AREAS
+    return is_hub_git_area(parts.path.lstrip("/").split("/", 1)[0])
 
 
 def is_hub_model_url(source: str) -> bool:

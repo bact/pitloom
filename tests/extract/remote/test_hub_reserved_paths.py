@@ -6,8 +6,9 @@
 """A target on a name the Hugging Face Hub reserves
 (:data:`pitloom.core.hub_areas.HUB_NOT_OWNERS`) is refused on every surface
 before any request: a site page's URL and a bare id whose first part is
-reserved (``hf-url-invalid``), and a Space, dataset or kernel URL short of
-``<area>/<owner>/<name>`` (``git-url-invalid``).
+reserved (``hf-url-invalid``), and a Space, dataset or kernel URL that
+names no repository (``git-url-invalid``): the area alone, or a Space or
+kernel short of ``<area>/<owner>/<name>``; ``datasets/<name>`` is fetched.
 
 See also: tests/core/test_hub_areas.py (the predicates),
 tests/messages/test_hub_target_refusal.py (a Hub URL given as a project)
@@ -44,13 +45,13 @@ pytestmark = pytest.mark.platform
 
 _PAGE = ": a Hugging Face site page, not a model repository"
 _RESERVED = (
-    ": no local path, and no model ID: the Hugging Face Hub reserves its first "
-    "part; give a Space, dataset or kernel as its URL, "
-    "huggingface.co/<area>/<owner>/<name>"
+    ": no such local path, and not a Hugging Face model ID (the Hub reserves "
+    "its first part); check the path, or give a Space, dataset or kernel as "
+    "its Hub URL, huggingface.co/<area>/<owner>/<name>"
 )
 _SHORT = (
-    ": a Hugging Face Space, dataset or kernel URL needs "
-    "<area>/<owner>/<name> as its path; nothing fetched"
+    ": a Hugging Face Space or kernel URL needs <area>/<owner>/<name> as its "
+    "path, a dataset URL at least datasets/<name>; nothing fetched"
 )
 _HF, _GIT = "hf-url-invalid", "git-url-invalid"
 
@@ -66,9 +67,10 @@ _BARE = ["kernels/gemm", "docs/hub", "Spaces/o"]
 _SHORT_AREAS = [
     "https://huggingface.co/kernels/org",
     "https://hf.co/SPACES",
-    "https://huggingface.co/datasets/o/",
+    "https://huggingface.co/datasets/",
+    "https://huggingface.co/spaces/o/",
 ]
-_SHORT_IDS = ["kernel-org", "area-only", "dataset-slash"]
+_SHORT_IDS = ["kernel-org", "area-only", "dataset-area", "space-slash"]
 
 
 class _Requested(Exception):
@@ -164,6 +166,13 @@ def test_a_bare_reserved_id_is_refused_where_a_model_id_is_read(
         assert (name, status, said) == (name, 1, f"ERROR: loom {name}: {line} [{_HF}]")
     for call in (generate_model_sbom, generate):
         assert _raised(call, bare) == f"{_HF} {line}"
+    # A project is a path: a missing one is said as such, not as a Hub id.
+    status, said = _cli(["project", bare, *runs["project"][1:]], monkeypatch, capsys)
+    assert (status, said) == (
+        1,
+        f"ERROR: loom project: project path not found: '{bare}' [input-not-found]",
+    )
+    assert _raised(generate_project_sbom, bare).startswith("input-not-found ")
     assert not asked
 
 
@@ -188,14 +197,26 @@ def test_a_bare_reserved_id_with_a_local_path_is_the_path(
     ],
     ids=["bad-id", "bare-host", "kelvin", "kelvin-one-part"],
 )
-def test_other_refusals_keep_their_line(target: str) -> None:
-    """Only a reserved first part, ASCII-folded, names a site page: the
-    Kelvin sign folds to ``k`` but names no ``kernels``."""
+def test_other_refusals_keep_their_line(
+    target: str,
+    tmp_path: Path,
+    asked: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Only a reserved first part, ASCII-folded, names a site page or a Git
+    area: ``str.lower`` folds the Kelvin sign to ``k``, but it names no
+    ``kernels``, so every command takes it as a model URL, never a Space,
+    dataset or kernel to clone."""
+    monkeypatch.chdir(tmp_path)
+    line = f"URL={target}: not a valid Hugging Face URL or model ID"
     with pytest.raises(ValueError) as caught:
         require_hf_model_id(target)
-    assert (
-        str(caught.value) == f"URL={target}: not a valid Hugging Face URL or model ID"
-    )
+    assert str(caught.value) == line
+    for name, argv in _cli_runs(tmp_path).items():
+        status, said = _cli([argv[0], target, *argv[1:]], monkeypatch, capsys)
+        assert (name, status, said) == (name, 1, f"ERROR: loom {name}: {line} [{_HF}]")
+    assert not asked
 
 
 @pytest.mark.parametrize("url", _SHORT_AREAS, ids=_SHORT_IDS)
@@ -222,10 +243,14 @@ def test_a_short_hub_area_url_is_refused_before_the_clone(
         "https://huggingface.co/kernels/o/n",
         "https://huggingface.co/spaces/o/n/tree/main/app",
         "https://hf.co/Datasets/o/n/blob/main/x.csv",
+        "https://huggingface.co/datasets/squad",
+        "https://huggingface.co/Datasets/o/",
     ],
-    ids=["kernel", "space-folder", "dataset-file"],
+    ids=["kernel", "space-folder", "dataset-file", "dataset-one-part", "dataset-slash"],
 )
 def test_a_full_hub_area_url_reaches_the_fetch(url: str, asked: list[str]) -> None:
+    """A dataset's legacy one-part id (``datasets/squad``, which the Hub
+    serves as a Git repository) reaches the redirect probe too."""
     with pytest.raises(_Requested), fetch_git_project(url):
         pass  # pragma: no cover -- the spy stops the fetch
     assert asked == ["git"]

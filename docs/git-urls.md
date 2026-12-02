@@ -92,16 +92,18 @@ from the server's own branches and tags, longest match first.
   **dataset** or **kernel** (`huggingface.co/spaces/...`, `.../datasets/...`,
   `.../kernels/...`) is a Git
   repository and is fetched like any other (Git LFS files stay pointers; see
-  below). Its URL names `<area>/<owner>/<name>`: a shorter one
-  (`huggingface.co/kernels/<org>`, which the Hub answers with the
+  below). A Space or kernel URL names `<area>/<owner>/<name>`, a dataset URL
+  at least `datasets/<name>` (a legacy one-part id, `datasets/squad`). A
+  shorter one (`huggingface.co/kernels/<org>`, which the Hub answers with the
   organisation's page, or `huggingface.co/spaces` alone) is refused before
   any request
   ([`git-url-invalid`](message-codes-git.md#git-url-invalid), its line naming
   the shape needed). A URL of one of the site's own pages
   (`huggingface.co/docs/hub`) is no model either and is refused
-  ([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)). A Space with no `pyproject.toml`, `setup.cfg` or `setup.py` has no
-  Python project to read, and `loom project` says so (naming `loom model` when
-  the folder holds files that may be models).
+  ([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)). A Space with
+  no `pyproject.toml`, `setup.cfg` or `setup.py` has no Python project to
+  read, and `loom project` says so (naming `loom model` when the folder holds
+  files that may be models).
 - Not read as a file: `raw.githubusercontent.com` is a file host, not a
   repository page, but its URL is taken as a repository: the whole URL is
   cloned and fails (`git.clone-failed`,

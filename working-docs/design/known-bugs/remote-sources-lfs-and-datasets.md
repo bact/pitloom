@@ -197,9 +197,12 @@ release ships.
   `parse_hf_model_id` (now `extract/remote/_hub_url.py`), so a site page's URL
   and a bare reserved id with no local path are `hf-url-invalid` (a line of
   its own each) on every surface before any request; `hub_area_url_short`
-  refuses a Space, dataset or kernel URL short of `<area>/<owner>/<name>` in
-  `git._read_url` (`git.url-invalid`, `git-url-invalid`), before the redirect
-  probe.
+  refuses an area alone (`/spaces`) and a Space or kernel URL short of
+  `<area>/<owner>/<name>` in `git._read_url` (`git.url-invalid`,
+  `git-url-invalid`), before the redirect probe. `datasets/<name>` is still
+  fetched: a legacy one-part dataset id (`datasets/squad`) is a Git
+  repository (`git ls-remote` checked 2026-12-02), while `spaces/<name>`
+  asks for credentials and `kernels/<org>` is an organisation page.
 - [x] **`git.py` said the blob filter omits blobs over 10 MB (S), fixed.** The module
   docstring and `BLOB_LIMIT` comment (`extract/remote/git.py`) describe
   `--filter=blob:limit=10m` as leaving out large files. It leaves out only

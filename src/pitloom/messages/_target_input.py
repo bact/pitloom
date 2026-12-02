@@ -65,9 +65,9 @@ HF_URL_SITE_PAGE_LINE: Final = Line(
 #: ``kernels/gemm``) and no local path has.
 HF_ID_RESERVED_LINE: Final = Line(
     level="ERROR",
-    template="URL=%(url)s: no local path, and no model ID: the Hugging Face "
-    "Hub reserves its first part; give a Space, dataset or kernel as its URL, "
-    "huggingface.co/<area>/<owner>/<name>",
+    template="URL=%(url)s: no such local path, and not a Hugging Face model "
+    "ID (the Hub reserves its first part); check the path, or give a Space, "
+    "dataset or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>",
     since="0.25.2",
 )
 
@@ -90,10 +90,10 @@ HF_URL_INVALID: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user the URL or id was not read, as the line gives it. "
-    "They check it and run again; for a Space, dataset or kernel they give "
-    "its full https://huggingface.co/<area>/<owner>/<name> URL. Do not "
-    "guess another model and run for "
-    f"them; {ASK_FIRST}",
+    "They check it (a local path may be mistyped) and run again; a Space, "
+    "dataset or kernel is given by its full "
+    "https://huggingface.co/<area>/<owner>/<name> URL. Do not guess another "
+    f"model and run for them; {ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,
 )

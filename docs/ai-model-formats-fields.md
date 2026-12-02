@@ -227,16 +227,19 @@ repository areas and the site's pages (`api`, `blog`, `brand`, `chat`,
 `login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
 `pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
 `welcome`). No user or organisation can own
-one, so Pitloom never reads such a segment, in any letter case, as the
+one, so Pitloom never reads such a segment, in any ASCII letter case, as the
 owner of a model or dataset: `https://huggingface.co/docs/hub` is a page, not
 the repository `docs/hub`. A base model link of that form names its base
 model by the URL; a dataset link of that form is only the dataset's download
-location. A target given to `loom model`, `loom project`, `loom generate` or
-the library is refused before any request
-([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)): a site page's
-URL, and a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm` when no
-local path has that name (a Space, dataset or kernel is given by its full
-URL, `https://huggingface.co/kernels/<owner>/<name>`).
+location. A target is refused before any request
+([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)) when it is a
+site page's URL, given to `loom model`, `loom project`, `loom generate` or
+the library, or a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm`
+that no local path has, given to `loom model`, `loom generate`,
+`generate_model_sbom()` or `generate()`. `loom project` and
+`generate_project_sbom()` read a bare target as a path only, so a missing one
+is `input-not-found` there. A Space, dataset or kernel is given by its full
+URL, `https://huggingface.co/kernels/<owner>/<name>`.
 
 ## Where each field goes
 

@@ -162,7 +162,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   (`a/b--c`) is refused in a URL (`[hf-url-invalid]`) and is a local path bare.
   A site page's URL (`huggingface.co/docs/hub`) is refused too, and so is a
   bare id whose first part the Hub reserves (`docs/hub`, `kernels/gemm`) with
-  no local path of that name: a Space, dataset or kernel needs its full URL.
+  no local path of that name (`loom model`, `loom generate`; to `loom
+  project` it is a missing path, `[input-not-found]`): ask whether the user
+  mistyped a local path; a Space, dataset or kernel needs its full URL.
   An id typed in another letter case is named as the Hub spells it
   (`[url-moved/hub-id-case]`). A renamed or moved model (`gpt2`, now
   `openai-community/gpt2`) keeps the id given, online or not

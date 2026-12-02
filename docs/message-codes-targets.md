@@ -103,15 +103,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   is no Space, dataset or kernel is taken as a model URL, so a malformed one
   says this, not that a model file is not found.
 - **Tell the user**: the URL or id was not read, as the line gives it. They
-  check it and run again; for a Space, dataset or kernel they give its full
-  https://huggingface.co/<area>/<owner>/<name> URL. Do not guess another model
-  and run for them; ask first, and with nobody to ask, report it only.
+  check it (a local path may be mistyped) and run again; a Space, dataset or
+  kernel is given by its full https://huggingface.co/<area>/<owner>/<name> URL.
+  Do not guess another model and run for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: URL=<url>: not a valid Hugging Face URL or model ID [hf-url-invalid]
   ERROR: URL=<url>: a Hugging Face site page, not a model repository [hf-url-invalid]
-  ERROR: URL=<url>: no local path, and no model ID: the Hugging Face Hub reserves its first part; give a Space, dataset or kernel as its URL, huggingface.co/<area>/<owner>/<name> [hf-url-invalid]
+  ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space, dataset or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name> [hf-url-invalid]
   ```
 
 - **Since**: 0.25.0; lines 2-3: 0.25.2

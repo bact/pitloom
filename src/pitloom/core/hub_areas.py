@@ -26,6 +26,7 @@ __all__ = [
     "HUB_SITE_PAGES",
     "first_part_reserved",
     "hub_area_url_short",
+    "is_hub_git_area",
     "is_hub_model_id",
 ]
 
@@ -55,12 +56,23 @@ HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
 HUB_SITE_PAGES: Final = HUB_NOT_OWNERS - HUB_GIT_AREAS
 
 
+def _ascii_folded(part: str) -> str:
+    """*part* in lower case when it is all ASCII, else as given, so it
+    matches none of the (ASCII) names here: ``str.lower`` folds the Kelvin
+    sign (U+212A) to ``k``, which the Hub does not."""
+    return part.lower() if part.isascii() else part
+
+
+def is_hub_git_area(part: str) -> bool:
+    """Whether the Hub path part *part*, ASCII-folded, is one of
+    :data:`HUB_GIT_AREAS` (``spaces``, ``Datasets``; not ``\u212aernels``)."""
+    return _ascii_folded(part) in HUB_GIT_AREAS
+
+
 def first_part_reserved(path: str) -> bool:
     """Whether the first part of the Hub path or id *path* (up to its first
-    ``/``), folded, is in :data:`HUB_NOT_OWNERS`. Only ASCII is folded: the
-    Kelvin sign is no ``k``."""
-    first = path.split("/", 1)[0]
-    return first.isascii() and first.lower() in HUB_NOT_OWNERS
+    ``/``), ASCII-folded, is in :data:`HUB_NOT_OWNERS`."""
+    return _ascii_folded(path.split("/", 1)[0]) in HUB_NOT_OWNERS
 
 
 def is_hub_model_id(name: str) -> bool:
@@ -72,15 +84,17 @@ def is_hub_model_id(name: str) -> bool:
 
 def hub_area_url_short(url: str) -> bool:
     """Whether *url* is a Hub URL of a repository area
-    (:data:`HUB_GIT_AREAS`) that is short of ``<area>/<owner>/<name>``
-    (``/kernels/<org>``, which the Hub answers with ``/<org>/kernels``, or
-    ``/spaces``): no repository to clone. *url* is one ``urlsplit``
-    parses."""
+    (:data:`HUB_GIT_AREAS`, :func:`is_hub_git_area`) that names no
+    repository to clone: the area alone (``/spaces``), or a Space or kernel
+    short of ``<area>/<owner>/<name>`` (``/kernels/<org>``, which the Hub
+    answers with ``/<org>/kernels``). A dataset may still have a legacy
+    one-part id (``/datasets/squad``), so ``/datasets/<name>`` is not short.
+    *url* is one ``urlsplit`` parses."""
     parts = urlsplit(url.strip())
     segments = [part for part in parts.path.split("/") if part]
-    return (
-        _HUB_HOST.fullmatch(parts.hostname or "") is not None
-        and bool(segments)
-        and segments[0].lower() in HUB_GIT_AREAS
-        and len(segments) < 3
-    )
+    if _HUB_HOST.fullmatch(parts.hostname or "") is None or not segments:
+        return False
+    if not is_hub_git_area(segments[0]):
+        return False
+    needed = 2 if _ascii_folded(segments[0]) == "datasets" else 3
+    return len(segments) < needed

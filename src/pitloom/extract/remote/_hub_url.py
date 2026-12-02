@@ -25,8 +25,8 @@ from urllib.parse import unquote
 from pitloom.core.hub_areas import (
     HUB_GIT_AREAS,
     HUB_HOST_PATTERN,
-    HUB_SITE_PAGES,
     first_part_reserved,
+    is_hub_git_area,
     is_hub_model_id,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
@@ -264,8 +264,8 @@ def require_hf_model_id(source: str) -> str:
 
 def _site_page_url(text: str) -> bool:
     """Whether the Hub URL *text* names one of the site's own pages: its
-    first path part, folded, is in
+    first path part, ASCII-folded, is in
     :data:`~pitloom.core.hub_areas.HUB_SITE_PAGES`."""
     path = _HUB_PATH_RE.match(text)
     first = "" if path is None else path.group(1)
-    return first.isascii() and first.lower() in HUB_SITE_PAGES
+    return first_part_reserved(first) and not is_hub_git_area(first)
