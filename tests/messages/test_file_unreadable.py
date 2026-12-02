@@ -18,6 +18,7 @@ import ast
 import errno
 import logging
 import sys
+from typing import Any
 
 import pytest
 
@@ -110,7 +111,7 @@ def test_the_entry_and_the_failure_are_the_exceptions(
     exc: BaseException,
     entry: Message,
     tail: str,
-    purpose: dict[str, str],
+    purpose: dict[str, Any],
     said: str,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
@@ -271,7 +272,7 @@ def test_an_absent_path_never_carries_the_code(
     [{}, {"use": "for file scanning", "field": "project.readme"}],
     ids=["none", "two"],
 )
-def test_exactly_one_purpose_is_named(purpose: dict[str, str]) -> None:
+def test_exactly_one_purpose_is_named(purpose: dict[str, Any]) -> None:
     denied = PermissionError(13, "Permission denied")
     with pytest.raises(InternalError, match="one of"):
         warn_file_unreadable(_LOG, denied, file="a.txt", **purpose)
