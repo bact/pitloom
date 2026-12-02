@@ -14,17 +14,17 @@ the fix), `model-stub-diagnosis.md` (what each code leaves of a model) and
 
 A Pitloom stderr line that ends in a `[code]` is catalogued: find the code in
 the table below, then read the page it links (one page per topic) for what it
-means, what Pitloom did and what to tell the user. Quote the
-line as printed. You explain the line and relay its advice; you do not run the
-fix yourself (no `git lfs pull`, no install, no rebuild): ask the user first,
-and with nobody to ask, report it only. A line without a code is a
-summary, a `-v` `KEY=VALUE` detail, another tool's words after its name
-(`licenseid: `, `setuptools stderr: `, `fickling: `, `spdx3-validate: `), an
+means, what Pitloom did and what to tell the user. Quote the line as printed.
+You explain the line and relay its advice; you do not run the fix yourself (no
+`git lfs pull`, no install, no rebuild): ask the user first, and with nobody to
+ask, report it only. A line without a code is a summary, a `-v` `KEY=VALUE`
+detail, another tool's words after its name (`licenseid: `,
+`setuptools stderr: `, `fickling: `, `poetry-core: `, `spdx3-validate: `), an
 unexpected error's own text, argparse's own text where a Python version words
-it differently from the catalogue, or an untagged usage or traceback line;
-read it as text. A message that could not be shown prints a fixed text and
-keeps its error's code when it had one, so it reads as a line without a code
-only when the error had none. The pages are generated from Pitloom's catalogue, so they
+it differently from the catalogue, or an untagged usage or traceback line; read
+it as text. A message that could not be shown prints a fixed text and keeps its
+error's code when it had one, so it reads as a line without a code only when
+the error had none. The pages are generated from Pitloom's catalogue, so they
 say what this version prints.
 
 Pitloom's own lines start `ERROR:`, `WARNING:` or `INFO:`. `WARNING:` marks a

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,9 +33,22 @@ it free. Figures are approximate, from measurements on one machine.
   bounded, only gated in wheels and for a model file or a project read from
   a Git URL. Where the gate is off (`--trust-model-files` on a wheel or a
   Git URL, a scan of a local project, or `loom model FILE` on a local file),
-  a crafted file can use gigabytes (a 16 MiB ONNX measured about 3 GB; a
-  308-byte fastText header reached 5 GB and kept climbing) or crash or hang
-  libhdf5.
+  a crafted file can use gigabytes (a 16 MiB ONNX measured about 3 GB) or
+  crash or hang libhdf5.
+- **fastText: a check before the native load, not a bound on it.** Before
+  the loader runs, Pitloom walks the file's layout and refuses one shorter
+  than its header declares (a 308-byte cut once reached 5 GB), one holding
+  a value known to crash or hang the loader (a `bucket` of 0 with
+  character n-grams, a dictionary count of 10**15 or more, a pruned index
+  larger than `bucket`), and one whose n-grams are over the
+  [subword cap](ai-model-scan-limits-caps.md#size-and-count-caps). A file
+  that passes is then loaded in full, weights included, so its memory grows
+  with its size, and up to about 100 times its size for n-grams within the
+  cap (an 11 MB file at the cap: about 1.2 GB, 2 seconds). Not checked:
+  dictionary words crafted so their hashes collide, which the loader
+  places one by one in the next free slot (time growing with the square of
+  their number, not measured), and a file changed between the check and
+  the load.
 - **No Ctrl-C while a native parser runs.** A signal handler does not run
   inside native code, so interrupting waits for the parser; kill the
   process if it hangs.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -179,6 +179,12 @@ and counts are in
   0.9 is required (#502, #551); later, an opt-in scan of grant text in
   repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
+- [ ] **Adopt LicenseID 0.10.1** (plan 2026-12-02; waits for its tag):
+  raise the floor, then drop what it makes needless (the `coverage` clamp,
+  the table of 14 deprecated List names, most of the near-tie rule) and
+  take its answer for a licence text with more text after it. Measured on
+  220 files against its `main`: 173 to 187 read, none lost. See
+  [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
 - [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
   provenance annotations and verbatim source metadata off by default, a
   flag each. Plan written 2026-11-11, **deferred**: see

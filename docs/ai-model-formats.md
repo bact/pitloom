@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,7 +50,7 @@ file only); see
 | Format | Suffixes scanned | Header check | Reads | Library (extra) |
 | :----- | :--------------- | :----------- | :---- | :-------------- |
 | CRFsuite | `.crfsuite`, `.model` | magic `lCRF` | header and label strings | none |
-| fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory | `fasttext-community` (`fasttext`) |
+| fastText | `.ftz`, `.bin` | magic `BA 16 4F 2F` | whole model, in memory, once a walk of its layout finds it whole, holding no value known to crash or hang the loader and its n-grams within the subword cap | `fasttext-community` (`fasttext`) |
 | GGUF | `.gguf` | magic `GGUF` | key-value header and tensor infos, by Pitloom's own reader (memory-mapped; arrays as length and type) | `gguf` (`gguf`), for quantisation names and tensor sizes |
 | HDF5, Keras v1-v2 | `.h5`, `.hdf5` | HDF5 magic, or any non-empty file (a userblock moves the signature) | root attributes | `h5py` (`hdf5`) |
 | Keras v3 | `.keras` | ZIP | `metadata.json`, `config.json` (architecture, compile settings) and the member list | none |

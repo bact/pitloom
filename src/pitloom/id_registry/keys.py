@@ -26,11 +26,11 @@ from enum import Enum
 from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 
-from pitloom.core.file_identity import file_id
+from pitloom.core.file_identity import file_id, on_disk_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_ancestor
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.walk_rules import fold_name, shortened_by
+from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
     model_name_key,
     package_key,
@@ -134,28 +134,9 @@ def _below_root(
 
 
 def _on_disk_name(directory: str, name: str) -> str:
-    """*name* in *directory* as the directory lists it: as given when
-    listed so; else the first in sort order of the listed names that fold
-    alike and are the same file (by identity); else as given (unlistable,
-    missing, or no identity)."""
-    try:
-        names = _listdir(directory)
-    except (OSError, ValueError) as exc:
-        reraise_internal(exc)
-        return name
-    if name in names:
-        return name
-    wanted = file_id(os.path.join(directory, name))
-    if wanted is None:
-        return name
-    folded = fold_name(name)
-    same = sorted(
-        listed
-        for listed in names
-        if fold_name(listed) == folded
-        and file_id(os.path.join(directory, listed)) == wanted
-    )
-    return same[0] if same else name
+    """:func:`~pitloom.core.file_identity.on_disk_name` of *name* in
+    *directory*, through this module's :func:`_listdir` and ``file_id``."""
+    return on_disk_name(directory, name, _listdir, file_id)
 
 
 def _on_disk(ancestor: PurePath, parts: tuple[str, ...]) -> list[str]:

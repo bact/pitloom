@@ -104,10 +104,15 @@ def name_version_from_email_message(
     The single source of truth for "what does the wheel declare as its own
     name/version" -- shared by :func:`read_wheel_name_version` below and by
     :func:`pitloom.extract.wheel._populate_metadata_from_email`, so the two
-    can't silently disagree on this specific extraction (they still differ
-    on what a *missing* header defaults to downstream: this function always
-    returns ``None``, while `ProjectMetadata.name` separately defaults to
-    the sentinel ``"unknown"`` when nothing overwrites it).
+    can't silently disagree on this specific extraction. Each header is as
+    the wheel states it: whether the ``Name`` is one is
+    :func:`pitloom.core.document.stated_name`'s to say (the legacy
+    ``UNKNOWN`` is not), which every reader of it goes through --
+    ``_populate_metadata_from_email`` (the sentinel ``"unknown"`` is then
+    `ProjectMetadata.name`), the SBOM cross-check
+    (:func:`pitloom._sbom_format.compare_name_version`) and the default
+    SBOM file name
+    (:func:`pitloom._embed_wheel._derive_wheel_sbom_filename`).
     """
     return msg.get("Name"), msg.get("Version")
 

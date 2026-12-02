@@ -64,6 +64,16 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
+- `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
+  give an sdist that states no name the document id its SBOM has ([#631])
+- A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
+  default SBOM file name: the name check is skipped, with a `WARNING:` ([#631])
+- A wheel or sdist that states no name keeps its document id when its path is
+  typed in another letter case on a case-insensitive file system ([#631])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
+- A fastText model that is truncated or would crash or hang the loader is refused
+  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -79,6 +89,9 @@ and this project adheres to
 [#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
+[#631]: https://github.com/bact/pitloom/pull/631
+[#634]: https://github.com/bact/pitloom/pull/634
 [#632]: https://github.com/bact/pitloom/pull/632
 
 ## [0.25.1] - 2026-11-28

@@ -53,6 +53,7 @@ from pitloom.messages._wheel_sboms import (
     SEVERAL_SBOMS_LINES,
     SUBJECT_NOT_PACKAGE_LINE,
     UNKNOWN_FORMAT_LINE,
+    WHEEL_NAME_PLACEHOLDER_LINE,
     WHEEL_PART_MISSING_LINE,
     WHEEL_SBOM_AMBIGUOUS,
     WHEEL_SBOM_CONFLICT,
@@ -83,6 +84,8 @@ class IdentityMismatch(NamedTuple):
 GAP_NO_WHEEL_IDENTITY: Final = "no-wheel-identity"
 #: The wheel's ``METADATA`` lacks the part.
 GAP_WHEEL_PART_MISSING: Final = "wheel-part-missing"
+#: The wheel's ``METADATA`` states the placeholder ``UNKNOWN`` as its name.
+GAP_WHEEL_NAME_PLACEHOLDER: Final = "wheel-name-placeholder"
 #: The SBOM's subject lacks the part.
 GAP_SBOM_PART_MISSING: Final = "sbom-part-missing"
 #: Both lack the part.
@@ -108,6 +111,7 @@ _GAPS: Final[Mapping[str, tuple[Line, str]]] = MappingProxyType(
     {
         GAP_NO_WHEEL_IDENTITY: (NO_WHEEL_IDENTITY_LINE, ""),
         GAP_WHEEL_PART_MISSING: (WHEEL_PART_MISSING_LINE, "part"),
+        GAP_WHEEL_NAME_PLACEHOLDER: (WHEEL_NAME_PLACEHOLDER_LINE, ""),
         GAP_SBOM_PART_MISSING: (SBOM_PART_MISSING_LINE, "part"),
         GAP_BOTH_PART_MISSING: (BOTH_PART_MISSING_LINE, "part"),
         GAP_WHEEL_VERSION_INVALID: (WHEEL_VERSION_INVALID_LINE, "wheel_value"),

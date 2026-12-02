@@ -47,6 +47,14 @@ class Limits:
         max_gguf_total_string_bytes: Most bytes of GGUF keys, tensor names
             and string values decoded in one header, all together.
         max_gguf_nesting: Deepest GGUF array of arrays followed.
+        max_fasttext_subword_units: Most work fastText's native loader may
+            do computing a dictionary's character n-grams, as the layout
+            check bounds it (``fasttext_layout.subword_units``). The
+            loader's time and memory grow with each word's length times
+            ``maxn``; real models cost about a million (``lid.176.ftz``)
+            to, by estimate, two billion units (two million words or more,
+            ``maxn`` 6). At the bound the loader measured about 2 seconds
+            and 1.2 GB.
     """
 
     max_pickle_opcodes: int = 250_000
@@ -59,6 +67,7 @@ class Limits:
     max_gguf_string_bytes: int = 8 * 1024 * 1024
     max_gguf_total_string_bytes: int = 64 * 1024 * 1024
     max_gguf_nesting: int = 4
+    max_fasttext_subword_units: int = 10**10
 
     def __post_init__(self) -> None:
         for name in (
@@ -72,6 +81,7 @@ class Limits:
             "max_gguf_string_bytes",
             "max_gguf_total_string_bytes",
             "max_gguf_nesting",
+            "max_fasttext_subword_units",
         ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
