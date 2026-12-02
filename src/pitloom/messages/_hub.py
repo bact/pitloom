@@ -7,8 +7,10 @@
 (``hub-revision-unpinned``) or at the default branch though its URL names
 another (``hub-revision-unpinned/url``), and an answer of the Hub API
 (``model_info()``, ``dataset_info()``) that could not be read
-(``hub-response-invalid``). A failed, timed-out or offline Hub API request
-is said by the families every remote route shares.
+(``hub-response-invalid``), and a model the Hub names by another id than the
+one given (``url-moved/hub-id``) or spells in another letter case
+(``url-moved/hub-id-case``). A failed, timed-out or offline Hub API
+request is said by the families every remote route shares.
 
 See also: :mod:`pitloom.messages._remote_fetch` (``download-network-failed``,
 ``download-timeout``, ``offline-unusable``) and
@@ -108,8 +110,78 @@ HUB_RESPONSE_INVALID: Final = Message(
     since=_SINCE,
 )
 
+#: A model the Hub has moved to another id.
+HUB_ID_MOVED_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: named by the id as given; the Hub names this model "
+    "by another id, %(target)s",
+)
+
+#: A model the Hub has moved: read there, named by the id given. A
+#: ``WARNING:``, as the user may want the new id.
+HUB_ID_MOVED: Final = Message(
+    code="url-moved/hub-id",
+    condition="moved",
+    lines=(HUB_ID_MOVED_LINE,),
+    summary="model_info() answered for a Hugging Face model with another "
+    "owner or name than the id given: the id of a renamed or moved model "
+    "(gpt2 is now openai-community/gpt2), which the Hub still answers to.",
+    did="Read the model's files from the repository the Hub names, and "
+    "named the model by the id given: its name, URL, PURL name and ID "
+    "registry key are that id's, so a run the Hub does not answer (offline, "
+    "rate-limited) names it the same; its document id, spdxIds and PURL "
+    "commit follow the commit the Hub answers with. The new id is in this "
+    "line only, not in the SBOM.",
+    effect="none",
+    actor="user",
+    advice="Tell the user the Hub now names the model by the id the line "
+    "gives, and that the SBOM keeps the id they gave. To name it by the new "
+    "id they give that id instead; with an ID registry they then use it in "
+    "every run that names the model (loom model, id import, -e, "
+    "loom.use_model), or the model is held under two ids. Do not change the "
+    f"id for them; {ASK_FIRST}",
+    subject_key="URL",
+    since="0.25.2",
+)
+
+#: A model id the Hub spells in another letter case.
+HUB_ID_CASE_LINE: Final = Line(
+    level="INFO",
+    template="URL=%(url)s: the Hub names this model %(target)s, in another "
+    "letter case; named as the Hub spells it",
+)
+#: A one-part model id the Hub spells in another letter case: kept.
+HUB_ID_CASE_KEPT_LINE: Final = Line(
+    level="INFO",
+    template="URL=%(url)s: the Hub names this model %(target)s, in another "
+    "letter case; named by the one-part id as given",
+)
+
+#: A model named by the Hub's spelling of the id given.
+HUB_ID_CASE: Final = Message(
+    code="url-moved/hub-id-case",
+    condition="moved",
+    lines=(HUB_ID_CASE_LINE, HUB_ID_CASE_KEPT_LINE),
+    summary="model_info() answered for a Hugging Face model with the id "
+    "given in another letter case: the Hub compares ids without regard to "
+    "case, so both name one model.",
+    did="Read the model the line names. An owner/name id is named by the "
+    "Hub's spelling when the Hub answers: its name, URL, document id and "
+    "spdxIds in the SBOM are that id's; offline they are as typed. An ID "
+    "registry keys an owner/name id in lower case either way. A one-part id "
+    "(GPT2) is named as given, online or not, as an ID registry keys it.",
+    effect="none",
+    actor="none",
+    advice="nothing to do: the SBOM describes the model the line names, "
+    "under the name the line says.",
+    subject_key="URL",
+    since="0.25.2",
+)
+
 ENTRIES: Final = (
     HUB_REVISION_UNPINNED,
     HUB_REVISION_UNPINNED_URL,
     HUB_RESPONSE_INVALID,
+    HUB_ID_MOVED,
+    HUB_ID_CASE,
 )

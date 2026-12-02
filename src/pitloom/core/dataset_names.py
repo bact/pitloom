@@ -6,8 +6,9 @@
 """The names of the datasets a model card lists: when two spellings are one
 dataset, and how many a card may list.
 
-A Hugging Face repository id is case-insensitive (``O/D`` is ``o/d``); any
-other name is compared as written, whitespace runs apart. A card's
+A Hugging Face repository id is case-insensitive (``O/D`` is ``o/d``:
+:mod:`pitloom.core.hub_repo_id`); any other name is compared as written,
+whitespace runs apart. A card's
 ``datasets:`` list is read through :func:`distinct_dataset_names`, so every
 reader keeps one name per dataset and no more than
 :data:`MAX_CARD_DATASETS` of them. A source that states a version per entry
@@ -15,15 +16,16 @@ reader keeps one name per dataset and no more than
 of the identity (:func:`dataset_identity`): two releases of one dataset stay
 two.
 
-No Pitloom imports but :mod:`pitloom.logging_config`.
+No Pitloom imports but :mod:`pitloom.core.hub_repo_id` and
+:mod:`pitloom.messages`.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Iterable
 
+from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.messages.datasets import say_one_dataset
 from pitloom.messages.files import (
     Cap,
@@ -39,7 +41,6 @@ __all__ = [
     "dataset_key",
     "distinct_dataset_names",
     "distinct_datasets",
-    "is_hub_repo_id",
     "log_one_dataset",
 ]
 
@@ -48,32 +49,12 @@ __all__ = [
 MAX_CARD_DATASETS = 1000
 CARD_DATASETS_CAP = Cap(MAX_CARD_DATASETS, "dataset", "model-card-datasets")
 
-#: A Hub repository id: an optional owner and a name, each 1-96 of
-#: ``[A-Za-z0-9_.-]`` starting and ending with a letter, digit or ``_``, as
-#: ``huggingface_hub`` validates them (a legacy
-#: dataset or model such as ``c4`` or ``gpt2`` has no owner).
-_PART = r"[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,94}[A-Za-z0-9_])?"
-_HUB_REPO_ID_RE = re.compile(rf"(?:{_PART}/)?{_PART}")
-
-
-def is_hub_repo_id(name: str) -> bool:
-    """Whether *name* is a Hub repository id (a dataset's or a model's), as
-    ``huggingface_hub.utils.validate_repo_id`` accepts one; a model card's
-    ``datasets:`` also holds plain names, which are not looked up (nor
-    warned of)."""
-    return (
-        _HUB_REPO_ID_RE.fullmatch(name) is not None
-        and "--" not in name
-        and ".." not in name
-        and not name.endswith(".git")
-    )
-
 
 def dataset_key(name: str) -> str:
     """What names one dataset: *name* with each whitespace run one space,
-    in lower case when it is a Hub repository id."""
-    collapsed = " ".join(name.split())
-    return collapsed.lower() if is_hub_repo_id(collapsed) else collapsed
+    in lower case when it is a Hub repository id
+    (:func:`~pitloom.core.hub_repo_id.hub_repo_key`)."""
+    return hub_repo_key(" ".join(name.split()))
 
 
 #: What tells two dataset entries apart: the name's

@@ -142,11 +142,20 @@ class IdRegistrySession:
         self._ties: set[tuple[str, str]] = set()
         #: Claimed hits found through a layout alias.
         self._alias_hits = 0
+        #: (topic, key) pairs said once in this session (:meth:`first_said`).
+        self._said: set[tuple[str, str]] = set()
 
     @property
     def registry(self) -> IdRegistry | None:
         """The underlying :class:`IdRegistry`, or ``None`` when none applies."""
         return self._registry
+
+    def first_said(self, topic: str, key: str) -> bool:
+        """Whether *topic* about *key* is said for the first time in this
+        session; it is then marked said, so a caller says it once."""
+        said = (topic, key) in self._said
+        self._said.add((topic, key))
+        return not said
 
     def _claim(self, claimant: str, spdx_id: str) -> str | None:
         """Return *spdx_id* if nothing has claimed it yet in this session,

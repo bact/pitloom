@@ -63,11 +63,11 @@ the table of prefixes.
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
 - [PyPI](messages-pypi.md): 13 codes
-- [Network](messages-network.md): 12 codes
+- [Network](messages-network.md): 14 codes
 - [Git URLs](messages-git.md): 8 codes
 - [URL credentials](messages-url-credentials.md): 8 codes
 - [ID registry](messages-id-registry.md): 5 codes
-- [ID registry ids and keys](messages-id-registry-ids.md): 15 codes
+- [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 8 codes
 - [SBOM fragments](messages-fragments.md): 12 codes
 - [Wheels](messages-wheels.md): 10 codes
@@ -229,6 +229,7 @@ the table of prefixes.
 | [`registry-conflict/spelling`](messages-id-registry-ids.md#registry-conflictspelling) | WARNING | 0.25.0 |
 | [`registry-conflict/type`](messages-id-registry-ids.md#registry-conflicttype) | WARNING | 0.25.0 |
 | [`registry-entry-missing`](messages-id-registry-ids.md#registry-entry-missing) | WARNING | 0.25.0 |
+| [`registry-entry-missing/key-case`](messages-id-registry-ids.md#registry-entry-missingkey-case) | WARNING | 0.25.2 |
 | [`registry-file-missing`](messages-id-registry.md#registry-file-missing) | ERROR, WARNING | 0.25.0 |
 | [`registry-hash-conflict`](messages-id-registry-ids.md#registry-hash-conflict) | WARNING, INFO | 0.25.0 |
 | [`registry-hash-conflict/gate`](messages-id-registry-ids.md#registry-hash-conflictgate) | INFO | 0.25.0 |
@@ -267,6 +268,8 @@ the table of prefixes.
 | [`text-unsafe`](messages-text.md#text-unsafe) | WARNING | 0.25.0 |
 | [`url-moved`](messages-network.md#url-moved) | INFO | 0.24.0 |
 | [`url-moved/hf-endpoint`](messages-network.md#url-movedhf-endpoint) | INFO | 0.24.0 |
+| [`url-moved/hub-id`](messages-network.md#url-movedhub-id) | WARNING | 0.25.2 |
+| [`url-moved/hub-id-case`](messages-network.md#url-movedhub-id-case) | INFO | 0.25.2 |
 | [`url-unsafe`](messages-network.md#url-unsafe) | ERROR, WARNING | 0.24.0 |
 | [`url-unsafe/hf-endpoint`](messages-network.md#url-unsafehf-endpoint) | WARNING | 0.24.0 |
 | [`url-unsafe/host-spelling`](messages-network.md#url-unsafehost-spelling) | ERROR | 0.24.0 |

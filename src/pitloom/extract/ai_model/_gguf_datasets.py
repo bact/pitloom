@@ -54,9 +54,9 @@ from pitloom.core.dataset_names import (
     dataset_identity,
     dataset_key,
     distinct_datasets,
-    is_hub_repo_id,
 )
 from pitloom.core.hub_areas import HUB_NOT_OWNERS
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.dataset.values import stated_url

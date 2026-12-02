@@ -23,8 +23,10 @@ Sources used (all optional - missing files are silently skipped):
 
 Standard fields populated:
 
-* ``name``, ``description``, ``license`` - from model ID, model card, and
-  license-file detection via the LicenseID library
+* ``name``, ``description``, ``license`` - from the model ID (as the Hub
+  spells it when it differs from the one given in letter case only; a model
+  the Hub has moved keeps the ID given), model card, and license-file
+  detection via the LicenseID library
 * ``originators``, ``supplier`` - the repository owner (``model_info()``
   ``author``)
 * ``parameter_count`` - ``safetensors.total``, else ``gguf.total``
@@ -74,14 +76,15 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     AiModelUsage,
 )
-from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.hub_areas import HUB_GIT_AREAS
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
+from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote.git_url import HUB_HOST_PATTERN, is_hub_model_url
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
@@ -202,7 +205,7 @@ def parse_hf_model_id(source: str) -> str | None:
     needs a login; the Hub itself answers ``gpt2/tree`` with a 401).
 
     An id no Hub repository can have (``a/b--c``, ``a/b.git``, a name over
-    96 characters: :func:`~pitloom.core.dataset_names.is_hub_repo_id`) is
+    96 characters: :func:`~pitloom.core.hub_repo_id.is_hub_repo_id`) is
     none: a URL holding one is refused (``hf-url-invalid``), a bare one is a
     path.
     """
@@ -394,22 +397,30 @@ def read_huggingface(
     # An id is no local path either (parse_hf_model_id): a refusal says so.
     as_id = not source.strip().lower().startswith(("http://", "https://"))
     with hub_files(policy) as hub:
-        return _read_repository(hub, model_id, hf_url, as_id=as_id)
+        return _read_repository(hub, model_id, as_id=as_id)
 
 
 # pylint: disable-next=too-many-locals
-def _read_repository(
-    hub: HubFiles, model_id: str, hf_url: str, *, as_id: bool
-) -> AiModelMetadata:
+def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMetadata:
     """:func:`read_huggingface` of *model_id*, its files downloaded by
-    *hub*; *as_id*: the target was spelt as a model id."""
+    *hub* from the repository the Hub names
+    (:func:`~pitloom.extract.remote._hub_api.hub_named_id`); *as_id*: the
+    target was spelt as a model id. The model is named, and its URL
+    written, by :func:`~pitloom.extract.remote._hub_api.hub_model_name`:
+    the Hub's spelling of an ``owner/name`` id typed in another letter
+    case, else the id given (a one-part id; a model the Hub has moved,
+    whose URL given still reaches it). Its ID registry key never depends
+    on whether the Hub answered, nor do its name and URL but for an
+    ``owner/name`` id's letter case; its document id, spdxIds and PURL
+    ``@<commit>`` follow the commit the Hub answers with."""
     provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
 
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)
+    repo_id = hub_named_id(model_id, hf_data.get("hub_info") or {})
+    model_id = hub_model_name(model_id, repo_id)
+    hf_url = f"{_CANONICAL_PREFIX}{model_id}"
     description = _extract_description(hf_data, provenance)
-    license_val, vague_raw_license = _resolve_license(
-        hub, hf_data, model_id, provenance
-    )
+    license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(
         hf_data, provenance
     )

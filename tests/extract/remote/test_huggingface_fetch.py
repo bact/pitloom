@@ -200,6 +200,7 @@ def test_load_model_info_all_fields_present() -> None:
         result = _load_model_info("org/model")
 
     assert result == {
+        "id": "org/model",
         "author": "mistralai",
         "sha": "deadbeef",
         "created_at": "2023-09-20T13:03:50+00:00",
@@ -217,7 +218,7 @@ def test_load_model_info_falsy_fields_omitted_but_zero_downloads_kept() -> None:
     with patch("huggingface_hub.model_info", return_value=info):
         result = _load_model_info("org/model")
 
-    assert result == {"sha": "abc", "downloads": 0}
+    assert result == {"id": "org/model", "sha": "abc", "downloads": 0}
 
 
 def test_load_model_info_sha_and_downloads_none_omitted() -> None:
@@ -227,9 +228,7 @@ def test_load_model_info_sha_and_downloads_none_omitted() -> None:
     with patch("huggingface_hub.model_info", return_value=info):
         result = _load_model_info("org/model")
 
-    assert "sha" not in result
-    assert "downloads" not in result
-    assert result == {"author": "someone"}
+    assert result == {"id": "org/model", "author": "someone"}
 
 
 _ST = {"parameters": {"BF16": 5}, "total": 5}
@@ -271,7 +270,7 @@ def test_load_model_info_stated_total_kept_raw(
     with patch("huggingface_hub.model_info", return_value=info):
         result = _load_model_info("org/model")
 
-    assert result == expected
+    assert result == {"id": "org/model", **expected}
     assert not caplog.records
 
 

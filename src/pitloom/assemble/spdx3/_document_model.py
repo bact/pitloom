@@ -45,17 +45,24 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, IdRegistrySession
+from pitloom.id_registry import (
+    AI_PACKAGE_TYPE,
+    IdRegistry,
+    IdRegistrySession,
+    model_name_key,
+)
 
 
 def _unlooked_keys(model: AiModelMetadata) -> tuple[tuple[str, str], ...]:
     """The keys whose held id is *model*'s own document's (never reserved):
-    its model card datasets' and its name, which ``id import`` keys a ``loom
-    model`` SBOM's model by (it has no file of the model's SHA-256) and a
+    its model card datasets' and its name
+    (:func:`~pitloom.id_registry.keys.model_name_key`), which ``id import``
+    keys a ``loom model`` SBOM's model by (it has no file of the model's
+    SHA-256) and a
     model inside the registry root is never looked up by: minted with no
     lookup, as the deployed main package is."""
     name = model.resolve_name()[0]
-    return (*model_dataset_keys((model,)), (AI_PACKAGE_TYPE, name))
+    return (*model_dataset_keys((model,)), (AI_PACKAGE_TYPE, model_name_key(name)))
 
 
 def _start_doc_ids(

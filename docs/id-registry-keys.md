@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,7 @@ computes every key, so the surfaces agree.
 | An AI model that has a file | The same path, the key of the model file's own `software_File` |
 | A `loom.Run` dataset package whose path exists below the root when declared | Its path from the root |
 | A package (dependency or the project's own) | Its name and version: `<PEP 503 name>@<PEP 440 version>` ([Package keys](#package-keys)) |
-| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name (a Hugging Face model's is its whole ID, `owner/name`) |
+| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name (a Hugging Face model's is its whole ID, `owner/name`, in lower case: [Model name keys](#model-name-keys)) |
 
 A path key is `/`-separated and relative to the project root the registry
 stores. It is Unicode NFC and is never case-folded. A path you type (a `loom.Run`
@@ -41,6 +41,30 @@ Two models with the same file stem are two models with two keys. A model has
 no key of its own beside its file's: a loom name that differs from the file's
 stem adds none (the merged `ai_AIPackage` takes the loom name and keeps the
 file key's id).
+
+## Model name keys
+
+A model keyed by its name (no file below the root) keeps the name as given,
+except a name with an owner (`owner/name`, the shape of a Hugging Face ID),
+which is keyed in lower case: the Hub compares IDs without regard to letter
+case, so `Org-A/Llama` and `org-a/llama` are one model with one key,
+`org-a/llama`. `id import`, a harvest, `-e NAME:ai_AIPackage` (with `INFO: ID
+registry: -e <name> stored as <key>`) and a `loom.Run` lookup
+(`set_model`/`use_model` with no file) all key the name so. A name with no
+owner (`gpt2`, `MyModel`) and a path key are never folded. The shape alone
+decides: a path given where no file exists below the root is a name, and one
+with a single `/` and the Hub's characters is folded (`-e
+models/Foo.bin:ai_AIPackage` with no such file is stored as `models/foo.bin`).
+The SBOM's `name` is not the key: `loom model` names a Hub model by the ID
+given, as the Hub spells it
+([Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)),
+and a loom fragment by the name declared. A model the Hub has moved
+(`gpt2`, now `openai-community/gpt2`) keeps the ID given, so its key does not
+depend on whether the Hub answered; to key it by the new ID, give that ID in
+every run that names the model. `IdRegistry.register()` stores the key it is
+given: pass `pitloom.id_registry.model_name_key(name)` for a model's name. An
+entry held in another letter case (`Org-A/Llama`) is not looked up: see
+[What changed for an existing registry](#what-changed-for-an-existing-registry).
 
 ## Package keys
 
@@ -294,9 +318,7 @@ never recorded, by a harvest or by `id import`: it has the base model's name
 and an id in the other model's document, so it would take the base model's
 own entry. A marked package that states a digest (`verifiedUsing`, as an
 enrichment fragment can add to a stub) is no stub: its content was read, so
-it is recorded as a hashed model is (above). A registry written before version 0.25.2 may hold such an entry
-under the old short name (`llama` for the base model `org-a/llama`); nothing
-removes it, so delete it from the registry file by hand.
+it is recorded as a hashed model is (above).
 
 `id import` of a loom fragment keys its datasets and models by their same-hash
 file, as above. Each document (`project`, `wheel`, `env`, `model`, `enrich`, the hook and
@@ -308,6 +330,28 @@ for `model` and `enrich`, the id held under the model's own name (the key `id
 import` writes for a `loom model` SBOM).
 
 ## What changed for an existing registry
+
+Pitloom 0.25.2 keys a Hugging Face model by its whole ID in lower case
+(`org-a/llama`: [Model name keys](#model-name-keys)); 0.25.1 and earlier keyed
+it by the last part as typed (`llama`), and wrote a base-model stub under the
+same short name. Such an entry is no longer looked up for that model: a
+`loom.Run` that uses `org-a/llama` gets a new id, with the usual `WARNING:`
+of a model the registry does not track and no word of the old entry. The
+entry stays in the file, where a model that is really named `llama` (no file,
+no owner) takes its id. Nothing removes or moves it: in the registry file,
+rename the entry's key to the whole ID in lower case to keep its id, or
+delete it. An entry whose `owner/name` key holds a capital letter (written by
+an older `-e`, or by `register()` with the name as given) is not looked up
+either, nor reused or moved: a `loom.Run` lookup that misses names it once in
+the run, with ``WARNING: ID registry: model key <key> not found; the registry
+holds it in another letter case as <keys>, not looked up; minting a new
+spdxId; to reuse an id, rename its key to lower case
+[registry-entry-missing/key-case]``, and `-e <id>:ai_AIPackage` pins the
+lower-case key beside it with a new id. This holds for a model a loom SDK
+run declares, hashed or not, with or without updating the registry; `loom
+model` and `build_model` do not say it. Rename the entry's key to lower case
+to keep its id. A key with a SHA-256, or one naming a path below the
+registry's root (a model file's key), is never named so.
 
 Pitloom 0.22.0 and later write version 4, whose package keys hold the
 version. A version 3 file is refused on every command, with one ``ERROR: loom <command>:

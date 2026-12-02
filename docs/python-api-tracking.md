@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -93,7 +93,10 @@ hash. With a registry loaded, one `WARNING: ID registry: loom SDK model ... look
 up ungated: not hashed [registry-hash-missing]` says the model is looked up by its
 name alone; the match hits an id held with no hash (a model with no file) and
 never one recorded with a SHA-256, which no content vouches for: a retrained
-model's id is not reused by a bare name. With no registry, a `path=` that is no
+model's id is not reused by a bare name. A name with an owner (`owner/name`, a
+Hugging Face ID) is looked up in lower case, as `loom id import` keys a `loom
+model` SBOM's model ([Model name keys](id-registry-keys.md#model-name-keys)):
+`use_model("Org-A/Llama")` finds the entry `org-a/llama`. With no registry, a `path=` that is no
 file is one `WARNING: loom SDK: model ...: path= ... is not a file at exit; not
 hashed [model-file-missing]`, and no `path=` says nothing. In the context-manager form,
 `run.model` is `None` until the block exits.

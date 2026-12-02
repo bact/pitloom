@@ -49,9 +49,12 @@ def test_a_missing_model_is_refused() -> None:
     ("target", "name"),
     [
         ("google/gemma-2b", "google/gemma-2b"),
+        # A moved model keeps the id given; one in another case takes the
+        # Hub's spelling.
         ("https://huggingface.co/gpt2/tree/main", "gpt2"),
+        ("OpenAI-Community/GPT2", "openai-community/gpt2"),
     ],
-    ids=["gated", "one-part-id-page"],
+    ids=["gated", "one-part-id-page", "other-case"],
 )
 def test_a_model_the_hub_knows_is_read(target: str, name: str) -> None:
     with skip_on_network_error():
