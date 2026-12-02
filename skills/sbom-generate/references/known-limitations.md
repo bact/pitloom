@@ -164,7 +164,11 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   (`[url-moved/hub-id-case]`). A renamed or moved model (`gpt2`, now
   `openai-community/gpt2`) keeps the id given, online or not
   (`[url-moved/hub-id]`): tell the user the new id; to use it, they give it
-  in every run and registry entry that names the model.
+  in every run and registry entry that names the model. Its document id and
+  spdxIds still differ between a run the Hub answers and one it does not
+  (no commit, no version) unless an ID registry pins the model. A one-part
+  id typed in another case (`GPT2`) is named `gpt2` only when the Hub
+  answers.
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2

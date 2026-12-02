@@ -21,8 +21,11 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
+from unittest.mock import patch
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -148,23 +151,51 @@ def test_one_model_is_one_sbom_however_its_case_is_typed(
     assert said == [[], [(line, "url-moved/hub-id-case")]]
 
 
+@contextmanager
+def _hub_answers(info: dict[str, str]) -> Generator[None, None, None]:
+    """Patch the Hub to answer ``model_info()`` with *info*; ``{}`` is what
+    a failed request gives (no id, no commit)."""
+    with _patch_hf_calls(hub_info=info):
+        if not info:
+            with patch(
+                "pitloom.extract.remote.huggingface_fetch._load_model_info",
+                return_value={},
+            ):
+                yield
+        else:
+            yield
+
+
+def _model_page(sbom: str) -> list[str]:
+    """The model page URLs of *sbom*'s one model."""
+    graph = json.loads(sbom)["@graph"]
+    ((model,),) = [[e for e in graph if e["type"] == AI_PACKAGE_TYPE]]
+    return [
+        locator
+        for ref in model.get("externalRef", [])
+        if ref.get("externalRefType") == "altWebPage"
+        for locator in ref["locator"]
+    ]
+
+
 @pytest.mark.parametrize("surface", list(MODEL_SURFACES))
-def test_a_moved_model_keeps_the_id_given_whether_or_not_the_hub_answers(
+def test_a_moved_model_keeps_the_name_given_whether_or_not_the_hub_answers(
     surface: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """``gpt2`` is ``openai-community/gpt2`` on the Hub: the SBOM is the
-    one a run the Hub gives no id (offline, rate-limited) writes, and one
-    ``WARNING:`` names the new id."""
+    """``gpt2`` is ``openai-community/gpt2`` on the Hub: an answer that
+    names no id at the same commit gives the same SBOM, a failed request
+    the same name and URL (its document id and spdxIds follow the commit,
+    which it has none of), and one ``WARNING:`` names the new id."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     caplog.set_level(logging.INFO, logger="pitloom")
     sboms, said = [], []
-    for info in (_MOVED, _INFO):
+    for info in (_MOVED, _INFO, {}):
         caplog.clear()
-        with _patch_hf_calls(hub_info=info):
+        with _hub_answers(info):
             sboms.append(MODEL_SURFACES[surface](_GPT2, tmp_path, monkeypatch))
         said.append(
             [
@@ -175,21 +206,44 @@ def test_a_moved_model_keeps_the_id_given_whether_or_not_the_hub_answers(
         )
     assert _model(sboms[0])[0] == "gpt2"
     assert "openai-community" not in sboms[0] and sboms[0] == sboms[1]
+    assert {_model(sbom)[0] for sbom in sboms} == {"gpt2"}
+    assert [_model_page(sbom) for sbom in sboms] == [
+        ["https://huggingface.co/gpt2"]
+    ] * 3
     line = (
         "URL=https://huggingface.co/gpt2: named by the id as given; "
         f"{_RENAMED}by another id, https://huggingface.co/openai-community/gpt2"
     )
-    assert said == [[(line, "url-moved/hub-id")], []]
+    assert said == [[(line, "url-moved/hub-id")], [], []]
 
 
-@pytest.mark.parametrize("info", [_MOVED, _INFO], ids=["online", "no-answer"])
+@pytest.mark.parametrize("surface", list(MODEL_SURFACES))
+def test_a_one_part_id_is_one_name_online_however_its_case_is_typed(
+    surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``GPT2`` takes the moved model's spelling of its name (``gpt2``),
+    never the new id; with no answer it keeps its case."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    typed = cast(Path, "https://huggingface.co/GPT2/tree/main")
+    sboms = []
+    for target, info in ((_GPT2, _MOVED), (typed, _MOVED), (typed, {})):
+        with _hub_answers(info):
+            sboms.append(MODEL_SURFACES[surface](target, tmp_path, monkeypatch))
+    assert sboms[1] == sboms[0]
+    assert [_model(sbom)[0] for sbom in sboms] == ["gpt2", "gpt2", "GPT2"]
+
+
+@pytest.mark.parametrize(
+    "info", [_MOVED, _INFO, {}], ids=["online", "no-id", "request-failed"]
+)
 def test_a_moved_model_is_one_registry_key_whether_or_not_the_hub_answers(
     info: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``id import`` keys the model by the id given, which a loom run that
     uses it by that id finds."""
     monkeypatch.chdir(tmp_path)
-    with _patch_hf_calls(hub_info=info):
+    with _hub_answers(info):
         sbom = MODEL_SURFACES["cli-model"](_GPT2, tmp_path, monkeypatch)
     imported = _model(sbom)[1]
     registry = tmp_path / "r.json"

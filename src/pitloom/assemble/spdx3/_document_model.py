@@ -48,20 +48,30 @@ from pitloom.id_registry import (
     AI_PACKAGE_TYPE,
     IdRegistry,
     IdRegistrySession,
+    held_model_spelling,
     model_name_key,
 )
 
 
-def _unlooked_keys(model: AiModelMetadata) -> tuple[tuple[str, str], ...]:
+def _unlooked_keys(
+    model: AiModelMetadata, registry: IdRegistry | None
+) -> tuple[tuple[str, str], ...]:
     """The keys whose held id is *model*'s own document's (never reserved):
     its model card datasets' and its name
-    (:func:`~pitloom.id_registry.keys.model_name_key`), which ``id import``
+    (:func:`~pitloom.id_registry.keys.model_name_key`; and the key
+    *registry* holds it under in another letter case,
+    :func:`~pitloom.id_registry.keys.held_model_spelling`), which ``id import``
     keys a ``loom model`` SBOM's model by (it has no file of the model's
     SHA-256) and a
     model inside the registry root is never looked up by: minted with no
     lookup, as the deployed main package is."""
-    name = model.resolve_name()[0]
-    return (*model_dataset_keys((model,)), (AI_PACKAGE_TYPE, model_name_key(name)))
+    key = model_name_key(model.resolve_name()[0])
+    held = None if registry is None else held_model_spelling(registry, key)
+    names = (key,) if held is None else (key, held)
+    return (
+        *model_dataset_keys((model,)),
+        *((AI_PACKAGE_TYPE, name) for name in names),
+    )
 
 
 def _start_doc_ids(
@@ -140,7 +150,7 @@ def _ai_model_identity(
         )
     if entity_spdx_id is not None:
         return doc_name, doc_uuid, entity_spdx_id
-    unlooked = _unlooked_keys(model) if doc_identity is None else ()
+    unlooked = _unlooked_keys(model, registry) if doc_identity is None else ()
     _start_doc_ids(doc_name, doc_uuid, registry, unlooked)
     ai_package_spdx_id = generate_spdx_id(
         f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
@@ -288,7 +298,7 @@ def build_model(
 
     exporter = Spdx3JsonExporter()
     doc_name, doc_uuid, _ = _ai_model_identity(model)
-    _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model))
+    _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model, registry))
 
     spdx_ci, agents, tools = build_creation_info(creation_metadata, doc_name, doc_uuid)
 

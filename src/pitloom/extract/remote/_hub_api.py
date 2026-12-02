@@ -91,10 +91,18 @@ def hub_model_name(repo_id: str, named: str) -> str:
     (one id: :func:`~pitloom.core.hub_repo_id.hub_repo_key`), so one model
     has one name however its case is typed; else *repo_id* as given. A
     model the Hub has moved to another owner or name (``gpt2`` is
-    ``openai-community/gpt2``) keeps the id given: its name, document id,
-    PURL, spdxIds and ID registry keys are then one whether or not the Hub
-    answers."""
-    return named if hub_repo_key(named) == hub_repo_key(repo_id) else repo_id
+    ``openai-community/gpt2``) keeps the id given, never the new one: its
+    name, URL and ID registry key are then one whether or not the Hub
+    answers (its document id and spdxIds follow the commit the Hub answers
+    with). A one-part *repo_id* whose new id's name is it in another
+    letter case (``GPT2``) takes that name's spelling (``gpt2``), so it too
+    has one name online however its case is typed."""
+    if hub_repo_key(named) == hub_repo_key(repo_id):
+        return named
+    name = named.rpartition("/")[2]
+    if "/" not in repo_id and hub_repo_key(name) == hub_repo_key(repo_id):
+        return name
+    return repo_id
 
 
 def is_repository_not_found(exc: BaseException) -> bool:

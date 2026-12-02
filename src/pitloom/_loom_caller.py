@@ -40,6 +40,7 @@ from pitloom.id_registry import (
     FILE_TYPE,
     IdRegistry,
     IdRegistrySession,
+    held_model_spelling,
     model_name_key,
 )
 from pitloom.messages import emit
@@ -213,12 +214,14 @@ def warn_registry_miss(
     ``registry-hash-missing``, ``registry-hash-conflict``,
     ``registry-conflict/type`` or ``registry-entry-missing``. A model's
     *name*, as given, is looked up by its
-    :func:`~pitloom.id_registry.model_name_key` (a Hub id in lower case),
-    looked for under another type as given and as that key, and shown as
-    given."""
+    :func:`~pitloom.id_registry.model_name_key` (a Hub id in lower case;
+    an entry held in another letter case is its entry:
+    :func:`~pitloom.id_registry.held_model_spelling`), looked for under
+    another type as given and as that key, and shown as given."""
     model = type_name == AI_PACKAGE_TYPE and not by_path
     key = model_name_key(name) if model else name
-    entry = registry.get(type_name, key)
+    held = held_model_spelling(registry, key) if model else None
+    entry = registry.get(type_name, held or key)
     kind = _TYPE_WORDS.get(type_name, "entity")
     if entry is not None:
         message, line = (

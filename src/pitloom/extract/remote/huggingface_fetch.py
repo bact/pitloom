@@ -335,6 +335,32 @@ def _detect_license_from_hf_files(
     return None, None
 
 
+def _say_hub_named(typed: str, named: str) -> None:
+    """Say how the model asked for as *typed* is named
+    (:func:`~pitloom.extract.remote._hub_api.hub_model_name`) when the Hub
+    names it *named*: in another letter case, an ``INFO:``
+    (``url-moved/hub-id-case``); by another id, which the name keeps, a
+    ``WARNING:`` (``url-moved/hub-id``); a one-part id typed in another
+    case and moved, both."""
+    name = hub_model_name(typed, named)
+    if name != typed:
+        emit(
+            log,
+            HUB_ID_CASE,
+            logging.INFO,
+            url=repo_page_url(typed),
+            target=repo_page_url(name),
+        )
+    if name != named:
+        emit(
+            log,
+            HUB_ID_MOVED,
+            logging.WARNING,
+            url=repo_page_url(name),
+            target=repo_page_url(named),
+        )
+
+
 def _fetch_all_hf_data(
     hub: HubFiles, model_id: str, *, as_id: bool = False
 ) -> dict[str, Any]:
@@ -343,14 +369,11 @@ def _fetch_all_hf_data(
     branch, said once per model (``hub-revision-unpinned``; not under
     ``HF_HUB_OFFLINE``, which reads no file), from the repository as the
     Hub names it (:func:`~pitloom.extract.remote._hub_api.hub_named_id`),
-    said when that is not *model_id* as spelt: in another letter case (an
-    ``INFO:``, ``url-moved/hub-id-case``), or another id, which the model
-    keeps (a ``WARNING:``, ``url-moved/hub-id``,
-    :func:`~pitloom.extract.remote._hub_api.hub_model_name`). With the Hub
-    refused (:attr:`HubFiles.asks_hub`), nothing is asked of it: every
-    source is absent, said by nothing more (the refusal was said once). A
-    model the Hub knows no repository for raises before any file is fetched
-    (:func:`_load_model_info`, *as_id* as there)."""
+    said when that is not *model_id* as spelt (:func:`_say_hub_named`).
+    With the Hub refused (:attr:`HubFiles.asks_hub`), nothing is asked of
+    it: every source is absent, said by nothing more (the refusal was said
+    once). A model the Hub knows no repository for raises before any file
+    is fetched (:func:`_load_model_info`, *as_id* as there)."""
     if not hub.asks_hub:
         return {
             "config": None,
@@ -362,15 +385,7 @@ def _fetch_all_hf_data(
         }
     hub_info = _load_model_info(model_id, as_id=as_id)
     typed, model_id = model_id, hub_named_id(model_id, hub_info)
-    if model_id != typed:
-        moved = hub_model_name(typed, model_id) == typed
-        emit(
-            log,
-            HUB_ID_MOVED if moved else HUB_ID_CASE,
-            logging.WARNING if moved else logging.INFO,
-            url=repo_page_url(typed),
-            target=repo_page_url(model_id),
-        )
+    _say_hub_named(typed, model_id)
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
     if revision is None and not hub_offline():

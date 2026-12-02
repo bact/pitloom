@@ -25,6 +25,7 @@ from pitloom.id_registry import (
     PACKAGE_TYPE,
     IdRegistry,
     artifact_key,
+    held_model_spelling,
     model_name_key,
     package_key,
     sha256_file,
@@ -42,6 +43,7 @@ from pitloom.messages.id_registry_ids import (
     REGISTRY_HASH_MISSING,
     REGISTRY_IDENTITY_MISSING,
     REGISTRY_PATH_KEY_UNUSABLE,
+    info_model_key_case,
 )
 
 log = logging.getLogger("pitloom.id_registry")
@@ -166,7 +168,9 @@ def _file_entry(
     SHA-256 (streamed) when it is a regular file below the root, as every
     lookup of it is; else *name* (a model's through
     :func:`~pitloom.id_registry.model_name_key`: a Hugging Face id in lower
-    case) and none, with one ``registry-path-key-unusable`` ``INFO:``."""
+    case; an entry held in another letter case is moved to it, its id kept:
+    :func:`~pitloom.id_registry.held_model_spelling`) and none, with one
+    ``registry-path-key-unusable`` ``INFO:``."""
     key = artifact_key(registry, path=path, name=name)
     if key.path and is_regular_file(path):
         return key.key, sha256_file(path)
@@ -174,6 +178,10 @@ def _file_entry(
     if type_name == AI_PACKAGE_TYPE:
         reason = KEY_MODEL_PIN
         by_name = model_name_key(name)
+        held = held_model_spelling(registry, by_name)
+        if held is not None:  # held, and by_name is not: always moved
+            registry.promote_alias(AI_PACKAGE_TYPE, held, by_name)
+            info_model_key_case(log, by_name, held)
     else:
         reason = KEY_NOT_A_FILE if key.path else name_key_reason(path)
     emit(

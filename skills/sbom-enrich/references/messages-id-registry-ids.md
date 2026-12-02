@@ -32,7 +32,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`registry-hash-missing`](#registry-hash-missing) | WARNING, INFO | An ID registry lookup or pin has no SHA-256 to gate on: the element's content was not hashed (no file, a file gone, or over the hashing cap), or the pin records no hash. A pin given its hash later keeps its id. | 0.25.0 |
 | [`registry-identity-missing`](#registry-identity-missing) | INFO | A package has no name or version to key it by: a wheel or sdist whose metadata states none (Pitloom names it unknown), or a 'loom id generate -e' package pin without '@VERSION'. | 0.25.0 |
 | [`registry-key-ambiguous`](#registry-key-ambiguous) | WARNING, INFO | One ID registry key stands for several things: files whose names are one once NFC-normalised (where the file system keeps both), several held layout aliases (src/ or lib/) of one key, or one name held by several elements of an imported SBOM. | 0.25.0 |
-| [`registry-key-moved`](#registry-key-moved) | INFO | Files moved between a source layout and their installed path (src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup through the layout alias keeps its id, and 'loom id generate' moves the entry to the file's own key. | 0.25.0 |
+| [`registry-key-moved`](#registry-key-moved) | INFO | Files moved between a source layout and their installed path (src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup through the layout alias keeps its id, and 'loom id generate' moves the entry to the file's own key. A Hugging Face model id is one key in any letter case: an entry held as Org-A/Llama (written before ids were keyed in lower case) is the model org-a/llama. | 0.25.0 |
 | [`registry-path-key-unusable`](#registry-path-key-unusable) | WARNING, INFO | An element's path cannot key it in the ID registry: the file is outside the registry's project root or not there, not a regular file, a model with no unique file holding its SHA-256, or files whose path leads outside the root. The line says why. | 0.25.0 |
 
 ### `index-path-no-effect`
@@ -299,12 +299,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: Files moved between a source layout and their installed path
   (src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup through
   the layout alias keeps its id, and 'loom id generate' moves the entry to the
-  file's own key.
+  file's own key. A Hugging Face model id is one key in any letter case: an
+  entry held as Org-A/Llama (written before ids were keyed in lower case) is the
+  model org-a/llama.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Said by every command that reads an ID registry (generate,
   project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
   build hook, the library and loom.Run. Reused the id held under the other
-  spelling of the path, and counted the files.
+  spelling of the path, and counted the files; for a model, reused the id held
+  under its key in another letter case ('loom id generate -e NAME:ai_AIPackage'
+  moves the entry to the lower-case key).
 - **Nothing to do**: Nothing to do: each file keeps one id.
 - **Lines**:
 
@@ -313,7 +317,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: ID registry: <number> key(s) promoted from a layout alias [registry-key-moved]
   INFO: ID registry: <number> key(s) of changed content took their layout alias's id [registry-key-moved]
   INFO: ID registry: <number> file(s) imported under their layout alias: their own key holds other content [registry-key-moved]
+  INFO: ID registry: model key <entity> matched the key <claimant>, held in another letter case; its id is reused [registry-key-moved]
   ```
+
+- **Since**: 0.25.0; line 5: 0.25.2
 
 ### `registry-path-key-unusable`
 
