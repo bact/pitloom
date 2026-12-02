@@ -196,6 +196,27 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
         ],
         ["a: statement"],
     ),
+    # b's "mit" reuses a's MIT element: the normalisation note is on b's
+    # dataset's licence relationship, not on b's own package
+    "dataset-licence-relationship": (
+        [
+            AiModelMetadata(
+                name=name,
+                datasets=[
+                    DatasetReference(
+                        role="training",
+                        metadata=DatasetMetadata(
+                            name=f"d{name}",
+                            license=licence,
+                            provenance={"license": f"Source: {file}.json"},
+                        ),
+                    )
+                ],
+            )
+            for name, licence, file in (("a", "MIT", "x"), ("b", "mit", f"x{_RLO}"))
+        ],
+        ["b: dataset statement, license relationship statement"],
+    ),
 }
 
 

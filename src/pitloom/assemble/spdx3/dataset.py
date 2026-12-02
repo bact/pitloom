@@ -15,7 +15,6 @@ from pitloom.assemble.spdx3._display_text import (
     DATASET,
     DATASET_CREATOR,
     DATASET_RELATIONSHIP,
-    LICENSE,
     StatementEscapes,
 )
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
@@ -205,6 +204,7 @@ def add_dataset_creator_agent(
     return [] if creator_agent is None else [(DATASET_CREATOR, creator_agent)]
 
 
+# pylint: disable-next=too-many-arguments
 def add_dataset_license(
     dataset_pkg: spdx3.dataset_DatasetPackage,
     meta: DatasetMetadata,
@@ -218,16 +218,17 @@ def add_dataset_license(
     """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for a value
     with no source) from *dataset_pkg* to each licence *meta* states,
     in order, with the provenance its reader recorded; the licence
-    elements, labelled for the display-text warning. Nothing when *meta*
-    states no licence. *doc* is the creation info, document name and
-    uuid; *escapes* the collector of the model citing the dataset."""
+    elements and relationships, labelled for the display-text warning.
+    Nothing when *meta* states no licence. *doc* is the creation info,
+    document name and uuid; *escapes* the collector of the model citing
+    the dataset."""
     if not meta.license:
         return []
     further = meta.further_licenses.texts if meta.further_licenses else ()
     return [
-        (LICENSE, element)
+        labelled
         for licence in (meta.license, *further)
-        for element in add_license_relationships(
+        for labelled in add_license_relationships(
             licence,
             require_spdx_id(dataset_pkg),
             meta.provenance.get("license", DATASET_LICENSE_SOURCE),
@@ -235,7 +236,7 @@ def add_dataset_license(
             exporter,
             provenance_config,
             encoder,
-            escapes,
+            escapes=escapes,
         )
     ]
 

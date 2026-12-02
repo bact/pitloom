@@ -40,6 +40,7 @@ __all__ = [
     "DATASET_CREATOR",
     "DATASET_RELATIONSHIP",
     "LICENSE",
+    "LICENSE_RELATIONSHIP",
     "MODEL_ORIGINATOR",
     "MODEL_SUPPLIER",
     "LABELS",
@@ -63,6 +64,7 @@ DATASET = "dataset"
 DATASET_CREATOR = "dataset creator"
 DATASET_RELATIONSHIP = "dataset relationship"
 LICENSE = "license"
+LICENSE_RELATIONSHIP = "license relationship"
 MODEL_ORIGINATOR = "model originator"
 MODEL_SUPPLIER = "model supplier"
 #: Every label, for the catalogue's drift test.
@@ -73,6 +75,7 @@ LABELS = (
     DATASET_CREATOR,
     DATASET_RELATIONSHIP,
     LICENSE,
+    LICENSE_RELATIONSHIP,
     MODEL_ORIGINATOR,
     MODEL_SUPPLIER,
 )
@@ -200,6 +203,7 @@ class StatementEscapes:
 
 def escaped_properties(
     elements: Iterable[tuple[str, spdx3.Element]],
+    *,
     escapes: StatementEscapes | None = None,
 ) -> tuple[str, ...]:
     """Escape the display text of each of *elements*
@@ -209,7 +213,7 @@ def escaped_properties(
 
     Each subject of *escapes* adds ``statement``: after its label when it
     is one of *elements*, else bare (the model's own package, when not
-    among them, or a licence relationship: every subject is the model's)."""
+    among them: the enrichment fragment's, built by the base document)."""
     items = list(elements)
     labels = {e.spdxId: label for label, e in items}
     names = {

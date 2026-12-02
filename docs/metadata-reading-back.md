@@ -87,7 +87,9 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `fields` statement and of an enrichment annotation's `changes` (`field`,
    `after`), where a new dataset is named as its package is, cut to the
    name cap; the warning names such a statement of the model's elements
-   `statement`, after the element's label (`license statement`). Two keys
+   `statement`, after the element's label (`license statement`). A
+   statement about the project or a dependency is escaped as well, with
+   no line naming it. Two keys
    of one `fields` object that differ only in a code point and its escape
    are one entry, and a `fields` key that held a control no longer equals
    the raw key in the artifact-metadata annotation. In the provenance `comment`, `;`, CR and LF in a field or

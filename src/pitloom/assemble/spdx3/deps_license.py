@@ -16,7 +16,11 @@ from functools import partial
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._display_text import (
+    LICENSE,
+    LICENSE_RELATIONSHIP,
+    StatementEscapes,
+)
 from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
     get_or_create_license_element,
@@ -117,14 +121,18 @@ def add_license_relationships(
     exporter: Spdx3JsonExporter,
     config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
     escapes: StatementEscapes | None = None,
-) -> list[spdx3.Element]:
+) -> list[tuple[str, spdx3.Element]]:
     """Build the licence element for *license_id* and its declared or
     concluded relationship from *package_spdx_id* (single-candidate mode of
     :func:`build_license_elements`), add the relationship to *exporter* and
-    return the licence elements, sorted by id. *doc* is the creation info,
-    document name and uuid; *escapes* the collector of the model
-    *package_spdx_id* is, or cites, if any."""
+    return the licence elements, sorted by id, then the relationship, each
+    labelled for the display-text warning
+    (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
+    :data:`~pitloom.assemble.spdx3._display_text.LICENSE_RELATIONSHIP`).
+    *doc* is the creation info, document name and uuid; *escapes* the
+    collector of the model *package_spdx_id* is, or cites, if any."""
     creation_info, doc_name, doc_uuid = doc
     relationships = build_license_elements(
         license_id=license_id,
@@ -149,7 +157,9 @@ def add_license_relationships(
             if isinstance(element, spdx3.Element):
                 licenses[target_id] = element
             licenses.update(_mapped_elements(element, exporter))
-    return [licenses[key] for key in sorted(licenses)]
+    return [(LICENSE, licenses[key]) for key in sorted(licenses)] + [
+        (LICENSE_RELATIONSHIP, rel) for rel in relationships if rel is not None
+    ]
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals

@@ -53,7 +53,7 @@ class DisplayStatement(NamedTuple):
     #: control (the ``statement`` of a ``text-unsafe`` warning).
     escaped: bool
 
-    def noted(self, escapes: StatementEscapes | None, subject: str) -> str:
+    def note_into(self, escapes: StatementEscapes | None, subject: str) -> str:
         """The text, with *subject* (its Annotation's) noted in *escapes*
         when the escape changed it; ``None``: no model collects."""
         if escapes is not None and self.escaped:
@@ -158,7 +158,7 @@ class DisplayEscapingEncoder(Protocol):
     def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
         """Return the body ``encode`` writes, and whether its display
         escape changed it."""
-        raise NotImplementedError
+        raise NotImplementedError  # pragma: no cover -- a protocol stub
 
 
 def encode_display(

@@ -33,6 +33,7 @@ TEXT_LABELS: Final = (
     "dataset creator",
     "dataset relationship",
     "license",
+    "license relationship",
     "model originator",
     "model supplier",
 )

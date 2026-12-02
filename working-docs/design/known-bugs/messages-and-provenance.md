@@ -156,6 +156,19 @@ entries stay in the last section for history.
   Pre-existing; give each SDK model and dataset a collector, escape the
   model's display text and say one line.
   *Found 2026-12-02, review of #630.*
+- [ ] **A project's or dependency's statement is escaped with no line
+  said (S).** `emit_provenance` and the licence builders display-escape
+  every `fields` statement, but only a model's writers get a
+  `StatementEscapes`: the main package (`document.py`,
+  `attach_main_package_license`), a dependency (`deps.py`,
+  `deps_installed.py`, `deps_phantom.py`, `deps_originator.py`,
+  `_apply_license`), a file (`_document_files.py`,
+  `build_file_declared_license`) and a deployed package
+  (`_document_deployed.py`) pass none, so a `Source:` or key with
+  `\u202e` there is written `\u202e` and no `text-unsafe` line names it.
+  Pre-existing; the catalogue summary states the model-only scope. Give
+  each such subject a collector and one line (`PACKAGE=`, `FILE=`).
+  *Found 2026-12-02, review of #630.*
 
 ## Fixed
 

@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._ai_package import (
     finish_ai_package,
     finish_display_text,
 )
-from pitloom.assemble.spdx3._display_text import LICENSE, StatementEscapes
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
@@ -94,18 +94,19 @@ def add_model_license(
     exporter: Spdx3JsonExporter,
     config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    *,
     escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build *ai_model*'s licence element and its declared or concluded
-    relationship, when it states a licence; return the licence elements,
-    labelled :data:`~pitloom.assemble.spdx3._display_text.LICENSE` for
-    :func:`finish_ai_package`, whose text came
-    from the model. *doc* is the creation info, document name and uuid;
-    *default_source* is the provenance when the model records none;
-    *escapes* is the model's collector."""
+    relationship, when it states a licence; return both, labelled for
+    :func:`finish_ai_package`
+    (:func:`~pitloom.assemble.spdx3.deps_license.add_license_relationships`).
+    *doc* is the creation info, document name and uuid; *default_source*
+    is the provenance when the model records none; *escapes* is the
+    model's collector."""
     if not ai_model.license:
         return []
-    licenses = add_license_relationships(
+    return add_license_relationships(
         ai_model.license,
         package_spdx_id,
         ai_model.provenance.get("license", default_source),
@@ -113,9 +114,8 @@ def add_model_license(
         exporter,
         config,
         encoder,
-        escapes,
+        escapes=escapes,
     )
-    return [(LICENSE, element) for element in licenses]
 
 
 def _ai_model_label(ai_model: AiModelMetadata, index: int) -> str:
@@ -407,9 +407,9 @@ def _add_single_ai_model(
         exporter,
         config,
         encoder,
-        escapes,
+        escapes=escapes,
     )
-    finish_ai_package(ai_pkg, ai_model, related, escapes)
+    finish_ai_package(ai_pkg, ai_model, related, escapes=escapes)
 
     rel = build_relationship(
         from_id=main_package_spdx_id,

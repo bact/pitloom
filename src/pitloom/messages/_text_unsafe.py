@@ -45,7 +45,8 @@ TEXT_UNSAFE: Final = Message(
     "enrichment, text read from a README or model card), or of a loom "
     "dataset's (when it has a Croissant document or dataset card) held "
     "invisible or bidi control characters (U+202E can make txt.exe read "
-    "exe.txt), or a control character. Said once per model or dataset.",
+    "exe.txt), or a control character. Said once per model or dataset; "
+    "a statement about the project or a dependency is escaped with no line.",
     did="Wrote each such character as \\uXXXX in the properties the line "
     "names (a URL percent-encoded); the spdxId and the artifact-metadata "
     "annotation keep the text as read. The rest of the SBOM is unchanged.",

@@ -217,7 +217,7 @@ def build_enrichment_annotation(
     }
     return _build_json_annotation(
         subject_spdx_id,
-        display_statement(statement).noted(escapes, subject_spdx_id),
+        display_statement(statement).note_into(escapes, subject_spdx_id),
         creation_info,
         annotation_spdx_id,
     )
@@ -419,7 +419,9 @@ def build_provenance_annotation(
             annotationType=spdx3.AnnotationType.other,
             contentType=enc.content_type,
             subject=subject_spdx_id,
-            statement=encode_display(enc, provenance).noted(escapes, subject_spdx_id),
+            statement=encode_display(enc, provenance).note_into(
+                escapes, subject_spdx_id
+            ),
         )
     except ValueError as exc:
         # Every encoder, its content type and statement are Pitloom's own.
