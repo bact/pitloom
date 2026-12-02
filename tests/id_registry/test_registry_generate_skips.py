@@ -17,6 +17,7 @@ See also: test_registry_generate.py, test_registry_iter_files.py.
 from __future__ import annotations
 
 import builtins
+import contextlib
 import errno
 import logging
 import os
@@ -115,6 +116,8 @@ def test_unencodable_name_is_skipped_with_the_file_warning(
     assert warning.endswith("cannot be encoded as UTF-8 (lone surrogate); not indexed")
 
 
+# This one is the real ``chmod 0`` leg (POSIX, non-root); the portable test
+# below also checks the implicit (``explicit=False``) case with a patched OS.
 @_POSIX
 @pytest.mark.parametrize("kind", ["dir", "file"])
 def test_unreadable_path_raises(tmp_path: Path, kind: str) -> None:
@@ -175,11 +178,11 @@ def test_a_path_the_os_refuses_raises_only_when_explicit(
             raise PermissionError(errno.EACCES, "Permission denied", os.fspath(target))
         return builtins.open(file, *args, **kwargs)  # type: ignore[call-overload]
 
-    monkeypatch.setattr(types_mod, "open", _refuse, raising=False)
-    with (
-        unlistable_with(target, errno.EACCES, monkeypatch),
-        caplog.at_level(logging.WARNING),
-    ):
+    with caplog.at_level(logging.WARNING), contextlib.ExitStack() as stack:
+        if kind == "dir":
+            stack.enter_context(unlistable_with(target, errno.EACCES, monkeypatch))
+        else:
+            monkeypatch.setattr(types_mod, "open", _refuse, raising=False)
         if explicit:
             with pytest.raises(ValueError, match=re.escape(f": {said} ")) as caught:
                 list(_iter_files([target], root))
@@ -192,7 +195,7 @@ def test_a_path_the_os_refuses_raises_only_when_explicit(
 
 @pytest.mark.parametrize("strict", [True, False], ids=["strict", "lenient"])
 def test_a_walk_root_that_is_gone_raises_only_when_strict(
-    tmp_path: Path, strict: bool
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, strict: bool
 ) -> None:
     """The root failing to list is the caller's to say when *strict*; gone
     (``ENOENT``) it is said nothing of otherwise."""
@@ -201,4 +204,6 @@ def test_a_walk_root_that_is_gone_raises_only_when_strict(
         with pytest.raises(FileNotFoundError):
             _walk_files(gone, tmp_path, strict)
     else:
-        assert not _walk_files(gone, tmp_path, strict)
+        with caplog.at_level(logging.DEBUG):
+            assert not _walk_files(gone, tmp_path, strict)
+        assert not caplog.records

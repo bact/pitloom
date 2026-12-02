@@ -9,7 +9,8 @@
 See also: test_installed_reconcile.py for reconcile_installed_metadata()
 tests, and test_installed_integration.py for read_project()/
 resolve_project_with_lockfile() end-to-end integration cases (fixture-dir
-based, embed-wheel case, peek/reread dedup, determinism).
+based, embed-wheel case, peek/reread dedup, determinism), and
+test_installed_unreadable_marker.py for a marker file that cannot be read.
 """
 
 from __future__ import annotations
@@ -223,25 +224,6 @@ def test_find_installed_metadata_candidate_marker_missing_warns(
         result = find_installed_metadata_candidate(tmp_path, "pkg")
     assert result is None
     assert "has no PKG-INFO; ignored" in caplog.text
-
-
-def test_find_installed_metadata_candidate_unreadable_warns(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    egg_info = tmp_path / "pkg.egg-info"
-    egg_info.mkdir()
-    marker = egg_info / "PKG-INFO"
-    marker.write_text("Name: pkg\nVersion: 1.0.0\n", encoding="utf-8")
-    marker.chmod(0o000)
-    try:
-        with caplog.at_level(logging.WARNING):
-            result = find_installed_metadata_candidate(tmp_path, "pkg")
-    finally:
-        marker.chmod(0o644)
-    if result is None:
-        assert "could not read for the project metadata; " in caplog.text
-    else:
-        pytest.skip("read permission not enforced for this user (e.g. root)")
 
 
 def test_find_installed_metadata_candidate_name_mismatch_warns(

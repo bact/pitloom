@@ -199,8 +199,9 @@ def _declares_dependencies(
 def _previous_lock_source(metadata: ProjectMetadata) -> tuple[bool, str | None]:
     """``(has one, its source name)`` of the lock result *metadata* already
     carries: the typed origin a reader recorded, else (a caller that set
-    only the provenance string) the ``Source`` of that string."""
-    origin = metadata.locked_dependencies_origin
+    or changed the provenance string) the ``Source`` of that string; no
+    string is no earlier result."""
+    origin = metadata.stated_lock_origin()
     if origin is not None:
         return True, origin.source
     previous = metadata.provenance.get("locked_dependencies")
