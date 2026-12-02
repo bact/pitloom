@@ -159,7 +159,9 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     summary="A text file Pitloom read is not UTF-8, the encoding it must be "
     "in: a requirements file or a file a setup.cfg directive lists, a "
     "Python file read for the model usage scan whose coding cookie names "
-    "no other encoding (a WARNING:), or an SBOM "
+    "no other encoding, or names no usable codec (a cookie that names no "
+    "codec Pitloom can use is ignored without a message, though Python "
+    "would refuse the file; the file is read as UTF-8) (a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
     "(an ERROR:).",
@@ -194,7 +196,8 @@ FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
     "two lines) names, so Python could not run it either. The failure names "
     "the decoder that failed, which may be a family name such as charmap "
     "(for cp1252), not the name in the cookie. A file whose cookie names "
-    "UTF-8, or that has none, says "
+    "UTF-8, that has none, or that names no usable codec (ignored, and the "
+    "file read as UTF-8, though Python would refuse it) says "
     "file-unreadable/not-utf8.",
     did="Went on without what the file holds: the usage scan records no "
     "model reference from it.",
