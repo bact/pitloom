@@ -215,6 +215,13 @@ def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
     )
 
 
+def mint_ai_package_id(name: str, doc_name: str, doc_uuid: str) -> str:
+    """A new spdxId for the ``ai_AIPackage`` named *name* in the document
+    (*doc_name*, *doc_uuid*): ``AIPackage-<name>-<n>``. The one seed of a
+    model's own package and of a base model's stub, so the two agree."""
+    return generate_spdx_id(f"AIPackage-{name}", doc_name=doc_name, doc_uuid=doc_uuid)
+
+
 def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
     """*name*, of an element *ai_model* brings in (its *label*, e.g.
     ``"dataset name"``), cut as a model's own name is
@@ -401,10 +408,7 @@ def _build_ai_package(
     provenance comment is written too."""
     pkg_name, _ = ai_model.resolve_name()
     ai_pkg = spdx3.ai_AIPackage(
-        spdxId=entity_spdx_id
-        or generate_spdx_id(
-            f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
-        ),
+        spdxId=entity_spdx_id or mint_ai_package_id(pkg_name, doc_name, doc_uuid),
         name=pkg_name,
         creationInfo=creation_info,
     )

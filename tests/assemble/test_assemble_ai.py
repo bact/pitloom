@@ -199,7 +199,7 @@ def testadd_base_model_lineage_creates_stub_package() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "base-model"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/base-model"
     ]
     assert len(base_packages) == 1
     base_ref = base_packages[0].externalRef[0]
@@ -273,7 +273,7 @@ def testadd_base_model_lineage_caches_across_calls() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "shared-base"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/shared-base"
     ]
     assert len(base_packages) == 1
 

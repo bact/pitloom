@@ -53,7 +53,7 @@ pytestmark = pytest.mark.platform  # processes, paths, argv
 _BASE = "distilbert/distilgpt2"
 _CARD = f"---\nbase_model:\n- {_BASE}\n---\n# ft\n"
 #: The edge a compare against the declared base draws.
-_CORROBORATES = ("descendantOf", "distilgpt2", "weights-agree-with-declared-base")
+_CORROBORATES = ("descendantOf", _BASE, "weights-agree-with-declared-base")
 
 
 @pytest.fixture(autouse=True)

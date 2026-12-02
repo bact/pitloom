@@ -281,6 +281,10 @@ leaves unset (the kind, which GGUF cannot state).
 Each base model becomes one `descendantOf` from the model, its kind in the
 `comment` (`base_model_relation:finetune`); see
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds).
+A base model that is no model of the SBOM gets its own `ai_AIPackage`, named
+as the model read from the Hub would be: by its whole ID (`org-a/llama`, the
+ID of a Hub model page's address), so two owners' base models of one name
+are two packages with two spdxIds and two ID registry keys.
 
 The datasets a card names are the model's training data, `trainedOn`. When
 the model states a base model of kind `finetune`, they are its fine-tuning

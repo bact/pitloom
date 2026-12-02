@@ -318,7 +318,7 @@ def test_build_model_base_model_lineage() -> None:
     ai_pkgs = [e for e in graph if e.get("type") == "ai_AIPackage"]
     assert len(ai_pkgs) == 2
     derived_pkg = next(p for p in ai_pkgs if p["name"] == "my-finetuned-model")
-    base_pkg = next(p for p in ai_pkgs if p["name"] == "Qwen2.5-Math-1.5B")
+    base_pkg = next(p for p in ai_pkgs if p["name"] == "Qwen/Qwen2.5-Math-1.5B")
 
     ext_refs = base_pkg.get("externalRef", [])
     assert any(

@@ -65,7 +65,7 @@ class _Lineage(NamedTuple):
 _FINETUNE = "base_model_relation:finetune"
 _ROLE = "dataset_role:finetunedOn"
 _CARD = _Lineage(
-    [("distilgpt2", _FINETUNE), ("gpt2", _FINETUNE)],
+    [("distilbert/distilgpt2", _FINETUNE), ("openai-community/gpt2", _FINETUNE)],
     [("trainedOn", "roneneldan/TinyStories", _ROLE), ("trainedOn", "wikitext", _ROLE)],
     ["gpt2"],
 )
@@ -148,7 +148,9 @@ _ROUTES: dict[str, tuple[_Route, _Lineage]] = {
     ),
     "cli-model-gguf": (
         lambda b, mp: _run(mp, b, "model", shutil.copy(_GGUF, b / "m.gguf")),
-        _Lineage([("distilgpt2", None), ("gpt2", None)], [], []),
+        _Lineage(
+            [("distilbert/distilgpt2", None), ("openai-community/gpt2", None)], [], []
+        ),
     ),
 }
 

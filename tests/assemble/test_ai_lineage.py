@@ -102,7 +102,11 @@ def test_one_edge_per_base_model_in_stated_order_with_its_kind() -> None:
     exporter = _project([model])
     packages = _named(exporter)
     edges = _lineage(exporter)
-    assert [packages_name(packages, _to(e)) for e in edges] == ["b", "a", "c"]
+    assert [packages_name(packages, _to(e)) for e in edges] == [
+        "org/b",
+        "org/a",
+        "org/c",
+    ]
     assert [e.comment for e in edges] == [
         "base_model_relation:merge",
         None,  # no kind stated: no comment
@@ -126,7 +130,7 @@ def test_two_versions_of_one_base_are_two_packages() -> None:
         BaseModelReference("org/base", version="2.0"),
     )
     exporter = _project([model])
-    stubs = [p for name, p in _named_all(exporter) if name == "base"]
+    stubs = [p for name, p in _named_all(exporter) if name == "org/base"]
     versions = sorted(str(p.software_packageVersion) for p in stubs)
     assert versions == ["1.0", "2.0", "None"]
     assert len({p.spdxId for p in stubs}) == 3
@@ -263,9 +267,9 @@ def test_a_base_model_the_card_added_is_drawn_under_the_enrichment_run() -> None
     packages = _named(exporter)
     doc_ci = packages["m"].creationInfo
     by_target = {packages_name(packages, _to(e)): e for e in _lineage(exporter)}
-    assert by_target["file"].creationInfo is doc_ci
-    assert by_target["card"].creationInfo is not doc_ci
-    assert packages["card"].creationInfo is by_target["card"].creationInfo
+    assert by_target["org/file"].creationInfo is doc_ci
+    assert by_target["org/card"].creationInfo is not doc_ci
+    assert packages["org/card"].creationInfo is by_target["org/card"].creationInfo
 
 
 def _card_added(model_id: str) -> EnrichmentResult:
@@ -321,7 +325,7 @@ def test_a_fragment_still_stubs_another_base() -> None:
         base_models=[BaseModelReference("org/other")],
     )
     fragment = build_enrichment_fragment(model, [_card_added("org/other")], _CREATION)
-    assert [name for name, _ in _named_all(fragment)] == ["other"]
+    assert [name for name, _ in _named_all(fragment)] == ["org/other"]
     assert len(_lineage(fragment)) == 1
 
 
@@ -341,7 +345,7 @@ def test_a_stub_is_shared_by_the_same_base_model_rule(
         for i, v in enumerate(versions)
     ]
     exporter = _project(models)
-    stubs = [p for name, p in _named_all(exporter) if name == "x"]
+    stubs = [p for name, p in _named_all(exporter) if name == "org/x"]
     stated = {v for v in versions if v is not None}
     assert sorted(str(p.software_packageVersion) for p in stubs) == sorted(
         stated or {"None"}
@@ -376,7 +380,7 @@ def test_one_model_naming_a_base_with_and_without_a_version_draws_one_edge(
     reference reaches the package already drawn to, so no second edge."""
     refs = [BaseModelReference("org/x"), BaseModelReference("org/x", version="1.0")]
     exporter = _project([_model("m", *(refs[::-1] if reverse else refs))])
-    stubs = [p for name, p in _named_all(exporter) if name == "x"]
+    stubs = [p for name, p in _named_all(exporter) if name == "org/x"]
     assert [str(p.software_packageVersion) for p in stubs] == ["1.0"]
     assert [_to(e) for e in _lineage(exporter)] == [str(stubs[0].spdxId)]
 
@@ -424,7 +428,7 @@ def test_a_stub_points_to_the_link_a_reference_states(
     reference: BaseModelReference, expected: tuple[list[str], str] | None
 ) -> None:
     exporter = _project([_model("owner", reference)])
-    stub = _named(exporter)[reference.model_id.rsplit("/", 1)[-1]]
+    stub = _named(exporter)[reference.model_id]  # the whole id
     refs = [
         (list(r.locator), r.comment)
         for r in stub.externalRef
@@ -453,8 +457,8 @@ def _groups(
 @pytest.mark.parametrize(
     ("fields", "stubs", "edges"),
     [
-        pytest.param(["base_models:org/a"], ["a"], 1, id="added-base"),
-        pytest.param(["base_model_datasets:org/a"], ["a"], 0, id="datasets-only"),
+        pytest.param(["base_models:org/a"], ["org/a"], 1, id="added-base"),
+        pytest.param(["base_model_datasets:org/a"], ["org/a"], 0, id="datasets-only"),
         pytest.param([], [], 0, id="nothing-added"),
         pytest.param(["base_models:org/zzz"], [], 0, id="id-not-a-base-of-model"),
     ],

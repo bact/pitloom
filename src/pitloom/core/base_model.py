@@ -69,6 +69,7 @@ __all__ = [
     "fold_base_models",
     "has_dataset_facts",
     "hub_model_id",
+    "hub_model_name",
     "hub_model_page_id",
     "same_base_model",
 ]
@@ -163,6 +164,16 @@ def hub_model_page_id(url: str) -> str | None:
     if path.split("/", 1)[0].lower() in _HUB_AREAS:
         return None
     return path if path.count("/") <= 1 and is_hub_repo_id(path) else None
+
+
+def hub_model_name(model_id: str) -> str:
+    """The name of the package of the model *model_id* names: the Hub id of
+    a Hub model page's address (:func:`hub_model_page_id`), else the whole
+    identifier as spelt (``org-a/llama``, never ``llama``), so two owners'
+    models of one name are two packages with two ids and registry keys. The
+    one rule of a model read from the Hub and of a base model's stub."""
+    stripped = model_id.strip()
+    return hub_model_page_id(stripped) or stripped
 
 
 def hub_model_id(reference: BaseModelReference) -> str | None:

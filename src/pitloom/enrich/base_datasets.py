@@ -105,7 +105,6 @@ class BaseModelDatasetsEnricher:
         # pylint: disable-next=import-outside-toplevel
         from pitloom.extract.remote.huggingface_base import add_base_model_datasets
 
-        # pylint: enable=import-outside-toplevel
         where = model.format_info.shown_path or model.url or model.resolve_name()[0]
         with hub_files(self._policy) as hub:
             changed = add_base_model_datasets(

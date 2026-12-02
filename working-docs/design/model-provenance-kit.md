@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -389,6 +389,16 @@ whose weight format has no reader yet is still listed, with what the files
 around it say. The tier, the package model for a folder holding one model in
 several formats, the probes and the steps are in
 [model-sidecar-only-tier.md](model-sidecar-only-tier.md).
+
+### 4.10 Follow-up decisions (review of PR #589)
+
+Each row can be reverted on its own.
+
+| Decision | Alternative not taken | Revert by |
+| --- | --- | --- |
+| A base model's stub is named, seeded and keyed by its whole id (`org-a/llama`), through `core.base_model.hub_model_name()` and `assemble.spdx3._ai_package.mint_ai_package_id()`, the rule a Hub model read directly follows since PR #598. A link no Hub page id is read from names its stub whole too | Keep the last segment for stubs and scope the user doc sentence ("two owners' models of one name are two models") to the scanned model only; two owners' bases of one name then share one name and `id import` holds neither (`registry-key-ambiguous`) | the stub's name line in `_ai_lineage._stub_package` |
+| Files split for the size ratchet (commit `02fb8b46`, no behaviour change): `assemble/_generators.py` (to `_generators_project_options.py`), `assemble/spdx3/ai.py` (`_ai_registry_hits.py`), `assemble/spdx3/provenance.py` (`_provenance_json.py`), `core/ai_metadata.py` (`_ai_model_format.py`), `core/inert_options.py` (`_inert_config_keys.py`), `extract/ai_model/reader.py` (`_reader_registry.py`), `extract/remote/huggingface_field.py` (`_hub_base_models.py`), `messages/_fields.py` (`_fields_digests.py`), `scripts/manual_cli_checks/_matrix_plan.py` (`_matrix_commands.py`); tests: `test_git_edges.py` (to `tests/core/test_bounded_run.py`), `test_spdx3_credentials.py` (`_modes`), `test_model_target.py` (`_unread`, `_folder`), `test_drift_quotes.py` (`test_drift_quote_matcher.py`), `test_cli_option_reach.py` (`test_cli_option_once.py`) | Raise each file's baseline line instead | revert the commit, file by file |
+| Three baseline lines raised in that commit: `assemble/spdx3/fragments.py` 518 -> 521, `extract/remote/git_url.py` 503 -> 510, `tests/extract/remote/test_git_hardening.py` 574 -> 575 | A further split with no clean seam for a few lines | restore the old number once the file is cut |
 
 ## 5. Work packages and file ownership
 

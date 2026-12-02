@@ -92,7 +92,7 @@ _COMPARE = "compare-finetune-confirmed.json"
 _AGREE = (
     "descendantOf",
     "model",
-    "distilgpt2",
+    "distilbert/distilgpt2",
     f"{WEIGHTS_AGREE_PREFIX}; verification=weights_agree; decision=Confirmed Match; "
     "mfi_match=exact; pipeline_score=0.8293; identity_score=0.8293; mfi_score=1.0; "
     "mfi_tier=1; tokenizer_score=0.092; eas=0.5259; nlf=1.0; lep=1.0; end=1.0; "
@@ -121,7 +121,9 @@ def test_a_confirmed_declared_base_is_a_second_descendant_of_by_the_kit(
     ]
     # The declared edge stays; both reach one package.
     targets = {
-        r["to"][0] for r in descends if by_id[r["to"][0]]["name"] == "distilgpt2"
+        r["to"][0]
+        for r in descends
+        if by_id[r["to"][0]]["name"] == "distilbert/distilgpt2"
     }
     assert len(descends) == 3 and len(targets) == 1
     (kit_edge,) = [
@@ -152,7 +154,7 @@ def test_a_model_declaring_no_base_shares_weights_with_a_stub(tmp_path: Path) ->
     )
     edges = _kit_edges(sbom)
     assert [(t, to) for t, _, to, _ in edges] == [
-        ("other", "distilgpt2"),
+        ("other", "distilbert/distilgpt2"),
         ("other", "gpt2"),
     ]
     assert all(
@@ -166,7 +168,7 @@ def test_a_model_declaring_no_base_shares_weights_with_a_stub(tmp_path: Path) ->
         if e["type"] == "ai_AIPackage" and e["name"] != "model"
     }
     # A Hub id gets its page; the kit's short database name does not.
-    assert stubs["distilgpt2"]["externalRef"][0]["locator"] == [
+    assert stubs["distilbert/distilgpt2"]["externalRef"][0]["locator"] == [
         "https://huggingface.co/distilbert/distilgpt2"
     ]
     assert "externalRef" not in stubs["gpt2"]
@@ -248,7 +250,7 @@ def test_a_kit_stub_is_the_declared_base_of_another_model(tmp_path: Path) -> Non
         (r["relationshipType"], r["to"][0])
         for r in graph
         if r["type"] == "Relationship"
-        and by_id.get(r["to"][0], {}).get("name") == "distilgpt2"
+        and by_id.get(r["to"][0], {}).get("name") == "distilbert/distilgpt2"
     }
     assert {kind for kind, _ in to_distil} == {"descendantOf", "other"}
     assert len({target for _, target in to_distil}) == 1

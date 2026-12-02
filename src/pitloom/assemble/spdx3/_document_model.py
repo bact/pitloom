@@ -25,6 +25,7 @@ from pitloom.assemble.spdx3._ai_lineage import (
     seed_own_package,
 )
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
+from pitloom.assemble.spdx3._ai_package import mint_ai_package_id
 from pitloom.assemble.spdx3._ai_provenance_kit import add_kit_findings
 from pitloom.assemble.spdx3._ai_tokenizer import add_tokenizer_files
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
@@ -147,10 +148,7 @@ def _ai_model_identity(
         return doc_name, doc_uuid, entity_spdx_id
     unlooked = _unlooked_keys(model) if doc_identity is None else ()
     _start_doc_ids(doc_name, doc_uuid, registry, unlooked)
-    ai_package_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
-    )
-    return doc_name, doc_uuid, ai_package_spdx_id
+    return doc_name, doc_uuid, mint_ai_package_id(pkg_name, doc_name, doc_uuid)
 
 
 # pylint: disable-next=too-many-locals

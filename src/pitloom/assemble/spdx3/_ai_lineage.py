@@ -50,7 +50,7 @@ from pitloom.assemble.spdx3._ai_lineage_stubs import (
     reference_key,
     stub_survivors,
 )
-from pitloom.assemble.spdx3._ai_package import cap_related_name
+from pitloom.assemble.spdx3._ai_package import cap_related_name, mint_ai_package_id
 from pitloom.assemble.spdx3._dataset_registry import DatasetRegistry
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
 from pitloom.assemble.spdx3.provenance import EnrichedFieldEntry, ProvenanceEncoder
@@ -60,8 +60,9 @@ from pitloom.core.base_model import (
     ENRICHED_FIELD_PREFIX,
     BaseModelReference,
     base_model_key,
+    hub_model_name,
 )
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.provenance_finding import kit_references
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -217,16 +218,11 @@ def _stub_package(
     """A new ``ai_AIPackage`` standing for the base model *reference* names,
     added to the document under *creation_info* (*hub_page*:
     :func:`~pitloom.assemble.spdx3._ai_lineage_stubs.base_locator`)."""
-    model_id = reference.model_id.strip()
     pkg_name = cap_related_name(
-        model_id.rstrip("/").rsplit("/", maxsplit=1)[-1] or model_id,
-        "base model name",
-        ai_model,
+        hub_model_name(reference.model_id), "base model name", ai_model
     )
     base_pkg = spdx3.ai_AIPackage(
-        spdxId=generate_spdx_id(
-            f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-        ),
+        spdxId=mint_ai_package_id(pkg_name, ctx.doc_name, ctx.doc_uuid),
         name=pkg_name,
         creationInfo=creation_info,
     )

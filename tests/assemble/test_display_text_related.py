@@ -128,7 +128,7 @@ def test_each_hub_family_is_escaped_where_it_is_written(
     }
     graph = json.loads(_hub_sbom(card, [f"arxiv:2401.1{_RLO}"]))["@graph"]
     base, model = sorted(_by_type(graph, "ai_AIPackage"), key=lambda e: e["name"])
-    assert base["name"] == "b\\u202ex"
+    assert base["name"] == "https://huggingface.co/o/b\\u202ex"  # the whole id
     assert base["externalRef"][0]["locator"] == [
         f"https://huggingface.co/o/b{_ENCODED}x"
     ]

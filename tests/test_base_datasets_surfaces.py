@@ -128,9 +128,9 @@ def test_every_surface_hangs_the_datasets_from_the_base_model(
     trained = _trained(sbom)
     # the base's datasets from the base's package; the model's own, from its
     # own: o/own is one package, with two relationships
-    assert [t for f, t in trained if f == "base"] == ["o/d", "o/own"]
-    assert len([t for f, t in trained if f != "base"]) == 1
-    assert [t for f, t in trained if f != "base"] == ["o/own"]
+    assert [t for f, t in trained if f == "org/base"] == ["o/d", "o/own"]
+    assert len([t for f, t in trained if f != "org/base"]) == 1
+    assert [t for f, t in trained if f != "org/base"] == ["o/own"]
     packages = [
         e["name"]
         for e in json.loads(sbom)["@graph"]
@@ -150,7 +150,7 @@ def test_the_surfaces_agree_with_each_other(
         folder = tmp_path / str(index)
         folder.mkdir()
         found[name] = [
-            t for f, t in _trained(surface(folder, monkeypatch)) if f == "base"
+            t for f, t in _trained(surface(folder, monkeypatch)) if f == "org/base"
         ]
     assert len({tuple(v) for v in found.values()}) == 1, found
     assert hub.call_count == len(_SURFACES)
@@ -195,13 +195,16 @@ def test_a_hub_model_gets_them_with_enrichment_only(
 
     plain = read(False)
     hub.assert_not_called()
-    assert ("base", "o/d") not in _trained(plain)
+    assert ("org/base", "o/d") not in _trained(plain)
     assert [t for f, t in _trained(plain)] == ["o/own"]
     with_enrichment = read(True)
     hub.assert_called_once()
     assert hub.call_args.args[0].hub_id == "org/base"
-    assert [t for f, t in _trained(with_enrichment) if f == "base"] == ["o/d", "o/own"]
-    assert [t for f, t in _trained(with_enrichment) if f != "base"] == ["o/own"]
+    assert [t for f, t in _trained(with_enrichment) if f == "org/base"] == [
+        "o/d",
+        "o/own",
+    ]
+    assert [t for f, t in _trained(with_enrichment) if f != "org/base"] == ["o/own"]
     out = tmp_path / "hub.json"
     out.write_text(with_enrichment, encoding="utf-8")
     assert_spdx3_valid(out)

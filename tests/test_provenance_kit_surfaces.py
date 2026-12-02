@@ -46,7 +46,7 @@ pytestmark = pytest.mark.platform
 
 _COMPARE = "compare-finetune-confirmed.json"
 #: The kit's edge every route draws: (type, to name, comment start).
-_EDGE = ("descendantOf", "distilgpt2", "weights-agree-with-declared-base; ")
+_EDGE = ("descendantOf", "distilbert/distilgpt2", "weights-agree-with-declared-base; ")
 
 
 @pytest.fixture(autouse=True)

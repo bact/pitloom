@@ -110,9 +110,11 @@ def test_a_bases_datasets_hang_from_the_base_never_the_model(single: bool) -> No
     model = _model("ft", [_base("org/base", "o/d", "o/e", relation="finetune")])
     exporter = _single(model) if single else _project([model])
     assert _datasets(exporter) == ["o/d", "o/e"]
-    assert _edges(exporter) == [("base", "o/d", None), ("base", "o/e", None)]
+    assert _edges(exporter) == [("org/base", "o/d", None), ("org/base", "o/e", None)]
     # the fine-tune is a descendant of the base, and trained on nothing
-    assert [(f, t) for f, t, _ in _edges(exporter, "descendantOf")] == [("ft", "base")]
+    assert [(f, t) for f, t, _ in _edges(exporter, "descendantOf")] == [
+        ("ft", "org/base")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -127,7 +129,9 @@ def test_a_base_with_no_datasets_adds_no_dataset_elements(
     exporter = _project([_model("ft", [base])])
     assert _datasets(exporter) == []
     assert _edges(exporter) == []
-    assert [(f, t) for f, t, _ in _edges(exporter, "descendantOf")] == [("ft", "base")]
+    assert [(f, t) for f, t, _ in _edges(exporter, "descendantOf")] == [
+        ("ft", "org/base")
+    ]
 
 
 def test_a_dataset_the_model_and_its_base_both_name_is_one_package() -> None:
@@ -135,9 +139,9 @@ def test_a_dataset_the_model_and_its_base_both_name_is_one_package() -> None:
     for exporter in (_project([model]), _single(model)):
         assert len(_datasets(exporter)) == 2
         assert _edges(exporter) == [
-            ("base", "o/only", None),
-            ("base", "o/shared", None),
             ("ft", "o/shared", None),
+            ("org/base", "o/only", None),
+            ("org/base", "o/shared", None),
         ]
 
 
@@ -146,9 +150,9 @@ def test_two_bases_naming_one_dataset_share_its_package() -> None:
     exporter = _project([model])
     assert _datasets(exporter) == ["o/d", "o/e"]
     assert _edges(exporter) == [
-        ("a", "o/d", None),
-        ("b", "o/d", None),
-        ("b", "o/e", None),
+        ("org/a", "o/d", None),
+        ("org/b", "o/d", None),
+        ("org/b", "o/e", None),
     ]
 
 
@@ -159,7 +163,7 @@ def test_a_base_two_models_name_is_drawn_once() -> None:
     ]
     exporter = _project(models)
     assert _datasets(exporter) == ["o/d"]
-    assert _edges(exporter) == [("base", "o/d", None)]
+    assert _edges(exporter) == [("org/base", "o/d", None)]
 
 
 @pytest.mark.parametrize("order", ["base-first", "base-last"])
@@ -241,7 +245,7 @@ def test_the_datasets_a_run_read_are_in_the_enrichment_fragment_under_its_info()
         for o in exporter.object_set.objects
         if isinstance(o, (spdx3.ai_AIPackage, spdx3.dataset_DatasetPackage))
     ]
-    assert sorted(str(p.name) for p in packages) == ["base", "o/d"]
+    assert sorted(str(p.name) for p in packages) == ["o/d", "org/base"]
     # the file states the base: no descendantOf here, the base document has it
     names = _names(exporter)
     trained = [
@@ -251,7 +255,7 @@ def test_the_datasets_a_run_read_are_in_the_enrichment_fragment_under_its_info()
         and r.relationshipType == spdx3.RelationshipType.trainedOn
         for t in r.to
     ]
-    assert trained == [("base", "o/d")]
+    assert trained == [("org/base", "o/d")]
     assert not [
         o
         for o in exporter.object_set.objects
@@ -332,8 +336,8 @@ def test_an_unversioned_base_dataset_does_not_bind_to_the_first_version() -> Non
             if isinstance(r, spdx3.Relationship)
             and r.relationshipType == spdx3.RelationshipType.trainedOn
             for t in r.to
-            if names[str(r.from_)] == "base"
+            if names[str(r.from_)] == "org/base"
         )
 
     # the base's unversioned entry is its own package, whatever the order
-    assert sbom("v1", "v2") == sbom("v2", "v1") == [("base", None)]
+    assert sbom("v1", "v2") == sbom("v2", "v1") == [("org/base", None)]

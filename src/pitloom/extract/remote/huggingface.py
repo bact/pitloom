@@ -73,6 +73,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     AiModelUsage,
 )
+from pitloom.core.base_model import hub_model_name
 from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
@@ -440,7 +441,7 @@ def _read_repository(
             model_format=AiModelFormat.UNKNOWN,
             framework=library_name or config.type_of_model,
         ),
-        name=model_id,
+        name=hub_model_name(model_id),
         version=revision.version,
         release_time=revision.release_time,
         description=description,
