@@ -244,7 +244,7 @@ version = "not-a-valid-version!!"
 # ---------------------------------------------------------------------------
 
 
-def testbuild_provenance_no_version_source_no_version_field() -> None:
+def test_build_provenance_no_version_source_no_version_field() -> None:
     """Neither a resolved dynamic-version source nor a declared
     ``project.version`` field: the ``version`` key is omitted entirely
     (line 185->188)."""
@@ -252,7 +252,7 @@ def testbuild_provenance_no_version_source_no_version_field() -> None:
     assert "version" not in prov
 
 
-def testbuild_provenance_license_override_without_declared_field() -> None:
+def test_build_provenance_license_override_without_declared_field() -> None:
     """``license_prov_override`` is set but ``project.license`` was never
     declared: the override still lands in ``prov["license"]`` via the
     fallback branch at the end of the function (line 198)."""
@@ -269,7 +269,7 @@ def testbuild_provenance_license_override_without_declared_field() -> None:
 # ---------------------------------------------------------------------------
 
 
-def testextract_readme_inline_text() -> None:
+def test_extract_readme_inline_text() -> None:
     """A readme object exposing ``.text`` (no usable ``.file``) returns the
     inline text directly (lines 238-239)."""
     fake_readme = SimpleNamespace(file=None, text="Hello from inline readme.")
@@ -278,7 +278,7 @@ def testextract_readme_inline_text() -> None:
     assert result == "Hello from inline readme."
 
 
-def testextract_readme_no_file_no_text() -> None:
+def test_extract_readme_no_file_no_text() -> None:
     """A readme object with neither a usable ``.file`` nor ``.text``
     resolves to ``None``."""
     fake_readme = SimpleNamespace(file=None, text=None)
@@ -292,7 +292,7 @@ def testextract_readme_no_file_no_text() -> None:
 # ---------------------------------------------------------------------------
 
 
-def testextract_authors_skips_empty_entries() -> None:
+def test_extract_authors_skips_empty_entries() -> None:
     """An ``(name, email)`` pair that is entirely empty is dropped rather
     than appended as an empty dict (line 318->314)."""
     std = SimpleNamespace(authors=[("", ""), ("Bob", ""), ("", "carol@example.com")])
