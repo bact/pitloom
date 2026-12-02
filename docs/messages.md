@@ -13,19 +13,19 @@ line](cli.md#output) for the output convention, [GitHub
 Action](github-action.md#annotations) for annotations, and [Python
 API](python-api.md) for the library.
 
-Pitloom reports what it decided on stderr, one line per event. A
-**catalogued** message ends in a stable code, so a script, a CI step or an
-agent can tell which condition it is without matching free text. A line
-without a code is a summary, a `-v` `KEY=VALUE` detail, another tool's words
-after its name (`licenseid: `, `setuptools stderr: `, `fickling: `,
-`poetry-core: `, `spdx3-validate: `), an unexpected error's own text, argparse's own text where
+Pitloom reports what it decided on stderr, one line per event. A **catalogued**
+message ends in a stable code, so a script, a CI step or an agent can tell
+which condition it is without matching free text. A line without a code is a
+summary, a `-v` `KEY=VALUE` detail, another tool's words after its name
+(`licenseid: `, `setuptools stderr: `, `fickling: `, `poetry-core: `,
+`spdx3-validate: `), an unexpected error's own text, argparse's own text where
 a Python version words it differently from the catalogue, or an untagged usage
 or traceback line. A message that could not be shown prints a fixed text and
 keeps its error's code when it had one, so it reads as a line without a code
-only when the error had none. A **summary** is an `INFO:` line that reports what a
-run did under its own rule (a count, the key it wrote) and names no condition,
-so it never takes a code. The reference lists each topic's summaries under
-"Summaries"; never trust a code appended to one.
+only when the error had none. A **summary** is an `INFO:` line that reports
+what a run did under its own rule (a count, the key it wrote) and names no
+condition, so it never takes a code. The reference lists each topic's summaries
+under "Summaries"; never trust a code appended to one.
 
 ## Line grammar
 
@@ -78,14 +78,16 @@ Pitloom does not own its wording. Report it with the licence it concerns.
 
 The same holds for the other prefixes of another tool's words, each a
 **relay**: `setuptools stderr: ` (what setuptools writes to stderr while it
-reads a project's configuration, when it calls it an error), `fickling: `
-(what fickling writes to stderr while a PyTorch file is read),
-`poetry-core: ` (what poetry-core logs about a project's `[tool.poetry]`
-configuration, such as a deprecated section, on a `WARNING:` line) and
-`spdx3-validate: ` (one finding of the SPDX 3 validator, on an `ERROR:` line of
-`validate-wheel`, `embed-wheel --validate` or `loom fragment validate`). Pitloom passes the words on and
-adds no code; the prefix may follow a frame, as in
-`ERROR: loom validate-wheel: spdx3-validate: ...`.
+reads a project's configuration, when it calls it an error), `fickling: ` (what
+fickling writes to stderr while a PyTorch file is read), `poetry-core: ` (what
+poetry-core logs about a project's `[tool.poetry]` configuration, such as a
+deprecated section, on a `WARNING:` line) and `spdx3-validate: ` (one finding
+of the SPDX 3 validator, on an `ERROR:` line of `validate-wheel`,
+`embed-wheel --validate` or `loom fragment validate`). Pitloom passes the words
+on and adds no code; the prefix may follow a frame, as in
+`ERROR: loom validate-wheel: spdx3-validate: ...`. A host application that has
+its own handler on the root logger sees the `setuptools stderr: ` and
+`poetry-core: ` lines through that handler instead.
 
 In this documentation a quote of a coded line may leave its frame out: the
 code names the line. A quote of an uncoded line, matched by its text (a
