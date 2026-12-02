@@ -273,7 +273,7 @@ def _stated(
     return stated_pyproject_license(license_obj, classifiers or [], project_dir)
 
 
-def teststated_pyproject_license_hint_none_returns_fallback() -> None:
+def test_stated_pyproject_license_hint_none_returns_fallback() -> None:
     """When ``_resolve_license_hint`` cannot produce a hint (missing license
     file), ``stated_pyproject_license`` states no licence, not the name."""
     with tempfile.TemporaryDirectory() as d:
@@ -314,7 +314,7 @@ def teststated_pyproject_license_hint_none_returns_fallback() -> None:
         ),
     ],
 )
-def teststated_pyproject_license_tags_a_method_only_for_a_detection(
+def test_stated_pyproject_license_tags_a_method_only_for_a_detection(
     license_obj: object,
     detected: tuple[str, str | None],
     expected: tuple[str, str | None],

@@ -41,6 +41,8 @@ and this project adheres to
   load(P)`) as a use of `P`, not a mention ([#600])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
+- An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
+  the ID registry; two such sdists get different document ids ([#612])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
 
@@ -51,6 +53,7 @@ and this project adheres to
 [#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
 [#609]: https://github.com/bact/pitloom/pull/609
+[#612]: https://github.com/bact/pitloom/pull/612
 [#614]: https://github.com/bact/pitloom/pull/614
 
 ## [0.25.1] - 2026-11-28

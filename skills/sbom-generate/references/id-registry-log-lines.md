@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -132,9 +132,10 @@ create and choose one), [messages.md](messages.md) (every line's code).
   id; expected on every run. Two runs naming one file two ways keep the
   project's name, with a `WARNING: Merge: ELEMENT=<spdx-id>: name differs;
   kept <kept>, dropped <dropped> [fragment-conflict]` per other name.
-- `INFO: ID registry: package identity unknown; not looked up or recorded` --
-  a wheel with no usable `.dist-info` or `METADATA` name; the registry is not
-  touched for its package.
+- `INFO: ID registry: package identity unknown; not looked up or recorded
+  [registry-identity-missing]` -- a wheel with no usable `.dist-info` or
+  `METADATA` name, or an sdist that states no name (a legacy `UNKNOWN` is
+  none); the registry is not touched for its package.
 - `WARNING: FILE=<sbom>: SBOM namespace <why>; the ID registry keeps its
   own, not <namespace> [sbom-invalid]` -- `id import` met an SBOM whose
   document id is not a valid namespace IRI.

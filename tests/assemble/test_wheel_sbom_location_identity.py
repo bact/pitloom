@@ -27,7 +27,7 @@ import pytest
 
 from pitloom import _embed_wheel, _wheel_sbom_location
 from pitloom._wheel_sbom_location import (
-    _find_dist_info_prefix,
+    find_dist_info_prefix,
     find_embedded_sbom,
     read_wheel_name_version,
     read_wheel_name_version_from_path,
@@ -91,10 +91,10 @@ def test_the_prefix_is_chosen_by_the_shared_selector(
     path = _wheel(tmp_path / wheel, dirs)
     with zipfile.ZipFile(path) as zf:
         if expected.endswith("/"):
-            assert _find_dist_info_prefix(zf, path) == expected
+            assert find_dist_info_prefix(zf, path) == expected
         else:
             with pytest.raises(WheelRefused) as refused:
-                _find_dist_info_prefix(zf, path)
+                find_dist_info_prefix(zf, path)
             assert str(refused.value) == str(refuse_dist_info(path.name, expected))
 
 
@@ -105,7 +105,7 @@ def test_the_error_quotes_the_file_name_escaped(
     path = _wheel(tmp_path / "foo-1.0-py3-none-any.whl", dirs)
     forged = Path("x\nERROR: forged.whl")
     with zipfile.ZipFile(path) as zf, pytest.raises(ValueError) as excinfo:
-        _find_dist_info_prefix(zf, forged)
+        find_dist_info_prefix(zf, forged)
     assert "\n" not in str(excinfo.value) and repr(forged.name) in str(excinfo.value)
 
 
@@ -118,7 +118,7 @@ def _declared(wheel: Path) -> tuple[str, str]:
 def _located(wheel: Path) -> tuple[str, str]:
     """What verify-wheel and embed's selector and read say it is."""
     with zipfile.ZipFile(wheel) as zf:
-        prefix = _find_dist_info_prefix(zf, wheel)
+        prefix = find_dist_info_prefix(zf, wheel)
         name, version = read_wheel_name_version(zf, prefix)
     return str(name), str(version)
 
@@ -194,7 +194,7 @@ _DUPLICATE_ENTRIES = [
 
 def _call_find_prefix(wheel: Path) -> Any:
     with zipfile.ZipFile(wheel) as zf:
-        return _find_dist_info_prefix(zf, wheel)
+        return find_dist_info_prefix(zf, wheel)
 
 
 def _call_embed(wheel: Path) -> Any:
