@@ -142,8 +142,6 @@ history.
   `ai_typeOfModel`; neither is a model type. Map or drop.
 - [ ] **`software_primaryPurpose` never set on `ai_AIPackage` (S).**
   Documented as fragment-only; decide whether a model gets `model` by default.
-- [ ] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
-  `args.qout`/the quantised state is never read.
 - [ ] **CRFsuite description ambiguous; hash-table offset 0 (S).** Empty,
   comma or backslash labels read ambiguously in `CRFsuite model with N
   labels: a, b` (quote them). `_check_hash_tables` skips a table with offset
@@ -431,6 +429,10 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 
 ### Fixed, P3: after 0.20.0
 
+- [x] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
+  Fixed by #614: `quantization` is `product quantization` when the file's
+  `quant_input` flag (`model.f.isQuant()`) is set, with `qout`; keyed on the
+  flag, not the suffix (`sentimentdemo.bin` is quantised).
 - [x] **Safetensors tensor names are recorded as `inputs` (S).** Fixed
   2026-10-17 (G7 honesty fix): Safetensors writes no inputs, NumPy keeps its
   arrays as file `properties`, PT2 reads only the signature's user inputs and

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,6 +57,10 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
    `minn`, `neg`, `wordNgrams`, `ws`. `lr` and `minCountLabel` are not in the
    file (a loaded model reports their defaults), so they are not read. `maxn` is
    skipped for a supervised model of file version 11, which the loader resets.
+   A quantised model (the file's `quant_input` flag, not the `.ftz` suffix: a
+   `.bin` can be quantised) also gives `quantization`, `product quantization`
+   (fastText's only quantiser), and `qout`, whether the output matrix is
+   quantised too.
 5. `general.license` (an SPDX expression by the GGUF spec), trimmed and
    classified like any model licence; only a non-blank string counts
    (`general.version` may also be a number, read as its text). With no
@@ -233,7 +237,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
 | `type_of_model` | CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF | `ai_typeOfModel`, first entry |
 | `architecture` | GGUF, Safetensors, HF | `ai_typeOfModel`, after `type_of_model`; one `INFO:` line per model says it has no property of its own |
-| `quantization` | GGUF, Safetensors | `ai_hyperparameter`, key `quantization`, first |
+| `quantization` | GGUF, Safetensors, fastText | `ai_hyperparameter`, key `quantization`, first |
 | `parameter_count` | GGUF, ONNX, PT2, Safetensors, CRFsuite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |
 | `hyperparameters` | GGUF, fastText, HDF5, Keras, HF | `ai_hyperparameter`, one `DictionaryEntry` per key, sorted by key, value as text |
 | `domain`, `usage.domains` | fastText, HF | `ai_domain` |

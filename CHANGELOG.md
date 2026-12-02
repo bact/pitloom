@@ -48,6 +48,8 @@ and this project adheres to
   the ID registry; two such sdists get different document ids ([#612])
 - Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
+- A quantised fastText model (the `quant_input` flag, `.bin` too) records
+  `quantization` `product quantization` and `qout` ([#614])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -59,6 +61,7 @@ and this project adheres to
 [#612]: https://github.com/bact/pitloom/pull/612
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
+[#614]: https://github.com/bact/pitloom/pull/614
 
 ## [0.25.1] - 2026-11-28
 
