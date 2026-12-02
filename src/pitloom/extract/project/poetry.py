@@ -225,7 +225,7 @@ def extract_poetry_metadata(
         prov.pop("dependencies", None)
     prov = {"name": _pyproject_source(name_field), **prov}
 
-    return ProjectMetadata(
+    metadata = ProjectMetadata(
         name=name,
         version=version,
         description=description,
@@ -238,9 +238,12 @@ def extract_poetry_metadata(
         authors=authors,
         urls=urls,
         dependencies=dependencies,
-        dependencies_origin=None if deps_ignored else _dependencies_origin(poetry),
         provenance=prov,
     )
+    origin = None if deps_ignored else _dependencies_origin(poetry)
+    if origin is not None:
+        metadata.record_dependencies_origin(origin)
+    return metadata
 
 
 # ---------------------------------------------------------------------------
@@ -307,6 +310,8 @@ def _build_poetry_provenance(
         )
     origin = _dependencies_origin(poetry)
     if origin is not None:
+        # In place, so the provenance keeps its order; the origin is
+        # recorded with it by `record_dependencies_origin` in the caller.
         prov["dependencies"] = field_provenance(origin)
     # Presence-gated like the container fields above, not truthy-gated --
     # see AGENTS.md's "``None``/absent vs ``[]``/``{}``" rule.
