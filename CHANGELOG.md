@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A Safetensors model's framework from `__metadata__.format` reads as
+  `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+
 ### Fixed
 
 - The ID registry saves under a file name within 22 bytes of the file
@@ -34,6 +39,7 @@ and this project adheres to
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
+[#606]: https://github.com/bact/pitloom/pull/606
 
 ## [0.25.1] - 2026-11-28
 
