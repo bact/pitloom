@@ -8,7 +8,8 @@
 offline mode, a timeout, a failed request, or an answer that could not be
 read; or, for the model a run reads, the error that the Hub knows no such
 model (:func:`is_repository_not_found`, :func:`model_not_found`). Also the
-id the Hub names a repository by (:func:`hub_named_id`).
+id the Hub names a repository by (:func:`hub_named_id`), and the id a model
+is named by in the SBOM (:func:`hub_model_name`).
 
 ``huggingface_hub`` raises its own HTTP errors and passes on its HTTP
 client's: ``httpx`` from 1.0, ``httpx2`` in 2.x. Both are recognised, each
@@ -28,7 +29,7 @@ import sys
 from collections.abc import Mapping
 from typing import Any, Final
 
-from pitloom.core.hub_repo_id import is_hub_repo_id
+from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
@@ -48,6 +49,7 @@ from pitloom.messages.targets import (
 
 __all__ = [
     "REPOSITORY_NOT_FOUND",
+    "hub_model_name",
     "hub_named_id",
     "is_repository_not_found",
     "model_not_found",
@@ -81,6 +83,18 @@ def hub_named_id(repo_id: str, info: Mapping[str, Any]) -> str:
     or nothing was asked)."""
     named = info.get("id")
     return named if isinstance(named, str) and is_hub_repo_id(named) else repo_id
+
+
+def hub_model_name(repo_id: str, named: str) -> str:
+    """The id a model asked for as *repo_id* is named by in the SBOM:
+    *named* (:func:`hub_named_id`) when the two differ in letter case only
+    (one id: :func:`~pitloom.core.hub_repo_id.hub_repo_key`), so one model
+    has one name however its case is typed; else *repo_id* as given. A
+    model the Hub has moved to another owner or name (``gpt2`` is
+    ``openai-community/gpt2``) keeps the id given: its name, document id,
+    PURL, spdxIds and ID registry keys are then one whether or not the Hub
+    answers."""
+    return named if hub_repo_key(named) == hub_repo_key(repo_id) else repo_id
 
 
 def is_repository_not_found(exc: BaseException) -> bool:

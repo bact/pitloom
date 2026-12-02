@@ -366,6 +366,10 @@ def _resolve_model_output_path(explicit: Path | None, model_path: Path) -> Path:
 
 
 def _resolve_hf_output_path(explicit: Path | None, model_id: str) -> Path:
+    """``-o`` (*explicit*), else the last part of the Hub model id
+    *model_id* as given, plus ``.spdx3.json``, in the current directory:
+    known before the Hub is asked, so it never depends on the Hub's answer
+    (which may spell the id in another letter case)."""
     if explicit is not None:
         return explicit
     stem = model_id.split("/")[-1]

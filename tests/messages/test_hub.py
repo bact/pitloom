@@ -31,6 +31,8 @@ from pitloom.messages.network import (
     DOWNLOAD_FAILED_WARNING_LINE,
     DOWNLOAD_TIMEOUT,
     DOWNLOAD_TIMEOUT_WARNING_LINE,
+    HUB_ID_CASE,
+    HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_ID_MOVED_LINE,
     HUB_RESPONSE_INVALID,
@@ -84,19 +86,28 @@ def test_each_entry_says_what_the_plan_names(
     assert (line.level, set(line.fields)) == (level, names)
 
 
-def test_the_hub_id_entry_is_an_info_of_the_network_topic() -> None:
-    """A model named by the id the Hub gives it: nothing for the user to do."""
-    message = MESSAGES["url-moved/hub-id"]
-    assert message is HUB_ID_MOVED and message.lines == (HUB_ID_MOVED_LINE,)
+@pytest.mark.parametrize(
+    ("message", "line", "level", "actor"),
+    [
+        (HUB_ID_MOVED, HUB_ID_MOVED_LINE, "WARNING", "user"),
+        (HUB_ID_CASE, HUB_ID_CASE_LINE, "INFO", "none"),
+    ],
+    ids=["moved", "case"],
+)
+def test_the_hub_id_entries_are_of_the_network_topic(
+    message: Message, line: Line, level: str, actor: str
+) -> None:
+    """A moved model keeps the id given, a ``WARNING:``: the user may want
+    the new one; one named in the Hub's letter case: nothing to do."""
+    assert MESSAGES[message.code] is message and message.lines == (line,)
     assert (message.condition, message.effect, message.actor, message.since) == (
         "moved",
         "none",
-        "none",
+        actor,
         "0.25.2",
     )
     assert FAMILY_TOPICS[message.family] == "network"
-    line = HUB_ID_MOVED_LINE
-    assert (line.level, set(line.fields)) == ("INFO", {"url", "target"})
+    assert (line.level, set(line.fields)) == (level, {"url", "target"})
 
 
 #: A Hub API request's WARNING line of each shared family: the line's
@@ -141,11 +152,21 @@ def _text(line: Line, **overrides: object) -> str:
         (HUB_RESPONSE_INVALID, HUB_RESPONSE_LINE),
         (TARGET_AMBIGUOUS_HF_URL, HF_URL_REWRITE_LINE),
         (HUB_ID_MOVED, HUB_ID_MOVED_LINE),
+        (HUB_ID_CASE, HUB_ID_CASE_LINE),
         (DOWNLOAD_FAILED, DOWNLOAD_FAILED_WARNING_LINE),
         (DOWNLOAD_TIMEOUT, DOWNLOAD_TIMEOUT_WARNING_LINE),
         (OFFLINE_UNUSABLE, OFFLINE_WARNING_LINE),
     ],
-    ids=["unpinned", "invalid", "hf-url", "hub-id", "failed", "timeout", "offline"],
+    ids=[
+        "unpinned",
+        "invalid",
+        "hf-url",
+        "hub-id",
+        "hub-id-case",
+        "failed",
+        "timeout",
+        "offline",
+    ],
 )
 def test_a_printed_line_is_trusted_as_its_entry_only_at_its_level(
     message: Message, line: Line
@@ -183,8 +204,17 @@ def test_the_hub_lines_read_as_the_plan_names_them() -> None:
         url="https://huggingface.co/O/M",
         target="https://huggingface.co/o/m",
     ) == (
-        "URL=https://huggingface.co/O/M: the Hub names this model by another "
-        "id; read as Hugging Face model https://huggingface.co/o/m"
+        "URL=https://huggingface.co/O/M: named by the id as given; the Hub "
+        "names this model by another id, https://huggingface.co/o/m"
+    )
+    assert _text(
+        HUB_ID_CASE_LINE,
+        url="https://huggingface.co/O/M",
+        target="https://huggingface.co/o/m",
+    ) == (
+        "URL=https://huggingface.co/O/M: the Hub names this model "
+        "https://huggingface.co/o/m, in another letter case; named as the Hub "
+        "spells it"
     )
 
 
@@ -258,7 +288,7 @@ def test_a_hostile_url_is_one_masked_line_in_every_hub_line(
     capsys: pytest.CaptureFixture[str], hostile: str, shown: str
 ) -> None:
     """The ``url`` of the unpinned line and of the invalid-answer line, and
-    the ``url`` and ``target`` of the rewrite line and of the Hub-id line."""
+    the ``url`` and ``target`` of the rewrite line and of the Hub-id lines."""
     said = [
         _said(capsys, HUB_REVISION_UNPINNED, logging.WARNING, url=hostile),
         _said(
@@ -276,11 +306,12 @@ def test_a_hostile_url_is_one_masked_line_in_every_hub_line(
             url=hostile,
             target=hostile,
         ),
-        _said(capsys, HUB_ID_MOVED, logging.INFO, url=hostile, target=hostile),
+        _said(capsys, HUB_ID_MOVED, logging.WARNING, url=hostile, target=hostile),
+        _said(capsys, HUB_ID_CASE, logging.INFO, url=hostile, target=hostile),
     ]
     for err in said:
         (line,) = err.splitlines()
         assert f"URL={shown}: " in line
         assert "s3cret" not in err and _TOKEN not in err and "\x1b" not in err
         assert trusted(line) is not None
-    assert said[2].count(shown) == said[3].count(shown) == 2
+    assert said[2].count(shown) == said[3].count(shown) == said[4].count(shown) == 2

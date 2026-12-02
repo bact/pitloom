@@ -40,6 +40,7 @@ from pitloom.id_registry import (
     FILE_TYPE,
     IdRegistry,
     IdRegistrySession,
+    model_name_key,
 )
 from pitloom.messages import emit
 from pitloom.messages.datasets import (
@@ -210,8 +211,14 @@ def warn_registry_miss(
     *unhashed* (no content was hashed), an entry recording a SHA-256 says
     so instead: it cannot be vouched for. Each is its cause's code:
     ``registry-hash-missing``, ``registry-hash-conflict``,
-    ``registry-conflict/type`` or ``registry-entry-missing``."""
-    entry = registry.get(type_name, name)
+    ``registry-conflict/type`` or ``registry-entry-missing``. A model's
+    *name*, as given, is looked up by its
+    :func:`~pitloom.id_registry.model_name_key` (a Hub id in lower case),
+    looked for under another type as given and as that key, and shown as
+    given."""
+    model = type_name == AI_PACKAGE_TYPE and not by_path
+    key = model_name_key(name) if model else name
+    entry = registry.get(type_name, key)
     kind = _TYPE_WORDS.get(type_name, "entity")
     if entry is not None:
         message, line = (
@@ -220,7 +227,7 @@ def warn_registry_miss(
             else (REGISTRY_HASH_CONFLICT, HASH_CHANGED_WARNING_LINE)
         )
         emit(log, message, logging.WARNING, line=line, element_kind=kind, entity=name)
-    elif type_name == AI_PACKAGE_TYPE and not by_path and registry.has_name(name):
+    elif model and (registry.has_name(name) or registry.has_name(key)):
         emit(log, REGISTRY_CONFLICT_TYPE, logging.WARNING, line=TYPE_LINE, entity=name)
     else:
         emit(

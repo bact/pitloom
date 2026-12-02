@@ -51,12 +51,18 @@ case, so `Org-A/Llama` and `org-a/llama` are one model with one key,
 `org-a/llama`. `id import`, a harvest, `-e NAME:ai_AIPackage` (with `INFO: ID
 registry: -e <name> stored as <key>`) and a `loom.Run` lookup
 (`set_model`/`use_model` with no file) all key the name so. A name with no
-owner (`gpt2`, `MyModel`) and a path key are never folded. The SBOM's `name`
-is not the key: `loom model` names a Hub model by the ID the Hub gives it
+owner (`gpt2`, `MyModel`) and a path key are never folded. The shape alone
+decides: a path given where no file exists below the root is a name, and one
+with a single `/` and the Hub's characters is folded (`-e
+models/Foo.bin:ai_AIPackage` with no such file is stored as `models/foo.bin`).
+The SBOM's `name` is not the key: `loom model` names a Hub model by the ID
+given, as the Hub spells it
 ([Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)),
-and a loom fragment by the name declared. `IdRegistry.register()` stores the
-key it is given: pass `pitloom.id_registry.model_name_key(name)` for a model's
-name.
+and a loom fragment by the name declared. A model the Hub has moved
+(`gpt2`, now `openai-community/gpt2`) keeps the ID given, so its key does not
+depend on whether the Hub answered; to key it by the new ID, give that ID in
+every run that names the model. `IdRegistry.register()` stores the key it is
+given: pass `pitloom.id_registry.model_name_key(name)` for a model's name.
 
 ## Package keys
 

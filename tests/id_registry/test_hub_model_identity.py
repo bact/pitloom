@@ -7,8 +7,9 @@
 models of one name never share an spdxId, on any surface that reads one, and
 ``id import`` writes the key ``loom.use_model`` looks the model up by, and
 never a base-model stub under the name of the model it stands for. The id is
-the one the Hub gives the model, and a key is that id in lower case, so
-one model is one identity however its id is typed.
+the one given, as the Hub spells it, and a key is that id in lower case, so
+one model is one identity however its case is typed; a model the Hub has
+moved keeps the id given, whether or not the Hub answers.
 
 See also: tests/extract/remote/test_huggingface_parse.py (the id a target
 names), tests/id_registry/test_surfaces_model_held_ids.py (held model ids).
@@ -37,9 +38,14 @@ from tests.id_registry.surfaces_base import _run_cli
 _SHA = "89abcdef0123456789abcdef0123456789abcdef"
 _INFO = {"author": "acme", "sha": _SHA}
 #: What the Hub answers when it names the model asked for ``org-a/llama``,
-#: and what the ``INFO:`` of an id typed otherwise says.
+#: and what each ``INFO:`` of an id typed otherwise says.
 _NAMED = {**_INFO, "id": "org-a/llama"}
-_RENAMED = "the Hub names this model by another id"
+_RENAMED = "the Hub names this model "
+_CASE_LINE = "in another letter case; named as the Hub spells it"
+#: A model the Hub has moved, asked for as ``gpt2`` (a one-part id is read
+#: from a page URL only: bare, it is a path).
+_MOVED = {**_INFO, "id": "openai-community/gpt2"}
+_GPT2 = cast(Path, "https://huggingface.co/gpt2/tree/main")
 
 
 def _model(sbom: str) -> tuple[str, str]:
@@ -105,19 +111,19 @@ def test_the_name_is_the_whole_repository_id(
 @pytest.mark.parametrize("surface", list(MODEL_SURFACES))
 @pytest.mark.parametrize(
     "typed",
-    ["Org-A/Llama", "http://hf.co/ORG-A/llama/tree/main", "old-org/llama-1"],
-    ids=["case", "url", "moved"],
+    ["Org-A/Llama", "http://hf.co/ORG-A/llama/tree/main"],
+    ids=["case", "url"],
 )
-def test_one_model_is_one_sbom_however_its_id_is_typed(
+def test_one_model_is_one_sbom_however_its_case_is_typed(
     surface: str,
     typed: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The model is named by the id the Hub gives it (another letter case, a
-    moved model): the name, the URL, the document and every spdxId are that
-    id's, and one ``INFO:`` says which model was read."""
+    """An id typed in another letter case is named as the Hub spells it:
+    the name, the URL, the document and every spdxId are that id's, and one
+    ``INFO:`` says so."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")  # one creation time
     caplog.set_level(logging.INFO, logger="pitloom")
@@ -138,11 +144,59 @@ def test_one_model_is_one_sbom_however_its_id_is_typed(
     assert _model(sboms[0])[0] == "org-a/llama"
     assert typed not in sboms[1] and sboms[1] == sboms[0]
     page = "https://huggingface.co/" + typed.split("hf.co/")[-1].split("/tree")[0]
-    line = f"URL={page}: {_RENAMED}; read as Hugging Face model"
-    assert said == [
-        [],
-        [(f"{line} https://huggingface.co/org-a/llama", "url-moved/hub-id")],
-    ]
+    line = f"URL={page}: {_RENAMED}https://huggingface.co/org-a/llama, {_CASE_LINE}"
+    assert said == [[], [(line, "url-moved/hub-id-case")]]
+
+
+@pytest.mark.parametrize("surface", list(MODEL_SURFACES))
+def test_a_moved_model_keeps_the_id_given_whether_or_not_the_hub_answers(
+    surface: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``gpt2`` is ``openai-community/gpt2`` on the Hub: the SBOM is the
+    one a run the Hub gives no id (offline, rate-limited) writes, and one
+    ``WARNING:`` names the new id."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    caplog.set_level(logging.INFO, logger="pitloom")
+    sboms, said = [], []
+    for info in (_MOVED, _INFO):
+        caplog.clear()
+        with _patch_hf_calls(hub_info=info):
+            sboms.append(MODEL_SURFACES[surface](_GPT2, tmp_path, monkeypatch))
+        said.append(
+            [
+                (r.getMessage(), getattr(r, "pitloom_code", None))
+                for r in caplog.records
+                if _RENAMED in r.getMessage()
+            ]
+        )
+    assert _model(sboms[0])[0] == "gpt2"
+    assert "openai-community" not in sboms[0] and sboms[0] == sboms[1]
+    line = (
+        "URL=https://huggingface.co/gpt2: named by the id as given; "
+        f"{_RENAMED}by another id, https://huggingface.co/openai-community/gpt2"
+    )
+    assert said == [[(line, "url-moved/hub-id")], []]
+
+
+@pytest.mark.parametrize("info", [_MOVED, _INFO], ids=["online", "no-answer"])
+def test_a_moved_model_is_one_registry_key_whether_or_not_the_hub_answers(
+    info: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``id import`` keys the model by the id given, which a loom run that
+    uses it by that id finds."""
+    monkeypatch.chdir(tmp_path)
+    with _patch_hf_calls(hub_info=info):
+        sbom = MODEL_SURFACES["cli-model"](_GPT2, tmp_path, monkeypatch)
+    imported = _model(sbom)[1]
+    registry = tmp_path / "r.json"
+    argv = ["id", "import", "out.spdx3.json", "-o", str(registry)]
+    assert _run_cli(monkeypatch, argv) == 0
+    assert _held_models(registry) == {"gpt2": imported}
+    assert _used(registry, "gpt2", tmp_path / "a.json") == imported
 
 
 def _used(registry: Path, name: str, out: Path) -> str:

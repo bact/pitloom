@@ -36,22 +36,36 @@ here `gpt2`; with nothing after the page kind it is read as a two-part id. A
 bare ID is `owner/name`, and is read as one only when no local path of that
 name exists (a dangling symbolic link is a local path).
 
-The model's `name` in the SBOM is its whole ID as the Hub gives it
-(`owner/name`), so two owners' models of one name are two models with two
-spdxIds, and one model has one name however its ID is typed. The Hub compares
-IDs without regard to letter case, and a renamed or moved model still answers
-to its old ID: `OpenAI-Community/GPT2` and `https://hf.co/gpt2/tree/main`
-both name `openai-community/gpt2`. When the ID given is not the Hub's, one `INFO:` line
-says which model is read
-([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)), and the
-name, the URL, the document id and each spdxId come from the Hub's ID:
+The model's `name` in the SBOM is its whole ID (`owner/name`, or the one part
+of a one-part ID), so two owners' models of one name are two models with two
+spdxIds. The Hub compares IDs without regard to letter case: an ID typed in
+another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub spells it, so
+one model has one name however its case is typed, with one `INFO:` line
+([`url-moved/hub-id-case`](message-codes-network.md#url-movedhub-id-case)):
 
 ```text
-INFO: URL=<url>: the Hub names this model by another id; read as Hugging Face model <target> [url-moved/hub-id]
+INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
+```
+
+A renamed or moved model still answers to its old ID (`gpt2` is now
+`openai-community/gpt2`). Its files are read from the repository the Hub
+names, but the SBOM keeps the ID as given: the name, the URL (which the Hub
+redirects), the document id, the PURL, each spdxId and the ID registry key
+are the old ID's, so a run the Hub does not answer (offline, rate-limited, a
+refused `HF_ENDPOINT`) gives the model the same identity. One `WARNING:` line
+names the new ID
+([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
+model by it, give that ID, and use it in every run that names the model:
+
+```text
+WARNING: URL=<url>: named by the id as given; the Hub names this model by another id, <target> [url-moved/hub-id]
 ```
 
 When the Hub gives no ID (its `model_info()` request failed, or `HF_ENDPOINT`
-is refused), the model keeps the ID as given.
+is refused), the model keeps the ID as given, in its letter case. Without
+`-o`, `loom model` writes `<last part of the ID as given>.spdx3.json`, decided
+before the Hub is asked: `Org-A/Llama` writes `Llama.spdx3.json` whatever the
+Hub's spelling.
 
 An ID follows the Hub's own rule (as `huggingface_hub` checks it): each part
 is 1 to 96 of `A-Z`, `a-z`, `0-9`, `_`, `.`, `-`, starts and ends with a

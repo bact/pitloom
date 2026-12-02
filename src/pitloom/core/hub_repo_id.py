@@ -10,9 +10,15 @@ The Hub compares ids without regard to letter case (it answers
 ``OpenAI-Community/GPT2`` with ``openai-community/gpt2``). Whatever compares
 two ids, or keys something by one, does it through :func:`hub_repo_key`: a
 model, a base-model stub, a dataset
-(:func:`~pitloom.core.dataset_names.dataset_key`), an ID registry key
-(:func:`~pitloom.id_registry.keys.model_name_key`). The name shown stays as
-it was spelt, or as the Hub gave it.
+(:func:`~pitloom.core.dataset_names.dataset_key`), an ID registry key. The
+name shown stays as it was spelt, or as the Hub spells it.
+
+:func:`hub_repo_key` folds a one-part id (``GPT2``) as well as
+``owner/name``; an ID registry's model key
+(:func:`~pitloom.id_registry.keys.model_name_key`) folds only ``owner/name``,
+since a one-part name is as often a file's stem or a plain name, which two
+models may share in different cases. Neither knows where a name came from: a
+name of that shape is folded even when it is a path (``models/Foo.bin``).
 
 No Pitloom imports.
 """

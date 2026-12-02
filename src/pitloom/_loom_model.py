@@ -342,7 +342,7 @@ class LoomModels:
                 self._info_name_key(declared)
         if digest is None:
             on_miss = registry_miss_callback(
-                session, AI_PACKAGE_TYPE, by_name, unhashed=True
+                session, AI_PACKAGE_TYPE, name, unhashed=True
             )
             registered = session.lookup_key(
                 name, AI_PACKAGE_TYPE, lookup, miss_hashed=True, on_miss=on_miss
@@ -374,9 +374,8 @@ class LoomModels:
         """Register *lookup*'s key after a gated miss, or say why not and
         return ``None`` (the caller mints)."""
         if not self._update:
-            warn_registry_miss(
-                registry, AI_PACKAGE_TYPE, lookup.key, by_path=lookup.path
-            )
+            given = lookup.key if lookup.path else name
+            warn_registry_miss(registry, AI_PACKAGE_TYPE, given, by_path=lookup.path)
             return None
         if registry.path is None:
             if not self._no_file_said:

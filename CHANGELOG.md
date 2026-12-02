@@ -35,8 +35,9 @@ and this project adheres to
   of it once another fragment's value replaces it ([#596])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
-- A Hugging Face model is named and keyed by its whole repository id: two
-  owners' models of one name no longer share an spdxId ([#598])
+- A Hugging Face model is named and keyed by its whole id: two owners'
+  models of one name never share an spdxId; a 0.25.1 `llama` key goes unused
+  ([#598], [#632])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -58,13 +59,10 @@ and this project adheres to
   `quantization` `product quantization` and `qout` ([#614])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
-- A Hugging Face model is named by the id the Hub gives it, not as typed
-  (letter case, a moved model): one name and document id; `INFO:` if they
-  differ ([#632])
+- A Hub model id typed in another letter case is named as the Hub spells it;
+  a moved model keeps the id given, with a `WARNING:` naming the new one ([#632])
 - A Hub id is one ID registry key (lower case) and one base-model stub in any
   letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#632])
-- An ID registry's 0.25.1 Hugging Face model entry (keyed by the last part,
-  `llama`) is no longer used: rename its key to the whole id, or delete it ([#632])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

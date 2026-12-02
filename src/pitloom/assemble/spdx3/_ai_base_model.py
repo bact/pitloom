@@ -122,13 +122,17 @@ def _url_name(bare: str) -> tuple[str, bool]:
     return path + masked[cut:], True
 
 
-def _name_keys(key: str) -> frozenset[str]:
-    """What a package of the model *key* (:func:`_base_model_key`) can be
-    named, each as :func:`_name_key` compares it: cut to the name cap or
-    not, escaped (as a package already finished is) or not."""
+def _spellings(key: str) -> frozenset[str]:
+    """The names a package of the model *key* (:func:`_base_model_key`) can
+    have: cut to the name cap or not, escaped (as a package already
+    finished is) or not."""
     names = {key, cap_model_name(key)}
-    names |= {escape_display_controls(name) for name in names}
-    return frozenset(hub_repo_key(name) for name in names)
+    return frozenset(names | {escape_display_controls(name) for name in names})
+
+
+def _name_keys(key: str) -> frozenset[str]:
+    """:func:`_spellings` of *key*, each as :func:`_name_key` compares it."""
+    return frozenset(hub_repo_key(name) for name in _spellings(key))
 
 
 def _name_key(package: spdx3.ai_AIPackage) -> str:
@@ -142,19 +146,24 @@ def _name_key(package: spdx3.ai_AIPackage) -> str:
 def _find_or_create_base_pkg(
     key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
-    """Find the base model package named *key* (:func:`_base_model_key`,
-    :func:`_name_keys`: the first in the document, so two cards' spellings
-    of one Hub id share the stub of the first), or create a stub of that
-    name that points at *url* (no locator when ``None``); return its spdxId
-    and the package when created. Only the
-    whole key finds a package (two owners' models share a last segment).
-    Every stub carries the external reference commented
+    """Find the base model package named *key* (:func:`_base_model_key`)
+    in any letter case of a Hub id (:func:`_name_keys`), so two cards'
+    spellings of one Hub id share one stub: of several, one spelt as *key*
+    (:func:`_spellings`), then the lowest spdxId (the document's object set
+    has no order). Else create a stub of that name that points at *url* (no
+    locator when ``None``); return its spdxId and the package when created.
+    Only the whole key finds a package (two owners' models share a last
+    segment). Every stub carries the external reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
-    names = _name_keys(key)
-    for obj in ctx.exporter.object_set.objects:
-        if isinstance(obj, spdx3.ai_AIPackage) and _name_key(obj) in names:
-            return require_spdx_id(obj), None
+    exact, names = _spellings(key), _name_keys(key)
+    found = [
+        (str(obj.name) not in exact, require_spdx_id(obj))
+        for obj in ctx.exporter.object_set.objects
+        if isinstance(obj, spdx3.ai_AIPackage) and _name_key(obj) in names
+    ]
+    if found:
+        return min(found)[1], None
 
     pkg_name = cap_related_name(key, "base model name", ai_model)
     base_spdx_id = generate_spdx_id(

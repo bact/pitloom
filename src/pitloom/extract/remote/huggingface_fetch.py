@@ -39,6 +39,7 @@ from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
+    hub_model_name,
     hub_named_id,
     is_repository_not_found,
     model_not_found,
@@ -54,7 +55,11 @@ from pitloom.extract.remote._hub_files import (
 )
 from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
-from pitloom.messages.network import HUB_ID_MOVED, HUB_REVISION_UNPINNED
+from pitloom.messages.network import (
+    HUB_ID_CASE,
+    HUB_ID_MOVED,
+    HUB_REVISION_UNPINNED,
+)
 
 log = logging.getLogger(__name__)
 
@@ -89,10 +94,13 @@ _CARD_FIELDS_SKIPPED = field_loss_suffix(
 )
 
 #: What a failed ``model_info()`` leaves unrecorded: what it states, and the
-#: licence files, whose names only it gives.
+#: licence files, whose names only it gives; and the id the model is named by,
+#: which without its ``id`` is the one given, in its letter case
+#: (:func:`~pitloom.extract.remote._hub_api.hub_model_name`).
 MODEL_INFO_OUTCOME = (
     "author, sha, created_at, last_modified, downloads, tags, "
-    "safetensors.total and gguf.total not recorded; licence files not looked for"
+    "safetensors.total and gguf.total not recorded; licence files not looked "
+    "for; the model is named by the id as given"
 )
 
 #: A Hub model card: the model repository's ``README.md``, read as a local
@@ -334,12 +342,14 @@ def _fetch_all_hf_data(
     each file at the revision ``model_info()`` states, else at the default
     branch, said once per model (``hub-revision-unpinned``; not under
     ``HF_HUB_OFFLINE``, which reads no file), from the repository as the
-    Hub names it (:func:`~pitloom.extract.remote._hub_api.hub_named_id`,
-    one ``INFO:`` when that is not *model_id* as spelt:
-    ``url-moved/hub-id``). With the Hub refused
-    (:attr:`HubFiles.asks_hub`), nothing is asked of it: every source is
-    absent, said by nothing more (the refusal was said once). A model the
-    Hub knows no repository for raises before any file is fetched
+    Hub names it (:func:`~pitloom.extract.remote._hub_api.hub_named_id`),
+    said when that is not *model_id* as spelt: in another letter case (an
+    ``INFO:``, ``url-moved/hub-id-case``), or another id, which the model
+    keeps (a ``WARNING:``, ``url-moved/hub-id``,
+    :func:`~pitloom.extract.remote._hub_api.hub_model_name`). With the Hub
+    refused (:attr:`HubFiles.asks_hub`), nothing is asked of it: every
+    source is absent, said by nothing more (the refusal was said once). A
+    model the Hub knows no repository for raises before any file is fetched
     (:func:`_load_model_info`, *as_id* as there)."""
     if not hub.asks_hub:
         return {
@@ -353,10 +363,11 @@ def _fetch_all_hf_data(
     hub_info = _load_model_info(model_id, as_id=as_id)
     typed, model_id = model_id, hub_named_id(model_id, hub_info)
     if model_id != typed:
+        moved = hub_model_name(typed, model_id) == typed
         emit(
             log,
-            HUB_ID_MOVED,
-            logging.INFO,
+            HUB_ID_MOVED if moved else HUB_ID_CASE,
+            logging.WARNING if moved else logging.INFO,
             url=repo_page_url(typed),
             target=repo_page_url(model_id),
         )

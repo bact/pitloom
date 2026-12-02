@@ -23,10 +23,10 @@ Sources used (all optional - missing files are silently skipped):
 
 Standard fields populated:
 
-* ``name``, ``description``, ``license`` - from the model ID as the Hub
-  gives it (``model_info()`` ``id``: an ID is case-insensitive, so the one
-  typed may be spelt otherwise), model card, and license-file detection via
-  the LicenseID library
+* ``name``, ``description``, ``license`` - from the model ID (as the Hub
+  spells it when it differs from the one given in letter case only; a model
+  the Hub has moved keeps the ID given), model card, and license-file
+  detection via the LicenseID library
 * ``originators``, ``supplier`` - the repository owner (``model_info()``
   ``author``)
 * ``parameter_count`` - ``safetensors.total``, else ``gguf.total``
@@ -84,7 +84,7 @@ from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
-from pitloom.extract.remote._hub_api import hub_named_id
+from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote.git_url import HUB_HOST_PATTERN, is_hub_model_url
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
@@ -403,19 +403,21 @@ def read_huggingface(
 # pylint: disable-next=too-many-locals
 def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMetadata:
     """:func:`read_huggingface` of *model_id*, its files downloaded by
-    *hub*; *as_id*: the target was spelt as a model id. The model is named,
-    and its URL written, by the id the Hub gives it
-    (:func:`~pitloom.extract.remote._hub_api.hub_named_id`): one model is
-    one name however its id was typed; as typed when the Hub gave none."""
+    *hub* from the repository the Hub names
+    (:func:`~pitloom.extract.remote._hub_api.hub_named_id`); *as_id*: the
+    target was spelt as a model id. The model is named, and its URL
+    written, by :func:`~pitloom.extract.remote._hub_api.hub_model_name`:
+    the Hub's spelling of an id typed in another letter case, else the id
+    given, a model the Hub has moved included (the URL given still reaches
+    it), so its identity never depends on whether the Hub answered."""
     provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
 
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)
-    model_id = hub_named_id(model_id, hf_data.get("hub_info") or {})
+    repo_id = hub_named_id(model_id, hf_data.get("hub_info") or {})
+    model_id = hub_model_name(model_id, repo_id)
     hf_url = f"{_CANONICAL_PREFIX}{model_id}"
     description = _extract_description(hf_data, provenance)
-    license_val, vague_raw_license = _resolve_license(
-        hub, hf_data, model_id, provenance
-    )
+    license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(
         hf_data, provenance
     )

@@ -195,11 +195,20 @@ release ships.
   under its old id, so `loom model OpenAI-Community/GPT2` and
   `openai-community/gpt2` (one revision) got two names, two document ids and
   two registry keys; base-model stub matching and the own-base check (#604)
-  were case-sensitive too. Now: (1) where the Hub is asked, the model is
-  named by `model_info().id` (`extract/remote/_hub_api.hub_named_id`, a
-  server's text taken only when it is a repository id), with one `INFO:`
-  (`url-moved/hub-id`) when that is not the id typed; its files are read from
-  that repository. (2) Where it is not asked, an id is compared and keyed
+  were case-sensitive too. Now: (1) where the Hub is asked, its files are
+  read from the repository `model_info().id` names
+  (`extract/remote/_hub_api.hub_named_id`, a server's text taken only when
+  it is a repository id); the model is named by that id only when it differs
+  from the one typed in letter case alone (`hub_model_name`,
+  `url-moved/hub-id-case`). A moved model (`gpt2`, now
+  `openai-community/gpt2`) keeps the id typed for its name, URL, document
+  id, PURL, spdxIds and keys, with one `WARNING:` (`url-moved/hub-id`) naming
+  the new id: adopting it made `id import` key `openai-community/gpt2`
+  online but `gpt2` when the Hub did not answer (429, offline, a refused
+  `HF_ENDPOINT`), and `loom.use_model("gpt2")` missed (round-1 review of
+  #632). The default output file keeps
+  the last part of the id typed (decided before the Hub is asked). (2)
+  Where it is not asked, an id is compared and keyed
   through one helper, `core/hub_repo_id.hub_repo_key` (lower case when the
   text is a Hub id): a dataset (`dataset_key`), a base-model stub and the
   own-base check (`_ai_base_model._name_keys`), and the tier-2 registry key

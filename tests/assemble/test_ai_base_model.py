@@ -6,7 +6,8 @@
 """Tests for pitloom.assemble.spdx3._ai_base_model: a model's base model
 package and the ``descendantOf`` relationship to it.
 
-See also: :mod:`tests.assemble.test_assemble_ai` (the package itself).
+See also: :mod:`tests.assemble.test_assemble_ai` (the package itself),
+:mod:`tests.assemble.test_ai_base_model_pick` (one of several spellings).
 """
 
 # pylint: disable=missing-function-docstring
