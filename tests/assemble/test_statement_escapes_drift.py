@@ -7,10 +7,13 @@
 model reaches hands it on. A model with a bidi control in one source a
 statement about it reads (its metadata, its licence, a dataset's metadata,
 a licence normalised onto an element made earlier, an enrichment change),
-one case per source as subjects repeat, is built on the project route and
-the model route; the subjects of the Annotations escaped and reachable
-from the model are exactly the subjects its collector noted. A writer
-called without ``escapes=`` drops its subject here.
+one case per source as subjects repeat, is built on the project route, the
+model route and the enrichment-fragment route (which holds no model
+package: only its dataset and enrichment statements); the subjects of the
+Annotations escaped and reachable from the model are exactly the subjects
+its collector noted. A statement-writing call (package, dataset, licence,
+enrichment annotation) made without ``escapes=`` drops its subject here;
+the ``finish``/``escaped_properties`` sites are guarded by other tests.
 
 See also: tests/assemble/test_display_text_related.py (the warning's
 labels), tests/test_statement_escape_surfaces.py (each CLI surface).
@@ -26,7 +29,11 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import _display_text, _document_model, ai
-from pitloom.assemble.spdx3._document_model import build_model
+from pitloom.assemble.spdx3._document_model import (
+    _ai_model_identity,
+    build_enrichment_fragment,
+    build_model,
+)
 from pitloom.assemble.spdx3.ai import add_ai_models
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
@@ -80,10 +87,17 @@ def _model(case: str) -> AiModelMetadata:
     )
 
 
-def _enrichment(case: str) -> list[EnrichmentResult]:
+def _enrichment(case: str, datasets: bool = False) -> list[EnrichmentResult]:
+    """One enrichment change; *datasets* adds the two dataset elements it
+    creates (the enrichment-fragment route builds only those)."""
     after = f"s{_RLO}" if case == "enrichment" else "s"
-    change = EnrichedField("summary", None, after, "detected", "Source: README")
-    return [EnrichmentResult(source_name="readme", fields=[change])]
+    fields = [EnrichedField("summary", None, after, "detected", "Source: README")]
+    if datasets:
+        fields += [
+            EnrichedField(f"datasets:{name}", None, name, "detected", "Source: README")
+            for name in ("d", "e")
+        ]
+    return [EnrichmentResult(source_name="readme", fields=fields)]
 
 
 # The source holding the control: the kinds of subject escaped
@@ -163,11 +177,35 @@ def _model_route(case: str) -> tuple[list[Any], str]:
     return objects, model_id
 
 
-_ROUTES = {"project": (ai, _project_route), "model": (_document_model, _model_route)}
+def _fragment_route(case: str) -> tuple[list[Any], str]:
+    exporter = build_enrichment_fragment(
+        _model(case),
+        _enrichment(case, datasets=True),
+        CreationMetadata(creation_datetime="2026-01-01T00:00:00Z"),
+    )
+    _, _, model_id = _ai_model_identity(_model(case))
+    return list(exporter.object_set.objects), model_id
 
 
-@pytest.mark.parametrize("case", list(_CASES))
-@pytest.mark.parametrize("route", list(_ROUTES))
+_ROUTES = {
+    "project": (ai, _project_route),
+    "model": (_document_model, _model_route),
+    "fragment": (_document_model, _fragment_route),
+}
+# The fragment holds no model package, licence element or text
+_NOT_IN_FRAGMENT = {_PACKAGE, _EXPRESSION, _TEXT}
+
+
+# The fragment writes no statement about the model's own metadata or licence
+_PAIRS = [
+    (route, case)
+    for route in _ROUTES
+    for case in _CASES
+    if route != "fragment" or case in ("dataset", "relation", "enrichment")
+]
+
+
+@pytest.mark.parametrize(("route", "case"), _PAIRS)
 def test_every_escaped_statement_of_a_model_is_noted(
     route: str, case: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -184,6 +222,10 @@ def test_every_escaped_statement_of_a_model_is_noted(
         and str(o.subject) in reachable
     }
     kinds = {type(o).__name__ for o in objects if getattr(o, "spdxId", None) in escaped}
-    assert kinds == _CASES[case]  # not vacuous: the case's statements escaped
+    expected = _CASES[case]
+    if route == "fragment":
+        expected = expected - _NOT_IN_FRAGMENT
+    assert escaped  # not vacuous: the case's statements escaped
+    assert kinds == expected
     assert len(_Spy.made) == 1  # one collector per model
     assert _Spy.made[0].subjects == escaped

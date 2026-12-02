@@ -164,9 +164,11 @@ entries stay in the last section for history.
   `deps_installed.py`, `deps_phantom.py`, `deps_originator.py`,
   `_apply_license`), a file (`_document_files.py`,
   `build_file_declared_license`) and a deployed package
-  (`_document_deployed.py`) pass none, so a `Source:` or key with
-  `\u202e` there is written `\u202e` and no `text-unsafe` line names it.
-  Pre-existing; the catalogue summary states the model-only scope. Give
+  (`_document_deployed.py`) and the `loom fragment model` and `loom
+  fragment dataset` routes (`_annotate` in `_loom_model.py`, the
+  `emit_provenance` call in `_loom_dataset.py`) pass none, so a `Source:`
+  or key with `\u202e` there is written `\u202e` and no `text-unsafe` line
+  names it. Pre-existing; the catalogue summary states the scope. Give
   each such subject a collector and one line (`PACKAGE=`, `FILE=`).
   *Found 2026-12-02, review of #630.*
 
