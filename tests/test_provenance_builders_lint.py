@@ -109,6 +109,17 @@ def _operands(node: ast.expr) -> list[ast.expr]:
     return [node]
 
 
+def _fstring_parts(node: ast.JoinedStr) -> tuple[str, list[ast.expr]]:
+    """The literal text and the interpolated expressions of an f-string."""
+    text, values = "", []
+    for value in node.values:
+        if isinstance(value, ast.FormattedValue):
+            values.append(value.value)
+        elif isinstance(value, ast.Constant):
+            text += str(value.value)
+    return text, values
+
+
 def _parts(node: ast.expr) -> tuple[str, list[ast.expr]] | None:
     """The literal text and the interpolated expressions of a string
     expression (an f-string or a ``+`` chain with a string in it), else
@@ -125,11 +136,9 @@ def _parts(node: ast.expr) -> tuple[str, list[ast.expr]] | None:
             text, stringy = text + piece.value, True
         elif isinstance(piece, ast.JoinedStr):
             stringy = True
-            for value in piece.values:
-                if isinstance(value, ast.FormattedValue):
-                    values.append(value.value)
-                elif isinstance(value, ast.Constant):
-                    text += str(value.value)
+            literal, interpolated = _fstring_parts(piece)
+            text += literal
+            values += interpolated
         else:
             values.append(piece)
     return (text, values) if stringy else None
