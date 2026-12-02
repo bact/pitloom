@@ -21,48 +21,47 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.messages._registry_conflict import LOOKUP_SURFACES
-from pitloom.messages._registry_file import REGISTRY_PREFIX
+from pitloom.messages._registry_file import REGISTRY_PREFIX, registry_line
 from pitloom.messages._summary import Summary
-from pitloom.messages._types import ASK_FIRST, Line, Message
+from pitloom.messages._types import ASK_FIRST, Message
 
 _SINCE: Final = "0.25.0"
 
 
-def _line(level: str, text: str) -> Line:
-    """A line of *level*: the registry's prefix, then *text*."""
-    return Line(level=level, template=f"{REGISTRY_PREFIX}{text}")
-
-
 #: A loom.Run element whose entry records a hash, with no content hashed.
-UNHASHED_LINE: Final = _line(
+UNHASHED_LINE: Final = registry_line(
     "WARNING",
     "%(element_kind)s %(entity)s: the entry records a SHA-256 but no content "
     "was hashed; minting a new spdxId",
 )
 #: A loom model declared without ``path=``, a registry loaded.
-MODEL_NO_PATH_LINE: Final = _line(
+MODEL_NO_PATH_LINE: Final = registry_line(
     "WARNING", "loom SDK model %(entity)s has no path=; looked up ungated: not hashed"
 )
 #: A loom model whose ``path=`` is no regular file at run exit, a registry
 #: loaded (with none, ``model-file-missing``).
-MODEL_NOT_A_FILE_LINE: Final = _line(
+MODEL_NOT_A_FILE_LINE: Final = registry_line(
     "WARNING",
     "loom SDK model %(entity)s: path= %(path)s is not a file at exit; looked up "
     "ungated: not hashed",
 )
 #: A dataset looked up with no hash.
-UNGATED_LINE: Final = _line("INFO", "dataset %(entity)s looked up ungated: not hashed")
+UNGATED_LINE: Final = registry_line(
+    "INFO", "dataset %(entity)s looked up ungated: not hashed"
+)
 #: A hashed dataset matched a pin that records no hash.
-HASHLESS_PIN_LINE: Final = _line(
+HASHLESS_PIN_LINE: Final = registry_line(
     "INFO",
     "dataset %(entity)s matched a pin without SHA-256; content not checked",
 )
 #: ``id generate -e`` pins a dataset with no hash.
-PIN_WITHOUT_HASH_LINE: Final = _line(
+PIN_WITHOUT_HASH_LINE: Final = registry_line(
     "INFO", "dataset %(entity)s pinned without SHA-256: %(why)s"
 )
 #: ``id generate -e`` gives a hashless dataset pin its hash.
-PIN_GATED_LINE: Final = _line("INFO", "dataset %(entity)s pin now gated by its SHA-256")
+PIN_GATED_LINE: Final = registry_line(
+    "INFO", "dataset %(entity)s pin now gated by its SHA-256"
+)
 
 REGISTRY_HASH_MISSING: Final = Message(
     code="registry-hash-missing",
@@ -93,7 +92,7 @@ REGISTRY_HASH_MISSING: Final = Message(
 )
 
 #: A loom.Run element the registry holds no entry for.
-NOT_FOUND_LINE: Final = _line(
+NOT_FOUND_LINE: Final = registry_line(
     "WARNING", "%(element_kind)s %(entity)s not found; minting a new spdxId"
 )
 
@@ -112,30 +111,30 @@ REGISTRY_ENTRY_MISSING: Final = Message(
 )
 
 #: A loom.Run file outside the registry's project root.
-OUTSIDE_ROOT_LINE: Final = _line(
+OUTSIDE_ROOT_LINE: Final = registry_line(
     "WARNING",
     "file %(entity)s is outside the project root %(root)s; minting a new spdxId",
 )
 #: A model or dataset keyed by its name.
-NAME_KEY_LINE: Final = _line(
+NAME_KEY_LINE: Final = registry_line(
     "INFO", "%(element_kind)s %(entity)s keyed by its name: %(key_reason)s"
 )
 #: ``id import`` leaves a model under its name.
-MODEL_IMPORTED_BY_NAME_LINE: Final = _line(
+MODEL_IMPORTED_BY_NAME_LINE: Final = registry_line(
     "INFO",
     "model %(entity)s imported under its name: no unique file with its SHA-256",
 )
 #: A run's harvest leaves a hashed model out.
-MODEL_NOT_RECORDED_LINE: Final = _line(
+MODEL_NOT_RECORDED_LINE: Final = registry_line(
     "INFO",
     "model %(entity)s not recorded: no unique file with its SHA-256",
 )
 #: ``id generate -e`` stores an entity by name.
-ENTITY_BY_NAME_LINE: Final = _line(
+ENTITY_BY_NAME_LINE: Final = registry_line(
     "INFO", "-e %(entity)s stored by name: %(key_reason)s"
 )
 #: A document's files keyed by their path as read.
-FALLBACK_KEYS_LINE: Final = _line(
+FALLBACK_KEYS_LINE: Final = registry_line(
     "INFO", "%(number)s file(s) keyed by their path as read: %(key_reason)s"
 )
 
@@ -165,11 +164,11 @@ REGISTRY_PATH_KEY_UNUSABLE: Final = Message(
 )
 
 #: A package whose name or version is unknown.
-IDENTITY_UNKNOWN_LINE: Final = _line(
+IDENTITY_UNKNOWN_LINE: Final = registry_line(
     "INFO", "package identity unknown; not looked up or recorded"
 )
 #: ``id generate -e`` pins a package with no version.
-NO_VERSION_LINE: Final = _line(
+NO_VERSION_LINE: Final = registry_line(
     "INFO",
     "-e %(entity)s stored without a version: holds only a package that states none",
 )
@@ -192,20 +191,20 @@ REGISTRY_IDENTITY_MISSING: Final = Message(
 )
 
 #: Elements found through a layout alias.
-ALIAS_HITS_LINE: Final = _line(
+ALIAS_HITS_LINE: Final = registry_line(
     "INFO",
     "%(number)s element(s) matched a registry key through the src/lib layout alias",
 )
 #: ``id generate`` moved held aliases to their own key.
-ALIAS_PROMOTED_LINE: Final = _line(
+ALIAS_PROMOTED_LINE: Final = registry_line(
     "INFO", "%(number)s key(s) promoted from a layout alias"
 )
 #: ``id generate``: changed content took its alias's id.
-ALIAS_CHANGED_LINE: Final = _line(
+ALIAS_CHANGED_LINE: Final = registry_line(
     "INFO", "%(number)s key(s) of changed content took their layout alias's id"
 )
 #: ``id import`` wrote files under their alias.
-ALIAS_IMPORTED_LINE: Final = _line(
+ALIAS_IMPORTED_LINE: Final = registry_line(
     "INFO",
     "%(number)s file(s) imported under their layout alias: their own key "
     "holds other content",
@@ -233,7 +232,7 @@ REGISTRY_KEY_MOVED: Final = Message(
 )
 
 #: An explicit PATH under a directory the walk always skips.
-SKIPPED_PATH_LINE: Final = _line(
+SKIPPED_PATH_LINE: Final = registry_line(
     "WARNING",
     "PATH %(path)s is under a skipped directory name (%(name)s); not indexed",
 )

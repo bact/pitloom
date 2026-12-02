@@ -13,13 +13,12 @@ See also: :mod:`pitloom.messages._fields` (every field, these included) and
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
 from pitloom.messages._field_tables import REF_KINDS
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import free_text, plain_text
 
 #: The Git URL lines' fields.
@@ -58,7 +57,7 @@ GIT_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "ref_kind": Field(
-            "|".join(re.escape(kind) for kind in REF_KINDS),
+            one_of(REF_KINDS),
             plain_text,
             "<ref-kind>",
             "what the URL names: " + ", ".join(f"`{kind}`" for kind in REF_KINDS),
