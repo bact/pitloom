@@ -42,14 +42,17 @@ and this project adheres to
 - The usage scan reads a script in the encoding its coding cookie names (else
   warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
   ([#602])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
-[#602]: https://github.com/bact/pitloom/pull/602
 [#606]: https://github.com/bact/pitloom/pull/606
 [#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
+[#609]: https://github.com/bact/pitloom/pull/609
+[#602]: https://github.com/bact/pitloom/pull/602
 
 ## [0.25.1] - 2026-11-28
 

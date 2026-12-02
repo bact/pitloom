@@ -141,7 +141,7 @@ Outside that PR's bar:
   version) still gives two root packages.
 - [ ] A user's `LicenseRef-` expression unifies by its string alone, not
   its `customIdToUri` map. The comparison rule is open: C13 in
-  [canonical-output-followups.md](../canonical-output-followups.md#c13-case-of-licenseref--ids).
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#c13-case-of-licenseref--ids).
 - [ ] Two equal SHA-256 elements within one fragment are not unified
   (only across fragments and with the base).
 - [ ] `loom merge` of fragments with no envelope roots the document at
