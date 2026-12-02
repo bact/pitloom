@@ -30,7 +30,7 @@ ARGS = {
     "wordNgrams": 1,
     "loss": 3,  # softmax
     "model": 3,  # supervised
-    "bucket": 0,
+    "bucket": 1000,
     "minn": 0,
     "maxn": 0,
     "lrUpdateRate": 100,
@@ -38,8 +38,8 @@ ARGS = {
 _T = 1e-4
 
 
-def _entry(word: bytes, kind: int) -> bytes:
-    return word + b"\x00" + struct.pack("<qb", 1, kind)
+def _entry(word: bytes, count: int, kind: int) -> bytes:
+    return word + b"\x00" + struct.pack("<qb", count, kind)
 
 
 def _dense(rows: int, cols: int) -> bytes:
@@ -59,12 +59,14 @@ def fasttext_file(
     args: Mapping[str, int] | None = None,
     words: Sequence[bytes] = (b"hello",),
     labels: Sequence[bytes] = (b"__label__pos",),
+    counts: Sequence[int] = (),
     pruned: int = -1,
     flags: tuple[int, int] = (0, 0),
     qnorm: int = 0,
     rows: int = 2,
 ) -> bytes:
-    """A whole fastText model: *flags* are the ``quant_input`` and ``qout``
+    """A whole fastText model: *counts* the entries' counts, words then
+    labels (1 for each not given), *flags* the ``quant_input`` and ``qout``
     bytes, *rows* each matrix's row count (``dim`` columns), *pruned* the
     pruned-index size (that many pairs follow the entries when positive)."""
     values = {**ARGS, **(args or {})}
@@ -73,8 +75,9 @@ def fasttext_file(
     data += struct.pack("<12id", *values.values(), _T)
     entries = len(words) + len(labels)
     data += struct.pack("<iiiqq", entries, len(words), len(labels), 9, pruned)
-    data += b"".join(_entry(word, 0) for word in words)
-    data += b"".join(_entry(label, 1) for label in labels)
+    kinds = [0] * len(words) + [1] * len(labels)
+    full = [*counts, *[1] * (entries - len(counts))]
+    data += b"".join(map(_entry, [*words, *labels], full, kinds))
     data += bytes(8 * max(pruned, 0))
     quant_input, qout = flags
     data += bytes([quant_input])

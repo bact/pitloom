@@ -5,7 +5,9 @@
 
 """A truncated fastText model is refused before the native loader runs: on
 such a file the loader reports uninitialised values (a quantised model, a
-``qout``, Args that differ run to run) or reads without end.
+``qout``, Args that differ run to run) or reads without end. So is a whole
+one holding a value that crashes or hangs the loader, and one whose
+n-grams are over the subword cap.
 
 See also: tests/extract/ai_model/formats/test_fasttext_layout.py (the
 layout check itself) and test_fasttext_mocked.py.
@@ -21,9 +23,13 @@ from unittest.mock import MagicMock, create_autospec, patch
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.extract.ai_model.fasttext import read_fasttext
+from pitloom.extract.ai_model.fasttext import (
+    MAX_FASTTEXT_SUBWORD_UNITS,
+    read_fasttext,
+)
+from pitloom.extract.ai_model.limits import ModelOverCap
 from pitloom.logging_config import CODE_ATTR
-from tests.extract.ai_model.fasttext_builders import fasttext_file
+from tests.extract.ai_model.fasttext_builders import DICTIONARY_OFFSET, fasttext_file
 
 from .test_fasttext_mocked import _make_fasttext_model
 
@@ -65,6 +71,67 @@ def test_a_cut_model_is_refused_before_loading_the_same_way_each_time(
     assert str(tmp_path) not in reasons[0]  # the reason names no path
 
 
+def _pruned_past_bucket() -> bytes:
+    data = bytearray(fasttext_file(args={"bucket": 2**31 - 1}))
+    data[DICTIONARY_OFFSET + 20 : DICTIONARY_OFFSET + 28] = (2**31).to_bytes(
+        8, "little"
+    )
+    return bytes(data)
+
+
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [
+        (
+            fasttext_file(args={"bucket": 0, "minn": 3, "maxn": 6}),
+            "args.bucket is 0, with character n-grams of 3 to 6",
+        ),
+        (
+            fasttext_file(args={"loss": 1}, counts=(1, 2**61)),
+            f"dictionary entry of count {2**61}",
+        ),
+        (
+            _pruned_past_bucket(),
+            "pruned index of 2147483648 pairs, more than args.bucket 2147483647",
+        ),
+    ],
+    ids=["bucket-0", "hs-count", "pruned"],
+)
+def test_a_whole_file_the_loader_cannot_load_is_refused_before_loading(
+    tmp_path: Path, data: bytes, reason: str
+) -> None:
+    """SIGFPE, SIGSEGV or a loop without end in the loader: never reached."""
+    path = tmp_path / "model.bin"
+    path.write_bytes(data)
+    mock_fasttext = MagicMock()
+    with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
+        with pytest.raises(ValueError) as caught:
+            read_fasttext(path)
+    mock_fasttext.load_model.assert_not_called()
+    assert str(caught.value) == f"not a readable fastText model: {reason}"
+
+
+def _over_subword_cap(tmp_path: Path) -> Path:
+    path = tmp_path / "maxn.bin"
+    args = {"minn": 0, "maxn": 2**31 - 1}
+    path.write_bytes(fasttext_file(args=args, words=(b"w" * 3000,)))
+    return path
+
+
+def test_ngrams_over_the_subword_cap_are_over_cap(tmp_path: Path) -> None:
+    path = _over_subword_cap(tmp_path)
+    mock_fasttext = MagicMock()
+    with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
+        with pytest.raises(ModelOverCap) as caught:
+            read_fasttext(path)
+    mock_fasttext.load_model.assert_not_called()
+    assert caught.value.cap.limit == MAX_FASTTEXT_SUBWORD_UNITS == 10**10
+    assert caught.value.reason == (
+        "larger than the 10000000000-unit fastText-subword cap"
+    )
+    assert caught.value.__cause__ is None
+
+
 def test_a_file_that_cannot_be_opened_is_a_value_error(tmp_path: Path) -> None:
     path = tmp_path / "dir.bin"
     path.mkdir()
@@ -86,20 +153,40 @@ def _never_load(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     return spy
 
 
-def test_a_cut_model_is_a_model_unreadable_stub(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("over", "code", "text"),
+    [
+        (
+            False,
+            "model-unreadable",
+            "not a readable fastText model: truncated: at least 416356 bytes needed, ",
+        ),
+        (
+            True,
+            "over-cap",
+            ": larger than the 10000000000-unit fastText-subword cap; "
+            "metadata not read",
+        ),
+    ],
+    ids=["cut", "over-cap"],
+)
+def test_a_refused_model_is_a_stub_saying_why(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    over: bool,
+    code: str,
+    text: str,
 ) -> None:
     spy = _never_load(monkeypatch)
-    path = _cut(tmp_path, "lid.176.ftz", 100)
+    path = _over_subword_cap(tmp_path) if over else _cut(tmp_path, "lid.176.ftz", 100)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         generate_model_sbom(path, output_path=tmp_path / "out.spdx3.json")
     spy.assert_not_called()
     (record,) = [r for r in caplog.records if hasattr(r, CODE_ATTR)]
-    assert getattr(record, CODE_ATTR) == "model-unreadable"
+    assert getattr(record, CODE_ATTR) == code
     assert record.levelno == logging.WARNING
-    assert "not a readable fastText model: truncated: 416356 bytes needed, " in (
-        record.getMessage()
-    )
+    assert text in record.getMessage()
     assert "quantization" not in (tmp_path / "out.spdx3.json").read_text("utf-8")
 
 
@@ -109,13 +196,18 @@ def test_a_cut_model_is_a_model_unreadable_stub(
         ({}, False, False),
         ({"flags": (1, 0)}, True, False),
         ({"flags": (1, 1), "qnorm": 1, "pruned": 2}, True, True),
+        ({"version": 11, "args": {"bucket": 0, "minn": 3, "maxn": 6}}, False, False),
+        ({"args": {"loss": 1}, "counts": (1, 10**15 - 1)}, False, False),
     ],
-    ids=["dense", "quant-input", "quant-both"],
+    ids=["dense", "quant-input", "quant-both", "v11-bucket-0", "hs-count"],
 )
 def test_the_binding_reads_a_built_file_as_the_layout_check_does(
     tmp_path: Path, kwargs: dict[str, Any], quantised: bool, qout: bool
 ) -> None:
-    """Drift guard: the layout the check walks is the one the loader reads."""
+    """Drift guard: the layout the check walks is the one the loader reads;
+    and what it accepts at an edge (a version 11 supervised model with
+    ``bucket`` 0 and ``maxn`` 6, the loader resetting ``maxn``; the largest
+    count) the loader loads."""
     pytest.importorskip("fasttext")
     path = tmp_path / "built.bin"
     path.write_bytes(fasttext_file(**kwargs))

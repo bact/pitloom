@@ -60,8 +60,8 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
-- A truncated fastText model is refused (`model-unreadable`) before the native
-  loader runs, which read uninitialised values or ran out of memory ([#634])
+- A fastText model that is truncated or would crash or hang the loader is refused
+  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

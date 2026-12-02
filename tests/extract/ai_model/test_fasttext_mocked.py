@@ -110,8 +110,10 @@ def _make_fasttext_model(
 
 
 def test_fasttext_missing_library(tmp_path: Path) -> None:
+    """``library-missing`` comes before the layout check: a cut file is not
+    reported as unreadable when the library could not read it anyway."""
     model_file = tmp_path / "model.bin"
-    model_file.write_bytes(fasttext_file())
+    model_file.write_bytes(b"fake")
     with patch.dict("sys.modules", {"fasttext": None}):
         with pytest.raises(ImportError, match="fasttext"):
             read_fasttext(model_file)

@@ -4,10 +4,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The fastText layout check: the fixtures and built files are whole, every
-cut of them is refused, and one case per value fastText never writes.
+cut of them is refused, and one case per header value the native loader
+cannot load safely.
 
-See also: :mod:`pitloom.extract.ai_model.formats.fasttext_layout` and
-:mod:`tests.extract.ai_model.fasttext_builders`.
+See also: :mod:`pitloom.extract.ai_model.formats.fasttext_layout`,
+:mod:`tests.extract.ai_model.fasttext_builders` and
+test_fasttext_layout_adversarial.py (the values that crash or hang the
+loader on a whole file, and the subword bound).
 """
 
 # pylint: disable=missing-function-docstring
@@ -40,6 +43,7 @@ _BUILT = {
     "dense-v11": fasttext_file(version=11),
     "quant-input": fasttext_file(flags=(1, 0)),
     "quant-both-qnorm": fasttext_file(flags=(1, 1), qnorm=1, pruned=2),
+    "ngrams": fasttext_file(args={"minn": 3, "maxn": 6}, words=(b"hello", b"")),
     "unsupervised": fasttext_file(args={"model": 2, "loss": 2}, labels=()),
 }
 
@@ -110,7 +114,7 @@ _FIELDS = list(ARGS)
     [(n, -1) for n in _FIELDS[:11]]
     + [("loss", 0), ("loss", 5), ("model", 0), ("model", 4)],
 )
-def test_an_args_value_fasttext_never_writes_is_refused(name: str, value: int) -> None:
+def test_an_args_value_the_loader_cannot_load_is_refused(name: str, value: int) -> None:
     data = _patched(ARGS_OFFSET + 4 * _FIELDS.index(name), "<i", value)
     assert _reason(data) == f"args.{name} is {value}"
 
@@ -127,14 +131,18 @@ def test_lr_update_rate_is_not_checked() -> None:
         ((2, 1, 1, -9, -1), "dictionary of 2 entries: 1 words, 1 labels, -9 tokens"),
         ((2, 1, 1, 9, -2), "pruned index of -2 pairs"),
         ((2, 2, 0, 9, -1), "dictionary holds 1 labels, its header 0"),
-        ((2, 1, 1, 9, 10**6), "truncated: 8000146 bytes needed, the file holds 195"),
+        (
+            (2, 1, 1, 9, 10**6),
+            "truncated: at least 8000146 bytes needed, the file holds 195",
+        ),
     ],
     ids=["sum", "negative", "tokens", "pruned", "labels", "least-size"],
 )
-def test_a_dictionary_header_fasttext_never_writes_is_refused(
+def test_a_dictionary_header_the_loader_cannot_load_is_refused(
     counts: tuple[int, ...], reason: str
 ) -> None:
-    assert _reason(_patched(DICTIONARY_OFFSET, "<iiiqq", *counts)) == reason
+    data = fasttext_file(args={"bucket": 10**6})
+    assert _reason(_patched(DICTIONARY_OFFSET, "<iiiqq", *counts, data=data)) == reason
 
 
 def test_an_entry_of_an_unknown_type_is_refused() -> None:
@@ -170,7 +178,7 @@ def _after_dictionary() -> int:
     ],
     ids=["quant-input", "qout", "dense-rows", "qnorm", "codesize", "pq-dim"],
 )
-def test_a_matrix_header_fasttext_never_writes_is_refused(
+def test_a_matrix_header_the_loader_cannot_load_is_refused(
     data: bytes | None, offset: int, fmt: str, value: int, reason: str
 ) -> None:
     patched = _patched(_after_dictionary() + offset, fmt, value, data=data)
