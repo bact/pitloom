@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -56,6 +56,13 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- A Hugging Face model is named by the id the Hub gives it, not as typed
+  (letter case, a moved model): one name and document id; `INFO:` if they
+  differ ([#627])
+- A Hub id is one ID registry key (lower case) and one base-model stub in any
+  letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#627])
+- An ID registry's 0.25.1 Hugging Face model entry (keyed by the last part,
+  `llama`) is no longer used: rename its key to the whole id, or delete it ([#627])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -69,6 +76,7 @@ and this project adheres to
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
 [#604]: https://github.com/bact/pitloom/pull/604
+[#627]: https://github.com/bact/pitloom/pull/627
 
 ## [0.25.1] - 2026-11-28
 

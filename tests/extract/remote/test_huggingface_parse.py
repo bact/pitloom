@@ -16,8 +16,8 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
-from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.extract.remote import is_git_url
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.huggingface import (

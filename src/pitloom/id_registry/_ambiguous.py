@@ -24,6 +24,7 @@ from pitloom.id_registry._types import (
     FILE_TYPE,
     PACKAGE_TYPE,
     _element_key,
+    model_name_key,
     package_key,
 )
 from pitloom.messages import emit
@@ -114,7 +115,9 @@ def _element_key_of(obj: Any) -> tuple[str, str] | None:
     name is its :func:`~pitloom.id_registry._types.package_key`, with the
     ``software_packageVersion`` it states (a value that is no string states
     none): the key a run's lookup of it records, so a harvest, ``id import``
-    and a merged fragment write one key for one release."""
+    and a merged fragment write one key for one release. An ``ai_AIPackage``'s
+    is its :func:`~pitloom.id_registry._types.model_name_key`, as a lookup by
+    name is."""
     name = getattr(obj, "name", None)
     if not name or not getattr(obj, "spdxId", None):
         return None
@@ -124,6 +127,8 @@ def _element_key_of(obj: Any) -> tuple[str, str] | None:
     if compact_type == PACKAGE_TYPE:
         version = getattr(obj, "software_packageVersion", None)
         name = package_key(name, version if isinstance(version, str) else None)
+    elif compact_type == AI_PACKAGE_TYPE:
+        name = model_name_key(name)
     return _element_key(type_name=compact_type, name=name)
 
 

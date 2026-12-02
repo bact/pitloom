@@ -24,8 +24,8 @@ from pitloom.assemble.spdx3._ai_package import (
 )
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
-from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.hub_areas import HUB_NOT_OWNERS
+from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
@@ -122,26 +122,38 @@ def _url_name(bare: str) -> tuple[str, bool]:
     return path + masked[cut:], True
 
 
-def _spellings(key: str) -> set[str]:
-    """The names a package of the model *key* can have: cut to the name cap
-    or not, escaped (as a package already finished is) or not."""
+def _name_keys(key: str) -> frozenset[str]:
+    """What a package of the model *key* (:func:`_base_model_key`) can be
+    named, each as :func:`_name_key` compares it: cut to the name cap or
+    not, escaped (as a package already finished is) or not."""
     names = {key, cap_model_name(key)}
-    return names | {escape_display_controls(name) for name in names}
+    names |= {escape_display_controls(name) for name in names}
+    return frozenset(hub_repo_key(name) for name in names)
+
+
+def _name_key(package: spdx3.ai_AIPackage) -> str:
+    """What *package*'s name is compared by: a Hub repository id in any
+    letter case is one model
+    (:func:`~pitloom.core.hub_repo_id.hub_repo_key`: ``Org-A/Llama`` is
+    ``org-a/llama``), any other name is itself."""
+    return hub_repo_key(str(package.name))
 
 
 def _find_or_create_base_pkg(
     key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
-    """Find the base model package named *key* (:func:`_base_model_key`),
-    or create a stub of that name that points at *url* (no locator when
-    ``None``); return its spdxId and the package when created. Only the
+    """Find the base model package named *key* (:func:`_base_model_key`,
+    :func:`_name_keys`: the first in the document, so two cards' spellings
+    of one Hub id share the stub of the first), or create a stub of that
+    name that points at *url* (no locator when ``None``); return its spdxId
+    and the package when created. Only the
     whole key finds a package (two owners' models share a last segment).
     Every stub carries the external reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
-    names = _spellings(key)
+    names = _name_keys(key)
     for obj in ctx.exporter.object_set.objects:
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
+        if isinstance(obj, spdx3.ai_AIPackage) and _name_key(obj) in names:
             return require_spdx_id(obj), None
 
     pkg_name = cap_related_name(key, "base model name", ai_model)
@@ -178,7 +190,7 @@ def _add_base_model_lineage(
     key, url = _base_model_key(str(base_model_id))
     if not key:  # a blank value states no base model
         return []
-    if ai_pkg.name in _spellings(key):  # never its own base, nor a twin stub
+    if _name_key(ai_pkg) in _name_keys(key):  # never its own base, nor a twin stub
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
         return []

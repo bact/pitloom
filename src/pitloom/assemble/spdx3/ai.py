@@ -54,6 +54,7 @@ from pitloom.id_registry import (
     IdRegistrySession,
     LookupKey,
     join_key,
+    model_name_key,
 )
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import (
@@ -182,7 +183,8 @@ def model_lookup_key(
     included); else, with a project *prefix*
     (:func:`~pitloom.id_registry.keys.project_prefix`), its project-relative
     ``physical_path`` joined to it; else its name as shown
-    (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`)."""
+    (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`), keyed
+    by :func:`~pitloom.id_registry.keys.model_name_key`."""
     own = _of_model_file(ai_model, keys)
     if own is not None:
         return own
@@ -191,7 +193,7 @@ def model_lookup_key(
     key = None if prefix is None or not physical else join_key(prefix, physical)
     if key is not None:
         return LookupKey(key, path=True)
-    return LookupKey(ai_model.resolve_name()[0])
+    return LookupKey(model_name_key(ai_model.resolve_name()[0]))
 
 
 @dataclass(frozen=True)

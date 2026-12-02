@@ -7,7 +7,8 @@
 ``dataset_info()``) as one catalogued ``WARNING:``, by what failed:
 offline mode, a timeout, a failed request, or an answer that could not be
 read; or, for the model a run reads, the error that the Hub knows no such
-model (:func:`is_repository_not_found`, :func:`model_not_found`).
+model (:func:`is_repository_not_found`, :func:`model_not_found`). Also the
+id the Hub names a repository by (:func:`hub_named_id`).
 
 ``huggingface_hub`` raises its own HTTP errors and passes on its HTTP
 client's: ``httpx`` from 1.0, ``httpx2`` in 2.x. Both are recognised, each
@@ -24,8 +25,10 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Final
+from collections.abc import Mapping
+from typing import Any, Final
 
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
@@ -45,6 +48,7 @@ from pitloom.messages.targets import (
 
 __all__ = [
     "REPOSITORY_NOT_FOUND",
+    "hub_named_id",
     "is_repository_not_found",
     "model_not_found",
     "repo_page_url",
@@ -65,6 +69,18 @@ def repo_page_url(repo_id: str, repo_type: str = "model") -> str:
     writes it: ``<hub>/<repo>``, ``<hub>/datasets/<repo>`` for a dataset."""
     prefix = "datasets/" if repo_type == "dataset" else ""
     return shown_url(f"{hub_endpoint().rstrip('/')}/{prefix}{repo_id}")
+
+
+def hub_named_id(repo_id: str, info: Mapping[str, Any]) -> str:
+    """The id the Hub names the repository *repo_id* by: *info*'s ``id``
+    (what ``model_info()`` answered, however *repo_id* was spelt: an id is
+    case-insensitive, and a renamed or moved repository answers to its old
+    id) when it is a repository id
+    (:func:`~pitloom.core.hub_repo_id.is_hub_repo_id`: an answer is a
+    server's text); else *repo_id*, as with no answer (the request failed,
+    or nothing was asked)."""
+    named = info.get("id")
+    return named if isinstance(named, str) and is_hub_repo_id(named) else repo_id
 
 
 def is_repository_not_found(exc: BaseException) -> bool:

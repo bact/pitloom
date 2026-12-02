@@ -24,7 +24,9 @@ by the name (one ``INFO:``, once per name and path,
 file and ``update-id-registry`` is not false; :meth:`LoomModels.persist`
 saves it after the fragment is written.
 Without a usable ``path=`` (none, not a file at exit, unreadable), the
-model is looked up by its name, ungated: an entry recording a SHA-256 is a
+model is looked up by its name
+(:func:`~pitloom.id_registry.model_name_key`: a Hugging Face id in any
+letter case is one key), ungated: an entry recording a SHA-256 is a
 miss (no content vouches for it), and nothing is registered. A Git LFS pointer file
 stands in by its ``oid`` (no SHA-512; its ``Hash`` and provenance say so),
 so a model keeps its id and lineage after ``git lfs pull``.
@@ -70,6 +72,7 @@ from pitloom.id_registry import (
     IdRegistrySession,
     LookupKey,
     artifact_key,
+    model_name_key,
     persist_registry,
     warn_no_registry_path,
 )
@@ -328,17 +331,18 @@ class LoomModels:
         is one), else registered on a gated miss, else minted."""
         session, name = self._session, declared.name
         registry = session.registry
+        by_name = model_name_key(name)
         if registry is None or digest is None:
-            lookup = LookupKey(name)
+            lookup = LookupKey(by_name)
         else:
             lookup = artifact_key(
-                registry, path=declared.path, name=name, alias=Alias.CANONICAL
+                registry, path=declared.path, name=by_name, alias=Alias.CANONICAL
             )
             if not lookup.path:
                 self._info_name_key(declared)
         if digest is None:
             on_miss = registry_miss_callback(
-                session, AI_PACKAGE_TYPE, name, unhashed=True
+                session, AI_PACKAGE_TYPE, by_name, unhashed=True
             )
             registered = session.lookup_key(
                 name, AI_PACKAGE_TYPE, lookup, miss_hashed=True, on_miss=on_miss

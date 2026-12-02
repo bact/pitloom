@@ -329,6 +329,21 @@ _PAGES = [
             {"a": "https://", "b": "HTTP://?x", "c": "https:///m/"},
             {"https://": None, "HTTP://?x": None, "https:///m/": None},
         ),
+        # A Hub id is one model in any letter case: never its own base, found
+        # in the document, and one stub (the first spelling) for two cards'.
+        ([(_A.title(), _A), ("GPT2", f"{_HUB}/gpt2")], {}, {}),
+        ([(_A, None), ("tune", _A.upper())], {"tune": _A}, {}),
+        (
+            [("a", _A.title()), ("b", f"{_HUB}/{_A}"), ("c", _A.upper())],
+            dict.fromkeys("abc", _A.title()),
+            {_A.title(): f"{_HUB}/{_A.title()}"},
+        ),
+        # A text that is no Hub id is compared as written.
+        (
+            [("a", "o/m@main"), ("b", "O/M@main")],
+            {"a": "o/m@main", "b": "O/M@main"},
+            {"o/m@main": None, "O/M@main": None},
+        ),
     ],
     ids=[
         "owners",
@@ -363,6 +378,10 @@ _PAGES = [
         "own-url-userinfo",
         "own-one-part-url-userinfo",
         "url-no-host",
+        "own-other-case",
+        "in-document-other-case",
+        "one-stub-other-case",
+        "text-case-kept",
     ],
 )
 def test_base_model_is_found_by_its_whole_id(
@@ -422,7 +441,9 @@ def test_base_model_is_found_by_its_whole_id(
     )
 
 
-@pytest.mark.parametrize("base", ["acme/model", f"{_HUB}/acme/model/tree/main"])
+@pytest.mark.parametrize(
+    "base", ["acme/model", f"{_HUB}/acme/model/tree/main", "Acme/Model"]
+)
 def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
     base: str, caplog: pytest.LogCaptureFixture
 ) -> None:

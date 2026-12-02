@@ -7,8 +7,9 @@
 (``hub-revision-unpinned``) or at the default branch though its URL names
 another (``hub-revision-unpinned/url``), and an answer of the Hub API
 (``model_info()``, ``dataset_info()``) that could not be read
-(``hub-response-invalid``). A failed, timed-out or offline Hub API request
-is said by the families every remote route shares.
+(``hub-response-invalid``), and a model the Hub names by another id than the
+one given (``url-moved/hub-id``). A failed, timed-out or offline Hub API
+request is said by the families every remote route shares.
 
 See also: :mod:`pitloom.messages._remote_fetch` (``download-network-failed``,
 ``download-timeout``, ``offline-unusable``) and
@@ -108,8 +109,35 @@ HUB_RESPONSE_INVALID: Final = Message(
     since=_SINCE,
 )
 
+#: A model the Hub names by another id than the one given.
+HUB_ID_MOVED_LINE: Final = Line(
+    level="INFO",
+    template="URL=%(url)s: the Hub names this model by another id; read as "
+    "Hugging Face model %(target)s",
+)
+
+#: A model read, and named, by the id the Hub gives it.
+HUB_ID_MOVED: Final = Message(
+    code="url-moved/hub-id",
+    condition="moved",
+    lines=(HUB_ID_MOVED_LINE,),
+    summary="model_info() answered for a Hugging Face model with another id "
+    "than the one given: in another letter case (the Hub compares ids "
+    "without regard to case), or the id a renamed or moved model now has.",
+    did="Read the model the line names, and named it by the Hub's id: its "
+    "name, URL, document id and spdxIds in the SBOM are that id's, so one "
+    "model has one identity however its id is typed.",
+    effect="none",
+    actor="none",
+    advice="nothing to do: the SBOM describes the model the line names, "
+    "under the id the Hub gives it.",
+    subject_key="URL",
+    since="0.25.2",
+)
+
 ENTRIES: Final = (
     HUB_REVISION_UNPINNED,
     HUB_REVISION_UNPINNED_URL,
     HUB_RESPONSE_INVALID,
+    HUB_ID_MOVED,
 )

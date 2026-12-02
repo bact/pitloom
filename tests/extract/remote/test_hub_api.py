@@ -9,7 +9,8 @@
 offline mode and a timeout are also :class:`OSError`), the timeout the line
 names, an :class:`~pitloom.core.internal_error.InternalError` passed on
 unsaid, the page URL a line names, and the failure text of a hostile server
-(or ``HF_ENDPOINT``) on one masked line.
+(or ``HF_ENDPOINT``) on one masked line. Also the id the Hub names a
+repository by (:func:`~pitloom.extract.remote._hub_api.hub_named_id`).
 
 See also: tests/extract/remote/test_huggingface_api_timeout.py (a Hub that
 never answers), tests/extract/remote/test_hub_loopback.py (a Hub that
@@ -27,18 +28,23 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from huggingface_hub import hf_raise_for_status
+from huggingface_hub import ModelInfo, hf_raise_for_status
 from huggingface_hub.errors import HfHubHTTPError, OfflineModeIsEnabled
 
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote import _hub_api
-from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
+from pitloom.extract.remote._hub_api import (
+    hub_named_id,
+    repo_page_url,
+    say_hub_failure,
+)
 from pitloom.extract.remote.huggingface_dataset import (
     DATASET_INFO_OUTCOME,
     _load_dataset_info,
 )
 from pitloom.extract.remote.huggingface_fetch import (
     MODEL_INFO_OUTCOME,
+    _fetch_all_hf_data,
     _load_model_info,
 )
 from pitloom.logging_config import configure_logging
@@ -49,6 +55,7 @@ from pitloom.messages.network import (
     HUB_RESPONSE_INVALID,
     OFFLINE_UNUSABLE,
 )
+from tests.extract.remote.hf_patches._hf_patches_base import fake_hub
 
 pytestmark = pytest.mark.platform  # escapes, sockets' exception classes
 
@@ -347,6 +354,71 @@ def test_the_page_is_on_the_hub_the_api_asks(
 ) -> None:
     monkeypatch.setattr(_hub_api, "hub_endpoint", lambda: endpoint)
     assert repo_page_url("o/m", repo_type) == shown
+
+
+# -- the id the Hub names a repository by -------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("info", "named"),
+    [
+        ({"id": "org-a/llama"}, "org-a/llama"),  # another letter case
+        ({"id": "new-org/llama-2"}, "new-org/llama-2"),  # moved or renamed
+        ({"id": "gpt2"}, "gpt2"),
+        ({}, "Org-A/Llama"),  # no answer: as typed
+        ({"id": ""}, "Org-A/Llama"),
+        ({"id": None}, "Org-A/Llama"),
+        ({"id": ["org-a/llama"]}, "Org-A/Llama"),
+        ({"id": "a/b--c"}, "Org-A/Llama"),  # a server's text that is no id
+        ({"id": "o/m\nWARNING: forged"}, "Org-A/Llama"),
+        ({"id": "https://evil.example/o/m"}, "Org-A/Llama"),
+    ],
+)
+def test_the_hub_names_a_repository_only_by_a_repository_id(
+    info: dict[str, Any], named: str
+) -> None:
+    assert hub_named_id("Org-A/Llama", info) == named
+
+
+@pytest.mark.parametrize(
+    ("named", "said"),
+    [
+        ("org-a/llama", 1),
+        ("Org-A/Llama", 0),  # as typed: nothing to say
+    ],
+)
+def test_a_model_is_read_from_the_repository_as_the_hub_names_it(
+    named: str, said: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``model_info()`` answers with the Hub's own id: every file is then
+    downloaded from that repository, said once before the first."""
+    build: Any = ModelInfo
+    info = build(id=named, sha="a" * 40)
+    hub = fake_hub()
+    caplog.set_level(logging.INFO, logger="pitloom")
+    with patch("huggingface_hub.model_info", return_value=info) as request:
+        data = _fetch_all_hf_data(hub, "Org-A/Llama")
+    request.assert_called_once()
+    assert request.call_args.args == ("Org-A/Llama",)  # asked as typed
+    assert data["hub_info"]["id"] == named
+    assert hub.read.call_count == 4  # the card and three JSON files
+    assert {call.args[0] for call in hub.read.call_args_list} == {named}
+    lines = [
+        (r.levelname, r.getMessage(), getattr(r, "pitloom_code", None))
+        for r in caplog.records
+    ]
+    assert (
+        lines
+        == [
+            (
+                "INFO",
+                "URL=https://huggingface.co/Org-A/Llama: the Hub names this "
+                "model by another id; read as Hugging Face model "
+                "https://huggingface.co/org-a/llama",
+                "url-moved/hub-id",
+            )
+        ][:said]
+    )
 
 
 # -- a hostile server's text --------------------------------------------------

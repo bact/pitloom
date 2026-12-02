@@ -39,6 +39,7 @@ from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
+    hub_named_id,
     is_repository_not_found,
     model_not_found,
     repo_page_url,
@@ -53,7 +54,7 @@ from pitloom.extract.remote._hub_files import (
 )
 from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
-from pitloom.messages.network import HUB_REVISION_UNPINNED
+from pitloom.messages.network import HUB_ID_MOVED, HUB_REVISION_UNPINNED
 
 log = logging.getLogger(__name__)
 
@@ -180,6 +181,9 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
 
     * ``author``, ``sha``, ``created_at``, ``last_modified``, ``downloads``
       - standard Hub metadata
+    * ``id`` - the id the Hub names the repository by, which is not always
+      *model_id* as spelt (another letter case, a renamed or moved model);
+      read through :func:`~pitloom.extract.remote._hub_api.hub_named_id`.
     * ``tags`` - the full computed tag list from the Hub API, which includes
       prefix-encoded metadata (``base_model:relation:id``, ``arxiv:*``,
       ``doi:*``, ``dataset:*``) that is not always present in the model card
@@ -212,6 +216,9 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
 
         info = model_info(model_id, timeout=SOCKET_TIMEOUT_SECONDS)
         result: dict[str, Any] = {}
+        named = getattr(info, "id", None)
+        if isinstance(named, str):
+            result["id"] = named
         if info.author:
             result["author"] = str(info.author)
         if info.sha:
@@ -229,12 +236,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             result["license_files"] = _license_files_in(
                 str(sibling.rfilename) for sibling in siblings
             )
-        if info.safetensors is not None:
-            result["safetensors_total"] = info.safetensors.total
-        else:
-            gguf = getattr(info, "gguf", None)  # a plain dict, as the Hub sent it
-            if isinstance(gguf, Mapping) and "total" in gguf:
-                result["gguf_total"] = gguf["total"]
+        result.update(_stated_total(info))
         return result
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
@@ -250,6 +252,17 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             seconds=SOCKET_TIMEOUT_SECONDS,
         )
         return {}
+
+
+def _stated_total(info: Any) -> dict[str, Any]:
+    """The parameter count ``model_info()`` (*info*) states, as the Hub sent
+    it: ``safetensors_total``, else ``gguf_total``, else nothing."""
+    if info.safetensors is not None:
+        return {"safetensors_total": info.safetensors.total}
+    gguf = getattr(info, "gguf", None)  # a plain dict, as the Hub sent it
+    if isinstance(gguf, Mapping) and "total" in gguf:
+        return {"gguf_total": gguf["total"]}
+    return {}
 
 
 def _license_files_in(files: Iterable[str]) -> list[str]:
@@ -320,7 +333,10 @@ def _fetch_all_hf_data(
     """Fetch all remote HF data sources and return them as a single dict;
     each file at the revision ``model_info()`` states, else at the default
     branch, said once per model (``hub-revision-unpinned``; not under
-    ``HF_HUB_OFFLINE``, which reads no file). With the Hub refused
+    ``HF_HUB_OFFLINE``, which reads no file), from the repository as the
+    Hub names it (:func:`~pitloom.extract.remote._hub_api.hub_named_id`,
+    one ``INFO:`` when that is not *model_id* as spelt:
+    ``url-moved/hub-id``). With the Hub refused
     (:attr:`HubFiles.asks_hub`), nothing is asked of it: every source is
     absent, said by nothing more (the refusal was said once). A model the
     Hub knows no repository for raises before any file is fetched
@@ -335,6 +351,15 @@ def _fetch_all_hf_data(
             "hub_info": {},
         }
     hub_info = _load_model_info(model_id, as_id=as_id)
+    typed, model_id = model_id, hub_named_id(model_id, hub_info)
+    if model_id != typed:
+        emit(
+            log,
+            HUB_ID_MOVED,
+            logging.INFO,
+            url=repo_page_url(typed),
+            target=repo_page_url(model_id),
+        )
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
     if revision is None and not hub_offline():

@@ -40,7 +40,7 @@ the table of prefixes.
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
 - [PyPI](message-codes-pypi.md): 13 codes
-- [Network](message-codes-network.md): 12 codes
+- [Network](message-codes-network.md): 13 codes
 - [Git URLs](message-codes-git.md): 8 codes
 - [URL credentials](message-codes-url-credentials.md): 8 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
@@ -244,6 +244,7 @@ the table of prefixes.
 | [`text-unsafe`](message-codes-text.md#text-unsafe) | WARNING | 0.25.0 |
 | [`url-moved`](message-codes-network.md#url-moved) | INFO | 0.24.0 |
 | [`url-moved/hf-endpoint`](message-codes-network.md#url-movedhf-endpoint) | INFO | 0.24.0 |
+| [`url-moved/hub-id`](message-codes-network.md#url-movedhub-id) | INFO | 0.25.2 |
 | [`url-unsafe`](message-codes-network.md#url-unsafe) | ERROR, WARNING | 0.24.0 |
 | [`url-unsafe/hf-endpoint`](message-codes-network.md#url-unsafehf-endpoint) | WARNING | 0.24.0 |
 | [`url-unsafe/host-spelling`](message-codes-network.md#url-unsafehost-spelling) | ERROR | 0.24.0 |

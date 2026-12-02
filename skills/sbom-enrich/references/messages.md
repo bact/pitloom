@@ -63,7 +63,7 @@ the table of prefixes.
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
 - [PyPI](messages-pypi.md): 13 codes
-- [Network](messages-network.md): 12 codes
+- [Network](messages-network.md): 13 codes
 - [Git URLs](messages-git.md): 8 codes
 - [URL credentials](messages-url-credentials.md): 8 codes
 - [ID registry](messages-id-registry.md): 5 codes
@@ -267,6 +267,7 @@ the table of prefixes.
 | [`text-unsafe`](messages-text.md#text-unsafe) | WARNING | 0.25.0 |
 | [`url-moved`](messages-network.md#url-moved) | INFO | 0.24.0 |
 | [`url-moved/hf-endpoint`](messages-network.md#url-movedhf-endpoint) | INFO | 0.24.0 |
+| [`url-moved/hub-id`](messages-network.md#url-movedhub-id) | INFO | 0.25.2 |
 | [`url-unsafe`](messages-network.md#url-unsafe) | ERROR, WARNING | 0.24.0 |
 | [`url-unsafe/hf-endpoint`](messages-network.md#url-unsafehf-endpoint) | WARNING | 0.24.0 |
 | [`url-unsafe/host-spelling`](messages-network.md#url-unsafehost-spelling) | ERROR | 0.24.0 |

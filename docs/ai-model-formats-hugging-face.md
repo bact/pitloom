@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,9 +36,22 @@ here `gpt2`; with nothing after the page kind it is read as a two-part id. A
 bare ID is `owner/name`, and is read as one only when no local path of that
 name exists (a dangling symbolic link is a local path).
 
-The model's `name` in the SBOM is its whole ID as given (`owner/name`, or the
-one part of a one-part id), so two owners' models of one name are two models
-with two spdxIds.
+The model's `name` in the SBOM is its whole ID as the Hub gives it
+(`owner/name`), so two owners' models of one name are two models with two
+spdxIds, and one model has one name however its ID is typed. The Hub compares
+IDs without regard to letter case, and a renamed or moved model still answers
+to its old ID: `OpenAI-Community/GPT2` and `https://hf.co/gpt2/tree/main`
+both name `openai-community/gpt2`. When the ID given is not the Hub's, one `INFO:` line
+says which model is read
+([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)), and the
+name, the URL, the document id and each spdxId come from the Hub's ID:
+
+```text
+INFO: URL=<url>: the Hub names this model by another id; read as Hugging Face model <target> [url-moved/hub-id]
+```
+
+When the Hub gives no ID (its `model_info()` request failed, or `HF_ENDPOINT`
+is refused), the model keeps the ID as given.
 
 An ID follows the Hub's own rule (as `huggingface_hub` checks it): each part
 is 1 to 96 of `A-Z`, `a-z`, `0-9`, `_`, `.`, `-`, starts and ends with a

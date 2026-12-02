@@ -135,11 +135,23 @@ entries stay in the last section for history.
   (`https://huggingface.co/acme`), read as the one-part model id `acme`, for
   a model named `acme`. The catalogue summary says the match is by name. A
   fix needs the model's own source (a Hub id against a file path) at the
-  match. The match is also case-sensitive, where the Hub's ids are not: the
-  model `Org-A/Llama` with the base `org-a/llama` gets no own-base warning
-  and a stub of its own base, and two cards' `Org-A/Llama` and `org-a/llama`
-  give two stubs; the follow-up case-folding PR addresses it.
+  match. Since #627 the match folds the case of a Hub id
+  (`core/hub_repo_id.hub_repo_key`; that part is fixed, see
+  [id-registry-and-identity.md](id-registry-and-identity.md)), so the two
+  false matches hold in any letter case (`name="GPT2"`, `base_model="gpt2"`).
   *Found 2026-12-02, round-3 review of #604; case point from its round 4.*
+- [ ] **A Hub dataset is named as the card spells it (S).** A model is named
+  by the id `model_info()` gives (#627); a card's dataset keeps the card's
+  spelling (`dataset_info()`'s `id` is not read:
+  `extract/remote/huggingface_dataset.py`). One document folds two spellings
+  into the first (`dataset_key`), but two cards' `Org/Data` and `org/data`
+  give two names, and `id import` keys the dataset by the name as spelt, so a
+  `loom.Run` dataset `org/data` misses the entry `Org/Data` (the registry key
+  of a dataset is its first spelling, not folded as a model's is). Fix: name
+  it by the Hub's id where it is asked, and key a dataset name through
+  `hub_repo_key` on every route, with the `registry-conflict/spelling`
+  warning reworked.
+  *Found 2026-12-02, Hub id case work (#627).*
 - [ ] **A base model URL with a revision loses it in the stub (S).** A card's
   `base_model: https://huggingface.co/o/m/tree/v1` gives the stub `o/m` with
   the locator `https://huggingface.co/o/m`: no `packageVersion`, no revision

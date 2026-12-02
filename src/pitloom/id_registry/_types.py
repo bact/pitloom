@@ -27,6 +27,7 @@ from packaging.utils import canonicalize_name, canonicalize_version
 
 from pitloom.core.file_hash import stated_sha256_hex
 from pitloom.core.given_path import given_spelling
+from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.pep440 import parse_version
@@ -61,6 +62,7 @@ __all__ = [
     "_require_names",
     "_unstorable_name_error",
     "is_utf8_text",
+    "model_name_key",
     "package_key",
     "package_version_key",
     "split_package_key",
@@ -142,6 +144,19 @@ def package_key(name: str, version: str | None) -> str:
     return unicodedata.normalize(
         "NFC", encoded if part is None else f"{encoded}@{part}"
     )
+
+
+def model_name_key(name: str) -> str:
+    """The :data:`AI_PACKAGE_TYPE` key of a model that has no path key (a
+    Hugging Face model, a model with no file below the root): *name*, in
+    lower case when it is a Hub repository id with an owner (``owner/name``:
+    :func:`~pitloom.core.hub_repo_id.hub_repo_key`), as the Hub compares
+    ids, so ``Org-A/Llama`` and ``org-a/llama`` are one key. A name with no
+    owner (a plain name; a file's stem, which holds no ``/``) is kept as
+    given: the Hub names every model with its owner, and two such names
+    may differ only in case. Every route that keys a model by a name it was
+    given does it through here; a path key is never folded."""
+    return hub_repo_key(name) if "/" in name else name
 
 
 def split_package_key(key: str) -> tuple[str, str | None]:

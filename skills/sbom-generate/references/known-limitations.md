@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -160,6 +160,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   is read at the default branch, said by `[hub-revision-unpinned/url]`: tell
   the user the SBOM is not of that revision. An id breaking the Hub's rule
   (`a/b--c`) is refused in a URL (`[hf-url-invalid]`) and is a local path bare.
+  A model is named by the id the Hub gives it, not the one typed (another
+  letter case, a renamed or moved model), said by one `INFO:`
+  (`[url-moved/hub-id]`): the SBOM's name, URL and ids are that id's.
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2

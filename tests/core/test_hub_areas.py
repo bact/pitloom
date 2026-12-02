@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_NOT_OWNERS
+from pitloom.core.hub_repo_id import is_hub_repo_id
 
 _READERS = (
     "pitloom.core.hub_areas",

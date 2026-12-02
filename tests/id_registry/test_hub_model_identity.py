@@ -6,7 +6,9 @@
 """A Hugging Face model's identity is its whole repository id: two owners'
 models of one name never share an spdxId, on any surface that reads one, and
 ``id import`` writes the key ``loom.use_model`` looks the model up by, and
-never a base-model stub under the name of the model it stands for.
+never a base-model stub under the name of the model it stands for. The id is
+the one the Hub gives the model, and a key is that id in lower case, so
+one model is one identity however its id is typed.
 
 See also: tests/extract/remote/test_huggingface_parse.py (the id a target
 names), tests/id_registry/test_surfaces_model_held_ids.py (held model ids).
@@ -17,6 +19,7 @@ names), tests/id_registry/test_surfaces_model_held_ids.py (held model ids).
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import cast
 
@@ -33,6 +36,10 @@ from tests.id_registry.surfaces_base import _run_cli
 
 _SHA = "89abcdef0123456789abcdef0123456789abcdef"
 _INFO = {"author": "acme", "sha": _SHA}
+#: What the Hub answers when it names the model asked for ``org-a/llama``,
+#: and what the ``INFO:`` of an id typed otherwise says.
+_NAMED = {**_INFO, "id": "org-a/llama"}
+_RENAMED = "the Hub names this model by another id"
 
 
 def _model(sbom: str) -> tuple[str, str]:
@@ -76,12 +83,66 @@ def test_two_owners_of_one_name_at_one_commit_get_two_ids(
     ],
     ids=["id", "url", "page", "case", "one-part"],
 )
+@pytest.mark.parametrize("named", [None, "", "a/b--c", 7], ids=repr)
 def test_the_name_is_the_whole_repository_id(
-    source: str, name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    source: str,
+    name: str,
+    named: object,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """As typed when the Hub gives no id, or an answer that is none."""
     monkeypatch.chdir(tmp_path)
-    with _patch_hf_calls(hub_info=_INFO):
-        assert read_huggingface(source).name == name
+    info = dict(_INFO) if named is None else {**_INFO, "id": named}
+    caplog.set_level(logging.INFO, logger="pitloom")
+    with _patch_hf_calls(hub_info=info):
+        meta = read_huggingface(source)
+    assert (meta.name, meta.url) == (name, f"https://huggingface.co/{name}")
+    assert not [m for m in caplog.messages if _RENAMED in m]
+
+
+@pytest.mark.parametrize("surface", list(MODEL_SURFACES))
+@pytest.mark.parametrize(
+    "typed",
+    ["Org-A/Llama", "http://hf.co/ORG-A/llama/tree/main", "old-org/llama-1"],
+    ids=["case", "url", "moved"],
+)
+def test_one_model_is_one_sbom_however_its_id_is_typed(
+    surface: str,
+    typed: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The model is named by the id the Hub gives it (another letter case, a
+    moved model): the name, the URL, the document and every spdxId are that
+    id's, and one ``INFO:`` says which model was read."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")  # one creation time
+    caplog.set_level(logging.INFO, logger="pitloom")
+    sboms, said = [], []
+    for source in ("org-a/llama", typed):
+        caplog.clear()
+        with _patch_hf_calls(hub_info=_NAMED):
+            sboms.append(
+                MODEL_SURFACES[surface](cast(Path, source), tmp_path, monkeypatch)
+            )
+        said.append(
+            [
+                (r.getMessage(), getattr(r, "pitloom_code", None))
+                for r in caplog.records
+                if _RENAMED in r.getMessage()
+            ]
+        )
+    assert _model(sboms[0])[0] == "org-a/llama"
+    assert typed not in sboms[1] and sboms[1] == sboms[0]
+    page = "https://huggingface.co/" + typed.split("hf.co/")[-1].split("/tree")[0]
+    line = f"URL={page}: {_RENAMED}; read as Hugging Face model"
+    assert said == [
+        [],
+        [(f"{line} https://huggingface.co/org-a/llama", "url-moved/hub-id")],
+    ]
 
 
 def _used(registry: Path, name: str, out: Path) -> str:
@@ -114,6 +175,43 @@ def test_id_import_keys_the_model_as_a_loom_run_looks_it_up(
     # Neither the other owner's model nor the bare name takes the held id.
     for other in ("org-b/llama", "llama"):
         assert _used(registry, other, tmp_path / "b.json") != imported
+
+
+def test_a_hub_id_is_one_registry_key_in_any_letter_case(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """With no id from the Hub the SBOM names the model as typed; ``id
+    import``, ``-e`` and a loom run still key it in lower case, and a name
+    with no owner is kept as given."""
+    monkeypatch.chdir(tmp_path)
+    with _patch_hf_calls(hub_info=_INFO):
+        sbom = MODEL_SURFACES["cli-model"](
+            cast(Path, "Org-A/Llama"), tmp_path, monkeypatch
+        )
+    name, imported = _model(sbom)
+    assert name == "Org-A/Llama"
+    registry = tmp_path / "r.json"
+    argv = ["id", "import", "out.spdx3.json", "-o", str(registry)]
+    assert _run_cli(monkeypatch, argv) == 0
+    assert _held_models(registry) == {"org-a/llama": imported}
+    for spelling in ("org-a/llama", "Org-A/Llama", "ORG-A/LLAMA"):
+        assert _used(registry, spelling, tmp_path / "a.json") == imported
+    assert _used(registry, "org-b/llama", tmp_path / "b.json") != imported
+
+    pins = tmp_path / "pins.json"
+    (tmp_path / "src").mkdir()
+    capsys.readouterr()
+    argv = ["id", "generate", "-o", str(pins), "src"]
+    for pin in ("Org-B/Llama", "Llama"):
+        argv += ["-e", f"{pin}:{AI_PACKAGE_TYPE}"]
+    assert _run_cli(monkeypatch, argv) == 0
+    assert "INFO: ID registry: -e Org-B/Llama stored as org-b/llama" in (
+        capsys.readouterr().err
+    )
+    held = _held_models(pins)
+    assert set(held) == {"org-b/llama", "Llama"}
+    assert _used(pins, "ORG-B/LLAMA", tmp_path / "c.json") == held["org-b/llama"]
+    assert _used(pins, "llama", tmp_path / "d.json") != held["Llama"]
 
 
 def test_a_model_is_not_its_own_base_model(
@@ -208,3 +306,19 @@ def test_a_harvest_leaves_a_base_model_stub_out_and_reserves_its_id() -> None:
         (AI_PACKAGE_TYPE, "org-a/llama"): f"{namespace}#AIPackage-m-1"
     }  # the stub of the same name makes the key neither ambiguous nor its own
     assert registry.id_counters["AIPackage-m"] == 3
+
+
+def test_a_harvest_keys_a_hub_id_in_lower_case() -> None:
+    """A library caller's object set, as ``id import`` and a loom run do."""
+    namespace = "https://ids.example/ns"
+    registry = IdRegistry(namespace=namespace)
+    objects = spdx3.SHACLObjectSet()
+    for number, name in enumerate(("Org-A/Llama", "Llama"), 1):
+        objects.add(
+            spdx3.ai_AIPackage(spdxId=f"{namespace}#AIPackage-m-{number}", name=name)
+        )
+    registry.harvest(objects)
+    assert sorted(registry.elements) == [
+        (AI_PACKAGE_TYPE, "Llama"),  # no owner: as given
+        (AI_PACKAGE_TYPE, "org-a/llama"),
+    ]
