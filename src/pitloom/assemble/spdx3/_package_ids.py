@@ -84,7 +84,6 @@ def resolve_package_id(
     return session.lookup_package(package_claimant(label, name, version), name, version)
 
 
-# pylint: disable-next=too-few-public-methods
 class DependencyIdHits:
     """Registry hits for dependency packages, keyed by package key (PEP 503
     name and PEP 440 version, :attr:`DependencyGroup.key`).

@@ -270,7 +270,6 @@ def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMe
     # No input is known to reach this (60,000 fuzzed documents did not): a
     # bug, said as one, still the documented ValueError. Its text names the
     # type only: an exception's text may quote the document.
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         raise InternalError(
             f"reading Croissant source {quote_source(source)} raised "
