@@ -68,7 +68,9 @@ when it carries a supported format's magic (usually fastText or CRFsuite), and n
 warning is given otherwise. GGUF and CRFsuite magics are printable, so text can
 begin with one: under a suffix other than its own (`.gguf`; `.crfsuite`), a GGUF
 file also needs a version from 1 to 65535 at bytes 4-8, read in either byte order,
-and a CRFsuite file its model type `FOMC` at bytes 8-12. A text file
+and a CRFsuite file its model type `FOMC` at bytes 8-12. `.model` is scanned
+for CRFsuite but is not its own suffix for this rule (only `.crfsuite` is), so
+a `.model` file needs the magic and `FOMC`. A text file
 `notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
 read as GGUF, and the reader says what is wrong with it.
 

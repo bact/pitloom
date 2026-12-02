@@ -275,8 +275,8 @@ that table:
 **Not detected, or not scanned:**
 
 - A `.bin` file without the fastText (or another format's) magic bytes, or
-  a `.model` file without the CRFsuite one, is not detected, and no warning
-  is given: other tools use these suffixes too. Only files with a model
+  a `.model` file without the CRFsuite magic and the model type `FOMC`, is
+  not detected, and no warning is given: other tools use these suffixes too. Only files with a model
   extension are candidates; a model renamed to `weights.dat` is not found.
 - Models inside archives other than those a reader opens itself: a model
   in a `.zip`, `.tar` or nested wheel is not found. The readers open the
