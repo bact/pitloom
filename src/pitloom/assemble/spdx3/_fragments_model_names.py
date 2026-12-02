@@ -43,6 +43,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _paths_suffix_match,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._provenance_encoders import fields_statement_key
 from pitloom.assemble.spdx3.provenance import (
     annotation_fields_statement,
     provenance_comment_line,
@@ -140,14 +141,15 @@ def _drop_annotation_field(
     statement naming it (at *evidence*, when given); ``None`` when nothing
     is left of it."""
     parsed = annotation_fields_statement(annotation)
+    key = fields_statement_key(field_name)
     if (
         parsed is None
-        or field_name not in parsed[1]
-        or not _at_level(parsed[1][field_name], evidence)
+        or key not in parsed[1]
+        or not _at_level(parsed[1][key], evidence)
     ):
         return annotation
     statement, fields = parsed
-    del fields[field_name]
+    del fields[key]
     if not fields:
         return None
     annotation.statement = canonical_json(statement)

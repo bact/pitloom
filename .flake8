@@ -4,4 +4,4 @@ extend-ignore = E203
 max-line-length = 88
 max-complexity = 13
 # max-cognitive-complexity Target: 15
-max-cognitive-complexity = 20
+max-cognitive-complexity = 19

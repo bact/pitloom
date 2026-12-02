@@ -359,6 +359,21 @@ def _check_value_types(
             assert _TYPE_PATTERNS[kind].fullmatch(text), (key, text)
 
 
+def _check_values_match(
+    metadata: dict[str, Any], properties: dict[str, str], hyper: dict[str, str]
+) -> None:
+    """Each statement value is its property's text (a collection spelt as in
+    it) and its hyperparameter's."""
+    for key, value in metadata.items():
+        text = properties.get(key)
+        if isinstance(value, str):
+            assert text is None or value == text
+        elif text is not None and (parsed := _json_collection(text)) is not None:
+            assert value == _spelt(parsed)  # elements spelt as in the text
+        if key in hyper:
+            assert value == hyper[key]
+
+
 @pytest.mark.parametrize("case_id", sorted(_CASES))
 def test_annotation_collections_are_arrays_and_scalars_text(
     case_id: str, tmp_path: Path
@@ -390,14 +405,7 @@ def test_annotation_collections_are_arrays_and_scalars_text(
         set(case.lists)
         | {k for k in metadata if file_keys and f"{k}.length" in meta.properties}
     )
-    for key, value in metadata.items():
-        text = meta.properties.get(key)
-        if isinstance(value, str):
-            assert text is None or value == text
-        elif text is not None and (parsed := _json_collection(text)) is not None:
-            assert value == _spelt(parsed)  # elements spelt as in the text
-        if key in sbom.hyperparameters:
-            assert value == sbom.hyperparameters[key]
+    _check_values_match(metadata, meta.properties, sbom.hyperparameters)
     for key, value in (case.expected or {}).items():
         assert metadata[key] == value
 
