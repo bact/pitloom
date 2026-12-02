@@ -93,7 +93,7 @@ type = "person"
 def test_embed_wheel_content_type_reaches_sbom_files(tmp_path: Path) -> None:
     """content-type detection must reach the Build SBOM's file list.
 
-    ``_build_sbom_from_project_and_wheel`` merges ``get_wheel_files()``'s
+    ``build_sbom_from_project_and_wheel`` merges ``get_wheel_files()``'s
     content-type/file-header data onto ``wheel_metadata``'s file records
     (see ``pitloom._embed_overlay.merge_file_extras``); guards against that
     data being computed but never reaching the assembled SBOM.
@@ -144,7 +144,7 @@ def test_embed_wheel_preserves_wheel_truth_and_merges_content_type(
 ) -> None:
     """Merging must keep the wheel's own file list and hashes intact.
 
-    ``_build_sbom_from_project_and_wheel`` must not replace
+    ``build_sbom_from_project_and_wheel`` must not replace
     ``wheel_metadata.files`` outright with a project-dir rescan: that would
     report hashes of the *current* source tree instead of the wheel's own
     already-built bytes. This checks the wheel's bytes are kept (and its
@@ -273,7 +273,7 @@ def test_embed_wheel_scan_failure_keeps_wheel_files(
     """A get_wheel_files() scan failure must not empty the SBOM's file list.
 
     ``get_wheel_files()`` returns ``(None, [], <no-op cleanup>)`` on any
-    scan failure; the merge in ``_build_sbom_from_project_and_wheel``
+    scan failure; the merge in ``build_sbom_from_project_and_wheel``
     must fall back to the wheel's own files rather than propagating
     that empty result.
     """

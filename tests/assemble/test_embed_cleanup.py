@@ -52,7 +52,7 @@ def test_embed_wheel_defers_cleanup_past_ai_model_scan(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``embed.py``'s ``_build_sbom_from_project_and_wheel`` has the same
+    """``embed.py``'s ``build_sbom_from_project_and_wheel`` has the same
     cleanup-timing hazard as ``generate_project_sbom()`` (see the sibling
     test in ``test_generate_project_sbom_allow_build.py``):
     ``scan_project_for_ai_models()`` runs after ``get_wheel_files()`` and
@@ -110,7 +110,7 @@ def test_embed_wheel_cleanup_runs_even_if_step_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
 ) -> None:
     """One case per step inside the ``EmbedFileCache`` block
-    of ``_build_sbom_from_project_and_wheel()`` (``_embed_build_sbom.py``),
+    of ``build_sbom_from_project_and_wheel()`` (``_embed_build_sbom.py``),
     whose exit runs the discovery cleanup: a build-and-read temp
     directory must not leak whichever of the five steps after
     ``get_wheel_files()`` returns (the file-extras merge, the

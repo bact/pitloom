@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-10-15
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,7 @@ such wheels. After the first review round, 295 unique wheels: 283 unchanged,
 
 ## Three rules became one
 
-`read_wheel` (any depth, last wins), `_find_dist_info_prefix` (top level;
+`read_wheel` (any depth, last wins), `find_dist_info_prefix` (top level;
 several: raw `startswith` on the file name's first segment) and the model
 scan (top level, PEP 427 file name, PEP 503/440) now share
 `pitloom.core.wheel_dist_info`. Only a top-level directory can be the
