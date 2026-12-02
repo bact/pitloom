@@ -59,6 +59,11 @@ _DID: Final = (
 )
 
 
+def registry_line(level: str, text: str) -> Line:
+    """A line of *level*: the registry's prefix, then *text*."""
+    return Line(level=level, template=f"{REGISTRY_PREFIX}{text}")
+
+
 def _line(condition: str) -> Line:
     """The ``ERROR`` line naming the registry file, then *condition*."""
     return Line(level="ERROR", template=f"{_SUBJECT}{condition}")

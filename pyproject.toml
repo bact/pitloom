@@ -446,8 +446,8 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.mccabe]
-# Ratchet ceiling lowered to 14. AGENTS.md target is 10.
-max-complexity = 14
+# Ratchet ceiling lowered to 13. AGENTS.md target is 10.
+max-complexity = 13
 
 [tool.coverage.run]
 branch = true
