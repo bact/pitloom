@@ -31,6 +31,7 @@ from pitloom.messages._field_writers import cut_name
 from pitloom.messages._types import Line
 from pitloom.messages._wheel_sboms import (
     BOTH_PART_MISSING_LINE,
+    CEILED_LINE,
     DATETIME_NOT_RECORDABLE,
     FLOORED_LINE,
     KEPT_LINE,
@@ -327,6 +328,15 @@ def say_entry_date_floored(log: logging.Logger, archive: Archive) -> None:
     1980-01-01, the earliest a ZIP archive can record
     (``datetime-not-recordable``)."""
     emit(log, DATETIME_NOT_RECORDABLE, logging.INFO, line=FLOORED_LINE, archive=archive)
+
+
+def say_entry_date_ceiled(log: logging.Logger, archive: Archive) -> None:
+    """The one ``WARNING:`` on *log*: the SBOM entry of *archive* is dated
+    2107-12-31, the latest a ZIP archive can record
+    (``datetime-not-recordable``)."""
+    emit(
+        log, DATETIME_NOT_RECORDABLE, logging.WARNING, line=CEILED_LINE, archive=archive
+    )
 
 
 def sbom_name_conflict(
