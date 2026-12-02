@@ -21,10 +21,10 @@ from typing import Any
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.export.spdx3_json import (
-    _deduplicate_creation_infos,
-    _deduplicate_named_elements,
-    _graph_sort_key,
+from pitloom.export._spdx3_graph import (
+    deduplicate_creation_infos,
+    deduplicate_named_elements,
+    graph_sort_key,
 )
 from pitloom.extract.project import read_project
 
@@ -233,7 +233,7 @@ def test_creation_info_deduplication() -> None:
     }
     graph: list[dict[str, Any]] = [ci_shared, ci_duplicate, pkg]
 
-    result = _deduplicate_creation_infos(graph)
+    result = deduplicate_creation_infos(graph)
 
     ci_nodes = [e for e in result if e["type"] == "CreationInfo"]
     assert len(ci_nodes) == 1, "Duplicate CreationInfo must be removed"
@@ -265,7 +265,7 @@ def test_creation_info_deduplication_distinct_kept() -> None:
     }
     graph = [ci_a, ci_b]
 
-    result = _deduplicate_creation_infos(graph)
+    result = deduplicate_creation_infos(graph)
     assert len(result) == 2, "Distinct CreationInfo nodes must not be merged"
 
 
@@ -279,7 +279,7 @@ def test_named_element_deduplication_identical() -> None:
     }
     graph: list[dict[str, Any]] = [dict(pkg), dict(pkg)]
 
-    result = _deduplicate_named_elements(graph)
+    result = deduplicate_named_elements(graph)
     assert len(result) == 1, "Identical named elements must be deduplicated"
     assert result[0]["spdxId"] == pkg["spdxId"]
 
@@ -295,7 +295,7 @@ def test_named_element_deduplication_conflict_retained() -> None:
     pkg_b = {**pkg_a, "software_packageVersion": "1.0.1"}  # version differs
     graph: list[dict[str, Any]] = [pkg_a, pkg_b]
 
-    result = _deduplicate_named_elements(graph)
+    result = deduplicate_named_elements(graph)
     assert len(result) == 2, "Conflicting named elements must all be retained"
 
 
@@ -309,12 +309,12 @@ def test_named_element_deduplication_no_spdx_id_passthrough() -> None:
     }
     graph: list[dict[str, Any]] = [ci]
 
-    result = _deduplicate_named_elements(graph)
+    result = deduplicate_named_elements(graph)
     assert result == graph
 
 
 def test_graph_sort_key_priority_order() -> None:
-    """_graph_sort_key must assign lower values to higher-priority types."""
+    """graph_sort_key must assign lower values to higher-priority types."""
     elements = [
         {"type": "software_Sbom", "spdxId": "https://example.org/Sbom-1"},
         {"type": "Bom", "spdxId": "https://example.org/Bom-1"},
@@ -322,7 +322,7 @@ def test_graph_sort_key_priority_order() -> None:
         {"type": "CreationInfo", "@id": "_:CreationInfo0"},
         {"type": "software_Package", "spdxId": "https://example.org/Package-1"},
     ]
-    sorted_elements = sorted(elements, key=_graph_sort_key)
+    sorted_elements = sorted(elements, key=graph_sort_key)
     sorted_types = [e["type"] for e in sorted_elements]
 
     assert sorted_types[0] == "CreationInfo"
