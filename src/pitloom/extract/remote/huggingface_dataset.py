@@ -41,7 +41,8 @@ from pitloom.core.dataset_metadata import (
     DatasetMetadata,
     DatasetReference,
 )
-from pitloom.core.dataset_names import dataset_key, is_hub_repo_id
+from pitloom.core.dataset_names import dataset_key
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import REPOSITORY_OWNER_METHOD, originator_names
 from pitloom.core.provenance import provenance_segment

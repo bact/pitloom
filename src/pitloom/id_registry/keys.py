@@ -7,8 +7,9 @@
 
 An artifact with a file or directory below the registry's project root is
 keyed by its path from that root (tier 1, :func:`path_key`); anything else
-keeps its name (tier 2), and a ``software_Package`` its name and version
-(:func:`package_key`). A path key is ``/``-separated, NFC, never
+keeps its name (tier 2; a model's through :func:`model_name_key`, so a
+Hugging Face id is one key in any letter case), and a ``software_Package``
+its name and version (:func:`package_key`). A path key is ``/``-separated, NFC, never
 case-folded. A layout alias (:func:`is_layout_alias`) is the same file
 under a ``src/`` or ``lib/`` layout's installed path (:data:`LAYOUT_ROOTS`).
 
@@ -31,6 +32,7 @@ from pitloom.core.path_confine import inside_ancestor
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
+    model_name_key,
     package_key,
     package_version_key,
     split_package_key,
@@ -50,6 +52,7 @@ __all__ = [
     "file_lookup_key",
     "is_layout_alias",
     "join_key",
+    "model_name_key",
     "on_disk_path",
     "package_key",
     "package_version_key",

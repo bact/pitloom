@@ -25,6 +25,7 @@ from pitloom.id_registry import (
     PACKAGE_TYPE,
     IdRegistry,
     artifact_key,
+    model_name_key,
     package_key,
     sha256_file,
     split_package_key,
@@ -163,13 +164,16 @@ def _file_entry(
 ) -> tuple[str, str | None]:
     """A model's or a file's key and SHA-256: its path key and the file's
     SHA-256 (streamed) when it is a regular file below the root, as every
-    lookup of it is; else *name* and none, with one
-    ``registry-path-key-unusable`` ``INFO:``."""
+    lookup of it is; else *name* (a model's through
+    :func:`~pitloom.id_registry.model_name_key`: a Hugging Face id in lower
+    case) and none, with one ``registry-path-key-unusable`` ``INFO:``."""
     key = artifact_key(registry, path=path, name=name)
     if key.path and is_regular_file(path):
         return key.key, sha256_file(path)
+    by_name = name
     if type_name == AI_PACKAGE_TYPE:
         reason = KEY_MODEL_PIN
+        by_name = model_name_key(name)
     else:
         reason = KEY_NOT_A_FILE if key.path else name_key_reason(path)
     emit(
@@ -180,7 +184,7 @@ def _file_entry(
         entity=name,
         key_reason=reason,
     )
-    return name, None
+    return by_name, None
 
 
 def entity_entry(

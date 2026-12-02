@@ -25,7 +25,7 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
-from pitloom.core.dataset_names import is_hub_repo_id
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.extract.remote import huggingface_dataset as hub_dataset
 from pitloom.extract.remote import read_huggingface
 from pitloom.extract.remote._hub_files import FileKind

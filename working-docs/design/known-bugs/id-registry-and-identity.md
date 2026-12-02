@@ -183,13 +183,59 @@ release ships.
   uuid, the `ai_AIPackage` spdxId and the `id import` key all carry the owner,
   and the key is the one `loom.use_model("org-a/llama")` looks up. Decided:
   change the name, not add a second identity field (`id import` reads only
-  the name; one copy cannot drift); the id is kept as spelt (letter case
-  included: the Hub's own spelling is not asked for), a one-part id (`gpt2`)
+  the name; one copy cannot drift); the id was kept as spelt (letter case
+  included; reversed by #632, next entry), a one-part id (`gpt2`)
   stays; the default output file keeps the last segment, as a local model's
   keeps its file name. The pinned remote key (`huggingface.co/<id>@<sha40>`,
   entry above) takes this id unchanged. (Was: `loom model org-a/llama` and
   `org-b/llama` at one commit got identical spdxIds, no registry needed, and
   `id import` keyed the model `llama`.)
+- [x] **A Hub model's identity followed the letter case typed (S).** Fixed by
+  #632. The Hub compares ids without regard to case and answers a moved model
+  under its old id, so `loom model OpenAI-Community/GPT2` and
+  `openai-community/gpt2` (one revision) got two names, two document ids and
+  two registry keys; base-model stub matching and the own-base check (#604)
+  were case-sensitive too. Now: (1) where the Hub is asked, its files are
+  read from the repository `model_info().id` names
+  (`extract/remote/_hub_api.hub_named_id`, a server's text taken only when
+  it is a repository id); the model is named by that id only when it is an
+  `owner/name` id differing from the one typed in letter case alone
+  (`hub_model_name`, `url-moved/hub-id-case`). A one-part id (`GPT2`) is
+  kept as typed, online or not, as its registry key is (a round-2 rule
+  naming `GPT2` `gpt2` when the Hub answered was removed by round 3: name
+  and key then depended on the answer). A moved model (`gpt2`, now
+  `openai-community/gpt2`) keeps the id typed for its name, URL, PURL name
+  and registry key (its document id and spdxIds follow the commit the Hub
+  answers with, none when it fails), with one `WARNING:` (`url-moved/hub-id`)
+  naming the new id: adopting it made `id import` key `openai-community/gpt2`
+  online but `gpt2` when the Hub did not answer (429, offline, a refused
+  `HF_ENDPOINT`), and `loom.use_model("gpt2")` missed (round-1 review of
+  #632). The default output file keeps
+  the last part of the id typed (decided before the Hub is asked). (2)
+  Where it is not asked, an id is compared and keyed
+  through one helper, `core/hub_repo_id.hub_repo_key` (lower case when the
+  text is a Hub id): a dataset (`dataset_key`), a base-model stub and the
+  own-base check (`_ai_base_model._name_keys`), and the tier-2 registry key
+  of a model (`id_registry.model_name_key`: `id import`, a harvest, `-e`,
+  `loom.Run`, `model_lookup_key`), which folds only a name with an owner (a
+  name without one is a file's stem or a plain name far more often than a Hub
+  id; a path key is never folded). Names shown stay as spelt or as the Hub
+  gave them. Rejected: folding in `_element_key` (it cannot tell a model's
+  path key, never folded, from a name); a second identity field. Not covered:
+  `IdRegistry.register()` stores the key given (documented); a registry
+  entry under a 0.25.1 short name is not migrated
+  (`docs/id-registry-keys.md`, "What changed for an existing registry"),
+  nor is a capital-letter `owner/name` entry: it is neither reused nor
+  moved, and a `loom.Run` miss names it once per key in a run
+  (`registry-entry-missing/key-case`, `_loom_caller._case_variants`: never a
+  hashed entry or a key naming a path below the root). Round 1 found such an
+  entry reported as `registry-conflict/type`; round 2 reused and moved it
+  (`held_model_spelling`), which round 3 found matched a real model file's
+  path key (`-e models/foo.gguf` moved `models/Foo.gguf`'s entry) and was
+  removed. Not covered either: a dataset's name and registry key
+  ([remote-sources-lfs-and-datasets.md](remote-sources-lfs-and-datasets.md)).
+  *Found 2026-12-02, round-1 review after #598 and #604 (identity-3,
+  messages-1).*
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.

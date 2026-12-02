@@ -14,6 +14,11 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 from __future__ import annotations
 
 from pitloom.messages._hub import (
+    HUB_ID_CASE,
+    HUB_ID_CASE_KEPT_LINE,
+    HUB_ID_CASE_LINE,
+    HUB_ID_MOVED,
+    HUB_ID_MOVED_LINE,
     HUB_RESPONSE_INVALID,
     HUB_RESPONSE_LINE,
     HUB_REVISION_UNPINNED,
@@ -71,6 +76,11 @@ __all__ = [
     "GIT_NETWORK_FAILED_LINE",
     "GIT_REDIRECT_OUTCOME",
     "GIT_TIMEOUT_LINE",
+    "HUB_ID_CASE",
+    "HUB_ID_CASE_KEPT_LINE",
+    "HUB_ID_CASE_LINE",
+    "HUB_ID_MOVED",
+    "HUB_ID_MOVED_LINE",
     "HUB_RESPONSE_INVALID",
     "HUB_RESPONSE_LINE",
     "HUB_REVISION_UNPINNED",

@@ -27,6 +27,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`registry-conflict/spelling`](#registry-conflictspelling) | WARNING | A loom.Run script names one dataset two ways, and the ID registry pins the later spelling to another id than the first. | 0.25.0 |
 | [`registry-conflict/type`](#registry-conflicttype) | WARNING | A loom.Run script looks a model up by a name the ID registry holds only under another element type. | 0.25.0 |
 | [`registry-entry-missing`](#registry-entry-missing) | WARNING | A loom.Run script looks up an element the ID registry holds no entry for: expected on a first run, or for an element new since. | 0.25.0 |
+| [`registry-entry-missing/key-case`](#registry-entry-missingkey-case) | WARNING | A loom.Run script looks up a Hugging Face model (owner/name) that the ID registry holds no entry for under its key, the id in lower case, but holds under that id in another letter case (Org-A/Llama): an entry written before model keys were folded, or by IdRegistry.register() with the name as given. | 0.25.2 |
 | [`registry-hash-conflict`](#registry-hash-conflict) | WARNING, INFO | An element's content is not what its ID registry entry records: the SHA-256 differs, or (a model) the entry records none. Changed bytes are another element, so they get another id. | 0.25.0 |
 | [`registry-hash-conflict/gate`](#registry-hash-conflictgate) | INFO | An SBOM's element has another id than the ID registry entry that records its content's SHA-256, and the element states no hash or an older one. | 0.25.0 |
 | [`registry-hash-missing`](#registry-hash-missing) | WARNING, INFO | An ID registry lookup or pin has no SHA-256 to gate on: the element's content was not hashed (no file, a file gone, or over the hashing cap), or the pin records no hash. A pin given its hash later keeps its id. | 0.25.0 |
@@ -183,6 +184,29 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: ID registry: <kind> <entity> not found; minting a new spdxId [registry-entry-missing]
+  ```
+
+### `registry-entry-missing/key-case`
+
+- **Level**: WARNING.
+- **Means**: A loom.Run script looks up a Hugging Face model (owner/name) that
+  the ID registry holds no entry for under its key, the id in lower case, but
+  holds under that id in another letter case (Org-A/Llama): an entry written
+  before model keys were folded, or by IdRegistry.register() with the name as
+  given.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Minted a new id; the entry in another letter case is neither
+  reused nor moved. Said once per key in a run (a later miss of the key says
+  registry-entry-missing); never of a hashed entry or a key that names a path
+  below the registry's root.
+- **Tell the user**: which held key the line names, and that no lookup reads it.
+  To keep its id they rename that key to the id in lower case in the registry
+  file (with several, they keep one and delete the others). Do not edit the
+  registry for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: ID registry: model key <entity> not found; the registry holds it in another letter case as <entities>, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case [registry-entry-missing/key-case]
   ```
 
 ### `registry-hash-conflict`

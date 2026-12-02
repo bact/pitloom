@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,9 +36,49 @@ here `gpt2`; with nothing after the page kind it is read as a two-part id. A
 bare ID is `owner/name`, and is read as one only when no local path of that
 name exists (a dangling symbolic link is a local path).
 
-The model's `name` in the SBOM is its whole ID as given (`owner/name`, or the
-one part of a one-part id), so two owners' models of one name are two models
-with two spdxIds.
+The model's `name` in the SBOM is its whole ID (`owner/name`, or the one part
+of a one-part ID), so two owners' models of one name are two models with two
+spdxIds. The Hub compares IDs without regard to letter case: an `owner/name`
+ID typed in another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub
+spells it, so one model has one name however its case is typed, with one
+`INFO:` line
+([`url-moved/hub-id-case`](message-codes-network.md#url-movedhub-id-case)):
+
+```text
+INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
+```
+
+A one-part ID (`GPT2`) is named as given, online or not, as its ID registry
+key is ([Model name keys](id-registry-keys.md#model-name-keys)); when the Hub
+spells it in another case, the `INFO:` line says so:
+
+```text
+INFO: URL=<url>: the Hub names this model <target>, in another letter case; named by the one-part id as given [url-moved/hub-id-case]
+```
+
+A renamed or moved model still answers to its old ID (`gpt2` is now
+`openai-community/gpt2`). Its files are read from the repository the Hub
+names, but the SBOM keeps the ID as given: the name, the URL (which the Hub
+redirects), the PURL's name and the ID registry key are the old ID's, so a
+run the Hub does not answer (offline, rate-limited, a refused `HF_ENDPOINT`)
+names the model the same. The document id, the spdxIds and the PURL's
+`@<commit>` also depend on the commit the Hub answers with (the ids are
+derived from the name, the version and the format): a run that gets no
+answer has no version, so they differ from an answered run's, unless an ID
+registry pins the model's spdxId. The new ID is not in the SBOM; one
+`WARNING:` line names it
+([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
+model by it, give that ID, and use it in every run that names the model:
+
+```text
+WARNING: URL=<url>: named by the id as given; the Hub names this model by another id, <target> [url-moved/hub-id]
+```
+
+When the Hub gives no ID (its `model_info()` request failed, or `HF_ENDPOINT`
+is refused), the model keeps the ID as given, in its letter case. Without
+`-o`, `loom model` writes `<last part of the ID as given>.spdx3.json`, decided
+before the Hub is asked: `Org-A/Llama` writes `Llama.spdx3.json` whatever the
+Hub's spelling.
 
 An ID follows the Hub's own rule (as `huggingface_hub` checks it): each part
 is 1 to 96 of `A-Z`, `a-z`, `0-9`, `_`, `.`, `-`, starts and ends with a

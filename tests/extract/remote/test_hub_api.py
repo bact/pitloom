@@ -11,7 +11,8 @@ names, an :class:`~pitloom.core.internal_error.InternalError` passed on
 unsaid, the page URL a line names, and the failure text of a hostile server
 (or ``HF_ENDPOINT``) on one masked line.
 
-See also: tests/extract/remote/test_huggingface_api_timeout.py (a Hub that
+See also: tests/extract/remote/test_hub_named_id.py (the id the Hub names
+a repository by), tests/extract/remote/test_huggingface_api_timeout.py (a Hub that
 never answers), tests/extract/remote/test_hub_loopback.py (a Hub that
 answers with an error) and tests/messages/test_hub.py (the entries).
 """
@@ -32,7 +33,10 @@ from huggingface_hub.errors import HfHubHTTPError, OfflineModeIsEnabled
 
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote import _hub_api
-from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
+from pitloom.extract.remote._hub_api import (
+    repo_page_url,
+    say_hub_failure,
+)
 from pitloom.extract.remote.huggingface_dataset import (
     DATASET_INFO_OUTCOME,
     _load_dataset_info,
