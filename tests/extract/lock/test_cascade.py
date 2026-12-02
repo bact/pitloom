@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.internal_error import InternalError
+from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock import apply_locked_dependencies, cascade
 from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
@@ -143,6 +144,27 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
         [(code, text)] = coded(caplog)
         assert code == "lock-file-conflict"
         assert has_parts(text, "kept 'pylock.toml'", "dropped 'poetry.lock'")
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_the_previous_source_is_read_from_the_typed_origin(known: bool) -> None:
+    """The lock result a reader recorded is ranked by its
+    :class:`~pitloom.core.lock_origin.LockOrigin`, whatever the provenance
+    string says; an origin naming no lock source is the same internal error."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _write_pylock(Path(tmp), "httpx", "0.27.0")
+        metadata = ProjectMetadata(name="pkg", locked_dependencies=["a==1"])
+        name = "poetry.lock" if known else "mystery-tool"
+        metadata.record_lock_origin(LockOrigin(name, "resolved_lockfile"))
+        metadata.provenance["locked_dependencies"] = "worded another way"
+        if not known:
+            with pytest.raises(InternalError, match="mystery-tool"):
+                apply_locked_dependencies(metadata, Path(tmp))
+            return
+        apply_locked_dependencies(metadata, Path(tmp))
+    assert metadata.locked_dependencies_origin == LockOrigin(
+        "pylock.toml", "resolved_lockfile", "poetry.lock"
+    )
 
 
 def test_apply_locked_dependencies_unrecognized_previous_source_is_internal() -> None:
