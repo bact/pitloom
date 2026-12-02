@@ -213,8 +213,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   parameters replaced by the parameter count`, `[hyperparameter-conflict]`:
   nothing to do). Detail:
   <https://bact.github.io/pitloom/ai-model-formats/#producer-and-parameter-count>
-  and
-  <https://bact.github.io/pitloom/ai-model-formats/#what-the-count-counts>.
+  and <https://bact.github.io/pitloom/ai-model-formats/#what-the-count-counts>.
 - A name ending `...~` and 8 hex digits was cut at 1024 characters (code
   points), the digest of the whole name keeping two long names apart: the
   model's own name, or its file name stem, whichever is shown, and its
