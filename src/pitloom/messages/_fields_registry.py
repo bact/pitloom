@@ -11,14 +11,13 @@ See also: :mod:`pitloom.messages._fields` (every field, these included).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.namespace_problems import NAMESPACE_EMPTY, NAMESPACE_PROBLEMS
 from pitloom.messages._field_tables import ELEMENT_KINDS, KEY_REASONS, REGISTRY_PARTS
-from pitloom.messages._field_type import QUOTED, Field
+from pitloom.messages._field_type import QUOTED, Field, one_of
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     cut_entity_text,
@@ -51,7 +50,7 @@ REGISTRY_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "element_kind": Field(
-            "|".join(re.escape(kind) for kind in ELEMENT_KINDS),
+            one_of(ELEMENT_KINDS),
             plain_text,
             "<kind>",
             "what the element is: " + ", ".join(f"`{k}`" for k in ELEMENT_KINDS),
@@ -80,7 +79,7 @@ REGISTRY_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "key_reason": Field(
-            "|".join(re.escape(reason) for reason in KEY_REASONS),
+            one_of(KEY_REASONS),
             plain_text,
             "<key-reason>",
             "why the element is keyed by its name, or files by their path as "
@@ -102,14 +101,14 @@ REGISTRY_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "namespace_problem": Field(
-            "|".join(re.escape(problem) for problem in _PRINTED_PROBLEMS),
+            one_of(_PRINTED_PROBLEMS),
             plain_text,
             "<why>",
             "why a text cannot be a document namespace: "
             + ", ".join(f"`{p}`" for p in _PRINTED_PROBLEMS),
         ),
         "registry_part": Field(
-            "|".join(re.escape(part) for part in REGISTRY_PARTS),
+            one_of(REGISTRY_PARTS),
             plain_text,
             "<what>",
             "what of an element the ID registry cannot hold: "

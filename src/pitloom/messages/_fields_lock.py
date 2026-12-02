@@ -19,7 +19,6 @@ See also: :mod:`pitloom.messages._fields` (every field, these included),
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
@@ -27,7 +26,7 @@ from typing import Final
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import EXCERPT_CHARS, excerpt, one_line
 from pitloom.messages._field_tables import LOCK_KEYS, SOURCE_KINDS, VALUE_TYPES
-from pitloom.messages._field_type import Field
+from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     DescribedValue,
@@ -106,11 +105,6 @@ def value_type_text(value: object) -> str:
     return name
 
 
-def _one_of(table: tuple[str, ...]) -> str:
-    """A pattern matching exactly one entry of *table*."""
-    return "|".join(re.escape(entry) for entry in table)
-
-
 def _listed(table: tuple[str, ...]) -> str:
     """*table* for a meaning, each entry in backticks."""
     return ", ".join(f"`{entry}`" for entry in table)
@@ -168,7 +162,7 @@ LOCK_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "it (str.splitlines(); a continued line by its first)",
         ),
         "lock_key": Field(
-            _one_of(LOCK_KEYS),
+            one_of(LOCK_KEYS),
             plain_text,
             "<lock-key>",
             "the lock-file key the line is about: " + _listed(LOCK_KEYS),
@@ -191,14 +185,14 @@ LOCK_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "source_kind": Field(
-            _one_of(SOURCE_KINDS),
+            one_of(SOURCE_KINDS),
             plain_text,
             "<source-kind>",
             "the kind of source that gives no registry version: "
             + _listed(SOURCE_KINDS),
         ),
         "value_type": Field(
-            _one_of(VALUE_TYPES),
+            one_of(VALUE_TYPES),
             value_type_text,
             "<type>",
             "the type of the value the file holds, as Python names it: "
