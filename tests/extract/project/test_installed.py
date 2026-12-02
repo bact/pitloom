@@ -9,7 +9,8 @@
 See also: test_installed_reconcile.py for reconcile_installed_metadata()
 tests, and test_installed_integration.py for read_project()/
 resolve_project_with_lockfile() end-to-end integration cases (fixture-dir
-based, embed-wheel case, peek/reread dedup, determinism).
+based, embed-wheel case, peek/reread dedup, determinism), and
+test_installed_unreadable_marker.py for a marker file that cannot be read.
 """
 
 from __future__ import annotations

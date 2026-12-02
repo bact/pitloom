@@ -43,4 +43,4 @@ def test_find_installed_metadata_candidate_marker_that_cannot_be_read(
     else:
         ((code, message),) = records
         assert code == "file-unreadable"
-        assert has_parts(message, "PKG-INFO", "could not read")
+        assert has_parts(message, "PKG-INFO", "could not read for the project metadata")
