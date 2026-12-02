@@ -32,6 +32,7 @@ from pitloom.messages.network import (
     DOWNLOAD_TIMEOUT,
     DOWNLOAD_TIMEOUT_WARNING_LINE,
     HUB_ID_CASE,
+    HUB_ID_CASE_KEPT_LINE,
     HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_ID_MOVED_LINE,
@@ -87,19 +88,20 @@ def test_each_entry_says_what_the_plan_names(
 
 
 @pytest.mark.parametrize(
-    ("message", "line", "level", "actor"),
+    ("message", "lines", "level", "actor"),
     [
-        (HUB_ID_MOVED, HUB_ID_MOVED_LINE, "WARNING", "user"),
-        (HUB_ID_CASE, HUB_ID_CASE_LINE, "INFO", "none"),
+        (HUB_ID_MOVED, (HUB_ID_MOVED_LINE,), "WARNING", "user"),
+        (HUB_ID_CASE, (HUB_ID_CASE_LINE, HUB_ID_CASE_KEPT_LINE), "INFO", "none"),
     ],
     ids=["moved", "case"],
 )
 def test_the_hub_id_entries_are_of_the_network_topic(
-    message: Message, line: Line, level: str, actor: str
+    message: Message, lines: tuple[Line, ...], level: str, actor: str
 ) -> None:
     """A moved model keeps the id given, a ``WARNING:``: the user may want
-    the new one; one named in the Hub's letter case: nothing to do."""
-    assert MESSAGES[message.code] is message and message.lines == (line,)
+    the new one; one in the Hub's letter case (named as the Hub spells it,
+    or a one-part id as given): nothing to do."""
+    assert MESSAGES[message.code] is message and message.lines == lines
     assert (message.condition, message.effect, message.actor, message.since) == (
         "moved",
         "none",
@@ -107,7 +109,9 @@ def test_the_hub_id_entries_are_of_the_network_topic(
         "0.25.2",
     )
     assert FAMILY_TOPICS[message.family] == "network"
-    assert (line.level, set(line.fields)) == (level, {"url", "target"})
+    assert {(line.level, frozenset(line.fields)) for line in lines} == {
+        (level, frozenset({"url", "target"}))
+    }
 
 
 #: A Hub API request's WARNING line of each shared family: the line's
@@ -153,6 +157,7 @@ def _text(line: Line, **overrides: object) -> str:
         (TARGET_AMBIGUOUS_HF_URL, HF_URL_REWRITE_LINE),
         (HUB_ID_MOVED, HUB_ID_MOVED_LINE),
         (HUB_ID_CASE, HUB_ID_CASE_LINE),
+        (HUB_ID_CASE, HUB_ID_CASE_KEPT_LINE),
         (DOWNLOAD_FAILED, DOWNLOAD_FAILED_WARNING_LINE),
         (DOWNLOAD_TIMEOUT, DOWNLOAD_TIMEOUT_WARNING_LINE),
         (OFFLINE_UNUSABLE, OFFLINE_WARNING_LINE),
@@ -163,6 +168,7 @@ def _text(line: Line, **overrides: object) -> str:
         "hf-url",
         "hub-id",
         "hub-id-case",
+        "hub-id-case-kept",
         "failed",
         "timeout",
         "offline",
@@ -307,11 +313,21 @@ def test_a_hostile_url_is_one_masked_line_in_every_hub_line(
             target=hostile,
         ),
         _said(capsys, HUB_ID_MOVED, logging.WARNING, url=hostile, target=hostile),
-        _said(capsys, HUB_ID_CASE, logging.INFO, url=hostile, target=hostile),
+        *(
+            _said(
+                capsys,
+                HUB_ID_CASE,
+                logging.INFO,
+                line=line,
+                url=hostile,
+                target=hostile,
+            )
+            for line in (HUB_ID_CASE_LINE, HUB_ID_CASE_KEPT_LINE)
+        ),
     ]
     for err in said:
         (line,) = err.splitlines()
         assert f"URL={shown}: " in line
         assert "s3cret" not in err and _TOKEN not in err and "\x1b" not in err
         assert trusted(line) is not None
-    assert said[2].count(shown) == said[3].count(shown) == said[4].count(shown) == 2
+    assert [err.count(shown) for err in said[2:]] == [2, 2, 2, 2]

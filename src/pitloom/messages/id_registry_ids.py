@@ -64,9 +64,9 @@ from pitloom.messages._registry_keys import (
     HASHLESS_PIN_LINE,
     IDENTITY_UNKNOWN_LINE,
     INDEX_PATH_NO_EFFECT,
+    KEY_CASE_LINE,
     MODEL_FILE_ENTRY_KEY,
     MODEL_IMPORTED_BY_NAME_LINE,
-    MODEL_KEY_CASE_LINE,
     MODEL_NO_PATH_LINE,
     MODEL_NOT_A_FILE_LINE,
     MODEL_NOT_RECORDED_LINE,
@@ -77,6 +77,7 @@ from pitloom.messages._registry_keys import (
     PIN_GATED_LINE,
     PIN_WITHOUT_HASH_LINE,
     REGISTRY_ENTRY_MISSING,
+    REGISTRY_ENTRY_MISSING_KEY_CASE,
     REGISTRY_HASH_MISSING,
     REGISTRY_IDENTITY_MISSING,
     REGISTRY_KEY_MOVED,
@@ -103,20 +104,6 @@ def info_name_key(
     )
 
 
-def info_model_key_case(log: logging.Logger, key: str, held: str) -> None:
-    """The one ``INFO:`` (``registry-key-moved``) for a model keyed by name
-    as *key* whose entry is held as *held*, in another letter case: its id
-    is reused."""
-    emit(
-        log,
-        REGISTRY_KEY_MOVED,
-        logging.INFO,
-        line=MODEL_KEY_CASE_LINE,
-        entity=key,
-        claimant=held,
-    )
-
-
 __all__ = [
     "ALIAS_CHANGED_LINE",
     "ALIAS_HITS_LINE",
@@ -139,6 +126,7 @@ __all__ = [
     "HELD_LINE",
     "IDENTITY_UNKNOWN_LINE",
     "INDEX_PATH_NO_EFFECT",
+    "KEY_CASE_LINE",
     "KEY_IMPORT_NOT_FOUND",
     "KEY_MODEL_PIN",
     "KEY_NOT_A_FILE",
@@ -150,7 +138,6 @@ __all__ = [
     "MODEL_FILE_ENTRY_KEY",
     "MODEL_GATE_MISS_LINE",
     "MODEL_IMPORTED_BY_NAME_LINE",
-    "MODEL_KEY_CASE_LINE",
     "MODEL_NOT_RECORDED_LINE",
     "NAME_HELD_LINE",
     "NAME_KEY_LINE",
@@ -167,6 +154,7 @@ __all__ = [
     "REGISTRY_CONFLICT_SPELLING",
     "REGISTRY_CONFLICT_TYPE",
     "REGISTRY_ENTRY_MISSING",
+    "REGISTRY_ENTRY_MISSING_KEY_CASE",
     "REGISTRY_HASH_CONFLICT",
     "REGISTRY_HASH_CONFLICT_GATE",
     "REGISTRY_HASH_MISSING",
@@ -181,6 +169,5 @@ __all__ = [
     "MODEL_NOT_A_FILE_LINE",
     "UNGATED_LINE",
     "UNHASHED_LINE",
-    "info_model_key_case",
     "info_name_key",
 ]

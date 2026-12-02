@@ -218,20 +218,24 @@ def test_a_moved_model_keeps_the_name_given_whether_or_not_the_hub_answers(
 
 
 @pytest.mark.parametrize("surface", list(MODEL_SURFACES))
-def test_a_one_part_id_is_one_name_online_however_its_case_is_typed(
+def test_a_one_part_id_is_named_as_typed_whether_or_not_the_hub_answers(
     surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``GPT2`` takes the moved model's spelling of its name (``gpt2``),
-    never the new id; with no answer it keeps its case."""
+    """``GPT2`` is kept as typed, as its ID registry key is: when the Hub
+    spells it ``gpt2``, names it ``openai-community/gpt2`` or gives no id
+    (one SBOM at one commit), and when the request fails."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     typed = cast(Path, "https://huggingface.co/GPT2/tree/main")
     sboms = []
-    for target, info in ((_GPT2, _MOVED), (typed, _MOVED), (typed, {})):
+    for info in ({**_INFO, "id": "gpt2"}, _MOVED, _INFO, {}):
         with _hub_answers(info):
-            sboms.append(MODEL_SURFACES[surface](target, tmp_path, monkeypatch))
-    assert sboms[1] == sboms[0]
-    assert [_model(sbom)[0] for sbom in sboms] == ["gpt2", "gpt2", "GPT2"]
+            sboms.append(MODEL_SURFACES[surface](typed, tmp_path, monkeypatch))
+    assert sboms[0] == sboms[1] == sboms[2]
+    assert {_model(sbom)[0] for sbom in sboms} == {"GPT2"}
+    assert [_model_page(sbom) for sbom in sboms] == [
+        ["https://huggingface.co/GPT2"]
+    ] * 4
 
 
 @pytest.mark.parametrize(

@@ -35,10 +35,12 @@ and this project adheres to
   of it once another fragment's value replaces it ([#596])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
-- A Hub model is named by its whole id, as the Hub spells it: two owners'
-  models get two spdxIds; a moved one keeps the id given ([#598], [#632])
-- A Hub id is one ID registry key in any letter case (an entry held in another
-  case is reused); a 0.25.1 `llama` key goes unused ([#598], [#632])
+- A Hub model is named by its whole id (`owner/name` as the Hub spells it):
+  two owners' models get two spdxIds; a moved one keeps the id given ([#598],
+  [#632])
+- A Hub id is one ID registry key in any letter case; an older mixed-case or
+  0.25.1 `llama` key goes unused, a mixed-case one named by a `WARNING:`
+  ([#598], [#632])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else

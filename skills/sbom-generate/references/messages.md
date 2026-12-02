@@ -67,7 +67,7 @@ the table of prefixes.
 - [Git URLs](messages-git.md): 8 codes
 - [URL credentials](messages-url-credentials.md): 8 codes
 - [ID registry](messages-id-registry.md): 5 codes
-- [ID registry ids and keys](messages-id-registry-ids.md): 15 codes
+- [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 8 codes
 - [SBOM fragments](messages-fragments.md): 12 codes
 - [Wheels](messages-wheels.md): 10 codes
@@ -229,6 +229,7 @@ the table of prefixes.
 | [`registry-conflict/spelling`](messages-id-registry-ids.md#registry-conflictspelling) | WARNING | 0.25.0 |
 | [`registry-conflict/type`](messages-id-registry-ids.md#registry-conflicttype) | WARNING | 0.25.0 |
 | [`registry-entry-missing`](messages-id-registry-ids.md#registry-entry-missing) | WARNING | 0.25.0 |
+| [`registry-entry-missing/key-case`](messages-id-registry-ids.md#registry-entry-missingkey-case) | WARNING | 0.25.2 |
 | [`registry-file-missing`](messages-id-registry.md#registry-file-missing) | ERROR, WARNING | 0.25.0 |
 | [`registry-hash-conflict`](messages-id-registry-ids.md#registry-hash-conflict) | WARNING, INFO | 0.25.0 |
 | [`registry-hash-conflict/gate`](messages-id-registry-ids.md#registry-hash-conflictgate) | INFO | 0.25.0 |

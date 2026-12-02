@@ -375,7 +375,13 @@ class LoomModels:
         return ``None`` (the caller mints)."""
         if not self._update:
             given = lookup.key if lookup.path else name
-            warn_registry_miss(registry, AI_PACKAGE_TYPE, given, by_path=lookup.path)
+            warn_registry_miss(
+                registry,
+                AI_PACKAGE_TYPE,
+                given,
+                by_path=lookup.path,
+                session=self._session,
+            )
             return None
         if registry.path is None:
             if not self._no_file_said:

@@ -5,7 +5,8 @@
 
 """How an element is keyed and gated in the ID registry, where that is not
 by its path and content: no hash to gate on (``registry-hash-missing``), no
-entry (``registry-entry-missing``), no path key (``registry-path-key-unusable``),
+entry (``registry-entry-missing``; ``/key-case`` when held in another
+letter case), no path key (``registry-path-key-unusable``),
 no package identity (``registry-identity-missing``), a key moved between a
 source layout and its installed path (``registry-key-moved``), and a
 ``loom id generate`` PATH that indexes nothing (``index-path-no-effect``).
@@ -18,7 +19,6 @@ id), :mod:`pitloom.messages.id_registry_ids` (the public names).
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Final
 
 from pitloom.messages._registry_conflict import LOOKUP_SURFACES
@@ -109,6 +109,36 @@ REGISTRY_ENTRY_MISSING: Final = Message(
     advice="Nothing to do on a first run. Otherwise 'loom id generate' or a "
     "saving run records the element, and the next run reuses its id.",
     since=_SINCE,
+)
+
+#: A loom.Run model whose key is held only in another letter case.
+KEY_CASE_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; the registry holds it in another letter "
+    "case as %(entities)s, not looked up; minting a new spdxId; to reuse an "
+    "id, rename its key to lower case",
+)
+
+REGISTRY_ENTRY_MISSING_KEY_CASE: Final = Message(
+    code="registry-entry-missing/key-case",
+    condition="missing",
+    lines=(KEY_CASE_LINE,),
+    summary="A loom.Run script looks up a Hugging Face model (owner/name) "
+    "that the ID registry holds no entry for under its key, the id in lower "
+    "case, but holds under that id in another letter case (Org-A/Llama): an "
+    "entry written before model keys were folded, or by "
+    "IdRegistry.register() with the name as given.",
+    did="Minted a new id; the entry in another letter case is neither "
+    "reused nor moved. Said once per key in a run (a later miss of the key "
+    "says registry-entry-missing); never of a hashed entry or a key that "
+    "names a path below the registry's root.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which held key the line names, and that no lookup "
+    "reads it. To keep its id they rename that key to the id in lower case "
+    "in the registry file (with several, they keep one and delete the "
+    f"others). Do not edit the registry for them; {ASK_FIRST}",
+    since="0.25.2",
 )
 
 #: A loom.Run file outside the registry's project root.
@@ -211,16 +241,6 @@ ALIAS_IMPORTED_LINE: Final = registry_line(
     "holds other content",
 )
 
-#: A model's name key matched an entry held in another letter case.
-MODEL_KEY_CASE_LINE: Final = replace(
-    registry_line(
-        "INFO",
-        "model key %(entity)s matched the key %(claimant)s, held in another "
-        "letter case; its id is reused",
-    ),
-    since="0.25.2",
-)
-
 REGISTRY_KEY_MOVED: Final = Message(
     code="registry-key-moved",
     condition="moved",
@@ -229,18 +249,13 @@ REGISTRY_KEY_MOVED: Final = Message(
         ALIAS_PROMOTED_LINE,
         ALIAS_CHANGED_LINE,
         ALIAS_IMPORTED_LINE,
-        MODEL_KEY_CASE_LINE,
     ),
     summary="Files moved between a source layout and their installed path "
     "(src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup "
     "through the layout alias keeps its id, and 'loom id generate' moves "
-    "the entry to the file's own key. A Hugging Face model id is one key in "
-    "any letter case: an entry held as Org-A/Llama (written before ids were "
-    "keyed in lower case) is the model org-a/llama.",
+    "the entry to the file's own key.",
     did=f"Said by {LOOKUP_SURFACES}. Reused the id held under the other "
-    "spelling of the path, and counted the files; for a model, reused the "
-    "id held under its key in another letter case ('loom id generate -e "
-    "NAME:ai_AIPackage' moves the entry to the lower-case key).",
+    "spelling of the path, and counted the files.",
     effect="none",
     actor="none",
     advice="Nothing to do: each file keeps one id.",
@@ -291,6 +306,7 @@ SUMMARIES: Final = (DATASET_PATH_KEY, MODEL_FILE_ENTRY_KEY)
 ENTRIES: Final = (
     REGISTRY_HASH_MISSING,
     REGISTRY_ENTRY_MISSING,
+    REGISTRY_ENTRY_MISSING_KEY_CASE,
     REGISTRY_PATH_KEY_UNUSABLE,
     REGISTRY_IDENTITY_MISSING,
     REGISTRY_KEY_MOVED,
