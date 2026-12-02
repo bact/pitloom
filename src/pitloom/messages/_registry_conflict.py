@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._registry_file import REGISTRY_PREFIX
-from pitloom.messages._types import ASK_FIRST, Line, Message
+from pitloom.messages._registry_file import registry_line
+from pitloom.messages._types import ASK_FIRST, Message
 
 _SINCE: Final = "0.25.0"
 #: Where an id is looked up: every surface that reads a registry.
@@ -36,13 +36,8 @@ CLAIM_SURFACES: Final = (
 )
 
 
-def _line(level: str, text: str) -> Line:
-    """A line of *level*: the registry's prefix, then *text*."""
-    return Line(level=level, template=f"{REGISTRY_PREFIX}{text}")
-
-
 #: Two elements of one run claim one held id.
-CLAIM_LINE: Final = _line(
+CLAIM_LINE: Final = registry_line(
     "WARNING",
     "%(spdx_id)s is registered for both %(entity)s and %(claimant)s; the "
     "second gets a new id",
@@ -68,7 +63,7 @@ REGISTRY_CONFLICT: Final = Message(
 )
 
 #: Another run saved the id first.
-CONCURRENT_LINE: Final = _line(
+CONCURRENT_LINE: Final = registry_line(
     "WARNING",
     "another run saved %(spdx_id)s for %(element_type)s %(entity)s first; not "
     "recording it for %(claimant)s",
@@ -94,7 +89,7 @@ REGISTRY_CONFLICT_CONCURRENT: Final = Message(
 )
 
 #: A later spelling of a dataset has its own pin.
-SPELLING_LINE: Final = _line(
+SPELLING_LINE: Final = registry_line(
     "WARNING",
     "dataset %(entity)s is pinned to %(spdx_id)s, but it is read as "
     "%(claimant)s, whose id is used",
@@ -117,7 +112,7 @@ REGISTRY_CONFLICT_SPELLING: Final = Message(
 )
 
 #: An element ``id import`` skips: its id is held under another key.
-HELD_LINE: Final = _line(
+HELD_LINE: Final = registry_line(
     "INFO",
     "%(element_type)s %(entity)s not imported: its id is held under %(claimant)s",
 )
@@ -139,7 +134,7 @@ REGISTRY_CONFLICT_HELD: Final = Message(
 )
 
 #: A model's name is held only under another type.
-TYPE_LINE: Final = _line(
+TYPE_LINE: Final = registry_line(
     "WARNING",
     "%(entity)s is held under another type; minting a new spdxId",
 )
@@ -162,11 +157,11 @@ REGISTRY_CONFLICT_TYPE: Final = Message(
 )
 
 #: The declared registry file inside the project's file set.
-FILE_SET_LINE: Final = _line(
+FILE_SET_LINE: Final = registry_line(
     "WARNING", "FILE=%(file)s: inside the project's file set; left out of it"
 )
 #: The declared registry file inside a loom.Run directory dataset.
-DATASET_DIR_LINE: Final = _line(
+DATASET_DIR_LINE: Final = registry_line(
     "WARNING",
     "FILE=%(file)s: inside dataset directory %(dir)s; left out of its Merkle root",
 )
@@ -194,18 +189,18 @@ REGISTRY_CONFLICT_FILE_SET: Final = Message(
 )
 
 #: A loom.Run element whose content changed.
-HASH_CHANGED_WARNING_LINE: Final = _line(
+HASH_CHANGED_WARNING_LINE: Final = registry_line(
     "WARNING",
     "%(element_kind)s %(entity)s: its SHA-256 no longer matches the entry; "
     "minting a new spdxId",
 )
 #: ``id generate`` re-indexing, or ``-e``, met changed content.
-HASH_CHANGED_LINE: Final = _line(
+HASH_CHANGED_LINE: Final = registry_line(
     "INFO",
     "content changed for %(entity)s; minting a new spdxId (old: %(spdx_id)s)",
 )
 #: A model whose gated lookup missed while its key is held.
-MODEL_GATE_MISS_LINE: Final = _line(
+MODEL_GATE_MISS_LINE: Final = registry_line(
     "INFO",
     "model %(entity)s: no registry entry records its SHA-256; minting a new spdxId",
 )
@@ -229,19 +224,19 @@ REGISTRY_HASH_CONFLICT: Final = Message(
 )
 
 #: ``id import`` replaced a gated entry with an unhashed element's id.
-GATE_DROPPED_LINE: Final = _line(
+GATE_DROPPED_LINE: Final = registry_line(
     "INFO",
     "content gate dropped for %(element_type)s %(entity)s: imported id "
     "%(spdx_id)s replaces %(claimant)s",
 )
 #: A run's harvest kept a gated entry over an unhashed element.
-GATE_KEPT_LINE: Final = _line(
+GATE_KEPT_LINE: Final = registry_line(
     "INFO",
     "content gate kept for %(element_type)s %(entity)s: harvested id "
     "%(spdx_id)s not recorded over %(claimant)s",
 )
 #: A run's harvest kept a gated entry over a merged fragment's older hash.
-GATE_KEPT_OLDER_LINE: Final = _line(
+GATE_KEPT_OLDER_LINE: Final = registry_line(
     "INFO",
     "content gate kept for %(element_type)s %(entity)s: element id "
     "%(spdx_id)s with an older SHA-256 not recorded over %(claimant)s",
@@ -263,18 +258,18 @@ REGISTRY_HASH_CONFLICT_GATE: Final = Message(
 )
 
 #: Several files hold one key once NFC-normalised.
-NFC_CLASH_LINE: Final = _line(
+NFC_CLASH_LINE: Final = registry_line(
     "WARNING",
     "%(number)s files have one key once NFC-normalised, none is indexed: %(entity)s",
 )
 #: One key matches several held layout aliases.
-ALIAS_TIE_LINE: Final = _line(
+ALIAS_TIE_LINE: Final = registry_line(
     "INFO",
     "%(entity)s matches more than one layout alias (%(entities)s); none reused",
 )
 #: Names held by several elements of an imported SBOM; the outcome is
 #: ``not imported`` (a run's harvest says it at DEBUG, ``not harvested``).
-NAME_HELD_LINE: Final = _line(
+NAME_HELD_LINE: Final = registry_line(
     "INFO",
     "%(outcome)s (name held by several elements): %(entities)s",
 )

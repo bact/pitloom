@@ -30,7 +30,7 @@ re-check the spelling rules of sections 2, 6 and 7 before relying on them.
 evidence and the user's leanings. A leaning is input, not a decision.
 Questions on how licence values are spelled, classified and compared
 (normalisation, equivalence, case, names and URLs to ids) live in
-[canonical-output-followups.md](canonical-output-followups.md#6-licence-identifiers-expressions-and-texts)
+[canonical-output-followups-licences.md](canonical-output-followups-licences.md#6-licence-identifiers-expressions-and-texts)
 (C11 to C21); their numbers here stay as pointers.
 
 ## Goal
@@ -450,7 +450,7 @@ leaning (2026-10-04).
 
 [msc]: ../implementation/provenance/multi-source-conflict.md
 [open-items]: sbom-fragments/open-items.md#left-after-the-fragment-merge-fixes
-[c11]: canonical-output-followups.md#c11-licence-text-and-name-equivalence-beyond-line-endings
-[c12]: canonical-output-followups.md#c12-licence-or-classifier-name-to-spdx-id
-[c18]: canonical-output-followups.md#c18-licence-url-to-id
-[c19]: canonical-output-followups.md#c19-licence-tie-breaks-as-written-rules
+[c11]: canonical-output-followups-licences.md#c11-licence-text-and-name-equivalence-beyond-line-endings
+[c12]: canonical-output-followups-licences.md#c12-licence-or-classifier-name-to-spdx-id
+[c18]: canonical-output-followups-licences.md#c18-licence-url-to-id
+[c19]: canonical-output-followups-licences.md#c19-licence-tie-breaks-as-written-rules
