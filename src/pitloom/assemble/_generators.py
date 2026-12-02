@@ -44,7 +44,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.document import DocumentModel
+from pitloom.core.document import DocumentModel, project_identity
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -96,8 +96,8 @@ def _warn_if_metadata_without_config(
     )
 
 
-# pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_project_sbom(
     project_target: Path | str,
     *,
@@ -400,6 +400,8 @@ def generate_project_sbom(
             if target_path.is_file()
             else FilesOrigin(project_dir=target_path)
         ),
+        # An sdist that states no name is "unknown": a placeholder.
+        **project_identity(project_metadata, target_path),
     )
     exporter = build(
         doc,

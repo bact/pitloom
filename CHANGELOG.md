@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,73 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.1...HEAD>
 
 ## [Unreleased]
+
+### Changed
+
+- A Safetensors model's framework from `__metadata__.format` reads as
+  `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+
+### Fixed
+
+- The ID registry saves under a file name within 22 bytes of the file
+  system's name limit; its temporary file's name no longer goes over it ([#591])
+- A fragment restating a generated model value no longer keeps its provenance
+  of it once another fragment's value replaces it ([#596])
+- An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
+  (`a%20b`) keeps its name ([#597])
+- A Hugging Face model is named and keyed by its whole repository id: two
+  owners' models of one name no longer share an spdxId ([#598])
+- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
+  load(P)`) as a use of `P`, not a mention ([#600])
+- The usage scan reads a script in the encoding its coding cookie names (else
+  warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
+  ([#602])
+- A base-model stub is named by its whole repository id (two owners' bases no
+  longer share one); a self-named base gives a `WARNING:` and no link ([#604])
+- `id import` and a harvest leave a base-model stub out of the ID registry; a
+  base that is no Hub id or URL gets no Hub locator ([#604])
+- A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
+  a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
+- An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
+  the ID registry; two such sdists get different document ids ([#612])
+- Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
+  suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
+- A quantised fastText model (the `quant_input` flag, `.bin` too) records
+  `quantization` `product quantization` and `qout` ([#614])
+- `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to
+  2107-12-31 with a `WARNING:`, not a crash ([#628])
+- A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
+  fails with `project-name-missing`, not an empty-named package ([#629])
+- `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
+  give an sdist that states no name the document id its SBOM has ([#631])
+- A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
+  default SBOM file name: the name check is skipped, with a `WARNING:` ([#631])
+- A wheel or sdist that states no name keeps its document id when its path is
+  typed in another letter case on a case-insensitive file system ([#631])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
+- A fastText model that is truncated or would crash or hang the loader is refused
+  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
+
+[#591]: https://github.com/bact/pitloom/pull/591
+[#598]: https://github.com/bact/pitloom/pull/598
+[#600]: https://github.com/bact/pitloom/pull/600
+[#606]: https://github.com/bact/pitloom/pull/606
+[#597]: https://github.com/bact/pitloom/pull/597
+[#596]: https://github.com/bact/pitloom/pull/596
+[#609]: https://github.com/bact/pitloom/pull/609
+[#612]: https://github.com/bact/pitloom/pull/612
+[#602]: https://github.com/bact/pitloom/pull/602
+[#613]: https://github.com/bact/pitloom/pull/613
+[#614]: https://github.com/bact/pitloom/pull/614
+[#629]: https://github.com/bact/pitloom/pull/629
+[#604]: https://github.com/bact/pitloom/pull/604
+[#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
+[#631]: https://github.com/bact/pitloom/pull/631
+[#634]: https://github.com/bact/pitloom/pull/634
 
 ## [0.25.1] - 2026-11-28
 

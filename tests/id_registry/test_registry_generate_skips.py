@@ -16,6 +16,9 @@ See also: test_registry_generate.py, test_registry_iter_files.py.
 
 from __future__ import annotations
 
+import builtins
+import contextlib
+import errno
 import logging
 import os
 import re
@@ -26,9 +29,11 @@ import pytest
 import pitloom.id_registry._types as types_mod
 from pitloom.id_registry import DEFAULT_ID_REGISTRY_FILENAME
 from pitloom.id_registry._types import _iter_files
+from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
-from tests._unreadable import POSIX_NON_ROOT
+from tests._unreadable import POSIX_NON_ROOT, unlistable_with
 
+_walk_files = types_mod._walk_files  # pylint: disable=protected-access
 _POSIX = pytest.mark.skipif(not POSIX_NON_ROOT, reason="needs POSIX, non-root")
 
 
@@ -111,6 +116,8 @@ def test_unencodable_name_is_skipped_with_the_file_warning(
     assert warning.endswith("cannot be encoded as UTF-8 (lone surrogate); not indexed")
 
 
+# This one is the real ``chmod 0`` leg (POSIX, non-root); the portable test
+# below also checks the implicit (``explicit=False``) case with a patched OS.
 @_POSIX
 @pytest.mark.parametrize("kind", ["dir", "file"])
 def test_unreadable_path_raises(tmp_path: Path, kind: str) -> None:
@@ -139,3 +146,64 @@ def test_non_regular_path_is_not_opened(tmp_path: Path) -> None:
     os.mkfifo(fifo)  # type: ignore[attr-defined,unused-ignore]
 
     assert not list(_iter_files([fifo], root))
+
+
+@pytest.mark.parametrize(
+    ("kind", "explicit", "code"),
+    [
+        ("dir", True, "dir-unlistable"),
+        ("file", True, "file-unreadable"),
+        ("dir", False, "dir-unlistable"),
+        ("file", False, "file-unreadable"),
+    ],
+    ids=["dir-explicit", "file-explicit", "dir-implicit", "file-implicit"],
+)
+def test_a_path_the_os_refuses_raises_only_when_explicit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    kind: str,
+    explicit: bool,
+    code: str,
+) -> None:
+    """Portable (root too): an explicit PATH the OS refuses raises its
+    ``dir-unlistable``/``file-unreadable``; an implicit default root is
+    left out with that warning."""
+    root = _project(tmp_path)
+    target = root / "src" / "sub" if kind == "dir" else root / "src" / "a.py"
+    said = "could not list" if kind == "dir" else "could not read"
+
+    def _refuse(file: object, *args: object, **kwargs: object) -> object:
+        if os.fspath(file) == os.fspath(target):  # type: ignore[call-overload]
+            raise PermissionError(errno.EACCES, "Permission denied", os.fspath(target))
+        return builtins.open(file, *args, **kwargs)  # type: ignore[call-overload]
+
+    with caplog.at_level(logging.WARNING), contextlib.ExitStack() as stack:
+        if kind == "dir":
+            stack.enter_context(unlistable_with(target, errno.EACCES, monkeypatch))
+        else:
+            monkeypatch.setattr(types_mod, "open", _refuse, raising=False)
+        if explicit:
+            with pytest.raises(ValueError, match=re.escape(f": {said} ")) as caught:
+                list(_iter_files([target], root))
+            assert code_of(caught.value) == code
+            return
+        assert not list(_iter_files([target], root, explicit=False))
+    (record,) = caplog.records
+    assert (getattr(record, CODE_ATTR), said in record.getMessage()) == (code, True)
+
+
+@pytest.mark.parametrize("strict", [True, False], ids=["strict", "lenient"])
+def test_a_walk_root_that_is_gone_raises_only_when_strict(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, strict: bool
+) -> None:
+    """The root failing to list is the caller's to say when *strict*; gone
+    (``ENOENT``) it is said nothing of otherwise."""
+    gone = tmp_path / "gone"
+    if strict:
+        with pytest.raises(FileNotFoundError):
+            _walk_files(gone, tmp_path, strict)
+    else:
+        with caplog.at_level(logging.DEBUG):
+            assert not _walk_files(gone, tmp_path, strict)
+        assert not caplog.records

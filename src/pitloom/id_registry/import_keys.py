@@ -231,7 +231,11 @@ def import_keys(registry: IdRegistry, objects: Iterable[Any]) -> ImportPlan:
     key), the key every run looks the model up by; else of the one held
     ``software_File`` entry recording it (one summary,
     ``MODEL_FILE_ENTRY_KEY``); with neither, or no SHA-256 of its own, its
-    name (one ``registry-path-key-unusable`` ``INFO:``). Each note is logged by
+    name (one ``registry-path-key-unusable`` ``INFO:``); a base-model stub
+    (:func:`~pitloom.core.model_stub.is_base_model_stub`) is planned as any
+    model and never written: the harvest leaves it out
+    (:func:`~pitloom.id_registry._harvest._skip.without_base_stubs`), so
+    its note is never logged. Each note is logged by
     :func:`report_imported` only when its element is written.
     """
     objects = list(objects)

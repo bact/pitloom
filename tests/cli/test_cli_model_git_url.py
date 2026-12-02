@@ -95,6 +95,7 @@ def _ai_names(sbom: str) -> list[str]:
     "url",
     [
         "https://huggingface.co/spaces/o/app",
+        "https://huggingface.co/kernels/o/gemm",
         "https://gitlab.com/g/p/-/tree/main/svc",
         "https://user:SECRET@github.com/o/r",
     ],
@@ -106,7 +107,7 @@ def test_model_command_given_a_git_url_fetches_it(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A Git URL (a Hugging Face Space too) is fetched and its model read.
+    """A Git URL (a Hugging Face Space or kernel too) is fetched and its model read.
     The rule was reversed: ``loom model`` used to refuse a Git URL and name
     ``loom project``; it now reads the model file the URL names, or the
     folder's one model file."""

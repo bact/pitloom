@@ -35,6 +35,7 @@ from pitloom.core.lfs_pointer import (
     opens_lfs_pointer,
     refuse_named_pointer,
 )
+from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -256,7 +257,12 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
 
     1. **Magic bytes** - match *header* against known signatures from
        :class:`AiModelFormat` members.  This is reliable even when the file
-       extension is wrong or absent.
+       extension is wrong or absent. A printable magic (GGUF, CRFsuite
+       ``lCRF``) under a suffix not naming its format also needs a second
+       check, as text can open with it: a GGUF version 1..65535 as a uint32
+       at bytes 4-8 in either byte order, CRFsuite's model type ``FOMC`` at
+       bytes 8-12. Under its own suffix the magic alone suffices, so the
+       reader reports what is wrong with an odd file.
     2. **File extension** - a case-insensitive suffix lookup of *name*,
        admitted by a header check per suffix: ZIP formats (``.keras``,
        ``.pt2``, ``.npz``) need a ZIP header, PyTorch (``.pt``, ``.pth``) a
@@ -280,6 +286,13 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
     if is_git_lfs_pointer(header):
         return AiModelFormat.UNKNOWN
     fmt = _match_magic(header)
+    confirms = MAGIC_CONFIRMS.get(fmt)
+    if (
+        confirms is not None
+        and detect_ai_model_format_from_name(name) != fmt
+        and not confirms(header)
+    ):
+        fmt = AiModelFormat.UNKNOWN
     if fmt != AiModelFormat.UNKNOWN or not header:
         return fmt
     admits = _EXTENSION_ADMITS.get(PurePosixPath(name).suffix.lower())

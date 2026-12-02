@@ -26,6 +26,7 @@ from unittest.mock import Mock
 import pytest
 
 from pitloom._sbom_io import (
+    _temporary_name,
     open_text_lf,
     replace_text_lf,
     write_sbom_output,
@@ -35,6 +36,8 @@ from pitloom._sbom_io import (
 from pitloom.assemble import generate_project_sbom
 from tests.assemble.embed_surfaces_shared import demo_project
 
+#: Windows caps the whole path near 260 characters unless long paths are on.
+_WINDOWS = sys.platform == "win32"
 _SRC = Path(__file__).resolve().parents[1] / "src" / "pitloom"
 #: Multi-line and non-ASCII, as a pretty SBOM with an accented name is.
 _TEXT = '{\n  "name": "Caf\u00e9 na\u00efve"\n}\n'
@@ -106,19 +109,50 @@ def test_replace_text_lf_keeps_the_symlink_and_the_mode(
 _READ_ONLY_REFUSES = sys.platform == "win32" or os.geteuid() != 0
 
 
-@pytest.mark.skipif(not _READ_ONLY_REFUSES, reason="root writes a read-only file")
-def test_replace_text_lf_refuses_a_read_only_file(tmp_path: Path) -> None:
-    """A read-only target raises, as ``open(path, "w")`` does, on every
-    platform: replacing the directory entry would bypass the mode."""
+class _NoWrite:
+    """``os`` as the module sees it, but ``access`` refuses."""
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(os, name)
+
+    @staticmethod
+    def access(*_args: object, **_kwargs: object) -> bool:
+        return False
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        "patched",
+        pytest.param(
+            "chmod",
+            marks=pytest.mark.skipif(
+                not _READ_ONLY_REFUSES, reason="root writes a read-only file"
+            ),
+        ),
+    ],
+)
+def test_replace_text_lf_refuses_a_file_the_process_may_not_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    """A target the process may not write raises ``PermissionError`` naming
+    *path*, as ``open(path, "w")`` does: the file untouched, no temporary
+    file left (replacing the directory entry would bypass the mode).
+    ``patched`` makes ``os.access`` refuse, so it holds for root too;
+    ``chmod`` is a real read-only file."""
     path = tmp_path / "ids.json"
     path.write_bytes(b"old\n")
-    os.chmod(path, 0o444)
+    if how == "patched":
+        monkeypatch.setattr("pitloom._sbom_io.os", _NoWrite())
+    else:
+        os.chmod(path, 0o444)
     try:
-        with pytest.raises(PermissionError):
+        with pytest.raises(PermissionError) as excinfo:
             replace_text_lf(path, _TEXT)
-        assert path.read_bytes() == b"old\n"
     finally:
         os.chmod(path, 0o644)
+    assert excinfo.value.filename == str(path)
+    assert path.read_bytes() == b"old\n"
     assert sorted(os.listdir(tmp_path)) == ["ids.json"]
 
 
@@ -190,6 +224,31 @@ def test_replace_text_lf_writes_through_its_exclusive_descriptor(
 
     assert [type(file) for file in opened] == [int]
     assert (tmp_path / "out.json").read_bytes() == _TEXT.encode("utf-8")
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["a" * 250 + ".json", "\u00e9" * 125 + ".json", "\U0001f600" * 63, "x"],
+    ids=["ascii-255", "latin-255-bytes", "emoji-252-bytes", "short"],
+)
+def test_temporary_name_fits_beside_any_name(name: str) -> None:
+    """The temporary name stays within a 255-byte name limit, keeps the start
+    of *name* and differs on each call."""
+    temp = _temporary_name(name)
+    assert len(temp.encode("utf-8")) <= 255
+    assert temp.startswith("." + name[:32] + ".") and temp.endswith(".tmp")
+    assert temp != _temporary_name(name)
+
+
+@pytest.mark.skipif(_WINDOWS, reason="the full path passes Windows' path cap")
+def test_replace_text_lf_saves_a_name_at_the_limit(tmp_path: Path) -> None:
+    """A 255-byte name, which the file system takes, is saved and replaced:
+    the temporary name beside it once held the whole name and went over."""
+    path = tmp_path / ("a" * 250 + ".json")
+    replace_text_lf(path, "1")
+    replace_text_lf(path, _TEXT)
+    assert path.read_bytes() == _TEXT.encode("utf-8")
+    assert os.listdir(tmp_path) == [path.name]
 
 
 @pytest.mark.parametrize(

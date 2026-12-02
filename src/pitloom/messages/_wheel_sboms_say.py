@@ -31,6 +31,7 @@ from pitloom.messages._field_writers import cut_name
 from pitloom.messages._types import Line
 from pitloom.messages._wheel_sboms import (
     BOTH_PART_MISSING_LINE,
+    CEILED_LINE,
     DATETIME_NOT_RECORDABLE,
     FLOORED_LINE,
     KEPT_LINE,
@@ -52,6 +53,7 @@ from pitloom.messages._wheel_sboms import (
     SEVERAL_SBOMS_LINES,
     SUBJECT_NOT_PACKAGE_LINE,
     UNKNOWN_FORMAT_LINE,
+    WHEEL_NAME_PLACEHOLDER_LINE,
     WHEEL_PART_MISSING_LINE,
     WHEEL_SBOM_AMBIGUOUS,
     WHEEL_SBOM_CONFLICT,
@@ -82,6 +84,8 @@ class IdentityMismatch(NamedTuple):
 GAP_NO_WHEEL_IDENTITY: Final = "no-wheel-identity"
 #: The wheel's ``METADATA`` lacks the part.
 GAP_WHEEL_PART_MISSING: Final = "wheel-part-missing"
+#: The wheel's ``METADATA`` states the placeholder ``UNKNOWN`` as its name.
+GAP_WHEEL_NAME_PLACEHOLDER: Final = "wheel-name-placeholder"
 #: The SBOM's subject lacks the part.
 GAP_SBOM_PART_MISSING: Final = "sbom-part-missing"
 #: Both lack the part.
@@ -107,6 +111,7 @@ _GAPS: Final[Mapping[str, tuple[Line, str]]] = MappingProxyType(
     {
         GAP_NO_WHEEL_IDENTITY: (NO_WHEEL_IDENTITY_LINE, ""),
         GAP_WHEEL_PART_MISSING: (WHEEL_PART_MISSING_LINE, "part"),
+        GAP_WHEEL_NAME_PLACEHOLDER: (WHEEL_NAME_PLACEHOLDER_LINE, ""),
         GAP_SBOM_PART_MISSING: (SBOM_PART_MISSING_LINE, "part"),
         GAP_BOTH_PART_MISSING: (BOTH_PART_MISSING_LINE, "part"),
         GAP_WHEEL_VERSION_INVALID: (WHEEL_VERSION_INVALID_LINE, "wheel_value"),
@@ -327,6 +332,15 @@ def say_entry_date_floored(log: logging.Logger, archive: Archive) -> None:
     1980-01-01, the earliest a ZIP archive can record
     (``datetime-not-recordable``)."""
     emit(log, DATETIME_NOT_RECORDABLE, logging.INFO, line=FLOORED_LINE, archive=archive)
+
+
+def say_entry_date_ceiled(log: logging.Logger, archive: Archive) -> None:
+    """The one ``WARNING:`` on *log*: the SBOM entry of *archive* is dated
+    2107-12-31, the latest a ZIP archive can record
+    (``datetime-not-recordable``)."""
+    emit(
+        log, DATETIME_NOT_RECORDABLE, logging.WARNING, line=CEILED_LINE, archive=archive
+    )
 
 
 def sbom_name_conflict(

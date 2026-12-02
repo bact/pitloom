@@ -20,12 +20,11 @@ from __future__ import annotations
 
 import logging
 import os
-import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING
 
-from pitloom.core.file_identity import file_id, stat_id
+from pitloom.core.file_identity import file_id, fold_name, stat_id
 from pitloom.core.path_confine import inside_ancestor
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages import emit
@@ -271,12 +270,6 @@ class RegistryCopy:
         ):
             return cut, True
         return None
-
-
-def fold_name(name: str) -> str:
-    """*name* as a case-insensitive file system may compare it (NFC, case
-    folded): only to choose the names worth an identity check, never a key."""
-    return unicodedata.normalize("NFC", name).casefold()
 
 
 def _folded(parts: tuple[str, ...]) -> tuple[str, ...]:

@@ -22,32 +22,27 @@ import pytest
 from installer.sources import WheelFile
 
 from pitloom._embed_stale import looks_like_pitloom_sbom
+from pitloom._embed_wheel import _derive_wheel_sbom_filename, _rewrite_wheel_archive
+from pitloom._embed_wheel_record import resolve_zip_timestamp, update_record_lines
+from pitloom._wheel_sbom_location import find_dist_info_prefix
 from pitloom.cli.options_resolve import _resolve_output_path
 from pitloom.core.config import PitloomConfig
 from pitloom.core.project import ProjectMetadata
-from pitloom.embed import (
-    _derive_wheel_sbom_filename,
-    _find_dist_info_prefix,
-    _resolve_zip_timestamp,
-    _rewrite_wheel_archive,
-    _update_record_lines,
-    embed_sbom_in_wheel,
-    embed_wheel_sbom,
-)
+from pitloom.embed import embed_sbom_in_wheel, embed_wheel_sbom
 from pitloom.plugins._hatch_document import default_hook_sbom_basename
 
 from .conftest import _SAMPLE_SPDX3_JSON, _make_dummy_wheel, _spdx3_json_with_subject
 
 
 def test_find_dist_info_prefix_edge_cases(tmp_path: Path) -> None:
-    """Test _find_dist_info_prefix with single, matching, and ambiguous dist-infos."""
+    """Test find_dist_info_prefix with single, matching, and ambiguous dist-infos."""
     # 1. No dist-info
     p1 = tmp_path / "nodist-1.0.0-py3-none-any.whl"
     with zipfile.ZipFile(p1, "w") as zf:
         zf.writestr("nodist/module.py", "# code")
     with zipfile.ZipFile(p1, "r") as zf:
         with pytest.raises(ValueError, match="no top-level .dist-info"):
-            _find_dist_info_prefix(zf, p1)
+            find_dist_info_prefix(zf, p1)
 
     # 2. Multiple dist-info where one matches stem prefix
     p2 = tmp_path / "mypkg-1.0.0-py3-none-any.whl"
@@ -55,7 +50,7 @@ def test_find_dist_info_prefix_edge_cases(tmp_path: Path) -> None:
         zf.writestr("mypkg-1.0.0.dist-info/METADATA", "Name: mypkg\nVersion: 1.0.0\n")
         zf.writestr("other-1.0.0.dist-info/METADATA", "Name: other\nVersion: 1.0.0\n")
     with zipfile.ZipFile(p2, "r") as zf:
-        assert _find_dist_info_prefix(zf, p2) == "mypkg-1.0.0.dist-info/"
+        assert find_dist_info_prefix(zf, p2) == "mypkg-1.0.0.dist-info/"
 
     # 3. Multiple dist-info where none or multiple match stem prefix
     p3 = tmp_path / "unmatched-1.0.0-py3-none-any.whl"
@@ -64,39 +59,49 @@ def test_find_dist_info_prefix_edge_cases(tmp_path: Path) -> None:
         zf.writestr("pkg2-1.0.0.dist-info/METADATA", "Name: pkg2\n")
     with zipfile.ZipFile(p3, "r") as zf:
         with pytest.raises(ValueError, match="none the one the file name names"):
-            _find_dist_info_prefix(zf, p3)
+            find_dist_info_prefix(zf, p3)
 
 
 def test_resolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test _resolve_zip_timestamp under invalid and fallback conditions."""
+    """Test resolve_zip_timestamp under invalid and fallback conditions."""
     # An invalid SOURCE_DATE_EPOCH fails, whatever the fallback
     for invalid in ("not-a-number", "99999999999999999999999999999999999"):
         monkeypatch.setenv("SOURCE_DATE_EPOCH", invalid)
         with pytest.raises(ValueError, match="SOURCE_DATE_EPOCH"):
-            _resolve_zip_timestamp(fallback=(1990, 5, 1, 12, 0, 0))
+            resolve_zip_timestamp(fallback=(1990, 5, 1, 12, 0, 0))
 
     # Fallback with year < 1980 clamped to 1980
     monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
-    ts_clamped, floored_clamped = _resolve_zip_timestamp(fallback=(1970, 1, 1, 0, 0, 0))
+    ts_clamped, floored_clamped = resolve_zip_timestamp(fallback=(1970, 1, 1, 0, 0, 0))
     assert ts_clamped == (1980, 1, 1, 0, 0, 0)
     assert floored_clamped is True
 
     # Fallback None uses current time
-    ts_now, floored_now = _resolve_zip_timestamp(fallback=None)
+    ts_now, floored_now = resolve_zip_timestamp(fallback=None)
     assert ts_now[0] >= 2026
     assert floored_now is False
 
     # SOURCE_DATE_EPOCH itself before 1980 (e.g. SOURCE_DATE_EPOCH=0) is floored
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
-    ts_epoch_floored, floored_epoch = _resolve_zip_timestamp()
+    ts_epoch_floored, floored_epoch = resolve_zip_timestamp()
     assert ts_epoch_floored == (1980, 1, 1, 0, 0, 0)
     assert floored_epoch is True
 
+    # After 2107 a ZIP date cannot be stored: clamped to the ceiling
+    # 32503679999 is 2999-12-31: Windows' date functions stop at the year 3000.
+    for late in ("4607000000", "32503679999"):
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", late)
+        ts_late, late_clamped = resolve_zip_timestamp()
+        assert ts_late == (2107, 12, 31, 23, 59, 58)
+        assert late_clamped is True
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "4354819198")  # 2107-12-31T23:59:58Z
+    assert resolve_zip_timestamp() == ((2107, 12, 31, 23, 59, 58), False)
+
 
 def test_update_record_lines_empty_rows() -> None:
-    """Test _update_record_lines skips empty rows in RECORD string."""
+    """Test update_record_lines skips empty rows in RECORD string."""
     raw_record = "pkg/__init__.py,sha256=abc,10\n\n\npkg-1.0.dist-info/RECORD,,\n"
-    updated = _update_record_lines(
+    updated = update_record_lines(
         raw_record,
         "pkg-1.0.dist-info/sboms/pkg.spdx3.json",
         "hash123",

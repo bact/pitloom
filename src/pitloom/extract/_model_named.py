@@ -186,7 +186,7 @@ def named_file(
 
 def named_model_file(path: Path, shown: str) -> ModelFile | None:
     """The file at *path*, named on its own, as a model file when its header
-    confirms a format (whatever its suffix: ``x.dat`` with GGUF magic is
+    confirms a format (whatever its suffix: a GGUF file named ``x.dat`` is
     one); ``None`` for a file whose name no model file has
     (:func:`has_model_suffix`) and that is plainly not a model
     (``README.md``, ``pyproject.toml``), or is no regular file. Messages

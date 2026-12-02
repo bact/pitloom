@@ -22,6 +22,7 @@ import pytest
 from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.messages.files import over_cap_of
+from tests.extract.ai_model.fasttext_builders import fasttext_file
 
 from .test_fasttext_mocked import _make_fasttext_model
 
@@ -30,7 +31,7 @@ def _read(
     tmp_path: Path, labels: list[str], caplog: pytest.LogCaptureFixture
 ) -> tuple[object, list[logging.LogRecord]]:
     model_file = tmp_path / "clf.bin"
-    model_file.write_bytes(b"fake")
+    model_file.write_bytes(fasttext_file())
     mock_fasttext = MagicMock()
     mock_fasttext.load_model.return_value = _make_fasttext_model(
         labels=labels, model_name="supervised", loss_name="softmax"

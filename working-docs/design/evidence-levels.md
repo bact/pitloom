@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-22
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -124,6 +124,12 @@ so the SBOM does not fill with "this source had nothing".
   overload `Method:`: it says *how* a value was read, and the level is
   independent (the Hub's parameter count is `Method: tensor_element_sum` and
   declared).
+- Open: a derived single `ai_hyperparameter` entry has no generated Method
+  today. fastText's `quantization` (`product quantization`) is a label made
+  from the stored `quant_input` boolean (#614) and its provenance names only
+  that field, because a generated Method maps to a whole SPDX property
+  (`PROVENANCE_PROPERTY_FIELDS`, `core/provenance.py`) that a fragment may
+  replace, not to one entry of a property.
 - An entry with no `Evidence:` means what it means today, so nothing is written
   for the thousands of measured file hashes.
 - `filter_high_signal` keeps an entry that has a `method`, or a source outside

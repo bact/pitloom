@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,17 +27,6 @@ the one list.
 
 ## Open
 
-### P0: in 0.21.0
-
-- [ ] **A losing fragment's "generated" claim outlives its value (S, found
-  in the 2026-10-23 review of #349).** Fragment A restates the generated
-  `description` and carries its own Annotation `Method: generated_from_labels`;
-  fragment B gives "curated" and wins. The output holds "curated" with A's
-  Annotation (or its comment line) saying it was generated. A fragment's own provenance was never
-  dropped when its value lost, but here the claim is false. A fix has to tell
-  a fragment's winning entry from a losing one (a fragment whose generated
-  value wins keeps its claim, which is true).
-
 ### P2: 0.21.0 and later
 
 - [ ] **A `loom env` package installed from a URL, and a private-index
@@ -58,6 +47,21 @@ the one list.
   `Author-email` display name or address (#300), but the year is still the
   SBOM's year, not the package's. Not re-checked since #300: the wheel
   route had no supplier where the hook records the author.
+- [ ] **A fragment's "generated" claim for its own losing value outlives it
+  (S, found in the 2026-12-01 review of #596).** The base `description` is
+  generated; fragment A restates it, B gives "curated", D gives "generated
+  anew" with its own Annotation `Method: generated_from_labels`. In the orders
+  ABD, BAD and BDA the output holds "curated" with D's Annotation (or comment
+  line) saying it was generated, and a `fragment-conflict` warning for D's
+  value; in the other three D's value is kept and the claim is true. The
+  first replacement wins (so the kept value depends on fragment order too)
+  and a later different value loses in the plain field merge, which never
+  touches provenance. #596 covers the restated value only. P2, not P0: the
+  false claim is the fixed P0's, but it needs two fragments that each replace
+  the generated value, one of them with a generated value of its own, and the
+  warning names the property. Fix lead: drop a fragment's generated-method
+  provenance of a property whose value lost to the replacement
+  (`GeneratedValues.replace`, where `_restate` handles the restated case).
 
 ### P3: after 0.20.0
 
@@ -88,8 +92,16 @@ the one list.
   Both fragments name their creation info `_:CreationInfo0`, so the
   merged-graph check sees one `CreationInfo` with several `created` values
   (14 `ERROR:` lines); each fragment alone, and `--no-merge`, is valid.
-  `loom merge` of the same three fragments succeeds. Not yet checked
-  whether the validator or Pitloom's blank-node labels are at fault.
+  `loom merge` of the same three fragments succeeds. The validator is at
+  fault (checked 2026-11-30): `spdx3_validate.core.validate` builds the
+  merged graph with `merged += doc.graph`, and rdflib's JSON-LD parser keeps
+  a blank node's label (`BNode("CreationInfo0")`), so two documents' nodes
+  of one label become one. A blank node label is scoped to its document, so
+  Pitloom's labels are valid. Fix upstream: relabel each document's blank
+  nodes (a fresh `BNode()` per label) before the union, then bump the pin.
+  rdflib 7.6 offers no shortcut: `skolemize=True` gives both documents one
+  IRI, and a `Dataset` with a named graph per document still yields one
+  `BNode('CreationInfo0')`.
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or
@@ -172,26 +184,15 @@ the one list.
 - [ ] **Usage scan: a long method-call chain costs about 37 us a link (S).**
   About 40 to 48 s a MiB on Python 3.10, inside the caps, so a hostile script
   is slow, not wrong. A three-line change to the receiver walk near
-  `_call_path` (`extract/_usage_ast.py`) was tested by a reviewer at about 4
+  `_call_path` (`extract/_usage_paths.py`) was tested by a reviewer at about 4
   times faster with identical output on 15,000 fuzz programs, but it turns
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.
-  *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
-  `_call_access` (`extract/_usage_ast.py`) treats a call whose parent is a
-  `Raise` as a mention, and the `from` cause has that same parent, so a
-  `load(P)` that does read `P` there is dropped like `raise Error(P)`.
   *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
   a mention.
-  *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **Usage scan: a latin-1 coding cookie skips the file, and
-  `open(b"model.pkl")` is not matched (S).** A `.py` file with `# -*- coding:
-  latin-1 -*-` is skipped as `[file-unreadable/not-utf8]` (the scan reads
-  UTF-8 only), and a bytes path in `open(...)` is not taken as the model's
-  name.
   *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **Usage scan: the parse thread's stack on a free-threaded build and on
   Windows (low, note).** `_start_with_stack` (`extract/_usage_parse.py`) sets
@@ -218,6 +219,42 @@ the one list.
   conclusion); or weaken it to declared. Also check whether the placeholder
   `unknown` belongs in `software_packageVersion` at all.
   *Found 2026-11-27, post-publish verification of 0.25.0.*
+- [ ] **One fragment's two models of a base model keep a stale claim that
+  names the base (S).** A fragment file with a restating and a replacing
+  model, both folding into base `#M` by sha256, each with a `fields`
+  Annotation whose `subject` is `#M`: neither Annotation can be told to be
+  one model's, so both are left untouched and the restating one keeps its
+  `description` claim (the behaviour before #596). An Annotation naming a
+  fragment model, or a fragment with one fold into the base, is right
+  (`ModelNames.open_fragment`). Fix idea: tell them apart by the
+  Annotation's own evidence, or drop the field from every such Annotation
+  whose value equals the replaced one.
+  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **Two fragments' Annotations sharing one spdxId merge by fragment
+  order (S).** Fragment R restates a base model's generated value, C
+  replaces it, and their `fields` Annotations have one spdxId. RC keeps
+  R's Annotation and folds C's into it (`fragment-conflict`), then R's
+  field drop removes the whole Annotation; CR keeps C's with both fields.
+  `main` is order-dependent too (RC keeps the stale claim).
+  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
+  fragment with two sha256 duplicates of a base model: the first-sorted
+  does not outrank the base (`urn:aa#B`), the second does (`urn:pin#P`,
+  its namespace held by two fragments). `_fragments_unify._resolve_ids`
+  maps `B` to the base's id, then `promote` gives the base the id `P`;
+  `id_map[B]` still holds the old id, so the merge ends in
+  `FragmentMergeError: 1 reference(s) to elements not in the merged
+  document`. Fix idea: `promote` rewrites `id_map` values too.
+  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
+  `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
+  second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
+  stubs included: a fragment model whose base stub's id sorts first (since
+  #604 a stub is `AIPackage-<owner>%2F<name>-1`) gives an SBOM whose root is
+  a model the document does not describe. Fix idea: leave out
+  `core.model_stub.is_base_model_stub` packages (and every `to` of a
+  `descendantOf`) before the `min`.
+  *Found 2026-12-02, semantic review of #604.*
 
 ## Fixed
 
@@ -243,6 +280,20 @@ release ships.
   value, for a text property merged field by field (`_fragments_equal.py`;
   list items, comments and model names still compare as text: the same JSON
   pair folds as a scalar and stays two list items).
+- [x] **A losing fragment's "generated" claim outlives its value (S, found
+  in the 2026-10-23 review of #349; fixed in #596).** Fragment A restates the
+  generated `description` and carries its own Annotation `Method:
+  generated_from_labels`; fragment B gives "curated" and wins. The output held
+  "curated" with A's Annotation (or its comment line) saying it was generated.
+  A fragment that restates a generated value which another fragment's value
+  replaces, before or after, now loses its provenance of that property as the
+  base does: the entry of its comment line and of its `fields` Annotations of
+  the model (one left with no field is removed). A fragment whose own value is
+  the one kept, or whose restated value nothing replaces, keeps its claim.
+  `GeneratedValues` notes the restating fragments, `ModelNames.finish` drops
+  per fold. Still open: a fragment whose different value loses keeps its
+  own claim, see "A fragment's 'generated' claim for its own losing value
+  outlives it" under [P2](#p2-0210-and-later).
 
 ### Fixed, P2: 0.21.0 and later
 
@@ -298,6 +349,23 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Usage scan: a latin-1 coding cookie skips the file, and
+  `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
+  decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
+  byte-order mark, else UTF-8; a cookie that names no usable codec is
+  ignored and the file read as UTF-8; text that is not of the encoding the
+  cookie names says `[file-unreadable/not-declared-encoding]`), and a bytes
+  literal is a path where Python takes one: by itself or through a
+  single-assignment constant, in bytes `+` bytes and in an all-bytes
+  `os.path.join`; not in an f-string, `%`, `.format()`, `Path(...)` or a mix
+  with `str`, nor as an `open` mode. It is decoded as UTF-8
+  (`surrogateescape`), which reaches a non-ASCII directory only: a script is
+  parsed only when its text holds the model's file name, and a non-ASCII
+  name in a bytes literal is written as escapes (`b"mod\xc3\xa8le.pkl"`).
+- [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
+  Fixed by #600: only the raised exception's call (`Raise.exc`) is a
+  mention; its `from` cause is read like any other call.
+  *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
   Hatchling project holding a CRFsuite model, with a fragment giving the model
   another `description`; the merged SBOM kept the generated one. See the P0

@@ -25,7 +25,12 @@ from pathlib import Path
 import pytest
 
 import pitloom.core.url_masking
-from pitloom.core.url_masking import sanitize_url, sanitize_url_credentials
+from pitloom.core.url_masking import (
+    find_url_credentials,
+    sanitize_url,
+    sanitize_url_credentials,
+    strip_secret_params,
+)
 
 
 @pytest.mark.parametrize(
@@ -177,6 +182,32 @@ def test_sanitize_url_masks_a_secret_value_to_its_delimiter(
     and a ``;`` are characters of it, as RFC 3986 and ``parse_qsl`` read
     them."""
     assert sanitize_url(url) == shown
+
+
+@pytest.mark.parametrize(
+    ("url", "stripped"),
+    [
+        ("https://h/p?a=1&token=Zq'V39&b=2", "https://h/p?a=1&token&b=2"),
+        ("https://h/p?token=SEC RET;x=1", "https://h/p?token"),
+        ("https://h/p;sid=SEC;x=1", "https://h/p;sid;x=1"),
+        ("https://h/p?a=b'c#sig=S", "https://h/p?a=b'c#sig"),
+        ("https://h/p?q=1?token=T&code=4", "https://h/p?q=1?token&code"),
+        ("https://h/p?token=", "https://h/p?token"),
+        ("https://u:p@h/p?id=3#top", "https://u:p@h/p?id=3#top"),
+    ],
+    ids=["kept", "space", "path-parameter", "fragment", "nested", "empty", "none"],
+)
+def test_strip_secret_params_leaves_no_parameter_to_mask(
+    url: str, stripped: str
+) -> None:
+    """Each parameter :func:`sanitize_url` masks is written as its name
+    alone, any other as it is; nothing of a parameter is left to mask or
+    for the detector to report (the user information is not its part)."""
+    assert strip_secret_params(url) == stripped
+    assert ("***" in sanitize_url(url).split("@")[-1]) == (stripped != url)
+    bare = stripped.replace("u:p@", "")
+    assert sanitize_url(bare) == bare
+    assert not find_url_credentials(bare)
 
 
 _FIRST_IMPORT = """

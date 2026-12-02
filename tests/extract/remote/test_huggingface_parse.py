@@ -99,6 +99,8 @@ _GIT_AREAS = [
     "https://hf.co/spaces/org/app/tree/main/src",
     "https://www.HuggingFace.co/Datasets/org/data",
     "http://huggingface.co/SPACES/org/app/blob/main/app.py",
+    "https://huggingface.co/kernels/kernels-community/gemm",
+    "https://hf.co/Kernels/org/k/tree/main/build",
 ]
 
 
@@ -263,7 +265,7 @@ def test_a_url_read_in_another_spelling_is_said_once(
     the canonical form, a page under it or a bare model id."""
     with _patch_hf_calls(), caplog.at_level(logging.INFO, logger="pitloom"):
         meta = read_huggingface(source)
-    assert meta.name == "mdl"
+    assert meta.name == "org/mdl"
     infos = [
         r.getMessage()
         for r in caplog.records
@@ -375,7 +377,7 @@ def test_the_revision_a_url_names(url: str, revision: str | None) -> None:
 
 
 def _read_online(url: str) -> None:
-    assert read_huggingface(url).name == "m"
+    assert read_huggingface(url).name == "o/m"
 
 
 def _read_offline(url: str) -> None:

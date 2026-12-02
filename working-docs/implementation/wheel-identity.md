@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-10-15
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,7 @@ such wheels. After the first review round, 295 unique wheels: 283 unchanged,
 
 ## Three rules became one
 
-`read_wheel` (any depth, last wins), `_find_dist_info_prefix` (top level;
+`read_wheel` (any depth, last wins), `find_dist_info_prefix` (top level;
 several: raw `startswith` on the file name's first segment) and the model
 scan (top level, PEP 427 file name, PEP 503/440) now share
 `pitloom.core.wheel_dist_info`. Only a top-level directory can be the
@@ -116,6 +116,23 @@ names (`matching_dist_infos`), so a foreign `.dist-info` cannot hide a model.
   over 255 characters (`MAX_NAME_CHARS`, one path component) never matches:
   trying every dash was quadratic (a 64,000-dash name took 9 s, five of them
   in a 600 KB wheel 103 s).
+- **One rule for an unknown name** `core.document` holds it for a wheel and
+  an sdist: `stated_name()` and `placeholder_name()` (a blank `Name` or the
+  legacy `UNKNOWN` is none), `archive_identity()` (the base file name, spelt
+  as its directory lists it by `core.file_identity.on_disk_name()`, seeds the
+  uuid), `project_identity()` and `document_uuid()`. `build()`,
+  `project_document_id()` and `enrich_model(project_target=)` share the last
+  two; the latter two had skipped the seed, so a nameless sdist's fragment
+  named a document its SBOM did not have. The SBOM cross-check takes the
+  `Name` header as stated and applies the rule in `compare_name_version()`:
+  `embed-wheel` (it reads the headers again with
+  `read_wheel_name_version_from_path()`, as `verify-wheel` does, since
+  `read_wheel()` keeps no placeholder), `embed-wheel --verify` and
+  `verify-wheel` agree, `UNKNOWN` has a gap of its own
+  (`wheel-name-placeholder`), and the default SBOM file name is the
+  `.dist-info`'s. Rejected: reading `UNKNOWN` as `None` in
+  `name_version_from_email_message()`, after which no line could tell it
+  from a missing header.
 - **NUL** A member name holding a NUL refuses the wheel (`NUL in member
   name`), in `wheel_members()`. `zipfile` cuts `ZipInfo.filename` there
   (`orig_filename` keeps it), so the duplicate check on raw names missed

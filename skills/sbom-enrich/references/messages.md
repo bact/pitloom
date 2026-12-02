@@ -14,17 +14,17 @@ the fix), `model-stub-diagnosis.md` (what each code leaves of a model) and
 
 A Pitloom stderr line that ends in a `[code]` is catalogued: find the code in
 the table below, then read the page it links (one page per topic) for what it
-means, what Pitloom did and what to tell the user. Quote the
-line as printed. You explain the line and relay its advice; you do not run the
-fix yourself (no `git lfs pull`, no install, no rebuild): ask the user first,
-and with nobody to ask, report it only. A line without a code is a
-summary, a `-v` `KEY=VALUE` detail, another tool's words after its name
-(`licenseid: `, `setuptools stderr: `, `fickling: `, `spdx3-validate: `), an
+means, what Pitloom did and what to tell the user. Quote the line as printed.
+You explain the line and relay its advice; you do not run the fix yourself (no
+`git lfs pull`, no install, no rebuild): ask the user first, and with nobody to
+ask, report it only. A line without a code is a summary, a `-v` `KEY=VALUE`
+detail, another tool's words after its name (`licenseid: `,
+`setuptools stderr: `, `fickling: `, `poetry-core: `, `spdx3-validate: `), an
 unexpected error's own text, argparse's own text where a Python version words
-it differently from the catalogue, or an untagged usage or traceback line;
-read it as text. A message that could not be shown prints a fixed text and
-keeps its error's code when it had one, so it reads as a line without a code
-only when the error had none. The pages are generated from Pitloom's catalogue, so they
+it differently from the catalogue, or an untagged usage or traceback line; read
+it as text. A message that could not be shown prints a fixed text and keeps its
+error's code when it had one, so it reads as a line without a code only when
+the error had none. The pages are generated from Pitloom's catalogue, so they
 say what this version prints.
 
 Pitloom's own lines start `ERROR:`, `WARNING:` or `INFO:`. `WARNING:` marks a
@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 13 codes
-- [Model fields](messages-model-fields.md): 6 codes
+- [Model fields](messages-model-fields.md): 7 codes
 - [Targets](messages-targets.md): 17 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
@@ -58,7 +58,7 @@ the table of prefixes.
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 7 codes
-- [Files and size caps](messages-files.md): 9 codes
+- [Files and size caps](messages-files.md): 10 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -107,7 +107,7 @@ the table of prefixes.
 | [`dataset-field-invalid`](messages-datasets.md#dataset-field-invalid) | WARNING | 0.25.0 |
 | [`dataset-name-missing`](messages-datasets.md#dataset-name-missing) | ERROR | 0.25.0 |
 | [`datetime-missing`](messages-fragments.md#datetime-missing) | WARNING | 0.25.0 |
-| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | INFO | 0.25.0 |
+| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO | 0.25.0 |
 | [`datetime-unpinned`](messages-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](messages-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](messages-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
@@ -129,6 +129,7 @@ the table of prefixes.
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](messages-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](messages-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/not-declared-encoding`](messages-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](messages-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/outside-project`](messages-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
@@ -195,6 +196,7 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](messages-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
+| [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](messages-models.md#model-unreadable) | WARNING | 0.22.0 |

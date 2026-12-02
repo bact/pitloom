@@ -144,7 +144,6 @@ class LoomElements:
     the registry's project root.
     """
 
-    # pylint: disable-next=too-many-arguments
     def __init__(
         self,
         *,

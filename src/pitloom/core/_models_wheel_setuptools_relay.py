@@ -36,19 +36,20 @@ from __future__ import annotations
 import logging
 import warnings
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
+from pitloom.core._stderr_relay import (
+    STDERR_KEEP,
+    relay_captured_stderr,
+    relayed_stderr,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.core.warning_capture import WARNINGS_LOCK, recorded_in_thread
-from pitloom.log_masking import masked_lines
 from pitloom.logging_config import one_line
 from pitloom.messages import RELAY_EXTRA
 
 log = logging.getLogger(__name__)
-
-#: Characters of setuptools' stderr kept for relaying; the rest is counted.
-STDERR_KEEP = 64 * 1024
 
 #: The line start setuptools/distutils give an error they report and go on.
 _ERROR_PREFIX = "error:"
@@ -67,42 +68,36 @@ def _say_stderr(line: str, level: int) -> None:
     log.log(level, _PREFIX + "%s", one_line(line), extra=RELAY_EXTRA)
 
 
+def _say_stderr_line(line: str) -> None:
+    """Log *line* at ``WARNING`` when setuptools calls it an ``error:``,
+    else at ``DEBUG``."""
+    is_error = line.lstrip().lower().startswith(_ERROR_PREFIX)
+    _say_stderr(line, logging.WARNING if is_error else logging.DEBUG)
+
+
 def relay_stderr_text(project_dir: Path, text: str, dropped: int = 0) -> None:
     """Log each non-blank line of *text*, which setuptools wrote to stderr
     while reading *project_dir*, as one tagged record; then, when *dropped*
-    characters were not kept, one ``DEBUG`` line saying how many. *text* is
-    masked whole before it is split
-    (:func:`~pitloom.log_masking.masked_lines`), so a password holding a
-    line break is not relayed in pieces."""
-    for line in masked_lines(text):
-        if not line.strip():
-            continue
-        is_error = line.lstrip().lower().startswith(_ERROR_PREFIX)
-        _say_stderr(line, logging.WARNING if is_error else logging.DEBUG)
-    if dropped:
+    characters were not kept, one ``DEBUG`` line saying how many
+    (:func:`pitloom.core._stderr_relay.relay_captured_stderr`)."""
+
+    def on_dropped(count: int) -> None:
         log.debug(
             "%s: setuptools stderr: %d more characters not kept",
             quote_source(project_dir),
-            dropped,
+            count,
         )
 
+    relay_captured_stderr(text, dropped, _say_stderr_line, on_dropped)
 
-@contextmanager
-def _relayed_stderr(project_dir: Path) -> Iterator[None]:
+
+def _relayed_stderr(project_dir: Path) -> AbstractContextManager[None]:
     """Capture this thread's ``sys.stderr`` writes in the block, then relay
-    them once the capture is left (a ``pitloom`` record logged while it is
-    on could itself land in the sink)."""
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.stderr_capture import BoundedStderr, capture_stderr
-
-    sinks: list[BoundedStderr] = []
-    try:
-        with capture_stderr(STDERR_KEEP) as sink:
-            sinks.append(sink)
-            yield
-    finally:
-        for sink in sinks:
-            relay_stderr_text(project_dir, sink.text(), sink.dropped)
+    them once the capture is left."""
+    return relayed_stderr(
+        STDERR_KEEP,
+        lambda text, dropped: relay_stderr_text(project_dir, text, dropped),
+    )
 
 
 def _any_warning(message: Warning | str) -> bool:

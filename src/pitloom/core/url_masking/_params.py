@@ -257,6 +257,18 @@ def mask_param(match: re.Match[str]) -> str:
     return f"{delimiter}{name}={value}"
 
 
+def strip_param(match: re.Match[str]) -> str:
+    """The parameter *match* without ``=`` and its value when
+    :func:`mask_param` would mask it, so that what is left holds no
+    parameter the detector reports."""
+    delimiter, name, value = match.groups()
+    if is_secret_param(match):
+        return f"{delimiter}{name}"
+    if "?" in value:
+        value = sub_params(WHOLE_PARAM_RE, strip_param, value)
+    return f"{delimiter}{name}={value}"
+
+
 def free_value_end(param: re.Match[str]) -> int:
     """Where the value of the free-text *param* (:data:`PARAM_RE`) ends:
     before the punctuation ending a sentence or a quotation."""

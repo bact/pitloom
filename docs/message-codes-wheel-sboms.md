@@ -20,31 +20,36 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`datetime-not-recordable`](#datetime-not-recordable) | INFO | The SBOM's creation time (--creation-datetime, else SOURCE_DATE_EPOCH) is before 1980, which a ZIP archive cannot record as a member's date (SOURCE_DATE_EPOCH=0 is the usual case). | 0.25.0 |
+| [`datetime-not-recordable`](#datetime-not-recordable) | WARNING, INFO | The SBOM's creation time (--creation-datetime, else SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's date. | 0.25.0 |
 | [`sbom-name-conflict`](#sbom-name-conflict) | ERROR | The build hook's SBOM file name is also, ignoring letter case, the name of an SBOM Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a 'loom project' output of the same default name): one would overwrite the other, on a case-insensitive file system too. | 0.25.0 |
 | [`wheel-sbom-ambiguous`](#wheel-sbom-ambiguous) | ERROR | A wheel holds several SBOMs under its own .dist-info/sboms/ (PEP 770 allows any number) and the command was not told which one to check. | 0.25.0 |
 | [`wheel-sbom-conflict`](#wheel-sbom-conflict) | ERROR, WARNING | An SBOM embedded in a wheel, or given to embed (embed-wheel --sbom), names a subject whose name or version differs from the wheel's own METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440 versions): an SBOM of another package or release. One line per part that differs. | 0.25.0 |
 | [`wheel-sbom-conflict/held`](#wheel-sbom-conflictheld) | WARNING, INFO | An embed found another Pitloom SBOM already under the wheel's .dist-info/sboms/. One of type build or analyzed for the wheel's own name and version is the one the new embed supersedes; any other (a design or source SBOM, or one of another release) was shipped on purpose. | 0.25.0 |
 | [`wheel-sbom-missing`](#wheel-sbom-missing) | ERROR | A wheel to verify or validate has no SBOM under its own .dist-info/sboms/ (PEP 770), or none of the file name given as --sbom-filename. Only a direct child of sboms/ is an embedded SBOM. | 0.25.0 |
-| [`wheel-sbom-unusable`](#wheel-sbom-unusable) | WARNING | A check of an embedded SBOM, or of one given to embed, could not be made: its format is not one Pitloom recognises (only SPDX 3 JSON-LD is; a CycloneDX file is not), so its extension is not checked or no validator runs; or its subject's name and version cannot be compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): a side states none, a version is not a PEP 440 version, or the SBOM has no SpdxDocument whose rootElement leads (through a software_Sbom) to a software_Package or ai_AIPackage. Only the first rootElement is followed. | 0.25.0 |
+| [`wheel-sbom-unusable`](#wheel-sbom-unusable) | WARNING | A check of an embedded SBOM, or of one given to embed, could not be made: its format is not one Pitloom recognises (only SPDX 3 JSON-LD is; a CycloneDX file is not), so its extension is not checked or no validator runs; or its subject's name and version cannot be compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): a side states none, the wheel's Name is UNKNOWN (the placeholder legacy setuptools writes for a project with no name, never taken as a name), a version is not a PEP 440 version, or the SBOM has no SpdxDocument whose rootElement leads (through a software_Sbom) to a software_Package or ai_AIPackage. Only the first rootElement is followed. | 0.25.0 |
 | [`wheel-sbom-wrong-format`](#wheel-sbom-wrong-format) | WARNING | An SBOM embedded in a wheel is in a format Pitloom recognises (SPDX 3 JSON-LD) but its file name does not end in that format's recommended extension (.spdx3.json), which tools that look for an SBOM by name go by. | 0.25.0 |
 
 ### `datetime-not-recordable`
 
-- **Level**: INFO.
+- **Level**: WARNING, INFO.
 - **Means**: The SBOM's creation time (--creation-datetime, else
-  SOURCE_DATE_EPOCH) is before 1980, which a ZIP archive cannot record as a
-  member's date (SOURCE_DATE_EPOCH=0 is the usual case).
+  SOURCE_DATE_EPOCH) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual
+  case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's
+  date.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Dated the embedded SBOM's ZIP entry 1980-01-01; the SBOM's
-  own created keeps the date given, so the wheel is still reproducible.
+- **Pitloom did**: Dated the embedded SBOM's ZIP entry 1980-01-01, or
+  2107-12-31; the SBOM's own created keeps the date given, so the wheel is still
+  reproducible.
 - **Nothing to do**: The line says why the entry's date and the SBOM's created
   differ; mention it only when the user asks about the dates.
 - **Lines**:
 
   ```text
   INFO: ARCHIVE='<archive>': SBOM entry dated 1980-01-01, the earliest a ZIP archive can record; the SBOM's created keeps the true date [datetime-not-recordable]
+  WARNING: ARCHIVE='<archive>': SBOM entry dated 2107-12-31, the latest a ZIP archive can record; the SBOM's created keeps the true date [datetime-not-recordable]
   ```
+
+- **Since**: 0.25.0; line 2: 0.25.2
 
 ### `sbom-name-conflict`
 
@@ -162,10 +167,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   made: its format is not one Pitloom recognises (only SPDX 3 JSON-LD is; a
   CycloneDX file is not), so its extension is not checked or no validator runs;
   or its subject's name and version cannot be compared with the wheel's METADATA
-  (PEP 503 names, PEP 440 versions): a side states none, a version is not a PEP
-  440 version, or the SBOM has no SpdxDocument whose rootElement leads (through
-  a software_Sbom) to a software_Package or ai_AIPackage. Only the first
-  rootElement is followed.
+  (PEP 503 names, PEP 440 versions): a side states none, the wheel's Name is
+  UNKNOWN (the placeholder legacy setuptools writes for a project with no name,
+  never taken as a name), a version is not a PEP 440 version, or the SBOM has no
+  SpdxDocument whose rootElement leads (through a software_Sbom) to a
+  software_Package or ai_AIPackage. Only the first rootElement is followed.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Skipped that check, never counting it as a mismatch:
   verify-wheel and embed-wheel go on, validate-wheel reports the wheel as
@@ -181,6 +187,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': no validator for the SBOM's format; not validated [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM name and version not cross-checked: the wheel's METADATA states neither [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM <part> not cross-checked: the wheel's METADATA states none [wheel-sbom-unusable]
+  WARNING: ARCHIVE='<archive>': SBOM name not cross-checked: the wheel's METADATA states the placeholder UNKNOWN [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM <part> not cross-checked: the SBOM's subject states none [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM <part> not cross-checked: neither the wheel's METADATA nor the SBOM's subject states one [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM version not cross-checked: the wheel's METADATA version <wheel-value> is not a PEP 440 version [wheel-sbom-unusable]
@@ -191,6 +198,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: ARCHIVE='<archive>': SBOM name and version not cross-checked: the software_Sbom has no usable rootElement [wheel-sbom-unusable]
   WARNING: ARCHIVE='<archive>': SBOM name and version not cross-checked: the SBOM's subject is of type <sbom-value>, not a package [wheel-sbom-unusable]
   ```
+
+- **Since**: 0.25.0; line 5: 0.25.2
 
 ### `wheel-sbom-wrong-format`
 

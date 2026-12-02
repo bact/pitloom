@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,19 +74,6 @@ history.
   2.0" gives a `SimpleLicensingText` holding the name, not `Apache-2.0`; a
   URL is kept as text, not a reference. The rule to apply is open: C12 and
   C18 in [canonical-output-followups.md](../canonical-output-followups.md).
-- [ ] **`loom model` on a 100-byte truncated `lid.176.ftz` ran to about
-  20 GB RSS (S).** Native fastText reader on a hostile header, found in the
-  CRFsuite review (a 400-byte cut reached about 7 GB); the metadata-only fastText reader in
-  [model-metadata-readers.md](../model-metadata-readers.md) closes it.
-- [ ] **Bidi controls in annotation keys are not escaped (S).** Found in
-  #294: a model key with U+202E stays raw as a key of a provenance
-  annotation's `fields` object (`hyperparameters.<key>`) and in an
-  enrichment annotation's `changes[].field`/`after` (`datasets:<name>`,
-  uncut too). Both are JSON statements, not display properties; escaping
-  them needs the dict key kept raw for lookups and the display form only at
-  the statement, through `escape_display_controls_in_json`. Documented in
-  `metadata-reading-back.md`. The artifact-metadata annotation stays as
-  read by design.
 - [ ] **ONNX graph and input names are not in the artifact-metadata
   annotation (S).** Found in #294: the docs say the annotation keeps the
   text the display escape changed, but ONNX `raw_metadata` holds only
@@ -111,16 +98,25 @@ history.
   other fields cite.
 - [ ] **PT2 reader never sets `type_of_model` (S).** No
   `ai_typeOfModel` for a `.pt2` (framework `pytorch`).
+  *Proposed ruling (2026-11-30, review):* set `neural network` as a fixed
+  fact only when `model.json` parsed with a `graph_module`, as ONNX sets it
+  (`_onnx_type_of_model`, though PT2 has no counterpart to ONNX's ML-domain
+  case); the provenance (`Method: derived_from_format`, `Field:
+  models/model.json`) is proposed, not an ONNX precedent; never an
+  `nn_module_stack` class name. It
+  reverses the docs matrix's `--` for PT2, so the maintainer decides;
+  closing as by design is the alternative.
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
   fixed (see Fixed, below). Questions, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#6-licence-identifiers-expressions-and-texts)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#6-licence-identifiers-expressions-and-texts)
   (C15, and C16 for a `LicenseRef-` from a stated name).
 - [ ] **GGUF `general.license` with a zero-width character (S).** A
   question, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
   (C17).
-- [ ] **Safetensors framework (S).** Framework is the raw `format` value
-  `pt`, not `pytorch`. The name no longer falls back to
+- [ ] **Safetensors name candidate (S).** The framework is no longer the raw
+  `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
+  an unknown token stays as written; #606). The name no longer falls back to
   `ss_base_model_version` (Fixed, below); kohya-ss `ss_output_name` (the
   trainer's output name) is an unread name candidate, to decide.
 - [ ] **Keras `layer_count` counts `InputLayer` (S, needs a decision).**
@@ -130,14 +126,18 @@ history.
   Keras 2 functional model counts it. Pick the rule for both readers;
   `test_hdf5_hostile_attrs.py` and `test_keras_config.py` pin the current
   count and must flip.
+  *Proposed ruling (2026-11-30, review):* keep `len(config.layers)`: it is
+  what the file stores and what the provenance cites (`config.layers
+  (count)`), and `docs/ai-model-formats-fields.md` already says an
+  `InputLayer` counts. `model.layers` is a binding view that disagrees with
+  itself across Keras versions. A "real layers" count, if wanted, is a
+  second property. Close as by design once agreed.
 - [ ] **Type of model holds a class or training mode (S).** PyTorch
   `OrderedDict` (a state dict; a full save gives its module class, `Linear`,
   since 2026-11-14) and fastText `supervised`/`cbow`/`skipgram` reach
   `ai_typeOfModel`; neither is a model type. Map or drop.
 - [ ] **`software_primaryPurpose` never set on `ai_AIPackage` (S).**
   Documented as fragment-only; decide whether a model gets `model` by default.
-- [ ] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
-  `args.qout`/the quantised state is never read.
 - [ ] **CRFsuite description ambiguous; hash-table offset 0 (S).** Empty,
   comma or backslash labels read ambiguously in `CRFsuite model with N
   labels: a, b` (quote them). `_check_hash_tables` skips a table with offset
@@ -221,15 +221,6 @@ history.
   surrogate escaped. Display text only; the same fallback as "Deep metadata
   text depends on call-stack depth" above.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **A text file starting with `GGUF` is treated as a model by content (S).**
-  A file named on its own is a model when its header has a magic, so
-  `generate notes.txt` on text that begins `GGUF` is read as GGUF and fails or
-  gives a thin entry. By design for the content rule; decide whether a
-  non-model suffix should need more than four bytes.
-  *Found 2026-11-09, review of #464.*
-- [ ] **The Azure DevOps `path=` value is decoded twice (S).** A folder whose
-  name really contains `%` (`a%20b`) is mangled in the folder the URL names.
-  *Found 2026-11-09, review of #464.*
 - [ ] **The `git.url-invalid` ERROR carries no catalogue code (S).** `Invalid
   path in URL` is a plain `RemoteSourceError` text, so a skill sees no
   `[code]`. Add a catalogued message when the `git.*` family is catalogued.
@@ -255,6 +246,14 @@ history.
   config. The website says what each format counts; rewording the note
   changes every SBOM's comment.
   *Found 2026-11-22, review of #509.*
+  *Proposed ruling (2026-11-30, review):* reword format-neutrally, pointing
+  at the provenance, e.g. `Parameter count: ai_hyperparameter "parameters"
+  holds the model's parameter count, as derived or stated by the source
+  named in the provenance, because SPDX 3.0.1 has no model-size property
+  (it is not a hyperparameter).` (no `;`). `with_parameter_count_note`
+  strips the note by exact match, so keep the old text in a strip list,
+  else a merged old fragment carries both. Every golden changes: batch it
+  with another comment-changing release.
 
 ## Fixed
 
@@ -262,8 +261,35 @@ Kept for history, with the PR. A fixed entry moves to
 [roadmap-completed.md](../../implementation/roadmap-completed.md) once its
 release ships.
 
+### Fixed, Found in review rounds, not yet prioritised
+
+- [x] **The Azure DevOps `path=` value is decoded twice (S).** Fixed by
+  #597: the query parse alone decodes `path=`, so a folder named `a%20b`
+  keeps its name; a `%` left in it is never a separator.
+  *Found 2026-11-09, review of #464.*
+- [x] **A text file starting with `GGUF` is treated as a model by content
+  (S).** Fixed by #613: under a suffix not naming GGUF, the `GGUF` magic also
+  needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
+  no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
+  `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
+  what is wrong. (Found 2026-11-09, review of #464.)
+
 ### Fixed, P3: after 0.24.0
 
+- [x] **Bidi controls in annotation keys are not escaped (S).** Fixed by
+  #609: a provenance `fields` statement and an enrichment statement are
+  written through `_provenance_encoders.display_statement`
+  (`escape_display_controls_in_json` over the RFC 8785 text), so a key
+  such as `hyperparameters.<key>` or `datasets:<name>` holds no raw
+  control; the maps stay keyed as read, and a reader of a `fields`
+  statement (`_drop_annotation_field`) looks a name up through
+  `fields_statement_key`. An enrichment's `datasets:<name>` and its
+  `after` are cut as the dataset package's name is (`cap_model_name`, in
+  `build_enrichment_elements`). Not closed here, each an open entry in
+  [messages-and-provenance.md](messages-and-provenance.md): two keys that
+  escape alike fold silently; the unification and conflict statements
+  are not escaped. The artifact-metadata statement stays as read, by
+  design. *Found in #294.*
 - [x] **Two GGUF dataset entries of one name keep the first, silently
   (S).** Fixed (#509): the GGUF reader's identity is the name and the
   version (`core.dataset_names.distinct_datasets`), so `X` 1.0 and `X` 2.0
@@ -399,6 +425,14 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 
 ### Fixed, P3: after 0.20.0
 
+- [x] **`loom model` on a 100-byte truncated `lid.176.ftz` ran to about
+  20 GB RSS (S).** Fixed by #634: a Python walk of the layout refuses a
+  file shorter than its header declares (`model-unreadable`) before the
+  native loader runs; an 8-byte cut had also claimed `quantization`.
+- [x] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**
+  Fixed by #614: `quantization` is `product quantization` when the file's
+  `quant_input` flag (`model.f.isQuant()`) is set, with `qout`; keyed on the
+  flag, not the suffix (`sentimentdemo.bin` is quantised).
 - [x] **Safetensors tensor names are recorded as `inputs` (S).** Fixed
   2026-10-17 (G7 honesty fix): Safetensors writes no inputs, NumPy keeps its
   arrays as file `properties`, PT2 reads only the signature's user inputs and

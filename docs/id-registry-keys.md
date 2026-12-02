@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,7 @@ computes every key, so the surfaces agree.
 | An AI model that has a file | The same path, the key of the model file's own `software_File` |
 | A `loom.Run` dataset package whose path exists below the root when declared | Its path from the root |
 | A package (dependency or the project's own) | Its name and version: `<PEP 503 name>@<PEP 440 version>` ([Package keys](#package-keys)) |
-| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name |
+| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name (a Hugging Face model's is its whole ID, `owner/name`) |
 
 A path key is `/`-separated and relative to the project root the registry
 stores. It is Unicode NFC and is never case-folded. A path you type (a `loom.Run`
@@ -287,6 +287,16 @@ no recorded key (a merged loom fragment, `id import`) follows three rules:
   newer entry back: the entry stays and the line above says so.
 - A hashed model is recorded only under the key of its one same-hash file in
   the document; with none, it is not recorded.
+
+A base-model stub (the package a model's SBOM holds for the base model its
+card names, marked by the `Base model repository` external reference) is
+never recorded, by a harvest or by `id import`: it has the base model's name
+and an id in the other model's document, so it would take the base model's
+own entry. A marked package that states a digest (`verifiedUsing`, as an
+enrichment fragment can add to a stub) is no stub: its content was read, so
+it is recorded as a hashed model is (above). A registry written before version 0.25.2 may hold such an entry
+under the old short name (`llama` for the base model `org-a/llama`); nothing
+removes it, so delete it from the registry file by hand.
 
 `id import` of a loom fragment keys its datasets and models by their same-hash
 file, as above. Each document (`project`, `wheel`, `env`, `model`, `enrich`, the hook and

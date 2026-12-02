@@ -109,7 +109,7 @@ def _resolve_deployed_package_hits(
     return hits
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _build_deployed_package(
     node: dict[str, Any],
     metadata_name: str,
@@ -212,7 +212,7 @@ def _build_deployed_inter_relationships(
     return dep_keys_with_parents
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _build_deployed_root_relationships(
     env_tree: list[dict[str, Any]],
     package_spdx_ids: dict[str, str],
@@ -273,7 +273,7 @@ def _build_deployed_document_envelope(
     exporter.add_sbom(sbom)
 
 
-# pylint: disable=too-many-locals
+# pylint: disable-next=too-many-locals
 def build_deployed(
     doc: DocumentModel,
     env_tree: list[dict[str, Any]],

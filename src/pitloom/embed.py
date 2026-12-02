@@ -5,9 +5,11 @@
 
 """Embed SPDX 3 SBOMs into built Python wheels (PEP 770).
 
-See also: :mod:`pitloom._embed_wheel` for ZIP archive manipulation and
-RECORD updating; :mod:`pitloom._embed_build_sbom` for the Build SBOM made
-from a project directory's rescan and the wheel's own files;
+See also: :mod:`pitloom._embed_wheel` for ZIP archive manipulation;
+:mod:`pitloom._embed_wheel_checks` for the refusals before an embed;
+:mod:`pitloom._embed_wheel_record` for RECORD updating;
+:mod:`pitloom._embed_build_sbom` for the Build SBOM made from a project
+directory's rescan and the wheel's own files;
 :mod:`pitloom._embed_generate` for generating the SBOM JSON to embed.
 """
 
@@ -16,28 +18,13 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._embed_build_sbom import (
-    EmbedFileCache,
-    _build_sbom_from_project_and_wheel,
-)
+from pitloom._embed_build_sbom import EmbedFileCache
 from pitloom._embed_generate import (
     _generate_embed_sbom_json,
     _resolve_embed_registry,
 )
-from pitloom._embed_wheel import (
-    _DEFAULT_FILE_ATTR,
-    _ZIP_EPOCH_FLOOR,
-    RECORD_SIGNATURES,
-    _calculate_record_hash,
-    _derive_wheel_sbom_filename,
-    _plan_embed,
-    _resolve_zip_timestamp,
-    _rewrite_wheel_archive,
-    _update_record_lines,
-    _validate_sbom_filename,
-    embed_sbom_in_wheel,
-    refuse_unembeddable_wheel,
-)
+from pitloom._embed_wheel import embed_sbom_in_wheel
+from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
     VALIDATED_FORMATS,
@@ -51,8 +38,8 @@ from pitloom._sbom_io import (
 )
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
-    _find_dist_info_prefix,
     find_embedded_sbom,
+    read_wheel_name_version_from_path,
 )
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
@@ -84,21 +71,10 @@ __all__ = [
     "ConfigOverrides",
     "EmbedFileCache",
     "EmbeddedSbomLocation",
-    "_DEFAULT_FILE_ATTR",
     "RECOMMENDED_EXTENSIONS",
     "RECORD_SIGNATURES",
     "VALIDATED_FORMATS",
-    "_ZIP_EPOCH_FLOOR",
-    "_build_sbom_from_project_and_wheel",
-    "_calculate_record_hash",
-    "_derive_wheel_sbom_filename",
     "detect_sbom_format",
-    "_find_dist_info_prefix",
-    "_plan_embed",
-    "_resolve_zip_timestamp",
-    "_rewrite_wheel_archive",
-    "_update_record_lines",
-    "_validate_sbom_filename",
     "checked_embed_basename",
     "embed_filename",
     "embed_sbom_in_wheel",
@@ -193,9 +169,8 @@ def _enforce_sbom_name_version(
     raise identity_mismatch_error(log, wheel_filename, mismatches)
 
 
-# pylint: disable=too-many-arguments
 @checked_bools
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def embed_wheel_sbom(
     wheel_path: Path | str,
     *,
@@ -324,12 +299,13 @@ def embed_wheel_sbom(
         file_cache=file_cache,
         author_splits=author_splits,
     )
-    wheel_name, wheel_version = wheel_identity(wheel_metadata)
     if sbom_path is not None:
+        # The headers as verify-wheel reads them (read_wheel() keeps no
+        # placeholder name), so both judge one METADATA alike; not reported
+        # again.
         _enforce_sbom_name_version(
             wheel_obj.name,
-            wheel_name,
-            wheel_version,
+            *read_wheel_name_version_from_path(wheel_obj),
             sbom_json,
             allow_mismatch=allow_mismatch,
         )
@@ -339,7 +315,7 @@ def embed_wheel_sbom(
         wheel_obj,
         sbom_json,
         sbom_filename=embed_filename(eff_basename),
-        identity=(wheel_name, wheel_version),
+        identity=wheel_identity(wheel_metadata),
         allow_signed_wheel=allow_signed_wheel,
     )
 

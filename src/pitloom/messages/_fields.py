@@ -29,7 +29,6 @@ discovery's), :mod:`pitloom.messages._fields_git` (the Git URL lines'),
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
@@ -49,7 +48,7 @@ from pitloom.messages._field_tables import (
     REASONS,
     SETTING,
 )
-from pitloom.messages._field_type import QUOTED, Field
+from pitloom.messages._field_type import QUOTED, Field, one_of
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     bytes_text,
@@ -97,13 +96,13 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             "argument`, `2 arguments`, `at least one argument`)",
         ),
         "card": Field(
-            "|".join(re.escape(kind) for kind in CARD_KINDS),
+            one_of(CARD_KINDS),
             plain_text,
             "<card>",
             "the kind of card: " + ", ".join(f"`{kind}`" for kind in CARD_KINDS),
         ),
         "subcommand": Field(
-            "(?:" + "|".join(re.escape(c) for c in LOOM_COMMANDS) + ")",
+            "(?:" + one_of(LOOM_COMMANDS) + ")",
             plain_text,
             "<subcommand>",
             "the `loom` command that failed (`generate`, `fragment validate`)",
@@ -224,7 +223,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "input": Field(
-            "|".join(re.escape(kind) for kind in INPUT_KINDS),
+            one_of(INPUT_KINDS),
             plain_text,
             "<input>",
             "what the path was named as: "
@@ -375,7 +374,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "table": Field(
-            "|".join(re.escape(table) for table in CONFIG_TABLES),
+            one_of(CONFIG_TABLES),
             plain_text,
             "<table>",
             "the configuration table: "
@@ -410,7 +409,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             free=True,
         ),
         "use": Field(
-            "|".join(re.escape(use) for use in READ_USES),
+            one_of(READ_USES),
             plain_text,
             "<use>",
             "what the file was read or written for, or the directory listed for: "
