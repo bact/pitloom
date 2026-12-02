@@ -49,7 +49,7 @@ and this project adheres to
 - A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
   a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
 - A model's provenance and enrichment statements write invisible and bidi controls
-  as `\uXXXX` (`text-unsafe/statement`); dataset names capped ([#609], [#630])
+  as `\uXXXX`, named `statement` by `text-unsafe`; dataset names capped ([#609], [#630])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
   the ID registry; two such sdists get different document ids ([#612])
 - Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
