@@ -172,9 +172,10 @@ def compute_doc_uuid(
 ) -> str:
     """Compute a deterministic UUIDv5 for the SPDX document.
 
-    *identity_seed* is folded in last when given (a wheel of unknown identity:
-    its base file name), so two such wheels with one payload differ. ``None``
-    leaves the seed unchanged.
+    *identity_seed* is folded in last when given (a wheel or sdist of unknown
+    identity: its base file name, from
+    :func:`pitloom.core.document.archive_identity`), so two such archives
+    with one payload differ. ``None`` leaves the seed unchanged.
 
     *locked_dependencies* (e.g. ``poetry.lock``-resolved transitive
     dependencies) and *locked_dependencies_seed* (the text naming their lock

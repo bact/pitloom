@@ -66,12 +66,8 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
-from pitloom.core.document import DocumentModel
-from pitloom.core.models import (
-    _clear_doc_counters,
-    compute_doc_uuid,
-    generate_spdx_id,
-)
+from pitloom.core.document import DocumentModel, document_uuid
+from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.enrich.base import EnrichmentResult
@@ -177,15 +173,7 @@ def build(
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
     exporter = Spdx3JsonExporter()
-    doc_uuid = compute_doc_uuid(
-        name=metadata.name,
-        version=metadata.version or "unknown",
-        dependencies=metadata.dependencies,
-        merkle_root=merkle_root,
-        locked_dependencies=metadata.locked_dependencies,
-        locked_dependencies_seed=metadata.locked_dependencies_seed(),
-        identity_seed=doc.identity_seed,
-    )
+    doc_uuid = document_uuid(doc, merkle_root)
     _clear_doc_counters(doc_uuid)
     # Deduplicated once and shared below: a genuine name/version conflict
     # in metadata.locked_dependencies must warn exactly once per document,
