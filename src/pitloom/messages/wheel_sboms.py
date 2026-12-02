@@ -19,6 +19,7 @@ from __future__ import annotations
 from pitloom.messages._fields_wheels import IDENTITY_PARTS
 from pitloom.messages._wheel_sboms import (
     BOTH_PART_MISSING_LINE,
+    CEILED_LINE,
     DATETIME_NOT_RECORDABLE,
     FLOORED_LINE,
     KEPT_LINE,
@@ -69,6 +70,7 @@ from pitloom.messages._wheel_sboms_say import (
     CrossCheckGap,
     IdentityMismatch,
     identity_mismatch_error,
+    say_entry_date_ceiled,
     say_entry_date_floored,
     say_held_sbom,
     say_identity_mismatches,
@@ -83,6 +85,7 @@ from pitloom.messages._wheel_sboms_say import (
 
 __all__ = [
     "BOTH_PART_MISSING_LINE",
+    "CEILED_LINE",
     "DATETIME_NOT_RECORDABLE",
     "FLOORED_LINE",
     "GAP_BOTH_PART_MISSING",
@@ -132,6 +135,7 @@ __all__ = [
     "CrossCheckGap",
     "IdentityMismatch",
     "identity_mismatch_error",
+    "say_entry_date_ceiled",
     "say_entry_date_floored",
     "say_held_sbom",
     "say_identity_mismatches",
