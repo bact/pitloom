@@ -32,21 +32,28 @@ from tests.registry_helpers import entries_of, make_registry
 
 _PINNED = "https://example.org/pinned#Package-1"
 _NAMELESS = "Metadata-Version: 2.1\nVersion: 1.0\n"
+#: Legacy setuptools' placeholder for a missing name: not a name.
+_LEGACY = "Metadata-Version: 2.1\nName: UNKNOWN\nVersion: 1.0\n"
 
 
-def _wheel(tmp_path: Path, stem: str, *, nameless: bool) -> Path:
+def _wheel(tmp_path: Path, stem: str, metadata: str | None = _NAMELESS) -> Path:
     path = tmp_path / f"{stem}-1.0-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(f"{stem}/__init__.py", "")
-        if nameless:
-            zf.writestr(f"{stem}-1.0.dist-info/METADATA", _NAMELESS)
+        if metadata is not None:
+            zf.writestr(f"{stem}-1.0.dist-info/METADATA", metadata)
     return path
 
 
-def _main_id(sbom_json: str) -> str:
+def _main(sbom_json: str) -> dict[str, str]:
     graph = json.loads(sbom_json)["@graph"]
     (pkg,) = [e for e in graph if e["type"] == "software_Package"]
-    return str(pkg["spdxId"])
+    assert isinstance(pkg, dict)
+    return pkg
+
+
+def _main_id(sbom_json: str) -> str:
+    return str(_main(sbom_json)["spdxId"])
 
 
 def _packages(reg: Path) -> dict[str, str]:
@@ -82,30 +89,34 @@ def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("surface", [_cli, _library], ids=["cli", "library"])
-@pytest.mark.parametrize("nameless", [False, True], ids=["no-dist-info", "no-name"])
+@pytest.mark.parametrize(
+    "metadata", [None, _NAMELESS, _LEGACY], ids=["no-dist-info", "no-name", "legacy"]
+)
 @pytest.mark.parametrize("declared", [True, False], ids=["declared", "undeclared"])
 def test_placeholder_name_skips_registry(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     surface: object,
-    nameless: bool,
+    metadata: str | None,
     declared: bool,
 ) -> None:
     reg = tmp_path / "reg.json"
     if declared:
         make_registry({(PACKAGE_TYPE, "unknown"): (_PINNED, None)}, path=reg)
     caplog.set_level(logging.INFO, logger="pitloom")
-    ids = [
-        _main_id(
+    mains = [
+        _main(
             surface(  # type: ignore[operator]
-                _wheel(tmp_path, stem, nameless=nameless),
+                _wheel(tmp_path, stem, metadata),
                 reg if declared else None,
                 monkeypatch,
             )
         )
         for stem in ("a", "b")
     ]
+    ids = [main["spdxId"] for main in mains]
+    assert [main["name"] for main in mains] == ["unknown", "unknown"]
     assert _PINNED not in ids
     assert ids[0] != ids[1]
     if declared:
@@ -124,7 +135,7 @@ def test_embed_generator_skips_registry(
 ) -> None:
     reg = tmp_path / "reg.json"
     make_registry({(PACKAGE_TYPE, "unknown"): (_PINNED, None)}, path=reg)
-    sbom = _embed(_wheel(tmp_path, "a", nameless=True), reg, monkeypatch)
+    sbom = _embed(_wheel(tmp_path, "a"), reg, monkeypatch)
     assert _main_id(sbom) != _PINNED
     assert _packages(reg) == {"unknown": _PINNED}
 

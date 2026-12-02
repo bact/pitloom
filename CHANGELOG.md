@@ -41,6 +41,8 @@ and this project adheres to
   load(P)`) as a use of `P`, not a mention ([#600])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
+- An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
+  the ID registry; two such sdists get different document ids ([#612])
 - Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 
@@ -51,6 +53,7 @@ and this project adheres to
 [#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
 [#609]: https://github.com/bact/pitloom/pull/609
+[#612]: https://github.com/bact/pitloom/pull/612
 [#613]: https://github.com/bact/pitloom/pull/613
 
 ## [0.25.1] - 2026-11-28

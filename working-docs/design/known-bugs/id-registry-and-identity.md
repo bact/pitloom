@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,11 +29,6 @@ entries stay in the last section for history.
   fields `remote` and `iri`, `revision=` on `loom.use_model` and
   `add_*_dataset`; an unpinned one keeps the bare key with one `INFO:`, never
   aliasing a pinned key. Git sources wait for `pkg:git`.
-- [ ] **sdist placeholder names.** An sdist with no `Name` is `unknown` and is
-  still looked up and harvested; two sdists whose PKG-INFO lacks `Name` share one
-  doc uuid and reuse a pinned `unknown` id. (Wheels: fixed in PR #305 with
-  `identity_known` and a file-name uuid seed.) See
-  [id-registry-followups.md](../id-registry-followups.md#wheel-identity-and-archive-readers).
 
 ### Found in review rounds, not yet prioritised
 
@@ -111,6 +106,13 @@ entries stay in the last section for history.
   Apply NFC before `parse_version` in `package_version_key`. Suggested for
   0.23.0; not done in it.
   *Found 2026-11-02, cold review of the merges since 0.22.0.*
+- [ ] **A nameless archive drops a dependency called `unknown` (S-L).** An
+  sdist or wheel that states no name and has `Requires-Dist: unknown` emits
+  no package for it: the self-name filters (`_package_ids.py` seeding
+  `seen`, `_dep_scope.py`) compare with the placeholder
+  `doc.project.name`. Same before #612. Fix: filter only when
+  `doc.identity_known`.
+  *Found 2026-12-02, review of #612.*
 
 ### Leads to verify
 
@@ -179,6 +181,14 @@ release ships.
 - [x] **`normcase` does not fold case on macOS**, so a `same_path`
   helper built on it misses case variants. Fixed by registry v3 (PR #305):
   `core/walk_rules.same_path` falls back to `(st_dev, st_ino)`.
+- [x] **sdist placeholder names.** Fixed by #612: an sdist that states no
+  name (no `PKG-INFO` `Name`, else no `[project].name`; blank or the legacy
+  `UNKNOWN` is none, for a wheel too) is `unknown` with `identity_known` off,
+  as a wheel is since PR #305: its package is neither looked up nor
+  harvested, and the archive's file name seeds the doc uuid
+  (`core.document`: `name_known`, `stated_name`, `archive_identity`, shared
+  with the wheel routes). (Was: two such sdists shared one doc uuid and
+  reused a pinned `unknown` id.)
 
 ### Fixed, P3: after 0.20.0
 
