@@ -23,15 +23,21 @@ from pitloom.core.creation import resolve_source_date_epoch
 from pitloom.messages.wheels import refuse_unreadable_member
 
 _ZIP_EPOCH_FLOOR = datetime(1980, 1, 1, tzinfo=timezone.utc)
+# The last whole two-second step of 2107, the latest a ZIP DOS date holds.
+_ZIP_EPOCH_CEILING = datetime(2107, 12, 31, 23, 59, 58, tzinfo=timezone.utc)
 
 
 def resolve_zip_timestamp(
     fallback: tuple[int, int, int, int, int, int] | None = None,
 ) -> tuple[tuple[int, int, int, int, int, int], bool]:
-    """Resolve entry timestamp respecting SOURCE_DATE_EPOCH if set."""
+    """Resolve entry timestamp respecting SOURCE_DATE_EPOCH if set.
+
+    The second item is true when the time was moved into the range a ZIP
+    entry can record (1980-01-01 to 2107-12-31 23:59:58).
+    """
     epoch_dt = resolve_source_date_epoch()
     if epoch_dt is not None:
-        clamped = max(epoch_dt, _ZIP_EPOCH_FLOOR)
+        clamped = min(max(epoch_dt, _ZIP_EPOCH_FLOOR), _ZIP_EPOCH_CEILING)
         return (
             (
                 clamped.year,
