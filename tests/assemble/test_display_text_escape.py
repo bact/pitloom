@@ -128,7 +128,7 @@ _CASES: dict[str, _Case] = {
         lambda _: _gguf((f"x{_RLO}.context_length", f"8{_RLO}")),
         lambda p: [(e["key"], e["value"]) for e in p["ai_hyperparameter"]],
         [("x\\u202e.context_length", "8\\u202e")],
-        "ai_hyperparameter, comment",
+        "ai_hyperparameter, comment, statement",
     ),
     "gguf-license": (
         "m.gguf",

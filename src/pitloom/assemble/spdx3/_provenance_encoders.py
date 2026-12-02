@@ -11,9 +11,9 @@ emission, and :func:`pitloom.core.provenance.parse_provenance_value`.
 
 from __future__ import annotations
 
-import json
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol, runtime_checkable
 
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
@@ -44,7 +44,24 @@ INSTALLED_DEPENDENCY_SOURCE = "installed metadata"
 DEPLOYED_PACKAGE_SOURCE = "deployed package metadata"
 
 
-def display_statement(statement: dict[str, Any]) -> str:
+class DisplayStatement(NamedTuple):
+    """An Annotation statement as written for a reader."""
+
+    #: The statement text.
+    text: str
+    #: Whether its display escape changed it: it held an invisible or bidi
+    #: control (the ``statement`` of a ``text-unsafe`` warning).
+    escaped: bool
+
+    def note_into(self, escapes: StatementEscapes | None, subject: str) -> str:
+        """The text, with *subject* (its Annotation's) noted in *escapes*
+        when the escape changed it; ``None``: no model collects."""
+        if escapes is not None and self.escaped:
+            escapes.note(subject)
+        return self.text
+
+
+def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     """*statement* as the RFC 8785 text of an Annotation shown to a reader:
     each string, key or value, display-escaped
     (:func:`~pitloom.core.untrusted_text.escape_display_controls_in_json`),
@@ -57,15 +74,9 @@ def display_statement(statement: dict[str, Any]) -> str:
     only. Never the artifact-metadata statement, which keeps the text as
     read (it is what undoes this escape), nor a statement naming elements
     by ``spdxId``."""
-    return escape_display_controls_in_json(canonical_json(statement))
-
-
-def display_escaped(value: Any) -> Any:
-    """*value* (JSON data) with each string as :func:`display_statement`
-    writes it: for a statement a builder serialises itself, as
-    :func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`
-    does for its ``changes``."""
-    return json.loads(display_statement({"value": value}))["value"]
+    text = canonical_json(statement)
+    shown = escape_display_controls_in_json(text)
+    return DisplayStatement(shown, shown != text)
 
 
 def fields_statement_key(field: str) -> str:
@@ -135,6 +146,32 @@ class ProvenanceEncoder(Protocol):
         raise NotImplementedError
 
 
+@runtime_checkable
+# pylint: disable-next=too-few-public-methods
+class DisplayEscapingEncoder(Protocol):
+    """A :class:`ProvenanceEncoder` that display-escapes its statement
+    (:func:`display_statement`) and reports whether that changed it: what
+    :class:`~pitloom.assemble.spdx3._display_text.StatementEscapes`
+    collects. Optional: another encoder's text is its own, never
+    escaped."""
+
+    def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
+        """Return the body ``encode`` writes, and whether its display
+        escape changed it."""
+        raise NotImplementedError  # pragma: no cover -- a protocol stub
+
+
+def encode_display(
+    encoder: ProvenanceEncoder, provenance: dict[str, str]
+) -> DisplayStatement:
+    """*provenance* as *encoder* writes it, and whether a display escape
+    changed it (``False`` unless *encoder* is a
+    :class:`DisplayEscapingEncoder`)."""
+    if isinstance(encoder, DisplayEscapingEncoder):
+        return encoder.encode_display(provenance)
+    return DisplayStatement(encoder.encode(provenance), False)
+
+
 # pylint: disable-next=too-few-public-methods
 class PitloomV1Encoder:
     """Pitloom's own simple JSON schema (the default)."""
@@ -144,6 +181,9 @@ class PitloomV1Encoder:
     content_type = "application/json"
 
     def encode(self, provenance: dict[str, str]) -> str:
+        return self.encode_display(provenance).text
+
+    def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
         fields = {
             field: parse_provenance_value(src) for field, src in provenance.items()
         }

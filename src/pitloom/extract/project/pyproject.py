@@ -226,11 +226,10 @@ def read_pyproject(
         dependencies=held.restore_dependencies(
             [normalize_dependency_specifier(str(d)) for d in std.dependencies]
         ),
-        dependencies_origin=(
-            PROJECT_DEPENDENCIES_ORIGIN if "dependencies" in provenance else None
-        ),
         provenance=provenance,
     )
+    if "dependencies" in provenance:
+        metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     apply_in_package_license_files(
         metadata, read_license_members(pyproject_path.parent)
     )

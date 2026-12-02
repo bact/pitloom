@@ -217,7 +217,7 @@ def _case_variants(registry: IdRegistry, key: str) -> list[str]:
     return [name for name in found if not os.path.lexists(root / name)]
 
 
-def _warned_key_case(
+def warned_key_case(
     registry: IdRegistry, key: str, session: IdRegistrySession | None
 ) -> bool:
     """Say the one ``WARNING:`` (``registry-entry-missing/key-case``) for
@@ -253,7 +253,7 @@ def warn_registry_miss(
     that missed in *registry*: an entry under that type whose SHA-256 no
     longer matches (content changed); for a model, its key held only in
     another letter case (said once per key in *session*,
-    :func:`_warned_key_case`), or *name* held only under another type; else
+    :func:`warned_key_case`), or *name* held only under another type; else
     untracked. A dataset is not told about other types:
     its own file shares its name under ``software_File``. With *by_path*,
     *name* is a path key, which a model's own ``software_File`` shares:
@@ -279,7 +279,7 @@ def warn_registry_miss(
         )
         emit(log, message, logging.WARNING, line=line, element_kind=kind, entity=name)
         return
-    if model and _warned_key_case(registry, key, session):
+    if model and warned_key_case(registry, key, session):
         return
     if model and any(
         registry.has_name(spelling, other_than=AI_PACKAGE_TYPE)
