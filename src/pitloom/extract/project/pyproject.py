@@ -46,6 +46,7 @@ from pitloom.extract.project._poetry_extras import (
 from pitloom.extract.project._poetry_fields import is_table, read_poetry_section
 from pitloom.extract.project._pyproject_deep import hold_deep_requirements
 from pitloom.extract.project._pyproject_fields import (
+    PROJECT_DEPENDENCIES_ORIGIN,
     build_provenance,
     confine_readme_file,
     extract_authors,
@@ -224,6 +225,9 @@ def read_pyproject(
         urls=std.urls or {},
         dependencies=held.restore_dependencies(
             [normalize_dependency_specifier(str(d)) for d in std.dependencies]
+        ),
+        dependencies_origin=(
+            PROJECT_DEPENDENCIES_ORIGIN if "dependencies" in provenance else None
         ),
         provenance=provenance,
     )

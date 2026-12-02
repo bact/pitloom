@@ -1,0 +1,137 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Where ``setup.py`` and ``setup.cfg`` state different real values: the
+conflicts recorded on the :class:`~pitloom.core.project.ProjectMetadata`
+built from them.
+
+See also: :mod:`pitloom.extract.project._setuptools_options` (the options
+and the metadata), :mod:`pitloom.extract.project._field_agreement` (the
+conflict rule).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, NamedTuple
+
+from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.project import ConflictCandidate, ProjectMetadata, provenance_key_for
+from pitloom.extract._core_metadata import first_license, license_from_classifiers
+from pitloom.extract.project._field_agreement import (
+    add_conflict,
+    conflict_text,
+    values_agree,
+)
+from pitloom.extract.project._setuptools_options import SetupOption, SetupOptions
+from pitloom.messages import emit
+from pitloom.messages.metadata import (
+    METADATA_CONFLICT,
+    SETUP_CFG_KEPT_LINE,
+    SETUP_PY_KEPT_LINE,
+)
+
+log = logging.getLogger(__name__)
+
+
+class ConflictReport(NamedTuple):
+    """Where a ``setup.py``/``setup.cfg`` disagreement is reported."""
+
+    subject: str
+    quiet: bool
+
+
+def _record(
+    metadata: ProjectMetadata,
+    field_name: str,
+    sides: tuple[tuple[Any, str], tuple[Any, str]],
+    py_wins: bool,
+    report: ConflictReport,
+) -> None:
+    """Record the ``(value, source)`` *sides* (``setup.py``'s first) as a
+    conflict on *field_name*, the winner first, with one ``WARNING:``."""
+    py_side, cfg_side = sides
+    ordered = (py_side, cfg_side) if py_wins else (cfg_side, py_side)
+    candidates: list[ConflictCandidate] = [
+        {"value": value, "role": "declared", "source": source}
+        for value, source in ordered
+    ]
+    key = provenance_key_for(field_name)
+    add_conflict(metadata, key, candidates)
+    if not report.quiet:
+        kept, dropped = ordered
+        emit(
+            log,
+            METADATA_CONFLICT,
+            logging.WARNING,
+            line=SETUP_PY_KEPT_LINE if py_wins else SETUP_CFG_KEPT_LINE,
+            dir=report.subject,
+            field=key,
+            kept=conflict_text(kept[0]),
+            dropped=conflict_text(dropped[0]),
+        )
+
+
+def own_licence(options: SetupOptions) -> tuple[str | None, SetupOption | None]:
+    """``(licence, the option stating it)`` one file states on its own: its
+    ``license``, else its ``License ::`` classifier, a placeholder giving
+    way. Never warns, unlike the cascade the metadata is built with."""
+    field, classifiers = options.get("license"), options.get("classifiers")
+    candidates = [
+        None if field is None else field.value,
+        license_from_classifiers([] if classifiers is None else classifiers.value),
+    ]
+    index = first_license(candidates)
+    if index is None:
+        return None, None
+    return candidates[index], field if index == 0 else classifiers
+
+
+#: ProjectMetadata field -> option, checked for a real value overridden.
+_OVERRIDE_CHECKED = (
+    ("name", "name"),
+    ("version", "version"),
+    ("requires_python", "python_requires"),
+)
+
+
+def record_setuptools_conflicts(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+    *,
+    licence_from: FieldOrigin | None,
+) -> None:
+    """Record where the two files state different real values: the name,
+    version and ``python_requires`` ``setup.py`` overrides, and the licence each
+    file states on its own (:func:`own_licence`), whichever file's is kept
+    (a ``license`` field beats a classifier): ``setup.py``'s when
+    *licence_from*, where the kept licence is stated
+    (:class:`~pitloom.extract.project._setuptools_options.SetuptoolsProject`),
+    is where ``setup.py`` states its own."""
+    for field_name, key in _OVERRIDE_CHECKED:
+        py_option, cfg_option = py.get(key), cfg.get(key)
+        if not (py_option and cfg_option and py_option.given):
+            continue
+        if not (py_option.value and cfg_option.value):
+            continue
+        if values_agree(field_name, py_option.value, cfg_option.value):
+            continue
+        sides = (
+            (py_option.value, py_option.source),
+            (cfg_option.value, cfg_option.source),
+        )
+        _record(metadata, field_name, sides, True, report)
+    py_licence, py_option = own_licence(py)
+    cfg_licence, cfg_option = own_licence(cfg)
+    # A placeholder agrees with anything (values_agree).
+    if not (py_option and cfg_option and py_licence and cfg_licence) or values_agree(
+        "license_name", py_licence, cfg_licence
+    ):
+        return
+    py_wins = licence_from is not None and licence_from == py_option.origin
+    sides = ((py_licence, py_option.source), (cfg_licence, cfg_option.source))
+    _record(metadata, "license_name", sides, py_wins, report)

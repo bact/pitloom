@@ -119,5 +119,5 @@ def test_only_two_readers_write_field_conflicts() -> None:
                 callers.add(rel)
     assert callers == {
         "extract/project/_installed_reconcile.py",
-        "extract/project/_setuptools_options.py",
+        "extract/project/_setuptools_conflicts.py",
     }
