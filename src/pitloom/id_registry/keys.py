@@ -26,13 +26,12 @@ from enum import Enum
 from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 
-from pitloom.core.file_identity import file_id
+from pitloom.core.file_identity import file_id, on_disk_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_ancestor
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.walk_rules import fold_name, shortened_by
+from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
-    AI_PACKAGE_TYPE,
     model_name_key,
     package_key,
     package_version_key,
@@ -51,7 +50,6 @@ __all__ = [
     "alias_tail",
     "artifact_key",
     "file_lookup_key",
-    "held_model_spelling",
     "is_layout_alias",
     "join_key",
     "model_name_key",
@@ -136,28 +134,9 @@ def _below_root(
 
 
 def _on_disk_name(directory: str, name: str) -> str:
-    """*name* in *directory* as the directory lists it: as given when
-    listed so; else the first in sort order of the listed names that fold
-    alike and are the same file (by identity); else as given (unlistable,
-    missing, or no identity)."""
-    try:
-        names = _listdir(directory)
-    except (OSError, ValueError) as exc:
-        reraise_internal(exc)
-        return name
-    if name in names:
-        return name
-    wanted = file_id(os.path.join(directory, name))
-    if wanted is None:
-        return name
-    folded = fold_name(name)
-    same = sorted(
-        listed
-        for listed in names
-        if fold_name(listed) == folded
-        and file_id(os.path.join(directory, listed)) == wanted
-    )
-    return same[0] if same else name
+    """:func:`~pitloom.core.file_identity.on_disk_name` of *name* in
+    *directory*, through this module's :func:`_listdir` and ``file_id``."""
+    return on_disk_name(directory, name, _listdir, file_id)
 
 
 def _on_disk(ancestor: PurePath, parts: tuple[str, ...]) -> list[str]:
@@ -370,25 +349,6 @@ def alias_candidates(
             if not os.path.lexists(os.path.join(top, shorter))
         )
     )
-
-
-def held_model_spelling(registry: IdRegistry, key: str) -> str | None:
-    """The key *registry* holds under :data:`AI_PACKAGE_TYPE` for the model
-    keyed by name as *key* (a :func:`model_name_key`) in another letter
-    case: an entry written before a Hub id was folded, or by
-    :meth:`~pitloom.id_registry.IdRegistry.register` with a name as given
-    (``Org-A/Llama`` for ``org-a/llama``). The first such key in sorted
-    order; ``None`` when *key* is held as it is, or no held key folds to
-    it. A scan of the table, so called only on a name lookup's miss."""
-    key = _nfc(key)
-    if registry.get(AI_PACKAGE_TYPE, key) is not None:
-        return None
-    found = sorted(
-        name
-        for type_name, name in registry.elements
-        if type_name == AI_PACKAGE_TYPE and name != key and model_name_key(name) == key
-    )
-    return found[0] if found else None
 
 
 def _distribution_key(distribution_path: str, prefix: str | None) -> LookupKey:

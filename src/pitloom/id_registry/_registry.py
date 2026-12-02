@@ -399,11 +399,11 @@ class IdRegistry:
                 root=project_root,
             )
 
-    def has_name(self, name: str) -> bool:
-        """Return whether *name* is registered under any type, as given or
-        as that type's own key form."""
+    def has_name(self, name: str, *, other_than: str | None = None) -> bool:
+        """Whether any type but *other_than* holds *name*, as given or keyed."""
         return any(
-            key[1] == name or key == _element_key(type_name=key[0], name=name)
+            key[0] != other_than
+            and (key[1] == name or key == _element_key(type_name=key[0], name=name))
             for key in self.elements
         )
 

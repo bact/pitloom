@@ -58,7 +58,7 @@ lists its open entries first, ranked as described under
 
 | Part | P0 | P1 | P2 | P3 | Found | Leads | Open | Fixed |
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
-| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 8 | - | 41 | 27 |
+| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 8 | - | 40 | 28 |
 | [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 13 | - | 19 | 17 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 12 | 1 | 14 | 15 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 18 | - | 20 | 20 |
@@ -66,7 +66,7 @@ lists its open entries first, ranked as described under
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 16 | - | 28 | 14 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 9 | 2 | 17 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 9 | - | 11 | 11 |
-| **Total** | **-** | **1** | **7** | **54** | **108** | **3** | **173** | **122** |
+| **Total** | **-** | **1** | **7** | **53** | **108** | **3** | **172** | **123** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

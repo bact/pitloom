@@ -231,9 +231,12 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     (:func:`~pitloom.extract.remote._hub_api.hub_named_id`); *as_id*: the
     target was spelt as a model id. The model is named, and its URL
     written, by :func:`~pitloom.extract.remote._hub_api.hub_model_name`:
-    the Hub's spelling of an id typed in another letter case, else the id
-    given, a model the Hub has moved included (the URL given still reaches
-    it), so its identity never depends on whether the Hub answered."""
+    the Hub's spelling of an ``owner/name`` id typed in another letter
+    case, else the id given (a one-part id; a model the Hub has moved,
+    whose URL given still reaches it). Its ID registry key never depends
+    on whether the Hub answered, nor do its name and URL but for an
+    ``owner/name`` id's letter case; its document id, spdxIds and PURL
+    ``@<commit>`` follow the commit the Hub answers with."""
     provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
 
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)

@@ -7,7 +7,8 @@
 (:func:`~pitloom.extract.remote._hub_api.hub_named_id`: a server's text,
 taken only when it is a repository id), the id a model is named by in the
 SBOM (:func:`~pitloom.extract.remote._hub_api.hub_model_name`: the Hub's
-spelling of the id given, never another id), and the line that says either.
+spelling of an ``owner/name`` id given, never another id; a one-part id as
+given), and the line that says which.
 
 See also: tests/extract/remote/test_hub_api.py (the Hub API failures),
 tests/id_registry/test_hub_model_identity.py (the identity on every surface).
@@ -58,12 +59,10 @@ def test_the_hub_names_a_repository_only_by_a_repository_id(
     ("typed", "named", "name"),
     [
         ("Org-A/Llama", "org-a/llama", "org-a/llama"),  # letter case only
-        ("GPT2", "gpt2", "gpt2"),
         ("gpt2", "openai-community/gpt2", "gpt2"),  # moved: as given
-        # A one-part id takes the new id's spelling of its name, never the id.
-        ("GPT2", "openai-community/gpt2", "gpt2"),
-        ("GPT2", "openai-community/Gpt2", "Gpt2"),
-        ("GPT2", "openai-community/gpt2-xl", "GPT2"),
+        # A one-part id is kept as given in every case, as its key is.
+        ("GPT2", "gpt2", "GPT2"),
+        ("GPT2", "openai-community/gpt2", "GPT2"),
         ("Org/GPT2", "openai-community/gpt2", "Org/GPT2"),  # two parts: as given
         ("Org-A/Llama", "org-b/llama", "Org-A/Llama"),
         ("org-a/llama", "org-a/llama-2", "org-a/llama"),
@@ -92,21 +91,20 @@ _MOVED = (
 
 
 _HUB = "https://huggingface.co/"
-#: ``GPT2``, moved: named by the new id's spelling of its name, then moved.
-_ONE_PART = [
-    (
-        "INFO",
-        f"URL={_HUB}GPT2: the Hub names this model {_HUB}gpt2, in another "
-        "letter case; named as the Hub spells it",
-        "url-moved/hub-id-case",
-    ),
-    (
-        "WARNING",
-        f"URL={_HUB}gpt2: named by the id as given; the Hub names this model "
-        f"by another id, {_HUB}openai-community/gpt2",
-        "url-moved/hub-id",
-    ),
-]
+#: ``GPT2`` in another letter case: kept as given.
+_ONE_PART = (
+    "INFO",
+    f"URL={_HUB}GPT2: the Hub names this model {_HUB}gpt2, in another "
+    "letter case; named by the one-part id as given",
+    "url-moved/hub-id-case",
+)
+#: ``GPT2``, moved: kept as given.
+_ONE_PART_MOVED = (
+    "WARNING",
+    f"URL={_HUB}GPT2: named by the id as given; the Hub names this model "
+    f"by another id, {_HUB}openai-community/gpt2",
+    "url-moved/hub-id",
+)
 
 
 @pytest.mark.parametrize(
@@ -115,9 +113,10 @@ _ONE_PART = [
         ("Org-A/Llama", "org-a/llama", [_CASE]),
         ("Org-A/Llama", "new-org/llama-2", [_MOVED]),
         ("Org-A/Llama", "Org-A/Llama", []),  # as typed: nothing to say
-        ("GPT2", "openai-community/gpt2", _ONE_PART),
+        ("GPT2", "gpt2", [_ONE_PART]),
+        ("GPT2", "openai-community/gpt2", [_ONE_PART_MOVED]),
     ],
-    ids=["case", "moved", "same", "one-part-case-moved"],
+    ids=["case", "moved", "same", "one-part-case", "one-part-moved"],
 )
 def test_a_model_is_read_from_the_repository_as_the_hub_names_it(
     typed: str,

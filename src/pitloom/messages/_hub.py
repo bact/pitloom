@@ -150,25 +150,30 @@ HUB_ID_CASE_LINE: Final = Line(
     template="URL=%(url)s: the Hub names this model %(target)s, in another "
     "letter case; named as the Hub spells it",
 )
+#: A one-part model id the Hub spells in another letter case: kept.
+HUB_ID_CASE_KEPT_LINE: Final = Line(
+    level="INFO",
+    template="URL=%(url)s: the Hub names this model %(target)s, in another "
+    "letter case; named by the one-part id as given",
+)
 
 #: A model named by the Hub's spelling of the id given.
 HUB_ID_CASE: Final = Message(
     code="url-moved/hub-id-case",
     condition="moved",
-    lines=(HUB_ID_CASE_LINE,),
+    lines=(HUB_ID_CASE_LINE, HUB_ID_CASE_KEPT_LINE),
     summary="model_info() answered for a Hugging Face model with the id "
     "given in another letter case: the Hub compares ids without regard to "
-    "case, so both name one model. A one-part id (GPT2) whose model has "
-    "moved (openai-community/gpt2) takes the new id's name spelling (gpt2), "
-    "and url-moved/hub-id follows.",
-    did="Read the model the line names, and named it by the Hub's spelling: "
-    "its name, URL, document id and spdxIds in the SBOM are that id's, so "
-    "one model has one SBOM however the case of its id is typed (an ID "
-    "registry keys it in lower case either way).",
+    "case, so both name one model.",
+    did="Read the model the line names. An owner/name id is named by the "
+    "Hub's spelling: its name, URL, document id and spdxIds in the SBOM are "
+    "that id's, so one model has one SBOM however the case of its id is "
+    "typed (an ID registry keys it in lower case either way). A one-part id "
+    "(GPT2) is named as given, online or not, as an ID registry keys it.",
     effect="none",
     actor="none",
     advice="nothing to do: the SBOM describes the model the line names, "
-    "under the Hub's spelling of its id.",
+    "under the name the line says.",
     subject_key="URL",
     since="0.25.2",
 )

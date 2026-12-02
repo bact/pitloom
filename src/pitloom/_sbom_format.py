@@ -29,6 +29,7 @@ from typing import Any, NamedTuple
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.document import placeholder_name, stated_name
 from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
@@ -53,6 +54,7 @@ from pitloom.messages.wheel_sboms import (
     GAP_SBOM_PART_MISSING,
     GAP_SBOM_VERSION_INVALID,
     GAP_SUBJECT_NOT_PACKAGE,
+    GAP_WHEEL_NAME_PLACEHOLDER,
     GAP_WHEEL_PART_MISSING,
     GAP_WHEEL_VERSION_INVALID,
     CrossCheckGap,
@@ -235,6 +237,12 @@ def compare_name_version(
     """Compare a wheel's METADATA name/version against an SBOM subject's,
     after PEP 503 (name) / PEP 440 (version) normalisation.
 
+    *wheel_name* is the ``Name`` header as the wheel states it: this is the
+    one place every cross-check (``embed-wheel``, ``embed-wheel --verify``,
+    ``verify-wheel``) reads it as a name
+    (:func:`~pitloom.core.document.stated_name`), so the legacy ``UNKNOWN``
+    is none for each, with a gap of its own.
+
     Returns ``(mismatches, gaps)``, name before version: data, not text --
     callers say them (:mod:`pitloom.messages.wheel_sboms`) at the severity
     they choose. An unparseable version on either side, or a missing
@@ -244,12 +252,16 @@ def compare_name_version(
     missing wheel-side value is a gap exactly like a missing SBOM-side one;
     a wheel with neither is one gap.
     """
-    if not wheel_name and not wheel_version:
+    placeholder = placeholder_name(wheel_name)
+    wheel_name = stated_name(wheel_name)
+    if not wheel_name and not wheel_version and not placeholder:
         return [], [CrossCheckGap(GAP_NO_WHEEL_IDENTITY)]
     mismatches: list[IdentityMismatch] = []
     gaps: list[CrossCheckGap] = []
 
-    if wheel_name and sbom_name:
+    if placeholder:
+        gaps.append(CrossCheckGap(GAP_WHEEL_NAME_PLACEHOLDER))
+    elif wheel_name and sbom_name:
         if canonicalize_name(wheel_name) != canonicalize_name(sbom_name):
             mismatches.append(IdentityMismatch("name", wheel_name, sbom_name))
     else:

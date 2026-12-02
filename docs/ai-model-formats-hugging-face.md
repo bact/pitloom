@@ -38,13 +38,22 @@ name exists (a dangling symbolic link is a local path).
 
 The model's `name` in the SBOM is its whole ID (`owner/name`, or the one part
 of a one-part ID), so two owners' models of one name are two models with two
-spdxIds. The Hub compares IDs without regard to letter case: an ID typed in
-another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub spells it, so
-one model has one name however its case is typed, with one `INFO:` line
+spdxIds. The Hub compares IDs without regard to letter case: an `owner/name`
+ID typed in another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub
+spells it, so one model has one name however its case is typed, with one
+`INFO:` line
 ([`url-moved/hub-id-case`](message-codes-network.md#url-movedhub-id-case)):
 
 ```text
 INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
+```
+
+A one-part ID (`GPT2`) is named as given, online or not, as its ID registry
+key is ([Model name keys](id-registry-keys.md#model-name-keys)); when the Hub
+spells it in another case, the `INFO:` line says so:
+
+```text
+INFO: URL=<url>: the Hub names this model <target>, in another letter case; named by the one-part id as given [url-moved/hub-id-case]
 ```
 
 A renamed or moved model still answers to its old ID (`gpt2` is now
@@ -52,10 +61,7 @@ A renamed or moved model still answers to its old ID (`gpt2` is now
 names, but the SBOM keeps the ID as given: the name, the URL (which the Hub
 redirects), the PURL's name and the ID registry key are the old ID's, so a
 run the Hub does not answer (offline, rate-limited, a refused `HF_ENDPOINT`)
-names the model the same. A one-part ID typed in another letter case
-(`GPT2`) takes the new ID's spelling of its name (`gpt2`) when the Hub
-answers, with the `INFO:` line above; offline it keeps its case. The
-document id, the spdxIds and the PURL's
+names the model the same. The document id, the spdxIds and the PURL's
 `@<commit>` also depend on the commit the Hub answers with (the ids are
 derived from the name, the version and the format): a run that gets no
 answer has no version, so they differ from an answered run's, unless an ID

@@ -163,12 +163,13 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   Also refused: a site page's URL (`huggingface.co/docs/hub`) and a bare id on a
   reserved first part (`docs/hub`, `kernels/gemm`) with no such local path
   (to `loom project`, `[input-not-found]`): ask whether a local path was
-  mistyped; a Space, dataset or kernel needs its full URL. An id typed in
-  another case is named as the Hub spells it (`[url-moved/hub-id-case]`;
-  `GPT2` only when the Hub answers). A moved model (`gpt2`, now
+  mistyped; a Space, dataset or kernel needs its full URL. An `owner/name` id
+  typed in another letter case is named as the Hub spells it
+  (`[url-moved/hub-id-case]`). A moved model (`gpt2`, now
   `openai-community/gpt2`) keeps the id given (`[url-moved/hub-id]`): tell
   the user the new id, which they then give in every run and registry entry;
-  its spdxIds differ when the Hub does not answer, unless a registry pins it.
+  its document id and spdxIds differ when the Hub does not answer (no commit,
+  no version), unless a registry pins it.
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2

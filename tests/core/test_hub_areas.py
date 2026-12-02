@@ -103,6 +103,8 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         ("https://huggingface.co/datasets/tree/main", True),
         ("https://huggingface.co/datasets/squad/tree/main", False),
         ("https://huggingface.co/spaces/o/tree", False),  # a Space named tree
+        ("https://huggingface.co/spaces/raw/foo", False),  # owner named raw
+        ("https://huggingface.co/kernels/commit/gemm", False),
         ("https://huggingface.co/o/m", False),
         ("https://huggingface.co/", False),
         ("https://github.com/kernels/org", False),
@@ -124,6 +126,8 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         "dataset-area-page",
         "dataset-one-part-page",
         "space-named-tree",
+        "space-owner-named-raw",
+        "kernel-owner-named-commit",
         "model",
         "host-only",
         "other-host",

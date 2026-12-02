@@ -29,7 +29,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`url-moved`](#url-moved) | INFO | PyPI, or the host serving a file, redirected a request to another URL on a host Pitloom reads PyPI from (a renamed project, a normalised name); or a Git URL, asked before git is run, redirects to another https URL of a repository (a renamed or moved repository). | 0.24.0 |
 | [`url-moved/hf-endpoint`](#url-movedhf-endpoint) | INFO | huggingface_hub's HF_ENDPOINT names a Hub other than https://huggingface.co (a mirror, a private Hub). | 0.24.0 |
 | [`url-moved/hub-id`](#url-movedhub-id) | WARNING | model_info() answered for a Hugging Face model with another owner or name than the id given: the id of a renamed or moved model (gpt2 is now openai-community/gpt2), which the Hub still answers to. | 0.25.2 |
-| [`url-moved/hub-id-case`](#url-movedhub-id-case) | INFO | model_info() answered for a Hugging Face model with the id given in another letter case: the Hub compares ids without regard to case, so both name one model. A one-part id (GPT2) whose model has moved (openai-community/gpt2) takes the new id's name spelling (gpt2), and url-moved/hub-id follows. | 0.25.2 |
+| [`url-moved/hub-id-case`](#url-movedhub-id-case) | INFO | model_info() answered for a Hugging Face model with the id given in another letter case: the Hub compares ids without regard to case, so both name one model. | 0.25.2 |
 | [`url-unsafe`](#url-unsafe) | ERROR, WARNING | Pitloom would have to send a request somewhere it does not: a redirect to a URL that is not https or not on a host it reads PyPI or a Hugging Face file from, a Git URL's redirect to a URL that is not https or not a repository's, more redirects than it follows, or a file whose download URL PyPI gives on another host. | 0.24.0 |
 | [`url-unsafe/hf-endpoint`](#url-unsafehf-endpoint) | WARNING | huggingface_hub's HF_ENDPOINT names a Hub that is not an https URL, or one holding user information, a query or a fragment. The Hugging Face token must not be sent over plain http. | 0.24.0 |
 | [`url-unsafe/host-spelling`](#url-unsafehost-spelling) | ERROR | A Git URL's host holds a non-ASCII character (a full-width or ideographic dot, a full-width letter, an international name not in its xn-- form) or a percent-encoding. git (through curl) maps it to another host than the URL's text names, past every check that reads that text (a PyPI host is never cloned). Or it holds a character no host name holds (=, !, ;, white space, a leading - or .), the shape of an option or a setting smuggled into git's command line, or is a name in brackets ([v1.x]), which would lose them and name a DNS host. An IPv6 zone id ([fe80::1%25eth0]) is refused too. | 0.24.0 |
@@ -269,19 +269,20 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: INFO.
 - **Means**: model_info() answered for a Hugging Face model with the id given in
   another letter case: the Hub compares ids without regard to case, so both name
-  one model. A one-part id (GPT2) whose model has moved (openai-community/gpt2)
-  takes the new id's name spelling (gpt2), and url-moved/hub-id follows.
+  one model.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the model the line names, and named it by the Hub's
-  spelling: its name, URL, document id and spdxIds in the SBOM are that id's, so
-  one model has one SBOM however the case of its id is typed (an ID registry
-  keys it in lower case either way).
+- **Pitloom did**: Read the model the line names. An owner/name id is named by
+  the Hub's spelling: its name, URL, document id and spdxIds in the SBOM are
+  that id's, so one model has one SBOM however the case of its id is typed (an
+  ID registry keys it in lower case either way). A one-part id (GPT2) is named
+  as given, online or not, as an ID registry keys it.
 - **Nothing to do**: nothing to do: the SBOM describes the model the line names,
-  under the Hub's spelling of its id.
+  under the name the line says.
 - **Lines**:
 
   ```text
   INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
+  INFO: URL=<url>: the Hub names this model <target>, in another letter case; named by the one-part id as given [url-moved/hub-id-case]
   ```
 
 ### `url-unsafe`

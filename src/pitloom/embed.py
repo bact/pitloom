@@ -36,7 +36,11 @@ from pitloom._sbom_io import (
     refuse_empty_path,
     write_sbom_output,
 )
-from pitloom._wheel_sbom_location import EmbeddedSbomLocation, find_embedded_sbom
+from pitloom._wheel_sbom_location import (
+    EmbeddedSbomLocation,
+    find_embedded_sbom,
+    read_wheel_name_version_from_path,
+)
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
@@ -295,12 +299,13 @@ def embed_wheel_sbom(
         file_cache=file_cache,
         author_splits=author_splits,
     )
-    wheel_name, wheel_version = wheel_identity(wheel_metadata)
     if sbom_path is not None:
+        # The headers as verify-wheel reads them (read_wheel() keeps no
+        # placeholder name), so both judge one METADATA alike; not reported
+        # again.
         _enforce_sbom_name_version(
             wheel_obj.name,
-            wheel_name,
-            wheel_version,
+            *read_wheel_name_version_from_path(wheel_obj),
             sbom_json,
             allow_mismatch=allow_mismatch,
         )
@@ -310,7 +315,7 @@ def embed_wheel_sbom(
         wheel_obj,
         sbom_json,
         sbom_filename=embed_filename(eff_basename),
-        identity=(wheel_name, wheel_version),
+        identity=wheel_identity(wheel_metadata),
         allow_signed_wheel=allow_signed_wheel,
     )
 

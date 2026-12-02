@@ -5,10 +5,11 @@
 
 """A model entry an ID registry holds under a Hub id in another letter case
 (``Org-A/Llama``: written before model keys were folded, or by
-``IdRegistry.register()`` with the name as given) is still the model's: a
-lookup by name reuses its id, said once
-(:func:`~pitloom.id_registry.keys.held_model_spelling`), and ``-e`` moves it
-to the folded key.
+``IdRegistry.register()`` with the name as given) is never reused nor moved:
+a loom lookup by name that misses says so once per key in a run
+(``registry-entry-missing/key-case``) and mints, never as a name held under
+another type; ``-e`` pins the key it is given beside it. A path key (a real
+model file's) is never taken for one.
 
 See also: tests/id_registry/test_hub_model_identity.py (the folded key on
 every surface), tests/id_registry/test_loom_miss_warnings.py (a miss).
@@ -25,104 +26,140 @@ from pathlib import Path
 import pytest
 
 from pitloom import loom
-from pitloom.assemble.spdx3._document_model import _unlooked_keys
-from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom._loom_caller import warn_registry_miss
 from pitloom.id_registry import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
+    FILE_TYPE,
     IdRegistry,
-    held_model_spelling,
+    IdRegistrySession,
 )
 from pitloom.logging_config import CODE_ATTR
+from tests._symlink import case_sensitive
 from tests.id_registry.surfaces_base import _run_cli
-from tests.registry_helpers import make_registry
+from tests.registry_helpers import entries_of, make_registry
+
+pytestmark = pytest.mark.platform  # registry paths and a case-variant file
 
 _NS = "https://spdx.org/spdxdocs/test-1"
 _HELD = f"{_NS}#AIPackage-1"
-_MOVED_LINE = (
-    "ID registry: model key org-a/llama matched the key Org-A/Llama, held in "
-    "another letter case; its id is reused"
-)
+_CODE = "registry-entry-missing/key-case"
+
+
+def _line(held: str) -> str:
+    return (
+        "ID registry: model key org-a/llama not found; the registry holds it in "
+        f"another letter case as {held}, not looked up; minting a new spdxId; to "
+        "reuse an id, rename its key to lower case"
+    )
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str | None]]:
     return [
         (r.getMessage(), getattr(r, CODE_ATTR, None))
         for r in caplog.records
-        if r.levelno >= logging.INFO and r.name.startswith("pitloom.id_registry")
+        if r.levelno >= logging.WARNING and "has no path=" not in r.getMessage()
     ]
 
 
-@pytest.mark.parametrize("verb", ["set_model", "use_model"])
+def _model_ids(out: Path) -> list[str]:
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    return [e["spdxId"] for e in graph if e["type"] == AI_PACKAGE_TYPE]
+
+
 @pytest.mark.parametrize("typed", ["Org-A/Llama", "org-a/LLAMA"])
-def test_a_loom_run_reuses_an_entry_held_in_another_letter_case(
-    verb: str, typed: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_a_loom_run_says_an_entry_held_in_another_letter_case_once(
+    typed: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    registry = make_registry({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)})
+    """Said once per key in a run, then as any miss: never reused, never
+    ``registry-conflict/type``, the registry unchanged."""
+    entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
+    registry = make_registry(entries)
     caplog.set_level(logging.INFO, logger="pitloom")
-    with loom.run(tmp_path / "o.json", id_registry=registry):
-        getattr(loom, verb)(typed)
-    graph = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["@graph"]
-    ids = [e["spdxId"] for e in graph if e["type"] == AI_PACKAGE_TYPE]
-    assert ids == [_HELD]
-    assert (_MOVED_LINE, "registry-key-moved") in _said(caplog)
-    codes = {getattr(r, CODE_ATTR, None) for r in caplog.records}
-    assert "registry-conflict/type" not in codes
+    out = tmp_path / "o.json"
+    with loom.run(out, id_registry=registry):
+        loom.set_model(typed)
+        loom.use_model(typed)
+    assert _HELD not in _model_ids(out)
+    assert entries_of(registry) == entries
+    found = f"ID registry: model {typed} not found; minting a new spdxId"
+    assert [said for said in _said(caplog) if "ID registry: model" in said[0]] == [
+        (_line("Org-A/Llama"), _CODE),
+        (found, "registry-entry-missing"),
+    ]
+
+
+def test_every_variant_is_named_in_a_stable_order(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Each session says it once; with no session, each miss says it."""
+    registry = make_registry(
+        {
+            (AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None),
+            (AI_PACKAGE_TYPE, "ORG-A/llama"): (f"{_NS}#AIPackage-2", None),
+            (AI_PACKAGE_TYPE, "Org-A/Llama-2"): (f"{_NS}#AIPackage-3", None),
+        }
+    )
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    sessions = [IdRegistrySession(registry), IdRegistrySession(registry), None]
+    for session in (*sessions, *sessions):
+        warn_registry_miss(registry, AI_PACKAGE_TYPE, "Org-A/Llama", session=session)
+    case = (_line("ORG-A/llama, Org-A/Llama"), _CODE)
+    other = (
+        "ID registry: model Org-A/Llama not found; minting a new spdxId",
+        "registry-entry-missing",
+    )
+    assert _said(caplog) == [case, case, case, other, other, case]
 
 
 @pytest.mark.parametrize(
-    ("entries", "found"),
+    ("entries", "on_disk"),
     [
-        ({"org-a/llama": "1", "Org-A/Llama": "2"}, None),  # held as it is
-        ({"Org-A/Llama": "1", "ORG-A/llama": "2"}, "ORG-A/llama"),  # sorted
-        ({"Org-A/Llama-2": "1", "org-b/llama": "2"}, None),
-        ({"Llama": "1"}, None),
+        ({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, "0" * 64)}, False),  # hashed
+        ({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}, True),  # a path
+        ({(AI_PACKAGE_TYPE, "Org-A/Llama-2"): (_HELD, None)}, False),  # another
+        ({(DATASET_PACKAGE_TYPE, "ORG-A/LLAMA"): (_HELD, None)}, False),
     ],
-    ids=["as-is", "first-sorted", "other-models", "no-owner"],
+    ids=["hashed", "path", "other-model", "other-type"],
 )
-def test_the_held_spelling_is_one_stable_key(
-    entries: dict[str, str], found: str | None
+def test_a_key_that_is_no_name_of_the_model_is_not_named(
+    entries: dict[tuple[str, str], tuple[str, str | None]],
+    on_disk: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    registry = make_registry(
-        {
-            (AI_PACKAGE_TYPE, k): (f"{_NS}#AIPackage-{v}", None)
-            for k, v in entries.items()
-        }
-        | {(DATASET_PACKAGE_TYPE, "ORG-A/LLAMA"): (f"{_NS}#DatasetPackage-1", None)}
-    )
-    assert held_model_spelling(registry, "org-a/llama") == found
+    registry = make_registry(entries, project_root=tmp_path)
+    if on_disk:
+        (tmp_path / "Org-A").mkdir()
+        (tmp_path / "Org-A" / "Llama").write_bytes(b"weights")
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama")
+    assert [code for _, code in _said(caplog)] == ["registry-entry-missing"]
 
 
-def test_a_hashed_entry_in_another_case_is_its_hash_miss(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_an_unreadable_root_names_no_variant(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A lookup with no content misses a hashed entry: said as that entry's
-    miss, never as a name held under another type nor as reused."""
-    registry = make_registry({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, "0" * 64)})
-    caplog.set_level(logging.INFO, logger="pitloom")
-    with loom.run(tmp_path / "o.json", id_registry=registry):
-        loom.use_model("org-a/llama")
-    graph = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["@graph"]
-    assert _HELD not in [e.get("spdxId") for e in graph]
-    said = _said(caplog)
-    assert "registry-key-moved" not in {code for _, code in said}
-    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
-    assert "registry-conflict/type" not in codes
-    assert (
-        "ID registry: model org-a/llama: the entry records a SHA-256 but no "
-        "content was hashed; minting a new spdxId",
-        "registry-hash-missing",
-    ) in [(r.getMessage(), getattr(r, CODE_ATTR, None)) for r in caplog.records]
+    """Where the root cannot be read, a variant could be a file's key."""
+    registry = make_registry({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)})
+
+    def gone() -> Path:
+        raise FileNotFoundError("cwd deleted")
+
+    monkeypatch.setattr(registry, "root_dir", gone)
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama")
+    assert [code for _, code in _said(caplog)] == ["registry-entry-missing"]
 
 
-def test_id_generate_moves_the_entry_to_the_folded_key(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_id_generate_pins_the_key_given_beside_one_in_another_case(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Nothing is moved: ``-e`` adds the folded key with its own id."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "src").mkdir()
     pins = tmp_path / "pins.json"
     make_registry({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}, path=pins)
-    caplog.set_level(logging.INFO, logger="pitloom")
     argv = ["id", "generate", "-o", str(pins), "src", "-e", "ORG-A/llama:ai_AIPackage"]
     assert _run_cli(monkeypatch, argv) == 0
     held = {
@@ -130,13 +167,39 @@ def test_id_generate_moves_the_entry_to_the_folded_key(
         for (type_name, key), entry in IdRegistry.load(pins).elements.items()
         if type_name == AI_PACKAGE_TYPE
     }
-    assert held == {"org-a/llama": _HELD}
-    assert (_MOVED_LINE, "registry-key-moved") in _said(caplog)
+    assert held.pop("Org-A/Llama") == _HELD
+    assert list(held) == ["org-a/llama"] and held["org-a/llama"] != _HELD
 
 
-def test_the_held_spelling_is_the_documents_own_id() -> None:
-    """``loom model``'s model id is never reserved away from it."""
-    model = AiModelMetadata(name="Org-A/Llama")
-    held = make_registry({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)})
-    assert (AI_PACKAGE_TYPE, "Org-A/Llama") in _unlooked_keys(model, held)
-    assert _unlooked_keys(model, None) == ((AI_PACKAGE_TYPE, "org-a/llama"),)
+def test_a_case_typo_of_a_model_files_path_never_takes_its_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``-e models/foo.gguf`` names no file where ``models/Foo.gguf`` is
+    one: a separate pin, the file's entries untouched; nor is the file's key
+    a case variant of a loom lookup by that name."""
+    if not case_sensitive(tmp_path):
+        pytest.skip("the file system folds letter case: the typo names the file")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "Foo.gguf").write_bytes(b"GGUF weights")
+    pins = tmp_path / "pins.json"
+    argv = ["id", "generate", "-o", str(pins), "src", "models"]
+    assert _run_cli(monkeypatch, ["id", "generate", "-o", str(pins), "src"]) == 0
+    assert _run_cli(monkeypatch, [*argv, "-e", "models/Foo.gguf:ai_AIPackage"]) == 0
+    before = entries_of(IdRegistry.load(pins))
+    assert {key for key in before if key[1] == "models/Foo.gguf"} == {
+        (AI_PACKAGE_TYPE, "models/Foo.gguf"),
+        (FILE_TYPE, "models/Foo.gguf"),
+    }
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    with loom.run(tmp_path / "o.json", id_registry=pins):
+        loom.use_model("models/foo.gguf")
+    assert ("registry-entry-missing" in {code for _, code in _said(caplog)}) and (
+        _CODE not in {code for _, code in _said(caplog)}
+    )
+    assert _run_cli(monkeypatch, [*argv, "-e", "models/foo.gguf:ai_AIPackage"]) == 0
+    after = entries_of(IdRegistry.load(pins))
+    typo = after.pop((AI_PACKAGE_TYPE, "models/foo.gguf"))
+    assert after == before and typo[1] is None
+    assert typo[0] not in {spdx_id for spdx_id, _ in before.values()}

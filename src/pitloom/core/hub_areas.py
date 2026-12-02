@@ -93,8 +93,12 @@ def _repository_parts(segments: list[str]) -> list[str]:
     """The parts of the Hub repository path *segments* (the area first)
     before the first page kind (:data:`_HUB_PAGE_KINDS`) that has a part
     after it: ``spaces/o/tree/main`` is ``spaces/o``, while a repository
-    named ``tree`` (``spaces/o/tree``) keeps it."""
-    for index in range(1, len(segments) - 1):
+    named ``tree`` (``spaces/o/tree``) keeps it. A Space or kernel has an
+    owner part, so a page kind is looked for from its name position (index
+    2): ``spaces/tree/foo`` is an owner named ``tree``. A dataset may have a
+    one-part id, so its scan starts at index 1 (``datasets/tree/main``)."""
+    first = 1 if _ascii_folded(segments[0]) == "datasets" else 2
+    for index in range(first, len(segments) - 1):
         if segments[index] in _HUB_PAGE_KINDS:
             return segments[:index]
     return segments

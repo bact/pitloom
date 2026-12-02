@@ -14,17 +14,17 @@ the fix), `model-stub-diagnosis.md` (what each code leaves of a model) and
 
 A Pitloom stderr line that ends in a `[code]` is catalogued: find the code in
 the table below, then read the page it links (one page per topic) for what it
-means, what Pitloom did and what to tell the user. Quote the
-line as printed. You explain the line and relay its advice; you do not run the
-fix yourself (no `git lfs pull`, no install, no rebuild): ask the user first,
-and with nobody to ask, report it only. A line without a code is a
-summary, a `-v` `KEY=VALUE` detail, another tool's words after its name
-(`licenseid: `, `setuptools stderr: `, `fickling: `, `spdx3-validate: `), an
+means, what Pitloom did and what to tell the user. Quote the line as printed.
+You explain the line and relay its advice; you do not run the fix yourself (no
+`git lfs pull`, no install, no rebuild): ask the user first, and with nobody to
+ask, report it only. A line without a code is a summary, a `-v` `KEY=VALUE`
+detail, another tool's words after its name (`licenseid: `,
+`setuptools stderr: `, `fickling: `, `poetry-core: `, `spdx3-validate: `), an
 unexpected error's own text, argparse's own text where a Python version words
-it differently from the catalogue, or an untagged usage or traceback line;
-read it as text. A message that could not be shown prints a fixed text and
-keeps its error's code when it had one, so it reads as a line without a code
-only when the error had none. The pages are generated from Pitloom's catalogue, so they
+it differently from the catalogue, or an untagged usage or traceback line; read
+it as text. A message that could not be shown prints a fixed text and keeps its
+error's code when it had one, so it reads as a line without a code only when
+the error had none. The pages are generated from Pitloom's catalogue, so they
 say what this version prints.
 
 Pitloom's own lines start `ERROR:`, `WARNING:` or `INFO:`. `WARNING:` marks a
@@ -67,7 +67,7 @@ the table of prefixes.
 - [Git URLs](messages-git.md): 8 codes
 - [URL credentials](messages-url-credentials.md): 8 codes
 - [ID registry](messages-id-registry.md): 5 codes
-- [ID registry ids and keys](messages-id-registry-ids.md): 15 codes
+- [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 8 codes
 - [SBOM fragments](messages-fragments.md): 14 codes
 - [Wheels](messages-wheels.md): 10 codes
@@ -229,6 +229,7 @@ the table of prefixes.
 | [`registry-conflict/spelling`](messages-id-registry-ids.md#registry-conflictspelling) | WARNING | 0.25.0 |
 | [`registry-conflict/type`](messages-id-registry-ids.md#registry-conflicttype) | WARNING | 0.25.0 |
 | [`registry-entry-missing`](messages-id-registry-ids.md#registry-entry-missing) | WARNING | 0.25.0 |
+| [`registry-entry-missing/key-case`](messages-id-registry-ids.md#registry-entry-missingkey-case) | WARNING | 0.25.2 |
 | [`registry-file-missing`](messages-id-registry.md#registry-file-missing) | ERROR, WARNING | 0.25.0 |
 | [`registry-hash-conflict`](messages-id-registry-ids.md#registry-hash-conflict) | WARNING, INFO | 0.25.0 |
 | [`registry-hash-conflict/gate`](messages-id-registry-ids.md#registry-hash-conflictgate) | INFO | 0.25.0 |

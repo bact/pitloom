@@ -35,10 +35,12 @@ and this project adheres to
   of it once another fragment's value replaces it ([#596])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
-- A Hub model is named by its whole id, as the Hub spells it: two owners'
-  models get two spdxIds; a moved one keeps the id given ([#598], [#632])
-- A Hub id is one ID registry key in any letter case (an entry held in another
-  case is reused); a 0.25.1 `llama` key goes unused ([#598], [#632])
+- A Hub model is named by its whole id (`owner/name` as the Hub spells it):
+  two owners' models get two spdxIds; a moved one keeps the id given ([#598],
+  [#632])
+- A Hub id is one ID registry key in any letter case; an older mixed-case or
+  0.25.1 `llama` key goes unused, a mixed-case one named by a `WARNING:`
+  ([#598], [#632])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -62,6 +64,16 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
+- `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
+  give an sdist that states no name the document id its SBOM has ([#631])
+- A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
+  default SBOM file name: the name check is skipped, with a `WARNING:` ([#631])
+- A wheel or sdist that states no name keeps its document id when its path is
+  typed in another letter case on a case-insensitive file system ([#631])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
+- A fastText model that is truncated or would crash or hang the loader is refused
+  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 - A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 
@@ -79,6 +91,9 @@ and this project adheres to
 [#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
+[#631]: https://github.com/bact/pitloom/pull/631
+[#634]: https://github.com/bact/pitloom/pull/634
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
 

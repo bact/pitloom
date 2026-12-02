@@ -31,6 +31,7 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
@@ -57,6 +58,8 @@ from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
 from pitloom.messages.network import (
     HUB_ID_CASE,
+    HUB_ID_CASE_KEPT_LINE,
+    HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
@@ -336,29 +339,19 @@ def _detect_license_from_hf_files(
 
 
 def _say_hub_named(typed: str, named: str) -> None:
-    """Say how the model asked for as *typed* is named
-    (:func:`~pitloom.extract.remote._hub_api.hub_model_name`) when the Hub
-    names it *named*: in another letter case, an ``INFO:``
-    (``url-moved/hub-id-case``); by another id, which the name keeps, a
-    ``WARNING:`` (``url-moved/hub-id``); a one-part id typed in another
-    case and moved, both."""
-    name = hub_model_name(typed, named)
-    if name != typed:
-        emit(
-            log,
-            HUB_ID_CASE,
-            logging.INFO,
-            url=repo_page_url(typed),
-            target=repo_page_url(name),
-        )
-    if name != named:
-        emit(
-            log,
-            HUB_ID_MOVED,
-            logging.WARNING,
-            url=repo_page_url(name),
-            target=repo_page_url(named),
-        )
+    """The one line for a model asked for as *typed* that the Hub names
+    *named*, another spelling: in another letter case, an ``INFO:``
+    (``url-moved/hub-id-case``) saying whether the model is named as the
+    Hub spells it (an ``owner/name`` id) or as given (a one-part id,
+    :func:`~pitloom.extract.remote._hub_api.hub_model_name`); by another
+    id, which the model keeps, a ``WARNING:`` (``url-moved/hub-id``)."""
+    url, target = repo_page_url(typed), repo_page_url(named)
+    if hub_repo_key(named) != hub_repo_key(typed):
+        emit(log, HUB_ID_MOVED, logging.WARNING, url=url, target=target)
+        return
+    adopted = hub_model_name(typed, named) == named
+    line = HUB_ID_CASE_LINE if adopted else HUB_ID_CASE_KEPT_LINE
+    emit(log, HUB_ID_CASE, logging.INFO, line=line, url=url, target=target)
 
 
 def _fetch_all_hf_data(
@@ -385,7 +378,8 @@ def _fetch_all_hf_data(
         }
     hub_info = _load_model_info(model_id, as_id=as_id)
     typed, model_id = model_id, hub_named_id(model_id, hub_info)
-    _say_hub_named(typed, model_id)
+    if model_id != typed:
+        _say_hub_named(typed, model_id)
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
     if revision is None and not hub_offline():
