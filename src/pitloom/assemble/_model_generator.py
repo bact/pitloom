@@ -80,7 +80,7 @@ def _read_local_model(model_path: Path, shown: str | None = None) -> AiModelMeta
     whose read fails or is over a limit keeps a format-only entry and one
     ``WARNING:``, the per-model entry cap applies, so every surface lists the
     same entry for the same file. A file named here is read by its content,
-    whatever its suffix (``x.dat`` with GGUF magic is a GGUF model); see
+    whatever its suffix (a GGUF file named ``x.dat`` is a GGUF model); see
     :func:`~pitloom.extract.model_target.read_model_file`.
 
     Messages name the file *shown* (default: *model_path*).

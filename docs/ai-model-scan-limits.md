@@ -81,8 +81,8 @@ repository's Git URL instead, which gates those formats.
 a scan, with the same `WARNING:` text for a bound, a missing library and a
 parse failure (the wheel gate, ceiling and budget apply to wheel scans only).
 The suffix filter of a scan only chooses which files to look at: a file named
-explicitly is read by its content, whatever its suffix (`x.dat` with GGUF
-magic is a GGUF model). A model whose read fails or exceeds a bound is written
+explicitly is read by its content, whatever its suffix (a GGUF file
+named `x.dat` is a GGUF model). A model whose read fails or exceeds a bound is written
 as a stub with that one `WARNING:`, and the command exits 0 (`enrich` writes
 its fragment: it reads the model too, and its enrichers read the README or
 model card next to the file). A file that is not a model, an absent one or an
@@ -223,7 +223,7 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 
 | Format | Header that confirms it |
 | :----- | :---------------------- |
-| CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough |
+| CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough. Under a suffix not naming the format, GGUF also needs a version from 1 to 65535 at bytes 4-8 (a 32-bit number in either byte order) and CRFsuite its model type `FOMC` at bytes 8-12: text can begin `GGUF` or `lCRF`, and a real GGUF file cut to under 8 bytes, or a CRFsuite one to under 12, is then not a model |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |
@@ -275,8 +275,8 @@ that table:
 **Not detected, or not scanned:**
 
 - A `.bin` file without the fastText (or another format's) magic bytes, or
-  a `.model` file without the CRFsuite one, is not detected, and no warning
-  is given: other tools use these suffixes too. Only files with a model
+  a `.model` file without the CRFsuite magic and the model type `FOMC`, is
+  not detected, and no warning is given: other tools use these suffixes too. Only files with a model
   extension are candidates; a model renamed to `weights.dat` is not found.
 - Models inside archives other than those a reader opens itself: a model
   in a `.zip`, `.tar` or nested wheel is not found. The readers open the

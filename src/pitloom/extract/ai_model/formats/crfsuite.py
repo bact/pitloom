@@ -31,7 +31,8 @@ from typing import IO, NamedTuple
 from ._errors import Malformed, UnsupportedVersion
 from ._limits import Limits
 
-_HEADER = struct.Struct("<4sI4sIIIIIIIII")
+_PREFIX = struct.Struct("<4sI4s")  # magic, size, model type
+_HEADER = struct.Struct(_PREFIX.format + "IIIIIIIII")
 _CHUNK = struct.Struct("<4sII")  # FEAT, LFRF, AFRF: tag, size, num
 _CQDB = struct.Struct("<4sIIIII")  # tag, size, flag, byteorder, bwd size/offset
 _RECORD = struct.Struct("<iI")  # id, key size (NUL included)
@@ -126,6 +127,12 @@ def read_crfsuite(source: IO[bytes], limits: Limits) -> CrfsuiteModel:
         labels,
         unread,
     )
+
+
+def has_model_type(header: bytes) -> bool:
+    """Whether *header*, a file's leading bytes, holds the model type
+    ``FOMC`` where the header puts it (the magic is not checked)."""
+    return len(header) >= _PREFIX.size and _PREFIX.unpack_from(header)[2] == _TYPE
 
 
 def _read_exact(source: IO[bytes], offset: int, size: int) -> bytes:
