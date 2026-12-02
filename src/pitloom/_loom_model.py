@@ -55,6 +55,7 @@ from pitloom._loom_caller import (
     registry_miss_callback,
     stated_hashes,
     warn_registry_miss,
+    warned_key_case,
 )
 from pitloom._loom_dataset import name_key_reason
 from pitloom.assemble.spdx3.provenance import emit_provenance
@@ -389,6 +390,8 @@ class LoomModels:
                 warn_no_registry_path()
             return None
         session = self._session
+        if not lookup.path:
+            warned_key_case(registry, lookup.key, session)
         spdx_id = session.register_id(name, AI_PACKAGE_TYPE, lookup.key, sha256=digest)
         if spdx_id is not None:
             session.record_key(spdx_id, AI_PACKAGE_TYPE, lookup.key)

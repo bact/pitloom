@@ -272,9 +272,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   one model.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read the model the line names. An owner/name id is named by
-  the Hub's spelling: its name, URL, document id and spdxIds in the SBOM are
-  that id's, so one model has one SBOM however the case of its id is typed (an
-  ID registry keys it in lower case either way). A one-part id (GPT2) is named
+  the Hub's spelling when the Hub answers: its name, URL, document id and
+  spdxIds in the SBOM are that id's; offline they are as typed. An ID registry
+  keys an owner/name id in lower case either way. A one-part id (GPT2) is named
   as given, online or not, as an ID registry keys it.
 - **Nothing to do**: nothing to do: the SBOM describes the model the line names,
   under the name the line says.

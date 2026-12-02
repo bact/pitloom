@@ -27,6 +27,7 @@ import pytest
 
 from pitloom import loom
 from pitloom._loom_caller import warn_registry_miss
+from pitloom.core.config import PitloomConfig
 from pitloom.id_registry import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
@@ -87,6 +88,31 @@ def test_a_loom_run_says_an_entry_held_in_another_letter_case_once(
         (_line("Org-A/Llama"), _CODE),
         (found, "registry-entry-missing"),
     ]
+
+
+@pytest.mark.parametrize("update", [True, False], ids=["update", "no-update"])
+@pytest.mark.parametrize("hashed", [True, False], ids=["hashed", "unhashed"])
+def test_every_loom_declaration_path_says_it_once(
+    hashed: bool, update: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A hashed model whose file is outside the registry root is keyed by
+    its name and registered on update: still said once, entry untouched."""
+    root = tmp_path / "proj"
+    root.mkdir()
+    model = tmp_path / "elsewhere" / "m.bin"
+    model.parent.mkdir()
+    model.write_bytes(b"weights")
+    entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
+    registry = make_registry(entries, path=root / "r.json")
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    config = PitloomConfig(update_id_registry=update)
+    with loom.run(root / "o.json", id_registry=registry, pitloom_config=config):
+        loom.set_model("org-a/llama", path=model if hashed else None)
+        loom.use_model("org-a/llama")
+    assert [said for said in _said(caplog) if said[1] == _CODE] == [
+        (_line("Org-A/Llama"), _CODE)
+    ]
+    assert entries.items() <= entries_of(registry).items()
 
 
 def test_every_variant_is_named_in_a_stable_order(

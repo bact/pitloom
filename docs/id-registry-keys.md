@@ -347,7 +347,9 @@ the run, with ``WARNING: ID registry: model key <key> not found; the registry
 holds it in another letter case as <keys>, not looked up; minting a new
 spdxId; to reuse an id, rename its key to lower case
 [registry-entry-missing/key-case]``, and `-e <id>:ai_AIPackage` pins the
-lower-case key beside it with a new id. Rename the entry's key to lower case
+lower-case key beside it with a new id. This holds for a model a loom SDK
+run declares, hashed or not, with or without updating the registry; `loom
+model` and `build_model` do not say it. Rename the entry's key to lower case
 to keep its id. A key with a SHA-256, or one naming a path below the
 registry's root (a model file's key), is never named so.
 
