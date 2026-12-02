@@ -23,7 +23,7 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
 def test_read_huggingface_name() -> None:
     with _patch_hf_calls():
         meta = read_huggingface("mistralai/Mistral-7B-v0.1")
-    assert meta.name == "Mistral-7B-v0.1"
+    assert meta.name == "mistralai/Mistral-7B-v0.1"
 
 
 def test_read_huggingface_type_of_model() -> None:
