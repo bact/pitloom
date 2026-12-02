@@ -32,9 +32,7 @@ def test_a_quantised_model_records_product_quantization(name: str) -> None:
     meta = read_fasttext(_FT / name)
     assert meta.quantization == "product quantization"
     assert meta.hyperparameters["qout"] is False
-    assert meta.provenance["quantization"] == (
-        f"Source: {name} | Field: quant_input | Method: derived_from_format"
-    )
+    assert meta.provenance["quantization"] == f"Source: {name} | Field: quant_input"
 
 
 def _wrapped_model(is_quant: Any, qout: bool) -> MagicMock:
