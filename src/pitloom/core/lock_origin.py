@@ -57,8 +57,8 @@ def lock_seed_text(origin: LockOrigin) -> str:
 
     Target (taxonomy code stage): this function is the only lock input of
     the seed; today a ``ProjectMetadata`` without a ``LockOrigin``, or
-    whose provenance string a caller set since, still seeds from that
-    string (see
+    whose provenance string a caller changed since, seeds from that
+    string, and from nothing once the caller removed it (see
     :meth:`pitloom.core.project.ProjectMetadata.locked_dependencies_seed`).
     """
     text = f"Source: {origin.source} | Method: {origin.method}"

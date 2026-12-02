@@ -237,8 +237,10 @@ lock's typed origin (`pitloom.core.lock_origin.lock_seed_text`), not the
 provenance string: a reader records a `LockOrigin` with
 `ProjectMetadata.record_lock_origin`, and rewording the provenance
 changes no id. A provenance string a caller set, on a `ProjectMetadata`
-with no origin or after a reader recorded one, still seeds as given
-(`ProjectMetadata.stated_lock_origin`).
+with no origin or after a reader recorded one, seeds as given, and a
+string the caller removed leaves no seed
+(`ProjectMetadata.locked_dependencies_seed`, which uses the origin only
+while `ProjectMetadata.stated_lock_origin` returns it).
 
 The cascade ranks an earlier result the same way
 (`cascade._previous_lock_source`): by the origin's `source` while the
