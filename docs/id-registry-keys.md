@@ -62,7 +62,13 @@ and a loom fragment by the name declared. A model the Hub has moved
 (`gpt2`, now `openai-community/gpt2`) keeps the ID given, so its key does not
 depend on whether the Hub answered; to key it by the new ID, give that ID in
 every run that names the model. `IdRegistry.register()` stores the key it is
-given: pass `pitloom.id_registry.model_name_key(name)` for a model's name.
+given: pass `pitloom.id_registry.model_name_key(name)` for a model's name. An
+entry held in another letter case (`Org-A/Llama`, written before keys were
+folded, or by `register()` with the name as given) is still the model's: a
+lookup by name reuses its id with `INFO: ID registry: model key <key> matched
+the key <held>, held in another letter case; its id is reused
+[registry-key-moved]`, and `-e NAME:ai_AIPackage` moves it to the folded
+key.
 
 ## Package keys
 
@@ -339,7 +345,9 @@ entry stays in the file, where a model that is really named `llama` (no file,
 no owner) takes its id. Nothing removes or moves it: in the registry file,
 rename the entry's key to the whole ID in lower case to keep its id, or
 delete it. An entry whose `owner/name` key holds a capital letter (written by
-`-e` or `register()`) is not looked up either: rename its key to lower case.
+`-e` or `register()`) is still the model's: a lookup by name reuses its id
+(`registry-key-moved`), and `loom id generate -e <id>:ai_AIPackage` moves it
+to the lower-case key.
 
 Pitloom 0.22.0 and later write version 4, whose package keys hold the
 version. A version 3 file is refused on every command, with one ``ERROR: loom <command>:

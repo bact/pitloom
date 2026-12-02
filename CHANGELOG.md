@@ -35,9 +35,10 @@ and this project adheres to
   of it once another fragment's value replaces it ([#596])
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
-- A Hugging Face model is named and keyed by its whole id: two owners'
-  models of one name never share an spdxId; a 0.25.1 `llama` key goes unused
-  ([#598], [#632])
+- A Hub model is named by its whole id, as the Hub spells it: two owners'
+  models get two spdxIds; a moved one keeps the id given ([#598], [#632])
+- A Hub id is one ID registry key in any letter case (an entry held in another
+  case is reused); a 0.25.1 `llama` key goes unused ([#598], [#632])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -61,14 +62,8 @@ and this project adheres to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
-- A Hub model id typed in another letter case is named as the Hub spells it;
-  a moved model keeps the id given, with a `WARNING:` naming the new one ([#632])
-- A Hub id is one ID registry key (lower case) and one base-model stub in any
-  letter case: `id import`, `-e`, `loom.Run`, the own-base check ([#632])
-- A Hub site page's URL (`huggingface.co/docs/hub`) or a bare id on a reserved
-  name (`kernels/gemm`) is refused (`hf-url-invalid`) before any request ([#636])
-- A Hub area URL naming no repository (`huggingface.co/spaces`, a Space or
-  kernel short of `<area>/<owner>/<name>`) is refused before the clone ([#636])
+- A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
+  area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

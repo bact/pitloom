@@ -18,6 +18,7 @@ id), :mod:`pitloom.messages.id_registry_ids` (the public names).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from pitloom.messages._registry_conflict import LOOKUP_SURFACES
@@ -210,6 +211,16 @@ ALIAS_IMPORTED_LINE: Final = registry_line(
     "holds other content",
 )
 
+#: A model's name key matched an entry held in another letter case.
+MODEL_KEY_CASE_LINE: Final = replace(
+    registry_line(
+        "INFO",
+        "model key %(entity)s matched the key %(claimant)s, held in another "
+        "letter case; its id is reused",
+    ),
+    since="0.25.2",
+)
+
 REGISTRY_KEY_MOVED: Final = Message(
     code="registry-key-moved",
     condition="moved",
@@ -218,13 +229,18 @@ REGISTRY_KEY_MOVED: Final = Message(
         ALIAS_PROMOTED_LINE,
         ALIAS_CHANGED_LINE,
         ALIAS_IMPORTED_LINE,
+        MODEL_KEY_CASE_LINE,
     ),
     summary="Files moved between a source layout and their installed path "
     "(src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup "
     "through the layout alias keeps its id, and 'loom id generate' moves "
-    "the entry to the file's own key.",
+    "the entry to the file's own key. A Hugging Face model id is one key in "
+    "any letter case: an entry held as Org-A/Llama (written before ids were "
+    "keyed in lower case) is the model org-a/llama.",
     did=f"Said by {LOOKUP_SURFACES}. Reused the id held under the other "
-    "spelling of the path, and counted the files.",
+    "spelling of the path, and counted the files; for a model, reused the "
+    "id held under its key in another letter case ('loom id generate -e "
+    "NAME:ai_AIPackage' moves the entry to the lower-case key).",
     effect="none",
     actor="none",
     advice="Nothing to do: each file keeps one id.",

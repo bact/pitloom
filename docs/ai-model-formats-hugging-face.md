@@ -50,10 +50,17 @@ INFO: URL=<url>: the Hub names this model <target>, in another letter case; name
 A renamed or moved model still answers to its old ID (`gpt2` is now
 `openai-community/gpt2`). Its files are read from the repository the Hub
 names, but the SBOM keeps the ID as given: the name, the URL (which the Hub
-redirects), the document id, the PURL, each spdxId and the ID registry key
-are the old ID's, so a run the Hub does not answer (offline, rate-limited, a
-refused `HF_ENDPOINT`) gives the model the same identity. One `WARNING:` line
-names the new ID
+redirects), the PURL's name and the ID registry key are the old ID's, so a
+run the Hub does not answer (offline, rate-limited, a refused `HF_ENDPOINT`)
+names the model the same. A one-part ID typed in another letter case
+(`GPT2`) takes the new ID's spelling of its name (`gpt2`) when the Hub
+answers, with the `INFO:` line above; offline it keeps its case. The
+document id, the spdxIds and the PURL's
+`@<commit>` also depend on the commit the Hub answers with (the ids are
+derived from the name, the version and the format): a run that gets no
+answer has no version, so they differ from an answered run's, unless an ID
+registry pins the model's spdxId. The new ID is not in the SBOM; one
+`WARNING:` line names it
 ([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
 model by it, give that ID, and use it in every run that names the model:
 

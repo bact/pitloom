@@ -19,12 +19,18 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.internal_error import InternalError
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.id_registry._registry import IdRegistry
-from pitloom.id_registry._types import PACKAGE_TYPE, _require_names, package_key
+from pitloom.id_registry._types import (
+    AI_PACKAGE_TYPE,
+    PACKAGE_TYPE,
+    _require_names,
+    package_key,
+)
 from pitloom.id_registry.keys import (
     Alias,
     LookupKey,
     alias_candidates,
     alias_tail,
+    held_model_spelling,
 )
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import (
@@ -36,6 +42,7 @@ from pitloom.messages.id_registry_ids import (
     REGISTRY_IDENTITY_MISSING,
     REGISTRY_KEY_AMBIGUOUS,
     REGISTRY_KEY_MOVED,
+    info_model_key_case,
 )
 
 log = logging.getLogger("pitloom.id_registry")
@@ -115,6 +122,33 @@ def _held_aliases(
             if _aliased(lookup, key, name)
         )
     return sorted(held)
+
+
+def _case_variant_hit(
+    registry: IdRegistry,
+    key: str,
+    *,
+    sha256: str | None,
+    pin_without_hash: bool,
+    miss_hashed: bool,
+) -> str | None:
+    """The id of the model keyed by name as *key* held in another letter
+    case (:func:`~pitloom.id_registry.keys.held_model_spelling`), gated as
+    :meth:`IdRegistry.lookup` gates; on a hit, one ``INFO:``
+    (``registry-key-moved``) naming both keys."""
+    held = held_model_spelling(registry, key)
+    if held is None:
+        return None
+    spdx_id = registry.lookup(
+        AI_PACKAGE_TYPE,
+        (held,),
+        sha256=sha256,
+        pin_without_hash=pin_without_hash,
+        miss_hashed=miss_hashed,
+    )
+    if spdx_id is not None:
+        info_model_key_case(log, key, held)
+    return spdx_id
 
 
 class IdRegistrySession:
@@ -253,7 +287,10 @@ class IdRegistrySession:
         ``lookup.alias``'s direction (either spelling, below
         ``lookup.base``) recording *sha256*
         (:func:`~pitloom.id_registry.keys.alias_candidates`); more than one
-        is a miss with one ``INFO:`` per type and key in this session; (4)
+        is a miss with one ``INFO:`` per type and key in this session;
+        (3b) a model keyed by name (``ai_AIPackage``, not ``lookup.path``):
+        the entry held in another letter case (:func:`_case_variant_hit`);
+        (4)
         a hit is claimed (see :meth:`_claim`); (5) a claimed id records
         ``lookup.key`` (raw), or under ``LAYOUT`` the held key it matched
         (see :meth:`recorded_keys`). With *sha256*, only an entry recording
@@ -283,6 +320,14 @@ class IdRegistrySession:
                 spdx_id = registry.lookup(type_name, (held,), sha256=sha256)
                 key = held if lookup.alias is Alias.LAYOUT else key
                 aliased = True
+        if spdx_id is None and type_name == AI_PACKAGE_TYPE and not lookup.path:
+            spdx_id = _case_variant_hit(
+                registry,
+                key,
+                sha256=sha256,
+                pin_without_hash=pin_without_hash,
+                miss_hashed=miss_hashed,
+            )
         if spdx_id is None:
             if on_miss is not None:
                 on_miss()

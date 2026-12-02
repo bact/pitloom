@@ -201,9 +201,11 @@ release ships.
   it is a repository id); the model is named by that id only when it differs
   from the one typed in letter case alone (`hub_model_name`,
   `url-moved/hub-id-case`). A moved model (`gpt2`, now
-  `openai-community/gpt2`) keeps the id typed for its name, URL, document
-  id, PURL, spdxIds and keys, with one `WARNING:` (`url-moved/hub-id`) naming
-  the new id: adopting it made `id import` key `openai-community/gpt2`
+  `openai-community/gpt2`) keeps the id typed for its name, URL, PURL name
+  and registry key (its document id and spdxIds follow the commit the Hub
+  answers with, none when it fails), with one `WARNING:` (`url-moved/hub-id`)
+  naming the new id; a one-part id typed in another case (`GPT2`) takes the
+  new id's spelling of its name (`gpt2`) when the Hub answers (round-2): adopting it made `id import` key `openai-community/gpt2`
   online but `gpt2` when the Hub did not answer (429, offline, a refused
   `HF_ENDPOINT`), and `loom.use_model("gpt2")` missed (round-1 review of
   #632). The default output file keeps
@@ -219,9 +221,13 @@ release ships.
   gave them. Rejected: folding in `_element_key` (it cannot tell a model's
   path key, never folded, from a name); a second identity field. Not covered:
   `IdRegistry.register()` stores the key given (documented); a registry
-  entry under a 0.25.1 short name or a capital-letter `owner/name` is not
-  migrated (`docs/id-registry-keys.md`, "What changed for an existing
-  registry"); a dataset's name and registry key
+  entry under a 0.25.1 short name is not migrated
+  (`docs/id-registry-keys.md`, "What changed for an existing registry"). A
+  capital-letter `owner/name` entry is found by a name lookup
+  (`id_registry.keys.held_model_spelling`, in `IdRegistrySession.lookup_key`,
+  the miss warning, `-e`, which moves it to the folded key, and the model
+  document's own keys); round 2 found it was reported as
+  `registry-conflict/type` and re-minted; a dataset's name and registry key
   ([remote-sources-lfs-and-datasets.md](remote-sources-lfs-and-datasets.md)).
   *Found 2026-12-02, round-1 review after #598 and #604 (identity-3,
   messages-1).*

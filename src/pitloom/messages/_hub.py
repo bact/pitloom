@@ -127,9 +127,11 @@ HUB_ID_MOVED: Final = Message(
     "owner or name than the id given: the id of a renamed or moved model "
     "(gpt2 is now openai-community/gpt2), which the Hub still answers to.",
     did="Read the model's files from the repository the Hub names, and "
-    "named the model by the id given: its name, URL, document id, PURL, "
-    "spdxIds and ID registry keys are that id's, so a run the Hub does not "
-    "answer (offline, rate-limited) names it the same.",
+    "named the model by the id given: its name, URL, PURL name and ID "
+    "registry key are that id's, so a run the Hub does not answer (offline, "
+    "rate-limited) names it the same; its document id, spdxIds and PURL "
+    "commit follow the commit the Hub answers with. The new id is in this "
+    "line only, not in the SBOM.",
     effect="none",
     actor="user",
     advice="Tell the user the Hub now names the model by the id the line "
@@ -156,7 +158,9 @@ HUB_ID_CASE: Final = Message(
     lines=(HUB_ID_CASE_LINE,),
     summary="model_info() answered for a Hugging Face model with the id "
     "given in another letter case: the Hub compares ids without regard to "
-    "case, so both name one model.",
+    "case, so both name one model. A one-part id (GPT2) whose model has "
+    "moved (openai-community/gpt2) takes the new id's name spelling (gpt2), "
+    "and url-moved/hub-id follows.",
     did="Read the model the line names, and named it by the Hub's spelling: "
     "its name, URL, document id and spdxIds in the SBOM are that id's, so "
     "one model has one SBOM however the case of its id is typed (an ID "
