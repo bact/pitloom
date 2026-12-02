@@ -33,6 +33,8 @@ from tests._code_records import coded
 
 from ..conftest import _fake_hatch_metadata, write_pyproject
 
+pytestmark = pytest.mark.platform  # files, an sdist archive
+
 _HEAD = '[project]\nname = "demo"\nversion = "1.0"\n'
 _BOTH = "project.dependencies, project.optional-dependencies"
 _ONLY = "project.dependencies"
@@ -110,6 +112,9 @@ def test_directory_routes_list_extras(
     if fields is not _NO_TABLE:  # one file, named once
         assert cli.provenance["dependencies"] == (
             f"Source: pyproject.toml | Field: {fields}"
+        )
+        assert hook.provenance["dependencies"] == (
+            f"Source: Hatchling build backend | Field: {fields}"
         )
 
 
@@ -305,6 +310,10 @@ def test_sdist_pyproject_fallback_lists_extras(
     meta = _sdist(tmp_path, _HEAD + lines)
     assert meta.dependencies == expected
     assert _fields(meta.provenance.get("dependencies")) == fields
+    if fields is not _NO_TABLE:  # one file, named once
+        assert meta.provenance["dependencies"] == (
+            f"Source: pyproject.toml | Field: {fields}"
+        )
 
 
 def test_sdist_pyproject_fallback_drops_invalid_extra(

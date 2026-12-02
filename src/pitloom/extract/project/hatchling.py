@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core._project_toml import load_project_toml
+from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment
 from pitloom.core.requirements import normalize_dependency_specifier
@@ -37,7 +38,8 @@ from pitloom.extract.project._pyproject_license import PEP_639_LICENSE_FIELD
 from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
-_PROVENANCE_SOURCE = "Source: Hatchling build backend"
+_SOURCE_NAME = "Hatchling build backend"
+_PROVENANCE_SOURCE = f"Source: {_SOURCE_NAME}"
 
 
 def _poetry_fallback_metadata(
@@ -188,8 +190,10 @@ def metadata_from_hatchling(
     dependencies = [
         normalize_dependency_specifier(dep) for dep in (core.dependencies or [])
     ]
+    dependencies_origin = None
     if _hatchling_field_declared(core, "dependencies"):
-        provenance["dependencies"] = _field_provenance("dependencies")
+        dependencies_origin = FieldOrigin(_SOURCE_NAME, "project.dependencies")
+        provenance["dependencies"] = field_provenance(dependencies_origin)
 
     if _hatchling_field_declared(core, "keywords"):
         provenance["keywords"] = _field_provenance("keywords")
@@ -207,6 +211,7 @@ def metadata_from_hatchling(
         authors=authors,
         urls=urls,
         dependencies=dependencies,
+        dependencies_origin=dependencies_origin,
         provenance=provenance,
     )
     apply_in_package_license_files(metadata, read_license_members(project_dir))
@@ -220,7 +225,7 @@ def metadata_from_hatchling(
         core.optional_dependencies,
         declared=_hatchling_field_declared(core, "optional-dependencies")
         and not from_poetry,
-        source=_PROVENANCE_SOURCE,
+        own=_SOURCE_NAME,
     )
 
     return metadata

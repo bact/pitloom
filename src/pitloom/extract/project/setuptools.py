@@ -51,11 +51,13 @@ from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_version,
     resolve_attr_directive,
 )
-from pitloom.extract.project._setuptools_options import (
+from pitloom.extract.project._setuptools_conflicts import (
     ConflictReport,
-    SetupOptions,
-    build_setuptools_metadata,
     record_setuptools_conflicts,
+)
+from pitloom.extract.project._setuptools_options import (
+    SetupOptions,
+    build_setuptools_project,
 )
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
@@ -269,13 +271,19 @@ def read_setuptools(
     """
     cfg_options, config = _read_cfg_options(project_dir, read_config)
     py_options = _read_py_options(project_dir, quiet=quiet)
-    metadata = build_setuptools_metadata(cfg_options, py_options, quiet=quiet)
+    metadata, licence_from = build_setuptools_project(
+        cfg_options, py_options, quiet=quiet
+    )
     if not metadata.name:
         raise CodedFileNotFoundError(
             PROJECT_NAME_MISSING, line=SETUPTOOLS_NAME_LINE, dir=project_dir
         )
     record_setuptools_conflicts(
-        metadata, cfg_options, py_options, ConflictReport(str(project_dir), quiet)
+        metadata,
+        cfg_options,
+        py_options,
+        ConflictReport(str(project_dir), quiet),
+        licence_from=licence_from,
     )
     apply_in_package_license_files(metadata, read_license_members(project_dir))
     return metadata, config

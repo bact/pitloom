@@ -19,15 +19,16 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core.config import PitloomConfig
+from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.project._field_agreement import shown_value
 from pitloom.extract.project._requirements_files import requirement_lines
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    stated_option,
 )
 from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.files import file_unreadable_error
@@ -280,12 +281,10 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
         return None
     if isinstance(value, str):
         value = value or None
-    source = provenance_segment(
-        provenance_source("setup.py"), "Field", f"setup({label}=...)"
-    )
     # setuptools normalises these before it applies setup.cfg
     given = bool(value) if key in _NORMALISED else bool(raw)
-    return SetupOption(value, source, given=given)
+    origin = FieldOrigin("setup.py", f"setup({label}=...)")
+    return stated_option(value, origin, given=given)
 
 
 def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOptions:

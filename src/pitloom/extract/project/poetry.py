@@ -84,6 +84,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -237,6 +238,7 @@ def extract_poetry_metadata(
         authors=authors,
         urls=urls,
         dependencies=dependencies,
+        dependencies_origin=None if deps_ignored else _dependencies_origin(poetry),
         provenance=prov,
     )
 
@@ -256,6 +258,17 @@ def _project_table_name(data: dict[str, Any]) -> str:
 def _pyproject_source(field: str) -> str:
     """``"Source: pyproject.toml | Field: <field>"``."""
     return provenance_segment(provenance_source("pyproject.toml"), "Field", field)
+
+
+def _dependencies_origin(poetry: dict[str, Any]) -> FieldOrigin | None:
+    """Where ``[tool.poetry]`` states its dependencies (its ``extras``
+    named too when declared), ``None`` when it does not."""
+    if not field_declared(poetry, "dependencies"):
+        return None
+    fields = "tool.poetry.dependencies"
+    if field_declared(poetry, "extras"):
+        fields += ", tool.poetry.extras"
+    return FieldOrigin("pyproject.toml", fields)
 
 
 def _build_poetry_provenance(
@@ -292,11 +305,9 @@ def _build_poetry_provenance(
             "Source: pyproject.toml"
             " | Field: tool.poetry.homepage/repository/documentation"
         )
-    if field_declared(poetry, "dependencies"):
-        fields = "tool.poetry.dependencies"
-        if field_declared(poetry, "extras"):
-            fields += ", tool.poetry.extras"
-        prov["dependencies"] = _pyproject_source(fields)
+    origin = _dependencies_origin(poetry)
+    if origin is not None:
+        prov["dependencies"] = field_provenance(origin)
     # Presence-gated like the container fields above, not truthy-gated --
     # see AGENTS.md's "``None``/absent vs ``[]``/``{}``" rule.
     if python_declared:

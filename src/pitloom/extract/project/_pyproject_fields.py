@@ -19,6 +19,7 @@ from typing import Any
 
 from pyproject_metadata import StandardMetadata
 
+from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
@@ -30,10 +31,13 @@ log = logging.getLogger(__name__)
 #: The suffixes from which ``pyproject-metadata`` infers a readme's type.
 _README_SUFFIXES = (".md", ".rst")
 
+#: Where ``[project]`` states its dependencies.
+PROJECT_DEPENDENCIES_ORIGIN = FieldOrigin("pyproject.toml", "project.dependencies")
+
 FIELD_PROVENANCE = {
     "description": "Source: pyproject.toml | Field: project.description",
     "urls": "Source: pyproject.toml | Field: project.urls",
-    "dependencies": "Source: pyproject.toml | Field: project.dependencies",
+    "dependencies": field_provenance(PROJECT_DEPENDENCIES_ORIGIN),
     "authors": "Source: pyproject.toml | Field: project.authors",
     "license": "Source: pyproject.toml | Field: project.license",
     "keywords": "Source: pyproject.toml | Field: project.keywords",

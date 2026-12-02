@@ -20,6 +20,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._optional_dependencies import add_optional_dependencies
+from pitloom.extract.project._pyproject_fields import PROJECT_DEPENDENCIES_ORIGIN
 from pitloom.extract.project._pyproject_license import license_from_project_table
 from pitloom.extract.project._sdist_scan import PYPROJECT
 from pitloom.messages import emit
@@ -34,7 +35,6 @@ log = logging.getLogger(__name__)
 
 PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
 _PYPROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
-_PYPROJECT_DEPENDENCIES_SOURCE = "Source: pyproject.toml | Field: project.dependencies"
 
 
 def _warn_ignored(where: str, key: str, value: object, expected: str) -> None:
@@ -115,13 +115,13 @@ def metadata_from_pyproject(
     if name:
         metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
     if dependencies is not None:
-        metadata.provenance["dependencies"] = _PYPROJECT_DEPENDENCIES_SOURCE
+        metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)
     add_optional_dependencies(
         metadata,
         optional,
         declared=optional is not None,  # a non-table is ignored: not credited
-        source="Source: pyproject.toml",
+        own="pyproject.toml",
     )
     if license_prov or field_declared(proj, "license"):
         metadata.provenance["license"] = license_prov or _PYPROJECT_LICENSE_SOURCE

@@ -21,7 +21,8 @@ is recorded as a conflict.
 See also: :mod:`pitloom.extract.project.setuptools_py` and
 :mod:`pitloom.extract.project.setuptools_cfg` (the option readers),
 :mod:`pitloom.extract.project._requirements_files` (``file:`` requirements),
-:mod:`pitloom.extract.project._field_agreement` (the conflict rule).
+:mod:`pitloom.extract.project._setuptools_conflicts` (the conflicts
+recorded).
 """
 
 from __future__ import annotations
@@ -33,13 +34,11 @@ from typing import Any, NamedTuple
 from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement
 
+from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.internal_error import InternalError
 from pitloom.core.pep508 import parse_requirement
-from pitloom.core.project import ConflictCandidate, ProjectMetadata, provenance_key_for
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_segment,
-    provenance_source,
-)
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.requirements import (
     add_marker,
     flatten_optional_dependencies,
@@ -48,25 +47,13 @@ from pitloom.core.requirements import (
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,
-    license_from_classifiers,
 )
 from pitloom.extract.authors import is_unset_placeholder, read_author_fields
-from pitloom.extract.project._field_agreement import (
-    add_conflict,
-    conflict_text,
-    values_agree,
-)
 from pitloom.extract.project._requirements_files import (
     ListedFiles,
     RequirementsFiles,
     pep508_only,
     setup_cfg_requirement_lines,
-)
-from pitloom.messages import emit
-from pitloom.messages.metadata import (
-    METADATA_CONFLICT,
-    SETUP_CFG_KEPT_LINE,
-    SETUP_PY_KEPT_LINE,
 )
 
 log = logging.getLogger(__name__)
@@ -86,13 +73,36 @@ class SetupOption:
     overrides ``setup.cfg``. *declared* is whether the file itself states
     the option (``False`` for a ``setup.cfg`` value only inherited from
     ``[DEFAULT]``); it gates the provenance of a field whose empty value is
-    a statement (``install_requires = ``).
+    a statement (``install_requires = ``). *origin* is the file and field
+    *source* names, as typed facts (:func:`stated_option` sets both);
+    ``None`` for an option nothing reads them from (``version``).
     """
 
     value: Any
     source: str
     given: bool = True
     declared: bool = True
+    origin: FieldOrigin | None = None
+
+
+def stated_option(
+    value: Any, origin: FieldOrigin, *, given: bool = True, declared: bool = True
+) -> SetupOption:
+    """*value* as the option *origin* states, its provenance made from
+    *origin*."""
+    return SetupOption(value, field_provenance(origin), given, declared, origin)
+
+
+def option_origin(option: SetupOption) -> FieldOrigin:
+    """The file and field of *option*.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *option* was built
+            without them (not through :func:`stated_option`).
+    """
+    if option.origin is None:
+        raise InternalError(f"setuptools option without an origin: {option.source}")
+    return option.origin
 
 
 #: A file's options, keyed by setuptools option name.
@@ -116,8 +126,8 @@ def _value(options: SetupOptions, key: str) -> Any:
 
 def resolve_setuptools_licence(
     merged: SetupOptions, cfg: SetupOptions
-) -> tuple[str | None, str | None]:
-    """``(licence, provenance)`` as a built wheel gives it -- the ``license``
+) -> tuple[str | None, SetupOption | None]:
+    """``(licence, the option stating it)`` as a built wheel gives it -- the ``license``
     setuptools keeps, then the ``License ::`` classifiers kept, by
     :func:`~pitloom.extract._core_metadata.license_cascade` -- except that a
     placeholder there gives way to a real ``license`` in ``setup.cfg`` that
@@ -131,8 +141,8 @@ def resolve_setuptools_licence(
     overridden = cfg.get("license")
     # first_license([x, x]) is 0: no check that it is the same option
     if overridden is not None and first_license([licence, overridden.value]) == 1:
-        return overridden.value, overridden.source
-    return licence, None if chosen is None else chosen.source
+        return overridden.value, overridden
+    return licence, chosen
 
 
 def _extra_requirements(
@@ -222,7 +232,7 @@ def read_listed_requirements(
     resolved = dict(merged)
     if base is not None:
         reqs = read(base.value, "install_requires")
-        field = parse_provenance_value(base.source)["location"]
+        field = option_origin(base).field
         resolved["install_requires"] = replace(
             base, value=pep508_only(reqs, field, quiet)
         )
@@ -304,10 +314,10 @@ def _joint_source(options: list[SetupOption]) -> str:
         return options[0].source
     by_file: dict[str, list[str]] = {}
     for option in options:
-        entry = parse_provenance_value(option.source)
-        fields = by_file.setdefault(entry["source"], [])
-        if entry["location"] not in fields:
-            fields.append(entry["location"])
+        origin = option_origin(option)
+        fields = by_file.setdefault(origin.file, [])
+        if origin.field not in fields:
+            fields.append(origin.field)
     names = [name for name in (SETUP_PY, SETUP_CFG) if name in by_file]
     fields = [field for name in names for field in by_file[name]]
     return provenance_segment(
@@ -333,9 +343,24 @@ def _provenance(merged: SetupOptions) -> dict[str, str]:
     return prov
 
 
+class SetuptoolsProject(NamedTuple):
+    """What the two files give: the metadata, and where the licence it
+    keeps is stated (``None`` when it keeps none)."""
+
+    metadata: ProjectMetadata
+    licence_from: FieldOrigin | None
+
+
 def build_setuptools_metadata(
     cfg: SetupOptions, py: SetupOptions, *, quiet: bool = False
 ) -> ProjectMetadata:
+    """:func:`build_setuptools_project`'s metadata."""
+    return build_setuptools_project(cfg, py, quiet=quiet).metadata
+
+
+def build_setuptools_project(
+    cfg: SetupOptions, py: SetupOptions, *, quiet: bool = False
+) -> SetuptoolsProject:
     """:class:`~pitloom.core.project.ProjectMetadata` from *cfg* and *py*
     merged by :func:`merge_setup_options`; name ``""`` when neither file
     names the project. *quiet* silences the ``WARNING:`` for an
@@ -355,103 +380,10 @@ def build_setuptools_metadata(
         dependency_files=files,
     )
     metadata.provenance = _provenance(merged)
-    licence, source = resolve_setuptools_licence(merged, cfg)
+    licence, option = resolve_setuptools_licence(merged, cfg)
     metadata.license_name = licence
-    if licence and source:  # a stated licence always has a source
-        metadata.provenance["license"] = source
-    return metadata
-
-
-class ConflictReport(NamedTuple):
-    """Where a ``setup.py``/``setup.cfg`` disagreement is reported."""
-
-    subject: str
-    quiet: bool
-
-
-def _record(
-    metadata: ProjectMetadata,
-    field_name: str,
-    sides: tuple[tuple[Any, str], tuple[Any, str]],
-    py_wins: bool,
-    report: ConflictReport,
-) -> None:
-    """Record the ``(value, source)`` *sides* (``setup.py``'s first) as a
-    conflict on *field_name*, the winner first, with one ``WARNING:``."""
-    py_side, cfg_side = sides
-    ordered = (py_side, cfg_side) if py_wins else (cfg_side, py_side)
-    candidates: list[ConflictCandidate] = [
-        {"value": value, "role": "declared", "source": source}
-        for value, source in ordered
-    ]
-    key = provenance_key_for(field_name)
-    add_conflict(metadata, key, candidates)
-    if not report.quiet:
-        kept, dropped = ordered
-        emit(
-            log,
-            METADATA_CONFLICT,
-            logging.WARNING,
-            line=SETUP_PY_KEPT_LINE if py_wins else SETUP_CFG_KEPT_LINE,
-            dir=report.subject,
-            field=key,
-            kept=conflict_text(kept[0]),
-            dropped=conflict_text(dropped[0]),
-        )
-
-
-def own_licence(options: SetupOptions) -> tuple[str | None, str]:
-    """``(licence, provenance)`` one file states on its own: its
-    ``license``, else its ``License ::`` classifier, a placeholder giving
-    way. Never warns, unlike the cascade the metadata is built with."""
-    field, classifiers = options.get("license"), options.get("classifiers")
-    candidates = [
-        None if field is None else field.value,
-        license_from_classifiers([] if classifiers is None else classifiers.value),
-    ]
-    index = first_license(candidates)
-    if index is None:
-        return None, ""
-    chosen = field if index == 0 else classifiers
-    return candidates[index], "" if chosen is None else chosen.source
-
-
-#: ProjectMetadata field -> option, checked for a real value overridden.
-_OVERRIDE_CHECKED = (
-    ("name", "name"),
-    ("version", "version"),
-    ("requires_python", "python_requires"),
-)
-
-
-def record_setuptools_conflicts(
-    metadata: ProjectMetadata,
-    cfg: SetupOptions,
-    py: SetupOptions,
-    report: ConflictReport,
-) -> None:
-    """Record where the two files state different real values: the name,
-    version and ``python_requires`` ``setup.py`` overrides, and the licence each
-    file states on its own (:func:`own_licence`), whichever file's is kept
-    (a ``license`` field beats a classifier)."""
-    for field_name, key in _OVERRIDE_CHECKED:
-        py_option, cfg_option = py.get(key), cfg.get(key)
-        if not (py_option and cfg_option and py_option.given):
-            continue
-        if not (py_option.value and cfg_option.value):
-            continue
-        if values_agree(field_name, py_option.value, cfg_option.value):
-            continue
-        sides = (
-            (py_option.value, py_option.source),
-            (cfg_option.value, cfg_option.source),
-        )
-        _record(metadata, field_name, sides, True, report)
-    py_licence, cfg_licence = own_licence(py), own_licence(cfg)
-    # A placeholder agrees with anything (values_agree).
-    if not (py_licence[0] and cfg_licence[0]) or values_agree(
-        "license_name", py_licence[0], cfg_licence[0]
-    ):
-        return
-    py_wins = metadata.provenance.get("license") == py_licence[1]
-    _record(metadata, "license_name", (py_licence, cfg_licence), py_wins, report)
+    if not (licence and option and option.source):
+        return SetuptoolsProject(metadata, None)
+    # a stated licence always has a source
+    metadata.provenance["license"] = option.source
+    return SetuptoolsProject(metadata, option.origin)

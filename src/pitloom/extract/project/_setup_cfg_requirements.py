@@ -15,13 +15,13 @@ from __future__ import annotations
 import configparser
 from pathlib import Path
 
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.field_origin import FieldOrigin
 from pitloom.extract.project._requirements_files import (
     ListedFiles,
     setup_cfg_file_names,
     setup_cfg_requirement_lines,
 )
-from pitloom.extract.project._setuptools_options import SetupOption
+from pitloom.extract.project._setuptools_options import SetupOption, stated_option
 
 
 def cfg_requirements(value: str, project_dir: Path) -> list[str] | ListedFiles:
@@ -35,8 +35,9 @@ setup_cfg_requirement_lines`), or the files its ``file:`` directive lists
     return ListedFiles(project_dir, names)
 
 
-def cfg_source(field: str) -> str:
-    return provenance_segment(provenance_source("setup.cfg"), "Field", field)
+def cfg_origin(field: str) -> FieldOrigin:
+    """*field* of ``setup.cfg``."""
+    return FieldOrigin("setup.cfg", field)
 
 
 EXTRAS_SECTION = "options.extras_require"
@@ -60,7 +61,7 @@ def extras_option(
         key: cfg_requirements(_extra_value(cfg, key), project_dir)
         for key in cased.options(EXTRAS_SECTION)  # a [DEFAULT] key is one too
     }
-    return SetupOption(extras, cfg_source(EXTRAS_SECTION))
+    return stated_option(extras, cfg_origin(EXTRAS_SECTION))
 
 
 def _extra_value(cfg: configparser.ConfigParser, key: str) -> str:
