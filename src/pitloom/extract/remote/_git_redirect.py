@@ -71,7 +71,6 @@ _PROBE_QUERY = "service=git-upload-pack"
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """Report a redirect as an error instead of following it."""
 
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def redirect_request(
         self,
         req: urllib.request.Request,

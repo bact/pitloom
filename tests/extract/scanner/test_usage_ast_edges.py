@@ -350,3 +350,30 @@ def test_a_constant_only_mentioned_gives_no_edge(
     code: str, expected: set[UsageAccess]
 ) -> None:
     assert accesses(code + "\n", "model.pkl", _DATA) == expected
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ('raise ValueError("bad") from open("data/model.pkl")', {_R}),
+        (_M + "raise ValueError(M) from open(M)", {_R}),
+        ('raise ValueError("data/model.pkl") from None', set()),
+        ('raise OSError("data/model.pkl") from err', set()),
+        ('raise E("x") from (a or open("data/model.pkl"))', {_R}),
+        ('raise E("x") from OSError("data/model.pkl")', set()),
+    ],
+    ids=[
+        "cause-reads",
+        "constant-cause-reads",
+        "message",
+        "message-with-cause",
+        "cause-in-expression",
+        "cause-is-an-exception",
+    ],
+)
+def test_a_raise_cause_is_a_use_its_exception_a_mention(
+    code: str, expected: set[UsageAccess]
+) -> None:
+    """Only the raised exception's call is a mention: its ``from`` cause, a
+    child of the same ``raise``, is a call like any other."""
+    assert accesses(code + "\n", "model.pkl", _DATA) == expected

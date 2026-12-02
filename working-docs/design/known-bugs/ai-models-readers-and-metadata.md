@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -102,6 +102,14 @@ history.
   other fields cite.
 - [ ] **PT2 reader never sets `type_of_model` (S).** No
   `ai_typeOfModel` for a `.pt2` (framework `pytorch`).
+  *Proposed ruling (2026-11-30, review):* set `neural network` as a fixed
+  fact only when `model.json` parsed with a `graph_module`, as ONNX sets it
+  (`_onnx_type_of_model`, though PT2 has no counterpart to ONNX's ML-domain
+  case); the provenance (`Method: derived_from_format`, `Field:
+  models/model.json`) is proposed, not an ONNX precedent; never an
+  `nn_module_stack` class name. It
+  reverses the docs matrix's `--` for PT2, so the maintainer decides;
+  closing as by design is the alternative.
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
   fixed (see Fixed, below). Questions, moved to
   [canonical-output-followups.md](../canonical-output-followups.md#6-licence-identifiers-expressions-and-texts)
@@ -110,8 +118,9 @@ history.
   question, moved to
   [canonical-output-followups.md](../canonical-output-followups.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
   (C17).
-- [ ] **Safetensors framework (S).** Framework is the raw `format` value
-  `pt`, not `pytorch`. The name no longer falls back to
+- [ ] **Safetensors name candidate (S).** The framework is no longer the raw
+  `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
+  an unknown token stays as written; #606). The name no longer falls back to
   `ss_base_model_version` (Fixed, below); kohya-ss `ss_output_name` (the
   trainer's output name) is an unread name candidate, to decide.
 - [ ] **Keras `layer_count` counts `InputLayer` (S, needs a decision).**
@@ -121,6 +130,12 @@ history.
   Keras 2 functional model counts it. Pick the rule for both readers;
   `test_hdf5_hostile_attrs.py` and `test_keras_config.py` pin the current
   count and must flip.
+  *Proposed ruling (2026-11-30, review):* keep `len(config.layers)`: it is
+  what the file stores and what the provenance cites (`config.layers
+  (count)`), and `docs/ai-model-formats-fields.md` already says an
+  `InputLayer` counts. `model.layers` is a binding view that disagrees with
+  itself across Keras versions. A "real layers" count, if wanted, is a
+  second property. Close as by design once agreed.
 - [ ] **Type of model holds a class or training mode (S).** PyTorch
   `OrderedDict` (a state dict; a full save gives its module class, `Linear`,
   since 2026-11-14) and fastText `supervised`/`cbow`/`skipgram` reach
@@ -246,6 +261,14 @@ history.
   config. The website says what each format counts; rewording the note
   changes every SBOM's comment.
   *Found 2026-11-22, review of #509.*
+  *Proposed ruling (2026-11-30, review):* reword format-neutrally, pointing
+  at the provenance, e.g. `Parameter count: ai_hyperparameter "parameters"
+  holds the model's parameter count, as derived or stated by the source
+  named in the provenance, because SPDX 3.0.1 has no model-size property
+  (it is not a hyperparameter).` (no `;`). `with_parameter_count_note`
+  strips the note by exact match, so keep the old text in a strip list,
+  else a merged old fragment carries both. Every golden changes: batch it
+  with another comment-changing release.
 
 ## Fixed
 
