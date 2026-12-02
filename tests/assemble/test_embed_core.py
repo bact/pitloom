@@ -422,3 +422,25 @@ def test_embed_sbom_preserves_file_permissions(
     chmod_spy.assert_called_once_with(wheel_path.resolve(), expected_orig_mode)
     if sys.platform != "win32":
         assert stat.S_IMODE(wheel_path.stat().st_mode) == target_mode
+
+
+def test_embed_after_2107_clamps_the_zip_date_and_warns(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """SOURCE_DATE_EPOCH after 2107 is no crash: the entries are dated
+    2107-12-31 23:59:58 and one coded WARNING says so."""
+    wheel_path = _make_dummy_wheel(tmp_path, "demo_pkg", "1.0.0")
+    # 2999-12-31: past 2107, yet within the range Windows' date functions take.
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "32503679999")
+    with caplog.at_level("WARNING"):
+        _, arcname, _, floored = embed_sbom_in_wheel(wheel_path, _SAMPLE_SPDX3_JSON)
+    assert floored is False
+    with zipfile.ZipFile(wheel_path) as zf:
+        assert zf.getinfo(arcname).date_time == (2107, 12, 31, 23, 59, 58)
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [getattr(r, "pitloom_code", None) for r in warnings] == [
+        "datetime-not-recordable"
+    ]
+    assert "2107-12-31" in warnings[0].getMessage()
