@@ -192,7 +192,9 @@ FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
     summary="A Python file read for the model usage scan is not text of the "
     "encoding its coding cookie (a '# coding: <name>' comment in its first "
     "two lines) names, so Python could not run it either. The failure names "
-    "the codec. A file whose cookie names UTF-8, or that has none, says "
+    "the decoder that failed, which may be a family name such as charmap "
+    "(for cp1252), not the name in the cookie. A file whose cookie names "
+    "UTF-8, or that has none, says "
     "file-unreadable/not-utf8.",
     did="Went on without what the file holds: the usage scan records no "
     "model reference from it.",

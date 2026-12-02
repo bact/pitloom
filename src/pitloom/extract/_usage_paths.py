@@ -5,7 +5,10 @@
 
 """Read the path a Python expression spells, from its syntax tree: string
 constants, single-bound names and defaults, ``Path(...) / "x"``,
-``os.path.join``, f-strings, ``str.format`` and ``%``, within one file.
+``os.path.join``, f-strings, ``str.format`` and ``%``, within one file. A
+bytes constant is a path only where Python takes one: by itself or through a
+single-bound name, added to bytes, joined with bytes by ``os.path.join`` or
+passed through an ``os.path`` function.
 
 See also: :mod:`pitloom.extract._usage_ast` (the scan that reads what each
 path is used for) and :mod:`pitloom.extract._usage_match` (the joins).
@@ -117,10 +120,15 @@ class PathReader:
         self._consts: dict[str, str] = {}
         self._defaults: dict[ast.AST, str] = {}
         self._cache: dict[ast.AST, str | None] = {}
+        # The names and expressions whose path is a bytes object: a path
+        # where Python takes one, not where it would format or refuse it.
+        self._bytes_consts: set[str] = set()
+        self._bytes: set[ast.AST] = set()
         # Per node, so a long callee costs time in its size, not its square.
         self._callees: dict[ast.AST, tuple[str | None, str | None]] = {}
         self._track_constants(tree)
         self._cache.clear()
+        self._bytes.clear()
 
     def _track_constants(self, tree: ast.Module) -> None:
         """Remember each name that is bound to a path once, in source order
@@ -146,9 +154,7 @@ class PathReader:
                 continue
             target = targets[0]
             if isinstance(target, ast.Name) and counts[target.id] == 1:
-                value = self._static(node.value)
-                if value is not None:
-                    self._consts[target.id] = value
+                self._bind(target.id, node.value)
 
     def _track_defaults(
         self, args: ast.arguments, counts: collections.Counter[str]
@@ -162,10 +168,24 @@ class PathReader:
         ]
         for arg, default in pairs:
             if default is not None and counts[arg.arg] == 1:
-                value = self._static(default)
-                if value is not None:
-                    self._consts[arg.arg] = value
+                if self._bind(arg.arg, default):
                     self._defaults[default] = arg.arg
+
+    def _bind(self, name: str, value: ast.AST) -> bool:
+        """Remember *name* as the path *value* spells; whether it spells one."""
+        text = self._static(value)
+        if text is None:
+            return False
+        self._consts[name] = text
+        if value in self._bytes:
+            self._bytes_consts.add(name)
+        return True
+
+    def _static_text(self, node: ast.AST) -> str | None:
+        """:meth:`_static` for a ``str`` only: ``None`` for a bytes object
+        (an ``open`` mode, which Python refuses as bytes)."""
+        text = self._static(node)
+        return None if node in self._bytes else text
 
     def _static(self, node: ast.AST) -> str | None:
         """The path *node* spells, or the end of it when its start is not
@@ -191,13 +211,41 @@ class PathReader:
         self._cache[node] = value
         return value
 
+    def _text(self, node: ast.AST, depth: int) -> str | None:
+        """:meth:`_sub` where Python takes a ``str`` only (an f-string
+        value, a ``%`` or ``str.format`` operand, a ``Path`` part): ``None``
+        for a bytes object, which is formatted as its ``repr`` or refused."""
+        text = self._sub(node, depth)
+        return None if node in self._bytes else text
+
+    def _same_kind(self, node: ast.AST, parts: Sequence[ast.AST]) -> bool:
+        """Whether the known *parts* of *node* are all ``str`` or all bytes
+        (Python refuses a mix); *node* is then noted as bytes when they are."""
+        known = {
+            part in self._bytes for part in parts if self._cache.get(part) is not None
+        }
+        if len(known) > 1:
+            return False
+        if True in known:
+            self._bytes.add(node)
+        return True
+
+    def _name(self, node: ast.Name) -> str | None:
+        """The path a single-bound name that is read stands for."""
+        if not isinstance(node.ctx, ast.Load):
+            return None
+        if node.id in self._bytes_consts:
+            self._bytes.add(node)
+        return self._consts.get(node.id)
+
     def _eval_static(self, node: ast.AST, depth: int) -> str | None:
         """Compute the static path string for *node* at *depth*."""
         if isinstance(node, ast.Constant):
+            if isinstance(node.value, bytes):
+                self._bytes.add(node)
             return literal_text(node.value) or None
         if isinstance(node, ast.Name):
-            ok = isinstance(node.ctx, ast.Load)
-            return self._consts.get(node.id) if ok else None
+            return self._name(node)
         if isinstance(node, ast.JoinedStr):
             return self._fstring(node, depth)
         if isinstance(node, ast.BinOp):
@@ -215,7 +263,7 @@ class PathReader:
             and part.conversion in _PLAIN_CONVERSIONS
             and part.format_spec is None
         ):
-            return self._sub(part.value, depth)
+            return self._text(part.value, depth)
         return None
 
     def _fstring(self, node: ast.JoinedStr, depth: int) -> str | None:
@@ -239,12 +287,12 @@ class PathReader:
         for node in nodes:
             if isinstance(node, ast.Starred):
                 break
-            values.append(self._sub(node, depth))
+            values.append(self._text(node, depth))
         return values
 
     def _percent(self, node: ast.BinOp, depth: int) -> str | None:
         """``template % values`` as a path."""
-        template = self._sub(node.left, depth)
+        template = self._text(node.left, depth)
         if template is None:
             return None
         operand = node.right
@@ -255,7 +303,7 @@ class PathReader:
                     # ``**d`` or a computed key may replace any earlier key.
                     named.update(dict.fromkeys(named))
                 elif isinstance(key.value, str):
-                    named[key.value] = self._sub(value, depth)
+                    named[key.value] = self._text(value, depth)
             return percent_template(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
         return percent_template(template, self._values(elts, depth))
@@ -264,12 +312,17 @@ class PathReader:
         """``a + b``, ``a / b`` (``Path``) and ``a % b`` as a path."""
         if isinstance(node.op, ast.Mod):
             return self._percent(node, depth)
+        if isinstance(node.op, ast.Div):
+            right = self._text(node.right, depth)
+            left = self._sub(node.left, depth)
+            refused = node.left in self._bytes
+            return None if right is None or refused else join_path(left, right)
         right = self._sub(node.right, depth)
-        if right is None or not isinstance(node.op, (ast.Add, ast.Div)):
+        if right is None or not isinstance(node.op, ast.Add):
             return None
         left = self._sub(node.left, depth)
-        if isinstance(node.op, ast.Div):
-            return join_path(left, right)
+        if not self._same_kind(node, (node.left, node.right)):
+            return None
         if left is None:
             return after_first_separator(right)
         return left + right
@@ -299,24 +352,49 @@ class PathReader:
     def _call_path(self, call: ast.Call, depth: int) -> str | None:
         """What a call that builds or passes on a path gives, else ``None``."""
         dotted, last = self._callee(call.func)
-        parts = [self._sub(arg, depth) for arg in call.args]
-        if dotted in _JOINS or last in _PATH_TYPES:
+        if dotted in _JOINS:
+            parts = [self._sub(arg, depth) for arg in call.args]
+            if not self._same_kind(call, call.args):
+                return None
             return join_paths(parts) if parts else None
-        if last in _PATH_FUNCTIONS and len(parts) == 1:
+        if last == "str" or last not in _PATH_FUNCTIONS or len(call.args) != 1:
+            return self._text_call_path(call, last, depth)
+        path = self._sub(call.args[0], depth)
+        self._same_kind(call, call.args)
+        return path
+
+    def _text_call_path(
+        self, call: ast.Call, last: str | None, depth: int
+    ) -> str | None:
+        """:meth:`_call_path` for a call that takes no bytes object."""
+        parts = [self._text(arg, depth) for arg in call.args]
+        if last in _PATH_TYPES:
+            refused = any(arg in self._bytes for arg in call.args)
+            return join_paths(parts) if parts and not refused else None
+        if last == "str" and len(parts) == 1:
             return parts[0]
         if isinstance(call.func, ast.Attribute):
-            receiver = self._sub(call.func.value, depth)
-            if call.func.attr in _SAME_PATH_METHODS:
-                return receiver
-            if call.func.attr == "joinpath":
-                return join_paths([receiver, *parts])
-            if call.func.attr == "format" and receiver is not None:
-                kwargs = {
-                    kw.arg: self._sub(kw.value, depth)
-                    for kw in call.keywords
-                    if kw.arg is not None
-                }
-                return format_template(receiver, self._values(call.args, depth), kwargs)
+            return self._method_path(call, call.func, depth)
+        return None
+
+    def _method_path(
+        self, call: ast.Call, func: ast.Attribute, depth: int
+    ) -> str | None:
+        """What a method call on a path, or ``str.format``, gives."""
+        receiver = self._text(func.value, depth)
+        if func.attr == "format" and receiver is not None:
+            kwargs = {
+                kw.arg: self._text(kw.value, depth)
+                for kw in call.keywords
+                if kw.arg is not None
+            }
+            return format_template(receiver, self._values(call.args, depth), kwargs)
+        if func.value in self._bytes or any(arg in self._bytes for arg in call.args):
+            return None
+        if func.attr in _SAME_PATH_METHODS:
+            return receiver
+        if func.attr == "joinpath":
+            return join_paths([receiver, *(self._text(a, depth) for a in call.args)])
         return None
 
     def _is_path_call(self, call: ast.Call) -> bool:

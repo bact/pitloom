@@ -54,6 +54,7 @@ def _usages(data: bytes, caplog: pytest.LogCaptureFixture) -> list[ModelUsage]:
         b"# coding: undefined\n" + _OPEN.encode("utf-8"),
         b"# coding: utf-16\n" + _OPEN.encode("utf-8"),
         b"# coding:  utf-16\n" + _OPEN.encode("utf-8"),
+        ("# hello\r# coding: latin-1\r" + _OPEN).encode("latin-1"),
     ],
     ids=[
         "latin-1-cookie",
@@ -69,6 +70,7 @@ def _usages(data: bytes, caplog: pytest.LogCaptureFixture) -> list[ModelUsage]:
         "undefined-codec",
         "utf-16-odd-line",
         "utf-16-even-line",
+        "cr-line-ends",
     ],
 )
 def test_a_script_is_decoded_as_python_reads_it(
@@ -88,8 +90,17 @@ def test_a_script_is_decoded_as_python_reads_it(
             b"# coding: ascii\n" + _OPEN.encode("utf-8"),
             "; not text of the encoding its coding cookie names: 'ascii' codec",
         ),
+        (
+            b"# hello\rs = 'coding: latin-1'\r" + _OPEN.encode("latin-1"),
+            "; not UTF-8: ",
+        ),
     ],
-    ids=["cookie-disagrees", "latin-1-without-cookie", "utf-8-under-ascii-cookie"],
+    ids=[
+        "cookie-disagrees",
+        "latin-1-without-cookie",
+        "utf-8-under-ascii-cookie",
+        "cr-third-line-is-no-cookie",
+    ],
 )
 def test_a_script_python_cannot_decode_is_skipped_with_a_warning(
     data: bytes, said: str, caplog: pytest.LogCaptureFixture
@@ -120,17 +131,104 @@ def test_decode_python_says_a_byte_utf_8_has_not(raw: bytes) -> None:
         decode_python(raw)
 
 
+_READ = {UsageAccess.READ}
+_WRITE = {UsageAccess.WRITE}
+_UNKNOWN = {UsageAccess.UNKNOWN}
+
+
 @pytest.mark.parametrize(
     ("code", "expected"),
     [
-        ('open(b"data/model.pkl")', {UsageAccess.READ}),
-        ('open(b"data/model.pkl", "wb")', {UsageAccess.WRITE}),
-        ('M = b"data/model.pkl"\nopen(M)', {UsageAccess.READ}),
+        ('open(b"data/model.pkl")', _READ),
+        ('open(b"data/model.pkl", "wb")', _WRITE),
+        ('M = b"data/model.pkl"\nopen(M)', _READ),
+        ('def f(m=b"data/model.pkl"):\n    open(m)', _READ),
+        ('open(b"data/" + b"model.pkl")', _READ),
+        ('D = b"data/"\nopen(D + b"model.pkl")', _READ),
+        ('open(d + b"/model.pkl")', _READ),
+        ('import os\nopen(os.path.join(b"data", b"model.pkl"))', _READ),
+        ('import os\nopen(os.path.join(d, b"model.pkl"))', _READ),
+        ('import os\nopen(os.path.abspath(b"data/model.pkl"))', _READ),
         ('open(b"data/model\\x00.pkl")', set()),
         ('open(b"data/m\\xff.pkl")', set()),
         ('open(b"data/mo\\xffdel.pkl")', set()),
     ],
-    ids=["read", "write", "constant", "nul", "undecodable-other-name", "undecodable"],
+    ids=[
+        "read",
+        "write",
+        "constant",
+        "default",
+        "bytes-plus-bytes",
+        "constant-plus-bytes",
+        "unknown-plus-bytes",
+        "join-of-bytes",
+        "join-unknown-and-bytes",
+        "path-function",
+        "nul",
+        "undecodable-other-name",
+        "undecodable",
+    ],
 )
 def test_a_bytes_path_names_a_model(code: str, expected: set[UsageAccess]) -> None:
     assert accesses(code + "\n", "model.pkl", ("data/model.pkl",)) == expected
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        """open(f"{b'model.pkl'}")""",
+        """open(f"{b'data/model.pkl'!s}")""",
+        'open("%s" % b"model.pkl")',
+        'open("%(m)s" % {"m": b"data/model.pkl"})',
+        'open(b"%s" % b"data/model.pkl")',
+        'open("{}".format(b"model.pkl"))',
+        'open("{m}".format(m=b"data/model.pkl"))',
+        'open("data/" + b"model.pkl")',
+        'open(b"data/" + "model.pkl")',
+        'D = b"data/"\nopen(D + "model.pkl")',
+        'import os\nopen(os.path.join("data", b"model.pkl"))',
+        'import os\nopen(os.path.join(b"data", "model.pkl"))',
+        'from pathlib import Path\nopen(Path(b"data/model.pkl"))',
+        'from pathlib import Path\nopen(Path("data", b"model.pkl"))',
+        'from pathlib import Path\nopen(Path("data") / b"model.pkl")',
+        'from pathlib import Path\nopen(Path("data").joinpath(b"model.pkl"))',
+        'open(str(b"data/model.pkl"))',
+    ],
+    ids=[
+        "f-string",
+        "f-string-str-conversion",
+        "percent",
+        "percent-mapping",
+        "bytes-percent",
+        "format",
+        "format-keyword",
+        "str-plus-bytes",
+        "bytes-plus-str",
+        "bytes-constant-plus-str",
+        "join-str-bytes",
+        "join-bytes-str",
+        "path",
+        "path-parts",
+        "path-div",
+        "joinpath",
+        "str-call",
+    ],
+)
+def test_bytes_where_python_takes_no_bytes_path_name_no_model(code: str) -> None:
+    """Python formats the bytes as their ``repr`` or raises ``TypeError``."""
+    assert not accesses(code + "\n", "model.pkl", ("data/model.pkl",))
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'open("data/model.pkl", b"w")',
+        'open("data/model.pkl", mode=b"wb")',
+        'W = b"w"\nopen("data/model.pkl", W)',
+        'import tarfile\ntarfile.open("data/model.pkl", b"w:gz")',
+    ],
+    ids=["positional", "keyword", "constant", "tarfile"],
+)
+def test_a_bytes_mode_is_no_mode(code: str) -> None:
+    """Python refuses it (``TypeError``), so the access is not known."""
+    assert accesses(code + "\n", "model.pkl", ("data/model.pkl",)) == _UNKNOWN

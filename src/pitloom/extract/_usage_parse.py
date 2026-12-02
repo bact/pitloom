@@ -28,6 +28,7 @@ from __future__ import annotations
 import ast
 import io
 import logging
+import re
 import sys
 import warnings
 from _thread import LockType, allocate_lock, start_new_thread
@@ -35,6 +36,7 @@ from codecs import BOM_UTF8
 from collections import deque
 from collections.abc import Callable
 from functools import partial
+from itertools import islice
 from operator import methodcaller
 from sys import setprofile, settrace
 from threading import Lock, getprofile, gettrace, stack_size
@@ -84,6 +86,8 @@ _UTF_8: Final = "utf-8"
 _UTF_8_NAMES: Final = frozenset({_UTF_8, "utf-8-sig"})
 #: Each byte of 0x80 or over as ``?``, a character no codec name holds.
 _ASCII_MASK: Final = bytes(range(128)) + b"?" * 128
+#: One line of a script and what ends it, as the interpreter splits lines.
+_LINE: Final = re.compile(rb"([^\r\n]*)(\r\n|\r|\n|\Z)")
 
 _T = TypeVar("_T")
 
@@ -228,13 +232,17 @@ def _start_with_stack(work: Callable[[], None], size: int) -> bool:
 
 
 def _masked_head(raw: bytes) -> bytes:
-    """The first two lines of *raw*, where a coding cookie is, each byte of
-    0x80 or over masked after a UTF-8 byte-order mark: Python 3.10 to 3.13's
-    :func:`tokenize.detect_encoding` refuses a line that is not UTF-8 before
-    it looks for the cookie, and the interpreter does not (``# Auteur:
-    Jos\xe9`` above a latin-1 cookie)."""
-    lines = io.BytesIO(raw)
-    head = lines.readline() + lines.readline()
+    r"""The first two lines of *raw*, where a coding cookie is, each ended
+    by a line feed whichever of ``\r\n``, ``\r`` and ``\n`` ends it in *raw*
+    (the interpreter ends a line at each; :func:`tokenize.detect_encoding`
+    at a line feed only), and each byte of 0x80 or over masked after a UTF-8
+    byte-order mark: Python 3.10 to 3.13's detection refuses a line that is
+    not UTF-8 before it looks for the cookie, and the interpreter does not
+    (``# Auteur: Jos\xe9`` above a latin-1 cookie)."""
+    head = b"".join(
+        match[1] + (b"\n" if match[2] else b"")
+        for match in islice(_LINE.finditer(raw), 2)
+    )
     bom = BOM_UTF8 if head.startswith(BOM_UTF8) else b""
     return bom + head[len(bom) :].translate(_ASCII_MASK)
 

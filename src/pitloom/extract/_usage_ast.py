@@ -274,7 +274,7 @@ class _Scan(PathReader):
             mode = next((kw.value for kw in call.keywords if kw.arg == "mode"), None)
         if mode is None:
             return access_of_mode(default)
-        text = self._static(mode)
+        text = self._static_text(mode)
         return UsageAccess.UNKNOWN if text is None else access_of_mode(text)
 
 
