@@ -312,11 +312,32 @@ _TEXT_CRF = b"lCRF notes: FOMC is its model type\n"
         (_GGUF, "x.gguf", AiModelFormat.GGUF),
         (_TEXT_CRF, "x.crfsuite", AiModelFormat.CRFSUITE),
     ],
+    ids=(
+        "text-gguf-txt text-gguf-bin text-gguf-onnx text-crf-txt text-crf-model "
+        "v3-le-txt v3-be-txt v3-le-bin v3-be-bin v1-le v65535-be v0 both-over "
+        "all-ff magic-only version-cut fomc fomc-cut fomx "
+        "text-own-gguf text-own-GGUF magic-own-gguf text-own-crfsuite"
+    ).split(),
 )
 def test_a_printable_magic_needs_a_second_check_off_its_suffix(
     header: bytes, name: str, expected: AiModelFormat
 ) -> None:
     assert detect_ai_model_format_from_header(header, name) == expected
+
+
+_REAL = sorted(_AIMODELS.glob("gguf/*.gguf")) + sorted(_AIMODELS.glob("crfsuite/*.*"))
+
+
+@pytest.mark.parametrize(
+    "model", [m for m in _REAL if m.suffix != ".py"], ids=lambda m: str(m.name)
+)
+def test_a_real_model_under_another_suffix_passes_the_second_check(
+    tmp_path: Path, model: Path
+) -> None:
+    """Drift guard: the second check admits what the format's reader reads."""
+    fmt = AiModelFormat[model.parent.name.upper()]
+    copy = shutil.copy(model, tmp_path / "x.dat")
+    assert detect_ai_model_format(Path(copy)) == fmt
 
 
 def test_text_named_gguf_is_still_read_as_gguf_and_refused(tmp_path: Path) -> None:

@@ -95,6 +95,7 @@ def test_generate_preserves_namespace_across_regeneration(tmp_path: Path) -> Non
     assert "data/new.txt" in _files(reloaded)
 
 
+@pytest.mark.platform
 def test_generate_registers_ai_model_entity(tmp_path: Path) -> None:
     root = tmp_path
     models = root / "models"
@@ -124,6 +125,7 @@ _GGUF_V3 = _GGUF + b"\x03\0\0\0"
 _CRF_FOMC = _CRF + b"\0" * 4 + b"FOMC"
 
 
+@pytest.mark.platform
 @pytest.mark.parametrize(
     ("name", "data", "is_model"),
     [

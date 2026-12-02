@@ -38,7 +38,7 @@ targets that scan for models.
 A file is a model when its header confirms a format. The header check comes
 first, so a file named on the command line (`loom model`, `loom generate`,
 `generate()`), or by a Git URL, is read whatever its suffix when its header
-has a magic (a `x.dat` with GGUF magic is GGUF); ONNX, Keras v3, PyTorch,
+has a magic (a GGUF file named `x.dat` is GGUF); ONNX, Keras v3, PyTorch,
 PT2 and NumPy `.npz` files have none Pitloom can tell from other files (a
 protobuf, a ZIP, a pickle), so a copy of one named `x.dat` is not recognised: it keeps its
 suffix. A project or wheel scan, and a folder given for its
@@ -66,8 +66,8 @@ An HDF5 file with a `keras_version` attribute is reported as format
 `.bin` and `.model` are shared with other tools: such a file is a model only
 when it carries a supported format's magic (usually fastText or CRFsuite), and no
 warning is given otherwise. GGUF and CRFsuite magics are printable, so text can
-begin with one: under a suffix other than `.gguf` (or `.crfsuite`), a GGUF file
-also needs a version from 1 to 65535 at bytes 4-8, read in either byte order,
+begin with one: under a suffix other than its own (`.gguf`; `.crfsuite`), a GGUF
+file also needs a version from 1 to 65535 at bytes 4-8, read in either byte order,
 and a CRFsuite file its model type `FOMC` at bytes 8-12. A text file
 `notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
 read as GGUF, and the reader says what is wrong with it.

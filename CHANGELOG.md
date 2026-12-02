@@ -39,8 +39,8 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
-- Text that begins `GGUF` or `lCRF` (`notes.txt`) is no model: off a `.gguf` or
-  `.crfsuite` suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
+- Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
+  suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

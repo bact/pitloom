@@ -236,7 +236,6 @@ history.
   surrogate escaped. Display text only; the same fallback as "Deep metadata
   text depends on call-stack depth" above.
   *Found 2026-11-03, review of the 0.22.1 release.*
-  *Found 2026-11-09, review of #464.*
 - [ ] **The `git.url-invalid` ERROR carries no catalogue code (S).** `Invalid
   path in URL` is a plain `RemoteSourceError` text, so a skill sees no
   `[code]`. Add a catalogued message when the `git.*` family is catalogued.
@@ -283,6 +282,12 @@ release ships.
   #597: the query parse alone decodes `path=`, so a folder named `a%20b`
   keeps its name; a `%` left in it is never a separator.
   *Found 2026-11-09, review of #464.*
+- [x] **A text file starting with `GGUF` is treated as a model by content
+  (S).** Fixed by #613: under a suffix not naming GGUF, the `GGUF` magic also
+  needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
+  no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
+  `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
+  what is wrong. (Found 2026-11-09, review of #464.)
 
 ### Fixed, P3: after 0.24.0
 
@@ -471,12 +476,3 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   decision, not changed. (Found in the #294 review; reachable with keys
   `"a<U+202E>"` and `"a\\u202e"` in one `ai_informationAboutApplication`
   object.)
-
-### Fixed, Found in review rounds, not yet prioritised
-
-- [x] **A text file starting with `GGUF` is treated as a model by content
-  (S).** Fixed by #613: under a suffix not naming GGUF, the `GGUF` magic also
-  needs a uint32 version 1..65535 at bytes 4-8 in either byte order (text has
-  no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
-  `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
-  what is wrong. (Found 2026-11-09, review of #464.)

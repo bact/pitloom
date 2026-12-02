@@ -225,6 +225,7 @@ def test_detect_format_bin_without_file_is_unknown() -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.platform
 @pytest.mark.parametrize(
     "fmt",
     [
