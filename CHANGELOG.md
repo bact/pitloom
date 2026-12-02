@@ -22,11 +22,6 @@ and this project adheres to
 
 ## [Unreleased]
 
-### Added
-
-- Message code `file-unreadable/not-declared-encoding`: a script the usage
-  scan reads is not text of the encoding its coding cookie names ([#602])
-
 ### Changed
 
 - A Safetensors model's framework from `__metadata__.format` reads as
@@ -44,8 +39,9 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
-- The usage scan reads a script in the encoding its coding cookie names, and
-  a bytes path (`open(b"model.pkl")`) as a path ([#602])
+- The usage scan reads a script in the encoding its coding cookie names (else
+  warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
+  ([#602])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
