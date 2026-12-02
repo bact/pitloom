@@ -125,6 +125,33 @@ def test_replace_text_lf_refuses_a_read_only_file(tmp_path: Path) -> None:
     assert sorted(os.listdir(tmp_path)) == ["ids.json"]
 
 
+def test_replace_text_lf_refuses_a_file_the_process_may_not_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refusal comes from ``os.access``, so it holds for root too (which
+    writes through a read-only mode): ``PermissionError`` naming *path*, the
+    file untouched and no temporary file left."""
+    path = tmp_path / "ids.json"
+    path.write_bytes(b"old\n")
+
+    class _NoWrite:
+        """``os`` as the module sees it, but ``access`` refuses."""
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(os, name)
+
+        @staticmethod
+        def access(*_args: object, **_kwargs: object) -> bool:
+            return False
+
+    monkeypatch.setattr("pitloom._sbom_io.os", _NoWrite())
+    with pytest.raises(PermissionError) as excinfo:
+        replace_text_lf(path, _TEXT)
+    assert excinfo.value.filename == str(path)
+    assert path.read_bytes() == b"old\n"
+    assert sorted(os.listdir(tmp_path)) == ["ids.json"]
+
+
 #: Whether a read-only directory refuses this process a new file there.
 _POSIX_NON_ROOT = sys.platform != "win32" and os.geteuid() != 0
 
