@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 13 codes
-- [Model fields](messages-model-fields.md): 6 codes
+- [Model fields](messages-model-fields.md): 7 codes
 - [Targets](messages-targets.md): 17 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
@@ -195,6 +195,7 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](messages-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
+| [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | INFO | 0.25.2 |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](messages-models.md#model-unreadable) | WARNING | 0.22.0 |

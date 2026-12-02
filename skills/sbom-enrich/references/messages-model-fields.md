@@ -23,6 +23,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
+| [`model-field-invalid/own-base`](#model-field-invalidown-base) | INFO | A model names itself as its base model (its own repository id, or its Hugging Face URL). | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
 | [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. | 0.22.0 |
 
@@ -98,6 +99,22 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: FORMAT=<format> FILE=<file>: release time is not ISO 8601; left out [model-field-invalid]
+  ```
+
+### `model-field-invalid/own-base`
+
+- **Level**: INFO.
+- **Means**: A model names itself as its base model (its own repository id, or
+  its Hugging Face URL).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Added no descendantOf relationship and no second package of
+  that name; the rest of the model is recorded.
+- **Nothing to do**: Nothing to do: a model is not its own base. Mention it only
+  when the user asks why a model has no base model.
+- **Lines**:
+
+  ```text
+  INFO: FORMAT=<format> FILE=<file>: base model is the model itself; no descendantOf relationship [model-field-invalid/own-base]
   ```
 
 ### `model-field-unreadable`

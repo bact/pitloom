@@ -11,49 +11,79 @@ See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself.
 
 from __future__ import annotations
 
+import logging
+import re
+from typing import Final
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_package import _LineageContext, cap_related_name
+from pitloom.assemble.spdx3._ai_package import (
+    _LineageContext,
+    _model_where,
+    cap_related_name,
+)
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
-from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import require_spdx_id
+from pitloom.extract.remote.git_url import HUB_GIT_AREAS, HUB_HOST_PATTERN
 from pitloom.extract.remote.huggingface import parse_hf_model_id
+from pitloom.messages import emit
+from pitloom.messages.model_fields import MODEL_FIELD_INVALID_OWN_BASE
 
-#: A model package being linked, and the metadata it was built from.
-_Linked = tuple[spdx3.ai_AIPackage, AiModelMetadata]
+log = logging.getLogger(__name__)
+
+_HUB: Final = "https://huggingface.co"
+_URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
+#: A Hub URL of one path segment, as :func:`parse_hf_model_id` reads the
+#: host: the page of a model with a one-part id (``gpt2``).
+_ONE_PART_URL_RE: Final = re.compile(
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
+)
 
 
-def _base_model_key(base_model_str: str) -> tuple[str, bool]:
-    """What names the base model *base_model_str*, and whether it is a URL:
-    a repository id is its own key, a Hub URL that model's id (so the URL and
-    the id of one model meet), any other URL the URL less trailing slashes."""
-    if not base_model_str.startswith(("http://", "https://")):
-        return base_model_str, False
-    return parse_hf_model_id(base_model_str) or base_model_str.rstrip("/"), True
+def _base_model_key(base_model_str: str) -> tuple[str, str]:
+    """What names the base model *base_model_str* (surrounding white space
+    apart), and its locator: a repository id is its own key, a Hub URL that
+    model's id (so the URL and the id of one model meet), both at the Hub's
+    canonical URL; any other URL is both, less trailing slashes."""
+    text = base_model_str.strip()
+    if not _URL_RE.match(text):
+        return text, f"{_HUB}/{text}"
+    hub_id = parse_hf_model_id(text)
+    one_part = _ONE_PART_URL_RE.fullmatch(text)
+    if hub_id is None and one_part is not None:
+        part = one_part.group(1)
+        if part.lower() not in HUB_GIT_AREAS and is_hub_repo_id(part):
+            hub_id = part
+    if hub_id is not None:
+        return hub_id, f"{_HUB}/{hub_id}"
+    url = text.rstrip("/")
+    return url, url
+
+
+def _spellings(key: str) -> set[str]:
+    """The names a package of the model *key* can have: cut to the name cap
+    or not, escaped (as a package already finished is) or not."""
+    names = {key, cap_model_name(key)}
+    return names | {escape_display_controls(name) for name in names}
 
 
 def _find_or_create_base_pkg(
-    key: str, url: str, ctx: _LineageContext, model: _Linked
+    key: str, url: str, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key* (:func:`_base_model_key`),
     or create a stub of that name that points at *url*; return its spdxId
     and the package when created. Only the whole key finds a package (two
-    owners' models share a last segment), never the model linked itself."""
-    ai_pkg, ai_model = model
-    pkg_name = cap_related_name(key, "base model name", ai_model)
-    # A package already finished has its name escaped.
-    names = {key, pkg_name}
-    names |= {escape_display_controls(name) for name in names}
+    owners' models share a last segment)."""
+    names = _spellings(key)
     for obj in ctx.exporter.object_set.objects:
-        if (
-            isinstance(obj, spdx3.ai_AIPackage)
-            and obj is not ai_pkg
-            and obj.name in names
-        ):
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
             return require_spdx_id(obj), None
 
+    pkg_name = cap_related_name(key, "base model name", ai_model)
     base_spdx_id = generate_spdx_id(
         f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
     )
@@ -79,20 +109,21 @@ def _add_base_model_lineage(
     ctx: _LineageContext,
 ) -> list[tuple[str, spdx3.Element]]:
     """Add native descendantOf Relationship linking ai_pkg to its base model;
-    return the elements created, labelled for :func:`finish_ai_package`."""
+    return the elements created, labelled for :func:`finish_ai_package`. A
+    base that names the model itself is no link, with one ``INFO:``."""
     base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
     if not base_model_id:
         return []
 
     created: list[tuple[str, spdx3.Element]] = []
-    base_model_str = str(base_model_id)
-    key, is_url = _base_model_key(base_model_str)
+    key, url = _base_model_key(str(base_model_id))
+    if ai_pkg.name in _spellings(key):  # never its own base, nor a twin stub
+        fmt, where = _model_where(ai_model)
+        emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.INFO, format=fmt, file=where)
+        return []
     base_spdx_id = ctx.cache.get(key)
-    if base_spdx_id in (None, require_spdx_id(ai_pkg)):  # never its own base
-        url = base_model_str if is_url else f"https://huggingface.co/{key}"
-        base_spdx_id, base_pkg = _find_or_create_base_pkg(
-            key, url, ctx, (ai_pkg, ai_model)
-        )
+    if base_spdx_id is None:
+        base_spdx_id, base_pkg = _find_or_create_base_pkg(key, url, ctx, ai_model)
         ctx.cache[key] = base_spdx_id
         if base_pkg is not None:
             created.append((BASE_MODEL, base_pkg))

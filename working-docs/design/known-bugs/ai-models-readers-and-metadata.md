@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -278,6 +278,11 @@ history.
   strips the note by exact match, so keep the old text in a strip list,
   else a merged old fragment carries both. Every golden changes: batch it
   with another comment-changing release.
+- [ ] **A base model listed after its finetune is not reused (S).** `[t with
+  base o/m, then model o/m]` gives a stub `o/m` plus the real package:
+  `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
+  packages added before it.
+  *Found 2026-12-02, round-2 review of #604.*
 
 ## Fixed
 
