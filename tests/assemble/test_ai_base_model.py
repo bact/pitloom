@@ -231,14 +231,15 @@ _A, _B = "org-a/llama", "org-b/llama"
             {"a": "gpt2", "b": "gpt2", "c": "gpt2"},
             {"gpt2": f"{_HUB}/gpt2"},
         ),
-        # A Space or a dataset area is no one-part model id.
+        # A Space or dataset area, or a site page, is no one-part model id.
         (
-            [("a", f"{_HUB}/spaces"), ("b", f"{_HUB}/datasets/")],
-            {"a": f"{_HUB}/spaces", "b": f"{_HUB}/datasets"},
-            {
-                f"{_HUB}/spaces": f"{_HUB}/spaces",
-                f"{_HUB}/datasets": f"{_HUB}/datasets",
-            },
+            [
+                ("a", f"{_HUB}/spaces"),
+                ("b", f"{_HUB}/datasets/"),
+                ("c", f"{_HUB}/Docs"),
+            ],
+            {"a": f"{_HUB}/spaces", "b": f"{_HUB}/datasets", "c": f"{_HUB}/Docs"},
+            {f"{_HUB}/{p}": f"{_HUB}/{p}" for p in ("spaces", "datasets", "Docs")},
         ),
         (
             [("a", f" HTTPS://huggingface.co/{_A}\n"), ("b", f"\t{_A} ")],
@@ -322,6 +323,6 @@ def test_base_model_is_found_by_its_whole_id(
     ]
     assert all(
         (r.levelname, getattr(r, "pitloom_code", None))
-        == ("INFO", "model-field-invalid/own-base")
+        == ("WARNING", "model-field-invalid/own-base")
         for r in caplog.records
     )

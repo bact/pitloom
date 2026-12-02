@@ -219,7 +219,7 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
     condition="invalid",
     lines=(
         Line(
-            level="INFO",
+            level="WARNING",
             template="FORMAT=%(format)s FILE=%(file)s: base model is the model "
             "itself; no descendantOf relationship",
         ),

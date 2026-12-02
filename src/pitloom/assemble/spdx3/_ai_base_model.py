@@ -38,10 +38,14 @@ log = logging.getLogger(__name__)
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 #: A Hub URL of one path segment, as :func:`parse_hf_model_id` reads the
-#: host: the page of a model with a one-part id (``gpt2``).
+#: host: the page of a model with a one-part id (``gpt2``), unless a site page.
 _ONE_PART_URL_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
 )
+_NOT_REPOS: Final = HUB_GIT_AREAS | {
+    *("blog", "collections", "docs", "login", "models", "organizations"),
+    *("papers", "pricing", "settings", "tasks"),
+}
 
 
 def _base_model_key(base_model_str: str) -> tuple[str, str]:
@@ -56,7 +60,7 @@ def _base_model_key(base_model_str: str) -> tuple[str, str]:
     one_part = _ONE_PART_URL_RE.fullmatch(text)
     if hub_id is None and one_part is not None:
         part = one_part.group(1)
-        if part.lower() not in HUB_GIT_AREAS and is_hub_repo_id(part):
+        if part.lower() not in _NOT_REPOS and is_hub_repo_id(part):
             hub_id = part
     if hub_id is not None:
         return hub_id, f"{_HUB}/{hub_id}"
@@ -110,7 +114,7 @@ def _add_base_model_lineage(
 ) -> list[tuple[str, spdx3.Element]]:
     """Add native descendantOf Relationship linking ai_pkg to its base model;
     return the elements created, labelled for :func:`finish_ai_package`. A
-    base that names the model itself is no link, with one ``INFO:``."""
+    base that names the model itself is no link, with one ``WARNING:``."""
     base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
     if not base_model_id:
         return []
@@ -119,7 +123,7 @@ def _add_base_model_lineage(
     key, url = _base_model_key(str(base_model_id))
     if ai_pkg.name in _spellings(key):  # never its own base, nor a twin stub
         fmt, where = _model_where(ai_model)
-        emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.INFO, format=fmt, file=where)
+        emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
         return []
     base_spdx_id = ctx.cache.get(key)
     if base_spdx_id is None:
