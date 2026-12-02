@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-10-08
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -47,12 +47,12 @@ See also: [canonical-output-followups.md](canonical-output-followups.md)
 ## One choke point
 
 Every surface serialises through `Spdx3JsonExporter.to_json()`, which
-already post-processes `@graph` once (`_deduplicate_creation_infos`,
-`_deduplicate_named_elements`, sort). CLI `project`/`generate`, `wheel`,
+already post-processes `@graph` once (`deduplicate_creation_infos`,
+`deduplicate_named_elements`, sort). CLI `project`/`generate`, `wheel`,
 `env`, `merge`, `model`, `enrich`, `embed-wheel`, the Hatchling hook,
 `loom.run` fragments, the library API and the GitHub Action all reach it;
 `fragment validate`, `validate-wheel`, `verify-wheel` and enrich reading a
-base SBOM only read. Replace `_deduplicate_creation_infos` and
+base SBOM only read. Replace `deduplicate_creation_infos` and
 `_creation_info_fingerprint` there. The fragment merge skips `creationInfo`
 and rewrites agent and tool ids, which changes content; renaming at export
 time handles that. No src code special-cases `_:CreationInfo0`.
@@ -73,7 +73,7 @@ time handles that. No src code special-cases `_:CreationInfo0`.
   `creationInfo` dicts to top-level nodes; compute each IRI; map old `@id`
   to IRI (raise if one old id has two contents); rewrite every
   `creationInfo` string; keep one node per IRI. Stay in tier 0 of
-  `_graph_sort_key`, sorted by IRI.
+  `graph_sort_key`, sorted by IRI.
 - Move `PITLOOM_NS` into `core/iri.py` (re-export from `core.models`) to
   avoid an `export -> core.models -> ... -> core.config` import cycle.
 
@@ -108,7 +108,7 @@ runs plus the merged document's own); their IRIs change as agents unify.
    and compact output; a network-marked CLI regression (two `loom.run`
    fragments, merge, `fragment validate`). Update
    `test_spdx3_compliance_structure.py` (asserts the `_:CreationInfo`
-   prefix) and replace the `_deduplicate_creation_infos` tests in
+   prefix) and replace the `deduplicate_creation_infos` tests in
    `test_spdx3_compliance_shacl.py`.
 3. Manual check 7: no blank creation-info ids; every `creationInfo`
    reference resolves.

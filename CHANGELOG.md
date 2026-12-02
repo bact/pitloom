@@ -33,6 +33,8 @@ and this project adheres to
   system's name limit; its temporary file's name no longer goes over it ([#591])
 - A fragment restating a generated model value no longer keeps its provenance
   of it once another fragment's value replaces it ([#596])
+- An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
+  (`a%20b`) keeps its name ([#597])
 - A Hugging Face model is named and keyed by its whole repository id: two
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
@@ -42,6 +44,7 @@ and this project adheres to
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
 [#606]: https://github.com/bact/pitloom/pull/606
+[#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
 
 ## [0.25.1] - 2026-11-28
