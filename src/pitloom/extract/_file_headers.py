@@ -219,7 +219,7 @@ def _get_magika() -> Any:
     either.
     """
     try:
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from magika import Magika
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError

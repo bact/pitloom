@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,7 @@ computes every key, so the surfaces agree.
 | An AI model that has a file | The same path, the key of the model file's own `software_File` |
 | A `loom.Run` dataset package whose path exists below the root when declared | Its path from the root |
 | A package (dependency or the project's own) | Its name and version: `<PEP 503 name>@<PEP 440 version>` ([Package keys](#package-keys)) |
-| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name |
+| A Hugging Face or other pathless model, a remote, missing or outside-the-root dataset | Its name (a Hugging Face model's is its whole ID, `owner/name`) |
 
 A path key is `/`-separated and relative to the project root the registry
 stores. It is Unicode NFC and is never case-folded. A path you type (a `loom.Run`

@@ -12,7 +12,8 @@ if any, end the model's own path. ``"model.ftz"`` names every model called
 part that is not known (``%s``, ``{}``, a part of an f-string) hides the
 directories before it.
 
-See also: :mod:`pitloom.extract._usage_ast` (which finds the paths).
+See also: :mod:`pitloom.extract._usage_paths` (which joins the paths) and
+:mod:`pitloom.extract._usage_ast` (what each is used for).
 """
 
 from __future__ import annotations
