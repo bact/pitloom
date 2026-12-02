@@ -173,6 +173,7 @@ _SHOWN = escape_display_controls(_RAW)
 #: No Hub repository id: a revision, no scheme, a plain name, three parts,
 #: another repository area, a site page.
 _TEXTS = ["o/m@main", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
+_SECRET_URL = "https://user:TOKEN@example.org/m?k=TOKEN#TOKEN"
 _PAGES = [
     f"{_HUB}/{path}"
     for path in ("collections/o/c-123", "Docs/hub", "blog/post", "papers/2301.1")
@@ -278,6 +279,19 @@ _PAGES = [
                 "https://example.org/n/llama": "https://example.org/n/llama",
             },
         ),
+        # Another URL is named without what can hold a credential; its
+        # locator is the URL as written, and the two spellings meet.
+        (
+            [("a", _SECRET_URL), ("b", "https://example.org/m/")],
+            {"a": "https://example.org/m", "b": "https://example.org/m"},
+            {"https://example.org/m": _SECRET_URL},
+        ),
+        # A URL with no host is a plain text: no locator.
+        (
+            [("a", "https://"), ("b", "HTTP://?x"), ("c", "https:///m/")],
+            {"a": "https://", "b": "HTTP://", "c": "https:///m/"},
+            {"https://": None, "HTTP://": None, "https:///m/": None},
+        ),
     ],
     ids=[
         "owners",
@@ -304,6 +318,8 @@ _PAGES = [
         "in-document-escaped",
         "url-case-and-space",
         "url-other",
+        "url-credential",
+        "url-no-host",
     ],
 )
 def test_base_model_is_found_by_its_whole_id(
@@ -395,3 +411,19 @@ def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
     assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
         [stub["spdxId"]]
     ]
+
+
+def test_a_url_base_keeps_its_credential_out_of_the_stub_name_and_id(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A name and an spdxId are never masked: only the locator, the field
+    the credential policy reads, holds the URL as the card wrote it."""
+    with _patch_hf_calls(card_data={"base_model": _SECRET_URL}):
+        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    graph = json.loads(sbom)["@graph"]
+    (stub,) = [e for e in graph if e.get("name") == "https://example.org/m"]
+    assert "TOKEN" not in stub["spdxId"] and "user" not in stub["spdxId"]
+    assert [ref.get("locator") for ref in stub["externalRef"]] == [[_SECRET_URL]]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert "credentials-unsafe/written" in codes  # the locator's, said once
+    assert codes.count("credentials-unsafe/written") == 1

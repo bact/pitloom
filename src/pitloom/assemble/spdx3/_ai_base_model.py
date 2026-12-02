@@ -29,6 +29,7 @@ from pitloom.core.hub_areas import HUB_NOT_OWNERS
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
+from pitloom.core.url_masking import split_userinfo
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.extract.remote.git_url import HUB_HOST_PATTERN
 from pitloom.extract.remote.huggingface import parse_hf_model_id
@@ -39,6 +40,7 @@ log = logging.getLogger(__name__)
 
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
+_URL_TAIL_RE: Final = re.compile(r"[?#]")
 #: A Hub URL of one path segment, as :func:`parse_hf_model_id` reads the
 #: host: the page of a model with a one-part id (``gpt2``), unless a site page.
 _ONE_PART_URL_RE: Final = re.compile(
@@ -60,9 +62,10 @@ def _base_model_key(base_model_str: str) -> tuple[str, str | None]:
     """What names the base model *base_model_str* (surrounding white space
     apart), and its locator: a repository id is its own key, a Hub URL that
     model's id (so the URL and the id of one model meet), both at the Hub's
-    canonical URL; any other URL (a Hub site page too) is both, less
-    trailing slashes; any other text (``o/m@main``, ``hf.co/o/m``, a plain
-    name) names itself and states no locator."""
+    canonical URL; any other URL (a Hub site page too) is its locator,
+    less trailing slashes, and is named by :func:`_url_name`, with no
+    locator when it states no host; any other text (``o/m@main``,
+    ``hf.co/o/m``, a plain name) names itself and states no locator."""
     text = base_model_str.strip()
     if not _URL_RE.match(text):
         return text, f"{_HUB}/{text}" if _is_model_id(text) else None
@@ -72,8 +75,23 @@ def _base_model_key(base_model_str: str) -> tuple[str, str | None]:
         hub_id = one_part.group(1)
     if _is_model_id(hub_id):
         return hub_id, f"{_HUB}/{hub_id}"
-    url = text.rstrip("/")
-    return url, url
+    name, hosted = _url_name(text)
+    return name, text.rstrip("/") if hosted else None
+
+
+def _url_name(url: str) -> tuple[str, bool]:
+    """What names the model at *url* (``http(s)://...``), and whether *url*
+    states a host: *url* without its user information, query and fragment
+    (where a credential is written; a name and the spdxId made of it are
+    never masked), less trailing slashes when it states a host. With no
+    host (``https://``, ``https:///m``) it is a plain text, no locator."""
+    bare = (split_userinfo(url) or (url,))[0]
+    bare = _URL_TAIL_RE.split(bare, maxsplit=1)[0]
+    scheme = _URL_RE.match(bare)
+    if scheme is None or bare.startswith("/", scheme.end()):
+        return bare, False
+    name = bare.rstrip("/")
+    return (name, True) if len(name) > scheme.end() else (bare, False)
 
 
 def _spellings(key: str) -> set[str]:

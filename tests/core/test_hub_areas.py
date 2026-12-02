@@ -4,11 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for :mod:`pitloom.core.hub_areas` (one list of the Hub's non-owner
-path segments for every reader) and :mod:`pitloom.core.model_stub` (the
-mark of a base-model stub).
+path segments for every reader).
 
-See also: tests/assemble/test_ai_base_model.py (the stub's writer),
-tests/id_registry/test_hub_model_identity.py (the registry leaves it out).
+See also: tests/core/test_model_stub.py (the mark of a base-model stub).
 """
 
 # pylint: disable=missing-function-docstring
@@ -22,11 +20,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.dataset_names import is_hub_repo_id
 from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_NOT_OWNERS
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
 
 _READERS = (
     "pitloom.core.hub_areas",
@@ -40,7 +36,7 @@ _READERS = (
 def test_one_list_holds_the_repository_areas_and_the_site_pages() -> None:
     assert HUB_GIT_AREAS == {"spaces", "datasets"}
     assert HUB_GIT_AREAS < HUB_NOT_OWNERS
-    assert {"api", "blog", "collections", "docs", "papers"} < HUB_NOT_OWNERS
+    assert {"api", "blog", "collections", "docs", "learn", "papers"} < HUB_NOT_OWNERS
     # Each is spelt as a one-part id would be, in lower case: a caller folds.
     assert all(is_hub_repo_id(a) and a == a.lower() for a in HUB_NOT_OWNERS)
 
@@ -54,44 +50,6 @@ def test_the_readers_import_whichever_is_first(first: str) -> None:
         [sys.executable, "-c", code], capture_output=True, check=False, env=env
     )
     assert result.returncode == 0, result.stderr.decode(errors="replace")
-
-
-def _ref(comment: str | None) -> spdx3.ExternalRef:
-    return spdx3.ExternalRef(
-        externalRefType=spdx3.ExternalRefType.altWebPage,
-        locator=["https://huggingface.co/o/m"],
-        comment=comment,
-    )
-
-
-@pytest.mark.parametrize(
-    ("obj", "stub"),
-    [
-        (spdx3.ai_AIPackage(name="o/m", externalRef=[_ref("x")]), False),
-        (spdx3.ai_AIPackage(name="o/m"), False),
-        (spdx3.ai_AIPackage(externalRef=[_ref(BASE_MODEL_REF_COMMENT)]), True),
-        (
-            spdx3.ai_AIPackage(
-                name="o/m",
-                description="enriched",
-                externalRef=[_ref("Model page URL"), _ref(BASE_MODEL_REF_COMMENT)],
-            ),
-            True,
-        ),
-        # The mark is a model's: the same reference on another type is none.
-        (spdx3.software_Package(externalRef=[_ref(BASE_MODEL_REF_COMMENT)]), False),
-        (
-            spdx3.dataset_DatasetPackage(externalRef=[_ref(BASE_MODEL_REF_COMMENT)]),
-            False,
-        ),
-        (object(), False),
-        (None, False),
-    ],
-    ids=["other-ref", "no-ref", "marked", "marked-enriched", "package", "dataset"]
-    + ["no-element", "none"],
-)
-def test_a_stub_is_a_model_with_the_marked_reference(obj: object, stub: bool) -> None:
-    assert is_base_model_stub(obj) is stub
 
 
 def test_the_user_docs_list_every_reserved_name() -> None:

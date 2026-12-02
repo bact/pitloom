@@ -218,9 +218,11 @@ config, the compile config).
 
 Reserved Hub names. Hugging Face gives some first path segments of
 `huggingface.co` a meaning of its own: the `spaces` and `datasets` areas and
-the site's pages (`api`, `blog`, `chat`, `collections`, `docs`, `enterprise`,
-`join`, `login`, `models`, `new`, `organizations`, `papers`, `posts`,
-`pricing`, `search`, `settings`, `tasks`). No user or organisation can own
+the site's pages (`api`, `blog`, `brand`, `chat`, `classrooms`,
+`collections`, `docs`, `enterprise`, `join`, `kernels`, `languages`, `learn`,
+`login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
+`pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
+`welcome`). No user or organisation can own
 one, so Pitloom never reads such a segment, in any letter case, as the owner
 of a model or dataset: `https://huggingface.co/docs/hub` is a page, not the
 repository `docs/hub`. A base model link of that form names its base model
@@ -256,7 +258,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
-| `base_model`, `base_model_relation` | HF | `Relationship` `descendantOf` to an `ai_AIPackage` for the base model (made if absent), named by its whole Hub id; a Hub URL is read as the id it names, unless its first part is a reserved Hub name (below); the relation in its `comment` |
+| `base_model`, `base_model_relation` | HF | `Relationship` `descendantOf` to an `ai_AIPackage` for the base model (made if absent), named by its whole Hub id; a Hub URL is read as the id it names, unless its first part is a reserved Hub name (below); a base that is no Hub id and no URL gets a package with no link to a repository, and another URL one named by that URL without its user information, query and fragment; a base that names the model itself gives no relationship (`WARNING:` [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base)); the relation in its `comment` |
 | `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per role, a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
 | `properties`, `raw_metadata`, `raw_metadata_types` | every format | `Annotation` of kind `artifact-metadata` (schema `https://pitloom.dev/provenance/artifact-metadata/2`): `metadata`, `valueTypes`, `format`; only when preserved, see below |
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |

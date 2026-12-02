@@ -403,7 +403,13 @@ declined or fixed entry with its outcome.
   URL, and with no type and no locator otherwise; the ID registry reads
   that comment to leave the stub out
 - Why imprecise: no property; a comment string is a convention only
-  Pitloom reads, and an `ExternalRef` with no locator refers to nothing
+  Pitloom reads, and an `ExternalRef` with no locator refers to nothing.
+  The mark is all that identifies a stub (`is_base_model_stub` does not read
+  the graph, so not that the package is the `to` of a `descendantOf`): an
+  SBOM from elsewhere whose real model package carries that comment loses
+  that model's registry entry (its id is not pinned), silently but for a
+  `DEBUG` line. One guard: a package that states a digest (`verifiedUsing`)
+  is never a stub, since a stub's content was never read
 - Proposal: a way to state that an element is described elsewhere (an
   `ExternalMap` entry to the base model's own SBOM when one is known), or
   a "reference only" flag on `Artifact`, to SPDX

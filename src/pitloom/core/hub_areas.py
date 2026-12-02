@@ -25,8 +25,10 @@ HUB_GIT_AREAS: Final = frozenset({"spaces", "datasets"})
 #: reserves, so no owner has one).
 HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
     {
-        *("api", "blog", "chat", "collections", "docs", "enterprise", "join"),
-        *("login", "models", "new", "organizations", "papers", "posts"),
-        *("pricing", "search", "settings", "tasks"),
+        *("api", "blog", "brand", "chat", "classrooms", "collections", "docs"),
+        *("enterprise", "join", "kernels", "languages", "learn", "login"),
+        *("models", "new", "organizations", "papers", "playground", "posts"),
+        *("pricing", "privacy", "search", "settings", "storage", "support"),
+        *("tasks", "welcome"),
     }
 )

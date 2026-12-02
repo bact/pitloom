@@ -135,8 +135,11 @@ entries stay in the last section for history.
   (`https://huggingface.co/acme`), read as the one-part model id `acme`, for
   a model named `acme`. The catalogue summary says the match is by name. A
   fix needs the model's own source (a Hub id against a file path) at the
-  match.
-  *Found 2026-12-02, round-3 review of #604.*
+  match. The match is also case-sensitive, where the Hub's ids are not: the
+  model `Org-A/Llama` with the base `org-a/llama` gets no own-base warning
+  and a stub of its own base, and two cards' `Org-A/Llama` and `org-a/llama`
+  give two stubs; the follow-up case-folding PR addresses it.
+  *Found 2026-12-02, round-3 review of #604; case point from its round 4.*
 - [ ] **A base model URL with a revision loses it in the stub (S).** A card's
   `base_model: https://huggingface.co/o/m/tree/v1` gives the stub `o/m` with
   the locator `https://huggingface.co/o/m`: no `packageVersion`, no revision

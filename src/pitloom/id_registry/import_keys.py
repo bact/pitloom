@@ -21,7 +21,6 @@ import os
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from pitloom.core.model_stub import is_base_model_stub
 from pitloom.export.hashes import sha256_of
 from pitloom.id_registry._ambiguous import (
     DerivedKeys,
@@ -233,8 +232,10 @@ def import_keys(registry: IdRegistry, objects: Iterable[Any]) -> ImportPlan:
     ``software_File`` entry recording it (one summary,
     ``MODEL_FILE_ENTRY_KEY``); with neither, or no SHA-256 of its own, its
     name (one ``registry-path-key-unusable`` ``INFO:``); a base-model stub
-    (:func:`~pitloom.core.model_stub.is_base_model_stub`) has no key, the
-    harvest leaves it out. Each note is logged by
+    (:func:`~pitloom.core.model_stub.is_base_model_stub`) is planned as any
+    model and never written: the harvest leaves it out
+    (:func:`~pitloom.id_registry._harvest._skip.without_base_stubs`), so
+    its note is never logged. Each note is logged by
     :func:`report_imported` only when its element is written.
     """
     objects = list(objects)
@@ -244,8 +245,7 @@ def import_keys(registry: IdRegistry, objects: Iterable[Any]) -> ImportPlan:
         if own is not None and own[0] == DATASET_PACKAGE_TYPE:
             planner.dataset(obj, str(obj.name))
         elif own is not None and own[0] == AI_PACKAGE_TYPE:
-            if not is_base_model_stub(obj):  # never written: no key, no note
-                planner.model(obj, own)
+            planner.model(obj, own)
     return ImportPlan(
         planner.keys,
         tuple(planner.notes),

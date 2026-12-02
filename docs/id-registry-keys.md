@@ -292,7 +292,9 @@ A base-model stub (the package a model's SBOM holds for the base model its
 card names, marked by the `Base model repository` external reference) is
 never recorded, by a harvest or by `id import`: it has the base model's name
 and an id in the other model's document, so it would take the base model's
-own entry.
+own entry. A registry written before version 0.25.2 may hold such an entry
+under the old short name (`llama` for the base model `org-a/llama`); nothing
+removes it, so delete it from the registry file by hand.
 
 `id import` of a loom fragment keys its datasets and models by their same-hash
 file, as above. Each document (`project`, `wheel`, `env`, `model`, `enrich`, the hook and
