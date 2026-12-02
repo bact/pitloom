@@ -33,6 +33,8 @@ from tests._code_records import coded
 
 from ..conftest import _fake_hatch_metadata, write_pyproject
 
+pytestmark = pytest.mark.platform  # files, an sdist archive
+
 _HEAD = '[project]\nname = "demo"\nversion = "1.0"\n'
 _BOTH = "project.dependencies, project.optional-dependencies"
 _ONLY = "project.dependencies"

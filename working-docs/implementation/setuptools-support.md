@@ -1,6 +1,6 @@
 ---
 Created: 2026-03-24
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -141,7 +141,7 @@ A `**` unpacking in `setup()` is not read, with a `WARNING:`.  `setup.py` has no
 ### `read_setuptools(project_dir)`
 
 Reads both files' options (`read_setup_cfg_options`,
-`read_setup_py_options`), merges them with `build_setuptools_metadata()` and
+`read_setup_py_options`), merges them with `build_setuptools_project()` and
 records conflicts with `record_setuptools_conflicts()`; see
 [Precedence](#precedence).  Returns the `PitloomConfig` from `setup.cfg`
 (read only when `setup.cfg` names the project), else a default instance.

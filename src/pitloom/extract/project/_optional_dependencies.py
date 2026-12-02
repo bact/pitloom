@@ -43,9 +43,8 @@ def add_optional_dependencies(
     *declared*: *field*, the extras' table, is in the raw data, even
     empty; the ``dependencies`` provenance then names it and *own*, the
     source it is in (``pyproject.toml``), next to the source and field the
-    base list came from. The
-    ``WARNING:`` for an entry that cannot be used names *field* without
-    its ``project.`` prefix; *quiet* silences it.
+    base list came from. The ``WARNING:`` for an entry that cannot be used
+    names *field* without its ``project.`` prefix; *quiet* silences it.
     """
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
