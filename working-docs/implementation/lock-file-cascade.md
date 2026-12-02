@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -240,9 +240,11 @@ changes no id. A `ProjectMetadata` built by a caller, with a provenance
 string and no origin, still seeds from that string.
 
 The cascade ranks an earlier result the same way
-(`cascade._previous_lock_source`): by the origin's `source`, and only for
-a caller-built `ProjectMetadata` with no origin by the `Source` of the
-provenance string.
+(`cascade._previous_lock_source`): by the origin's `source` while the
+provenance string is still the one recorded with it
+(`ProjectMetadata.stated_lock_origin`), else by the `Source` of the
+provenance string (a caller that set or changed it); no string is no
+earlier result.
 
 ## Adding a new format to the cascade
 
