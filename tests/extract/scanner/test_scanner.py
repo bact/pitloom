@@ -127,8 +127,8 @@ def test_discover_filters_on_distribution_suffix(
 @pytest.mark.parametrize(
     ("dist", "header", "expected"),
     [
-        ("pkg/model.onnx", _GGUF + b"\0" * 20, AiModelFormat.GGUF),
-        ("pkg/model.npy", _GGUF, AiModelFormat.GGUF),
+        ("pkg/model.onnx", _GGUF + b"\3" + b"\0" * 19, AiModelFormat.GGUF),
+        ("pkg/model.npy", _GGUF + b"\0\0\0\3", AiModelFormat.GGUF),
         ("pkg/model.bin", _NPY + b"\0" * 20, AiModelFormat.NUMPY),
         ("pkg/model.onnx", b"\x08\x01\x12\x04", AiModelFormat.ONNX),
         ("pkg/model.NPZ", b"PK\x03\x04", AiModelFormat.NUMPY),
