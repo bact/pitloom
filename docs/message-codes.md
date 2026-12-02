@@ -84,7 +84,7 @@ the table of prefixes.
 | [`dataset-field-invalid`](message-codes-datasets.md#dataset-field-invalid) | WARNING | 0.25.0 |
 | [`dataset-name-missing`](message-codes-datasets.md#dataset-name-missing) | ERROR | 0.25.0 |
 | [`datetime-missing`](message-codes-fragments.md#datetime-missing) | WARNING | 0.25.0 |
-| [`datetime-not-recordable`](message-codes-wheel-sboms.md#datetime-not-recordable) | INFO | 0.25.0 |
+| [`datetime-not-recordable`](message-codes-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO | 0.25.0 |
 | [`datetime-unpinned`](message-codes-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](message-codes-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](message-codes-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
