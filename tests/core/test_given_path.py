@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.config_cascade import load_config_file
-from pitloom.core.given_path import GivenPath, TypedPath, given_spelling
+from pitloom.core.given_path import GivenPath, TypedPath, given_spelling, keep_spelling
 
 pytestmark = pytest.mark.platform
 
@@ -144,3 +144,26 @@ def test_an_empty_typed_path_keeps_the_empty_text() -> None:
 )
 def test_given_spelling(path: str | os.PathLike[str], spelling: object) -> None:
     assert given_spelling(path) == spelling
+
+
+@pytest.mark.parametrize(
+    ("source", "kept"),
+    [
+        (GivenPath("/abs/r.json", "r.json"), "r.json"),
+        (TypedPath("a//r.json"), "a//r.json"),
+        ("r.json", None),
+        (Path("r.json"), None),
+    ],
+    ids=["given", "typed", "str", "path"],
+)
+def test_keep_spelling(source: str | os.PathLike[str], kept: str | None) -> None:
+    """The derived path takes the spelling its source was typed in; a source
+    that keeps none gives the derived path itself, a plain ``Path``."""
+    derived = Path("abs") / "dir" / "r.json"
+    result = keep_spelling(derived, source)
+    assert result == derived
+    if kept is None:
+        assert type(result) is type(derived)  # pylint: disable=unidiomatic-typecheck
+    else:
+        assert isinstance(result, TypedPath)
+        assert result.given == kept
