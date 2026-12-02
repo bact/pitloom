@@ -125,11 +125,14 @@ NO_VALIDATOR_LINE: Final = Line(
 )
 
 
-def unchecked_line(part: str, why: str) -> Line:
+def unchecked_line(part: str, why: str, since: str | None = None) -> Line:
     """The ``WARNING`` line of a cross-check not made: ``SBOM <part> not
-    cross-checked: <why>``."""
+    cross-checked: <why>``, first printed in *since* (``None``: the
+    entry's)."""
     return Line(
-        level="WARNING", template=f"{_ARCHIVE}: SBOM {part} not cross-checked: {why}"
+        level="WARNING",
+        template=f"{_ARCHIVE}: SBOM {part} not cross-checked: {why}",
+        since=since,
     )
 
 
@@ -140,6 +143,9 @@ NO_WHEEL_IDENTITY_LINE: Final = unchecked_line(
 )
 WHEEL_PART_MISSING_LINE: Final = unchecked_line(
     _PART, "the wheel's METADATA states none"
+)
+WHEEL_NAME_PLACEHOLDER_LINE: Final = unchecked_line(
+    "name", "the wheel's METADATA states the placeholder UNKNOWN", since="0.25.2"
 )
 SBOM_PART_MISSING_LINE: Final = unchecked_line(_PART, "the SBOM's subject states none")
 BOTH_PART_MISSING_LINE: Final = unchecked_line(
@@ -172,6 +178,7 @@ WHEEL_SBOM_UNUSABLE: Final = Message(
         NO_VALIDATOR_LINE,
         NO_WHEEL_IDENTITY_LINE,
         WHEEL_PART_MISSING_LINE,
+        WHEEL_NAME_PLACEHOLDER_LINE,
         SBOM_PART_MISSING_LINE,
         BOTH_PART_MISSING_LINE,
         WHEEL_VERSION_INVALID_LINE,
@@ -187,7 +194,9 @@ WHEEL_SBOM_UNUSABLE: Final = Message(
     "JSON-LD is; a CycloneDX file is not), so its extension is not checked "
     "or no validator runs; or its subject's name and version cannot be "
     "compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): "
-    "a side states none, a version is not a PEP 440 version, or the SBOM "
+    "a side states none, the wheel's Name is UNKNOWN (the placeholder legacy "
+    "setuptools writes for a project with no name, never taken as a name), "
+    "a version is not a PEP 440 version, or the SBOM "
     "has no SpdxDocument whose rootElement leads (through a software_Sbom) "
     "to a software_Package or ai_AIPackage. Only the first rootElement is "
     "followed.",
