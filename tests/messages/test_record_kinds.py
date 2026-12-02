@@ -23,6 +23,7 @@ import pytest
 
 from pitloom import logging_config
 from pitloom.cli.kv_output import log_kv
+from pitloom.core import _models_wheel_poetry_relay as poetry_relay
 from pitloom.core import _models_wheel_setuptools_relay as setuptools_relay
 from pitloom.extract import _licenseid_relay
 from pitloom.extract.ai_model import pytorch
@@ -62,6 +63,10 @@ def _setuptools() -> None:
     setuptools_relay.relay_stderr_text(Path("p"), "error: x")
 
 
+def _poetry_core() -> None:
+    poetry_relay.relay_stderr_text("its own words")
+
+
 def _fickling() -> None:
     # pylint: disable-next=protected-access
     pytorch._relay_fickling_stderr("its own words")
@@ -74,9 +79,10 @@ def _fickling() -> None:
         (_detail, "detail"),
         (_licenseid, "relay"),
         (_setuptools, "relay"),
+        (_poetry_core, "relay"),
         (_fickling, "relay"),
     ],
-    ids=["summary", "detail", "licenseid", "setuptools", "fickling"],
+    ids=["summary", "detail", "licenseid", "setuptools", "poetry-core", "fickling"],
 )
 def test_each_uncoded_writer_marks_its_record_s_kind(
     caplog: pytest.LogCaptureFixture, say: Callable[[], None], kind: str
@@ -96,6 +102,8 @@ def test_each_relay_module_s_prefix_is_declared() -> None:
         _licenseid_relay.PREFIX,
         # pylint: disable-next=protected-access
         setuptools_relay._PREFIX,
+        # pylint: disable-next=protected-access
+        poetry_relay._PREFIX,
         pytorch.FICKLING_PREFIX,
         VALIDATOR_PREFIX,
     }
