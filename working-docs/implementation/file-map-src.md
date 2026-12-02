@@ -146,6 +146,7 @@ pitloom/
 │       │   ├── file_identity.py  # Whether two paths are one file, by identity not spelling
 │       │   ├── file_names.py  # is_plain_file_name(), escape_file_name_part(): an SBOM file name is a name, not a path
 │       │   ├── frontmatter.py  # YAML frontmatter of a model or dataset card: the one delimiter rule
+│       │   ├── hub_areas.py  # Hugging Face URL first segments that name no model owner
 │       │   ├── internal_error.py  # InternalError: a broken internal contract
 │       │   ├── iri.py  # Human name to IRI segment for an SPDX 3 identifier
 │       │   ├── lfs_pointer.py  # Git LFS pointer grammar, bounded read, run summary warning
@@ -155,6 +156,7 @@ pitloom/
 │       │   ├── model_extract_limit.py  # Validation of max-model-extract-bytes and max-dataset-hash-bytes
 │       │   ├── model_originators.py  # A model's originators: the names a source states
 │       │   ├── model_parameters.py  # A model's parameter count: derived from shapes or stated
+│       │   ├── model_stub.py  # The mark of a base-model stub, read by the ID registry
 │       │   ├── model_usage.py  # How a Python file uses an AI model file (UsageAccess)
 │       │   ├── models.py  # Deterministic UUIDs, Merkle root, SPDX ID generation facade
 │       │   ├── optional_libraries.py  # Optional libraries per step, extras, library-missing error

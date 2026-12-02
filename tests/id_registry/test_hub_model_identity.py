@@ -5,7 +5,8 @@
 
 """A Hugging Face model's identity is its whole repository id: two owners'
 models of one name never share an spdxId, on any surface that reads one, and
-``id import`` writes the key ``loom.use_model`` looks the model up by.
+``id import`` writes the key ``loom.use_model`` looks the model up by, and
+never a base-model stub under the name of the model it stands for.
 
 See also: tests/extract/remote/test_huggingface_parse.py (the id a target
 names), tests/id_registry/test_surfaces_model_held_ids.py (held model ids).
@@ -20,8 +21,10 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import loom
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.extract.remote import read_huggingface
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry
 from tests.conformance.g7ai_surfaces import MODEL_SURFACES
@@ -131,3 +134,77 @@ def test_a_model_is_not_its_own_base_model(
     ]
     assert model not in bases
     assert models == {model, *bases} and len(models) == 2
+
+
+_BASE, _TUNED = "org-a/llama", "org-b/llama"
+
+
+def _import_model(
+    model_id: str, base: str | None, registry: Path, mp: pytest.MonkeyPatch
+) -> dict[str, str]:
+    """Generate *model_id*'s SBOM (its card naming *base*) and import it
+    into *registry*; the spdxId of each model in the SBOM, by name."""
+    card = {"license": "mit"} if base is None else {"base_model": base}
+    with _patch_hf_calls(hub_info=_INFO, card_data=card):
+        sbom = MODEL_SURFACES["cli-model"](cast(Path, model_id), registry.parent, mp)
+    assert _run_cli(mp, ["id", "import", "out.spdx3.json", "-o", str(registry)]) == 0
+    graph = json.loads(sbom)["@graph"]
+    return {e["name"]: e["spdxId"] for e in graph if e["type"] == AI_PACKAGE_TYPE}
+
+
+def _held_models(registry: Path) -> dict[str, str]:
+    return {
+        key: entry.spdx_id
+        for (type_name, key), entry in IdRegistry.load(registry).elements.items()
+        if type_name == AI_PACKAGE_TYPE
+    }
+
+
+@pytest.mark.parametrize("tuned_first", [False, True], ids=["base-first", "stub-first"])
+def test_a_base_model_stub_never_takes_the_base_models_entry(
+    tuned_first: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``id import`` of a model whose card names a base model: the stub
+    (named as the base model, in the tuned model's document) is written
+    under no key and said in no line, whichever SBOM is imported first."""
+    monkeypatch.chdir(tmp_path)
+    registry = tmp_path / "r.json"
+    steps = [(_BASE, None), (_TUNED, _BASE)]
+    real: dict[str, str] = {}
+    for model_id, base in reversed(steps) if tuned_first else steps:
+        capsys.readouterr()
+        ids = _import_model(model_id, base, registry, monkeypatch)
+        real[model_id] = ids[model_id]
+        if base is not None:
+            stub = ids[base]  # the SBOM does hold the stub, by the base's name
+            assert stub != ids[model_id] and stub.split("#")[0] in ids[model_id]
+            assert f"model {base} " not in capsys.readouterr().err
+            assert stub not in _held_models(registry).values()
+        assert _held_models(registry) == real
+    assert _used(registry, _BASE, tmp_path / "a.json") == real[_BASE]
+    assert _used(registry, _TUNED, tmp_path / "b.json") == real[_TUNED]
+
+
+def test_a_harvest_leaves_a_base_model_stub_out_and_reserves_its_id() -> None:
+    """A run's harvest too (a library caller's object set), enriched or not."""
+    namespace = "https://ids.example/ns"
+    registry = IdRegistry(namespace=namespace)
+    marked = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
+    objects = spdx3.SHACLObjectSet()
+    for number, refs in ((1, []), (2, [marked]), (3, [marked])):
+        package = spdx3.ai_AIPackage(
+            spdxId=f"{namespace}#AIPackage-m-{number}",
+            name="org-a/llama" if number < 3 else "org-c/other",
+            externalRef=refs,
+        )
+        if number == 3:
+            package.description = "enriched"
+        objects.add(package)
+    registry.harvest(objects)
+    assert {key: e.spdx_id for key, e in registry.elements.items()} == {
+        (AI_PACKAGE_TYPE, "org-a/llama"): f"{namespace}#AIPackage-m-1"
+    }  # the stub of the same name makes the key neither ambiguous nor its own
+    assert registry.id_counters["AIPackage-m"] == 3

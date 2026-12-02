@@ -24,6 +24,7 @@ from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -169,6 +170,9 @@ _LONG = "o/" + "x" * 3000  # over the name cap
 _CUT = cap_model_name(_LONG)
 _RAW = "o/a\x1bb"  # as a card states it; a finished package has it escaped
 _SHOWN = escape_display_controls(_RAW)
+#: No Hub repository id: a revision, no scheme, a plain name, three parts,
+#: another repository area, a site page.
+_TEXTS = ["o/m@main", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
 _PAGES = [
     f"{_HUB}/{path}"
     for path in ("collections/o/c-123", "Docs/hub", "blog/post", "papers/2301.1")
@@ -243,6 +247,17 @@ _PAGES = [
             {f"{_HUB}/gpt2.git": f"{_HUB}/gpt2.git"},
         ),
         ([("a", "  "), ("b", "\n")], {}, {}),  # blank: no base model stated
+        # Neither a repository id nor a URL: named as written, no locator.
+        (
+            [(str(n), text) for n, text in enumerate(_TEXTS)],
+            {str(n): text for n, text in enumerate(_TEXTS)},
+            dict.fromkeys(_TEXTS),
+        ),
+        (
+            [("a", "o/m@main"), ("b", " o/m@main ")],
+            {"a": "o/m@main", "b": "o/m@main"},
+            {"o/m@main": None},
+        ),
         # A name over the cap is found by its cut spelling.
         ([(_LONG, _LONG)], {}, {}),
         ([(_LONG, None), ("t", _LONG)], {"t": _CUT}, {}),
@@ -282,6 +297,8 @@ _PAGES = [
         "url-hub-page",
         "url-no-hub-id",
         "blank",
+        "text-no-locator",
+        "text-one-stub",
         "own-long-name",
         "in-document-long-name",
         "in-document-escaped",
@@ -292,12 +309,13 @@ _PAGES = [
 def test_base_model_is_found_by_its_whole_id(
     models: list[tuple[str, str | None]],
     bases: dict[str, str],
-    stubs: dict[str, str],
+    stubs: dict[str, str | None],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A base model is the package of its whole repository id (a Hub URL
     names that id; another URL names itself), or a stub of that name with
-    its canonical URL for its locator; never the model itself."""
+    its canonical URL for its locator (none for a text that is neither an
+    id nor a URL); never the model itself. Every stub carries the mark."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     ctx = _LineageContext(
@@ -327,7 +345,10 @@ def test_base_model_is_found_by_its_whole_id(
     assert {name: to[0].name for name, to in links.items()} == bases
     made = [pkg for pkg in by_id.values() if pkg not in built.values()]
     refs = {str(pkg.name): cast(spdx3.ExternalRef, pkg.externalRef[0]) for pkg in made}
-    assert {name: ref.locator[0] for name, ref in refs.items()} == stubs
+    assert all(ref.comment == BASE_MODEL_REF_COMMENT for ref in refs.values())
+    assert all(is_base_model_stub(pkg) for pkg in made)
+    assert not any(is_base_model_stub(pkg) for pkg in built.values())
+    assert {name: (*ref.locator, None)[0] for name, ref in refs.items()} == stubs
     assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
     assert [r.getMessage() for r in caplog.records] == [
         f"FORMAT=unknown FILE={cap_model_name(name)}: base model is the model itself; "
@@ -358,4 +379,19 @@ def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
             "itself; no descendantOf relationship",
             "model-field-invalid/own-base",
         )
+    ]
+
+
+def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
+    """Never a Hub URL made of a text that is no repository id."""
+    with _patch_hf_calls(card_data={"base_model": "o/m@main"}):
+        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    graph = json.loads(sbom)["@graph"]
+    (stub,) = [e for e in graph if e.get("name") == "o/m@main"]
+    assert stub["externalRef"] == [
+        {"type": "ExternalRef", "comment": BASE_MODEL_REF_COMMENT}
+    ]
+    assert "huggingface.co/o/m@main" not in sbom
+    assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
+        [stub["spdxId"]]
     ]

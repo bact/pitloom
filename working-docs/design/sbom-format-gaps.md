@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -389,3 +389,25 @@ declined or fixed entry with its outcome.
   table), `tests/fixtures/conformance/fsct3-expected.tsv`
 - Status: noted (trade-off accepted by the user, 2026-11-28)
 - Date: 2026-11-28
+
+### FG-18 Nothing marks an element as a stand-in for one described elsewhere
+
+- Format and version: SPDX 3.0.1
+- Element or property: `ai_AIPackage` (the `to` of a `descendantOf`)
+- Fact to record: the package is a stub for a base model the document does
+  not describe (a name from the model card, no content read), not the
+  model's own package
+- Pitloom today: every stub carries an `ExternalRef` whose `comment` is
+  `Base model repository` (`core.model_stub.BASE_MODEL_REF_COMMENT`), with
+  the repository as `altWebPage` locator when the card states a Hub id or a
+  URL, and with no type and no locator otherwise; the ID registry reads
+  that comment to leave the stub out
+- Why imprecise: no property; a comment string is a convention only
+  Pitloom reads, and an `ExternalRef` with no locator refers to nothing
+- Proposal: a way to state that an element is described elsewhere (an
+  `ExternalMap` entry to the base model's own SBOM when one is known), or
+  a "reference only" flag on `Artifact`, to SPDX
+- Evidence: `tests/assemble/test_ai_base_model.py`,
+  `tests/id_registry/test_hub_model_identity.py`
+- Status: noted
+- Date: 2026-12-02

@@ -36,10 +36,13 @@ and this project adheres to
 - An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
   (`a%20b`) keeps its name ([#597])
 - A Hugging Face model is named and keyed by its whole repository id: two
-  owners' models (or base models) of one name no longer share an spdxId
-  ([#598], [#604])
+  owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
+- A base-model stub is named by its whole repository id (two owners' bases no
+  longer share one); a self-named base gives a `WARNING:` and no link ([#604])
+- `id import` and a harvest leave a base-model stub out of the ID registry; a
+  base that is no Hub id or URL gets no Hub locator ([#604])
 - Invisible and bidi controls in provenance field names and an enrichment's
   `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips

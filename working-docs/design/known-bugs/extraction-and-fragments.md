@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -252,6 +252,15 @@ the one list.
   `FragmentMergeError: 1 reference(s) to elements not in the merged
   document`. Fix idea: `promote` rewrites `id_map` values too.
   *Found 2026-12-01, round-2 review of #596.*
+- [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
+  `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
+  second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
+  stubs included: a fragment model whose base stub's id sorts first (since
+  #604 a stub is `AIPackage-<owner>%2F<name>-1`) gives an SBOM whose root is
+  a model the document does not describe. Fix idea: leave out
+  `core.model_stub.is_base_model_stub` packages (and every `to` of a
+  `descendantOf`) before the `min`.
+  *Found 2026-12-02, semantic review of #604.*
 
 ## Fixed
 

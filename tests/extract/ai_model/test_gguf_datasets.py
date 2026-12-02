@@ -271,26 +271,18 @@ def test_gguf_py_s_legacy_dataset_page_drops_what_it_made_up(
     assert (data.name, data.creator, data.version) == ("wikitext-103", None, None)
 
 
+#: Site areas of the Hub, no dataset's owner in any case ("Models").
+_AREAS = ("api", "blog", "collections", "docs", "papers", "spaces", "Models")
+
+
 @pytest.mark.parametrize(
     ("url", "name", "organization"),
     [
-        *(
-            (f"https://huggingface.co/{area}/x", "X", area.title())
-            for area in ("api", "blog", "collections", "docs", "papers", "spaces")
-        ),
+        *((f"https://huggingface.co/{area}/x", "X", area.title()) for area in _AREAS),
         ("https://huggingface.co/papers/2301.00001", "2301.00001", "Papers"),
         ("https://huggingface.co/a--b/c", "C", "A B"),  # no Hub id
     ],
-    ids=[
-        "api",
-        "blog",
-        "collections",
-        "docs",
-        "papers",
-        "spaces",
-        "paper-id",
-        "no-hub-id",
-    ],
+    ids=[*_AREAS, "paper-id", "no-hub-id"],
 )
 def test_a_split_gguf_py_wrote_that_is_no_dataset_id_stays_as_written(
     tmp_path: Path, url: str, name: str, organization: str

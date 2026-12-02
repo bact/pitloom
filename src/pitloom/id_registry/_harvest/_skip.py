@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The elements a harvest leaves out of the ID registry for their key or id,
-and the registry file refused (or, in the ``warn`` mode, loaded with a
-``WARNING:``) when an entry of it holds a credential.
+or as a base-model stub, and the registry file refused (or, in the ``warn``
+mode, loaded with a ``WARNING:``) when an entry of it holds a credential.
 
 See also: :mod:`pitloom.id_registry._harvest` (its user) and
 :mod:`pitloom.id_registry._credentials` (the credential rule).
@@ -15,12 +15,16 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable, Iterable
+from typing import Any
 
+from pitloom.core.model_stub import is_base_model_stub
 from pitloom.id_registry._credentials import (
     id_holds_credentials,
     key_holds_credentials,
 )
 from pitloom.id_registry._types import RegistryEntry, is_utf8_text
+from pitloom.logging_config import loggable
 from pitloom.messages.text import warn_registry_name_skipped
 from pitloom.messages.url_credentials import (
     registry_file_refused_error,
@@ -29,6 +33,27 @@ from pitloom.messages.url_credentials import (
 )
 
 log = logging.getLogger("pitloom.id_registry")
+
+_STUB_DEBUG = "ID registry: base-model stub %s not harvested: no model of its own"
+
+
+def without_base_stubs(
+    objects: Iterable[Any], reserve_id: Callable[[str], None]
+) -> list[Any]:
+    """*objects* less each base-model stub
+    (:func:`~pitloom.core.model_stub.is_base_model_stub`), its id passed to
+    *reserve_id*. A stub is named as the model it stands for and lives in
+    another model's document: under that name it would take the real
+    model's entry, and the id ``loom.use_model`` gives that model."""
+    kept = []
+    for obj in objects:
+        if is_base_model_stub(obj):
+            spdx_id = str(getattr(obj, "spdxId", None))
+            reserve_id(spdx_id)
+            log.debug(_STUB_DEBUG, loggable(spdx_id))
+        else:
+            kept.append(obj)
+    return kept
 
 
 def unrecordable(label: str, key: tuple[str, str], spdx_id: str) -> bool:

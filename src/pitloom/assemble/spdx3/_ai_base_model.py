@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Final
+from typing import Final, TypeGuard
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -25,6 +25,8 @@ from pitloom.assemble.spdx3._ai_package import (
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
 from pitloom.core.dataset_names import is_hub_repo_id
+from pitloom.core.hub_areas import HUB_NOT_OWNERS
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import require_spdx_id
@@ -42,31 +44,33 @@ _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _ONE_PART_URL_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
 )
-#: First path segments of the Hub that are no model's owner or one-part id:
-#: the other repository areas and the site's own pages.
-_NOT_REPOS: Final = frozenset(
-    {
-        *("api", "blog", "chat", "collections", "datasets", "docs"),
-        *("enterprise", "join", "login", "models", "new", "organizations"),
-        *("papers", "posts", "pricing", "search", "settings", "spaces", "tasks"),
-    }
-)
 
 
-def _base_model_key(base_model_str: str) -> tuple[str, str]:
+def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
+    """Whether *hub_id* is a Hub model's repository id: an id whose first
+    part is no other repository area and no site page."""
+    return (
+        hub_id is not None
+        and is_hub_repo_id(hub_id)
+        and hub_id.split("/")[0].lower() not in HUB_NOT_OWNERS
+    )
+
+
+def _base_model_key(base_model_str: str) -> tuple[str, str | None]:
     """What names the base model *base_model_str* (surrounding white space
     apart), and its locator: a repository id is its own key, a Hub URL that
     model's id (so the URL and the id of one model meet), both at the Hub's
     canonical URL; any other URL (a Hub site page too) is both, less
-    trailing slashes."""
+    trailing slashes; any other text (``o/m@main``, ``hf.co/o/m``, a plain
+    name) names itself and states no locator."""
     text = base_model_str.strip()
     if not _URL_RE.match(text):
-        return text, f"{_HUB}/{text}"
+        return text, f"{_HUB}/{text}" if _is_model_id(text) else None
     hub_id = parse_hf_model_id(text)
     one_part = _ONE_PART_URL_RE.fullmatch(text)
     if one_part is not None and is_hub_repo_id(one_part.group(1)):
         hub_id = one_part.group(1)
-    if hub_id is not None and hub_id.split("/")[0].lower() not in _NOT_REPOS:
+    if _is_model_id(hub_id):
         return hub_id, f"{_HUB}/{hub_id}"
     url = text.rstrip("/")
     return url, url
@@ -80,12 +84,15 @@ def _spellings(key: str) -> set[str]:
 
 
 def _find_or_create_base_pkg(
-    key: str, url: str, ctx: _LineageContext, ai_model: AiModelMetadata
+    key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key* (:func:`_base_model_key`),
-    or create a stub of that name that points at *url*; return its spdxId
-    and the package when created. Only the whole key finds a package (two
-    owners' models share a last segment)."""
+    or create a stub of that name that points at *url* (no locator when
+    ``None``); return its spdxId and the package when created. Only the
+    whole key finds a package (two owners' models share a last segment).
+    Every stub carries the external reference commented
+    :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
+    ID registry leaves it out by."""
     names = _spellings(key)
     for obj in ctx.exporter.object_set.objects:
         if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
@@ -100,13 +107,11 @@ def _find_or_create_base_pkg(
         name=pkg_name,
         creationInfo=ctx.creation_info,
     )
-    base_pkg.externalRef.append(
-        spdx3.ExternalRef(
-            externalRefType=spdx3.ExternalRefType.altWebPage,
-            locator=[url],
-            comment="Base model repository",
-        )
-    )
+    ref = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
+    if url is not None:
+        ref.externalRefType = spdx3.ExternalRefType.altWebPage
+        ref.locator = [url]
+    base_pkg.externalRef.append(ref)
     ctx.exporter.add_package(base_pkg)
     return base_spdx_id, base_pkg
 

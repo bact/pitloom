@@ -69,8 +69,10 @@ def _hub_sbom(card: dict[str, Any], tags: list[str], author: str = "o") -> str:
 # card fields, Hub tags, the properties the warning names ("": no warning);
 # the "author" card key is the Hub repository owner, not a card field
 _HUB_CASES: dict[str, tuple[dict[str, Any], list[str], str]] = {
-    "base-model": (
-        {"base_model": f"o/b{_RLO}x"},
+    # no repository id: the stub has a name and no locator
+    "base-model": ({"base_model": f"o/b{_RLO}x"}, [], "base model name"),
+    "base-model-url": (
+        {"base_model": f"https://example.org/b{_RLO}x"},
         [],
         "base model externalRef, base model name",
     ),
@@ -120,13 +122,12 @@ def test_each_hub_family_is_escaped_where_it_is_written(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
-    card = {"base_model": f"o/b{_RLO}x", "datasets": [f"o/d{_RLO}s"]}
+    base_url = f"https://example.org/b{_RLO}x"
+    card = {"base_model": base_url, "datasets": [f"o/d{_RLO}s"]}
     graph = json.loads(_hub_sbom(card, [f"arxiv:2401.1{_RLO}"]))["@graph"]
     base, model = sorted(_by_type(graph, "ai_AIPackage"), key=lambda e: e["name"])
-    assert base["name"] == "o/b\\u202ex"
-    assert base["externalRef"][0]["locator"] == [
-        f"https://huggingface.co/o/b{_ENCODED}x"
-    ]
+    assert base["name"] == "https://example.org/b\\u202ex"
+    assert base["externalRef"][0]["locator"] == [f"https://example.org/b{_ENCODED}x"]
     assert _ENCODED in base["spdxId"]  # the IRI form, as before the escape
     (lineage,) = [
         r for r in _by_type(graph, "Relationship") if r["to"] == [base["spdxId"]]
