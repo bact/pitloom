@@ -238,14 +238,17 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   CRFsuite description shows at most 20 labels of 64 characters each, by design.
 - `\u202e`, `\ufeff` and the like in a name, description, type,
   hyperparameter, `ai_informationAboutApplication`, a reference, a
-  licence, or a Hugging Face base model or dataset are escaped invisible,
-  bidi or control characters, a URL percent-encoded (U+202E can make
-  `txt.exe` read `exe.txt`):
+  licence, a Hugging Face base model or dataset, or a model's provenance
+  or enrichment Annotation `statement` (a key or file name it records;
+  for enrichment, text from a README or model card) are escaped
+  invisible, bidi or control characters, a URL percent-encoded (U+202E
+  can make `txt.exe` read `exe.txt`):
   `WARNING: FORMAT=<fmt> FILE=<path>: invisible or bidi control characters
   written as \uXXXX in <properties> [text-unsafe]`. The escape is not reversible on its own:
   a `\u202e` the file held as text looks the same, so check the
   `artifact-metadata` annotation's `metadata` (kept as read; not every
-  field, e.g. an ONNX graph name) or the model file. Which fields are escaped:
+  field, e.g. an ONNX graph name) or the model file, and for an
+  enrichment `statement` the README or model card. Which fields are escaped:
   <https://bact.github.io/pitloom/metadata-reading-back/>.
 - `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
   (written in ai_typeOfModel) [field-not-recordable]`, once per model: the
