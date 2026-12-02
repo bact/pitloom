@@ -46,7 +46,7 @@ def _wrapped_model(is_quant: Any, qout: bool) -> MagicMock:
     real = fasttext.load_model(str(_SENTIMENT))
     args = real.f.getArgs()
     args.qout = qout
-    wrapped = MagicMock(spec=fasttext.FastText._FastText)
+    wrapped = MagicMock(spec=type(real))  # the binding's _FastText
     wrapped.f = MagicMock(spec=type(real.f))
     wrapped.f.getArgs.return_value = args
     if isinstance(is_quant, Exception):
