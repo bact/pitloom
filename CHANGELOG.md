@@ -57,7 +57,7 @@ and this project adheres to
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
 - `text-unsafe` names `statement` when a provenance or enrichment statement had a
-  control escaped, whatever the provenance format ([#615])
+  control escaped, whatever the provenance format ([#630])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -71,7 +71,7 @@ and this project adheres to
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
 [#604]: https://github.com/bact/pitloom/pull/604
-[#615]: https://github.com/bact/pitloom/pull/615
+[#630]: https://github.com/bact/pitloom/pull/630
 
 ## [0.25.1] - 2026-11-28
 
