@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -392,9 +392,9 @@ is no longer assumed by these two commands. The INFO "add to
 
 ### Duplicate-spdxId safety net
 
-`Spdx3JsonExporter.to_json()` runs `_check_no_duplicate_spdx_ids()` on
-the serialised `@graph`, *after* both `_deduplicate_creation_infos()`
-and `_deduplicate_named_elements()` have run, and raises `RuntimeError`
+`Spdx3JsonExporter.to_json()` runs `check_no_duplicate_spdx_ids()` on
+the serialised `@graph`, *after* both `deduplicate_creation_infos()`
+and `deduplicate_named_elements()` have run, and raises `RuntimeError`
 naming the id and both elements' type/name. Byte-for-byte identical
 copies sharing an id (e.g. `pitloom.loom`'s `set_model("m")` called
 twice, or the same file added via both `add_input_dataset()` and

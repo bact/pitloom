@@ -17,7 +17,6 @@
 533 src/pitloom/core/ai_metadata.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
-619 src/pitloom/export/spdx3_json.py
 501 src/pitloom/extract/ai_model/formats/gguf_header.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
 502 src/pitloom/extract/remote/_git_run.py
@@ -38,7 +37,6 @@
 504 tests/core/test_config.py
 531 tests/core/test_loom_model.py
 550 tests/core/test_wheel_dist_info.py
-528 tests/export/test_spdx3_json.py
 521 tests/extract/ai_model/test_fasttext_mocked.py
 749 tests/extract/ai_model/test_gguf_datasets.py
 518 tests/extract/ai_model/test_onnx_mocked.py

@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.export import spdx3_json
+from pitloom.export import _spdx3_graph
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 
@@ -196,7 +196,7 @@ def test_the_surrogate_warning_names_a_file_by_name_else_an_element_by_id(
     """A file is named by its path (``FILE=``), any other element by its
     spdxId (``ELEMENT=``): a package's name is no file."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        spdx3_json.escape_lone_surrogates_in_graph(graph)
+        _spdx3_graph.escape_lone_surrogates_in_graph(graph)
     (record,) = caplog.records
     assert record.getMessage() == f"{warned}: lone surrogates written as \\uXXXX"
     assert getattr(record, CODE_ATTR) == "text-malformed"
