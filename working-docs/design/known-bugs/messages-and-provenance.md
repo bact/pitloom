@@ -136,11 +136,41 @@ entries stay in the last section for history.
   shows it (S, latent).** `_drop_annotation_field`
   (`_fragments_model_names.py`) finds a `fields` key through
   `fields_statement_key`; its comment sibling matches the field with
-  `escape_provenance_comment_part` only. Right today, as
-  `build_provenance_comment` writes the field without the display escape;
-  a comment read back display-escaped (or escaped at the writer later)
-  would keep a dropped field's entry. Give both one lookup helper.
+  `escape_provenance_comment_part` only. The comment is already
+  display-escaped when a drop reads it (`finish_ai_package`), so a field
+  with a control (`k\u202ex`) is shown as `k\u202ex` and the raw lookup
+  misses it: the entry stays. Probed: the line is kept whole. Latent in the
+  output only because every dropped field (`description`, `domain`,
+  `inputs`, `outputs`, `name`, the measured properties) is ASCII. Give both
+  lookups one helper (`escape_display_controls`, then
+  `escape_provenance_comment_part`).
   *Found 2026-12-02, review of #609.*
+- [ ] **The loom SDK escapes a statement silently, and its model has no
+  `text-unsafe` line (S).** `loom.Run` with
+  `set_model(hyperparameters={"k\u202ex": "1"})` writes the `fields`
+  statement key as `k\u202ex` but says nothing, and keeps the
+  `ai_hyperparameter` key raw: `_loom_model.py` calls `emit_provenance`
+  with no `StatementEscapes` and never runs `finish_ai_package`. A loom
+  dataset's statement (`_loom_dataset.py`) is not named either:
+  `_loom_dataset_meta.escape_display_text` names display properties only.
+  Pre-existing; give each SDK model and dataset a collector, escape the
+  model's display text and say one line.
+  *Found 2026-12-02, review of #630.*
+- [ ] **A project's or dependency's statement is escaped with no line
+  said (S).** `emit_provenance` and the licence builders display-escape
+  every `fields` statement, but only a model's writers get a
+  `StatementEscapes`: the main package (`document.py`,
+  `attach_main_package_license`), a dependency (`deps.py`,
+  `deps_installed.py`, `deps_phantom.py`, `deps_originator.py`,
+  `_apply_license`), a file (`_document_files.py`,
+  `build_file_declared_license`) and a deployed package
+  (`_document_deployed.py`) and the `loom fragment model` and `loom
+  fragment dataset` routes (`_annotate` in `_loom_model.py`, the
+  `emit_provenance` call in `_loom_dataset.py`) pass none, so a `Source:`
+  or key with `\u202e` there is written `\u202e` and no `text-unsafe` line
+  names it. Pre-existing; the catalogue summary states the scope. Give
+  each such subject a collector and one line (`PACKAGE=`, `FILE=`).
+  *Found 2026-12-02, review of #630.*
 
 ## Fixed
 

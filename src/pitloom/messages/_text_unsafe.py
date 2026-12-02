@@ -40,10 +40,14 @@ TEXT_UNSAFE: Final = Message(
     lines=(MODEL_TEXT_LINE, DATASET_TEXT_LINE),
     summary="The display text of a model's elements (its package, base "
     "model, datasets and their creators, licence, originators and the "
-    "relationships between them) or of a loom dataset's (when it has a "
-    "Croissant document or dataset card) held invisible or bidi control "
-    "characters (U+202E can make txt.exe read exe.txt), or a control "
-    "character. Said once per model or dataset.",
+    "relationships between them), of a model's provenance or enrichment "
+    "Annotation statements (a field, key or file name it records; for "
+    "enrichment, text read from a README or model card), or of a loom "
+    "dataset's (when it has a Croissant document or dataset card) held "
+    "invisible or bidi control characters (U+202E can make txt.exe read "
+    "exe.txt), or a control character. Said once per model or dataset; "
+    "a statement written outside the model routes (the project, a "
+    "dependency, a file, a `loom fragment`) is escaped with no line.",
     did="Wrote each such character as \\uXXXX in the properties the line "
     "names (a URL percent-encoded); the spdxId and the artifact-metadata "
     "annotation keep the text as read. The rest of the SBOM is unchanged.",
@@ -53,7 +57,9 @@ TEXT_UNSAFE: Final = Message(
     "such characters: text that reads one way and is stored another is a "
     "spoofing risk. The escape is not reversible on its own (a \\u202e the "
     "file held as text looks the same): they check the model file or the "
-    "artifact-metadata annotation. Do not edit the source for them.",
+    "artifact-metadata annotation, or, for a statement of an enrichment "
+    "run, the README or model card it read. Do not edit the source for "
+    "them.",
     since="0.25.0",
 )
 
