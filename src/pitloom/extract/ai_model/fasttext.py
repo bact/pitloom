@@ -285,8 +285,8 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
         # A label for the stored flag, as ``type_of_model`` is for args.model;
-        # no generated Method: it is one hyperparameter entry, not a property
-        # a fragment may replace.
+        # not a generated method, since it is one hyperparameter entry, not a
+        # property a fragment may replace.
         provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
     if type_of_model:
         provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
