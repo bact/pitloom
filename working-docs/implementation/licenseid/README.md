@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,6 +16,8 @@ See also:
 [license-pipeline.md](../license-pipeline.md),
 [licenseid-handoff.md](../../design/licenseid-handoff.md)
 (the asks to LicenseID),
+[licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md)
+(the plan for 0.10.1),
 [license-layers.md](../../design/license-layers.md),
 [license-resolution-categories.md](../../design/license-resolution-categories.md),
 [license-rules.md](../../design/license-rules.md),
