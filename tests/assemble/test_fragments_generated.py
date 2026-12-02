@@ -27,15 +27,11 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_generated import (
-    _agreed,
-)
+from pitloom.assemble.spdx3._fragments_generated import _agreed
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
-from pitloom.core.provenance import (
-    GENERATED_METHODS,
-)
+from pitloom.core.provenance import GENERATED_METHODS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -132,7 +128,9 @@ def _merge(
                     "annotationType": "other",
                     "contentType": "application/json",
                     "subject": _MODEL,
-                    "statement": _statement(provenance),
+                    "statement": provenance  # a str is another statement
+                    if isinstance(provenance, str)
+                    else _statement(provenance),
                 }
             )
         path = f"f{n}.spdx3.json"

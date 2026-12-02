@@ -15,9 +15,10 @@ names keep the base's, with the usual ``fragment-conflict`` warning per
 other name. A fold into an element a fragment added (``loom merge`` has no
 base model) and every other field are plain field merges.
 
-The same pass drops the base's provenance of a field that a fragment's value
-replaced (:mod:`pitloom.assemble.spdx3._fragments_generated` records which),
-since it rebuilds the model's comment from the base's and the fragments' own.
+The same pass drops the provenance of a field that a fragment's value
+replaced (:mod:`pitloom.assemble.spdx3._fragments_generated` records which):
+the base's, and that of a fragment that restated the base's value. It
+rebuilds the model's comment from the base's and the fragments' own.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller),
 :mod:`pitloom.assemble.spdx3._fragments_generated` (generated values) and
@@ -27,6 +28,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller),
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -64,6 +66,21 @@ _SKIP_NAME = frozenset({_NAME})
 
 
 @dataclass
+class _Fold:
+    """A fragment model folded into a base model."""
+
+    fragment: spdx3.ai_AIPackage
+    #: Its comment (count note dropped).
+    comment: str | None
+    #: The Annotations its fragment brought of it, and those naming the base
+    #: model by id when it is the fragment's only fold into that model.
+    annotations: list[spdx3.Annotation]
+    #: Provenance fields of its own to drop (it restated a value of the base
+    #: that another fragment's value replaced), in the order given.
+    dropped: dict[str, None] = field(default_factory=dict)
+
+
+@dataclass
 class _BaseModel:
     """A base model and what the fragments folding into it said."""
 
@@ -73,8 +90,8 @@ class _BaseModel:
     comment: str | None
     #: Every fragment name, in fold order, once each.
     names: dict[str, None] = field(default_factory=dict)
-    #: Every fragment comment (count note dropped), in fold order.
-    comments: list[str | None] = field(default_factory=list)
+    #: Every fragment model folded into it, in fold order.
+    folds: list[_Fold] = field(default_factory=list)
     #: Provenance fields of the base to drop (a fragment's value replaces
     #: what they say), in the order given.
     dropped: dict[str, None] = field(default_factory=dict)
@@ -185,6 +202,12 @@ class ModelNames:
         self._exporter = exporter
         self._models: dict[int, _BaseModel] = {}
         self._annotations: list[spdx3.Annotation] = []
+        #: The open fragment's Annotations: by the id of the fragment
+        #: element each is of, and those of an element not in the fragment.
+        self._own_annotations: dict[str, list[spdx3.Annotation]] = {}
+        self._other_annotations: list[spdx3.Annotation] = []
+        #: How many of the open fragment's models fold into each base model.
+        self._fold_counts: Counter[int] = Counter()
         for obj in base:
             if isinstance(obj, spdx3.Annotation):
                 self._annotations.append(obj)
@@ -195,28 +218,86 @@ class ModelNames:
                     with_parameter_count_note(obj.comment, False),
                 )
 
+    def open_fragment(
+        self,
+        kept: Iterable[spdx3.SHACLObject],
+        fragment_ids: set[str],
+        folds: Iterable[tuple[spdx3.SHACLObject, spdx3.SHACLObject]],
+    ) -> None:
+        """Take the Annotations among *kept*, the elements a fragment adds,
+        as those of the *folds* (survivor, fragment element) :meth:`record`
+        notes next. Call it while each subject is still the fragment's own
+        (an id of *fragment_ids*, before it becomes the surviving element's):
+        two fragment models folding into one base model then keep their
+        Annotations apart. An Annotation naming a base model by the base's
+        id is its fold's only when the fragment has one fold into that
+        model; with two or more it cannot be told whose it is and is left
+        untouched, so a stale claim in it survives."""
+        self._own_annotations = {}
+        self._other_annotations = []
+        self._fold_counts = Counter(
+            id(survivor)
+            for survivor, obj in folds
+            if isinstance(obj, spdx3.ai_AIPackage)
+        )
+        for obj in kept:
+            if not isinstance(obj, spdx3.Annotation):
+                continue
+            subject = _endpoint_id(obj.subject)
+            if subject in fragment_ids:
+                self._own_annotations.setdefault(str(subject), []).append(obj)
+            else:
+                self._other_annotations.append(obj)
+
     def record(
         self, canonical: spdx3.SHACLObject, duplicate: spdx3.SHACLObject
     ) -> frozenset[str]:
-        """Note *duplicate*'s name and comment when *canonical* is a base
-        model; return the fields the fold must leave to :meth:`finish`."""
+        """Note *duplicate*'s name, comment and Annotations when *canonical*
+        is a base model; return the fields the fold must leave to
+        :meth:`finish`."""
         model = self._models.get(id(canonical))
         if model is None or not isinstance(duplicate, spdx3.ai_AIPackage):
             return frozenset()
-        model.comments.append(with_parameter_count_note(duplicate.comment, False))
+        spdx_id = require_spdx_id(model.package)
+        annotations = list(self._own_annotations.get(require_spdx_id(duplicate), ()))
+        if self._fold_counts[id(canonical)] == 1:  # else: whose is it?
+            annotations += (  # of the base model, by an id the fragment has not
+                annotation
+                for annotation in self._other_annotations
+                if _endpoint_id(annotation.subject) == spdx_id
+            )
+        model.folds.append(
+            _Fold(
+                duplicate,
+                with_parameter_count_note(duplicate.comment, False),
+                annotations,
+            )
+        )
         if not model.name:  # a base model with no name takes the fragment's
             return frozenset()
         if not _is_empty(duplicate.name):
             model.names.setdefault(str(duplicate.name))
         return _SKIP_NAME
 
-    def drop_provenance(self, package: spdx3.SHACLObject, field_name: str) -> None:
-        """Have :meth:`finish` drop the base's provenance of *field_name* from
-        *package* when it is a base model; a fragment's own comment and
-        Annotations are never touched."""
+    def drop_provenance(
+        self,
+        package: spdx3.SHACLObject,
+        field_name: str,
+        fragment: spdx3.SHACLObject | None = None,
+    ) -> None:
+        """Have :meth:`finish` drop the provenance of *field_name* from
+        *package* when it is a base model: the base's own, or with *fragment*
+        (a model :meth:`record` noted) what that fragment's comment and
+        Annotations say. Any other fragment's are never touched."""
         model = self._models.get(id(package))
-        if model is not None:
+        if model is None:
+            return
+        if fragment is None:
             model.dropped.setdefault(field_name)
+            return
+        for fold in model.folds:
+            if fold.fragment is fragment:
+                fold.dropped.setdefault(field_name)
 
     def finish(self) -> None:
         """Settle every base model's name and provenance, after the last
@@ -251,9 +332,11 @@ class ModelNames:
     ) -> None:
         """Rebuild the comment of *model* from the base comment without the
         provenance of *fields* and from the fragments' comments in fold order,
-        and drop *fields* from the base's Annotations (one left with none
+        each without the fields that fragment is to drop, and drop the same
+        from the base's and the fragments' Annotations (one left with none
         joins *emptied*)."""
         package = model.package
+        spdx_id = require_spdx_id(package)
         comment = model.comment
         for field_name in fields:
             comment = drop_comment_provenance(comment, field_name)
@@ -261,13 +344,17 @@ class ModelNames:
             del package.comment  # the binding takes no None
         else:
             package.comment = comment
-        for fragment_comment in model.comments:
-            _merge_comment(package, package.comment, fragment_comment)
+        for fold in model.folds:
+            comment = fold.comment
+            for field_name in fold.dropped:
+                comment = drop_comment_provenance(comment, field_name)
+                drop_annotation_provenance(
+                    fold.annotations, spdx_id, field_name, emptied
+                )
+            _merge_comment(package, package.comment, comment)
         _finish_parameter_count_note(package)
         for field_name in fields:
-            drop_annotation_provenance(
-                self._annotations, require_spdx_id(package), field_name, emptied
-            )
+            drop_annotation_provenance(self._annotations, spdx_id, field_name, emptied)
 
 
 def _renames(base_name: str, fragment_name: str) -> bool:
