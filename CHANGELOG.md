@@ -28,8 +28,6 @@ and this project adheres to
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 
 ### Fixed
-- `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to
-  2107-12-31 with a `WARNING:`, not a crash ([#628])
 
 - The ID registry saves under a file name within 22 bytes of the file
   system's name limit; its temporary file's name no longer goes over it ([#591])
@@ -58,6 +56,8 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to
+  2107-12-31 with a `WARNING:`, not a crash ([#628])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
