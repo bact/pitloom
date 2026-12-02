@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom._wheel_sbom_location import _find_dist_info_prefix, find_embedded_sbom
+from pitloom._wheel_sbom_location import find_dist_info_prefix, find_embedded_sbom
 from pitloom.core.archive_member_names import archive_members, file_members
 from pitloom.core.internal_error import InternalError
 from pitloom.core.wheel_dist_info import (
@@ -319,13 +319,13 @@ def test_the_location_refuses_and_warns_by_problem(
 ) -> None:
     other = _zip(tmp_path / _WHEEL, "other-2.0.dist-info/METADATA")
     with zipfile.ZipFile(other) as zf:
-        assert _find_dist_info_prefix(zf, other, report=True) == "other-2.0.dist-info/"
-        assert _find_dist_info_prefix(zf, other) == "other-2.0.dist-info/"
+        assert find_dist_info_prefix(zf, other, report=True) == "other-2.0.dist-info/"
+        assert find_dist_info_prefix(zf, other) == "other-2.0.dist-info/"
     (line,) = _said(caplog)
     assert line.endswith("using 'other-2.0.dist-info/' [dist-info-conflict]")
     bare = _zip(tmp_path / "bare-1.0-py3-none-any.whl", "a.py")
     with zipfile.ZipFile(bare) as zf, pytest.raises(w.WheelRefused) as caught:
-        _find_dist_info_prefix(zf, bare)
+        find_dist_info_prefix(zf, bare)
     assert code_of(caught.value) == "dist-info-missing"
 
 

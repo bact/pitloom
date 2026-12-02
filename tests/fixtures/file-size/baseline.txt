@@ -5,7 +5,6 @@
 643 action.yml
 515 scripts/manual_cli_checks/_checks_core.py
 522 scripts/manual_cli_checks/_order_invariants.py
-523 src/pitloom/_embed_wheel.py
 511 src/pitloom/_loom_active_run.py
 507 src/pitloom/assemble/_model_generator.py
 517 src/pitloom/assemble/spdx3/deps.py
