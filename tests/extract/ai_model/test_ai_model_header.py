@@ -308,7 +308,7 @@ def test_contradicted_format(
 )
 def test_read_ai_model_header_is_capped_prefix(tmp_path: Path, size: int) -> None:
     f = tmp_path / "f.bin"
-    data = bytes(range(size))
+    data = bytes(i % 256 for i in range(size))
     f.write_bytes(data)
     assert read_ai_model_header(f) == data[:SNIFF_BYTES]
 

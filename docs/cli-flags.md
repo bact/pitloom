@@ -46,8 +46,10 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   (`wheel`, `project` and `generate` with that URL), the most disk a Git
   URL's checkout may take (`project`, `model` and `generate` with that URL),
   and each metadata file of a Hugging Face model, under that file's own cap
-  (16 MiB JSON, 1 MiB card, 256 KiB licence) (`model` and `generate`); beats
-  `--config`'s `max-download-bytes` (512 MiB by default).
+  (16 MiB JSON, 1 MiB card, 256 KiB licence) (`model` and `generate`), and,
+  with enrichment on, each Hugging Face card of a declared base model
+  (`model`, `project`, `generate`, `enrich`, `embed-wheel --project-dir`);
+  beats `--config`'s `max-download-bytes` (512 MiB by default).
   Over it is an `ERROR:` ([`over-cap`](message-codes-files.md#over-cap)) and no
   SBOM is written; a Hugging Face file over it is left out with a
   `WARNING:` and the rest is read. A
@@ -131,6 +133,19 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   [Credentials in URLs](url-credentials.md).
 
 `--enrich`/`--no-enrich`: see [Enrich an SBOM](cli.md#enrich-an-sbom).
+`--provenance-report FILE` (repeatable): a Model Provenance Kit report to
+record for the model it names; needs no `--enrich`, and replaces
+`[tool.pitloom] provenance-report`. See [Model Provenance Kit
+reports](model-provenance-kit.md).
+`--provenance-scan`: run the Model Provenance Kit (installed separately) on
+each local AI model directory holding `config.json`, a `scan` and a
+`compare` per declared base model's Hugging Face id (none with `--offline`),
+and record its findings as a report's; SECURITY: the kit loads the weights
+and may contact the Hugging Face Hub. `--provenance-kit-command FILE` names
+the kit's executable (else `provenancekit` on `PATH`);
+`--provenance-scan-timeout SECONDS` bounds each run (600 by default). No
+`[tool.pitloom]` equivalent, so no config file and no build hook can opt in.
+See [Running the kit](model-provenance-kit.md#running-the-kit-provenance-scan).
 `--allow-build`/`--no-build-isolation`/`--build-timeout` (only on `project`/
 `generate`/`embed-wheel`): see [Building a project to discover its file
 list](allow-build.md), an off-by-default, security-relevant opt-in with no

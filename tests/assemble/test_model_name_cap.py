@@ -39,6 +39,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     cap_model_name,
 )
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.project import ProjectFile
@@ -190,7 +191,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         format_info=AiModelFormatInfo(
             file_name="m.gguf", model_format=AiModelFormat.GGUF
         ),
-        base_model=f"org/{_LONG}",
+        base_models=[BaseModelReference(f"org/{_LONG}")],
         datasets=[
             DatasetReference(
                 role="trainedOn",
@@ -205,7 +206,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         MAX_MODEL_NAME_CHARS
     }
     base = [e for e in graph if e["type"] == "ai_AIPackage" and e["name"] != "m"]
-    assert [e["name"] for e in base] == [cap_model_name(_LONG)]
+    assert [e["name"] for e in base] == [cap_model_name(f"org/{_LONG}")]
     assert sorted(logged_warnings(caplog)) == [
         f"FORMAT=gguf FILE=m.gguf: larger than the 1024-character name cap; {label} cut"
         for label in ("base model name", "dataset creator name", "dataset name")

@@ -16,13 +16,9 @@ from __future__ import annotations
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_lineage import LineageContext, add_base_model_lineage
 from pitloom.assemble.spdx3._document_model import _ai_model_identity
-from pitloom.assemble.spdx3.ai import (
-    _add_base_model_lineage,
-    _build_ai_package,
-    _LineageContext,
-    add_ai_models,
-)
+from pitloom.assemble.spdx3.ai import _build_ai_package, add_ai_models
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
     FILE_NAME_STEM_PROVENANCE,
@@ -30,6 +26,7 @@ from pitloom.core.ai_metadata import (
     AiModelFormatInfo,
     AiModelMetadata,
 )
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.iri import doc_namespace
 from pitloom.core.models import generate_spdx_id
@@ -45,6 +42,27 @@ def test_build_ai_package_minimal() -> None:
     assert pkg.name == "tiny-model"
     assert pkg.software_packageVersion is None
     assert not pkg.ai_typeOfModel
+
+
+@pytest.mark.parametrize(
+    ("type_of_model", "architecture", "expected"),
+    [
+        ("gpt2", "gpt2", ["gpt2"]),
+        ("gpt2", "GPT2LMHeadModel", ["gpt2", "GPT2LMHeadModel"]),
+        (None, "bert", ["bert"]),
+    ],
+    ids=["same-value-once", "two-values-in-order", "one-value"],
+)
+def test_type_of_model_lists_each_value_once(
+    type_of_model: str | None, architecture: str, expected: list[str]
+) -> None:
+    """A GGUF architecture and a config.json model_type can say one value:
+    it is listed once, in first-seen order."""
+    model = AiModelMetadata(
+        name="m", type_of_model=type_of_model, architecture=architecture
+    )
+    pkg = _build_ai_package(model, _make_ci(), _DOC_NAME, _DOC_UUID)
+    assert pkg.ai_typeOfModel == expected
 
 
 @pytest.mark.parametrize(
@@ -151,23 +169,25 @@ def test_add_base_model_lineage_no_base_model_is_noop() -> None:
     model = AiModelMetadata(name="standalone")
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
-    ctx = _LineageContext(
+    ctx = LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    _add_base_model_lineage(pkg, model, ctx)
+    add_base_model_lineage(pkg, model, ctx)
     assert len(exporter.object_set.objects) == 1
 
 
 def test_add_base_model_lineage_creates_stub_package() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(
+        name="finetuned-model", base_models=[BaseModelReference("org/base-model")]
+    )
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
-    ctx = _LineageContext(
+    ctx = LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    _add_base_model_lineage(pkg, model, ctx)
+    add_base_model_lineage(pkg, model, ctx)
 
     relationships = [
         obj
@@ -179,7 +199,7 @@ def test_add_base_model_lineage_creates_stub_package() -> None:
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "base-model"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/base-model"
     ]
     assert len(base_packages) == 1
     base_ref = base_packages[0].externalRef[0]
@@ -189,62 +209,71 @@ def test_add_base_model_lineage_creates_stub_package() -> None:
     assert relationships[0].relationshipType == spdx3.RelationshipType.descendantOf
 
 
-def test_add_base_model_lineage_reuses_existing_package() -> None:
+def test_add_base_model_lineage_reuses_the_document_model_by_key() -> None:
+    """A base model that is a model of the document (here by its Hub id) is
+    that model's package; a package that only shares its short name is
+    not: two models, two ids."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-
-    existing_base = spdx3.ai_AIPackage(
-        spdxId=generate_spdx_id(
-            "AIPackage-base-model", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID
-        ),
+    ctx = LineageContext(
+        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
+    )
+    namesake = spdx3.ai_AIPackage(
+        spdxId=generate_spdx_id("AIPackage-base-model", _DOC_NAME, _DOC_UUID),
         name="base-model",
         creationInfo=ci,
     )
-    exporter.add_package(existing_base)
+    exporter.add_package(namesake)
+    hub = AiModelMetadata(
+        name="base-model", extra_data={"hf.model_id": "Org/Base-Model"}
+    )
+    hub_pkg = _build_ai_package(hub, ci, _DOC_NAME, _DOC_UUID)
+    exporter.add_package(hub_pkg)
+    add_base_model_lineage(hub_pkg, hub, ctx)
 
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(
+        name="finetuned-model", base_models=[BaseModelReference("org/base-model")]
+    )
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
-    ctx = _LineageContext(
-        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
-    )
-    _add_base_model_lineage(pkg, model, ctx)
+    add_base_model_lineage(pkg, model, ctx)
 
-    base_packages = [
-        obj
-        for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "base-model"
+    packages = [
+        o for o in exporter.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     ]
-    assert len(base_packages) == 1
-    relationships = [
-        obj
-        for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.Relationship)
+    assert len(packages) == 3  # no stub: the Hub model is the base
+    (relationship,) = [
+        o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)
     ]
-    assert relationships[0].to == [require_spdx_id(existing_base)]
+    assert relationship.to == [require_spdx_id(hub_pkg)]
+    assert require_spdx_id(namesake) != require_spdx_id(hub_pkg)
 
 
 def test_add_base_model_lineage_caches_across_calls() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    ctx = _LineageContext(
+    ctx = LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
 
-    model_a = AiModelMetadata(name="model-a", base_model="org/shared-base")
+    model_a = AiModelMetadata(
+        name="model-a", base_models=[BaseModelReference("org/shared-base")]
+    )
     pkg_a = _build_ai_package(model_a, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg_a)
-    _add_base_model_lineage(pkg_a, model_a, ctx)
+    add_base_model_lineage(pkg_a, model_a, ctx)
 
-    model_b = AiModelMetadata(name="model-b", base_model="org/shared-base")
+    model_b = AiModelMetadata(
+        name="model-b", base_models=[BaseModelReference("org/shared-base")]
+    )
     pkg_b = _build_ai_package(model_b, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg_b)
-    _add_base_model_lineage(pkg_b, model_b, ctx)
+    add_base_model_lineage(pkg_b, model_b, ctx)
 
     base_packages = [
         obj
         for obj in exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "shared-base"
+        if isinstance(obj, spdx3.ai_AIPackage) and obj.name == "org/shared-base"
     ]
     assert len(base_packages) == 1
 
@@ -254,15 +283,14 @@ def test_add_base_model_lineage_relation_comment() -> None:
     exporter = Spdx3JsonExporter()
     model = AiModelMetadata(
         name="quantized-model",
-        base_model="org/base-model",
-        base_model_relation="quantized",
+        base_models=[BaseModelReference("org/base-model", relation="quantized")],
     )
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
-    ctx = _LineageContext(
+    ctx = LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    _add_base_model_lineage(pkg, model, ctx)
+    add_base_model_lineage(pkg, model, ctx)
 
     relationships = [
         obj
@@ -276,21 +304,23 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """If build_relationship() ever returns None (e.g. from_id somehow
-    unset), _add_base_model_lineage() must not add a Relationship element
+    unset), add_base_model_lineage() must not add a Relationship element
     -- covers the "skip, no relationship built" exit branch."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(
+        name="finetuned-model", base_models=[BaseModelReference("org/base-model")]
+    )
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
-    ctx = _LineageContext(
+    ctx = LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
     monkeypatch.setattr(
-        "pitloom.assemble.spdx3._ai_package.build_relationship",
+        "pitloom.assemble.spdx3._ai_lineage.build_relationship",
         lambda *args, **kwargs: None,
     )
-    _add_base_model_lineage(pkg, model, ctx)
+    add_base_model_lineage(pkg, model, ctx)
 
     relationships = [
         obj

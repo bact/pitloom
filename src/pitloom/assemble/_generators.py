@@ -8,6 +8,8 @@
 See also:
 - :mod:`pitloom.assemble._generators_shared` for the helpers shared with
   the other generators.
+- :mod:`pitloom.assemble._generators_project_options` for the options this
+  generator settles before it resolves its config.
 - :mod:`pitloom.assemble._generators_wheel` for the built-wheel generator.
 - :mod:`pitloom.assemble._generators_env` for the installed-environment
   generator.
@@ -17,6 +19,7 @@ See also:
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from pathlib import Path
 
@@ -26,6 +29,10 @@ from pitloom._sbom_io import (
     refuse_empty_output,
     refuse_empty_path,
     write_sbom_output,
+)
+from pitloom.assemble._generators_project_options import (
+    enrichment_policy,
+    warn_if_metadata_without_config,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -40,11 +47,14 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    enrichment_requested,
     require_download_override,
+    resolve_fetch_policy,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel, archive_identity, name_known
+from pitloom.core.enrich_config import ReportArgument, provenance_report_argument
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -56,8 +66,13 @@ from pitloom.core.models import get_wheel_files
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import FilesOrigin, ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import run_enrichers_for_models
+from pitloom.enrich.provenance_kit import load_reports
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
@@ -73,27 +88,6 @@ from pitloom.id_registry import (
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
-
-
-def _warn_if_metadata_without_config(
-    project_metadata: ProjectMetadata | None,
-    pitloom_config: PitloomConfig | None,
-    target_path: Path,
-) -> None:
-    """Warn when *project_metadata* is pre-supplied without *pitloom_config*
-    -- the metadata is re-read from *target_path* and the supplied value
-    discarded, so silently doing so would violate "no silent deviations".
-
-    *pitloom_config* alone is supported: it replaces the target's own
-    ``[tool.pitloom]`` (an explicit ``--config``).
-    """
-    if project_metadata is None or pitloom_config is not None:
-        return
-    warn_no_effect(
-        target_path,
-        ["project_metadata"],
-        "without pitloom_config (the project's metadata is read again from it)",
-    )
 
 
 @checked_bools
@@ -125,6 +119,8 @@ def generate_project_sbom(
     max_download_bytes: int | None = None,
     acquisition: Acquisition | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_report: ReportArgument = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Generate a Source SPDX 3 SBOM for a Python project or sdist archive.
 
@@ -135,11 +131,15 @@ def generate_project_sbom(
     with every URL of the release lookup and the download before it is
     requested (a dependency's licence lookup does not pass through it), and
     *max_download_bytes* caps the file; *project_metadata* then has no effect,
-    with one ``WARNING:``. For a local target *check_url* is not used and
-    *max_download_bytes* has no effect (one ``WARNING:``; an invalid value
-    raises all the same). *acquisition* records how an sdist was downloaded
-    (set by :func:`~pitloom.assemble.generate_pypi_sbom`): one provenance
-    record on the main package, nothing else.
+    with one ``WARNING:``. For a local directory with enrichment on (*enrich*,
+    else the config's), its AI models' declared base models are looked up on
+    the Hugging Face Hub under the same policy (*offline*, *check_url*,
+    *max_download_bytes*, else the config's); otherwise, and for an sdist
+    archive, *check_url* is not used and *max_download_bytes* has no effect
+    (one ``WARNING:``; an invalid value raises all the same). *acquisition*
+    records how an sdist was downloaded (set by
+    :func:`~pitloom.assemble.generate_pypi_sbom`): one provenance record on
+    the main package, nothing else.
 
     ``build_options`` (see :class:`~pitloom.core.build_options.BuildOptions`),
     unlike every other flag-shaped parameter here, deliberately has no
@@ -185,6 +185,20 @@ def generate_project_sbom(
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts; it never replaces them.
 
+    *provenance_report* names Model Provenance Kit reports (a path, or a
+    list of them), in place of the config's ``provenance-report``; a
+    relative one resolves against the project directory, as the config's
+    does. Each is read before the project's models are scanned, whatever
+    *enrich* says, and applied to the models it is about
+    (:mod:`pitloom.enrich.provenance_kit`); no effect on an sdist.
+
+    *provenance_scan* (``True``, or a
+    :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`)
+    runs Cisco's Model Provenance Kit on the folder of each AI model the
+    project holds that the kit reads, as
+    :func:`~pitloom.assemble.generate_model_sbom` does; no
+    ``[tool.pitloom]`` key sets it, and it has no effect on an sdist.
+
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
             (a path that is no ``str`` or ``os.PathLike``, a ``bool``
@@ -212,6 +226,8 @@ def generate_project_sbom(
         refuse_empty_path(project_dir, "project_dir")
     refuse_empty_input(project_target, "project path")
     refuse_hub_model_target(project_target)
+    reports_given = provenance_report_argument(provenance_report)
+    scan_given = provenance_scan_argument(provenance_scan)
     if isinstance(project_target, str) and is_pypi_url(project_target):
         if project_metadata is not None:
             warn_no_effect(
@@ -245,6 +261,8 @@ def generate_project_sbom(
             max_source_metadata_bytes=max_source_metadata_bytes,
             project_dir=project_dir,
             credentials=credentials,
+            provenance_report=reports_given,
+            provenance_scan=scan_given,
         )
     if max_download_bytes is not None:
         require_download_override(max_download_bytes)  # even if inert
@@ -278,25 +296,39 @@ def generate_project_sbom(
                 "use_lockfile": use_lockfile,
                 "project_dir": project_dir,
                 "max_download_bytes": max_download_bytes,
+                "provenance_report": reports_given,
+                "provenance_scan": scan_given,
             },
         )
+        reports_given = None
+        scan_given = None
     else:
         settle_inert(
             PROJECT,
             target_path,
-            {
-                "trust_model_files": trust_model_files,
-                "project_dir": project_dir,
-                "max_download_bytes": max_download_bytes,
-            },
+            {"trust_model_files": trust_model_files, "project_dir": project_dir},
         )
 
     if project_metadata is None or pitloom_config is None:
-        _warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
+        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
         project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
             target_path, use_lockfile, pitloom_config
         )
 
+    # Settled before the overrides apply, as every other option is: without
+    # enrichment nothing here downloads.
+    policy = enrichment_policy(
+        target_path,
+        enrichment_requested(enrich, pitloom_config),
+        max_download_bytes,
+        functools.partial(
+            resolve_fetch_policy,
+            pitloom_config,
+            offline=offline,
+            max_download_bytes=max_download_bytes,
+            check_url=check_url,
+        ),
+    )
     cfg = apply_overrides(
         pitloom_config,
         ConfigOverrides(
@@ -312,7 +344,16 @@ def generate_project_sbom(
             update_id_registry=update_id_registry,
             max_source_metadata_bytes=max_source_metadata_bytes,
             credentials=credentials,
+            provenance_report=reports_given,
+            provenance_scan=scan_given,
         ),
+    )
+    # Read before the scan: a report that cannot be used fails fast. An
+    # sdist's models are not scanned, so none is read for one.
+    reports = (
+        load_reports(cfg.enrich.provenance_reports, target_path)
+        if target_path.is_dir()
+        else []
     )
 
     resolved_registry = resolve_registry(
@@ -385,7 +426,7 @@ def generate_project_sbom(
             )
 
             enrichment_results_by_model = run_enrichers_for_models(
-                ai_models, cfg.enrich, target_path
+                ai_models, cfg.enrich, target_path, reports=reports, policy=policy
             )
         finally:
             cleanup_discovery()

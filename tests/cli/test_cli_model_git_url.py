@@ -15,6 +15,7 @@ See also: tests/cli/test_cli_project_git_url.py (a project at a Git URL).
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import sys
@@ -25,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
+from pitloom.assemble import generate_model_sbom
 from pitloom.cli.commands import _remote
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.fetch_policy import RemoteFetchPolicy
@@ -247,3 +249,44 @@ def test_trust_model_files_reaches_the_fetch_of_a_model_url(
     assert _run(monkeypatch, tmp_path / "work", "model", _URL, *flags) == 0
     assert fetched["trust_model_files"] is given
     assert "has no effect" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("flags", "config", "passed"),
+    [
+        pytest.param([], None, False, id="enrichment-off"),
+        pytest.param(["--enrich"], None, True, id="flag-on"),
+        pytest.param([], "enrich = true", True, id="config-on"),
+        pytest.param(["--no-enrich"], "enrich = true", False, id="flag-beats-config"),
+    ],
+)
+def test_the_download_cap_reaches_the_read_only_with_enrichment_on(
+    flags: list[str],
+    config: str | None,
+    passed: bool,
+    fetched: dict[str, object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The fetch consumes ``--max-download-bytes`` and the read is given it
+    only to bound the base model cards enrichment downloads."""
+    seen: list[dict[str, object]] = []
+
+    @functools.wraps(generate_model_sbom)
+    def spy(source: object, **kwargs: object) -> str:
+        seen.append(kwargs)
+        return generate_model_sbom(source, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr("pitloom.cli.commands.model.generate_model_sbom", spy)
+    argv = ["model", _URL, "--max-download-bytes", "4096", *flags, *_AT]
+    if config is not None:
+        file = tmp_path / "pitloom.toml"
+        file.write_text(f"[tool.pitloom]\n{config}\n", encoding="utf-8")
+        argv += ["--config", str(file)]
+    assert _run(monkeypatch, tmp_path / "work", *argv) == 0
+    assert fetched["max_bytes"] == 4096  # the fetch got it either way
+    assert len(seen) == 1
+    kwargs = seen[0]
+    assert ("max_download_bytes" in kwargs) is passed
+    if passed:
+        assert kwargs["max_download_bytes"] == 4096

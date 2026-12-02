@@ -6,9 +6,14 @@ SPDX-License-Identifier: CC0-1.0
 
 # AI model fixtures
 
-The `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `keras/`, `numpy/`, `onnx/`,
-`pytorch/`, `pytorch_pt2/`, and `safetensors/` subdirectories
-contain small AI model files used as integration test fixtures.
+The `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `hf-folder/`, `keras/`, `numpy/`,
+`onnx/`, `pytorch/`, `pytorch_pt2/`, and `safetensors/` subdirectories
+contain small AI model files used as integration test fixtures. The
+`coreml/`, `flax/`, `openvino/`, `rust_ot/` and `tflite/` subdirectories hold
+files of a few bytes in formats Pitloom recognises but does not read, and the
+`coreml_compiled/`, `coreml_package/`, `orbax/` and `tf_savedmodel/`
+subdirectories a model directory each, a few small files
+([how each was made](details/sidecar-only.md)).
 The files are committed to the repository because they are small enough
 (all under 6 MB) and stable enough to serve as reliable test inputs.
 
@@ -59,6 +64,7 @@ recognised under another suffix.
 | `gguf/ggml-vocab-phi-3.gguf` | GGUF | Tokenizer vocabulary - Phi-3 (vocab only) | MIT |
 | `gguf/mmproj-tinygemma3.gguf` | GGUF | Multimodal - CLIP vision projector | Apache-2.0 |
 | `gguf/stories260K.gguf` | GGUF | Text generation - LLaMA 260 K (TinyStories) | MIT |
+| `gguf-lineage/lineage-metadata-only.gguf` | GGUF | Metadata only (no tensors): base-model lineage keys (2 `general.base_model.*` entries) | CC0-1.0 |
 | `hdf5/example-model.h5` | HDF5 (Keras legacy) | Binary classification (10 features -> 1 output) | CC0-1.0 |
 | `keras/example-model.keras` | Keras v3 | Binary classification (10 features -> 1 output) | CC0-1.0 |
 | `numpy/example-model-v1.npy` | NumPy v1.0 | Array `[[1, 2], [3, 4]]` float32 | CC0-1.0 |
@@ -73,6 +79,16 @@ recognised under another suffix.
 | `pytorch/example-model.pt` | PyTorch classic | Linear layer (10 features -> 2 outputs) - full model save | CC0-1.0 |
 | `pytorch/example-model.pth` | PyTorch classic | Linear layer (10 features -> 2 outputs) - weights-only save | CC0-1.0 |
 | `pytorch_pt2/example-model.pt2` | PyTorch PT2 Archive | Linear regression (10 features -> 1 output) | CC0-1.0 |
+| `coreml/tiny.mlmodel` | Core ML (recognised, not read) | 4 bytes: `specificationVersion` 4, empty description | CC0-1.0 |
+| `flax/flax_model.msgpack` | Flax (recognised, not read) | 12-byte MessagePack map `{"params": {"w": 1}}` | CC0-1.0 |
+| `openvino/openvino_model.xml`, `openvino/openvino_model.bin` | OpenVINO IR (recognised, not read) | XML graph with a `net` root, and 16 zero bytes of placeholder weights | CC0-1.0 |
+| `rust_ot/rust_model.ot` | `rust_model.ot` (recognised, not read) | Stored ZIP with two entries under `archive/` | CC0-1.0 |
+| `tflite/tiny.tflite` | TensorFlow Lite (recognised, not read) | 32 bytes: `TFL3` at offset 4 | CC0-1.0 |
+| `coreml_package/tiny.mlpackage/` | Core ML package (a directory, recognised, not read) | `Manifest.json`, a 4-byte `model.mlmodel` and 16 zero bytes of weights | CC0-1.0 |
+| `coreml_compiled/tiny.mlmodelc/` | Compiled Core ML (a directory, recognised, not read) | `metadata.json` (specification version 7, coremltools 7.1), `coremldata.bin`, `model.mil`, a nested `model.mlmodel`, placeholder weights | CC0-1.0 |
+| `tf_savedmodel/tiny_savedmodel/` | TensorFlow SavedModel (a directory, recognised, not read) | `saved_model.pb` of 4 bytes (`08 01 12 00`) and placeholder `variables/` | CC0-1.0 |
+| `orbax/1/` | Orbax checkpoint step (a directory, recognised, not read) | `_CHECKPOINT_METADATA` with `item_handlers`, placeholder `default/` item | CC0-1.0 |
+| `hf-folder/` | Hugging Face folder | Local model folder: `config.json`, `generation_config.json`, `tokenizer_config.json`, `tokenizer.json`, `README.md` (text sidecars; weights supplied by `make_hf_folder()`) | CC0-1.0 |
 | `safetensors/marian-tiny-random.safetensors` | Safetensors | Machine translation - MarianMT (random weights) | MIT |
 | `safetensors/phi-tiny-random.safetensors` | Safetensors | Text generation - Phi (random weights) | Apache-2.0 |
 | `safetensors/speech2text-tiny-random.safetensors` | Safetensors | Speech recognition - Speech2Text (random weights) | Apache-2.0 |
@@ -86,6 +102,7 @@ One file per format, with source, licence and notable extracted metadata:
 - [CRFsuite](details/crfsuite.md) (`crfsuite/`)
 - [fastText](details/fasttext.md) (`fasttext/`)
 - [GGUF](details/gguf.md) (`gguf/`)
+- [Hugging Face folder](details/hf-folder.md) (`hf-folder/`)
 - [HDF5 (legacy Keras)](details/hdf5.md) (`hdf5/`)
 - [Keras v3](details/keras.md) (`keras/`)
 - [NumPy](details/numpy.md) (`numpy/`)
@@ -93,3 +110,6 @@ One file per format, with source, licence and notable extracted metadata:
 - [PyTorch classic](details/pytorch.md) (`pytorch/`)
 - [PyTorch PT2](details/pytorch-pt2.md) (`pytorch_pt2/`)
 - [Safetensors](details/safetensors.md) (`safetensors/`)
+- [Recognised, not read](details/sidecar-only.md) (`coreml/`, `flax/`,
+  `openvino/`, `rust_ot/`, `tflite/`; the directories `coreml_compiled/`,
+  `coreml_package/`, `orbax/`, `tf_savedmodel/`)

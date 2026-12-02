@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -59,6 +60,10 @@ from pitloom.core.model_extract_limit import (
     require_positive_ceiling,
 )
 from pitloom.core.provenance import ProvenanceConfig, require_max_source_metadata_bytes
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.messages import code_of, emit
 from pitloom.messages.config import Parameter
@@ -70,6 +75,7 @@ log = logging.getLogger(__name__)
 __all__ = [
     "ConfigOverrides",
     "apply_overrides",
+    "enrichment_requested",
     "load_config_file",
     "require_download_override",
     "require_model_extract_override",
@@ -133,6 +139,18 @@ class ConfigOverrides:
             ``url_credentials`` to ``"refuse"`` (a policy without it leaves
             the config's mode), so a flag never drops a fingerprint the
             project accepts nor turns its refusal off.
+        provenance_report: ``--provenance-report``: the Model Provenance
+            Kit reports to read, replacing the config's
+            ``provenance-report`` (a given empty tuple names none). Each is
+            read whatever ``enrich`` says.
+        provenance_scan: ``--provenance-scan``: run the Model Provenance
+            Kit on each local AI model folder (``True``, or a
+            :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`);
+            ``False`` or ``None`` runs it not. Like ``trust_model_files``,
+            no ``[tool.pitloom]`` key sets it (a config must not opt in):
+            :func:`apply_overrides` copies it to
+            :attr:`~pitloom.core.config.PitloomConfig.provenance_scan`,
+            which no configuration file sets.
         build_options: ``--allow-build`` and its companion flags (see
             :class:`~pitloom.core.build_options.BuildOptions`). No
             ``[tool.pitloom]`` cascade, and read by ``embed-wheel`` alone:
@@ -160,6 +178,8 @@ class ConfigOverrides:
     max_download_bytes: int | None = None
     trust_model_files: bool | None = None
     credentials: CredentialPolicy | None = None
+    provenance_report: tuple[str | os.PathLike[str], ...] | None = None
+    provenance_scan: ScanArgument = None
     build_options: BuildOptions = BuildOptions()
 
     def __post_init__(self) -> None:
@@ -168,9 +188,11 @@ class ConfigOverrides:
         never read as either value.
 
         Raises:
-            pitloom.messages.CodedTypeError: ``option-invalid``.
+            pitloom.messages.CodedTypeError: ``option-invalid``, also for a
+                ``provenance_scan`` of another type than it takes.
         """
         check_bool_fields(self)
+        provenance_scan_argument(self.provenance_scan)
 
 
 def require_model_extract_override(value: object) -> int:
@@ -203,7 +225,8 @@ def load_config_file(path: Path, *, source: str = "--config") -> PitloomConfig:
     degrading to defaults. A relative ``id-registry`` or fragment path
     resolves against the file's own directory, so the config means the same
     thing whatever directory Pitloom runs from (as a project's own
-    ``pyproject.toml`` already does).
+    ``pyproject.toml`` already does), and so does a relative
+    ``provenance-report``.
 
     A file with no ``[tool.pitloom]`` table gives the defaults and one
     ``WARNING:``, since a wrong path would otherwise pass unnoticed. A
@@ -253,6 +276,15 @@ def load_config_file(path: Path, *, source: str = "--config") -> PitloomConfig:
         cfg = dataclasses.replace(
             cfg, id_registry=GivenPath(config_dir / cfg.id_registry, cfg.id_registry)
         )
+    cfg = dataclasses.replace(
+        cfg,
+        provenance_reports=tuple(
+            report
+            if Path(report).is_absolute()
+            else GivenPath(config_dir / report, report)
+            for report in cfg.provenance_reports
+        ),
+    )
     return dataclasses.replace(
         cfg,
         fragments=[
@@ -320,6 +352,10 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
         )
     if overrides.credentials is not None:
         changes.update(_united_credentials(cfg, overrides.credentials))
+    if overrides.provenance_report is not None:
+        changes["provenance_reports"] = tuple(overrides.provenance_report)
+    if overrides.provenance_scan is not None:
+        changes["provenance_scan"] = provenance_scan_argument(overrides.provenance_scan)
     merged = dataclasses.replace(cfg, **changes)
     _require_valid_content_type_method(merged.content_type_method)
     return merged
@@ -388,3 +424,17 @@ def resolve_fetch_policy(
         offline=cfg.offline,
         check_url=check_url,
     )
+
+
+def enrichment_requested(
+    enrich: bool | None, pitloom_config: PitloomConfig | None
+) -> bool:
+    """Whether a run enriches its AI models: *enrich* (``--enrich``) when
+    given, else *pitloom_config*'s ``enrich``; off by default. With it on,
+    a local model's declared base models are looked up on the Hugging Face
+    Hub (:mod:`pitloom.enrich.base_datasets`), so the fetch options
+    (``offline``, ``max-download-bytes``, a ``check_url``) act on a target
+    that otherwise downloads nothing."""
+    if enrich is not None:
+        return enrich
+    return pitloom_config is not None and pitloom_config.enrich_local

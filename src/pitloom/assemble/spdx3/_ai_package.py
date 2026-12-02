@@ -12,16 +12,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_package_comment import package_comment
+from pitloom.assemble.spdx3._ai_tokenizer import tokenizer_hyperparameters
 from pitloom.assemble.spdx3._display_text import (
-    BASE_MODEL,
-    BASE_MODEL_RELATIONSHIP,
     escaped_properties,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
@@ -47,9 +45,8 @@ from pitloom.core.model_parameters import (
     ParameterCountRejected,
     stated_parameter_count,
 )
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.models import generate_spdx_id
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
-from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -181,15 +178,32 @@ def _add_external_identifiers_and_refs(
                 comment="Model page URL",
             )
         )
+    _add_converted_from_refs(ai_pkg, ai_model)
 
 
-@dataclass(frozen=True)
-class _LineageContext:
-    creation_info: spdx3.CreationInfo
-    doc_name: str
-    doc_uuid: str
-    exporter: Spdx3JsonExporter
-    cache: dict[str, str] = field(default_factory=dict)
+def _add_converted_from_refs(
+    ai_pkg: spdx3.ai_AIPackage, ai_model: AiModelMetadata
+) -> None:
+    """One ``altWebPage`` per distinct link of the model *ai_model* was
+    converted from (its page, then its repository): SPDX 3.0.1 has no
+    relationship for a conversion (ledger FG-19)."""
+    source = ai_model.converted_from
+    if source is None:
+        return
+    seen: set[str] = set()
+    for locator, comment in (
+        (source.url, "Source model page"),
+        (source.repo_url, "Source model repository"),
+    ):
+        if locator and locator not in seen:
+            seen.add(locator)
+            ai_pkg.externalRef.append(
+                spdx3.ExternalRef(
+                    externalRefType=spdx3.ExternalRefType.altWebPage,
+                    locator=[locator],
+                    comment=comment,
+                )
+            )
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
@@ -199,6 +213,13 @@ def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
         _source_metadata_blob(ai_model)[0],  # "huggingface" for a Hub model
         ai_model.format_info.shown_path or ai_model.url or ai_model.resolve_name()[0],
     )
+
+
+def mint_ai_package_id(name: str, doc_name: str, doc_uuid: str) -> str:
+    """A new spdxId for the ``ai_AIPackage`` named *name* in the document
+    (*doc_name*, *doc_uuid*): ``AIPackage-<name>-<n>``. The one seed of a
+    model's own package and of a base model's stub, so the two agree."""
+    return generate_spdx_id(f"AIPackage-{name}", doc_name=doc_name, doc_uuid=doc_uuid)
 
 
 def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
@@ -218,86 +239,6 @@ def warn_related_name_cut(label: str, ai_model: AiModelMetadata) -> None:
     warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, f"{label} cut")
 
 
-def _find_or_create_base_pkg(
-    base_model_str: str, ctx: _LineageContext, ai_model: AiModelMetadata
-) -> tuple[str, spdx3.ai_AIPackage | None]:
-    """Find an existing base model package, or create a new external
-    reference node; return its spdxId and the package when created."""
-    pkg_name = cap_related_name(
-        base_model_str.rsplit("/", maxsplit=1)[-1], "base model name", ai_model
-    )
-    # A package already finished has its name escaped.
-    names = {base_model_str, pkg_name}
-    names |= {escape_display_controls(name) for name in names}
-    for obj in ctx.exporter.object_set.objects:
-        if isinstance(obj, spdx3.ai_AIPackage) and obj.name in names:
-            return require_spdx_id(obj), None
-
-    base_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-    )
-    base_pkg = spdx3.ai_AIPackage(
-        spdxId=base_spdx_id,
-        name=pkg_name,
-        creationInfo=ctx.creation_info,
-    )
-    url = (
-        base_model_str
-        if base_model_str.startswith(("http://", "https://"))
-        else f"https://huggingface.co/{base_model_str}"
-    )
-    base_pkg.externalRef.append(
-        spdx3.ExternalRef(
-            externalRefType=spdx3.ExternalRefType.altWebPage,
-            locator=[url],
-            comment="Base model repository",
-        )
-    )
-    ctx.exporter.add_package(base_pkg)
-    return base_spdx_id, base_pkg
-
-
-def _add_base_model_lineage(
-    ai_pkg: spdx3.ai_AIPackage,
-    ai_model: AiModelMetadata,
-    ctx: _LineageContext,
-) -> list[tuple[str, spdx3.Element]]:
-    """Add native descendantOf Relationship linking ai_pkg to its base model;
-    return the elements created, labelled for :func:`finish_ai_package`."""
-    base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
-    if not base_model_id:
-        return []
-
-    created: list[tuple[str, spdx3.Element]] = []
-    base_model_str = str(base_model_id)
-    base_spdx_id = ctx.cache.get(base_model_str)
-    if base_spdx_id is None:
-        base_spdx_id, base_pkg = _find_or_create_base_pkg(base_model_str, ctx, ai_model)
-        ctx.cache[base_model_str] = base_spdx_id
-        if base_pkg is not None:
-            created.append((BASE_MODEL, base_pkg))
-
-    rel_relation = ai_model.base_model_relation or ai_model.extra_data.get(
-        "hf.base_model_relation"
-    )
-
-    rel = build_relationship(
-        from_id=require_spdx_id(ai_pkg),
-        to_ids=[base_spdx_id],
-        rel_type=spdx3.RelationshipType.descendantOf,
-        doc_name=ctx.doc_name,
-        doc_uuid=ctx.doc_uuid,
-        creation_info=ctx.creation_info,
-        id_suffix="Relationship-lineage",
-    )
-    if rel:
-        if rel_relation:
-            rel.comment = f"base_model_relation:{rel_relation}"
-        ctx.exporter.add_relationship(rel)
-        created.append((BASE_MODEL_RELATIONSHIP, rel))
-    return created
-
-
 def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:
     """*ai_model*'s parameter count, checked as a stated one: a value that is
     not a count (a hand-built one) gives none, with one ``WARNING:``."""
@@ -309,6 +250,24 @@ def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:
         return None
 
 
+#: The ``ai_hyperparameter`` key of the model family: SPDX 3.0.1 (and the
+#: 3.1 development model) has no property for it (ledger FG-20).
+MODEL_FAMILY_KEY = "model_family"
+
+
+def _family_entry(ai_model: AiModelMetadata, keys: set[str]) -> list[tuple[str, str]]:
+    """*ai_model*'s model family as a hyperparameter entry; none when it
+    states none, or when a hyperparameter of that key (in *keys*) already
+    stands for it."""
+    family = (ai_model.model_family or "").strip()
+    if not family:
+        return []
+    if MODEL_FAMILY_KEY in keys:
+        log.debug("a %s hyperparameter is stated; kept as given", MODEL_FAMILY_KEY)
+        return []
+    return [(MODEL_FAMILY_KEY, family)]
+
+
 def _populate_ai_pkg_hyperparameters(
     ai_pkg: spdx3.ai_AIPackage, ai_model: AiModelMetadata
 ) -> bool:
@@ -317,6 +276,8 @@ def _populate_ai_pkg_hyperparameters(
     items = [
         (str(key), value_text(val)) for key, val in ai_model.hyperparameters.items()
     ]
+    items += tokenizer_hyperparameters(ai_model)
+    items += _family_entry(ai_model, {key for key, _ in items})
     count = _checked_parameter_count(ai_model)
     if count is not None:
         kept = [item for item in items if item[0] != PARAMETER_COUNT_KEY]
@@ -447,10 +408,7 @@ def _build_ai_package(
     provenance comment is written too."""
     pkg_name, _ = ai_model.resolve_name()
     ai_pkg = spdx3.ai_AIPackage(
-        spdxId=entity_spdx_id
-        or generate_spdx_id(
-            f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
-        ),
+        spdxId=entity_spdx_id or mint_ai_package_id(pkg_name, doc_name, doc_uuid),
         name=pkg_name,
         creationInfo=creation_info,
     )
@@ -470,11 +428,11 @@ def _build_ai_package(
     if ai_model.description:
         ai_pkg.description = ai_model.description
 
-    type_of_model_values: list[str] = []
-    if ai_model.type_of_model:
-        type_of_model_values.append(ai_model.type_of_model)
-    if ai_model.architecture:
-        type_of_model_values.append(ai_model.architecture)
+    # One value once, in first-seen order: a GGUF architecture and a
+    # config.json model_type can both say "gpt2".
+    type_of_model_values = list(
+        dict.fromkeys(v for v in (ai_model.type_of_model, ai_model.architecture) if v)
+    )
     if type_of_model_values:
         ai_pkg.ai_typeOfModel = type_of_model_values
 

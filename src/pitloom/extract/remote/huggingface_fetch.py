@@ -34,7 +34,12 @@ from typing import Any
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
-from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
+from pitloom.enrich.readme import (
+    MODEL_CARD_CAP,
+    CardKind,
+    read_card,
+    read_card_strict,
+)
 from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
@@ -156,6 +161,32 @@ def _load_model_card(
     if "tags" in card_data:
         card_data["tags"] = _unique_list(card_data["tags"])
     return text or None, card_data
+
+
+def read_base_card(
+    hub: HubFiles, model_id: str, revision: str | None
+) -> dict[str, Any] | None:
+    """The frontmatter of the card of *model_id* at *revision* (a model
+    other than the one the run is about), as :func:`_load_model_card` gives
+    it: ``{}``, silently, when the repository has no ``README.md`` or the
+    card has no frontmatter (it states none); ``None`` when the card is
+    there but was not read -- its download failed or was over the cap, or
+    it could not be read or parsed -- said once by the reader
+    (:meth:`HubFiles.read_checked`,
+    :func:`~pitloom.enrich.readme.read_card_strict`)."""
+    kind = FileKind(MODEL_CARD_CAP, "model card not read")
+    local_path, failed = hub.read_checked(
+        model_id, "README.md", revision=revision, kind=kind
+    )
+    if local_path is None:
+        return None if failed else {}
+    read = read_card_strict(local_path, HUB_MODEL_CARD, name=model_id)
+    if read is None:
+        return None
+    card_data = dict(read[1] or {})
+    if "tags" in card_data:
+        card_data["tags"] = _unique_list(card_data["tags"])
+    return card_data
 
 
 def _unique_list(value: Any) -> Any:

@@ -27,6 +27,7 @@ import pytest
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata
 from pitloom.id_registry import DEFAULT_ID_REGISTRY_FILENAME, IdRegistry
 from pitloom.messages import code_of
@@ -309,8 +310,7 @@ def test_build_model_base_model_lineage() -> None:
     """
     meta = AiModelMetadata(
         name="my-finetuned-model",
-        base_model="Qwen/Qwen2.5-Math-1.5B",
-        base_model_relation="finetune",
+        base_models=[BaseModelReference("Qwen/Qwen2.5-Math-1.5B", relation="finetune")],
     )
     exporter = build_model(meta, CreationMetadata())
     graph = json.loads(exporter.to_json(pretty=True)).get("@graph", [])
@@ -318,7 +318,7 @@ def test_build_model_base_model_lineage() -> None:
     ai_pkgs = [e for e in graph if e.get("type") == "ai_AIPackage"]
     assert len(ai_pkgs) == 2
     derived_pkg = next(p for p in ai_pkgs if p["name"] == "my-finetuned-model")
-    base_pkg = next(p for p in ai_pkgs if p["name"] == "Qwen2.5-Math-1.5B")
+    base_pkg = next(p for p in ai_pkgs if p["name"] == "Qwen/Qwen2.5-Math-1.5B")
 
     ext_refs = base_pkg.get("externalRef", [])
     assert any(

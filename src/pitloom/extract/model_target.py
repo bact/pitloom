@@ -8,16 +8,21 @@ and a file in it: a Python project or one AI model file. The one rule of
 ``loom model``, :func:`pitloom.assemble.generate` and a Git URL, for every
 model format: a file is a model by its content (the scan's header sniff),
 a folder's candidates are chosen by the scan's suffix filter
-(:func:`~pitloom.extract.scanner.is_model_candidate_name`), and a refusal is
+(:func:`~pitloom.extract.scan_candidates.is_scan_candidate_name`), and a refusal is
 worded as for a model file named on its own.
 
 A folder is read non-recursively. Under :data:`AUTO` a named model file
 wins over the folder's project; a folder with a project config is a
-project; else its one model file is the target. Several model files, or
-none, are refused (``model-ambiguous``, ``project-or-model-not-found``).
+project; a folder that is itself a model directory (a Core ML
+``.mlpackage``, a SavedModel: :mod:`pitloom.extract._model_directory`) is
+that model; else its one model, a file or a model directory in it, is the
+target, counting one model in several serialisations once
+(:mod:`pitloom.extract._model_grouping`). Several models, or none, are
+refused (``model-ambiguous``, ``project-or-model-not-found``).
 
 See also: :mod:`pitloom.extract._model_named` (a file named on its own,
 whose public names this module re-exports),
+:mod:`pitloom.extract._model_folder` (the models in a folder),
 :mod:`pitloom.extract.scanner` (the read rule),
 :mod:`pitloom.core.project_markers` (what makes a project) and
 :mod:`pitloom.core.lfs_pointer` (a Git LFS pointer in place of a model).
@@ -26,19 +31,29 @@ whose public names this module re-exports),
 from __future__ import annotations
 
 import logging
-import operator
 import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NoReturn
 
 from pitloom.core.ai_metadata import AiModelFormat
-from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import InternalError
-from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
+from pitloom.core.lfs_pointer import warn_pointers_not_read
 from pitloom.core.project import is_sdist_archive
 from pitloom.core.project_markers import has_project_config
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
+from pitloom.extract._model_directory import is_container, is_package_root
+from pitloom.extract._model_directory_disk import listed_names, recognise_on_disk
+from pitloom.extract._model_folder import (
+    MAX_FOLDER_CANDIDATES,
+    FolderModels,
+    model_files_in,
+    read_models,
+    say_unlisted,
+    shown_in,
+    unread_models,
+)
+from pitloom.extract._model_grouping import say_container_unlisted
 from pitloom.extract._model_named import (
     ModelFile,
     has_model_suffix,
@@ -50,37 +65,27 @@ from pitloom.extract._model_named import (
 )
 from pitloom.extract.ai_model import (
     detect_ai_model_format_from_header,
-    detect_ai_model_format_from_name,
     read_ai_model_header,
 )
-from pitloom.extract.scanner import (
-    is_model_candidate_name,
-    scan_step,
-    sniff_model_format,
-)
-from pitloom.extract.scanner_project import (
-    local_model_candidate,
-    remote_reader_gate,
-)
-from pitloom.messages import (
-    CodedValueError,
-    emit,
-)
-from pitloom.messages.files import (
-    Cap,
-    file_unreadable_error,
-    warn_over_cap,
-)
+from pitloom.extract.ai_model.sidecar_only import beside
+from pitloom.extract.scanner_project import remote_reader_gate
+from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.models import (
+    AMBIGUOUS_DIRECTORY_LINE,
+    AMBIGUOUS_ERROR_LINE,
+    AMBIGUOUS_FILE_LINE,
+    AMBIGUOUS_MIXED_FILE_LINE,
+    AMBIGUOUS_MODELS_ERROR_LINE,
+    MODEL_AMBIGUOUS,
     MODEL_WRONG_FORMAT,
-    NOT_A_MODEL_LINE,
+    NO_MODEL_IN_DIRECTORY_LINE,
 )
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
-    MODEL_AMBIGUOUS_OVER_CAP,
     NAMED_NOT_A_MODEL_LINE,
+    NO_PROJECT_ONE_DIRECTORY_LINE,
     NO_PROJECT_ONE_MODEL_LINE,
     NO_SBOM_TARGET,
+    ONE_DIRECTORY_LINE,
     ONE_MODEL_LINE,
     TARGET_AMBIGUOUS,
 )
@@ -115,11 +120,6 @@ PROJECT: Final = "project"
 MODEL: Final = "model"
 _MODES: Final = frozenset({AUTO, PROJECT, MODEL})
 
-#: Most files a folder may hold whose name could be a model's: each is
-#: sniffed (a bounded header read), so a folder of more is not read, said in
-#: one ``over-cap`` warning, and refused (``model-ambiguous/over-cap``).
-MAX_FOLDER_CANDIDATES = 1000
-
 
 @dataclass(frozen=True)
 class SbomTarget:
@@ -136,93 +136,10 @@ class SbomTarget:
     model: ModelFile | None = None
 
 
-def _shown(prefix: str, name: str) -> str:
-    """*name* under the POSIX *prefix* (none: *name* alone)."""
-    return f"{prefix}/{name}" if prefix else name
-
-
 def say_reading_folder(shown: str) -> None:
     """Say, in one ``INFO:``, that the file named *shown* is not read as a
     model and its folder is read instead."""
     emit(log, TARGET_AMBIGUOUS, logging.INFO, line=NAMED_NOT_A_MODEL_LINE, file=shown)
-
-
-def _candidate_names(folder: Path) -> list[str]:
-    """The names of *folder*'s regular files whose suffix could be a
-    model's, sorted as plain ``str``. In a Git URL's temporary clone a link
-    is not followed: it could lead out of the clone."""
-    follow = not in_remote_clone()
-    with os.scandir(folder) as entries:
-        return sorted(
-            entry.name
-            for entry in entries
-            if entry.is_file(follow_symlinks=follow)
-            and is_model_candidate_name(entry.name)
-        )
-
-
-def model_files_in(
-    folder: Path, shown_prefix: str = "", *, subject: str | None = None
-) -> list[ModelFile]:
-    """The model files directly in *folder* (no subfolder), in name order:
-    each file the scan's suffix filter keeps whose header confirms a format,
-    a file that is not one said in the scan's words. Each is named
-    *shown_prefix* ``/`` its name (its name alone for ``""``). Git LFS
-    pointers beside a model get one summary ``WARNING:``; a folder of
-    pointers and no model is refused as its first pointer, with no warning.
-
-    Raises:
-        pitloom.messages.CodedValueError: ``model-ambiguous/over-cap``
-            naming *subject* (default: *folder*), when more than
-            :data:`MAX_FOLDER_CANDIDATES` names could be models (after one
-            ``over-cap`` warning: no file is read); ``lfs-pointer``, for
-            pointers only; ``file-unreadable``, when no file is a model and
-            one could not be read (each said in its ``WARNING:`` first).
-        OSError: *folder* cannot be listed.
-    """
-    names = _candidate_names(folder)
-    if len(names) > MAX_FOLDER_CANDIDATES:
-        where = str(folder) if subject is None else subject
-        cap = Cap(MAX_FOLDER_CANDIDATES, "entry", "model-candidate", "DIR")
-        warn_over_cap(log, cap, where, "no file read")
-        raise CodedValueError(
-            MODEL_AMBIGUOUS_OVER_CAP, path=where, limit=MAX_FOLDER_CANDIDATES
-        )
-    found: list[ModelFile] = []
-    pointers: list[str] = []
-    unreadable: list[tuple[str, OSError]] = []
-    paths: dict[str, Path] = {}
-    for name in names:
-        path, shown = folder / name, _shown(shown_prefix, name)
-        paths[shown] = path
-        candidate = local_model_candidate(path, shown=shown)
-        fmt = scan_step(candidate, sniff_model_format, pointers, unreadable)
-        if fmt is not None:
-            found.append(ModelFile(path, shown, fmt))
-    if found:
-        warn_pointers_not_read(pointers)
-    else:
-        # The refusal of a folder of pointers names the first and says what
-        # to do, so a summary warning would repeat it with other advice.
-        _refuse_unread(paths, pointers, unreadable)
-    return found
-
-
-def _refuse_unread(
-    paths: dict[str, Path],
-    pointers: list[str],
-    unreadable: list[tuple[str, OSError]],
-) -> None:
-    """For a folder with no model file: refuse it as its first Git LFS
-    pointer, else as its first candidate that could not be read; return
-    when there is neither (*paths*: each candidate by its shown name)."""
-    if pointers:
-        first = min(pointers)
-        refuse_named_pointer(paths[first], shown=first)
-    if unreadable:
-        shown, exc = min(unreadable, key=operator.itemgetter(0))
-        model_format = detect_ai_model_format_from_name(shown)
-        raise file_unreadable_error(exc, file=shown, model_format=model_format)
 
 
 def is_model_file_target(path: str | os.PathLike[str]) -> bool:
@@ -244,7 +161,9 @@ def is_model_file_target(path: str | os.PathLike[str]) -> bool:
         header = read_ai_model_header(target)
     except OSError:
         return False
-    fmt = detect_ai_model_format_from_header(header, target.name)
+    fmt = detect_ai_model_format_from_header(
+        header, target.name, sibling=beside(target)
+    )
     return fmt != AiModelFormat.UNKNOWN
 
 
@@ -253,7 +172,9 @@ def _refuse_folder(subject: str, mode: str) -> NoReturn:
     only, as a path that is not a model (``model-wrong-format``); else as
     neither a project nor a model (``project-or-model-not-found``)."""
     if mode == MODEL:
-        raise CodedValueError(MODEL_WRONG_FORMAT, line=NOT_A_MODEL_LINE, path=subject)
+        raise CodedValueError(
+            MODEL_WRONG_FORMAT, line=NO_MODEL_IN_DIRECTORY_LINE, path=subject
+        )
     raise CodedValueError(NO_SBOM_TARGET, path=subject)
 
 
@@ -277,8 +198,11 @@ def resolve_sbom_target(
     2. :data:`PROJECT`, or :data:`AUTO` with a project config
        (:func:`~pitloom.core.project_markers.has_project_config`): the
        project; its reader keeps its own errors.
-    3. The folder's one model file (:func:`model_files_in`), said in one
-       ``INFO:``.
+    3. The folder itself, when it is a model directory (a Core ML
+       ``.mlpackage``, a SavedModel, an Orbax checkpoint:
+       :func:`~pitloom.extract._model_directory.recognise_on_disk`).
+    4. The folder's one model, a file or a model directory in it
+       (:func:`model_files_in`), said in one ``INFO:``.
 
     Messages name a file *shown_prefix* ``/`` its name, and the folder
     *subject* (a path, or a URL with no credentials). In a Git URL's clone a
@@ -304,7 +228,7 @@ def resolve_sbom_target(
         raise InternalError(f"unknown SBOM target mode {mode!r}")
     where = Path(folder)
     if file and mode != PROJECT:
-        shown = _shown(shown_prefix, file)
+        shown = shown_in(shown_prefix, file)
         strict = mode == MODEL or has_model_suffix(file)
         model = named_file(where / file, shown, strict=strict, root=where)
         if model is not None:
@@ -312,17 +236,77 @@ def resolve_sbom_target(
         say_reading_folder(shown)
     if mode == PROJECT or (mode == AUTO and has_project_config(where)):
         return SbomTarget(PROJECT, where)
-    models = model_files_in(where, shown_prefix, subject=subject)
+    found = FolderModels(where, shown_prefix, subject)
+    read = read_models(found)
+    if read:
+        warn_pointers_not_read(found.pointers)
+        models = [model for _, model in read]
+    else:
+        itself = _folder_itself(where, shown_prefix or subject)
+        if itself is not None:  # the folder is a model directory: that model
+            return SbomTarget(MODEL, where, itself)
+        models = unread_models(found)
     if len(models) == 1:
         model = models[0]
-        line = NO_PROJECT_ONE_MODEL_LINE if mode == AUTO else ONE_MODEL_LINE
-        emit(log, TARGET_AMBIGUOUS, logging.INFO, line=line, file=model.shown)
+        emit(
+            log,
+            TARGET_AMBIGUOUS,
+            logging.INFO,
+            line=_one_line(model, mode),
+            file=model.shown,
+        )
+        if read:
+            say_unlisted(found, read[0])
         return SbomTarget(MODEL, where, model)
     if not models:
         _refuse_folder(subject, mode)
-    for model in models:
-        emit(log, MODEL_AMBIGUOUS, logging.INFO, file=model.shown)
-    raise CodedValueError(MODEL_AMBIGUOUS, path=subject, count=len(models))
+    _refuse_several(models, subject)
+
+
+def _refuse_several(models: list[ModelFile], subject: str) -> NoReturn:
+    """Refuse the folder *subject*, which holds several *models*, naming
+    each first in one ``INFO:``: a model directory among them as one."""
+    directories = [os.path.isdir(model.path) for model in models]
+    mixed = any(directories)
+    for model, directory in zip(models, directories, strict=True):
+        if directory:
+            line = AMBIGUOUS_DIRECTORY_LINE
+        else:
+            line = AMBIGUOUS_MIXED_FILE_LINE if mixed else AMBIGUOUS_FILE_LINE
+        emit(log, MODEL_AMBIGUOUS, logging.INFO, line=line, file=model.shown)
+    if mixed:
+        raise CodedValueError(
+            MODEL_AMBIGUOUS,
+            line=AMBIGUOUS_MODELS_ERROR_LINE,
+            path=subject,
+            number=len(models),
+        )
+    raise CodedValueError(
+        MODEL_AMBIGUOUS, line=AMBIGUOUS_ERROR_LINE, path=subject, count=len(models)
+    )
+
+
+def _one_line(model: ModelFile, mode: str) -> Line:
+    """The ``target-ambiguous`` line that names the folder's one model
+    *model*, a file or a model directory, for an SBOM of *mode*."""
+    directory = os.path.isdir(model.path)
+    if mode == AUTO:
+        return NO_PROJECT_ONE_DIRECTORY_LINE if directory else NO_PROJECT_ONE_MODEL_LINE
+    return ONE_DIRECTORY_LINE if directory else ONE_MODEL_LINE
+
+
+def _folder_itself(where: Path, shown: str) -> ModelFile | None:
+    """The folder *where* (named *shown*) as its model when it is a model
+    directory (it holds no model file of a format Pitloom reads: the caller
+    asked); a container's marker in a Python package or project is none,
+    said in one ``INFO:``."""
+    fmt = recognise_on_disk(where, shown)
+    if fmt is None:
+        return None
+    if is_container(fmt) and is_package_root(listed_names(where)):
+        say_container_unlisted(shown, fmt, package=True)
+        return None
+    return ModelFile(where, shown, fmt)
 
 
 def resolve_model_file(

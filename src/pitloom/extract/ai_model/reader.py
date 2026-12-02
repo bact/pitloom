@@ -6,7 +6,9 @@
 """Format detection and reader dispatch for AI model files.
 
 Supports CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX, PyTorch,
-PyTorch PT2, and Safetensors formats.
+PyTorch PT2, and Safetensors formats, and recognises (without reading)
+TensorFlow Lite, Flax, Core ML ``.mlmodel``, OpenVINO IR and
+``rust_model.ot`` (:mod:`pitloom.extract.ai_model.sidecar_only`).
 
 Some formats require optional dependencies to read metadata:
 
@@ -18,6 +20,10 @@ Some formats require optional dependencies to read metadata:
     pip install pitloom[onnx]        # for ONNX support
     pip install pitloom[pytorch]     # for PyTorch support
     pip install pitloom[safetensors] # for Safetensors support
+
+See also: :mod:`pitloom.extract.ai_model._reader_registry` for
+:class:`FormatInfo` and :data:`REGISTRY`, each format's reader (re-exported
+here).
 """
 
 from __future__ import annotations
@@ -25,7 +31,6 @@ from __future__ import annotations
 import os
 import stat
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import NoReturn
 
@@ -35,18 +40,14 @@ from pitloom.core.lfs_pointer import (
     opens_lfs_pointer,
     refuse_named_pointer,
 )
-from pitloom.extract.ai_model.crfsuite import read_crfsuite
-from pitloom.extract.ai_model.fasttext import read_fasttext
-from pitloom.extract.ai_model.gguf import read_gguf
-from pitloom.extract.ai_model.hdf5 import read_hdf5
-from pitloom.extract.ai_model.keras import read_keras
-from pitloom.extract.ai_model.numpy import read_numpy
-from pitloom.extract.ai_model.onnx import read_onnx
-from pitloom.extract.ai_model.pytorch import read_pytorch
-from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
-from pitloom.extract.ai_model.safetensors import (
-    SAFETENSORS_FORMAT_MAX_HEADER_BYTES,
-    read_safetensors,
+from pitloom.extract.ai_model._reader_registry import REGISTRY, FormatInfo
+from pitloom.extract.ai_model.safetensors import SAFETENSORS_FORMAT_MAX_HEADER_BYTES
+from pitloom.extract.ai_model.sidecar_only import (
+    NEEDS_PAIR,
+    PREFIX_BYTES,
+    beside,
+    pair_name,
+    recognise,
 )
 from pitloom.messages import (
     CodedValueError,
@@ -81,44 +82,10 @@ __all__ = [
 ]
 
 
-@dataclass(frozen=True)
-class FormatInfo:
-    """Associates an :class:`AiModelFormat` with its metadata reader function.
-
-    Format identification metadata (extensions, magic bytes) lives on the
-    :class:`AiModelFormat` enum member itself.  :class:`FormatInfo` only
-    registers the reader/extractor for a given format.
-
-    Attributes:
-        format: The :class:`~pitloom.core.ai_metadata.AiModelFormat` value.
-        reader: Callable that extracts :class:`AiModelMetadata` from a file
-            of this format, or ``None`` if no reader is registered.
-    """
-
-    format: AiModelFormat
-    reader: Callable[[Path], AiModelMetadata] | None = None
-
-
-# Registry of all supported AI model formats - ordered alphabetically by name.
-# Format identification metadata (extensions, magic bytes) is on AiModelFormat.
-# Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
-# followed by an opening '{'; this heuristic lives in _match_magic.
-REGISTRY: tuple[FormatInfo, ...] = (
-    FormatInfo(format=AiModelFormat.CRFSUITE, reader=read_crfsuite),
-    FormatInfo(format=AiModelFormat.FASTTEXT, reader=read_fasttext),
-    FormatInfo(format=AiModelFormat.GGUF, reader=read_gguf),
-    FormatInfo(format=AiModelFormat.HDF5, reader=read_hdf5),
-    FormatInfo(format=AiModelFormat.KERAS, reader=read_keras),
-    FormatInfo(format=AiModelFormat.NUMPY, reader=read_numpy),
-    FormatInfo(format=AiModelFormat.ONNX, reader=read_onnx),
-    FormatInfo(format=AiModelFormat.PYTORCH, reader=read_pytorch),
-    FormatInfo(format=AiModelFormat.PYTORCH_PT2, reader=read_pytorch_pt2),
-    FormatInfo(format=AiModelFormat.SAFETENSORS, reader=read_safetensors),
-)
-
 # Number of bytes needed to run all header checks: the longest Git LFS
-# opening line; the magic checks (8-byte HDF5 + 1 for Safetensors) need fewer.
-SNIFF_BYTES: int = LFS_OPENING_BYTES
+# opening line; the magic checks (8-byte HDF5 + 1 for Safetensors) need fewer;
+# the OpenVINO IR check scans the prologue of an XML text.
+SNIFF_BYTES: int = max(LFS_OPENING_BYTES, PREFIX_BYTES)
 
 # Derived lookups - built from AiModelFormat enum members and REGISTRY.
 _EXTENSION_TO_FORMAT: dict[str, AiModelFormat] = {
@@ -248,7 +215,9 @@ def detect_ai_model_format_from_name(name: str) -> AiModelFormat:
     )
 
 
-def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelFormat:
+def detect_ai_model_format_from_header(
+    header: bytes, name: str, *, sibling: Callable[[str], bool] | None = None
+) -> AiModelFormat:
     """Detect a model format from its leading bytes and its file name.
 
     A file is a model of the format its header proves, or of the format its
@@ -265,6 +234,17 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
        (no signature at offset 0). A suffix whose format has a magic
        (GGUF, fastText ``.ftz``, NumPy ``.npy``, Safetensors) is not a
        model without it: a Git LFS pointer is text.
+    3. **Recognised, not read** - between the two, and only for a name
+       whose suffix names no format Pitloom reads (``x.onnx`` with ``TFL3``
+       at offset 4 is decided by step 2, an ONNX model whose read fails):
+       a file of a format of
+       :mod:`pitloom.extract.ai_model.sidecar_only` (TensorFlow Lite, Flax,
+       Core ML, OpenVINO IR, ``rust_model.ot``) by its leading bytes and
+       name: TensorFlow Lite by its magic alone, whatever else its name;
+       Flax and ``rust_model.ot`` by their exact names, Core ML by its
+       ``.mlmodel`` suffix and OpenVINO IR by its ``.xml`` suffix (and the
+       ``.bin`` beside it), each also by its bytes; no name admits a file
+       alone.
 
     An empty *header* (an absent, empty or non-regular file) and a Git LFS
     pointer (see :func:`is_git_lfs_pointer`) are never a model, whatever the
@@ -272,7 +252,11 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
 
     Args:
         header: Up to :data:`SNIFF_BYTES` leading bytes of the file.
-        name: A file name or POSIX archive name; only its suffix is used.
+        name: A file name or POSIX archive name; its suffix, and for a
+            recognised, not read format its name.
+        sibling: Whether a file of a given name is beside the file (an
+            OpenVINO IR needs its ``.bin``: without this, none is found, so
+            such an ``.xml`` is no model).
 
     Returns:
         Detected :class:`AiModelFormat`, or :attr:`AiModelFormat.UNKNOWN`.
@@ -282,7 +266,15 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
     fmt = _match_magic(header)
     if fmt != AiModelFormat.UNKNOWN or not header:
         return fmt
-    admits = _EXTENSION_ADMITS.get(PurePosixPath(name).suffix.lower())
+    suffix = PurePosixPath(name).suffix.lower()
+    if suffix not in _EXTENSION_TO_FORMAT:  # a read format's suffix decides
+        recognised = recognise(header, name)
+        if recognised is not None and (
+            recognised not in NEEDS_PAIR
+            or (sibling is not None and sibling(pair_name(name)))
+        ):
+            return recognised
+    admits = _EXTENSION_ADMITS.get(suffix)
     if admits is not None and admits(header):
         return detect_ai_model_format_from_name(name)
     return AiModelFormat.UNKNOWN
@@ -417,7 +409,9 @@ def detect_ai_model_format(model_path: Path) -> AiModelFormat:
         return detect_ai_model_format_from_name(model_path.name)
     if not header and not os.path.isfile(model_path):
         return detect_ai_model_format_from_name(model_path.name)
-    return detect_ai_model_format_from_header(header, model_path.name)
+    return detect_ai_model_format_from_header(
+        header, model_path.name, sibling=beside(model_path)
+    )
 
 
 def read_ai_model(

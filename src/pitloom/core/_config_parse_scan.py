@@ -70,6 +70,25 @@ def _read_content_type_overrides(
     return tuple(overrides)
 
 
+def _read_provenance_reports(pitloom_data: dict[str, Any]) -> tuple[str, ...]:
+    """Read ``[tool.pitloom] provenance-report``: a Model Provenance Kit
+    report's path, or an array of them, each a non-empty string; ``()``
+    when absent."""
+    place = ConfigPlace("tool.pitloom").at("provenance-report")
+    value = pitloom_data.get("provenance-report")
+    if value is None:
+        return ()
+    reports = [value] if isinstance(value, str) else value
+    if not isinstance(reports, list):
+        raise config_invalid(place, "string-or-array", got=value)
+    for report in reports:
+        if not isinstance(report, str):
+            raise config_invalid(place, "string-or-array", got=value)
+        if not report:
+            raise config_invalid(place, "non-empty", got=report)
+    return tuple(reports)
+
+
 def _read_extract_file_header(pitloom_data: dict[str, Any]) -> bool:
     """Read ``[tool.pitloom] extract-file-header``."""
     return _read_bool_setting(pitloom_data, "extract-file-header", True)

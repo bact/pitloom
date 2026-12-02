@@ -8,6 +8,9 @@
 These classes are the format-neutral internal representation of AI model
 metadata. They have no dependency on any SBOM library or model file format
 library, making them easy to test and to consume from any serialiser.
+
+See also: :mod:`pitloom.core._ai_model_format` for
+:class:`AiModelFormat` and the model file suffixes (re-exported here).
 """
 
 from __future__ import annotations
@@ -15,86 +18,37 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from enum import Enum
 from pathlib import PurePosixPath
 from typing import Any, TypedDict
 
+# Re-exported (``as``): callers import the format and its suffixes from here.
+# pylint: disable-next=useless-import-alias,unused-import
+from pitloom.core._ai_model_format import (  # noqa: F401
+    SHARED_MODEL_SUFFIXES as SHARED_MODEL_SUFFIXES,
+)
+
+# pylint: disable-next=useless-import-alias
+from pitloom.core._ai_model_format import AiModelFormat as AiModelFormat
+
+# pylint: disable-next=useless-import-alias,unused-import
+from pitloom.core._ai_model_format import (  # noqa: F401
+    model_file_suffixes as model_file_suffixes,
+)
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_companion import CompanionFile
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.model_variant import VariantSet
 from pitloom.core.provenance import provenance_segment
+from pitloom.core.provenance_finding import KitFinding
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
+from pitloom.core.tokenizer_metadata import TokenizerInfo
 from pitloom.messages.files import Cap
 
 # Provenance of a name derived from the model's file name
 FILE_NAME_STEM_PROVENANCE = "Source: Pitloom generator | Method: file_name_stem"
-
-
-class AiModelFormat(str, Enum):
-    """Supported AI model file formats.
-
-    Attributes:
-        extensions: File extensions (lowercase, with leading dot) that
-            unambiguously identify this format and are used as the
-            extension-fallback detection step.  Extensions shared across
-            formats (e.g. ``.bin``) are omitted; those files are identified
-            by magic bytes instead.
-        magic: Fixed magic-byte prefix at byte offset 0, or ``None`` when
-            the format has no fixed file-level signature or shares its
-            signature with other formats (like ZIP-based formats).
-    """
-
-    # Declare instance attributes so static type checkers recognise them.
-    extensions: tuple[str, ...]
-    magic: bytes | None
-
-    def __new__(
-        cls,
-        value: str,
-        extensions: tuple[str, ...] = (),
-        magic: bytes | None = None,
-    ) -> AiModelFormat:
-        obj = str.__new__(cls, value)
-        obj._value_ = value  # pyrefly: ignore[missing-attribute]
-        return obj  # pyrefly: ignore[bad-return]
-
-    def __init__(
-        self,
-        # pylint: disable-next=unused-argument  # consumed by __new__
-        value: str,
-        extensions: tuple[str, ...] = (),
-        magic: bytes | None = None,
-    ) -> None:
-        self.extensions = extensions
-        self.magic = magic
-
-    def __str__(self) -> str:
-        return str(self.value)
-
-    UNKNOWN = "unknown"
-    CRFSUITE = ("crfsuite", (".crfsuite",), b"lCRF")
-    FASTTEXT = ("fasttext", (".ftz",), b"\xba\x16\x4f\x2f")
-    GGUF = ("gguf", (".gguf",), b"GGUF")
-    HDF5 = ("hdf5", (".h5", ".hdf5"), b"\x89HDF\r\n\x1a\n")
-    KERAS = ("keras", (".keras",))
-    NUMPY = ("numpy", (".npy", ".npz"), b"\x93NUMPY")
-    ONNX = ("onnx", (".onnx",))
-    PYTORCH = ("pytorch", (".pt", ".pth"))
-    PYTORCH_PT2 = ("pytorch_pt2", (".pt2",))
-    SAFETENSORS = ("safetensors", (".safetensors",))
-
-
-# Suffixes several formats share; a file with one is a model only when its
-# header proves a format.
-SHARED_MODEL_SUFFIXES: frozenset[str] = frozenset({".bin", ".model"})
-
-
-def model_file_suffixes() -> frozenset[str]:
-    """Every suffix a model file of a supported format can have."""
-    return SHARED_MODEL_SUFFIXES | {
-        ext for fmt in AiModelFormat for ext in fmt.extensions
-    }
 
 
 #: Most code points of the name shown for a model (:meth:`AiModelMetadata.
@@ -391,11 +345,22 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
-    base_model_relation: str | None = None
+    # The models this one derives from, in stated order, each with its
+    # derivation kind as stated (pitloom.core.base_model). None: no source
+    # states any; []: a source states there is none.
+    # Maps to SPDX 3: one Relationship descendantOf per base model
+    base_models: list[BaseModelReference] | None = None
+
+    # The model this file was converted from, as the file states it (GGUF
+    # general.source.*: its page and repository), its provenance under
+    # "converted_from". Not a base model: no derivation is stated.
+    # Maps to SPDX 3: externalRef altWebPage on the model package
+    converted_from: BaseModelReference | None = None
+
+    # The model family as its source states it (GGUF general.basename, a
+    # config.json model_type), its provenance under "model_family".
+    # Maps to SPDX 3: ai_hyperparameter as key="model_family"
+    model_family: str | None = None
 
     # General model metadata
     domain: list[str] = field(default_factory=list)
@@ -463,6 +428,27 @@ class AiModelMetadata:
     # file (read, write, both, or unknown), one entry per script, sorted by
     # distribution path by the scanner
     usage_files: list[ModelUsage] = field(default_factory=list)
+
+    # The tokenizer as its sources state it (None: none stated); see
+    # pitloom.core.tokenizer_metadata
+    tokenizer: TokenizerInfo | None = None
+
+    # The files beside the model file that belong to the same model (the
+    # weights of an OpenVINO IR pair), name-sorted, each with its measured
+    # digests. Maps to SPDX 3: a software_File the model package contains.
+    companion_files: list[CompanionFile] = field(default_factory=list)
+
+    # The read model files that are serialisations of the same model, each
+    # its own entry, when the scan found this one among them (None: none);
+    # set only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: hasVariant from the primary's package (assembly decides).
+    variant_set: VariantSet | None = None
+
+    # What each Model Provenance Kit report bound to this model states of it
+    # (pitloom.core.provenance_finding), sorted by the report's SHA-256; set
+    # only through provenance_finding.attach_finding. Maps to SPDX 3: a
+    # relationship per confirmed finding and an annotation (assembly decides)
+    provenance_findings: list[KitFinding] = field(default_factory=list)
 
     # -- User-defined extension slots ------------------------------------------
     # Use these for metadata that does not map to any standard field above.

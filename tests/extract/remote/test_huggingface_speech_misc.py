@@ -18,6 +18,10 @@ test_huggingface_vision.py, test_huggingface_vision_robotics.py.
 from __future__ import annotations
 
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    first_base_id,
+    first_base_relation,
+)
 from tests.extract.remote.hf_patches._hf_patches_speech_audio import (
     _patch_firered_vad,
     _patch_granite_speech,
@@ -48,15 +52,15 @@ def test_omnivoice_arxiv_and_base_model() -> None:
     with _patch_omnivoice():
         meta = read_huggingface("k2-fsa/OmniVoice")
     assert "2604.00688" in meta.extra_lists.get("hf.arxiv", [])
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3-0.6B"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "Qwen/Qwen3-0.6B"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_omnivoice_bf16_tts_domain_and_base_model() -> None:
     with _patch_omnivoice_bf16():
         meta = read_huggingface("drbaph/OmniVoice-bf16")
     assert "text-to-speech" in meta.usage.domains
-    assert meta.extra_data.get("hf.base_model") == "k2-fsa/OmniVoice"
+    assert first_base_id(meta) == "k2-fsa/OmniVoice"
 
 
 def test_pyannote_speaker_diarization_domain() -> None:
@@ -93,8 +97,8 @@ def test_granite_speech_asr_domain() -> None:
 def test_granite_speech_base_model_finetune() -> None:
     with _patch_granite_speech():
         meta = read_huggingface("ibm-granite/granite-speech-4.1-2b")
-    assert meta.extra_data.get("hf.base_model") == "ibm-granite/granite-4.0-1b-base"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "ibm-granite/granite-4.0-1b-base"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_indic_conformer_22_indian_languages() -> None:
@@ -110,8 +114,8 @@ def test_mimo_asr_quantized_gguf() -> None:
     with _patch_mimo_asr_gguf():
         meta = read_huggingface("cstr/mimo-asr-GGUF")
     assert "automatic-speech-recognition" in meta.usage.domains
-    assert meta.extra_data.get("hf.base_model") == "XiaomiMiMo/MiMo-V2.5-ASR"
-    assert meta.extra_data.get("hf.base_model_relation") == "quantized"
+    assert first_base_id(meta) == "XiaomiMiMo/MiMo-V2.5-ASR"
+    assert first_base_relation(meta) == "quantized"
 
 
 def test_vibevoice_asr_domain_and_arxiv() -> None:
@@ -124,8 +128,8 @@ def test_vibevoice_asr_domain_and_arxiv() -> None:
 def test_ipa_whisper_base_model_finetune() -> None:
     with _patch_ipa_whisper():
         meta = read_huggingface("neurlang/ipa-whisper-medium")
-    assert meta.extra_data.get("hf.base_model") == "openai/whisper-medium"
-    assert meta.extra_data.get("hf.base_model_relation") == "finetune"
+    assert first_base_id(meta) == "openai/whisper-medium"
+    assert first_base_relation(meta) == "finetune"
 
 
 def test_ipa_whisper_asr_domain() -> None:

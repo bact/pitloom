@@ -31,7 +31,7 @@ from pitloom.core.creation import (
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
-from pitloom.enrich.base import EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult, NamedTool, OtherTool
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.config import Parameter, invalid_value
 
@@ -272,7 +272,8 @@ def build_enrichment_creation_info(
     main_creation_info: spdx3.CreationInfo,
     doc_name: str,
     doc_uuid: str,
-) -> tuple[spdx3.CreationInfo, spdx3.Tool]:
+    other_tools: tuple[OtherTool, ...] = (),
+) -> tuple[spdx3.CreationInfo, list[spdx3.Tool]]:
     """Build a second ``CreationInfo`` for elements an enrichment run
     created (N3).
 
@@ -292,18 +293,37 @@ def build_enrichment_creation_info(
     here rather than widening that helper's tool-name-scoped contract. The
     Pitloom PURL is also attached as ``externalIdentifier`` -- see
     :data:`_PITLOOM_PURL`.
+
+    Each of *other_tools* (another tool whose output the run read: the
+    Model Provenance Kit) is one more ``Tool``, after Pitloom's, named, with
+    a ``summary`` only when a :class:`~pitloom.enrich.base.NamedTool` gives
+    one (a version read from the tool's installation): no version or
+    identifier it does not state. Returns the
+    ``CreationInfo`` and its Tools, Pitloom's first.
     """
     ci = spdx3.CreationInfo(specVersion="3.0.1", created=main_creation_info.created)
-    tool = spdx3.Tool(
-        spdxId=generate_spdx_id("Tool", doc_name=doc_name, doc_uuid=doc_uuid),
-        name=tool_name,
-        creationInfo=ci,
-        summary=f"Pitloom {__version__}",
-        externalIdentifier=_pitloom_external_identifiers(),
-    )
+    tools = [
+        spdx3.Tool(
+            spdxId=generate_spdx_id("Tool", doc_name=doc_name, doc_uuid=doc_uuid),
+            name=tool_name,
+            creationInfo=ci,
+            summary=f"Pitloom {__version__}",
+            externalIdentifier=_pitloom_external_identifiers(),
+        )
+    ]
+    for other in other_tools:
+        named = other if isinstance(other, NamedTool) else NamedTool(other)
+        tool = spdx3.Tool(
+            spdxId=generate_spdx_id("Tool", doc_name=doc_name, doc_uuid=doc_uuid),
+            name=named.name,
+            creationInfo=ci,
+        )
+        if named.summary is not None:
+            tool.summary = named.summary
+        tools.append(tool)
     ci.createdBy = main_creation_info.createdBy
-    ci.createdUsing = [require_spdx_id(tool)]
-    return ci, tool
+    ci.createdUsing = [require_spdx_id(tool) for tool in tools]
+    return ci, tools
 
 
 def build_enrichment_elements(
@@ -345,14 +365,16 @@ def build_enrichment_elements(
     for result in enrichment_results:
         if not result.fields:
             continue
-        enrich_ci, enrich_tool = build_enrichment_creation_info(
+        enrich_ci, enrich_tools = build_enrichment_creation_info(
             tool_name=f"pitloom.enrich.{result.source_name}",
             main_creation_info=spdx_ci,
             doc_name=doc_name,
             doc_uuid=doc_uuid,
+            other_tools=result.tools,
         )
         exporter.add_creation_info(enrich_ci)
-        exporter.object_set.add(enrich_tool)
+        for enrich_tool in enrich_tools:
+            exporter.object_set.add(enrich_tool)
         changes: list[EnrichedFieldEntry] = []
         for enriched_field in result.fields:
             field, after = enriched_field.field, enriched_field.after

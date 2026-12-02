@@ -199,9 +199,10 @@ def test_a_model_readers_raise_reaches_a_user_only_through_the_scan(
 ) -> None:
     """Why a raise in ``extract/ai_model/`` (its dispatch aside) is detail,
     out of scope: only the scanner calls the dispatch, ``read_ai_model``, and
-    only the dispatch's registry names a reader, so what a reader raises is
-    the ``<error>`` of the scanner's ``model-unreadable`` line (or turned
-    into ``library-missing``)."""
+    only the dispatch's registry (``_reader_registry.py``, which only the
+    dispatch imports) names a reader, so what a reader raises is the
+    ``<error>`` of the scanner's ``model-unreadable`` line (or turned into
+    ``library-missing``)."""
     assert _calls_of("read_ai_model") == {"extract/scanner.py"}
     readers = {
         f"read_{name}"
@@ -220,13 +221,13 @@ def test_a_model_readers_raise_reaches_a_user_only_through_the_scan(
     }
     root = REPO_ROOT / "src" / "pitloom"
     for path in sorted(root.rglob("*.py")):
-        names = {
-            n.id
-            for n in ast.walk(ast.parse(path.read_bytes()))
-            if isinstance(n, ast.Name)
-        }
+        tree = ast.parse(path.read_bytes())
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+        imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         rel = path.relative_to(root).as_posix()
         if names & readers:
+            assert rel == "extract/ai_model/_reader_registry.py", rel
+        if "pitloom.extract.ai_model._reader_registry" in imported:
             assert rel == "extract/ai_model/reader.py", rel
     mi = load()
     sites = [r for r in records if r["file"].startswith(mi.READER_PACKAGE)]
@@ -289,6 +290,13 @@ def test_the_documented_command_runs_the_ratchet() -> None:
             "fickling: %s",
         ),
         (
+            "src/pitloom/enrich/provenance_kit/_runner.py",
+            "_relay_stderr_line",
+            "prefixed",
+            "logging.log",
+            "provenancekit: %s",
+        ),
+        (
             "src/pitloom/cli/commands/utils.py",
             "report_error_line",
             "exception-param",
@@ -309,11 +317,12 @@ def test_the_documented_command_runs_the_ratchet() -> None:
         "licenseid",
         "setuptools",
         "fickling",
+        "provenancekit",
         "reporter",
         "hook",
     ],
 )
-def test_the_seven_relays_say_no_text_of_their_own(
+def test_the_eight_relays_say_no_text_of_their_own(
     records: list[dict[str, Any]],
     file: str,
     function: str,
@@ -323,12 +332,12 @@ def test_the_seven_relays_say_no_text_of_their_own(
 ) -> None:
     """The command handler, the per-wheel reporter and the build hook's
     failure line say an exception's own text and code, the parser
-    argparse's, the ``licenseid: ``, ``setuptools stderr: `` and
-    ``fickling: `` relays those tools' own words: none counts, known by the
-    code's shape, not by a bare ``%s`` template. They are the only relays,
-    so no other line leaves the count this way."""
+    argparse's, the ``licenseid: ``, ``setuptools stderr: ``,
+    ``fickling: `` and ``provenancekit: `` relays those tools' own words:
+    none counts, known by the code's shape, not by a bare ``%s`` template.
+    They are the only relays, so no other line leaves the count this way."""
     relays = [(r["file"], r["function"], r["relays"]) for r in records if r["relays"]]
-    assert (file, function, kind) in relays and len(relays) == 7
+    assert (file, function, kind) in relays and len(relays) == 8
     (site,) = [r for r in records if (r["file"], r["function"]) == (file, function)]
     assert site["emitter"] == emitter and not load().in_scope(site)
     if kind == "prefixed":  # not left out as a bare "%s" passthrough

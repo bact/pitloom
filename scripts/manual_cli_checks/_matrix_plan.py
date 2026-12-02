@@ -8,16 +8,18 @@ variants, or a reasoned exclusion).
 
 ``M/completeness`` compares this plan with the real parser, so a new
 subcommand or option that is not classified here fails the run instead
-of going unchecked. See also: ``_matrix.py`` (runs the plan).
+of going unchecked. See also: ``_matrix.py`` (runs the plan),
+``_matrix_commands.py`` (the subcommands and their targets).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from _fixtures import Fixtures
+from _harness import REPO_ROOT
+from _matrix_commands import Args, fixed
 
 from pitloom.core.inert_options import (
     EMBED_PROJECT,
@@ -31,102 +33,6 @@ from pitloom.core.inert_options import (
 )
 
 _NAMESPACE = "https://example.org/ns/matrix"
-
-Args = Callable[[Fixtures, Path], list[str]]
-
-
-def _fixed(*args: str) -> Args:
-    return lambda _fx, _cell: list(args)
-
-
-@dataclass(frozen=True)
-class Command:
-    """A (sub)command and how a matrix cell runs it.
-
-    *artefact* is what a cell compares between variants: ``output`` (the
-    ``-o`` file), ``wheel-sbom`` (the SBOM embedded in the target wheel),
-    ``registry`` (``reg.json``) or ``stdout``.
-    """
-
-    name: str
-    target: Args
-    artefact: str
-    network: bool = False
-    # Without -o: False means the command must refuse (exit 1, ERROR:).
-    default_output: bool = True
-
-
-COMMANDS: list[Command] = [
-    # generate's target-detection dispatch has no default file name.
-    Command(
-        "generate",
-        lambda fx, c: [str(fx.stage("project", c))],
-        "output",
-        default_output=False,
-    ),
-    Command("project", lambda fx, c: [str(fx.stage("project", c))], "output"),
-    # The wheel holds a GGUF, which a wheel scan lists without metadata unless
-    # --trust-model-files.
-    Command("wheel", lambda fx, c: [str(fx.stage("gated-wheel", c))], "output"),
-    Command(
-        "embed-wheel",
-        lambda fx, c: [
-            str(fx.stage("wheel", c)),
-            "--project-dir",
-            str(fx.stage("project", c)),
-        ],
-        "wheel-sbom",
-    ),
-    Command(
-        "verify-wheel", lambda fx, c: [str(fx.stage("embedded-wheel", c))], "stdout"
-    ),
-    Command(
-        "validate-wheel",
-        lambda fx, c: [str(fx.stage("embedded-wheel", c))],
-        "stdout",
-        network=True,
-    ),
-    Command("model", lambda fx, c: [str(fx.stage("model", c))], "output"),
-    Command(
-        "enrich",
-        lambda fx, c: [
-            str(fx.stage("model", c)),
-            "--project-dir",
-            str(fx.stage("project", c)),
-        ],
-        "output",
-    ),
-    Command("env", _fixed(), "output"),
-    Command("merge", lambda fx, c: [str(fx.stage("fragments", c))], "output"),
-    # Fetches the SPDX context from spdx.org.
-    Command(
-        "fragment validate",
-        lambda fx, c: [str(fx.stage("sbom", c))],
-        "stdout",
-        network=True,
-    ),
-    Command(
-        "fragment list",
-        lambda fx, c: ["--project-dir", str(fx.stage("project", c))],
-        "stdout",
-    ),
-    Command(
-        "id generate",
-        lambda fx, c: [
-            str(fx.stage("project", c)),
-            "--project-dir",
-            str(c / "demo-project"),
-            "-o",
-            str(c / "reg.json"),
-        ],
-        "registry",
-    ),
-    Command(
-        "id import",
-        lambda fx, c: [str(fx.stage("sbom", c)), "-o", str(c / "reg.json")],
-        "registry",
-    ),
-]
 
 # Expectations for a one-factor variant, compared with the command's
 # plain run: "changes" (artefact differs), "same" (identical), "exit:N",
@@ -148,7 +54,7 @@ class Variant:
 
 
 def _v(label: str, expect: str, *args: str) -> Variant:
-    return Variant(label, _fixed(*args), expect)
+    return Variant(label, fixed(*args), expect)
 
 
 _BUILD_FLAGS = (
@@ -167,6 +73,23 @@ def _write_config(cell: Path) -> str:
     )
     return str(path)
 
+
+#: A captured Model Provenance Kit report: its subject is a Hub id no cell's
+#: model has, so a live cell says it applies to no model.
+_KIT_REPORT = REPO_ROOT / "tests/fixtures/provenance-kit/scan-confirmed.json"
+
+
+def _write_report(cell: Path) -> str:
+    """Copy a captured Model Provenance Kit report into *cell*; return its
+    path."""
+    path = cell / "kit-report.json"
+    shutil.copyfile(_KIT_REPORT, path)
+    return str(path)
+
+
+_REPORT_VARIANT = Variant(
+    "report", lambda _fx, c: ["--provenance-report", _write_report(c)], "any"
+)
 
 # Option -> handled by a group ("group:NAME"), excluded ("exclude:REASON"),
 # or a list of one-factor variants. Keyed by the option's first spelling
@@ -256,6 +179,38 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--content-type", "changes", "--content-type"),
         _v("--no-content-type", "same", "--no-content-type"),
     ],
+    # Live on a project, a model and enrich; inert on a wheel and an
+    # environment. A report given but missing stops a live cell.
+    "--provenance-report": [_REPORT_VARIANT],
+    **{
+        (command, "--provenance-report"): [
+            _REPORT_VARIANT,
+            _v("missing", "exit:1", "--provenance-report", "absent.json"),
+        ]
+        for command in ("generate", "project", "model", "enrich", "embed-wheel")
+    },
+    # The matrix runs no Model Provenance Kit (none is installed): a live
+    # cell says provenance-kit-missing and goes on, an inert one warns. A
+    # run of a (fake) kit is tests/enrich/provenance_kit/.
+    "--provenance-scan": [_v("--provenance-scan", "any", "--provenance-scan")],
+    # Without --provenance-scan, each companion warns on every cell.
+    "--provenance-kit-command": [
+        _v(
+            "without --provenance-scan",
+            "warns:--provenance-kit-command",
+            "--provenance-kit-command",
+            "absent-kit",
+        )
+    ],
+    "--provenance-scan-timeout": [
+        _v(
+            "without --provenance-scan",
+            "warns:--provenance-scan-timeout",
+            "--provenance-scan-timeout",
+            "60",
+        ),
+        _v("0", "exit:2", "--provenance-scan-timeout", "0"),
+    ],
     "--scan-model-usage": [
         _v("--scan-model-usage", "changes", "--scan-model-usage"),
         _v("--no-scan-model-usage", "same", "--no-scan-model-usage"),
@@ -302,8 +257,9 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("1", "changes", "--max-model-extract-bytes", "1"),
         _v("0", "exit:2", "--max-model-extract-bytes", "0"),
     ],
-    # Live only for a PyPI or Git URL target (_matrix_targets.py: the cap,
-    # with --network); a cell on a local target warns that it has no effect.
+    # Live for a PyPI or Git URL target (_matrix_targets.py: the cap, with
+    # --network) and for `enrich` (its base model cards); a cell on another
+    # local target, which has no --enrich, warns that it has no effect.
     "--max-download-bytes": [
         _v("1", "any", "--max-download-bytes", "1"),
         _v("0", "exit:2", "--max-download-bytes", "0"),
@@ -375,7 +331,7 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--allow-signed-wheel", "warns:--allow-signed-wheel", "--allow-signed-wheel")
     ],
     "--verify": [_v("--verify", "same", "--verify")],
-    "--validate": [Variant("--validate", _fixed("--validate"), "same")],
+    "--validate": [Variant("--validate", fixed("--validate"), "same")],
     "--sbom-filename": [_v("missing", "exit:1", "--sbom-filename", "absent.json")],
     "--fail-on-mismatch": [_v("--fail-on-mismatch", "same", "--fail-on-mismatch")],
     "--no-merge": [_v("--no-merge", "same", "--no-merge")],

@@ -14,6 +14,7 @@ See also: :mod:`tests.extract.remote.test_git_fetch` (the fetch itself) and
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import shutil
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_git_sbom
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.model_target import AUTO, MODEL, PROJECT
 from pitloom.extract.remote import RemoteSourceError, fetch_git_project, git_url
@@ -34,16 +36,23 @@ from pitloom.messages import (
 )
 from pitloom.messages.models import (
     LFS_POINTER,
+    MODEL_AMBIGUOUS,
     MODEL_WRONG_FORMAT,
 )
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
     NO_SBOM_TARGET,
     NO_TARGET_FOLDER_HINT_LINE,
     NO_TARGET_HINT_LINE,
 )
 from tests._git_http_server import git
-from tests._model_fixtures import FORMATS, fixture_path
+from tests._model_fixtures import (
+    FORMATS,
+    UNREAD_FIXTURES,
+    UNREAD_FORMATS,
+    directory_fixture,
+    fixture_path,
+    unread_files,
+)
 
 pytestmark = [
     pytest.mark.skipif(shutil.which("git") is None, reason="needs git"),
@@ -115,6 +124,18 @@ def _format_repos(
             {fixture.name: data, f"models/{fixture.name}": data, "README.md": "r\n"},
         )
         repos[fmt] = (url, git(root, "rev-parse", "HEAD"))
+    for fmt in UNREAD_FORMATS:  # recognised, not read; an OpenVINO IR is two files
+        files = {name: p.read_bytes() for name, p in unread_files(fmt).items()}
+        root = tmp_path_factory.mktemp("repos") / fmt.value
+        url = _repo(
+            root,
+            {
+                **files,
+                **{f"models/{name}": data for name, data in files.items()},
+                "README.md": "r\n",
+            },
+        )
+        repos[fmt] = (url, git(root, "rev-parse", "HEAD"))
     return repos
 
 
@@ -129,8 +150,14 @@ _FORMS = {
 }
 
 
-@pytest.mark.parametrize("form", list(_FORMS))
-@pytest.mark.parametrize("fmt", FORMATS, ids=[f.value for f in FORMATS])
+#: Every (format, form): a folder is searched for a format recognised but not
+#: read as for any other, so every form gives it.
+_CASES = [(fmt, form) for fmt in (*FORMATS, *UNREAD_FORMATS) for form in _FORMS]
+
+
+@pytest.mark.parametrize(
+    ("fmt", "form"), _CASES, ids=[f"{f.value}-{form}" for f, form in _CASES]
+)
 def test_every_format_is_the_model_of_every_url_form(
     format_repos: dict[AiModelFormat, tuple[str, str]],
     fmt: AiModelFormat,
@@ -141,7 +168,8 @@ def test_every_format_is_the_model_of_every_url_form(
     repository, by its content: no format differs."""
     url, commit = format_repos[fmt]
     page, shown = _FORMS[form]
-    name = fixture_path(fmt).name
+    path = UNREAD_FIXTURES.get(fmt) or str(fixture_path(fmt))
+    name = Path(path).name
     found = _resolved(url + page.format(name=name, commit=commit))
     assert found == (MODEL, shown.format(name=name), fmt)
 
@@ -335,3 +363,83 @@ def test_an_lfs_pointer_says_to_clone_with_lfs(tmp_path: Path, page: str) -> Non
     assert "clone with git lfs" in str(excinfo.value)
     assert "git lfs pull" not in str(excinfo.value)
     assert "pitloom-git-" not in str(excinfo.value)
+
+
+def test_a_folder_of_one_model_in_several_serialisations_is_its_one_model(
+    tmp_path: Path,
+) -> None:
+    """A Git URL's folder holding a read model and, beside a Hugging Face
+    ``config.json``, files of formats not read, is that model, not several
+    (``loom model URL``); without the ``config.json`` its one read model is
+    still the target, as before the tier, and two unread files are two
+    models."""
+    files: dict[str, str | bytes] = {
+        "models/model.safetensors": fixture_path(
+            AiModelFormat.SAFETENSORS
+        ).read_bytes(),
+        "models/config.json": '{"model_type": "bert"}\n',
+    }
+    for fmt in (AiModelFormat.FLAX, AiModelFormat.TFLITE):
+        for name, path in unread_files(fmt).items():
+            files[f"models/{name}"] = path.read_bytes()
+    url = _repo(tmp_path / "grouped", files)
+    assert _resolved(url + "/tree/main/models") == (
+        MODEL,
+        "models/model.safetensors",
+        AiModelFormat.SAFETENSORS,
+    )
+    del files["models/config.json"]
+    url = _repo(tmp_path / "apart", files)
+    assert _resolved(url + "/tree/main/models") == (
+        MODEL,
+        "models/model.safetensors",
+        AiModelFormat.SAFETENSORS,
+    )
+    del files["models/model.safetensors"]
+    url = _repo(tmp_path / "unread", files)
+    with pytest.raises(ValueError) as caught:
+        _resolved(url + "/tree/main/models")
+    assert code_of(caught.value) == "model-ambiguous"
+
+
+def test_a_model_directory_in_a_clone_is_its_model(tmp_path: Path) -> None:
+    """A Git URL's folder that is a model directory (an ``.mlpackage`` in an
+    export subfolder) is that model, and its parent folder's one model; its
+    files are listed, a link in it not followed out of the clone, and the
+    repository's root ``config.json`` is not read for it (no walking up)."""
+    source = directory_fixture(AiModelFormat.COREML_PACKAGE)
+    files: dict[str, str | bytes] = {
+        f"coreml/fill-mask/tiny.mlpackage/{p.relative_to(source).as_posix()}": (
+            p.read_bytes()
+        )
+        for p in sorted(source.rglob("*"))
+        if p.is_file()
+    }
+    files["config.json"] = '{"model_type": "bert"}\n'
+    url = _repo(
+        tmp_path / "o",
+        files,
+        {"coreml/fill-mask/tiny.mlpackage/link.bin": "../../../config.json"},
+    )
+    shown = "coreml/fill-mask/tiny.mlpackage"
+    for page in ("/tree/main/" + shown, "/tree/main/coreml/fill-mask"):
+        assert _resolved(url + page, MODEL) == (
+            MODEL,
+            shown,
+            AiModelFormat.COREML_PACKAGE,
+        )
+    text = generate_git_sbom(url + "/tree/main/" + shown, sbom_kind=MODEL)
+    graph = json.loads(text)["@graph"]
+    [package] = [e for e in graph if e.get("type") == "ai_AIPackage"]
+    assert package["name"] == "tiny" and "bert" not in text
+    by_name = {e["name"]: e for e in graph if e.get("type") == "software_File"}
+    assert sorted(by_name) == sorted(
+        [n.removeprefix("coreml/fill-mask/") for n in files if n.startswith("coreml")]
+        + ["tiny.mlpackage/link.bin"]
+    )
+    link = by_name["tiny.mlpackage/link.bin"]
+    assert "verifiedUsing" not in link
+    assert link["comment"] == (
+        "Not measured: symbolic link, not followed in a Git URL's clone"
+    )
+    assert str(tmp_path) not in text

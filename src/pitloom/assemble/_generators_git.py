@@ -27,7 +27,7 @@ from pitloom.assemble._model_generator import generate_model_sbom
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.build_options import REMOTE_REPOSITORY_REASON, BuildOptions
 from pitloom.core.config import PitloomConfig
-from pitloom.core.config_cascade import resolve_fetch_policy
+from pitloom.core.config_cascade import enrichment_requested, resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
@@ -163,7 +163,10 @@ def generate_git_sbom(
         with checkout.reading():
             target = resolve_git_target(checkout, sbom_kind, url)
             if target.model is not None:
-                # The fetch consumed offline: the model read uses no network.
+                # The fetch consumed offline (it refuses), and the cap and
+                # check_url unless enrichment looks the model's base models
+                # up on the Hub, under the same policy.
+                hub = enrichment_requested(enrich, pitloom_config)
                 return _git_model_sbom(
                     url,
                     target.model.path,
@@ -186,6 +189,8 @@ def generate_git_sbom(
                         "max_source_metadata_bytes": max_source_metadata_bytes,
                         "project_metadata": project_metadata,
                         "credentials": credentials,
+                        "max_download_bytes": max_download_bytes if hub else None,
+                        "check_url": check_url if hub else None,
                     },
                 )
             if pitloom_config is None:

@@ -31,9 +31,10 @@ must warn zero times. So deleting a row in ``INERT``, dropping an option
 silently inside an entry point, or warning about an option while still
 forwarding it, fails here.
 
-The last test runs a few commands end to end, with no spies, to count an
-option crossing several layers (CLI, :func:`pitloom.assemble.generate`, the
-delegate) or a multi-wheel batch: still one warning each.
+:mod:`tests.cli.test_cli_option_once` runs a few commands end to end, with
+no spies, to count an option crossing several layers (CLI,
+:func:`pitloom.assemble.generate`, the delegate) or a multi-wheel batch:
+still one warning each.
 
 See also: :mod:`tests.cli.test_cli_no_implicit_config` for ``--config``,
 and :mod:`tests.test_build_flag_warnings` for the build flags, which sit
@@ -55,7 +56,6 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import (
-    _model_generator,
     embed_wheel_sbom,
     enrich_model,
     generate_env_sbom,
@@ -72,7 +72,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.inert_options import PARAM_TO_FLAG
 from pitloom.core.project import ProjectMetadata
 from pitloom.id_registry import IdRegistry
-from tests.assemble.conftest import _make_dummy_wheel, _make_sdist
+from tests.assemble.conftest import _make_sdist
 from tests.assemble.embed_surfaces_shared import demo_project, demo_wheel
 from tests.cli.shared import SAFETENSORS_FIXTURE
 from tests.core.test_inert_options import documented_rows
@@ -102,6 +102,8 @@ _OUTSIDE: dict[str, str] = {
     "--allow-build": "build flag: tests/test_build_flag_warnings.py",
     "--no-build-isolation": "build flag: tests/test_build_flag_warnings.py",
     "--build-timeout": "build flag: tests/test_build_flag_warnings.py",
+    "--provenance-kit-command": "scan companion: tests/enrich/provenance_kit/",
+    "--provenance-scan-timeout": "scan companion: tests/enrich/provenance_kit/",
     "--sbom": "selects embed-wheel's branch (a target kind here)",
     "--sbom-basename": "embed-wheel archive layout, not an SBOM setting",
     "--allow-mismatch": "embed-wheel --sbom safety valve, not a setting",
@@ -113,11 +115,15 @@ _OUTSIDE: dict[str, str] = {
 # Placeholders in a form's argv, filled per run.
 _CONFIG = "<config>"
 _REGISTRY = "<registry>"
+_REPORT = "<report>"
+#: The file name the ``--provenance-report`` placeholder stands for.
+_REPORT_NAME = "reach-report.json"
 
 #: Value for an option that is neither boolean, int nor a choice.
 _VALUES: dict[str, tuple[str, ...]] = {
     "--config": (_CONFIG,),
     "--id-registry": (_REGISTRY,),
+    "--provenance-report": (_REPORT,),
     "--creator-name": (_CREATOR,),
     "--creation-tool": (_TOOL,),
     "--creation-datetime": (_DATETIME,),
@@ -137,6 +143,16 @@ def _creation(kwargs: dict[str, Any]) -> CreationMetadata | None:
 def _creators(kwargs: dict[str, Any]) -> list[tuple[str, str, str | None]]:
     cm = _creation(kwargs)
     return [] if cm is None else [(c.name, c.type, c.email) for c in cm.creators]
+
+
+def _reports(kwargs: dict[str, Any]) -> tuple[Any, ...]:
+    """The provenance reports an entry point received: its
+    ``provenance_report`` keyword, or the one inside the ``overrides`` of
+    an embed."""
+    given = kwargs.get("provenance_report")
+    if given is None:
+        given = getattr(kwargs.get("overrides"), "provenance_report", None)
+    return tuple(given or ())
 
 
 def _policy(kwargs: dict[str, Any]) -> CredentialPolicy:
@@ -168,6 +184,9 @@ _REACH: dict[str, Callable[[dict[str, Any]], bool]] = {
     ),
     "--accept-url-credential": lambda kw: _policy(kw).accepted == {_FINGERPRINT},
     "--refuse-url-credentials": lambda kw: _policy(kw).refuse is True,
+    "--provenance-report": lambda kw: (
+        [Path(p).name for p in _reports(kw)] == [_REPORT_NAME]
+    ),
 }
 
 
@@ -317,6 +336,7 @@ def _paths(tmp: Path) -> dict[str, str]:
         "out": str(tmp / "out.spdx3.json"),
         _CONFIG: str(config),
         _REGISTRY: str(tmp / "reach-ids.json"),
+        _REPORT: str(tmp / _REPORT_NAME),
     }
 
 
@@ -339,6 +359,7 @@ _STOP_POINTS = (
     "pitloom.assemble._generators_wheel.read_wheel",
     "pitloom.assemble._generators_env.read_environment",
     "pitloom.assemble._model_generator.resolve_standalone_config",
+    "pitloom.assemble._model_enrich.resolve_standalone_config",
     "pitloom._embed_generate.resolve_standalone_config",
     "pitloom._embed_generate.apply_overrides",
     "pitloom.embed._enforce_sbom_name_version",
@@ -501,82 +522,3 @@ def test_matrix_accounts_for_every_option() -> None:
     assert set(_OUTSIDE) <= seen, set(_OUTSIDE) - seen
     assert all(reason.strip() for reason in _OUTSIDE.values())
     assert set(_REACH) <= seen
-
-
-# pylint: disable-next=too-few-public-methods
-class _FakeExporter:
-    def to_json(
-        self, *, pretty: bool, describe_relationship: bool, credentials: object
-    ) -> str:
-        del pretty, describe_relationship, credentials
-        return "{}"
-
-
-#: (argv with ``{name}`` fields, the option given, the option to count).
-_ONCE_CASES = [
-    pytest.param(
-        ("generate", "{wheel}", "-o", "{out}", "--offline", "--content-type"),
-        "--content-type",
-        id="generate-wheel:cli+generate()",
-    ),
-    pytest.param(
-        ("generate", "{wheel}", "-o", "{out}", "--offline", "--no-content-type"),
-        "--no-content-type",
-        id="generate-wheel:negative-form-counts-as-given",
-    ),
-    pytest.param(
-        ("generate", "{model}", "-o", "{out}", "--offline"),
-        "--offline",
-        id="generate-model:delegate-settles",
-    ),
-    pytest.param(
-        ("embed-wheel", "{wheel}", "{wheel2}", "--offline", "--pretty"),
-        "--pretty",
-        id="embed-wheel-batch:once-per-batch",
-    ),
-    pytest.param(
-        ("embed-wheel", "{wheel}", "{wheel2}", "--offline", "--no-content-type"),
-        "--no-content-type",
-        id="embed-wheel-batch:no-project-dir",
-    ),
-    pytest.param(
-        ("model", HF_URL, "--no-offline", "--id-registry", "<registry>"),
-        "--id-registry",
-        id="model-hf:dropped-inside-generate_model_sbom",
-    ),
-    pytest.param(
-        ("enrich", "{model}", "--describe-relationship"),
-        "--describe-relationship",
-        id="enrich:cli",
-    ),
-]
-
-
-@pytest.mark.parametrize(("argv", "option"), _ONCE_CASES)
-def test_ignored_option_warns_exactly_once_end_to_end(
-    argv: tuple[str, ...],
-    option: str,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """No spies: every layer runs for real, and the one ignored option is
-    named once on the log and once on stderr, whichever layer drops it."""
-    monkeypatch.chdir(tmp_path)
-    paths = _paths(tmp_path)
-    paths["wheel2"] = str(_make_dummy_wheel(tmp_path / "dist2", "other", "2.0.0"))
-    # The Hugging Face fetch is the only network step; stand in for it.
-    monkeypatch.setattr(_model_generator, "read_huggingface", lambda _s, **_k: object())
-    monkeypatch.setattr(
-        _model_generator, "build_model", lambda *_a, **_k: _FakeExporter()
-    )
-    filled = [_fill(a, paths) for a in argv]
-    monkeypatch.setattr(sys, "argv", ["loom", *filled])
-
-    assert __main__.main() == 0
-    logged = logged_warnings(caplog)
-    printed = stderr_warnings(capsys.readouterr().err)
-    assert count_naming(logged, option) == 1, logged
-    assert count_naming(printed, option) == 1, printed
-    assert all(names_option(s, option) for s in option_warning_spellings(logged))

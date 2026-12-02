@@ -11,6 +11,8 @@ Ids such as A1, E1, G2, N3 and P1 in comments are use cases of
 See Also:
     :mod:`pitloom.assemble.spdx3._provenance_encoders` for schema encoders
     and value parsing.
+    :mod:`pitloom.assemble.spdx3._provenance_json` for the one JSON
+    Annotation shape (re-exported here).
 """
 
 from __future__ import annotations
@@ -34,12 +36,9 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     is_license_concluded,
     resolve_encoder,
 )
+from pitloom.assemble.spdx3._provenance_json import build_json_annotation
 from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
-from pitloom.core.canonical_json import (
-    canonical_json,
-    canonical_json_bytes,
-    json_safe,
-)
+from pitloom.core.canonical_json import canonical_json_bytes, json_safe
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -111,6 +110,7 @@ __all__ = [
     "annotation_fields_statement",
     "build_conflict_annotation",
     "build_enrichment_annotation",
+    "build_json_annotation",
     "build_provenance_annotation",
     "build_provenance_comment",
     "build_source_metadata_annotation",
@@ -123,23 +123,6 @@ __all__ = [
     "provenance_comment_parts",
     "resolve_encoder",
 ]
-
-
-def _build_json_annotation(
-    subject_spdx_id: str,
-    statement_obj: dict[str, Any],
-    creation_info: spdx3.CreationInfo,
-    annotation_spdx_id: str,
-) -> spdx3.Annotation:
-    """Build an ``application/json`` Annotation with the given id."""
-    return spdx3.Annotation(
-        spdxId=annotation_spdx_id,
-        creationInfo=creation_info,
-        annotationType=spdx3.AnnotationType.other,
-        contentType="application/json",
-        subject=subject_spdx_id,
-        statement=canonical_json(statement_obj),
-    )
 
 
 def build_unification_annotation(
@@ -161,7 +144,7 @@ def build_unification_annotation(
         "unified": sorted(unified_ids),
         "fragments": sorted(fragments),
     }
-    return _build_json_annotation(
+    return build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 
@@ -180,7 +163,7 @@ def build_conflict_annotation(
         "field": field,
         "candidates": candidates,
     }
-    return _build_json_annotation(
+    return build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 
@@ -207,7 +190,7 @@ def build_enrichment_annotation(
         "kind": "enrichment",
         "changes": display_escaped(changes),
     }
-    return _build_json_annotation(
+    return build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 
@@ -375,7 +358,7 @@ def build_source_metadata_annotation(
     annotation_spdx_id = generate_spdx_id(
         "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
     )
-    return _build_json_annotation(
+    return build_json_annotation(
         subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 

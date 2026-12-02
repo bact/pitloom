@@ -34,7 +34,7 @@ from _harness import (
     run_loom,
     stderr_problems,
 )
-from _matrix_plan import Command
+from _matrix_commands import Command
 
 DATETIME_2 = "2026-02-02T00:00:00Z"
 _SURFACE_CODE = """

@@ -27,6 +27,7 @@ from pitloom.assemble.spdx3 import _display_text
 from pitloom.assemble.spdx3._display_text import escape_element_display_text
 from pitloom.assemble.spdx3.ai import add_ai_models
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.untrusted_text import (
     escape_display_controls_in_iri,
@@ -69,8 +70,9 @@ def _hub_sbom(card: dict[str, Any], tags: list[str], author: str = "o") -> str:
 # card fields, Hub tags, the properties the warning names ("": no warning);
 # the "author" card key is the Hub repository owner, not a card field
 _HUB_CASES: dict[str, tuple[dict[str, Any], list[str], str]] = {
+    # a link: an id with a control is no Hub id, so it gets no Hub link
     "base-model": (
-        {"base_model": f"o/b{_RLO}x"},
+        {"base_model": f"https://huggingface.co/o/b{_RLO}x"},
         [],
         "base model externalRef, base model name",
     ),
@@ -120,10 +122,13 @@ def test_each_hub_family_is_escaped_where_it_is_written(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
-    card = {"base_model": f"o/b{_RLO}x", "datasets": [f"o/d{_RLO}s"]}
+    card = {
+        "base_model": f"https://huggingface.co/o/b{_RLO}x",
+        "datasets": [f"o/d{_RLO}s"],
+    }
     graph = json.loads(_hub_sbom(card, [f"arxiv:2401.1{_RLO}"]))["@graph"]
     base, model = sorted(_by_type(graph, "ai_AIPackage"), key=lambda e: e["name"])
-    assert base["name"] == "b\\u202ex"
+    assert base["name"] == "https://huggingface.co/o/b\\u202ex"  # the whole id
     assert base["externalRef"][0]["locator"] == [
         f"https://huggingface.co/o/b{_ENCODED}x"
     ]
@@ -153,8 +158,7 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
         AiModelMetadata(name=f"a{_RLO}b"),
         AiModelMetadata(
             name="c",
-            base_model=f"a{_RLO}b",
-            base_model_relation=f"f{_RLO}",
+            base_models=[BaseModelReference(f"a{_RLO}b", relation=f"f{_RLO}")],
             datasets=[DatasetReference(role=f"g{_RLO}", metadata=dataset)],
         ),
     ]

@@ -219,7 +219,11 @@ def url_text(url: str) -> str:
     whole) and as a line's (:func:`masked`: an access token, an scp-style
     password, a ``Bearer`` credential), then escaped
     (:func:`~pitloom.logging_config.escaped_literal`), as
-    :func:`escaped_name` orders them; not cut."""
+    :func:`escaped_name` orders them; not cut. An empty *url* (an
+    ``HF_ENDPOINT`` set to nothing) is written as ``''``, as a field
+    cannot be empty."""
+    if not url:
+        return "''"
     return escaped_literal(masked(sanitize_url(url)))
 
 

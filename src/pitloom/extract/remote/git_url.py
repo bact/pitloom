@@ -49,6 +49,7 @@ __all__ = [
     "is_hub_model_url",
     "is_unsupported_remote_url",
     "parse_git_page",
+    "repository_name",
     "scheme_allowed",
     "split_ref",
 ]
@@ -215,8 +216,14 @@ class GitPage:
     @property
     def repo_name(self) -> str:
         """The repository's last path segment, without ``.git``."""
-        parts = [p for p in urlsplit(self.repo_url).path.split("/") if p]
-        return parts[-1].removesuffix(".git") if parts else ""
+        return repository_name(self.repo_url)
+
+
+def repository_name(url: str) -> str:
+    """The name of the repository at the clone URL *url*: its last path
+    segment, without ``.git``; ``""`` for a URL with no path."""
+    parts = [p for p in urlsplit(url).path.split("/") if p]
+    return parts[-1].removesuffix(".git") if parts else ""
 
 
 @dataclass(frozen=True)

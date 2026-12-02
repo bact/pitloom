@@ -58,6 +58,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.enrich_config import ReportArgument
 from pitloom.core.inert_options import (
     ENV,
     GIT,
@@ -69,6 +70,7 @@ from pitloom.core.inert_options import (
 )
 from pitloom.core.project_markers import has_project_config
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import ScanArgument
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.embed import (
     RECOMMENDED_EXTENSIONS,
@@ -274,6 +276,8 @@ def generate(
     check_url: Callable[[str], None] | None = None,
     max_download_bytes: int | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_report: ReportArgument = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Smart unified entrypoint for generating SPDX 3 SBOMs across all target types.
 
@@ -385,6 +389,9 @@ def generate(
         "project_dir": project_dir,
         "max_download_bytes": max_download_bytes,
         "credentials": credentials,
+        # Checked by each delegate that reads it, or settled as inert.
+        "provenance_report": provenance_report,
+        "provenance_scan": provenance_scan,
     }
     # Each delegate gets what it accepts; an option it does not accept is
     # settled here, once, with the target kind's reason.

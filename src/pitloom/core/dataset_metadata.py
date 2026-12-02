@@ -140,10 +140,12 @@ class DatasetReference:
     ``role`` is a provisional name, revised with the provenance taxonomy
     (roadmap: "Provenance and enrichment vocabulary"). It maps to an SPDX 3
     ``RelationshipType`` where supported.
-    ``"trainedOn"`` and ``"testedOn"`` map directly to the corresponding
-    SPDX 3.0.1 relationship types.  Other roles (``"finetunedOn"``,
-    ``"validatedOn"``, ``"pretrainedOn"``) fall back to
-    ``RelationshipType.other`` with a comment, pending SPDX 3.1 support.
+    The role is recorded as precisely as the source states it; the SPDX
+    3.0.1 type is the assembler's choice
+    (:data:`pitloom.assemble.spdx3.dataset.ROLE_TO_RELATIONSHIP_V3_0_1`):
+    ``"trainedOn"`` and ``"testedOn"`` as themselves, ``"finetunedOn"`` and
+    ``"pretrainedOn"`` as ``trainedOn`` with the role in the comment, and
+    ``"validatedOn"`` (or any other) as ``other`` with a comment.
 
     Attributes:
         role: Semantic role string.  Recognised values: ``"trainedOn"``,

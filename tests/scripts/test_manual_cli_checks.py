@@ -78,6 +78,7 @@ def test_matrix_plan_covers_the_cli_and_fast_checks_pass(scripts_dir: Path) -> N
 _MATRIX_SIBLINGS = (
     "_matrix",
     "_matrix_run",
+    "_matrix_commands",
     "_matrix_plan",
     "_matrix_targets",
     "_harness",

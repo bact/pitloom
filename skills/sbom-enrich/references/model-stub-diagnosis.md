@@ -21,6 +21,17 @@ An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
 has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
+A model of a format Pitloom recognises but has no reader for (TensorFlow
+Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a SavedModel or Orbax
+directory; stderr `[reader-missing]`) is **recognised, not read**, though it
+may have both: its only `Source: <the model file>` entries are its `format`
+(by name or first bytes) and `Evidence: not_measured | Reason:
+reader-missing` for `parameter_count`, `quantization` and `raw_metadata`. Its
+`ai_*` properties come from `config.json`, the tokenizer files and the card
+beside it (`Source: Hugging Face model folder | File: config.json`). Tell
+the user so: never present those facts as read from the weights, nor infer
+a parameter count or data type for it.
+
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the
 user, and this table what the code leaves of the model:
@@ -37,7 +48,7 @@ user, and this table what the code leaves of the model:
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | read, without the release time | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | read, without the fields the line names | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. |
 | [`model-unreadable`](messages-models.md#model-unreadable) | a stub | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. |
-| [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format. |
+| [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. |
 | [`over-cap`](messages-files.md#over-cap) | a stub, or read with the cut the line names | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | read, with no parameter count | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. |
 | [`reader-unsafe`](messages-models.md#reader-unsafe) | a stub (a wheel's gated formats) | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. |

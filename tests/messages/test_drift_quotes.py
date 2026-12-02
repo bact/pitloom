@@ -14,7 +14,8 @@ A quote may leave text out (``...``), name a value (``<path>``, ``%s``,
 has its field's shape; a free one (a file name) never holds the family's
 marker, so the marker is the catalogue's wording, not a value.
 
-See also: tests/messages/test_drift_sources.py, test_drift_records.py.
+See also: tests/messages/test_drift_sources.py, test_drift_records.py,
+test_drift_quote_matcher.py (the matcher itself, on quotes made up here).
 """
 
 from __future__ import annotations
@@ -44,6 +45,14 @@ _MARKERS: dict[str, tuple[str, ...]] = {
         "no safe install location",
         "resolves outside the extraction directory",
     ),
+    "base-model-ambiguous": (
+        "cannot tell from the report whether",
+        "was compared with a model named by a local path",
+    ),
+    "base-model-conflict": (
+        "which is not a declared base model; both kept",
+        "does not share weights with declared base model",
+    ),
     "build-code-unsafe": ("--allow-build runs a PEP 517 build",),
     "build-failed": (
         "the build exited with code",
@@ -56,6 +65,19 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "build-timeout": ("the build timed out after",),
     "card-malformed": ("frontmatter is not valid YAML",),
     "config-invalid": (": must be ",),
+    "model-config-conflict": ("states config values its weights contradict",),
+    "provenance-report-malformed": ("not a provenancekit compare or scan report",),
+    "provenance-report-no-effect": ("names no model of this SBOM as its subject",),
+    "provenance-kit-missing": ("provenancekit is not on PATH",),
+    "provenance-scan-unusable": (
+        "the time allowed; no report read",
+        "; no report read",
+        "wrote no report; nothing read",
+    ),
+    "provenance-scan-no-effect": (
+        "not scanned with provenancekit",
+        "by provenancekit: ",
+    ),
     "config-malformed": ("not valid TOML; ", "not valid INI"),
     "config-moved": (": moved to ",),
     "config-unknown-key": (
@@ -365,6 +387,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
+    "reader-missing": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",
@@ -453,6 +476,10 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
+    "serialization-ambiguous": (
+        "other serialisation(s) of this model",
+        "is its directory's model",
+    ),
     "source-date-epoch-invalid": (
         "of seconds since the Unix epoch",
         "out of range for a date",
@@ -525,7 +552,9 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "environment-unreadable",
         "model-field-invalid",
         "project-unreadable",
+        "reader-missing",
         "sbom-name-invalid",
+        "serialization-ambiguous",
         "wheel-sbom-ambiguous",
         "wheel-sbom-conflict",
         "wheel-sbom-missing",
@@ -597,95 +626,3 @@ def test_a_quote_is_a_piece_of_the_catalogue(
         for marker in _MARKERS[f]
         if marker in quote
     ), f"{file}: {quote!r}"
-
-
-@pytest.mark.parametrize(
-    ("quote", "expected"),
-    [
-        ("WARNING: ... Git LFS pointer, content not read ... [lfs-pointer]", True),
-        ("Git LFS pointer, content not read", True),
-        ("WARNING: FILE=<first>: Git LFS pointer, content not read (N files);", True),
-        (
-            "ERROR: ... header is a Git LFS pointer, content not pulled "
-            "(oid sha256:<oid>, size <N> byte(s)); run 'git lfs pull'",
-            True,
-        ),
-        ("Git LFS pointer, content not read [lfs-pointer/shipped]", False),
-        ("INFO: Git LFS pointer shipped; the build did not pull LFS content", False),
-        ("WARNING: Git LFS pointer, content unread", False),
-        ("Git LFS pointer is skipped", False),
-        # values given as themselves, or as the reference shows them
-        (
-            "ERROR: 'm.gguf': header is a Git LFS pointer, content not pulled "
-            f"(oid sha256:{'0f' * 32}, size 3 bytes); run 'git lfs pull'",
-            True,
-        ),
-        ("ERROR: '<path>': header is a Git LFS pointer, content not pulled", True),
-        ("WARNING: FILE=m/a.bin: Git LFS pointer, content not read (2 files);", True),
-        # a value without its field's shape, or one holding the marker
-        ("ERROR: m.gguf: header is a Git LFS pointer, content not pulled", False),
-        ("header is a Git LFS pointer, content not pulled (oid sha256:zz,", False),
-        (
-            "Git LFS pointer, content not pulled (oid sha256:<oid>, size 3x bytes)",
-            False,
-        ),
-        ("WARNING: FILE=Git LFS pointer, content not read", False),
-    ],
-    ids=lambda v: str(v)[:24],
-)
-def test_the_matcher_reads_elisions_and_checks_level_code_and_wording(
-    quote: str, expected: bool
-) -> None:
-    assert quote_matches(quote, "lfs-pointer", *_MARKERS["lfs-pointer"]) is expected
-
-
-@pytest.mark.parametrize(
-    ("quote", "expected"),
-    [
-        ("... larger than the 10000-byte .npy-header cap; metadata not read", True),
-        (
-            "WARNING: FILE=<wheel>: larger than the N-byte per-wheel model-scan budget",
-            True,
-        ),
-        ("WARNING: ... model-scan budget cap; ...", True),
-        (
-            "WARNING: FORMAT=<fmt> FILE=<path>:<member>: larger than the "
-            "8388608-byte archive-member cap; metadata not read",
-            True,
-        ),
-        ("FILE=<path>: larger than the 10-byte usage-scan limit cap; skipped", True),
-        (
-            "ERROR: FILE=<path>: larger than the <limit>-byte config-member "
-            "cap for the project metadata; not read [over-cap]",
-            True,
-        ),
-        # the wording, a value's shape, the level or the code differs
-        ("WARNING: FILE=<path>: larger than 10 bytes cap; skipped", False),
-        ("WARNING: FILE=<path>: over the 10-byte usage-scan cap; skipped", False),
-        ("FILE=<path>: larger than the 10-megabyte usage-scan cap; skipped", False),
-        ("FILE=<path>: larger than the 10-byte a b c d cap; skipped", False),
-        ("ERROR: FILE=<path>: larger than the 10-byte usage-scan cap; skipped", False),
-        ("INFO: FILE=<path>: larger than the 10-byte usage-scan cap; skipped", False),
-        ("FILE=<p>: larger than the 10-byte usage-scan cap; x [lfs-pointer]", False),
-    ],
-    ids=lambda v: str(v)[:24],
-)
-def test_the_matcher_reads_the_values_of_a_cap_line(quote: str, expected: bool) -> None:
-    assert quote_matches(quote, "over-cap", *_MARKERS["over-cap"]) is expected
-
-
-@pytest.mark.parametrize(
-    ("quote", "expected"),
-    [
-        ("INFO: ID registry: '<type>' <key> not imported: its id is held under", True),
-        ("INFO: ID registry: <type> <key> not imported: its id is held under", True),
-        # the held key prints unquoted: a free value is never one
-        # placeholder in quotes (a quoted field is matched by its shape)
-        ("ID registry: '<type>' <key> not imported: its id is held under '<k>'", False),
-        ("ID registry: 'a_Type' 'k' not imported: its id is held under x", True),
-    ],
-    ids=["shown", "bare", "old-quotes", "value-quoted"],
-)
-def test_a_placeholder_in_quotes_is_a_quoted_field(quote: str, expected: bool) -> None:
-    marker = "its id is held under"
-    assert quote_matches(quote, "registry-conflict", marker) is expected

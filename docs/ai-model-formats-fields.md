@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -207,8 +207,20 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     with a `WARNING:`. At most
     1000, with one `WARNING:` past them. `quantize.imatrix.dataset`
     (written by `llama-quantize`) is the calibration text of an importance
-    matrix, not training data: it stays a property. `general.base_model.*`
-    and `general.source.*` stay properties.
+    matrix, not training data: it stays a property.
+30. Base models: llama.cpp's numbered `general.base_model.<id>.*` entries
+    (`general.base_model.count`; a count of 0 states there is none), in
+    index order. An entry whose `repo_url` is a Hub model page
+    `https://huggingface.co/<owner>/<name>` is named by that Hub id
+    (`Method: hub_model_id`); otherwise `name`, else `repo_url`, else
+    `url`, names it. Its `version`, `organization`, `url` and `repo_url`
+    are read as stated, except the title, owner and version llama.cpp made
+    up from a card's Hub id (as for a dataset). GGUF states no derivation
+    kind. The count bounds nothing past the keys the file holds; at most
+    100 base models, with one `WARNING:` past them. `general.basename` is
+    the model family. `general.source.url` and `general.source.repo_url`
+    name the model the file was converted from (not a base model: no
+    derivation is stated). All these keys stay properties too.
 
 A `.keras` archive member that cannot be read (not valid JSON, its top level
 no object, nested too deeply) is one `WARNING:`
@@ -220,7 +232,10 @@ config, the compile config).
 
 One row per field of `AiModelMetadata` (`pitloom.core.ai_metadata`), one
 column per output format. Formats are named as in the tables above; "HF" is
-the Hugging Face Hub, "card" a README or model card read with `--enrich`.
+the Hugging Face Hub, "folder" the Hugging Face config files beside a local
+model file (see [A local Hugging Face model
+folder](ai-model-formats-hugging-face.md#a-local-hugging-face-model-folder)),
+"card" a README or model card read with `--enrich`.
 
 | Field | Filled by | SPDX 3.0.1 JSON-LD |
 | :---- | :-------- | :----------------- |
@@ -231,11 +246,11 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `license` | GGUF, ONNX, PT2, Safetensors, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence with no source named); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `originators` | GGUF, ONNX, PT2, Safetensors, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
-| `type_of_model` | CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF | `ai_typeOfModel`, first entry |
-| `architecture` | GGUF, Safetensors, HF | `ai_typeOfModel`, after `type_of_model`; one `INFO:` line per model says it has no property of its own |
+| `type_of_model` | CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF, folder | `ai_typeOfModel`, first entry |
+| `architecture` | GGUF, Safetensors, HF, folder | `ai_typeOfModel`, after `type_of_model`; one `INFO:` line per model says it has no property of its own |
 | `quantization` | GGUF, Safetensors | `ai_hyperparameter`, key `quantization`, first |
 | `parameter_count` | GGUF, ONNX, PT2, Safetensors, CRFsuite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |
-| `hyperparameters` | GGUF, fastText, HDF5, Keras, HF | `ai_hyperparameter`, one `DictionaryEntry` per key, sorted by key, value as text |
+| `hyperparameters` | GGUF, fastText, HDF5, Keras, HF, folder | `ai_hyperparameter`, one `DictionaryEntry` per key, sorted by key, value as text |
 | `domain`, `usage.domains` | fastText, HF | `ai_domain` |
 | `inputs`, `outputs` | see the table above | `ai_informationAboutApplication`, JSON keys `inputs`, `outputs` |
 | `usage.intended_use`, `usage.unintended_use` | none | `ai_informationAboutApplication`, JSON keys `intended_use`, `unintended_use` |
@@ -245,8 +260,10 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
-| `base_model`, `base_model_relation` | HF | `Relationship` `descendantOf` to an `ai_AIPackage` for the base model (made if absent); the relation in its `comment` |
-| `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per role, a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
+| `base_models` | GGUF, HF, card | one `Relationship` `descendantOf` per base model, in the order stated (an edge to a model scanned later in the same SBOM comes after the others), to the base model's `ai_AIPackage`: a model of the same SBOM when its Hub id (any letter case) or name and version match, else one package per base model (named by its whole ID, `org-a/llama`; its version, and an `altWebPage` to its Hub page or stated link), shared by every model naming it; the derivation kind, when stated (`finetune`, `quantized`, `merge`, `adapter`), as the `comment` `base_model_relation:<kind>` (SPDX 3.0.1 has no property for it). A base model added by a model card read with `--enrich` is written under that enrichment run's creation info. See [Base models and model family](ai-model-formats-hugging-face.md#base-models-and-model-family) |
+| `model_family` | GGUF (`general.basename`), HF, folder (`config.json` `model_type`) | `ai_hyperparameter`, key `model_family` (SPDX 3.0.1 has no model-family property); a stated `model_family` hyperparameter is kept instead |
+| `converted_from` | GGUF (`general.source.*`) | `externalRef` `altWebPage` on the model, comment `Source model page` or `Source model repository`, each link once; never a relationship |
+| `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus a `Relationship` for the dataset's role: `trainedOn`, `testedOn`; `finetunedOn` and `pretrainedOn` (not in SPDX 3.0.1) as `trainedOn` with the `comment` `dataset_role:<role>`; `validatedOn` as `other` with a comment naming the role. A dataset a model card names is `finetunedOn` when the model states a base model of kind `finetune`, else `trainedOn`; references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per role, a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
 | `properties`, `raw_metadata`, `raw_metadata_types` | every format | `Annotation` of kind `artifact-metadata` (schema `https://pitloom.dev/provenance/artifact-metadata/2`): `metadata`, `valueTypes`, `format`; only when preserved, see below |
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |
 | `raw_metadata_unread` | GGUF, the pairs a header read in part did not reach | that annotation's `truncatedKeyCount` |
@@ -256,7 +273,9 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `format_info.format_version`, `framework`, `framework_version` | most formats | not written: cited in the provenance only |
 | `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |
 | `format_info.file_path_relative` | project and wheel scans | `Relationship` `contains` from the `ai_AIPackage` to the model's `software_File` (which has the SHA-256 and SHA-512) |
+| `tokenizer` | GGUF, HF, folder | `ai_hyperparameter` entries `tokenizer.<fact>` among the sorted entries (`class`, `model_type`, `pre_tokenizer`, `model_max_length`, `vocab_size`, `added_token_count`, `special_token_count`, `merge_count`, `<bos\|eos\|unk\|pad>_token`, `<role>_token_id`; a fact the sources do not state is left out, an empty list is `0`); the tokenizer files beside a local model file (`tokenizer.json`, `tokenizer_config.json`, `vocab.json`, `merges.txt`, `spiece.model`, `special_tokens_map.json`, `added_tokens.json`) become `software_File` elements with a SHA-256 and SHA-512, one `Relationship` `contains` from the `ai_AIPackage` to them (comment `Tokenizer files of the model`; SPDX 3.0.1 has no tokenizer relationship). `loom model` makes these elements; a project scan or build hook only reuses its own file elements and claims no other. A GGUF file takes nothing from its folder; see [the tokenizer](ai-model-formats-hugging-face.md#the-tokenizer) |
 | `usage_files` | `--scan-model-usage` | `LifecycleScopedRelationship` `hasDataFile`, scope `runtime`, `comment` `read access` / `write access` / `read and write access` / `unknown access`, from each `.py` `software_File` to the model's |
+| `variant_set` | project and wheel scans | one `Relationship` `hasVariant` from the primary's `ai_AIPackage` to each variant's, its `comment` saying it is inferred, not measured, with both formats and the basis; see [Beside a model Pitloom reads](ai-model-formats.md#beside-a-model-pitloom-reads) |
 
 The artifact-metadata annotation is written when
 `preserve-source-metadata` says so: by default (`auto`) only for a model

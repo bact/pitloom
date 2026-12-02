@@ -10,8 +10,8 @@
 (:mod:`pitloom.extract.scanner`), the ``Git source: `` of a Git URL
 fetch's warnings and notes, the ``Build: `` of ``--allow-build``'s, and the
 prefix of each surface that removes a temporary directory of its own (the
-Hugging Face and PyPI fetches, the model scan of a wheel, the build hook).
-A line is trusted with at most one frame before
+Hugging Face and PyPI fetches, the model scan of a wheel, the build hook,
+a run of the Model Provenance Kit). A line is trusted with at most one frame before
 one of its entry's shapes (:func:`pitloom.messages.trusted_message`), never
 with any other text; a frame before a ``WARNING`` or ``INFO`` line names the
 codes it may come before (exact codes: a variant is not its family), so a
@@ -230,6 +230,21 @@ HOOK_STEP_FRAME: Final = Frame(
     codes=frozenset({"hook-no-effect", "temp-dir-unwritable"}),
 )
 
+#: What the command line of a Model Provenance Kit run
+#: (``--provenance-scan``), and the line of its temporary directory, start
+#: with.
+KIT_PREFIX: Final = "Model Provenance Kit: "
+
+#: What a run of the Model Provenance Kit puts before the line about its
+#: temporary directory.
+KIT_FRAME: Final = Frame(
+    levels=frozenset({"WARNING"}),
+    template=KIT_PREFIX,
+    surface="--provenance-scan: a run of the Model Provenance Kit, its "
+    "temporary directory",
+    codes=frozenset({"temp-dir-unwritable"}),
+)
+
 #: Every frame.
 FRAMES: Final = (
     COMMAND_FRAME,
@@ -242,4 +257,5 @@ FRAMES: Final = (
     PYPI_FRAME,
     SCAN_FRAME,
     HOOK_STEP_FRAME,
+    KIT_FRAME,
 )

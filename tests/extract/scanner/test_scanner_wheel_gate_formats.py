@@ -35,7 +35,7 @@ from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.project import ProjectFile
 from pitloom.extract import scanner, scanner_wheel
 from pitloom.extract.ai_model import read_ai_model
-from pitloom.extract.scanner import ReaderGate
+from pitloom.extract.scan_candidates import ReaderGate
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.extract.scanner_wheel import WHEEL_GATED_FORMATS, scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR

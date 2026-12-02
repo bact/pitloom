@@ -14,14 +14,25 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_contained_files import add_companion_files
+from pitloom.assemble.spdx3._ai_lineage import (
+    add_base_datasets,
+    add_base_model_lineage,
+    add_enriched_lineage,
+    enriched_datasets_references,
+    enriched_references,
+    lineage_context,
+    seed_own_package,
+)
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
+from pitloom.assemble.spdx3._ai_package import mint_ai_package_id
+from pitloom.assemble.spdx3._ai_provenance_kit import add_kit_findings
+from pitloom.assemble.spdx3._ai_tokenizer import add_tokenizer_files
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3.ai import (
-    _add_base_model_lineage,
     _build_ai_package,
     _emit_source_metadata,
-    _LineageContext,
     add_model_license,
     finish_ai_package,
     finish_display_text,
@@ -38,10 +49,12 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model import has_dataset_facts
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_finding import kit_references
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, IdRegistrySession
@@ -135,10 +148,7 @@ def _ai_model_identity(
         return doc_name, doc_uuid, entity_spdx_id
     unlooked = _unlooked_keys(model) if doc_identity is None else ()
     _start_doc_ids(doc_name, doc_uuid, registry, unlooked)
-    ai_package_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
-    )
-    return doc_name, doc_uuid, ai_package_spdx_id
+    return doc_name, doc_uuid, mint_ai_package_id(pkg_name, doc_name, doc_uuid)
 
 
 # pylint: disable-next=too-many-locals
@@ -229,8 +239,32 @@ def build_enrichment_fragment(
         for dataset_ref in model.datasets
         if dataset_ref.metadata.name in dataset_creation_info
     ]
+    # One lineage for what the run added: the card's base models and the
+    # models a kit finding shares weights with share their stubs.
+    lineage_ctx = lineage_context(
+        (spdx_ci, doc_name, doc_uuid),
+        exporter,
+        [model],
+        [
+            *enriched_references(model, annotation_groups),
+            *enriched_datasets_references(model, annotation_groups),
+            *kit_references(model),
+        ],
+    )
+    seed_own_package(lineage_ctx, model, ai_package_spdx_id)
+    related = add_enriched_lineage(
+        ai_package_spdx_id,
+        model,
+        annotation_groups,
+        (doc_name, doc_uuid),
+        exporter,
+        lineage_ctx,
+    )
+    related += add_kit_findings(
+        ai_package_spdx_id, model, lineage_ctx, annotation_groups
+    )
     if new_datasets:
-        related = add_datasets_for_model(
+        related += add_datasets_for_model(
             ai_package_spdx_id=ai_package_spdx_id,
             ai_model=model,
             datasets=new_datasets,
@@ -239,8 +273,11 @@ def build_enrichment_fragment(
             doc_uuid=doc_uuid,
             exporter=exporter,
             dataset_creation_info=dataset_creation_info,
+            registry=lineage_ctx.datasets,
         )
-        finish_display_text(model, related)
+    for base_datasets in add_base_datasets(lineage_ctx).values():
+        related += base_datasets
+    finish_display_text(model, related)
 
     for enrich_ci, changes in annotation_groups:
         exporter.add_annotation(
@@ -295,14 +332,13 @@ def build_model(
     if entity_spdx_id is not None:
         ai_pkg.spdxId = entity_spdx_id
     exporter.add_package(ai_pkg)
-    lineage_ctx = _LineageContext(
-        creation_info=spdx_ci,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
+    lineage_ctx = lineage_context(
+        (spdx_ci, doc_name, doc_uuid),
+        exporter,
+        [model],
+        provenance=(prov_cfg, encoder),
     )
-    related = _add_base_model_lineage(ai_pkg, model, lineage_ctx)
-    related += add_model_originators(
+    related = add_model_originators(
         ai_pkg, model, (spdx_ci, doc_name, doc_uuid), exporter
     )
     emit_provenance(
@@ -340,6 +376,10 @@ def build_model(
     dataset_creation_info, annotation_groups = build_enrichment_elements(
         enrichment_results or [], spdx_ci, doc_name, doc_uuid, exporter
     )
+    related += add_base_model_lineage(ai_pkg, model, lineage_ctx, annotation_groups)
+    related += add_kit_findings(
+        require_spdx_id(ai_pkg), model, lineage_ctx, annotation_groups
+    )
 
     if model.datasets:
         related += add_datasets_for_model(
@@ -353,7 +393,10 @@ def build_model(
             provenance_config=prov_cfg,
             encoder=encoder,
             dataset_creation_info=dataset_creation_info,
+            registry=lineage_ctx.datasets,
         )
+    for base_datasets in add_base_datasets(lineage_ctx).values():
+        related += base_datasets
 
     for enrich_ci, changes in annotation_groups:
         exporter.add_annotation(
@@ -375,6 +418,16 @@ def build_model(
         prov_cfg,
         encoder,
     )
+    contained: dict[str, str] = {}  # the folder is the subject: its files are minted
+    for add_files in (add_tokenizer_files, add_companion_files):
+        add_files(
+            model,
+            require_spdx_id(ai_pkg),
+            contained,
+            (spdx_ci, doc_name, doc_uuid),
+            exporter,
+            mint=True,
+        )
     finish_ai_package(ai_pkg, model, related)
 
     sbom = spdx3.software_Sbom(
@@ -394,7 +447,7 @@ def build_model(
         spdx3.ProfileIdentifierType.software,
         spdx3.ProfileIdentifierType.ai,
     ]
-    if model.datasets:
+    if has_dataset_facts(model):
         spdx_doc.profileConformance.append(spdx3.ProfileIdentifierType.dataset)
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
 

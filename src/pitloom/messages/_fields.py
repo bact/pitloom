@@ -20,6 +20,8 @@ discovery's), :mod:`pitloom.messages._fields_git` (the Git URL lines'),
 :mod:`pitloom.messages._fields_authors` (the author lines'),
 :mod:`pitloom.messages._fields_datasets` (the dataset and loom run lines'),
 :mod:`pitloom.messages._fields_text` (the ``text-unsafe`` lines'),
+:mod:`pitloom.messages._fields_provenance` (the Model Provenance Kit lines'),
+:mod:`pitloom.messages._fields_digests` (a SHA-256's),
 :mod:`pitloom.messages._field_type` (:class:`Field`),
 :mod:`pitloom.messages._field_tables` (the closed tables),
 :mod:`pitloom.messages._types` (the templates),
@@ -68,11 +70,13 @@ from pitloom.messages._fields_build import BUILD_FIELDS
 from pitloom.messages._fields_config import CONFIG_FIELDS
 from pitloom.messages._fields_credentials import CREDENTIAL_FIELDS
 from pitloom.messages._fields_datasets import DATASET_FIELDS
+from pitloom.messages._fields_digests import DIGEST_FIELDS
 from pitloom.messages._fields_fragments import FRAGMENT_FIELDS
 from pitloom.messages._fields_git import GIT_FIELDS
 from pitloom.messages._fields_licence import LICENCE_FIELDS
 from pitloom.messages._fields_lock import LOCK_FIELDS
 from pitloom.messages._fields_metadata import METADATA_FIELDS
+from pitloom.messages._fields_provenance import PROVENANCE_FIELDS
 from pitloom.messages._fields_registry import REGISTRY_FIELDS
 from pitloom.messages._fields_text import TEXT_FIELDS
 from pitloom.messages._fields_wheels import WHEEL_FIELDS
@@ -113,9 +117,6 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             "<count>",
             "the number of files in brackets, `(N files)`, after a space when "
             "there are two or more; else nothing",
-        ),
-        "declared": Field(
-            r"[0-9a-f]{64}", str, "<declared>", "the SHA-256 a source declares, in hex"
         ),
         "dir": Field(
             r".+",
@@ -239,9 +240,6 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
         "limit": Field(
             r"0|[1-9][0-9]*", number_text, "<limit>", "the cap, in its unit"
         ),
-        "measured": Field(
-            r"[0-9a-f]{64}", str, "<sha256>", "the SHA-256 of the bytes read, in hex"
-        ),
         "module": Field(
             r"[a-z][a-z0-9_]*",
             plain_text,
@@ -262,9 +260,6 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             number_text,
             "<number>",
             "a whole number: a count, or a length in characters",
-        ),
-        "oid": Field(
-            r"[0-9a-f]{64}", str, "<oid>", "the SHA-256 the pointer states, in hex"
         ),
         "option": Field(
             r"\S+",
@@ -405,7 +400,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             "URL, a Git URL, a request URL, huggingface_hub's HF_ENDPOINT, or "
             "the page of the Hugging Face model or dataset a Hub API request "
             "asked about); in quotes, escaped, when it holds a control "
-            "character",
+            "character; `''` when empty",
             free=True,
         ),
         "use": Field(
@@ -496,4 +491,6 @@ FIELDS: Final[Mapping[str, Field]] = _merged(
     AUTHOR_FIELDS,
     DATASET_FIELDS,
     TEXT_FIELDS,
+    PROVENANCE_FIELDS,
+    DIGEST_FIELDS,
 )

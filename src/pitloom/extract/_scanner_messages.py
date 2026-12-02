@@ -37,7 +37,7 @@ from pitloom.messages.models import (
 )
 
 if TYPE_CHECKING:
-    from pitloom.extract.scanner import ModelCandidate
+    from pitloom.extract.scan_candidates import ModelCandidate
 
 #: The level of every line said here but a pointer's ``--debug`` one.
 _WARNING = logging.WARNING

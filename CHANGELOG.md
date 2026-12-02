@@ -22,8 +22,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A local model file gets its type, architecture, hyperparameters and tokenizer
+  (`tokenizer.*`, files it `contains`) from the Hugging Face files beside it ([#589])
+- Base models from a card, Hub tags or GGUF are `descendantOf` with their kind;
+  `--enrich` adds a Hub base model's datasets as `trainedOn` ([#589])
+- `--provenance-report` reads a Model Provenance Kit report and `--provenance-scan`
+  (opt-in) runs the kit; confirmed weight matches become relationships ([#589])
+- TF Lite, Flax, Core ML, OpenVINO, `rust_model.ot`, SavedModel and Orbax are listed
+  unread with digests and sidecar facts; same-folder serialisations link by `hasVariant` ([#589])
+
 ### Changed
 
+- `finetunedOn` and `pretrainedOn` datasets are `trainedOn` with the role in a
+  comment, not `other` ([#589])
+- A fragment merge keeps two same-type relationships whose comments differ ([#589])
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 
@@ -44,6 +58,7 @@ and this project adheres to
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
   the ID registry; two such sdists get different document ids ([#612])
 
+[#589]: https://github.com/bact/pitloom/pull/589
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600

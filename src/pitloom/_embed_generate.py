@@ -39,6 +39,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    enrichment_requested,
     require_model_extract_override,
     resolve_standalone_config,
 )
@@ -381,6 +382,9 @@ def _generate_embed_sbom_json(
     else:
         cfg = pitloom_config
 
+    if enrichment_requested(overrides.enrich, cfg):
+        # Its models' enrichment downloads base model cards under the cap.
+        given = {**given, "max_download_bytes": None}
     overrides = _settle_embed_options(
         EMBED_PROJECT, proj_root, given, overrides, file_cache
     )

@@ -112,7 +112,8 @@ To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
 In a project build, fragment envelopes are dropped and duplicate relationships
-removed. The document's `profileConformance` gains `ai`/`dataset` as
+removed (one of each ends, type and comment: two of one type between the same
+elements that say different things are both kept). The document's `profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that

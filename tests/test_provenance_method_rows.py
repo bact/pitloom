@@ -31,12 +31,26 @@ _UNSEEN_FILES = {
     "_loom_caller.py",  # "inspect_caller (...)": seen as a literal
     "assemble/spdx3/provenance_acquisition.py",  # chosen_by: latest-release
     "core/lock_origin.py",  # the lock cascade's method
+    "enrich/provenance_kit/_report.py",  # the kit command that was run
+    "extract/ai_model/sidecar_only.py",  # how a format was recognised
+    "extract/ai_model/tokenizer_facts.py",  # the count taken
     "extract/project/_setup_cfg_directives.py",  # the caller's method
     "extract/project/pdm.py",  # text built at run time
 }
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes
-#: ``pinned_requirements`` in a record.
-_DYNAMIC = {"pinned_requirements"}
+#: ``pinned_requirements`` in a record; the tokenizer reader passes its two
+#: counts, and the readers of a format recognised but not read (a file or a
+#: directory) their basis, in a variable.
+_DYNAMIC = {
+    "entry_count",
+    "file_name_and_leading_bytes",
+    "header_prefix_scan",
+    "magic_bytes",
+    "marker_file",
+    "marker_file_name_and_leading_bytes",
+    "pinned_requirements",
+    "special_entry_count",
+}
 
 
 def _documented_methods() -> set[str]:

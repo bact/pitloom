@@ -78,13 +78,18 @@ def test_run_enrichers_for_models_uses_resolved_dir(tmp_path: Path) -> None:
     )
     seen_dirs: list[Path] = []
 
-    def _fake_run_enrichers(
-        _model: AiModelMetadata, _config: EnrichConfig, model_dir: Path
+    def _fake_run(
+        _model: AiModelMetadata,
+        _config: EnrichConfig,
+        model_dir: Path,
+        _kit: object,
+        _base_datasets: object,
     ) -> list[object]:
         seen_dirs.append(model_dir)
         return []
 
-    with patch("pitloom.enrich.run_enrichers", side_effect=_fake_run_enrichers):
+    # The per-model step run_enrichers_for_models shares with run_enrichers.
+    with patch("pitloom.enrich._run", side_effect=_fake_run):
         run_enrichers_for_models([model], EnrichConfig(local=True), tmp_path)
 
     assert seen_dirs == [tmp_path / "models"]

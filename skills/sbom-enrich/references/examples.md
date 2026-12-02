@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-11-28
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -114,6 +114,19 @@ Put the printed id where `<AIPackage-spdxId>` appears below.
   ]
 }
 ```
+
+### Fine-tuning data and base models
+
+Write them as Pitloom does under SPDX 3.0.1, so the merged SBOM reads one
+way. Fine-tuning or pre-training data is `trainedOn` (3.0.1 has no
+`finetunedOn` or `pretrainedOn`), its `comment` starting
+`dataset_role:finetunedOn` (or `dataset_role:pretrainedOn`), then `; ` and
+the provenance string; validation data is `other` with the role named in the
+comment. A base model is an `ai_AIPackage` with one `descendantOf` from the
+model per base model, its `comment` starting `base_model_relation:<kind>`
+(`finetune`, `quantized`, `merge`, `adapter`) when prose states the kind.
+Check the base SBOM first: a base model or a fine-tuning role a card states
+is already there.
 
 ### Override example
 

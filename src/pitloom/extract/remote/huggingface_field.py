@@ -10,18 +10,24 @@ Each function here maps some slice of the raw data gathered by
 :class:`~pitloom.core.ai_metadata.AiModelMetadata`, populating *provenance*
 in-place as it goes.
 
-See also: :mod:`pitloom.extract.remote.huggingface` (public facade) and
+See also: :mod:`pitloom.extract.remote.huggingface` (public facade),
 :mod:`pitloom.extract.remote.huggingface_fetch` (Hugging Face Hub I/O and license
-resolution).
+resolution) and :mod:`pitloom.extract.remote._hub_base_models` (the base
+models a Hub model states; re-exported here).
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple
 
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.base_model import (
+    BASE_MODEL_RELATIONS,
+    BaseModelReference,
+    finetune_role_provenance,
+)
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, distinct_dataset_names
 from pitloom.core.model_originators import (
@@ -36,42 +42,22 @@ from pitloom.core.model_parameters import (
     ParameterCountRejected,
     stated_parameter_count,
 )
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.provenance import provenance_segment
 from pitloom.core.purl import commit_hash
 from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model.hf_config import config_fields
 from pitloom.extract.ai_model.parameter_count import warn_parameter_count
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_description
 
+# Re-exported (``as``): callers import the base-model reader from here.
+# pylint: disable-next=useless-import-alias,unused-import
+from pitloom.extract.remote._hub_base_models import (  # noqa: F401
+    hub_base_models as hub_base_models,
+)
+from pitloom.extract.remote._hub_base_models import hub_field_provenance
+
 _log = logging.getLogger(__name__)
-
-# config.json keys that map directly to SPDX AI hyperparameters
-_HYPER_KEYS: tuple[str, ...] = (
-    "vocab_size",
-    "hidden_size",
-    "num_hidden_layers",
-    "num_attention_heads",
-    "num_key_value_heads",
-    "head_dim",
-    "intermediate_size",
-    "max_position_embeddings",
-    "torch_dtype",
-    "rope_theta",
-    "sliding_window",
-    "seq_length",
-)
-
-# generation_config.json keys included as hyperparameters
-_GEN_HYPER_KEYS: tuple[str, ...] = (
-    "temperature",
-    "top_p",
-    "top_k",
-    "repetition_penalty",
-    "max_new_tokens",
-)
-
-# Sentinel used by some tokenizers for "unlimited" context length
-_TOKENIZER_MAX_LEN_UNLIMITED = 10**20
 
 # Tags that describe broad model categories - kept in usage.domains (-> ai_domain)
 # rather than in extra_lists["hf.tags"].
@@ -129,24 +115,20 @@ _DOMAIN_TAGS: frozenset[str] = frozenset(
     }
 )
 
-# Relation keywords that can appear in ``base_model:{relation}:{id}`` Hub tags.
-_BASE_MODEL_RELATIONS: frozenset[str] = frozenset(
-    {"finetune", "quantized", "merge", "adapter"}
-)
+#: The prefix of a Hub tag naming a base model: ``base_model:<id>``, or
+#: ``base_model:<relation>:<id>`` with a relation of
+#: :data:`~pitloom.core.base_model.BASE_MODEL_RELATIONS`.
+_BASE_MODEL_TAG = "base_model:"
 
 
-class _InfoTagData(NamedTuple):
+class InfoTagData(NamedTuple):
     """Structured data extracted from prefix-encoded Hub API tags."""
 
-    base_model_relation: str | None
+    #: Each base model a tag names, (id, relation or ``None``), tag order.
+    base_model_tags: list[tuple[str, str | None]]
     arxiv_ids: list[str]
     doi_val: str | None
     info_dataset_ids: list[str]
-
-
-def _hub_field_provenance(field: str) -> str:
-    """``"Source: Hugging Face Hub | Field: <field>"``."""
-    return provenance_segment(provenance_source("Hugging Face Hub"), "Field", field)
 
 
 def _extract_description(
@@ -162,63 +144,79 @@ def _extract_description(
     return desc
 
 
+class HubConfig(NamedTuple):
+    """What a Hub model's config files state, as model fields."""
+
+    type_of_model: str | None
+    architecture: str | None
+    hyperparameters: dict[str, Any]
+    model_family: str | None
+
+
 def _parse_config_data(
     hf_data: dict[str, Any],
     provenance: dict[str, str],
-) -> tuple[str | None, str | None, dict[str, Any]]:
-    """Extract model type, architecture, and hyperparameters from config files."""
-    config: dict[str, Any] | None = hf_data.get("config")
-    generation_config: dict[str, Any] | None = hf_data.get("generation_config")
-
+) -> HubConfig:
+    """Extract model type, architecture, hyperparameters and model family
+    from config files
+    (:func:`~pitloom.extract.ai_model.hf_config.config_fields`, the mapping a
+    local model folder's files go through too)."""
+    fields = config_fields(
+        hf_data.get("config"), hf_data.get("generation_config"), None
+    )
     type_of_model: str | None = None
     architecture: str | None = None
-    if config:
-        model_type = config.get("model_type")
-        if model_type:
-            type_of_model = str(model_type)
-            provenance["type_of_model"] = (
-                "Source: Hugging Face Hub | Field: config.json (model_type)"
-            )
-        architectures = config.get("architectures")
-        if isinstance(architectures, list) and architectures:
-            architecture = str(architectures[0])
-            provenance["architecture"] = (
-                "Source: Hugging Face Hub | Field: config.json (architectures)"
-            )
-
-    hyperparameters: dict[str, Any] = {}
-    if config:
-        for key in _HYPER_KEYS:
-            val = config.get(key)
-            if val is not None:
-                hyperparameters[key] = val
-    if generation_config:
-        for key in _GEN_HYPER_KEYS:
-            val = generation_config.get(key)
-            if val is not None:
-                hyperparameters[f"generation.{key}"] = val
+    if fields.type_of_model is not None:
+        type_of_model = fields.type_of_model.value
+        provenance["type_of_model"] = (
+            "Source: Hugging Face Hub | Field: config.json (model_type)"
+        )
+    model_family = None
+    if fields.model_family is not None:
+        model_family = fields.model_family.value
+        provenance["model_family"] = hub_field_provenance(
+            f"{fields.model_family.file} ({fields.model_family.key})"
+        )
+    if fields.architecture is not None:
+        architecture = fields.architecture.value
+        provenance["architecture"] = (
+            "Source: Hugging Face Hub | Field: config.json (architectures)"
+        )
+    hyperparameters = {
+        name: stated.value for name, stated in fields.hyperparameters.items()
+    }
     # Exact per-key provenance: each hyperparameter is traceable to its own
     # config.json key (``generation.*`` keys come from generation_config.json).
     record_dict_field_provenance(
         provenance, "hyperparameters", hyperparameters, "Source: Hugging Face Hub"
     )
-    return type_of_model, architecture, hyperparameters
+    return HubConfig(type_of_model, architecture, hyperparameters, model_family)
 
 
-def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
+def _base_model_tag(rest: str) -> tuple[str, str | None] | None:
+    """The (id, relation) a ``base_model:`` tag's *rest* names; ``None`` for a
+    relation the Hub does not define or no id."""
+    relation, colon, model_id = rest.partition(":")
+    if not colon:
+        relation, model_id = "", rest
+    elif relation not in BASE_MODEL_RELATIONS:
+        return None
+    model_id = model_id.strip()
+    return (model_id, relation or None) if model_id else None
+
+
+def _parse_info_tags(info_tags: list[str]) -> InfoTagData:
     """Parse prefix-encoded metadata from Hub API computed tags."""
-    base_model_relation: str | None = None
+    base_model_tags: list[tuple[str, str | None]] = []
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []
 
     for tag in info_tags:
-        if tag.startswith("base_model:") and ":" in tag[11:]:
-            rest = tag[11:]
-            colon_pos = rest.index(":")
-            relation = rest[:colon_pos]
-            if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
-                base_model_relation = relation
+        if tag.startswith(_BASE_MODEL_TAG):
+            named = _base_model_tag(tag.removeprefix(_BASE_MODEL_TAG))
+            if named is not None:
+                base_model_tags.append(named)
         elif tag.startswith("arxiv:"):
             arxiv_id = tag[6:].strip()
             if arxiv_id:
@@ -230,8 +228,8 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
             if ds_id:
                 info_dataset_ids.append(ds_id)
 
-    return _InfoTagData(
-        base_model_relation=base_model_relation,
+    return InfoTagData(
+        base_model_tags=base_model_tags,
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -263,11 +261,17 @@ def _extract_datasets(
     info_dataset_ids: list[str],
     provenance: dict[str, str],
     where: str,
+    base_models: list[BaseModelReference] | None = None,
+    *,
+    field_provenance: Callable[[str], str] | None = None,
 ) -> list[DatasetReference]:
     """Return a list of training dataset references: each dataset once
     (:func:`~pitloom.core.dataset_names.distinct_dataset_names`), at most
     :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS` of them, with one
-    ``WARNING:`` naming *where* (the model) when more are listed."""
+    ``WARNING:`` naming *where* (the model) when more are listed. Each is
+    ``finetunedOn`` when one of *base_models* is a ``finetune``
+    (:func:`~pitloom.core.base_model.finetune_role_provenance`, its
+    provenance ``role``), else ``trainedOn``."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     # A card may state one dataset as a bare string; non-text items are left out.
     card_dataset_ids = stated_texts(
@@ -280,30 +284,44 @@ def _extract_datasets(
     else:
         return []
     cap = model_cap(CARD_DATASETS_CAP, "huggingface")
-    source = _hub_field_provenance(field)
+    source = (field_provenance or hub_field_provenance)(field)
     provenance["datasets"] = source
-    return [
-        DatasetReference(
-            role="trainedOn",
-            metadata=DatasetMetadata(
-                name=name,
-                download_url=f"https://huggingface.co/datasets/{name}",
-                provenance={"name": source},
-            ),
+    role_provenance = finetune_role_provenance(base_models)
+    role = "trainedOn" if role_provenance is None else "finetunedOn"
+    references = []
+    for name in distinct_dataset_names(names, cap, where):
+        meta = DatasetMetadata(
+            name=name,
+            download_url=f"https://huggingface.co/datasets/{name}",
+            provenance={"name": source},
         )
-        for name in distinct_dataset_names(names, cap, where)
-    ]
+        if role_provenance is not None:
+            meta.provenance["role"] = role_provenance
+        references.append(DatasetReference(role=role, metadata=meta))
+    return references
 
 
-def _resolve_base_model_id(hf_data: dict[str, Any]) -> str | None:
-    """Return the fine-tuning base model ID from the model card YAML."""
-    card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    raw_base_model = card_data.get("base_model")
-    if isinstance(raw_base_model, list) and raw_base_model:
-        return str(raw_base_model[0])
-    if isinstance(raw_base_model, str) and raw_base_model:
-        return raw_base_model
-    return None
+def card_dataset_references(
+    card_data: dict[str, Any],
+    info_tags: list[str],
+    where: str,
+    field_provenance: Callable[[str], str],
+) -> tuple[list[DatasetReference], str | None]:
+    """The datasets a Hub model's card (*card_data*, its frontmatter) states,
+    else its ``dataset:`` tags in *info_tags*
+    (:func:`_extract_datasets`: each once, capped, ``trainedOn``), with the
+    provenance of the field they are read from through *field_provenance*
+    (``None`` when it states none). The read of a model other than the one
+    the run is about (a base model)."""
+    provenance: dict[str, str] = {}
+    references = _extract_datasets(
+        {"card_data": card_data},
+        _parse_info_tags(info_tags).info_dataset_ids,
+        provenance,
+        where,
+        field_provenance=field_provenance,
+    )
+    return references, provenance.get("datasets")
 
 
 def _get_library_name(hf_data: dict[str, Any]) -> str | None:
@@ -361,7 +379,7 @@ def hub_producer_and_count(
         return HubProducer(originators, supplier, None)
     if count is not None:
         provenance[PARAMETER_COUNT_PROVENANCE_KEY] = provenance_segment(
-            _hub_field_provenance(f"model_info {field}"),
+            hub_field_provenance(f"model_info {field}"),
             "Method",
             TENSOR_ELEMENT_SUM_METHOD,
         )
@@ -404,19 +422,10 @@ def _populate_hub_info(extra_data: dict[str, Any], hub_info: dict[str, Any]) -> 
 def _populate_tokenizer_info(
     extra_data: dict[str, Any], tokenizer_config: dict[str, Any] | None
 ) -> None:
-    """Populate tokenizer configuration keys on extra_data."""
-    if not tokenizer_config:
-        return
-    tc_class = tokenizer_config.get("tokenizer_class")
-    if tc_class:
-        extra_data["hf.tokenizer_class"] = str(tc_class)
-    max_len = tokenizer_config.get("model_max_length")
-    if (
-        max_len is not None
-        and isinstance(max_len, (int, float))
-        and max_len < _TOKENIZER_MAX_LEN_UNLIMITED
-    ):
-        extra_data["hf.tokenizer_max_length"] = int(max_len)
+    """Populate tokenizer configuration keys on extra_data
+    (:func:`~pitloom.extract.ai_model.hf_config.config_fields`)."""
+    for key, stated in config_fields(None, None, tokenizer_config).extra_data.items():
+        extra_data[key] = stated.value
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -424,9 +433,8 @@ def _build_extra_data(
     model_id: str,
     hf_url: str,
     hf_data: dict[str, Any],
-    tag_data: _InfoTagData,
+    tag_data: InfoTagData,
     vague_raw_license: str | None,
-    base_model_id: str | None,
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Build the ``extra_data`` mapping with HF-specific fields."""
@@ -455,16 +463,6 @@ def _build_extra_data(
     if model_index:
         extra_data["hf.model_index"] = model_index
 
-    if base_model_id:
-        extra_data["hf.base_model"] = base_model_id
-        provenance["base_model"] = (
-            "Source: Hugging Face Hub | Field: model card YAML (base_model)"
-        )
-    if tag_data.base_model_relation:
-        extra_data["hf.base_model_relation"] = tag_data.base_model_relation
-        provenance["base_model_relation"] = (
-            "Source: Hugging Face Hub | Field: model_info tags (base_model:relation)"
-        )
     if tag_data.doi_val:
         extra_data["hf.doi"] = tag_data.doi_val
         provenance["doi"] = "Source: Hugging Face Hub | Field: model_info tags (doi:*)"

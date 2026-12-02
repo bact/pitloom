@@ -32,6 +32,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.base_model import BaseModelReference
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 
@@ -56,8 +57,7 @@ def _build_integrated_model() -> AiModelMetadata:
         arxiv_ids=["2301.12345"],
         url="https://huggingface.co/example/native-spdx-integrated-model",
         # Base-model lineage
-        base_model="openai-community/gpt2",
-        base_model_relation="finetune",
+        base_models=[BaseModelReference("openai-community/gpt2", relation="finetune")],
         # Dataset creator attribution
         datasets=[DatasetReference(role="trainedOn", metadata=ds_meta)],
         # The model card's own licence, read by a detection method.
@@ -174,7 +174,7 @@ def test_base_model_lineage_present() -> None:
     derived_pkg = next(
         p for p in ai_pkgs if p["name"] == "native-spdx-integrated-model"
     )
-    base_pkg = next(p for p in ai_pkgs if p["name"] == "gpt2")
+    base_pkg = next(p for p in ai_pkgs if p["name"] == "openai-community/gpt2")
 
     base_refs = [
         r
