@@ -192,7 +192,7 @@ release ships.
   (`git.clone-failed`), not as a malformed address. Fix: one check of the
   first segment against `HUB_NOT_OWNERS` in `parse_hf_model_id`
   (`hf-url-invalid`), and a segment count in `is_git_url`.
-  *Found 2026-12-02, round-5 review of #604 (S3, N4).* Fixed in #998:
+  *Found 2026-12-02, round-5 review of #604 (S3, N4).* Fixed in #636:
   `core.hub_areas.is_hub_model_id` keeps a reserved first part out of
   `parse_hf_model_id` (now `extract/remote/_hub_url.py`), so a site page's URL
   and a bare reserved id with no local path are `hf-url-invalid` (a line of
