@@ -50,7 +50,8 @@ from _harness import (
     require,
     run_loom,
 )
-from _matrix_plan import COMMANDS, NETWORK_VARIANTS, Command, Variant, plan_for
+from _matrix_commands import COMMANDS, Command
+from _matrix_plan import NETWORK_VARIANTS, Variant, plan_for
 from _matrix_run import DATETIME_2, Matrix, cli_surface, created, normalise, universal
 from _matrix_targets import target_checks
 

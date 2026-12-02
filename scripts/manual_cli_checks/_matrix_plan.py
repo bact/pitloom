@@ -8,18 +8,18 @@ variants, or a reasoned exclusion).
 
 ``M/completeness`` compares this plan with the real parser, so a new
 subcommand or option that is not classified here fails the run instead
-of going unchecked. See also: ``_matrix.py`` (runs the plan).
+of going unchecked. See also: ``_matrix.py`` (runs the plan),
+``_matrix_commands.py`` (the subcommands and their targets).
 """
 
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from _fixtures import Fixtures
 from _harness import REPO_ROOT
+from _matrix_commands import Args, fixed
 
 from pitloom.core.inert_options import (
     EMBED_PROJECT,
@@ -33,102 +33,6 @@ from pitloom.core.inert_options import (
 )
 
 _NAMESPACE = "https://example.org/ns/matrix"
-
-Args = Callable[[Fixtures, Path], list[str]]
-
-
-def _fixed(*args: str) -> Args:
-    return lambda _fx, _cell: list(args)
-
-
-@dataclass(frozen=True)
-class Command:
-    """A (sub)command and how a matrix cell runs it.
-
-    *artefact* is what a cell compares between variants: ``output`` (the
-    ``-o`` file), ``wheel-sbom`` (the SBOM embedded in the target wheel),
-    ``registry`` (``reg.json``) or ``stdout``.
-    """
-
-    name: str
-    target: Args
-    artefact: str
-    network: bool = False
-    # Without -o: False means the command must refuse (exit 1, ERROR:).
-    default_output: bool = True
-
-
-COMMANDS: list[Command] = [
-    # generate's target-detection dispatch has no default file name.
-    Command(
-        "generate",
-        lambda fx, c: [str(fx.stage("project", c))],
-        "output",
-        default_output=False,
-    ),
-    Command("project", lambda fx, c: [str(fx.stage("project", c))], "output"),
-    # The wheel holds a GGUF, which a wheel scan lists without metadata unless
-    # --trust-model-files.
-    Command("wheel", lambda fx, c: [str(fx.stage("gated-wheel", c))], "output"),
-    Command(
-        "embed-wheel",
-        lambda fx, c: [
-            str(fx.stage("wheel", c)),
-            "--project-dir",
-            str(fx.stage("project", c)),
-        ],
-        "wheel-sbom",
-    ),
-    Command(
-        "verify-wheel", lambda fx, c: [str(fx.stage("embedded-wheel", c))], "stdout"
-    ),
-    Command(
-        "validate-wheel",
-        lambda fx, c: [str(fx.stage("embedded-wheel", c))],
-        "stdout",
-        network=True,
-    ),
-    Command("model", lambda fx, c: [str(fx.stage("model", c))], "output"),
-    Command(
-        "enrich",
-        lambda fx, c: [
-            str(fx.stage("model", c)),
-            "--project-dir",
-            str(fx.stage("project", c)),
-        ],
-        "output",
-    ),
-    Command("env", _fixed(), "output"),
-    Command("merge", lambda fx, c: [str(fx.stage("fragments", c))], "output"),
-    # Fetches the SPDX context from spdx.org.
-    Command(
-        "fragment validate",
-        lambda fx, c: [str(fx.stage("sbom", c))],
-        "stdout",
-        network=True,
-    ),
-    Command(
-        "fragment list",
-        lambda fx, c: ["--project-dir", str(fx.stage("project", c))],
-        "stdout",
-    ),
-    Command(
-        "id generate",
-        lambda fx, c: [
-            str(fx.stage("project", c)),
-            "--project-dir",
-            str(c / "demo-project"),
-            "-o",
-            str(c / "reg.json"),
-        ],
-        "registry",
-    ),
-    Command(
-        "id import",
-        lambda fx, c: [str(fx.stage("sbom", c)), "-o", str(c / "reg.json")],
-        "registry",
-    ),
-]
 
 # Expectations for a one-factor variant, compared with the command's
 # plain run: "changes" (artefact differs), "same" (identical), "exit:N",
@@ -150,7 +54,7 @@ class Variant:
 
 
 def _v(label: str, expect: str, *args: str) -> Variant:
-    return Variant(label, _fixed(*args), expect)
+    return Variant(label, fixed(*args), expect)
 
 
 _BUILD_FLAGS = (
@@ -427,7 +331,7 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--allow-signed-wheel", "warns:--allow-signed-wheel", "--allow-signed-wheel")
     ],
     "--verify": [_v("--verify", "same", "--verify")],
-    "--validate": [Variant("--validate", _fixed("--validate"), "same")],
+    "--validate": [Variant("--validate", fixed("--validate"), "same")],
     "--sbom-filename": [_v("missing", "exit:1", "--sbom-filename", "absent.json")],
     "--fail-on-mismatch": [_v("--fail-on-mismatch", "same", "--fail-on-mismatch")],
     "--no-merge": [_v("--no-merge", "same", "--no-merge")],

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,7 @@ pitloom/
 │       │   │   ├── _ai_contained_files.py  # Files a model package contains (tokenizer, companions), companions in their own id series
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
+│       │   │   ├── _ai_registry_hits.py  # Each model's ai_AIPackage ID registry lookup: key, gated hit, ModelHits
 │       │   │   ├── _ai_variants.py  # hasVariant from the primary's package to each read variant of one model
 │       │   │   ├── _dep_groups.py  # Declared dependencies resolved and grouped into packages
 │       │   │   ├── _dep_scope.py  # Edge kind of a dependency: required or optional (extras)
@@ -56,6 +57,7 @@ pitloom/
 │       │   │   ├── _package_ids.py  # Registry pre-resolution of packages
 │       │   │   ├── _reserved_ids.py  # Registry-held ids a document's mints skip
 │       │   │   ├── _provenance_encoders.py  # Provenance encoder and payload builders
+│       │   │   ├── _provenance_json.py  # build_json_annotation(): the one application/json Annotation shape
 │       │   │   ├── ai.py  # AI model element assembly facade
 │       │   │   ├── creation_info.py  # Shared CreationInfo construction
 │       │   │   ├── dataset.py  # Dataset element assembly
@@ -73,6 +75,7 @@ pitloom/
 │       │   ├── _generators_env.py  # Installed-environment (Deployed) SBOM generator
 │       │   ├── _generators_git.py  # SBOM generator for a project or a model file in a remote Git repository (generate_git_sbom)
 │       │   ├── _generators_merge.py  # Merged SBOM generator: a directory of fragments
+│       │   ├── _generators_project_options.py  # Options the project generator settles before its config (enrichment fetch policy, metadata without config)
 │       │   ├── _generators_shared.py # Helpers shared by every generator (_sync_registry)
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
 │       │   ├── _model_enrich.py  # enrich_model(), doc_identity_of(), project_document_id()
@@ -127,6 +130,8 @@ pitloom/
 │       │   ├── _models_wheel_setuptools_relay.py # setuptools' warnings relayed as tagged records
 │       │   ├── _models_wheel_unlistable.py  # Warn about project directories file discovery could not list
 │       │   ├── _models_wheel_types.py # IncludedFile, BackendDiscoverer protocol, shared helpers
+│       │   ├── _ai_model_format.py  # AiModelFormat and the model file suffixes (re-exported by ai_metadata)
+│       │   ├── _inert_config_keys.py  # [tool.pitloom] keys a surface cannot act on (re-exported by inert_options)
 │       │   ├── ai_metadata.py  # AiModelMetadata, ModelFormat
 │       │   ├── model_companion.py  # CompanionFile, Serialisation: a model's files beside its model file (OpenVINO weights, other serialisations) or in its directory
 │       │   ├── model_variant.py  # VariantSet, VariantFile: read model files that are serialisations of one model, each its own entry
@@ -200,12 +205,12 @@ pitloom/
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
 │       ├── extract/                # Layer 1 -- read sources
-│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, sidecar_only (formats recognised, not read), directory_formats (directory formats recognised, not read: .mlpackage, .mlmodelc, SavedModel, Orbax), reader)
+│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, sidecar_only (formats recognised, not read), directory_formats (directory formats recognised, not read: .mlpackage, .mlmodelc, SavedModel, Orbax), reader, _reader_registry (each format's reader))
 │       │   │   └── formats/  # Metadata-only format readers, stdlib only, no Pitloom import (pickle_walk, crfsuite)
 │       │   ├── dataset/  # Dataset extractors (card, croissant, croissant_key, licence, reader)
 │       │   ├── lock/  # Lockfile extractors (cascade, poetry, pdm, uv, pylock, pipfile, requirements, _common, _hash, etc.)
 │       │   ├── project/  # Build backend & project metadata extractors (pyproject, poetry, pdm, flit, setuptools, sdist, hatchling, reader)
-│       │   ├── remote/  # Remote sources (git, git_url, git_target, _git_* helpers, errors, huggingface, huggingface_dataset, huggingface_fetch, huggingface_field, _hub_files, pypi*, _http_fetch/_http_errors/_http_credential/_http_watch)
+│       │   ├── remote/  # Remote sources (git, git_url, git_target, _git_* helpers, errors, huggingface, huggingface_dataset, huggingface_fetch, huggingface_field, _hub_base_models, _hub_files, pypi*, _http_fetch/_http_errors/_http_credential/_http_watch)
 │       │   ├── _author_parts.py  # Where a free-text author field is cut into entries
 │       │   ├── _author_warnings.py  # WARNING: lines of the free-text author reading
 │       │   ├── _core_metadata.py  # Shared RFC 822 Core-Metadata parsing helpers

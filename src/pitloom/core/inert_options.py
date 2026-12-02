@@ -22,27 +22,26 @@ No leading underscore: imported by :mod:`pitloom.assemble`,
 :mod:`pitloom._embed_generate`, :mod:`pitloom.cli` and
 :mod:`pitloom.extract.scanner`.
 
-See also: :mod:`pitloom.core.no_effect` (the message shape) and
-:mod:`pitloom.core.build_options` (the same idea for the build flags).
+See also: :mod:`pitloom.core.no_effect` (the message shape),
+:mod:`pitloom.core.build_options` (the same idea for the build flags) and
+:mod:`pitloom.core._inert_config_keys` (the ``[tool.pitloom]`` keys a surface
+cannot act on, re-exported here).
 """
 
 from __future__ import annotations
 
-import dataclasses
 import inspect
 import logging
 import os
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from pitloom.core._inert_config_keys import configured_options, overridden_by_flags
 from pitloom.core.build_options import EXTERNAL_SBOM_REASON, NO_PROJECT_DIR_REASON
 from pitloom.core.internal_error import InternalError
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import PARAM_TO_FLAG, option_name
-
-if TYPE_CHECKING:
-    from pitloom.core.config import PitloomConfig
 
 # Target kinds. One kind per distinct set of options a target can act on.
 PROJECT = "project"
@@ -398,41 +397,6 @@ def settle_inert(
             level=logging.INFO if configured else logging.WARNING,
         )
     return frozenset(inert)
-
-
-def configured_options(config: PitloomConfig) -> dict[str, object]:
-    """The options *config* (``[tool.pitloom]``) sets to ``true`` that a
-    surface cannot act on, for :func:`settle_inert` with ``configured``.
-    Only a value the surface contradicts counts: ``false`` agrees with what
-    it does, and an unset key (or the ``update-id-registry`` default) was
-    never a choice."""
-    explicit: dict[str, object] = {
-        "describe_relationship": config.describe_relationship,
-        "update_id_registry": (
-            config.update_id_registry
-            if "update-id-registry" in config.table_keys
-            else None
-        ),
-    }
-    return {name: True for name, value in explicit.items() if value is True}
-
-
-def overridden_by_flags(config: PitloomConfig, names: Iterable[str]) -> PitloomConfig:
-    """*config* without the :func:`configured_options` keys in *names*: a
-    command-line flag that wins over the file, and that the caller already
-    warned about, so the file's key is not noted again."""
-    flagged = set(names)
-    return dataclasses.replace(
-        config,
-        describe_relationship=(
-            None if "describe_relationship" in flagged else config.describe_relationship
-        ),
-        table_keys=(
-            config.table_keys - {"update-id-registry"}
-            if "update_id_registry" in flagged
-            else config.table_keys
-        ),
-    )
 
 
 def forward_options(

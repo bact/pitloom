@@ -8,6 +8,8 @@
 See also:
 - :mod:`pitloom.assemble._generators_shared` for the helpers shared with
   the other generators.
+- :mod:`pitloom.assemble._generators_project_options` for the options this
+  generator settles before it resolves its config.
 - :mod:`pitloom.assemble._generators_wheel` for the built-wheel generator.
 - :mod:`pitloom.assemble._generators_env` for the installed-environment
   generator.
@@ -27,6 +29,10 @@ from pitloom._sbom_io import (
     refuse_empty_output,
     refuse_empty_path,
     write_sbom_output,
+)
+from pitloom.assemble._generators_project_options import (
+    enrichment_policy,
+    warn_if_metadata_without_config,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -49,7 +55,6 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel
 from pitloom.core.enrich_config import ReportArgument, provenance_report_argument
-from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -83,46 +88,6 @@ from pitloom.id_registry import (
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
-
-
-def _warn_if_metadata_without_config(
-    project_metadata: ProjectMetadata | None,
-    pitloom_config: PitloomConfig | None,
-    target_path: Path,
-) -> None:
-    """Warn when *project_metadata* is pre-supplied without *pitloom_config*
-    -- the metadata is re-read from *target_path* and the supplied value
-    discarded, so silently doing so would violate "no silent deviations".
-
-    *pitloom_config* alone is supported: it replaces the target's own
-    ``[tool.pitloom]`` (an explicit ``--config``).
-    """
-    if project_metadata is None or pitloom_config is not None:
-        return
-    warn_no_effect(
-        target_path,
-        ["project_metadata"],
-        "without pitloom_config (the project's metadata is read again from it)",
-    )
-
-
-def _enrichment_policy(
-    target: Path,
-    enriching: bool,
-    max_download_bytes: int | None,
-    resolve: Callable[[], RemoteFetchPolicy],
-) -> RemoteFetchPolicy | None:
-    """The fetch policy (*resolve*'s) of the enrichment of the project
-    directory *target* when *enriching*: it downloads its models' base model
-    cards. Otherwise ``None``, *max_download_bytes* settled as having no
-    effect (nothing else here downloads); ``None`` for an sdist archive
-    (settled already)."""
-    if not target.is_dir():
-        return None
-    if not enriching:
-        settle_inert(PROJECT, target, {"max_download_bytes": max_download_bytes})
-        return None
-    return resolve()
 
 
 @checked_bools
@@ -345,14 +310,14 @@ def generate_project_sbom(
         )
 
     if project_metadata is None or pitloom_config is None:
-        _warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
+        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
         project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
             target_path, use_lockfile, pitloom_config
         )
 
     # Settled before the overrides apply, as every other option is: without
     # enrichment nothing here downloads.
-    policy = _enrichment_policy(
+    policy = enrichment_policy(
         target_path,
         enrichment_requested(enrich, pitloom_config),
         max_download_bytes,

@@ -5,15 +5,15 @@
 
 """AI model package and relationship creation for SPDX 3 SBOM documents.
 
-See also: :mod:`pitloom.assemble.spdx3._ai_package` for AIPackage node construction.
+See also:
+- :mod:`pitloom.assemble.spdx3._ai_package` for AIPackage node construction.
+- :mod:`pitloom.assemble.spdx3._ai_registry_hits` for each model's ID
+  registry lookup (re-exported here).
 """
 
 from __future__ import annotations
 
-import functools
 import logging
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from typing import NamedTuple, TypeVar
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -38,6 +38,13 @@ from pitloom.assemble.spdx3._ai_package import (
     finish_display_text,
 )
 from pitloom.assemble.spdx3._ai_provenance_kit import add_kit_findings
+from pitloom.assemble.spdx3._ai_registry_hits import (
+    ModelHits,
+    lookup_model_id,
+    model_lookup_key,
+    of_model_file,
+    resolve_ai_model_entity_hits,
+)
 from pitloom.assemble.spdx3._ai_tokenizer import add_tokenizer_files
 from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._display_text import LICENSE
@@ -52,24 +59,10 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.models import build_relationship, generate_spdx_id
-from pitloom.core.project import ProjectFile
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.hashes import file_digests_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.id_registry import (
-    AI_PACKAGE_TYPE,
-    IdRegistry,
-    IdRegistrySession,
-    LookupKey,
-    join_key,
-)
-from pitloom.messages import emit
-from pitloom.messages.id_registry_ids import (
-    MODEL_GATE_MISS_LINE,
-    REGISTRY_HASH_CONFLICT,
-)
 
 log = logging.getLogger(__name__)
 
@@ -123,145 +116,6 @@ def add_model_license(
     return [(LICENSE, element) for element in licenses]
 
 
-def _ai_model_label(ai_model: AiModelMetadata, index: int) -> str:
-    """A short, human-readable identifier for *ai_model* in an
-    :class:`~pitloom.id_registry.IdRegistrySession` collision warning --
-    never used as a lookup key, only for the message."""
-    return (
-        ai_model.own_name
-        or ai_model.format_info.file_path_relative
-        or ai_model.format_info.file_name
-        or f"ai_models[{index}]"
-    )
-
-
-def _info_gate_miss(registry: IdRegistry, claimant: str, key: str) -> None:
-    """The one ``registry-hash-conflict`` ``INFO:`` for a model whose lookup,
-    gated by its file's SHA-256, missed: for *claimant* when *registry* holds an
-    entry under *key* (or its display-escaped spelling, as a session tries
-    it), whatever its SHA-256. Read only: nothing is claimed."""
-    spellings = (key, escape_display_controls(key))
-    if any(registry.get(AI_PACKAGE_TYPE, name) is not None for name in spellings):
-        emit(
-            log,
-            REGISTRY_HASH_CONFLICT,
-            logging.INFO,
-            line=MODEL_GATE_MISS_LINE,
-            entity=claimant,
-        )
-
-
-def lookup_model_id(
-    session: IdRegistrySession,
-    claimant: str,
-    lookup: LookupKey,
-    digest: str | None,
-) -> str | None:
-    """*session*'s ``ai_AIPackage`` hit for *lookup*, claimed and its key
-    recorded (:meth:`~pitloom.id_registry.IdRegistrySession.lookup_key`),
-    gated by *digest*, the model file's SHA-256 (``None``: ungated): an
-    entry recording no SHA-256, or another, never hits a gated lookup. Such
-    a miss gives one ``registry-hash-conflict`` ``INFO:``; every model lookup of
-    every surface goes through here."""
-    registry = session.registry
-    if registry is None or digest is None:
-        return session.lookup_key(claimant, AI_PACKAGE_TYPE, lookup)
-    on_miss = functools.partial(_info_gate_miss, registry, claimant, lookup.key)
-    return session.lookup_key(
-        claimant, AI_PACKAGE_TYPE, lookup, sha256=digest, on_miss=on_miss
-    )
-
-
-def _of_model_file(ai_model: AiModelMetadata, by_path: Mapping[str, _V]) -> _V | None:
-    """The value in *by_path* (by ``distribution_path``) for *ai_model*'s own
-    file, or ``None`` when it has none there."""
-    path = ai_model.format_info.file_path_relative
-    return by_path.get(path) if path else None
-
-
-def model_lookup_key(
-    ai_model: AiModelMetadata,
-    keys: Mapping[str, LookupKey],
-    prefix: str | None,
-) -> LookupKey:
-    """The key *ai_model*'s ``ai_AIPackage`` is looked up and harvested
-    under: the key of its own file among the document's *keys* (by
-    ``distribution_path``: the one its ``software_File`` has, alias
-    included); else, with a project *prefix*
-    (:func:`~pitloom.id_registry.keys.project_prefix`), its project-relative
-    ``physical_path`` joined to it; else its name as shown
-    (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`)."""
-    own = _of_model_file(ai_model, keys)
-    if own is not None:
-        return own
-    physical = ai_model.format_info.physical_path
-    # join_key refuses an absolute (--allow-build temporary) path.
-    key = None if prefix is None or not physical else join_key(prefix, physical)
-    if key is not None:
-        return LookupKey(key, path=True)
-    return LookupKey(ai_model.resolve_name()[0])
-
-
-@dataclass(frozen=True)
-class ModelHits:
-    """One document's ``ai_AIPackage`` registry hits (*ids*, one per model,
-    ``None`` on a miss), each model's key (*keys*, same order) and the
-    *session* they were claimed in."""
-
-    session: IdRegistrySession
-    ids: list[str | None]
-    keys: list[LookupKey]
-
-    def record(self, model_ids: Sequence[str]) -> None:
-        """Record each model's key for the id it got (*model_ids*, model
-        order), so a minted id is harvested under it; a hit's own recorded
-        key wins (:meth:`~pitloom.id_registry.IdRegistrySession.record_key`)."""
-        for spdx_id, lookup in zip(model_ids, self.keys, strict=True):
-            self.session.record_key(spdx_id, AI_PACKAGE_TYPE, lookup.key)
-
-
-def resolve_ai_model_entity_hits(
-    ai_models: list[AiModelMetadata],
-    session: IdRegistrySession,
-    files: Iterable[ProjectFile] = (),
-    *,
-    keys: Mapping[str, LookupKey] | None = None,
-    prefix: str | None = None,
-) -> ModelHits:
-    """Pre-resolve each of *ai_models*' ``ai_AIPackage`` registry hit, in
-    list order (the scanner's order: sorted by distribution path, see
-    :func:`pitloom.extract.scanner.discover_ai_models`), before any minting
-    starts.
-
-    Each model is looked up once, by :func:`model_lookup_key` over the
-    document's file *keys* and project *prefix*, through
-    :func:`lookup_model_id`, gated by the SHA-256 of its own file in
-    *files*; a model with no file there, or one with no SHA-256, is looked
-    up ungated. The caller must reserve every non-``None`` id
-    (:func:`~pitloom.core.models.reserve_spdx_ids`) before minting, pass
-    them to :func:`add_ai_models` instead of the registry (the build never
-    looks the registry up a second time), then :meth:`ModelHits.record`
-    the ids it returns.
-
-    A stale registry can give two models one id: only the first (in list
-    order, or the first claimant in *session*) reuses it; a later one gets
-    its own fresh id, with one ``WARNING: ID registry: ...`` naming both.
-    """
-    keys = keys or {}
-    digests = {pf.distribution_path: pf.digest_sha256 for pf in files}
-    lookups = [model_lookup_key(model, keys, prefix) for model in ai_models]
-    ids = [
-        lookup_model_id(
-            session,
-            _ai_model_label(ai_model, index),
-            lookup,
-            _of_model_file(ai_model, digests),
-        )
-        for index, (ai_model, lookup) in enumerate(zip(ai_models, lookups, strict=True))
-    ]
-    return ModelHits(session, ids, lookups)
-
-
 class _Built(NamedTuple):
     """One model as :func:`_add_single_ai_model` built it."""
 
@@ -283,7 +137,7 @@ def _add_ai_model_file_relationships(
     exporter: Spdx3JsonExporter,
 ) -> None:
     """Build contains and hasDataFile relationships for model files."""
-    model_file_id = _of_model_file(ai_model, file_spdx_ids)
+    model_file_id = of_model_file(ai_model, file_spdx_ids)
     if not model_file_id:
         return
 
@@ -341,7 +195,7 @@ def _add_single_ai_model(
     looked up here. The package's ``verifiedUsing`` is the SHA-256 and
     SHA-512 of the model's own ``software_File`` in the document, when it
     has one (new ``Hash`` elements, never shared with the file's)."""
-    file_id = _of_model_file(ai_model, file_spdx_ids)
+    file_id = of_model_file(ai_model, file_spdx_ids)
     ai_pkg = _build_ai_package(
         ai_model,
         creation_info,

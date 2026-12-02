@@ -7,9 +7,11 @@
 cap and the rest counted, a time limit that kills it, and what it leaves
 running after its own exit killed with ``kill_group_after``.
 
+The kill of a process tree on each OS is here too.
+
 See also: tests/extract/remote/test_git_hardening.py and
-tests/extract/remote/test_git_edges.py (git through it, its kill on each
-OS) and tests/enrich/provenance_kit/test_runner.py (the kit through it).
+tests/extract/remote/test_git_edges.py (git through it) and
+tests/enrich/provenance_kit/test_runner.py (the kit through it).
 """
 
 # pylint: disable=missing-function-docstring
@@ -18,17 +20,26 @@ from __future__ import annotations
 
 import contextlib
 import os
+import stat
 import subprocess  # nosec B404
 import sys
 import threading
 import types
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
+from unittest import mock
 
 import pytest
 
 from pitloom.core import bounded_run
-from pitloom.core.bounded_run import POSIX, StderrKeep, capture
+from pitloom.core.bounded_run import (
+    POSIX,
+    StderrKeep,
+    capture,
+    kill_tree,
+    taskkill_path,
+)
 from tests._pid import wait_pid_gone
 
 pytestmark = pytest.mark.platform  # processes
@@ -358,3 +369,107 @@ def test_an_interrupt_kills_only_a_program_still_running(
             stderr_limit=100,
         )
     assert len(kills) == (0 if ended else 1)
+
+
+# --- kill_tree: the process tree, on each OS ---------------------------------
+
+_not_windows = pytest.mark.skipif(sys.platform == "win32", reason="a process group")
+
+
+@_not_windows
+def test_killing_a_process_that_is_already_gone_is_harmless() -> None:
+    """A deadline that fires as git exits finds no process group: no error."""
+    with subprocess.Popen(  # nosec B603: fixed argv
+        [sys.executable, "-c", "pass"], start_new_session=True
+    ) as proc:
+        proc.wait()
+        kill_tree(proc)
+
+
+@_not_windows
+@pytest.mark.parametrize("error", [ProcessLookupError, PermissionError])
+def test_a_process_group_that_cannot_be_signalled_is_gone(
+    error: type[OSError], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Killing the group of a process that has just exited is no failure
+    (macOS says EPERM, Linux ESRCH)."""
+
+    def refuse(_pid: int, _signal: int) -> None:
+        raise error
+
+    monkeypatch.setattr(os, "killpg", refuse)
+    with subprocess.Popen(  # nosec B603: fixed argv
+        [sys.executable, "-c", "pass"]
+    ) as proc:
+        kill_tree(proc)
+
+
+def _gone(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.CompletedProcess(argv, 128)
+
+
+def _hangs(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+
+def _missing(_argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    raise FileNotFoundError("taskkill")
+
+
+@pytest.mark.parametrize(
+    ("taskkill", "answer"),
+    [
+        ("taskkill.exe", lambda argv, **_: subprocess.CompletedProcess(argv, 0)),
+        ("taskkill.exe", _gone),
+        ("taskkill.exe", _hangs),
+        ("taskkill.exe", _missing),
+        (None, _gone),
+    ],
+    ids=["killed", "already-gone", "hangs", "fails-to-start", "no-taskkill"],
+)
+def test_off_posix_the_process_tree_is_killed_then_the_process(
+    taskkill: str | None,
+    answer: Callable[..., subprocess.CompletedProcess[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``taskkill /F /T`` ends git and git-remote-https, within a bounded
+    time; ``proc.kill()`` follows whatever taskkill did, or without it."""
+    calls: list[object] = []
+
+    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        calls.append((argv, kwargs["timeout"], kwargs["check"]))
+        return answer(argv, **kwargs)
+
+    proc = mock.create_autospec(subprocess.Popen, instance=True)
+    proc.pid = 4321
+    proc.kill.side_effect = lambda: calls.append("kill")
+    monkeypatch.setattr(bounded_run, "POSIX", False)
+    monkeypatch.setattr(bounded_run, "taskkill_path", lambda: taskkill)
+    monkeypatch.setattr(bounded_run, "run_command", run)
+    kill_tree(proc)
+    tree = [(["taskkill.exe", "/F", "/T", "/PID", "4321"], 10.0, False)]
+    assert calls == (tree if taskkill else []) + ["kill"]
+
+
+def test_taskkill_is_found_below_the_system_root_or_on_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``%SystemRoot%\\System32`` first, then ``PATH``; ``None`` without
+    either."""
+    name = "taskkill.exe" if sys.platform == "win32" else "taskkill"
+    on_path, root = tmp_path / "bin", tmp_path / "root"
+    on_path.mkdir()
+    (root / "System32").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)  # Windows looks in the current folder first
+    monkeypatch.setenv("PATH", str(on_path))
+    monkeypatch.delenv("SystemRoot", raising=False)
+    assert taskkill_path() is None
+    found = on_path / name
+    found.write_bytes(b"")
+    found.chmod(found.stat().st_mode | stat.S_IEXEC)
+    assert Path(taskkill_path() or "") == found
+    monkeypatch.setenv("SystemRoot", str(root))
+    assert Path(taskkill_path() or "") == found
+    below_root = root / "System32" / "taskkill.exe"
+    below_root.write_bytes(b"")
+    assert taskkill_path() == str(below_root)

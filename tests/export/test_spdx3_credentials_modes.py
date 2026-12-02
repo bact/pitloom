@@ -17,6 +17,7 @@ depth) and tests/test_credential_surfaces.py (every surface).
 from __future__ import annotations
 
 import copy
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -139,6 +140,54 @@ def test_the_exporter_writes_in_the_warn_mode_by_default(
     with caplog.at_level(logging.WARNING):
         text = exporter.to_json()
     assert f'"{_URL}"' in text and _codes(caplog) == [_WRITTEN]
+
+
+def _exporter(*packages: tuple[str, str]) -> Spdx3JsonExporter:
+    exporter = Spdx3JsonExporter()
+    info = spdx_model.CreationInfo(
+        specVersion="3.0.1",
+        created=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        createdBy=["urn:agent"],
+    )
+    for spdx_id, home in packages:
+        exporter.add_package(
+            spdx_model.software_Package(
+                spdxId=spdx_id, name="p", software_homePage=home, creationInfo=info
+            )
+        )
+    return exporter
+
+
+@pytest.mark.parametrize("count", [1, 2], ids=["lone-element", "graph"])
+def test_the_exporter_refuses_in_the_refuse_mode_and_writes_an_accepted_value(
+    count: int,
+) -> None:
+    """A lone element is written without ``@graph`` and checked too."""
+    exporter = _exporter(*[("urn:a#P", _URL), ("urn:b#P", "https://h/")][:count])
+    assert ("@graph" in exporter.to_json(credentials=CredentialPolicy())) is (
+        count == 2
+    )
+    with pytest.raises(ValueError) as caught:
+        exporter.to_json(credentials=_policy(True, False))
+    assert code_of(caught.value) == _REFUSED
+    text = exporter.to_json(
+        credentials=CredentialPolicy(
+            accepted=frozenset([fingerprint(_URL)]), refuse=True
+        )
+    )
+    assert json.dumps(_URL) in text
+
+
+def test_the_exporter_reports_in_output_order(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The check runs on the sorted graph: the values are named in the order
+    the SBOM would hold them, whatever order they were added in."""
+    exporter = _exporter(("urn:z#P", f"{_URL}/z"), ("urn:a#P", f"{_URL}/a"))
+    with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+        exporter.to_json(credentials=_policy(True, False))
+    lines = [r.getMessage() for r in caplog.records[:2]]
+    assert "urn:a#P" in lines[0] and "urn:z#P" in lines[1]
 
 
 @pytest.mark.parametrize(
