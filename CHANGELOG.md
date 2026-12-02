@@ -66,6 +66,8 @@ and this project adheres to
   default SBOM file name: the name check is skipped, with a `WARNING:` ([#631])
 - A wheel or sdist that states no name keeps its document id when its path is
   typed in another letter case on a case-insensitive file system ([#631])
+- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
+  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -81,6 +83,7 @@ and this project adheres to
 [#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
+[#633]: https://github.com/bact/pitloom/pull/633
 [#631]: https://github.com/bact/pitloom/pull/631
 
 ## [0.25.1] - 2026-11-28
