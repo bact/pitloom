@@ -56,7 +56,7 @@ Lessons:
   inside the dictionary reads one word for ever (`get()` gives EOF, never
   the NUL). A check that the fixed header fits misses a cut after it, so
   Pitloom walks the whole layout in Python, seeking over the matrices, and
-  refuses a cut file before the load (#999).
+  refuses a cut file before the load (#634).
 - **The real fix is not reading the structure at all**: header-only,
   stdlib-only readers that seek past what they do not emit, tested for
   parity against the libraries. Built: the pickle walker, CRFsuite (0.21.0)

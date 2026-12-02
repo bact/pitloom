@@ -426,7 +426,7 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 ### Fixed, P3: after 0.20.0
 
 - [x] **`loom model` on a 100-byte truncated `lid.176.ftz` ran to about
-  20 GB RSS (S).** Fixed by #999: a Python walk of the layout refuses a
+  20 GB RSS (S).** Fixed by #634: a Python walk of the layout refuses a
   file shorter than its header declares (`model-unreadable`) before the
   native loader runs; an 8-byte cut had also claimed `quantization`.
 - [x] **Quantised fastText (`.ftz`) leaves `quantization` empty (S).**

@@ -168,7 +168,7 @@ settle on the easy ones):
    `int64` count, `int8` type) keeping only labels, bounded by the entry
    cap; stop before the input matrix. Quantised `.ftz` shares the header
    and dictionary layout (verified on `lid.176.ftz`). Built: the walk of
-   the whole layout, refusing a cut file before the native load (#999);
+   the whole layout, refusing a cut file before the native load (#634);
    still to do: keeping the Args and labels and dropping the load.
 5. **ONNX.** Walk the `ModelProto` wire format by field number and wire
    type: read `ir_version`, `producer_*`, `domain`, `model_version`,
