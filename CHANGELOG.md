@@ -56,6 +56,8 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
+  fails with `project-name-missing`, not an empty-named package ([#615])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -68,6 +70,7 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
+[#615]: https://github.com/bact/pitloom/pull/615
 [#604]: https://github.com/bact/pitloom/pull/604
 
 ## [0.25.1] - 2026-11-28
