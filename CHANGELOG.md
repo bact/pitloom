@@ -39,6 +39,8 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 - Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 
@@ -48,6 +50,7 @@ and this project adheres to
 [#606]: https://github.com/bact/pitloom/pull/606
 [#597]: https://github.com/bact/pitloom/pull/597
 [#596]: https://github.com/bact/pitloom/pull/596
+[#609]: https://github.com/bact/pitloom/pull/609
 [#613]: https://github.com/bact/pitloom/pull/613
 
 ## [0.25.1] - 2026-11-28

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -114,6 +114,33 @@ entries stay in the last section for history.
   import raises `ModuleNotFoundError` naming the module, so the line says
   "not installed; install" where a reinstall is the fix. Edge case; left.
   *Found 2026-11-05, second review of #446.*
+- [ ] **Two `fields` keys that escape alike fold into one entry, silently
+  (S).** `display_statement` (`_provenance_encoders.py`) escapes the keys
+  of a `fields` provenance statement, so a key holding a control (`a` and
+  U+001B) and one holding its escape as text (`a\u001b`, seven characters)
+  become one key and one source is lost with no line said. The survivor is
+  the later in RFC 8785 key order, so it depends on the character: the
+  control's entry for U+202E, the literal's for a C0 control. Needs two
+  such keys in one model; say the fold (a coded line) or keep both.
+  *Found 2026-12-02, review of #609.*
+- [ ] **Unification and conflict annotations keep display controls raw
+  (S).** `build_unification_annotation` (`fragments` paths) and
+  `build_conflict_annotation` (`field`, a candidate's `value`) in
+  `assemble/spdx3/provenance.py` write their statement with
+  `canonical_json` alone, where a `fields` and an enrichment statement go
+  through `display_statement` (#609). A fragment path or a conflicting
+  value with U+202E reaches a reader as is. Escape the strings that are
+  not an `spdxId` (`unified` holds ids).
+  *Found 2026-12-02, review of #609.*
+- [ ] **`drop_comment_provenance` does not look a field up as the comment
+  shows it (S, latent).** `_drop_annotation_field`
+  (`_fragments_model_names.py`) finds a `fields` key through
+  `fields_statement_key`; its comment sibling matches the field with
+  `escape_provenance_comment_part` only. Right today, as
+  `build_provenance_comment` writes the field without the display escape;
+  a comment read back display-escaped (or escaped at the writer later)
+  would keep a dropped field's entry. Give both one lookup helper.
+  *Found 2026-12-02, review of #609.*
 
 ## Fixed
 

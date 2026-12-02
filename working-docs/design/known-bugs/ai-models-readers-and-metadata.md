@@ -78,15 +78,6 @@ history.
   20 GB RSS (S).** Native fastText reader on a hostile header, found in the
   CRFsuite review (a 400-byte cut reached about 7 GB); the metadata-only fastText reader in
   [model-metadata-readers.md](../model-metadata-readers.md) closes it.
-- [ ] **Bidi controls in annotation keys are not escaped (S).** Found in
-  #294: a model key with U+202E stays raw as a key of a provenance
-  annotation's `fields` object (`hyperparameters.<key>`) and in an
-  enrichment annotation's `changes[].field`/`after` (`datasets:<name>`,
-  uncut too). Both are JSON statements, not display properties; escaping
-  them needs the dict key kept raw for lookups and the display form only at
-  the statement, through `escape_display_controls_in_json`. Documented in
-  `metadata-reading-back.md`. The artifact-metadata annotation stays as
-  read by design.
 - [ ] **ONNX graph and input names are not in the artifact-metadata
   annotation (S).** Found in #294: the docs say the annotation keeps the
   text the display escape changed, but ONNX `raw_metadata` holds only
@@ -291,6 +282,20 @@ release ships.
 
 ### Fixed, P3: after 0.24.0
 
+- [x] **Bidi controls in annotation keys are not escaped (S).** Fixed by
+  #609: a provenance `fields` statement and an enrichment statement are
+  written through `_provenance_encoders.display_statement`
+  (`escape_display_controls_in_json` over the RFC 8785 text), so a key
+  such as `hyperparameters.<key>` or `datasets:<name>` holds no raw
+  control; the maps stay keyed as read, and a reader of a `fields`
+  statement (`_drop_annotation_field`) looks a name up through
+  `fields_statement_key`. An enrichment's `datasets:<name>` and its
+  `after` are cut as the dataset package's name is (`cap_model_name`, in
+  `build_enrichment_elements`). Not closed here, each an open entry in
+  [messages-and-provenance.md](messages-and-provenance.md): two keys that
+  escape alike fold silently; the unification and conflict statements
+  are not escaped. The artifact-metadata statement stays as read, by
+  design. *Found in #294.*
 - [x] **Two GGUF dataset entries of one name keep the first, silently
   (S).** Fixed (#509): the GGUF reader's identity is the name and the
   version (`core.dataset_names.distinct_datasets`), so `X` 1.0 and `X` 2.0

@@ -34,7 +34,7 @@ from unittest.mock import patch
 import huggingface_hub
 import pytest
 from huggingface_hub import hf_raise_for_status
-from huggingface_hub.errors import HfHubHTTPError
+from huggingface_hub.errors import HfHubHTTPError, HFValidationError
 
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
@@ -113,6 +113,12 @@ def test_only_a_repository_not_found_is_refused(
 
 def test_another_exception_is_not_refused() -> None:
     assert not is_repository_not_found(TimeoutError("t"))
+
+
+def test_an_id_no_repository_can_have_is_refused() -> None:
+    """``HFValidationError`` (``a/b--c``) is refused before any request: the
+    Hub knows no such repository, whatever it would answer."""
+    assert is_repository_not_found(HFValidationError("a/b--c"))
 
 
 def _fetched(*_args: object, **_kwargs: object) -> None:
