@@ -401,7 +401,6 @@ def _read_repository(
 ) -> AiModelMetadata:
     """:func:`read_huggingface` of *model_id*, its files downloaded by
     *hub*; *as_id*: the target was spelt as a model id."""
-    model_name = model_id.split("/")[-1]
     provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
 
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)
@@ -441,7 +440,7 @@ def _read_repository(
             model_format=AiModelFormat.UNKNOWN,
             framework=library_name or type_of_model,
         ),
-        name=model_name,
+        name=model_id,
         version=revision.version,
         release_time=revision.release_time,
         description=description,
