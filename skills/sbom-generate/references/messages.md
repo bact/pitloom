@@ -107,7 +107,7 @@ the table of prefixes.
 | [`dataset-field-invalid`](messages-datasets.md#dataset-field-invalid) | WARNING | 0.25.0 |
 | [`dataset-name-missing`](messages-datasets.md#dataset-name-missing) | ERROR | 0.25.0 |
 | [`datetime-missing`](messages-fragments.md#datetime-missing) | WARNING | 0.25.0 |
-| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | INFO | 0.25.0 |
+| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO | 0.25.0 |
 | [`datetime-unpinned`](messages-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](messages-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](messages-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |

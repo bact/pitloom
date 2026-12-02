@@ -87,6 +87,16 @@ def test_resolve_zip_timestamp_branches(monkeypatch: pytest.MonkeyPatch) -> None
     assert ts_epoch_floored == (1980, 1, 1, 0, 0, 0)
     assert floored_epoch is True
 
+    # After 2107 a ZIP date cannot be stored: clamped to the ceiling
+    # 32503679999 is 2999-12-31: Windows' date functions stop at the year 3000.
+    for late in ("4607000000", "32503679999"):
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", late)
+        ts_late, late_clamped = resolve_zip_timestamp()
+        assert ts_late == (2107, 12, 31, 23, 59, 58)
+        assert late_clamped is True
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "4354819198")  # 2107-12-31T23:59:58Z
+    assert resolve_zip_timestamp() == ((2107, 12, 31, 23, 59, 58), False)
+
 
 def test_update_record_lines_empty_rows() -> None:
     """Test update_record_lines skips empty rows in RECORD string."""
