@@ -121,11 +121,11 @@ history.
   closing as by design is the alternative.
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
   fixed (see Fixed, below). Questions, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#6-licence-identifiers-expressions-and-texts)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#6-licence-identifiers-expressions-and-texts)
   (C15, and C16 for a `LicenseRef-` from a stated name).
 - [ ] **GGUF `general.license` with a zero-width character (S).** A
   question, moved to
-  [canonical-output-followups.md](../canonical-output-followups.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
+  [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#c17-invisible-characters-at-the-edges-of-a-licence-value)
   (C17).
 - [ ] **Safetensors name candidate (S).** The framework is no longer the raw
   `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
