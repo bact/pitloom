@@ -11,6 +11,7 @@ emission, and :func:`pitloom.core.provenance.parse_provenance_value`.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Protocol
 
 from pitloom.core.canonical_json import canonical_json
@@ -47,11 +48,24 @@ def display_statement(statement: dict[str, Any]) -> str:
     """*statement* as the RFC 8785 text of an Annotation shown to a reader:
     each string, key or value, display-escaped
     (:func:`~pitloom.core.untrusted_text.escape_display_controls_in_json`),
-    so a key read from a model cannot reorder what a reader sees. Maps
-    keyed by such text stay raw for lookups; the escape is here only. Two
-    keys of one object that escape to the same text are one entry, the
-    later in key order (that function's rule)."""
+    so text read from a model or a model card cannot reorder what a reader
+    sees. Maps keyed by such text stay raw for lookups; the escape is here
+    only. Two keys of one object that escape to the same text are one
+    entry, the later in key order (that function's rule).
+
+    For a ``fields`` provenance statement and an enrichment statement
+    only. Never the artifact-metadata statement, which keeps the text as
+    read (it is what undoes this escape), nor a statement naming elements
+    by ``spdxId``."""
     return escape_display_controls_in_json(canonical_json(statement))
+
+
+def display_escaped(value: Any) -> Any:
+    """*value* (JSON data) with each string as :func:`display_statement`
+    writes it: for a statement a builder serialises itself, as
+    :func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`
+    does for its ``changes``."""
+    return json.loads(display_statement({"value": value}))["value"]
 
 
 def fields_statement_key(field: str) -> str:

@@ -35,8 +35,8 @@ and this project adheres to
   owners' models of one name no longer share an spdxId ([#598])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
-- Invisible and bidi controls in a provenance annotation's field names and
-  an enrichment annotation's `changes` are written as `\uXXXX` ([#609])
+- Invisible and bidi controls in provenance field names and an enrichment's
+  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

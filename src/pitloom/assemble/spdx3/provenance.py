@@ -29,7 +29,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV1Encoder,
     ProvenanceEncoder,
-    display_statement,
+    display_escaped,
     filter_high_signal,
     is_license_concluded,
     resolve_encoder,
@@ -130,20 +130,15 @@ def _build_json_annotation(
     statement_obj: dict[str, Any],
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
-    *,
-    display: bool = False,
 ) -> spdx3.Annotation:
-    """Build an ``application/json`` Annotation with the given id; *display*
-    escapes its text for a reader (never the artifact-metadata statement,
-    which keeps the text as read, nor one naming elements by ``spdxId``)."""
-    serialise = display_statement if display else canonical_json
+    """Build an ``application/json`` Annotation with the given id."""
     return spdx3.Annotation(
         spdxId=annotation_spdx_id,
         creationInfo=creation_info,
         annotationType=spdx3.AnnotationType.other,
         contentType="application/json",
         subject=subject_spdx_id,
-        statement=serialise(statement_obj),
+        statement=canonical_json(statement_obj),
     )
 
 
@@ -206,16 +201,14 @@ def build_enrichment_annotation(
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording what an enrichment run changed, its
-    text display-escaped
-    (:func:`~pitloom.assemble.spdx3._provenance_encoders.display_statement`)."""
+    """Return an Annotation recording what an enrichment run changed."""
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "changes": changes,
+        "changes": display_escaped(changes),
     }
     return _build_json_annotation(
-        subject_spdx_id, statement, creation_info, annotation_spdx_id, display=True
+        subject_spdx_id, statement, creation_info, annotation_spdx_id
     )
 
 

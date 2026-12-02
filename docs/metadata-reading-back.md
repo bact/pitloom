@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,7 +87,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    and of an enrichment annotation's `changes` (`field`, `after`), where a
    new dataset is named as its package is, cut to the name cap. Two keys
    of one `fields` object that differ only in a code point and its escape
-   are one entry. In the provenance `comment`, `;`, CR and LF in a field or
+   are one entry, and a `fields` key that held a control no longer equals
+   the raw key in the artifact-metadata annotation. In the provenance `comment`, `;`, CR and LF in a field or
    source, and `:` in a field, are written as `\u003b`, `\u000d`,
    `\u000a` and `\u003a`, so a key cannot forge an entry. The
    artifact-metadata annotation is not escaped: it keeps the text as read.
@@ -104,7 +105,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
 | :---- | :---- | :---------- | :---------- |
 | Caps | Name, labels, lists, annotation | No | Read the file |
 | Scalar text | Properties, `ai_hyperparameter`, annotation | Yes, by type | `valueTypes` |
-| Display escape | Display properties, URLs | No (see below) | Read the annotation `metadata` |
+| Display escape | Display properties, URLs, `fields` and enrichment statements | No (see below) | Read the annotation `metadata` |
 | JSON (RFC 8785) | Embedded JSON texts, the SBOM | Yes | Any JSON parser |
 
 ## Reading order

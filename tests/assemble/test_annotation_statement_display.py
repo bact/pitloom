@@ -110,15 +110,22 @@ def test_a_statement_without_a_control_is_unchanged() -> None:
 
 
 @pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["read-first", "read-last"])
+@pytest.mark.parametrize(
+    ("control", "shown", "kept"),
+    [("\u202e", "\\u202e", "control"), ("\x1b", "\\u001b", "literal")],
+    ids=["rlo", "esc"],
+)
 def test_two_keys_escaping_alike_are_one_entry_in_any_order(
-    order: tuple[int, int],
+    control: str, shown: str, kept: str, order: tuple[int, int]
 ) -> None:
-    items = [("a\u202e", "Source: control"), ("a\\u202e", "Source: literal")]
+    items = [("a" + control, "Source: control"), ("a" + shown, "Source: literal")]
     provenance = dict(items[index] for index in order)
     assert len(provenance) == 2
     fields = json.loads(PitloomV1Encoder().encode(provenance))["fields"]
-    # The later in key order stays: U+202E sorts after a backslash.
-    assert fields == {"a\\u202e": {"source": "control"}}
+    # The later in RFC 8785 key order stays, whatever the order read: the
+    # key with U+202E sorts after a backslash, the one with a C0 control
+    # before it. Silent: an open known-bugs entry.
+    assert fields == {"a" + shown: {"source": kept}}
 
 
 def test_an_enrichment_statement_is_escaped() -> None:
@@ -159,6 +166,7 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
     assert licence["after"] == "x" * 2000  # a name cap, for dataset names only
 
 
+@pytest.mark.platform
 def test_loom_enrich_writes_no_control_from_a_card(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

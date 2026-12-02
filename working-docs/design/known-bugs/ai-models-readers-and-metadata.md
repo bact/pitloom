@@ -287,9 +287,11 @@ release ships.
   statement (`_drop_annotation_field`) looks a name up through
   `fields_statement_key`. An enrichment's `datasets:<name>` and its
   `after` are cut as the dataset package's name is (`cap_model_name`, in
-  `build_enrichment_elements`). Two keys that escape alike fold into one
-  entry, silently (the later in key order). The artifact-metadata,
-  unification and conflict statements stay as they were. *Found in #294.*
+  `build_enrichment_elements`). Not closed here, each an open entry in
+  [messages-and-provenance.md](messages-and-provenance.md): two keys that
+  escape alike fold silently; the unification and conflict statements
+  are not escaped. The artifact-metadata statement stays as read, by
+  design. *Found in #294.*
 - [x] **Two GGUF dataset entries of one name keep the first, silently
   (S).** Fixed (#509): the GGUF reader's identity is the name and the
   version (`core.dataset_names.distinct_datasets`), so `X` 1.0 and `X` 2.0
