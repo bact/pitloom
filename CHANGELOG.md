@@ -48,8 +48,8 @@ and this project adheres to
   base that is no Hub id or URL gets no Hub locator ([#604])
 - A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
   a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
-- Invisible and bidi controls in provenance field names and an enrichment's
-  `changes` are written as `\uXXXX`; its dataset name is cut to the name cap ([#609])
+- A model's provenance and enrichment statements write invisible and bidi controls
+  as `\uXXXX`, named `statement` in `text-unsafe`; new dataset names capped ([#609], [#630])
 - An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
   the ID registry; two such sdists get different document ids ([#612])
 - Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
@@ -58,8 +58,6 @@ and this project adheres to
   `quantization` `product quantization` and `qout` ([#614])
 - A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
   fails with `project-name-missing`, not an empty-named package ([#629])
-- `text-unsafe` names `statement` when a provenance or enrichment statement had a
-  control escaped, whatever the provenance format ([#630])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

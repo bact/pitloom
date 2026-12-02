@@ -81,12 +81,13 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `simplelicensing_licenseExpression` of the model's licence element;
    and the comments of their relationships. One `WARNING: FORMAT=<fmt>
    FILE=<path>: invisible or bidi control characters written as \uXXXX
-   in <properties> [text-unsafe]` per model names them (`statement` for such an
-   annotation's statement). Provenance text quoting a file or
-   key name (`Source:`, `Field:`) is escaped the same way, and so is every
-   string, key or value, of a provenance annotation's `fields` statement
-   and of an enrichment annotation's `changes` (`field`, `after`), where a
-   new dataset is named as its package is, cut to the name cap. Two keys
+   in <properties> [text-unsafe]` per model names them. Provenance text
+   quoting a file or key name (`Source:`, `Field:`) is escaped the same
+   way, and so is every string, key or value, of a provenance annotation's
+   `fields` statement and of an enrichment annotation's `changes` (`field`,
+   `after`), where a new dataset is named as its package is, cut to the
+   name cap; the warning names such a statement of the model's elements
+   `statement`, after the element's label (`license statement`). Two keys
    of one `fields` object that differ only in a code point and its escape
    are one entry, and a `fields` key that held a control no longer equals
    the raw key in the artifact-metadata annotation. In the provenance `comment`, `;`, CR and LF in a field or

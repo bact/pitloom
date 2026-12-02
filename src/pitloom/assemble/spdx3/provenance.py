@@ -10,18 +10,26 @@ Ids such as A1, E1, G2, N3 and P1 in comments are use cases of
 
 See Also:
     :mod:`pitloom.assemble.spdx3._provenance_encoders` for schema encoders
-    and value parsing.
+    and value parsing; :mod:`pitloom.assemble.spdx3._provenance_comment`
+    for the ``comment`` form.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from typing import Any, NamedTuple, TypedDict, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._provenance_comment import (
+    PROVENANCE_COMMENT_PREFIX,
+    build_provenance_comment,
+    provenance_comment_line,
+    provenance_comment_parts,
+)
 from pitloom.assemble.spdx3._provenance_encoders import (
     DEFAULT_SCHEMA_ID,
     DEPLOYED_PACKAGE_SOURCE,
@@ -29,8 +37,8 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV1Encoder,
     ProvenanceEncoder,
-    add_provenance_annotation,
-    display_escaped,
+    display_statement,
+    encode_display,
     filter_high_signal,
     is_license_concluded,
     resolve_encoder,
@@ -48,7 +56,6 @@ from pitloom.core.provenance import (
     VALID_PROVENANCE_DETAIL,
     VALID_PROVENANCE_FORMATS,
     ProvenanceConfig,
-    escape_provenance_comment_part,
     parse_provenance_value,
     require_max_source_metadata_bytes,
 )
@@ -90,9 +97,6 @@ CONFLICT_SCHEMA_URL = "https://pitloom.dev/provenance/conflict/1"
 #: Statement-schema URL for an enrichment run's field changes (E1/E2).
 ENRICHMENT_SCHEMA_URL = "https://pitloom.dev/provenance/enrichment/1"
 
-#: How a provenance comment line starts (:func:`build_provenance_comment`).
-PROVENANCE_COMMENT_PREFIX = "Metadata provenance: "
-
 __all__ = [
     "ARTIFACT_METADATA_SCHEMA_URL",
     "CONFLICT_SCHEMA_URL",
@@ -128,7 +132,7 @@ __all__ = [
 
 def _build_json_annotation(
     subject_spdx_id: str,
-    statement_obj: dict[str, Any],
+    statement: str,
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
 ) -> spdx3.Annotation:
@@ -139,7 +143,7 @@ def _build_json_annotation(
         annotationType=spdx3.AnnotationType.other,
         contentType="application/json",
         subject=subject_spdx_id,
-        statement=canonical_json(statement_obj),
+        statement=statement,
     )
 
 
@@ -163,7 +167,7 @@ def build_unification_annotation(
         "fragments": sorted(fragments),
     }
     return _build_json_annotation(
-        subject_spdx_id, statement, creation_info, annotation_spdx_id
+        subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
     )
 
 
@@ -182,7 +186,7 @@ def build_conflict_annotation(
         "candidates": candidates,
     }
     return _build_json_annotation(
-        subject_spdx_id, statement, creation_info, annotation_spdx_id
+        subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
     )
 
 
@@ -201,15 +205,21 @@ def build_enrichment_annotation(
     changes: list[EnrichedFieldEntry],
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording what an enrichment run changed."""
+    """Return an Annotation recording what an enrichment run changed,
+    display-escaped (text from a model card) and noted in *escapes*."""
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "changes": display_escaped(changes),
+        "changes": changes,
     }
     return _build_json_annotation(
-        subject_spdx_id, statement, creation_info, annotation_spdx_id
+        subject_spdx_id,
+        display_statement(statement).noted(escapes, subject_spdx_id),
+        creation_info,
+        annotation_spdx_id,
     )
 
 
@@ -377,27 +387,8 @@ def build_source_metadata_annotation(
         "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
     )
     return _build_json_annotation(
-        subject_spdx_id, statement, creation_info, annotation_spdx_id
+        subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
     )
-
-
-def build_provenance_comment(provenance: dict[str, str]) -> str | None:
-    """Return the human-readable ``"Metadata provenance: ..."`` comment form,
-    each part through
-    :func:`~pitloom.core.provenance.escape_provenance_comment_part`."""
-    if not provenance:
-        return None
-    return provenance_comment_line(
-        f"{escape_provenance_comment_part(field, field=True)}: "
-        f"{escape_provenance_comment_part(source)}"
-        for field, source in provenance.items()
-    )
-
-
-def provenance_comment_line(parts: Iterable[str]) -> str:
-    """One comment line of the ``field: source`` *parts* (already escaped):
-    the writer :func:`provenance_comment_parts` reads back."""
-    return PROVENANCE_COMMENT_PREFIX + "; ".join(parts)
 
 
 # pylint: disable-next=too-many-arguments
@@ -410,9 +401,11 @@ def build_provenance_annotation(
     encoder: ProvenanceEncoder | None = None,
     *,
     annotation_spdx_id: str | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation | None:
     """Return an Annotation recording where each metadata field came from,
-    with *annotation_spdx_id* (default: minted now)."""
+    with *annotation_spdx_id* (default: minted now); a display escape is
+    noted in *escapes*, the collector of *subject_spdx_id*'s model."""
     if not provenance:
         return None
 
@@ -426,7 +419,7 @@ def build_provenance_annotation(
             annotationType=spdx3.AnnotationType.other,
             contentType=enc.content_type,
             subject=subject_spdx_id,
-            statement=enc.encode(provenance),
+            statement=encode_display(enc, provenance).noted(escapes, subject_spdx_id),
         )
     except ValueError as exc:
         # Every encoder, its content type and statement are Pitloom's own.
@@ -448,10 +441,12 @@ def emit_provenance(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     annotation_spdx_id: str | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation | None:
     """Write provenance for *subject* as an Annotation, a ``.comment``, or
     both; return the Annotation added, if any. *annotation_spdx_id* is an
-    id minted earlier for it (default: minted now)."""
+    id minted earlier for it (default: minted now). *escapes* collects a
+    statement's display escape for *subject*'s model (``None``: none)."""
     config = provenance_config or ProvenanceConfig()
     provenance_format = config.format
     provenance_detail = config.detail
@@ -483,18 +478,12 @@ def emit_provenance(
             doc_uuid=doc_uuid,
             encoder=encoder,
             annotation_spdx_id=annotation_spdx_id,
+            escapes=escapes,
         )
-        return add_provenance_annotation(exporter, annotation, provenance, encoder)
+        if annotation is not None:
+            exporter.add_annotation(annotation)
+        return annotation
     return None
-
-
-def provenance_comment_parts(line: str) -> list[str] | None:
-    """The ``field: source`` parts of one comment *line* written by
-    :func:`build_provenance_comment`, or ``None`` for any other line. The
-    one reader of that format, as the builder is its one writer."""
-    if not line.startswith(PROVENANCE_COMMENT_PREFIX):
-        return None
-    return line[len(PROVENANCE_COMMENT_PREFIX) :].split("; ")
 
 
 def annotation_fields_statement(

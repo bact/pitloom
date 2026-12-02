@@ -145,6 +145,17 @@ entries stay in the last section for history.
   lookups one helper (`escape_display_controls`, then
   `escape_provenance_comment_part`).
   *Found 2026-12-02, review of #609.*
+- [ ] **The loom SDK escapes a statement silently, and its model has no
+  `text-unsafe` line (S).** `loom.Run` with
+  `set_model(hyperparameters={"k\u202ex": "1"})` writes the `fields`
+  statement key as `k\u202ex` but says nothing, and keeps the
+  `ai_hyperparameter` key raw: `_loom_model.py` calls `emit_provenance`
+  with no `StatementEscapes` and never runs `finish_ai_package`. A loom
+  dataset's statement (`_loom_dataset.py`) is not named either:
+  `_loom_dataset_meta.escape_display_text` names display properties only.
+  Pre-existing; give each SDK model and dataset a collector, escape the
+  model's display text and say one line.
+  *Found 2026-12-02, review of #630.*
 
 ## Fixed
 

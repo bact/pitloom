@@ -16,6 +16,7 @@ from pitloom.assemble.spdx3._display_text import (
     DATASET_CREATOR,
     DATASET_RELATIONSHIP,
     LICENSE,
+    StatementEscapes,
 )
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
@@ -211,13 +212,15 @@ def add_dataset_license(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for a value
     with no source) from *dataset_pkg* to each licence *meta* states,
     in order, with the provenance its reader recorded; the licence
     elements, labelled for the display-text warning. Nothing when *meta*
     states no licence. *doc* is the creation info, document name and
-    uuid."""
+    uuid; *escapes* the collector of the model citing the dataset."""
     if not meta.license:
         return []
     further = meta.further_licenses.texts if meta.further_licenses else ()
@@ -232,8 +235,31 @@ def add_dataset_license(
             exporter,
             provenance_config,
             encoder,
+            escapes,
         )
     ]
+
+
+def _add_dataset_relationships(
+    ai_package_spdx_id: str,
+    dataset_pkg: spdx3.dataset_DatasetPackage,
+    roles: list[str],
+    creation_info: spdx3.CreationInfo,
+    doc: tuple[str, str, Spdx3JsonExporter],
+) -> list[tuple[str, spdx3.Element]]:
+    """Add the relationship from the model to *dataset_pkg* for each of
+    *roles* to the exporter of *doc* (with the document name and uuid);
+    return them, labelled for the display-text warning."""
+    doc_name, doc_uuid, exporter = doc
+    added: list[tuple[str, spdx3.Element]] = []
+    for role in roles:
+        rel = _dataset_relationship(
+            ai_package_spdx_id, dataset_pkg, role, creation_info, (doc_name, doc_uuid)
+        )
+        if rel:
+            exporter.add_relationship(rel)
+            added.append((DATASET_RELATIONSHIP, rel))
+    return added
 
 
 def _dataset_relationship(
@@ -283,6 +309,7 @@ def add_datasets_for_model(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     dataset_creation_info: dict[str, spdx3.CreationInfo] | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build a ``dataset_DatasetPackage`` for each dataset and one
     relationship per role the model has to it; return the elements holding
@@ -302,6 +329,7 @@ def add_datasets_for_model(
     of the enrichment run that produced it (see
     ``creation_info.build_enrichment_creation_info()``); a dataset with no
     entry, or any dataset when it is ``None``, takes *creation_info*.
+    *escapes* is *ai_model*'s collector, for each statement written.
     """
     created: list[tuple[str, spdx3.Element]] = []
     for dataset in merge_dataset_references(datasets, model=dataset_model(ai_model)):
@@ -329,6 +357,7 @@ def add_datasets_for_model(
             exporter=exporter,
             provenance_config=provenance_config,
             encoder=encoder,
+            escapes=escapes,
         )
 
         if str(meta.creator or "").strip():  # a blank creator names no one
@@ -351,17 +380,13 @@ def add_datasets_for_model(
             exporter,
             provenance_config,
             encoder,
+            escapes=escapes,
         )
-
-        for role in dataset.roles:
-            rel = _dataset_relationship(
-                ai_package_spdx_id,
-                dataset_pkg,
-                role,
-                element_creation_info,
-                (doc_name, doc_uuid),
-            )
-            if rel:
-                exporter.add_relationship(rel)
-                created.append((DATASET_RELATIONSHIP, rel))
+        created += _add_dataset_relationships(
+            ai_package_spdx_id,
+            dataset_pkg,
+            dataset.roles,
+            element_creation_info,
+            (doc_name, doc_uuid, exporter),
+        )
     return created

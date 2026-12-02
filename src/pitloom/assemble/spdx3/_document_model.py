@@ -15,8 +15,8 @@ from __future__ import annotations
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
-from pitloom.assemble.spdx3._provenance_enrichment import emit_enrichment_annotation
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3.ai import (
     _add_base_model_lineage,
@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3.creation_info import (
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
+    build_enrichment_annotation,
     emit_provenance,
     resolve_encoder,
 )
@@ -224,6 +225,7 @@ def build_enrichment_fragment(
         enrichment_results, spdx_ci, doc_name, doc_uuid, exporter
     )
 
+    escapes = StatementEscapes()
     new_datasets = [
         dataset_ref
         for dataset_ref in model.datasets
@@ -240,20 +242,22 @@ def build_enrichment_fragment(
             doc_uuid=doc_uuid,
             exporter=exporter,
             dataset_creation_info=dataset_creation_info,
+            escapes=escapes,
         )
 
     for enrich_ci, changes in annotation_groups:
-        emit_enrichment_annotation(
-            exporter,
-            subject_spdx_id=ai_package_spdx_id,
-            changes=changes,
-            creation_info=enrich_ci,
-            annotation_spdx_id=generate_spdx_id(
-                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-            ),
+        exporter.add_annotation(
+            build_enrichment_annotation(
+                subject_spdx_id=ai_package_spdx_id,
+                changes=changes,
+                creation_info=enrich_ci,
+                annotation_spdx_id=generate_spdx_id(
+                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                ),
+                escapes=escapes,
+            )
         )
-
-    finish_display_text(model, related, exporter, ai_package_spdx_id)
+    finish_display_text(model, related, escapes)
 
     return exporter
 
@@ -306,6 +310,7 @@ def build_model(
     related += add_model_originators(
         ai_pkg, model, (spdx_ci, doc_name, doc_uuid), exporter
     )
+    escapes = StatementEscapes()
     emit_provenance(
         subject=ai_pkg,
         provenance=model.resolve_name()[1],
@@ -315,6 +320,7 @@ def build_model(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
+        escapes=escapes,
     )
     _emit_source_metadata(
         model,
@@ -354,17 +360,20 @@ def build_model(
             provenance_config=prov_cfg,
             encoder=encoder,
             dataset_creation_info=dataset_creation_info,
+            escapes=escapes,
         )
 
     for enrich_ci, changes in annotation_groups:
-        emit_enrichment_annotation(
-            exporter,
-            subject_spdx_id=require_spdx_id(ai_pkg),
-            changes=changes,
-            creation_info=enrich_ci,
-            annotation_spdx_id=generate_spdx_id(
-                "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-            ),
+        exporter.add_annotation(
+            build_enrichment_annotation(
+                subject_spdx_id=require_spdx_id(ai_pkg),
+                changes=changes,
+                creation_info=enrich_ci,
+                annotation_spdx_id=generate_spdx_id(
+                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                ),
+                escapes=escapes,
+            )
         )
     related += add_model_license(
         model,
@@ -374,8 +383,9 @@ def build_model(
         exporter,
         prov_cfg,
         encoder,
+        escapes,
     )
-    finish_ai_package(ai_pkg, model, related, exporter)
+    finish_ai_package(ai_pkg, model, related, escapes)
 
     sbom = spdx3.software_Sbom(
         spdxId=generate_spdx_id("Sbom", doc_name=doc_name, doc_uuid=doc_uuid),

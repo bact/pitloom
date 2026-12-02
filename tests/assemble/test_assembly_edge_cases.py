@@ -24,7 +24,10 @@ import pytest
 from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._provenance_encoders import ProvenanceEncoder
+from pitloom.assemble.spdx3._provenance_encoders import (
+    DisplayEscapingEncoder,
+    ProvenanceEncoder,
+)
 from pitloom.assemble.spdx3.ai import _add_ai_model_file_relationships
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi
 from pitloom.assemble.spdx3.deps_installed import (
@@ -65,9 +68,12 @@ def _make_ci() -> spdx3.CreationInfo:
 
 
 def test_provenance_encoder_protocol_raises_not_implemented() -> None:
-    """ProvenanceEncoder.encode raises NotImplementedError when invoked directly."""
+    """Each encoder protocol method raises NotImplementedError when invoked
+    directly."""
     with pytest.raises(NotImplementedError):
         ProvenanceEncoder.encode(None, {})  # type: ignore[arg-type]
+    with pytest.raises(NotImplementedError):
+        DisplayEscapingEncoder.encode_display(None, {})  # type: ignore[arg-type]
 
 
 def test_parse_dep_name_invalid_requirement_fallbacks() -> None:

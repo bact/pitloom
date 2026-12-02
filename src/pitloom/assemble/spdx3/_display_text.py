@@ -12,6 +12,10 @@ package, dataset packages and their creators, its licence element, and the
 relationships between them. Text is escaped as text, an IRI percent-encoded
 (:mod:`pitloom.core.untrusted_text`).
 
+An Annotation statement is escaped where it is written
+(:func:`pitloom.assemble.spdx3._provenance_encoders.display_statement`);
+:class:`StatementEscapes` carries, per model, which of them changed.
+
 See also: :func:`pitloom.assemble.spdx3._ai_package.finish_ai_package`
 (the one warning per model).
 """
@@ -41,12 +45,16 @@ __all__ = [
     "LABELS",
     "PROPERTIES",
     "STATEMENT",
+    "StatementEscapes",
     "escape_element_display_text",
     "escaped_properties",
 ]
 
 #: The property a warning names for an Annotation statement written with a
-#: control escaped (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`).
+#: control escaped: a ``fields`` provenance statement
+#: (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`) or an
+#: enrichment one
+#: (:func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`).
 STATEMENT = "statement"
 #: Labels naming, in the warning, the element a property belongs to.
 BASE_MODEL = "base model"
@@ -159,30 +167,57 @@ def escape_element_display_text(element: spdx3.Element) -> list[str]:
     return sorted(changed)
 
 
+class StatementEscapes:
+    """The subjects of one model's Annotations whose statement was written
+    with an invisible or bidi control escaped.
+
+    The seam between the statement writers and the warning: the surface
+    assembling a model makes one, hands it to each writer of a statement
+    about one of the model's elements
+    (:func:`~pitloom.assemble.spdx3.provenance.emit_provenance` and
+    :func:`~pitloom.assemble.spdx3.provenance.build_enrichment_annotation`,
+    directly or through the dataset and licence builders), which notes a
+    subject when its encoder reports an escape, then to
+    :func:`escaped_properties`. One per model, never shared: an element
+    another model made (a licence both state) is named by that model.
+    """
+
+    __slots__ = ("_subjects",)
+
+    def __init__(self) -> None:
+        self._subjects: set[str] = set()
+
+    def note(self, subject: str) -> None:
+        """Record that a statement about *subject* (an ``spdxId``) had a
+        control escaped."""
+        self._subjects.add(subject)
+
+    @property
+    def subjects(self) -> frozenset[str]:
+        """Every subject noted."""
+        return frozenset(self._subjects)
+
+
 def escaped_properties(
     elements: Iterable[tuple[str, spdx3.Element]],
-    statement_subjects: Iterable[str] = (),
-    own_id: str | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> tuple[str, ...]:
     """Escape the display text of each of *elements*
     (:func:`escape_element_display_text`), each labelled for the warning
     (``""`` for a model's own package); return the properties changed, each
     after its label, sorted and once each (``dataset name``, ``name``).
-    *statement_subjects* are the subjects of the Annotations whose statement
-    had a control escaped when written: each of an element of *elements*
-    (or *own_id*, the model's own package) adds ``statement`` after that
-    element's label."""
+
+    Each subject of *escapes* adds ``statement``: after its label when it
+    is one of *elements*, else bare (the model's own package, when not
+    among them, or a licence relationship: every subject is the model's)."""
     items = list(elements)
     labels = {e.spdxId: label for label, e in items}
-    if own_id is not None:
-        labels[own_id] = ""
     names = {
         f"{label} {prop}" if label else prop
         for label, element in items
         for prop in escape_element_display_text(element)
     }
-    for subject in statement_subjects:
-        if subject in labels:
-            label = labels[subject]
-            names.add(f"{label} {STATEMENT}" if label else STATEMENT)
+    for subject in escapes.subjects if escapes else ():
+        label = labels.get(subject, "")
+        names.add(f"{label} {STATEMENT}" if label else STATEMENT)
     return tuple(sorted(names))

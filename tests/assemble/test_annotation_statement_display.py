@@ -9,7 +9,8 @@ the readers of a ``fields`` statement still find it by its name as read.
 
 See also: test_annotation_provenance_core.py (the encoder),
 test_annotation_provenance_annotations.py (the builders),
-test_display_text_escape.py (the display properties).
+test_display_text_escape.py (the display properties),
+tests/test_statement_escape_surfaces.py (the warning on each surface).
 """
 
 # pylint: disable=missing-function-docstring
@@ -172,7 +173,7 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
 
 @pytest.mark.platform
 def test_loom_enrich_writes_no_control_from_a_card(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     model = tmp_path / "m.gguf"
     model.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + bytes(16))
@@ -190,6 +191,8 @@ def test_loom_enrich_writes_no_control_from_a_card(
     (change,) = [c for s in statements for c in json.loads(s)["changes"]]
     assert change["field"] == "datasets:o/d\\u202es"
     assert not any(_has_control(statement) for statement in statements)
+    named = [m.rsplit(" in ", 1)[1] for m in logged_warnings(caplog) if "bidi" in m]
+    assert named == ["dataset name, statement"]
 
 
 def _safetensors_with_key(path: Path, key: str) -> Path:
@@ -202,6 +205,7 @@ def _safetensors_with_key(path: Path, key: str) -> Path:
     return path
 
 
+@pytest.mark.platform
 @pytest.mark.parametrize(
     ("form", "named"),
     [
@@ -210,9 +214,10 @@ def _safetensors_with_key(path: Path, key: str) -> Path:
         ("both", "comment, statement"),
     ],
 )
-def test_a_statement_escape_is_warned_once_per_model(
+def test_a_statement_escape_is_named_in_each_provenance_format(
     form: str, named: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    pytest.importorskip("safetensors")
     model = _safetensors_with_key(tmp_path / "m.safetensors", "k\u202ex")
     sbom = generate_model_sbom(
         model,
@@ -228,18 +233,3 @@ def test_a_statement_escape_is_warned_once_per_model(
     assert all("\\u202e" in s and not _has_control(s) for s in statements)
     messages = [m for m in logged_warnings(caplog) if "bidi control" in m]
     assert [m.rsplit(" in ", 1)[1] for m in messages] == [named]
-
-
-def test_an_enrichment_statement_escape_is_warned(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    model = tmp_path / "m.gguf"
-    model.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + bytes(16))
-    (tmp_path / "README.md").write_text(
-        '---\ndatasets: ["o/d\\u202Es"]\n---\n', encoding="utf-8"
-    )
-    out = tmp_path / "f.json"
-    monkeypatch.setattr("sys.argv", ["loom", "enrich", str(model), "-o", str(out)])
-    assert __main__.main() == 0
-    named = [m.rsplit(" in ", 1)[1] for m in logged_warnings(caplog) if "bidi" in m]
-    assert named == ["dataset name, statement"]

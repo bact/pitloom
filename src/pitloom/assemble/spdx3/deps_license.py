@@ -12,9 +12,11 @@ to build declared/concluded license relationships for a dependency package.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
     get_or_create_license_element,
@@ -48,6 +50,7 @@ def _build_license_relationship(
     *,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Relationship:
     """Build a declared/concluded license ``dependsOn``-family relationship.
 
@@ -66,7 +69,8 @@ def _build_license_relationship(
     When *element* was made for an earlier source and this source's value
     was normalised (or has a deprecated id), that note is recorded on the
     relationship (it is per source; the shared element keeps only the first
-    source's).
+    source's). *escapes* is the collector of the model *package_spdx_id*
+    is, if any.
     """
     rel = build_relationship(
         from_id=package_spdx_id,
@@ -88,6 +92,7 @@ def _build_license_relationship(
             exporter=exporter,
             provenance_config=provenance_config,
             encoder=encoder,
+            escapes=escapes,
         )
     return rel
 
@@ -112,12 +117,14 @@ def add_license_relationships(
     exporter: Spdx3JsonExporter,
     config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    escapes: StatementEscapes | None = None,
 ) -> list[spdx3.Element]:
     """Build the licence element for *license_id* and its declared or
     concluded relationship from *package_spdx_id* (single-candidate mode of
     :func:`build_license_elements`), add the relationship to *exporter* and
     return the licence elements, sorted by id. *doc* is the creation info,
-    document name and uuid."""
+    document name and uuid; *escapes* the collector of the model
+    *package_spdx_id* is, or cites, if any."""
     creation_info, doc_name, doc_uuid = doc
     relationships = build_license_elements(
         license_id=license_id,
@@ -129,6 +136,7 @@ def add_license_relationships(
         exporter=exporter,
         provenance_config=config,
         encoder=encoder,
+        escapes=escapes,
     )
     licenses: dict[str, spdx3.Element] = {}
     for rel in relationships:
@@ -160,6 +168,7 @@ def build_license_elements(
     other_declared_provenance: str | None = None,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
+    escapes: StatementEscapes | None = None,
 ) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
     """Get or create licence element(s) and build declared/concluded
     license relationships.
@@ -199,46 +208,38 @@ def build_license_elements(
     Dispatches on truthiness, not just ``is None`` -- unlike ``requires_python``,
     a license id is never meaningfully ``""``, so that must not route into
     two-candidate mode with a spurious empty second candidate.
+
+    *escapes* is the collector of the model *package_spdx_id* is, or
+    cites, if any: each statement written is noted there.
     """
-    declared = get_or_create_license_element(
-        license_id,
-        license_provenance,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
+    element_of = partial(
+        get_or_create_license_element,
+        creation_info=creation_info,
+        doc_name=doc_name,
+        doc_uuid=doc_uuid,
+        exporter=exporter,
         provenance_config=provenance_config,
         encoder=encoder,
+        escapes=escapes,
     )
+    relate = partial(
+        _build_license_relationship,
+        package_spdx_id,
+        creation_info=creation_info,
+        doc_name=doc_name,
+        doc_uuid=doc_uuid,
+        exporter=exporter,
+        provenance_config=provenance_config,
+        encoder=encoder,
+        escapes=escapes,
+    )
+    declared = element_of(license_id, license_provenance)
     if not (concluded_license_id or other_declared_id):
         if declared is None:
             return None, None
         if is_license_concluded(parse_provenance_value(license_provenance)):
-            return None, _build_license_relationship(
-                package_spdx_id,
-                declared,
-                spdx3.RelationshipType.hasConcludedLicense,
-                creation_info,
-                doc_name,
-                doc_uuid,
-                exporter,
-                provenance_config=provenance_config,
-                encoder=encoder,
-            )
-        return (
-            _build_license_relationship(
-                package_spdx_id,
-                declared,
-                spdx3.RelationshipType.hasDeclaredLicense,
-                creation_info,
-                doc_name,
-                doc_uuid,
-                exporter,
-                provenance_config=provenance_config,
-                encoder=encoder,
-            ),
-            None,
-        )
+            return None, relate(declared, spdx3.RelationshipType.hasConcludedLicense)
+        return relate(declared, spdx3.RelationshipType.hasDeclaredLicense), None
 
     # Each candidate goes through the same classification, so a casing or
     # spelling difference ("mit" vs "MIT", "MIT AND MIT" vs "MIT") is one
@@ -249,41 +250,15 @@ def build_license_elements(
         if other_declared_id
         else (spdx3.RelationshipType.hasConcludedLicense, "detected")
     )
-    concluded = get_or_create_license_element(
+    concluded = element_of(
         other_declared_id or concluded_license_id or "",
         other_declared_provenance or concluded_license_provenance or license_provenance,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
     )
     rel_declared = rel_concluded = None
     if declared is not None:
-        rel_declared = _build_license_relationship(
-            package_spdx_id,
-            declared,
-            spdx3.RelationshipType.hasDeclaredLicense,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
+        rel_declared = relate(declared, spdx3.RelationshipType.hasDeclaredLicense)
     if concluded is not None:
-        rel_concluded = _build_license_relationship(
-            package_spdx_id,
-            concluded,
-            second_type,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
+        rel_concluded = relate(concluded, second_type)
     if (
         declared is not None
         and concluded is not None

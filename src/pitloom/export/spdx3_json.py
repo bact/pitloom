@@ -178,9 +178,6 @@ class Spdx3JsonExporter:
         #: ``IdRegistrySession.recorded_hashes``). Empty when no registry
         #: applies.
         self.registry_hashes: dict[str, str] = {}
-        #: The ``subject`` of each Annotation whose statement was written
-        #: with a display control escaped (see ``add_annotation``).
-        self.escaped_statement_subjects: list[str] = []
 
     def add_creation_info(self, creation_info: spdx3.CreationInfo) -> None:
         """Add creation info to the document.
@@ -290,20 +287,13 @@ class Spdx3JsonExporter:
         """
         self.object_set.add(relationship)
 
-    def add_annotation(
-        self, annotation: spdx3.Annotation, *, display_escaped: bool = False
-    ) -> None:
+    def add_annotation(self, annotation: spdx3.Annotation) -> None:
         """Add a provenance (or other) annotation to the document.
 
         Args:
             annotation: The Annotation object
-            display_escaped: Whether its statement was written with an
-                invisible or bidi control made visible; its subject is then
-                recorded in :attr:`escaped_statement_subjects`.
         """
         self.object_set.add(annotation)
-        if display_escaped and isinstance(annotation.subject, str):
-            self.escaped_statement_subjects.append(annotation.subject)
 
     def add_sbom(self, sbom: spdx3.software_Sbom) -> None:
         """Add an SBOM to the document.
