@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -193,7 +193,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     way. For an entry whose `repo_url` has that form and whose `name` is
     that title of its name part, the made-up organisation and version are
     not read, and it is named by the Hub id and located at its dataset page
-    (unless `<a>` is a site area such as `papers`). A card's id with no
+    (unless `<a>` is a reserved Hub name, below). A card's id with no
     owner gets no `repo_url`; its titled name and guessed version are read
     as stated. Otherwise `name`, else `repo_url`, names the dataset;
     `repo_url` is its download location as written, `version` and
@@ -215,6 +215,17 @@ no object, nested too deeply) is one `WARNING:`
 (`model-field-unreadable`); the other member is still read. A value of the
 wrong type is dropped with one `WARNING:` per part (the metadata, the model
 config, the compile config).
+
+Reserved Hub names. Hugging Face gives some first path segments of
+`huggingface.co` a meaning of its own: the `spaces` and `datasets` areas and
+the site's pages (`api`, `blog`, `chat`, `collections`, `docs`, `enterprise`,
+`join`, `login`, `models`, `new`, `organizations`, `papers`, `posts`,
+`pricing`, `search`, `settings`, `tasks`). No user or organisation can own
+one, so Pitloom never reads such a segment, in any letter case, as the owner
+of a model or dataset: `https://huggingface.co/docs/hub` is a page, not the
+repository `docs/hub`. A base model link of that form names its base model
+by the URL; a dataset link of that form is only the dataset's download
+location.
 
 ## Where each field goes
 
@@ -245,7 +256,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
-| `base_model`, `base_model_relation` | HF | `Relationship` `descendantOf` to an `ai_AIPackage` for the base model (made if absent); the relation in its `comment` |
+| `base_model`, `base_model_relation` | HF | `Relationship` `descendantOf` to an `ai_AIPackage` for the base model (made if absent), named by its whole Hub id; a Hub URL is read as the id it names, unless its first part is a reserved Hub name (below); the relation in its `comment` |
 | `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per role, a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
 | `properties`, `raw_metadata`, `raw_metadata_types` | every format | `Annotation` of kind `artifact-metadata` (schema `https://pitloom.dev/provenance/artifact-metadata/2`): `metadata`, `valueTypes`, `format`; only when preserved, see below |
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |

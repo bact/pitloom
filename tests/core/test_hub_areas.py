@@ -16,8 +16,10 @@ tests/id_registry/test_hub_model_identity.py (the registry leaves it out).
 from __future__ import annotations
 
 import os
+import re
 import subprocess  # nosec B404 -- runs this interpreter on fixed code
 import sys
+from pathlib import Path
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -90,3 +92,12 @@ def _ref(comment: str | None) -> spdx3.ExternalRef:
 )
 def test_a_stub_is_a_model_with_the_marked_reference(obj: object, stub: bool) -> None:
     assert is_base_model_stub(obj) is stub
+
+
+def test_the_user_docs_list_every_reserved_name() -> None:
+    """Drift guard: the user docs name exactly the reserved Hub names."""
+    docs = Path(__file__).resolve().parents[2] / "docs" / "ai-model-formats-fields.md"
+    text = docs.read_text(encoding="utf-8")
+    para = text[text.index("Reserved Hub names.") : text.index("## Where each field")]
+    named = set(re.findall(r"`([a-z]+)`", para.split("No user")[0]))
+    assert named == HUB_NOT_OWNERS
