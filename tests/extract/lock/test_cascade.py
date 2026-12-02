@@ -147,16 +147,23 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
 
 
 @pytest.mark.parametrize("known", [True, False])
-def test_the_previous_source_is_read_from_the_typed_origin(known: bool) -> None:
+def test_the_previous_source_is_read_from_the_typed_origin(
+    known: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The lock result a reader recorded is ranked by its
-    :class:`~pitloom.core.lock_origin.LockOrigin`, whatever the provenance
-    string says; an origin naming no lock source is the same internal error."""
+    :class:`~pitloom.core.lock_origin.LockOrigin`, the provenance string
+    never parsed; an origin naming no lock source is the same internal
+    error."""
+
+    def refuse(value: str) -> dict[str, str]:
+        raise AssertionError(f"provenance string read back: {value}")
+
+    monkeypatch.setattr(cascade, "parse_provenance_value", refuse)
     with tempfile.TemporaryDirectory() as tmp:
         _write_pylock(Path(tmp), "httpx", "0.27.0")
         metadata = ProjectMetadata(name="pkg", locked_dependencies=["a==1"])
         name = "poetry.lock" if known else "mystery-tool"
         metadata.record_lock_origin(LockOrigin(name, "resolved_lockfile"))
-        metadata.provenance["locked_dependencies"] = "worded another way"
         if not known:
             with pytest.raises(InternalError, match="mystery-tool"):
                 apply_locked_dependencies(metadata, Path(tmp))
@@ -164,6 +171,39 @@ def test_the_previous_source_is_read_from_the_typed_origin(known: bool) -> None:
         apply_locked_dependencies(metadata, Path(tmp))
     assert metadata.locked_dependencies_origin == LockOrigin(
         "pylock.toml", "resolved_lockfile", "poetry.lock"
+    )
+
+
+@pytest.mark.parametrize(
+    ("later", "superseded"),
+    [
+        (None, None),
+        (
+            f"Source: {POETRY_LOCK_SOURCE_NAME} | Method: resolved_lockfile",
+            "poetry.lock",
+        ),
+    ],
+    ids=["removed", "changed"],
+)
+def test_a_lock_origin_is_not_used_once_its_string_changed(
+    later: str | None, superseded: str | None
+) -> None:
+    """A provenance string set or removed after the origin was recorded is
+    the newer statement: the string is ranked (no string, no earlier
+    result), not the origin, here one naming no lock source."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _write_pylock(Path(tmp), "httpx", "0.27.0")
+        metadata = ProjectMetadata(name="pkg", locked_dependencies=["a==1"])
+        metadata.record_lock_origin(LockOrigin("mystery-tool", "resolved_lockfile"))
+        assert metadata.stated_lock_origin() is not None
+        if later is None:
+            del metadata.provenance["locked_dependencies"]
+        else:
+            metadata.provenance["locked_dependencies"] = later
+        assert metadata.stated_lock_origin() is None
+        apply_locked_dependencies(metadata, Path(tmp))
+    assert metadata.locked_dependencies_origin == LockOrigin(
+        "pylock.toml", "resolved_lockfile", superseded
     )
 
 
