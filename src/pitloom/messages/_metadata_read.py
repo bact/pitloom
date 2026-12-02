@@ -208,6 +208,13 @@ SETUP_PY_NAME_LINE: Final = Line(
     template="FILE=%(file)s: no project name: setup(name=...) is not a string literal",
 )
 
+#: A ``[project]`` table with no name, and no setup.cfg or setup.py to read.
+PYPROJECT_NAME_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: [project] has no name (PEP 621 requires it)",
+    since="0.25.2",
+)
+
 PROJECT_NAME_MISSING: Final = Message(
     code="project-name-missing",
     condition="missing",
@@ -215,12 +222,14 @@ PROJECT_NAME_MISSING: Final = Message(
         *warning_twins((POETRY_NAME_LINE,)),
         # Twinned: 'loom fragment list' says them as a WARNING and goes on.
         *warning_twins((SETUPTOOLS_NAME_LINE, SETUP_CFG_NAME_LINE, SETUP_PY_NAME_LINE)),
+        PYPROJECT_NAME_LINE,
     ),
     summary="No project name is found where the project's build backend "
     "reads it: a Poetry project names it in neither [tool.poetry] nor "
-    "[project]; a setuptools project in neither setup.cfg [metadata] nor a "
-    "setup(name=...) string literal (a name computed by code is not read). "
-    "A setup.py that does not parse says metadata-malformed first.",
+    "[project]; a [project] table without name, and no setup.cfg or "
+    "setup.py to read instead; a setuptools project in neither setup.cfg "
+    "[metadata] nor a setup(name=...) string literal (a name computed by "
+    "code is not read). A setup.py that does not parse says metadata-malformed first.",
     did=f"{_NOT_WRITTEN} The setuptools line raises FileNotFoundError, also "
     "carrying the code. As a WARNING, a Poetry read for poetry.lock's pins "
     "skipped Poetry's gap-fill and still applied the pins; 'loom fragment "

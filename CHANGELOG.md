@@ -56,6 +56,8 @@ and this project adheres to
   suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
 - A quantised fastText model (the `quant_input` flag, `.bin` too) records
   `quantization` `product quantization` and `qout` ([#614])
+- A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
+  fails with `project-name-missing`, not an empty-named package ([#629])
 - poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
   `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#999])
 
@@ -70,8 +72,9 @@ and this project adheres to
 [#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
-[#999]: https://github.com/bact/pitloom/pull/999
+[#629]: https://github.com/bact/pitloom/pull/629
 [#604]: https://github.com/bact/pitloom/pull/604
+[#999]: https://github.com/bact/pitloom/pull/999
 
 ## [0.25.1] - 2026-11-28
 
