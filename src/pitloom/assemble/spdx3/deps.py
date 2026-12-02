@@ -77,8 +77,7 @@ __all__ = [
 ]
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
-# pylint: disable=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def _enrich_from_pypi(
     dep_name: str,
     dep_version: str,
@@ -172,7 +171,7 @@ def _enrich_from_pypi(
     return filled
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def _finish_dependency_enrichment(
     dep_name: str,
     dep_version: str,
@@ -277,8 +276,6 @@ def _finish_dependency_enrichment(
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
-# pylint: disable=too-many-locals
 def _memo_of(memo: set[str] | None) -> set[str]:
     """*memo* as given (shared by the caller), else a new one for this call."""
     return set() if memo is None else memo
@@ -292,6 +289,7 @@ def _say_direct_reference(name: str, silent: bool, said: set[str]) -> None:
         say_direct_reference(log, name, said=said)
 
 
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def add_dependencies(
     dependencies: list[str],
     dep_provenance: str,

@@ -133,7 +133,7 @@ def discover(
     :class:`~pitloom.core._models_wheel_types.BackendDiscoverer`'s shared
     call signature -- ``WheelBuilder`` reads ``pyproject.toml`` itself.
     """
-    # pylint: disable=import-outside-toplevel,cyclic-import
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from hatchling.builders.wheel import WheelBuilder
 
     try:

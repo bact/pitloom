@@ -57,8 +57,8 @@ from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 
 
-# pylint: disable=too-many-arguments,too-many-locals
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_wheel_sbom(
     wheel_path: Path | str,
     *,
@@ -211,6 +211,7 @@ def generate_wheel_sbom(
 
 
 @checked_bools
+# pylint: disable-next=too-many-arguments,too-many-locals
 def generate_wheel_sbom_with_metadata(
     wheel_path: Path | str,
     *,

@@ -204,7 +204,6 @@ def add_dataset_creator_agent(
     return [] if creator_agent is None else [(DATASET_CREATOR, creator_agent)]
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def add_dataset_license(
     dataset_pkg: spdx3.dataset_DatasetPackage,
     meta: DatasetMetadata,
@@ -271,7 +270,7 @@ def dataset_model(ai_model: AiModelMetadata) -> DatasetModel:
     return DatasetModel(name=ai_model.resolve_name()[0])
 
 
-# pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def add_datasets_for_model(
     ai_package_spdx_id: str,
     datasets: list[DatasetReference],

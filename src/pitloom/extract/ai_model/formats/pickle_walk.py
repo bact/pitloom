@@ -148,7 +148,6 @@ def _read_arg(arg: pickletools.ArgumentDescriptor, stream: IO[bytes]) -> None:
         arg.reader(stream)
     except MemoryError:
         raise
-    # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         # The readers raise ValueError, but also UnicodeDecodeError and,
         # for a few malformed escapes, others.
