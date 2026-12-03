@@ -258,9 +258,9 @@ the one list.
 - [ ] **File header: two contrived shapes go silent that `main` read mangled
   (low).** Since #645 the header scan decodes line by line and warns only
   for an undecodable line that opens with `SPDX-` or copyright: (a) a
-  latin-1 NBSP (`\xa0`) before the comment marker, and (b) a form feed,
-  `\x1c` or `\x1e` mid-line on an undecodable line (where `str.splitlines`
-  would have split), both drop the header line with no `WARNING:`.
+  latin-1 NBSP (`\xa0`) before the comment marker, and (b) one of the
+  `str.splitlines` separators other than `\r` and `\n` mid-line on an
+  undecodable line, both drop the header line with no `WARNING:`.
   *Found 2026-12-03, review of #645.*
 - [ ] **File header: a UTF-16 file with a byte-order mark loses its header
   silently (low).** The null-byte check (`extract/_file_headers.py`
