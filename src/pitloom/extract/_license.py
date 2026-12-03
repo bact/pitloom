@@ -22,10 +22,8 @@ See Also:
     :mod:`pitloom.extract._license_text_match` for licence text detection,
     :mod:`pitloom.extract._license_detect` for file candidate scanning,
     :mod:`pitloom.extract._license_classify` for classifying a value
-    (re-exported here), :mod:`pitloom.extract._license_resolve` for
-    the reading of a declared value, and
-    :mod:`pitloom.extract._license_names` for when two values name one
-    licence.
+    (re-exported here), and :mod:`pitloom.extract._license_resolve` for
+    the reading of a declared value.
 """
 
 from __future__ import annotations
@@ -52,7 +50,6 @@ from pitloom.extract._license_detect import (
     collect_license_candidates,
     license_candidates_from_members,
 )
-from pitloom.extract._license_names import same_licence
 from pitloom.extract._license_resolve import (
     clear_resolution_cache,
     resolve_declared_value,
@@ -81,7 +78,6 @@ __all__ = [
     "is_weak_licence",
     "resolve_declared_value",
     "resolve_license_concluded",
-    "same_licence",
     "stated_license",
     "stated_text_agrees",
     "tag_deprecated_license_ids",
@@ -124,15 +120,14 @@ def license_from_candidates(
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
     """Whether LicenseID reads the whole stated licence *text* (a ``License``
-    header holding a licence body) as the licence *detected* from a file
-    (:func:`~pitloom.extract._license_names.same_licence`), *hint* (the
-    licence the ``License ::`` classifiers name) winning a near-tie as for
-    the file (:func:`read_license_text`). A name too short to be a licence
-    body (``Apache Software License``) is read as nothing: ``False``. The
-    caller passes text only: an id or expression is a claim of its own,
-    never read as a body."""
+    header holding a licence body) as the licence *detected* from a file,
+    *hint* (the licence the ``License ::`` classifiers name) winning a
+    tie as for the file (:func:`read_license_text`). A name too short
+    to be a licence body (``Apache Software License``) is read as nothing:
+    ``False``. The caller passes text only: an id or expression is a claim
+    of its own, never read as a body."""
     reading = read_license_text(text, stated=hint)
-    return reading.expression is not None and same_licence(reading.expression, detected)
+    return reading.expression == detected
 
 
 def detect_independent_license(

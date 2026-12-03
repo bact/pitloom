@@ -17,8 +17,11 @@ See also: :mod:`pitloom.extract._license` and
 from __future__ import annotations
 
 import ast
+import gzip
 import inspect
+import json
 from importlib.metadata import version
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -53,6 +56,24 @@ def test_the_packaged_list_reads_a_declared_value() -> None:
 def test_a_reason_is_given_exactly_when_there_is_no_expression(value: str) -> None:
     found = resolve(value, source="packaged")
     assert (found["reason"] is None) is (found["expression"] is not None)
+
+
+def test_every_list_name_reads_as_an_id() -> None:
+    """Pitloom compares two classified licence values as strings: every
+    name of the packaged SPDX License List, a deprecated id's too
+    (``GNU Free Documentation License v1.3`` is ``GFDL-1.3``), must read as
+    an id."""
+    bundle = files("licenseid") / "data" / "spdx-bundle.json.gz"
+    licences = json.loads(gzip.decompress(bundle.read_bytes()))["licenses"]
+    unread = [
+        licence["licenseId"]
+        for licence in licences
+        if resolve(licence["name"], source="packaged")["expression"] is None
+    ]
+    assert len(licences) > 700
+    assert not unread
+    found = resolve("GNU Free Documentation License v1.3", source="packaged")
+    assert (found["expression"], found["category"]) == ("GFDL-1.3", "assumed_only")
 
 
 def test_a_value_that_is_no_text_is_a_type_error() -> None:

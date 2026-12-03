@@ -14,7 +14,6 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core.project import ConflictCandidate, ProjectMetadata
-from pitloom.extract._license_names import UNREAD_LISTED_NAMES
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
@@ -57,11 +56,18 @@ def test_values_agree(field: str, a: str | None, b: str | None, agree: bool) -> 
 
 @pytest.mark.parametrize(
     ("name", "license_id"),
-    sorted(UNREAD_LISTED_NAMES.items()),
-    ids=[license_id for _, license_id in sorted(UNREAD_LISTED_NAMES.items())],
+    [
+        ("GNU Free Documentation License v1.3", "GFDL-1.3"),
+        (
+            "GNU General Public License v2.0 w/Bison exception",
+            "GPL-2.0-with-bison-exception",
+        ),
+        ("wxWindows Library License", "wxWindows"),
+    ],
+    ids=["assumed-only", "exception", "deprecated-ambiguous"],
 )
 def test_a_deprecated_id_agrees_with_its_list_name(name: str, license_id: str) -> None:
-    """LicenseID reads no id in the name: the List still makes them one."""
+    """LicenseID reads a deprecated id's List name as the id."""
     assert values_agree("license_name", name, license_id)
     assert values_agree("license_name", license_id.lower(), name.upper())
     assert not values_agree("license_name", name, "MIT")

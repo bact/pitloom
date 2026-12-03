@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,7 @@ conflict.
   {
     "candidates": [
       {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.0", "value": "Apache-2.0"}
+      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1", "value": "Apache-2.0"}
     ],
     "field": "license",
     "kind": "conflict",
@@ -115,7 +115,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.10.0,<0.11`), the one
+Every expression is read by LicenseID (`licenseid>=0.10.1,<0.11`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -141,7 +141,8 @@ A value that is not an SPDX expression is read by LicenseID (`resolve`),
 in any field. It is accepted when it names exactly one licence, or several
 joined by an operator (`Apache2 OR MIT`): another spelling of an id
 (`Apache2`, `CC BY 4.0`, `GPLv3+`, `licenseref-foo` as `LicenseRef-foo`), the
-licence's List name (`MIT License`), a stated qualifier (`GPL 3.0 or later`,
+licence's List name (`MIT License`; a deprecated id's, `GNU Free
+Documentation License v1.3`, as `GFDL-1.3`), a stated qualifier (`GPL 3.0 or later`,
 `MIT or later` as `MIT+`) or a renamed id. It is never a guess: a bare
 `GPL-3.0` stays as written. A value naming several licences with no operator
 (`BSD`) or none stays text. So does a value with a character the reading
