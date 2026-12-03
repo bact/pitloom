@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,9 +43,11 @@ it free. Figures are approximate, from measurements on one machine.
   larger than `bucket`), and one whose n-grams are over the
   [subword cap](ai-model-scan-limits-caps.md#size-and-count-caps). A file
   that passes is then loaded in full, weights included, so its memory grows
-  with its size, and up to about 100 times its size for n-grams within the
-  cap (an 11 MB file at the cap: about 1.2 GB, 2 seconds). Not checked:
-  dictionary words crafted so their hashes collide, which the loader
+  with its size: the dictionary's n-grams take 5 to 43 times its size
+  (`maxn` 1 to 10, measured; 16 times at 3). The cap bounds the n-gram
+  work, not this memory, which reaches about 1.7 bytes per unit with
+  `maxn` 1: up to about 17 GB at the cap (a file of about 3.4 GB). Not
+  checked: dictionary words crafted so their hashes collide, which the loader
   places one by one in the next free slot (time growing with the square of
   their number, not measured), and a file changed between the check and
   the load.

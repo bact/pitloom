@@ -260,7 +260,7 @@ class FileScanConfig(NamedTuple):
     digests, not its ``oid`` (see :func:`~pitloom.core.project.digest_fields`).
     """
 
-    parse_header: Callable[[bytes], FileHeaderMetadata | None] | None
+    parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
     detect_content: Callable[[bytes, str, str], tuple[str | None, str | None]] | None
     content_type_overrides: tuple[ContentTypeOverride, ...]
     content_type_method: str
