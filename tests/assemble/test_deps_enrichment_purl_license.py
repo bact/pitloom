@@ -20,6 +20,7 @@ from importlib.metadata import PackageNotFoundError
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3 import _deps_license_files as files_mod
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
 from pitloom.assemble.spdx3.deps import (
     _enrich_from_installed,
@@ -284,7 +285,15 @@ def test_enrich_from_installed_adds_declared_license_relationship(
 def test_enrich_from_installed_skips_license_when_absent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """No licence in the metadata and no installed licence file: no
+    licence relationship (the real ``rfc8785`` install ships an Apache 2.0
+    ``LICENSE`` LicenseID reads, so the distribution is faked absent)."""
+
+    def _not_installed(_name: str) -> None:
+        raise PackageNotFoundError
+
     monkeypatch.setattr(deps_mod, "get_pkg_metadata", lambda name: _FakeMetadata({}))
+    monkeypatch.setattr(files_mod, "get_pkg_distribution", _not_installed)
 
     doc_uuid = compute_doc_uuid("nolictest", "1.0", [])
     _clear_doc_counters(doc_uuid)

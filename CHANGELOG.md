@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,9 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+- Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
+  name is that id; more licence files give a licence, a notice only the one the
+  project states ([#651])
 
 ### Fixed
 
@@ -39,8 +42,8 @@ and this project adheres to
   two owners' models get two spdxIds; a moved one keeps the id given ([#598],
   [#632])
 - A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
-  goes unused, a mixed-case one is reused by its SHA-256 or named by a
-  `WARNING:` ([#598], [#632], [#640])
+  goes unused, a mixed-case one reused by SHA-256 or warned of ([#598],
+  [#632], [#640])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -78,10 +81,8 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
-- A file header is read in a script's coding-cookie encoding and after a UTF-8
-  BOM; a header line not text of its encoding is skipped with a `WARNING:` ([#645])
-- A fastText model whose file name is not UTF-8 is read, not refused with the
-  binding's raw argument error ([#645])
+- File headers are read in their coding-cookie encoding and after a BOM; a
+  fastText model with a non-UTF-8 file name is read ([#645])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -107,6 +108,7 @@ and this project adheres to
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
 [#645]: https://github.com/bact/pitloom/pull/645
+[#651]: https://github.com/bact/pitloom/pull/651
 
 ## [0.25.1] - 2026-11-28
 

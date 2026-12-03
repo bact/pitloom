@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-05
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -208,66 +208,69 @@ Library: `ProjectMetadata(license_concluded=...)` with no
 slot).
 
 Text to id (`detect_license_from_text`, `extract/_license_text_match.py`,
-#286), on
-top of LicenseID (0.4.3 or later; also checked on 0.3.7) at threshold 0.85:
+#286), on top of LicenseID (0.10.1 or later) at threshold 0.85:
 
-- Read twice: as written, and with copyright notice lines removed (SPDX
-  matching guidelines omit the notice); only the reading whose top score
-  is higher counts, both when their top scores are equal, as when both
-  reach the 1.0 cap (#287). A notice hides MIT from LicenseID (PyYAML
-  gives `Xnet`) but anchors licence placement in mixed content
-  (ast_serialize).
-- A stated licence (the manifest's value; any id an expression names)
-  wins when it scores within 0.01 of the top in that reading:
-  LicenseID ranks near-variants above the verbatim text (`Pixar` over
-  `Apache-2.0`, `JSON` over `MIT`). Against a top match at the 1.0 cap
-  the score no longer tells how close they are, so the stated licence
-  must also not fit measurably worse (`_fits_worse`, #287): `JSON`,
-  `Xnet` or `FSL-1.1-MIT` stated over a verbatim MIT text concludes `MIT`
-  and the mismatch stays visible; below the cap the score still orders
-  (requests: stated `Apache-2.0` 0.9921 over `Pixar` 0.9963, though
-  Pixar fits better). Until #287 either reading could hold the stated
-  licence: a near-variant on top of the weaker reading, with the notice
-  (iniconfig, pytest: `FSL-1.1-MIT`; attrs: `MIT-advertising`), won over
-  the verbatim MIT text of the other.
-- With nothing stated, the better-scoring reading decides (of readings
-  tied at the top, the first that decides, so the as
-  written one when both decide: #287): its top match, unless another
-  licence family scores within 0.01 (a runner-up below the 0.85
-  threshold counts), then none. A worse reading never overrides a
-  tie (PyYAML's notice before a JSON/MIT tie would give `Xnet`).
-  `X-only` and `X-or-later` are one family: a verbatim GPL text scores
-  both alike (pylint: 1.069 vs 1.060 in 0.3.7, both 1.0 in 0.4), so
-  the top match stays, as before #286.
-- A runner-up that fits the input measurably worse is no tie (#287): its
-  `similarity`, or the share of its licence the text holds (`coverage` up
-  to 1; above 1 the text only has extra words), more than 0.01 below the
-  top's (`_fits_worse`). Needed since LicenseID 0.4 caps `score` to 1:
-  MIT's 1.0157 against `JSON` 0.9926 became 1.0 against 0.9926, and
-  `FSL-1.1-MIT` (similarity 1.0, coverage 0.25: MIT's text is a quarter
-  of it) ties MIT at 1.0. The list order is LicenseID's ranking, kept
-  for equal scores. Same result on the corpus with 0.3.7 and 0.4; an
-  unmeasured field (a mock, a non-text match) never breaks a tie.
-- Consequence: the concluded value now leans on the declared one in a
-  near-tie, e.g. `-only` vs `-or-later` (astroid, pylint): the second
-  opinion agrees with the manifest where the text cannot tell.
-- Measured on 90 installed licence files: 66 right, 10 wrong, 14 none
-  before; 76/4/10 stated, 73/4/13 unstated. The 4 wrong are composite
-  files (mypy, typing_extensions, mkdocs-material, poetry-core); counted
-  before the family and both-readings refinements. Reading twice doubles
-  the matcher time (MIT 0.25 s to 0.56 s). Corpus:
-  `tests/fixtures/license-texts/`. Upstream issues (not filed): notice
-  hides MIT; near-variant outranks verbatim text.
+- Read once, as written: LicenseID places a licence after its copyright
+  notice (PyYAML's MIT `LICENSE` is `MIT`).
+- `score` only ranks: the rows sharing the top score are the first
+  ranked, and none counts when that score is under the threshold.
+  A text LicenseID holds whole and first scores 1.0 whatever its
+  `similarity`, so a rule never compares two scores for closeness.
+- One text ranked first (every other first-ranked row in the first's
+  `same_text`: a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
+  `MPL-2.0-no-copyleft-exception`): a stated id among them wins (the
+  manifest's value; any id an expression names), whatever the coverage;
+  else the first row, unless the input is only a fragment of its text
+  (`coverage` under 0.8, LicenseID's bound, and the text not in
+  `texts`). A fragment (a notice, one sentence) is a licence only when
+  the stated id agrees: the Apache 2.0 notice (coverage about 0.06) is
+  `Apache-2.0` with `Apache-2.0` stated and none with nothing stated;
+  the one-line MPL 2.0 header is `MPL-2.0-no-copyleft-exception` with
+  that twin stated. A row with no `same_text` list is its own text
+  only.
+- The text's own variant wins (owner, 2026-12-03): when the row
+  states its variant (`variant_stated` is `True`: an "or (at your
+  option) any later version" notice), a stated twin of the other
+  variant does not win; the row's id stands, so the declared and
+  concluded licences differ visibly. An LGPL 2.1 "any later version"
+  notice with `LGPL-2.1-only` stated is `LGPL-2.1-or-later`. A verbatim
+  text (`variant_stated` `False`, absent or not a bool) lets the stated
+  twin win: astroid's GPL 2.0 text with `-or-later` stated.
+- A fragment ranked first alone that nothing stated agrees with gives
+  no licence and no conflict: one `INFO:` per file,
+  `license-ambiguous/notice` (`FILE=<file>: only a notice or fragment
+  of <expression>; ...`), and the next licence file is read.
+- Several texts ranked first: a stated id among them or their twins
+  (`same_text`, the variant rule above) wins unless the input is only a
+  fragment of its text (one sentence of the MIT grant scores 1.0 for
+  20 licences, so stating any of them concludes nothing); else it is a
+  tie and there is no detection.
+- A row ranked below the first does not win: `JSON`, `Xnet` or
+  `FSL-1.1-MIT` stated over a verbatim MIT text concludes `MIT` and the
+  mismatch stays visible; a stated twin ranked below counts only
+  through the first's `same_text`.
+- Consequence: the concluded value leans on the declared one where the
+  text cannot tell, e.g. `-only` vs `-or-later` (astroid, pylint): the
+  second opinion agrees with the manifest.
+- A file of several licence texts (`Detection.texts`, or
+  `LicenseDetector.texts()` with no row) gives no licence and ends the
+  search (#554).
+- Under 100 characters a text is not matched: a single line of the MIT
+  grant scores 1.0 for `Adobe-Glyph`, `Bitstream-Vera` and `Clips` alike.
+- Measured on 301 licence files (the fixtures, every licence file of the
+  development environment, sympy's `LICENSE`, the sdist fixtures'):
+  see [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
+  Corpus: `tests/fixtures/license-texts/`.
 
 ## 5. Conflict model
 
 - **G2 declared vs concluded** (`build_license_elements`): both
   relationships always built; a `provenance/conflict/1` Annotation
   (`field: license`, roles `declared` and `detected`) when the two
-  values differ by `same_licence`. `NoAssertionLicense` on either side
+  classified values differ. `NoAssertionLicense` on either side
   never conflicts; `NONE` against a real licence does.
-- **Reconcile** (static vs in-tree installed): the same `same_licence`
-  after classification; weak agrees with anything; a disagreement goes
+- **Reconcile** (static vs in-tree installed): the same equality
+  after classification (`values_agree`); weak agrees with anything; a disagreement goes
   to `field_conflicts` with both candidates `role: declared`, static
   kept.
 - **Cascade**: the first stating source wins and later sources are not
@@ -299,8 +302,9 @@ Today's model is two candidates at most, for the main package only.
   breaks (`_without_blank_ends`). Inner text, CRLF included, is kept and
   compared as written.
 - **Name vs id**: equality of the classified values; LicenseID reads an
-  SPDX List name as its id (`MIT License` is `MIT`), so the name-vs-id
-  stop-gap (`same_licence`, `is_listed_name`) went in #440.
+  SPDX List name as its id (`MIT License` is `MIT`; a deprecated id's,
+  `GNU Free Documentation License v1.3`, is `GFDL-1.3`), so no name table
+  is kept.
 - **Kind**: an expression and a text of the same string are two
   elements (`(kind, value)` key).
 

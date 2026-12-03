@@ -20,6 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no license or License-Expression field states one), and they name several licences. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
+| [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. | 0.25.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass --db' is an option of the licenseid command, not of loom. | 0.25.0 |
@@ -48,6 +49,28 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers; recorded as <expression>, assuming AND (they may offer a choice) [license-ambiguous]
+  ```
+
+### `license-ambiguous/notice`
+
+- **Level**: INFO.
+- **Means**: A licence file holds only a notice or a fragment of the licence
+  LicenseID ranks first (under 0.8 of that licence's text): a header that points
+  to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names
+  that licence only when the package states it or a licence with the same text;
+  here it states none, or another.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Concluded no licence from the file and reported no conflict
+  with the stated licence; read the next licence file. Said once per file per
+  process.
+- **Nothing to do**: Nothing to do: a notice points to a licence and is not its
+  text, so the SBOM concludes none from it. If the package is under that
+  licence, its author states it as an SPDX license expression (project.license,
+  PEP 639) and the file then agrees.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: only a notice or fragment of <expression>; not concluded without a stated licence that agrees [license-ambiguous/notice]
   ```
 
 ### `license-conflict`

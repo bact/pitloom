@@ -9,7 +9,8 @@ written: ``license-expression-malformed`` (LicenseID cannot parse it),
 ``license-expression-invalid/resolved`` (LicenseID reads one in it); and
 the licence the classifiers state: ``license-ambiguous`` (several
 classifiers) and ``license-conflict`` (classifiers beside an SPDX
-``license``).
+``license``); and a licence file that is only a notice of a licence
+nothing stated agrees with: ``license-ambiguous/notice``.
 
 See also: :mod:`pitloom.messages._license_say` (the helpers),
 :mod:`pitloom.extract._license_classify` and
@@ -174,6 +175,35 @@ LICENSE_AMBIGUOUS: Final = Message(
     since=_SINCE,
 )
 
+#: The licence file, and the licence its notice names.
+NOTICE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: only a notice or fragment of %(expression)s; not "
+    "concluded without a stated licence that agrees",
+)
+
+LICENSE_NOTICE: Final = Message(
+    code="license-ambiguous/notice",
+    condition="ambiguous",
+    lines=(NOTICE_LINE,),
+    summary="A licence file holds only a notice or a fragment of the licence "
+    "LicenseID ranks first (under 0.8 of that licence's text): a header "
+    "that points to the licence (the Apache 2.0 notice) or a sentence of "
+    "it. Such a file names that licence only when the package states it "
+    "or a licence with the same text; here it states none, or another.",
+    did="Concluded no licence from the file and reported no conflict with "
+    "the stated licence; read the next licence file. Said once per file "
+    "per process.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: a notice points to a licence and is not its "
+    "text, so the SBOM concludes none from it. If the package is under that "
+    "licence, its author states it as an SPDX license expression "
+    "(project.license, PEP 639) and the file then agrees.",
+    subject_key="FILE",
+    since="0.25.2",
+)
+
 #: The pyproject.toml declaring both.
 CONFLICT_LINE: Final = Line(
     level="WARNING",
@@ -206,5 +236,6 @@ ENTRIES: Final = (
     LICENSE_EXPRESSION_INVALID,
     LICENSE_EXPRESSION_RESOLVED,
     LICENSE_AMBIGUOUS,
+    LICENSE_NOTICE,
     LICENSE_CONFLICT,
 )

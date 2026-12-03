@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,15 @@ where a file was read by a person, the section says so. Paths are under
 `src/pitloom/`.
 
 ## Today's detection path (dfa11c14, LicenseID 0.10.0)
+
+The path as read at dfa11c14. #651 (LicenseID 0.10.1) replaced steps 3
+and 5: one reading, as written; the rows ranked first decide, a stated
+id (or its twin) winning among one text whatever the coverage and among
+several unless the input is a fragment of its text, a text's stated
+variant kept beside a stated twin, a fragment giving an id only when the
+stated id agrees, a tie judged by `same_text`. See
+[adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md)
+and "Today's detection path" in [asserter-licence.md](asserter-licence.md).
 
 Read at dfa11c14. One function reads a licence text:
 `read_license_text(text, threshold=0.85, *, stated=None)`

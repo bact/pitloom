@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,15 +22,31 @@ then a `LICENSE`/`LICENSE.*` file -- checked regardless of whether a
 declared value was already found. A `CITATION.cff`/`codemeta.json` value
 that's already a bare SPDX id is used as-is; anything else (typically a
 `LICENSE` file's full text) is matched against known SPDX licences via
-LicenseID (`method: licenseid_detection`). The text is matched as
-written and without its copyright notice lines; the better-scoring of
-the two decides. When two licences match almost equally (a modified variant
-scores just above the licence it modifies), the one the project states wins;
-with none stated, there is no detection. A GPL-family `-only`/`-or-later` pair,
-which the text cannot tell apart, is not such a tie, nor is a licence the text
-fits measurably worse: matched less closely, or of which the text holds less
-(MIT's text is a quarter of `FSL-1.1-MIT`). Either way counts as Pitloom's own
-independent-detection procedure. Both sides are normalised before comparison --
+LicenseID (`method: licenseid_detection`). The text is matched once, as
+written (LicenseID finds the licence after its copyright notice), and the
+licences LicenseID ranks first decide. When they all have the same text
+(a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
+`MPL-2.0-no-copyleft-exception`), the one the project states wins, else the
+first; but when the text itself states its variant (an "or (at your option)
+any later version" notice), that variant stands even beside the other one
+stated: `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the
+declared and concluded licences differ visibly. When the text is only a
+fragment of that licence (a notice, one sentence of a grant), it gives a
+licence only when the project states that licence or one with the same
+text: the one-line MPL 2.0 header gives `MPL-2.0-no-copyleft-exception` when
+the project states it, and an Apache 2.0 notice gives `Apache-2.0` only when
+the project states `Apache-2.0`. A notice naming another licence than the
+one stated, or with nothing stated, gives none and reports no conflict:
+only one `INFO:` line per file
+([`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice)),
+naming the file
+and the licence the notice names; the next licence file is read. Two
+licences of different texts ranked first are a tie, with no detection,
+unless the project states one (or the other variant of one) and the text is
+more than a fragment of it (one sentence of the MIT grant is in many
+licences). A licence ranked below the first does not win even when stated:
+a verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. Either way
+counts as Pitloom's own independent-detection procedure. Both sides are normalised before comparison --
 not just casing (a declared `"mit"` and a detected `"MIT"` are recognised as the
 same licence), but also equivalent compound expressions written differently
 (`"MIT AND MIT"` and plain `"MIT"`; `"MIT OR Apache-2.0"` and `"Apache-2.0 OR
@@ -55,7 +71,7 @@ conflict.
   {
     "candidates": [
       {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.0", "value": "Apache-2.0"}
+      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1", "value": "Apache-2.0"}
     ],
     "field": "license",
     "kind": "conflict",
@@ -115,7 +131,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.10.0,<0.11`), the one
+Every expression is read by LicenseID (`licenseid>=0.10.1,<0.11`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -141,7 +157,8 @@ A value that is not an SPDX expression is read by LicenseID (`resolve`),
 in any field. It is accepted when it names exactly one licence, or several
 joined by an operator (`Apache2 OR MIT`): another spelling of an id
 (`Apache2`, `CC BY 4.0`, `GPLv3+`, `licenseref-foo` as `LicenseRef-foo`), the
-licence's List name (`MIT License`), a stated qualifier (`GPL 3.0 or later`,
+licence's List name (`MIT License`; a deprecated id's, `GNU Free
+Documentation License v1.3`, as `GFDL-1.3`), a stated qualifier (`GPL 3.0 or later`,
 `MIT or later` as `MIT+`) or a renamed id. It is never a guess: a bare
 `GPL-3.0` stays as written. A value naming several licences with no operator
 (`BSD`) or none stays text. So does a value with a character the reading
@@ -242,13 +259,14 @@ file would narrow). The rule that reads them is the one for a project's
 own licence files: the first file LicenseID identifies gives the licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`); a file
 holding the texts of several licences ends the search with none, and the
-licence its `License ::` classifiers name wins a near-tie (`LGPLv3+` makes
+licence its `License ::` classifiers name wins among the licences ranked
+first (`LGPLv3+` makes
 a verbatim LGPL 3 text `LGPL-3.0-or-later`). The files are the
 dependency's own statement, as its metadata is, so what they give is
 declared. In place of an absent value or `NOASSERTION`/`UNKNOWN`, it is
 the licence. A stated text LicenseID reads as the same licence (a
 `License` header holding the licence body, the classifiers' licence
-winning a near-tie) gives one declared licence, its provenance keeping
+winning among the licences ranked first) gives one declared licence, its provenance keeping
 the text as `Normalized-From`. Other stated text stays declared beside
 the files' licence, with a conflict annotation: a short name LicenseID
 reads as nothing (`Apache Software License` is no SPDX List name, so it

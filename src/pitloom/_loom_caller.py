@@ -43,15 +43,18 @@ from pitloom.id_registry import (
     model_key_case_variants,
     model_name_key,
 )
-from pitloom.messages import emit
+from pitloom.messages import Line, Message, emit
 from pitloom.messages.datasets import (
     CALLER_INFO_LINE,
     CALLER_INFO_UNREADABLE,
     CALLER_SCRIPT_LINE,
 )
 from pitloom.messages.id_registry_ids import (
+    HASH_CHANGED_CASE_LINE,
     HASH_CHANGED_WARNING_LINE,
     KEY_CASE_LINE,
+    KEY_CASE_PIN_LINE,
+    KEY_CASE_PIN_RECORDED_LINE,
     KEY_CASE_RECORDED_LINE,
     NOT_FOUND_LINE,
     REGISTRY_CONFLICT_TYPE,
@@ -60,6 +63,7 @@ from pitloom.messages.id_registry_ids import (
     REGISTRY_HASH_CONFLICT,
     REGISTRY_HASH_MISSING,
     TYPE_LINE,
+    UNHASHED_CASE_LINE,
     UNHASHED_LINE,
 )
 
@@ -196,32 +200,65 @@ _TYPE_WORDS = {
 }
 
 
+def _key_case_line(
+    held: dict[str, str | None], digest: str | None, recorded: bool
+) -> tuple[Message, Line, list[str]]:
+    """What to say of the keys *held* in another letter case
+    (:func:`~pitloom.id_registry.model_key_case_variants`, not empty), and
+    which of them: those a rename to lower case would make the lookup hit,
+    with the advice to; else the hash they record, as the cause.
+
+    With *digest* (the SHA-256 of the model's file): the entries recording
+    it (several, or one would have been reused); else those recording
+    none, which hit a hashed model only once given its SHA-256; else
+    ``registry-hash-conflict``. With none (no content hashed): the entries
+    recording none; else ``registry-hash-missing``."""
+    pins = [name for name, sha256 in held.items() if sha256 is None]
+    if digest is None:
+        if pins:
+            return REGISTRY_ENTRY_MISSING_KEY_CASE, KEY_CASE_LINE, pins
+        return REGISTRY_HASH_MISSING, UNHASHED_CASE_LINE, list(held)
+    same = [name for name, sha256 in held.items() if sha256 == digest.lower()]
+    if same:
+        line = KEY_CASE_RECORDED_LINE if recorded else KEY_CASE_LINE
+        return REGISTRY_ENTRY_MISSING_KEY_CASE, line, same
+    if pins:
+        line = KEY_CASE_PIN_RECORDED_LINE if recorded else KEY_CASE_PIN_LINE
+        return REGISTRY_ENTRY_MISSING_KEY_CASE, line, pins
+    return REGISTRY_HASH_CONFLICT, HASH_CHANGED_CASE_LINE, list(held)
+
+
 def warned_key_case(
     registry: IdRegistry,
     key: str,
     session: IdRegistrySession | None,
     *,
+    digest: str | None = None,
     recorded: bool = False,
 ) -> bool:
-    """Say the one ``WARNING:`` (``registry-entry-missing/key-case``) for
-    a model *key* that *registry* holds only in another letter case
+    """Say the one ``WARNING:`` for a model *key* that *registry* does not
+    hold but in another letter case
     (:func:`~pitloom.id_registry.model_key_case_variants`), once per key
-    in *session* (each time without one); whether it was said. No held
-    entry is reused or moved. With *recorded*, the caller records the model
-    under *key* in this run: the line says so (its own once), since a
-    rename onto *key* then needs that new entry deleted first."""
-    variants = model_key_case_variants(registry, key)
-    topic = "model-key-case-recorded" if recorded else "model-key-case"
-    if not variants or (session is not None and not session.first_said(topic, key)):
+    in *session* (each time without one); whether it was said. No
+    held entry is reused or moved. *digest* is the SHA-256 of the model's
+    file (``None``: no content was hashed). The line
+    (:func:`_key_case_line`) advises a rename only for entries the lookup
+    would then hit (``registry-entry-missing/key-case``); entries that
+    record another SHA-256, or one when none was hashed, are said as that
+    (``registry-hash-conflict``, ``registry-hash-missing``). With
+    *recorded*, the caller records the model under *key* in this run: the
+    line says so (its own once), since a rename onto *key* then needs that
+    new entry deleted first."""
+    if registry.get(AI_PACKAGE_TYPE, key) is not None:
+        return False  # held: the miss is that entry's, not a key's case
+    held = model_key_case_variants(registry, key)
+    if not held:
         return False
-    emit(
-        log,
-        REGISTRY_ENTRY_MISSING_KEY_CASE,
-        logging.WARNING,
-        line=KEY_CASE_RECORDED_LINE if recorded else KEY_CASE_LINE,
-        entity=key,
-        entities=variants,
-    )
+    message, line, names = _key_case_line(held, digest, recorded)
+    topic = "model-key-case-recorded" if recorded else "model-key-case"
+    if session is not None and not session.first_said(topic, key):
+        return False
+    emit(log, message, logging.WARNING, line=line, entity=key, entities=names)
     return True
 
 
@@ -233,14 +270,16 @@ def warn_registry_miss(
     *,
     by_path: bool = False,
     unhashed: bool = False,
+    digest: str | None = None,
     session: IdRegistrySession | None = None,
 ) -> None:
     """The one ``WARNING:`` for a loom lookup of *name* under *type_name*
     that missed in *registry*: an entry under that type whose SHA-256 no
     longer matches (content changed); for a model, its key held only in
     another letter case (said once per key in *session*,
-    :func:`warned_key_case`), or *name* held only under another type; else
-    untracked. A dataset is not told about other types:
+    :func:`warned_key_case`, by what those entries record and *digest*,
+    the SHA-256 of the model's file when one was hashed), or *name* held
+    only under another type; else untracked. A dataset is not told about other types:
     its own file shares its name under ``software_File``. With *by_path*,
     *name* is a path key, which a model's own ``software_File`` shares:
     never told about other types either. The changed-content line names
@@ -271,7 +310,7 @@ def warn_registry_miss(
         )
         emit(log, message, logging.WARNING, line=line, element_kind=kind, entity=name)
         return
-    if model and warned_key_case(registry, key, session):
+    if model and warned_key_case(registry, key, session, digest=digest):
         return
     if (
         model
