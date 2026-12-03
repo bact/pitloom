@@ -63,7 +63,7 @@ names the model the same. The document id, the spdxIds and the PURL's
 derived from the name, the version and the format): a run that gets no
 answer has no version, so they differ from an answered run's: the document
 id, the PURL and every spdxId no ID registry pins (a registry can pin the
-model's, its files' and its packages').
+model's).
 The new ID is not in the SBOM; one `WARNING:` line names it
 ([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
 model by it, give that ID, and use it in every run that names the model:

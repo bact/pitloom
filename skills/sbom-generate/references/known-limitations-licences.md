@@ -67,7 +67,7 @@ text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
-first, it is that licence) gives no detected licence, and no later licence file is read: no single id is its
+first, it is read as that text alone) gives no detected licence, and no later licence file is read: no single id is its
 licence (`[license-ambiguous/several-texts]`). A file that is only a notice
 of a licence nothing stated agrees with gives none either, and the next file
 is read (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay

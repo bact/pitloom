@@ -143,14 +143,14 @@ folder URL gives a model SBOM; formats listed unread (`[reader-unsafe/remote]`):
 relay, never clone. For a refusal, redirect or model rule, read
 `references/git-url.md`.
 
-### A PyPI URL (0.25.1 and later)
+### A PyPI URL (0.24.0 and later)
 
 `loom wheel <url>` / `loom generate <url> -o FILE` take
 `https://pypi.org/project/<name>/[<version>/]` and read the wheel that fits the
 running Python and platform (Analyzed SBOM; another platform can give another
 SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
-`uvx --from "pitloom>=0.25.1"` or when `loom --version` is 0.25.1 or later**:
-older versions clone it as Git: on one, do not run it; report.
+`uvx --from "pitloom>=0.25.1"` or when `loom --version` is 0.24.0 or later**:
+older versions (before 0.24.0) clone it as Git: on one, do not run it; report.
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.
 

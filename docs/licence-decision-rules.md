@@ -99,7 +99,7 @@ These give no licence from the file:
 | Case | Said | Next licence file read |
 | --- | --- | --- |
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
-| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, it is that licence (`single-text`) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
+| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
 | A notice or fragment, and nothing stated agrees with it (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
 | Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | nothing | yes |
 | The score ranked first is below 0.85 | nothing | yes |

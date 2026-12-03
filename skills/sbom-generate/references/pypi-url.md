@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [examples.md](examples.md), [git-url.md](git-url.md) (the same idea
 for a repository); the Pitloom site page "SBOM from a PyPI URL"
-(<https://bact.github.io/pitloom/pypi-urls/>). Pitloom 0.25.1 and later.
+(<https://bact.github.io/pitloom/pypi-urls/>). Pitloom 0.24.0 and later.
 
 `loom wheel <url>` / `loom project <url>` / `loom generate <url> -o FILE` take
 the `https` URL of a PyPI project page (`https://pypi.org/project/<name>/`,
@@ -28,8 +28,9 @@ and removes the directory. The command, not the URL, decides which file:
 Rules to state to the user:
 
 - Run a PyPI URL only with `uvx --from "pitloom>=0.25.1"` (or after `loom
-  --version` shows 0.25.1 or later). An older `loom` clones a `pypi.org` URL
-  as Git: do not run it there; report that 0.25.1 is needed.
+  --version` shows 0.24.0 or later). An older `loom` (before 0.24.0) clones a
+  `pypi.org` URL as Git: do not run it there; report that 0.24.0 or later is
+  needed.
 - A refusal prints `ERROR: loom <command>: ` (`loom wheel`, `loom project`
   or `loom generate`), then the condition, ending in the code in brackets.
   Key on that trailing `[code]`, not on the start of the line; the quoted
