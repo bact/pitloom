@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -125,8 +125,8 @@ Each decision gives its reason; rejected alternatives follow "Rejected".
   to match. Why: only the lookup side knows which gate it needs (section
   1).
 - **D2: ids are typed.** Inside our own namespace, an spdxId's fragment
-  prefix equals the element's type prefix (`type_id_prefix`, promoted
-  from `_type_id_prefix`: `File`, `Package`, `AIPackage`,
+  prefix equals the element's type prefix (`type_id_prefix` in
+  `id_registry/_types.py`: `File`, `Package`, `AIPackage`,
   `DatasetPackage`). The registry never hands an id to another type. A
   drift test covers our namespace only; imported or foreign ids are
   exempt.

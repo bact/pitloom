@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,7 +30,7 @@ what PR 402 found and decided; it repeats none of that.
 - **The crash was in the writer, not the reader.** The provenance
   Annotation passed (#389's sanitiser already writes a lone surrogate as
   the six characters `\udcff`). The crash was later, in
-  `export/spdx3_json.py::_graph_sort_key`, which canonicalises the
+  `export/spdx3_json.py::graph_sort_key`, which canonicalises the
   element's own `name` with RFC 8785 and raised there. Every surface that
   writes an SBOM hit it: `loom project`/`generate`, the library on a
   directory or an sdist, the Hatchling hook and a loom dataset; a model

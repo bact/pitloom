@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-10-05
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,7 +26,7 @@ A deserialised fragment links its own references as objects; the base
 document holds id strings. The old merge compared the two forms and lost:
 `_merge_list` appended a fragment's `software_File` object to a base
 `Relationship.to` that already held its id, the serialiser wrote that
-object again, and `_check_no_duplicate_spdx_ids` raised
+object again, and `check_no_duplicate_spdx_ids` raised
 (`Duplicate spdxId ...#File-2`) on the first rebuild with an earlier SBOM
 of the same project as a fragment. The same mismatch printed false
 `conflicting` warnings and doubled `Hash` entries.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,6 +48,12 @@ empty or blank one `ValueError`, both `option-invalid`.
 
 ::: pitloom.assemble.generate_env_sbom
 
+::: pitloom.assemble.generate_pypi_sbom
+
+::: pitloom.assemble.generate_pypi_sbom_with_download
+
+::: pitloom.assemble.PypiSbom
+
 ::: pitloom.assemble.enrich_model
 
 ## Git repositories
@@ -65,6 +71,10 @@ empty or blank one `ValueError`, both `option-invalid`.
 ::: pitloom.embed.ConfigOverrides
 
 ::: pitloom.embed.EmbedFileCache
+
+::: pitloom.embed.find_embedded_sbom
+
+::: pitloom.embed.EmbeddedSbomLocation
 
 ::: pitloom.extract.wheel.wheel_identity
 
@@ -149,6 +159,8 @@ decorator](python-api-tracking.md) page.
 ::: pitloom.id_registry.registry_key_for_path
 
 ::: pitloom.id_registry.type_id_prefix
+
+::: pitloom.id_registry.model_name_key
 
 ::: pitloom.id_registry.RegistryEntry
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-19
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -151,7 +151,7 @@ exported from `pitloom.messages.git`, `.network`, `.targets`, `.pypi`,
 following section 3.3: `remote_error` for every raise; `_timed_out` module
 function; `_failed` both branches; echo via `say_summary(GIT_COMMAND)`;
 decisions via `emit(..., frame=GIT_FRAME)` with a `URL=` subject; move
-`_log_resolution`, `_drop_outside_links`, `_folder` to `_git_say.py`
+`_log_resolution`, `drop_outside_links`, `_folder` to `_git_say.py`
 (git.py under 450 lines); one `_ref_not_found` helper in `git_url.py`
 (under 500); `subproject_hint` returns data; narrow `explaining_failures`;
 drop the relays `git.py:222`, `pypi.py:455,464`; `temp_dir(...,

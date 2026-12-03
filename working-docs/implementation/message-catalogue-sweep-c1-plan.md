@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 ---
 
 # Message catalogue sweep C1: behaviour and correctness fixes (plan)
@@ -231,7 +231,7 @@ resolved inside the command, so the parser builds with no cwd. A grep for
 
 **A8 fragment write.** `finalize()` wraps `mkdir` and `write_text_lf`
 through the shared coded write (`_sbom_io`'s `file-unwritable` path, as
-sweep A moved `_coded_write` into `write_sbom_output`) with a new `use`
+sweep A moved `coded_write` into `write_sbom_output`) with a new `use`
 value `FRAGMENT_USE = "for the SBOM fragment"` in
 `messages/_field_tables.py`.
 

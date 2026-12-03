@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,7 +108,7 @@ was checked by running it (offline) or reading the code.
   `message-catalogue-pr16-build.md`.
 - **Code** (no behaviour change): stale docstrings (`_config.py` named a
   constant that never existed, `hatchling.py` the CLI's reader, a test the
-  removed `_build_document_model()`); every dotted Sphinx role resolves.
+  removed `build_document_model()`); every dotted Sphinx role resolves.
   Removed as unused (the definition the only hit of `git grep -nw`): the
   `fixtures_dir` fixture (`tests/conftest.py`), `_GEN`/`_DERIVED`
   (`test_fragments_generated.py`), `_CONTROL_IDS`

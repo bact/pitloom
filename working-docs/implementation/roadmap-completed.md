@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,7 +78,7 @@ list is not kept in sync with later changes.
   [deployed-env-pipdeptree.md](deployed-env-pipdeptree.md)).
 - [x] **AI model scanning** (#239, #240, #252, #263, #267, #270): one
   `ModelCandidate`, deterministic order, `--scan-model-usage` (off by default),
-  wheel scanning gated by `--trust-wheel-model`, bounded readers, one entry
+  wheel scanning gated by `--trust-model-files`, bounded readers, one entry
   per confirmed model on every surface
   ([ai-model-scanning.md](ai-model-scanning.md),
   [ai-model-scan-bounds.md](ai-model-scan-bounds.md)).

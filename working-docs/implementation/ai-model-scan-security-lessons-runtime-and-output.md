@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-10
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -143,6 +143,6 @@ and two folder links to `.` making every walk endless. Decisions and fixes:
   a timer was rejected: it escapes `try` blocks on Python 3.13.
 - **Check a claimed hole in code before reporting it.** A plan's note that a
   committed symlink could make the scan read a file outside the clone was
-  already closed (`_drop_outside_links`); it was repeated to the maintainer
+  already closed (`drop_outside_links`); it was repeated to the maintainer
   before being checked.
 

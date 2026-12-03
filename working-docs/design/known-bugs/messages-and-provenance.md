@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -331,7 +331,7 @@ release ships.
 - [x] **A project file whose name is not valid UTF-8 crashed generation (S),
   fixed (#402).** For `src/demo/\xff.py` the provenance Annotation passed (the
   sanitiser escapes the lone surrogate), but
-  `export/spdx3_json.py::_graph_sort_key` raised an `rfc8785` error on the
+  `export/spdx3_json.py::graph_sort_key` raised an `rfc8785` error on the
   element's own `name`, on every surface (`loom project`/`generate`, the
   library on a directory or an sdist, the hook, a loom dataset). `to_json`
   now escapes every lone surrogate of the graph, with one `WARNING:` naming

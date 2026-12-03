@@ -58,7 +58,8 @@ lists its open entries first, ranked as described under
 
 | Part | P0 | P1 | P2 | P3 | Found | Leads | Open | Fixed |
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
-| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 8 | - | 40 | 28 |
+| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 32 | 9 | - | 41 | - |
+| [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
 | [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 2 | 10 | - | 15 | 21 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 12 | 1 | 14 | 15 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 20 | - | 22 | 20 |
@@ -66,7 +67,7 @@ lists its open entries first, ranked as described under
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 20 | - | 32 | 14 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 9 | 2 | 17 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 9 | - | 11 | 11 |
-| **Total** | **-** | **1** | **7** | **52** | **111** | **3** | **174** | **127** |
+| **Total** | **-** | **1** | **7** | **52** | **112** | **3** | **175** | **127** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
@@ -78,6 +79,8 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   (GGUF, ONNX, PyTorch PT2, Keras and HDF5, Safetensors, fastText, CRFsuite,
   NumPy): what each reader records, what the SBOM shows of it, and how
   metadata is escaped, capped and spelt across formats.
+- [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md):
+  the fixed entries of the part above.
 - [Licences and LicenseID](known-bugs/licences-and-licenseid.md): Licence
   detection, declared and concluded licences, the LicenseID resolver and
   database, licence elements and their provenance.

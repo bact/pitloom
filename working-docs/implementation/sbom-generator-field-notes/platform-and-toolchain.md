@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-11-24
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,7 +96,7 @@ See also: [README.md](README.md) (index of these notes),
   A `setup.cfg` `file:` directive is user text, so the probe that tells
   "missing" (silent, as setuptools skips it) from "unreadable" (one
   `WARNING:`) catches `ValueError` as missing beside `OSError`
-  (`_read_listed_file()`, #276).
+  (`read_listed_file()`, #276).
   Do: catch `ValueError` next to `OSError` around any stat or open of a
   path taken from file content.
 - **`os.path.normcase` does nothing on macOS.** `normcase("/Tmp/ABC")`

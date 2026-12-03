@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-19
-Last-Modified: 2026-09-30
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ result's whole lifetime.
   until it returns), `generate_project_sbom()` (from discovery to its
   `cleanup_discovery()`), and `EmbedFileCache`, a context manager held
   around the whole `embed-wheel` batch, or entered privately by
-  `_build_sbom_from_project_and_wheel()` when no `file_cache` is given.
+  `build_sbom_from_project_and_wheel()` when no `file_cache` is given.
   The outermost one sets the protected lifetime;
   `build_and_read_wheel()`'s own guard is always nested in practice.
   The owner's exit resets the guard (handlers, pending signal,
@@ -305,7 +305,7 @@ testing killed 12 of 13 mutants (outside-hold handler only recording,
 nested guard becoming owner, eager install, no exception-exit cleanup,
 re-running cleanups after termination, no thread-local owner, no guard in
 `get_wheel_files()`, `generate_project_sbom()`,
-`_build_sbom_from_project_and_wheel()` or `EmbedFileCache`, a non-one-shot
+`build_sbom_from_project_and_wheel()` or `EmbedFileCache`, a non-one-shot
 cleanup, no hold around the build). The survivor ran
 `get_wheel_files()`'s cleanup in an `except Exception` only: a build's
 dir is still removed on `KeyboardInterrupt` by the owner's

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -178,7 +178,7 @@ through `_loom_dataset_meta._optional_card`, which skips it with one
 explicit stack (2000 levels raised `RecursionError`); a size in
 bytes a library caller gives (`byte_size`) is at most `MAX_SAFE_INTEGER`
 (2^53 - 1, `core.canonical_json`), the largest integer RFC 8785 writes
-(`2**53` failed the whole fragment in `_graph_sort_key` at run end), and
+(`2**53` failed the whole fragment in `graph_sort_key` at run end), and
 else left out with one `WARNING:`; a Croissant `totalItems` is not read
 (not a Croissant term, and a count is not bytes: FG-12); a card
 `version` must be quoted text (YAML 1.1 reads `1:1:1` as 3661, `0x1F` as
