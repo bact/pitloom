@@ -184,8 +184,10 @@ token, is an `ERROR:` with no SBOM and exit 1 (`input-not-found/hub`; set
 `HF_TOKEN` or run `hf auth login` for a private model); a gated model, a
 timeout or a server error leaves the file out with a `WARNING:`. A URL of a
 one-part id, or a page of one (`https://hf.co/gpt2`,
-`https://hf.co/gpt2/tree/main`), names that model. A Hub URL with a `.` or
-`..` path part is refused before any request. See
+`https://hf.co/gpt2/tree/main`), names no owner: the Hub moved such models
+under one (`openai-community/gpt2`), so it is refused before any request
+(`hf-url-invalid`); give `owner/name`. A Hub URL with a `.` or `..` path part
+is refused the same way. See
 [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 
 A Hugging Face **Space**, **dataset** or **kernel** is a Git repository, not a

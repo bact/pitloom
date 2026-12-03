@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`config-unsafe`](#config-unsafe) | INFO | The [tool.pitloom] settings of a project fetched from a Git URL, or of an sdist downloaded from a PyPI URL, if it has any, are not applied: they could point Pitloom at files, a registry or the network as the project chooses, and the project is untrusted. | 0.23.4 |
 | [`config-unsafe/build-code`](#config-unsafebuild-code) | WARNING | The build configuration of a project fetched from a Git URL names Python code of the repository that listing the wheel's files would run: a Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global] section, which sets setuptools' own options (where it reads files from, which command code it loads). The repository is untrusted, so that code is not run and those options are not set. The line names the file that holds the settings and the settings ignored. | 0.23.4 |
-| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part. | 0.25.0 |
+| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names no owner (/gpt2, /gpt2/tree/main). A model card's base_model link of those shapes is still read. | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
@@ -95,7 +95,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   Hub URL of an id no repository can have (/a/b--c), or one of the site's own
   pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub
   reserves (docs/hub, kernels/gemm) where no local path of that name exists, or
-  a Hub URL with a . or .. path part.
+  a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names
+  no owner (/gpt2, /gpt2/tree/main). A model card's base_model link of those
+  shapes is still read.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing and sent no request: 'loom model', 'loom
   project' and 'loom generate' exit 1; generate, generate_model_sbom,
@@ -117,9 +119,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a dataset as huggingface.co/datasets/<name> or longer [hf-url-invalid]
   ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path [hf-url-invalid]
   ERROR: URL=<url>: a path part decodes to . or ..; give the URL without it [hf-url-invalid]
+  ERROR: URL=<url>: names no owner; give huggingface.co/<owner>/<name> (the Hub moved one-part models under an owner, e.g. openai-community/gpt2) [hf-url-invalid]
   ```
 
-- **Since**: 0.25.0; lines 2-5: 0.25.2
+- **Since**: 0.25.0; lines 2-6: 0.25.2
 
 ### `input-not-found`
 
@@ -204,11 +207,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   (huggingface.repository-not-found) carrying the code. Other Hub failures warn
   (download-network-failed, download-timeout).
 - **Tell the user**: no local path or Hugging Face model was found, as the line
-  names it. They check the path or the model id (a one-part URL,
-  https://huggingface.co/<name>, may be an organisation's or a site page, not a
-  model: give the model's <owner>/<name>), or, for a private model, set HF_TOKEN
-  or run 'hf auth login', and run again. Do not guess another model and run for
-  them; ask first, and with nobody to ask, report it only.
+  names it. They check the path or the model id, or, for a private model, set
+  HF_TOKEN or run 'hf auth login', and run again. Do not guess another model and
+  run for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text

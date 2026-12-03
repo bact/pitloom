@@ -78,8 +78,8 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A Hub target naming no model is refused before any library or option message;
   `generate_git_sbom()` never clones a Hub model ([#641])
-- A one-part Hub URL (`hf.co/gpt2`) is that model, as a `base_model` link reads
-  it; a `.` or `..` Hub path part is refused ([#641])
+- A one-part Hub model target (`hf.co/gpt2`, `/gpt2/tree/main`) or a `.`/`..`
+  Hub path part is refused (`hf-url-invalid`) on every surface ([#641])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598

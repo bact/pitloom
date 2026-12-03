@@ -90,6 +90,7 @@ from pitloom.extract.remote._hub_url import (
     log_hf_url_rewrite,
     names_hub_model,
     parse_hf_model_id,
+    refuse_hub_enrich_source,
     refuse_hub_model_target,
     require_hf_model_id,
 )
@@ -123,6 +124,7 @@ __all__ = [
     "names_hub_model",
     "parse_hf_model_id",
     "read_huggingface",
+    "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
 ]

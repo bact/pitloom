@@ -104,6 +104,15 @@ HF_URL_DOT_SEGMENT_LINE: Final = Line(
     since="0.25.2",
 )
 
+#: A Hub URL of a one-part model id (``/gpt2``, ``/gpt2/tree/main``):
+#: it names no owner.
+HF_URL_ONE_PART_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: names no owner; give huggingface.co/<owner>/<name> "
+    "(the Hub moved one-part models under an owner, e.g. openai-community/gpt2)",
+    since="0.25.2",
+)
+
 HF_URL_INVALID: Final = Message(
     code="hf-url-invalid",
     condition="invalid",
@@ -113,13 +122,17 @@ HF_URL_INVALID: Final = Message(
         HF_ID_RESERVED_LINE,
         HF_ID_SITE_PAGE_LINE,
         HF_URL_DOT_SEGMENT_LINE,
+        HF_URL_ONE_PART_LINE,
     ),
     summary="A Hugging Face target is neither a Hub model URL "
     "(https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), "
     "or a Hub URL of an id no repository can have (/a/b--c), or one of the "
     "site's own pages (/docs/hub, /learn/x, /models), or a bare id whose "
     "first part the Hub reserves (docs/hub, kernels/gemm) where no local "
-    "path of that name exists, or a Hub URL with a . or .. path part.",
+    "path of that name exists, or a Hub URL with a . or .. path part, or "
+    "a Hub URL of a one-part id, which names no owner (/gpt2, "
+    "/gpt2/tree/main). A model card's base_model link of those shapes is "
+    "still read.",
     did="Read nothing and sent no request: 'loom model', 'loom project' and "
     "'loom generate' exit 1; generate, generate_model_sbom, "
     "generate_project_sbom, generate_git_project_sbom, generate_git_sbom, "

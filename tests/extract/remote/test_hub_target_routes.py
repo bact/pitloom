@@ -8,7 +8,8 @@
 model is refused before ``huggingface_hub`` is imported and before any
 option is settled; a URL with a ``.`` or ``..`` path part is refused before
 its parts are read; a Hub model URL is never cloned; a one-part model URL
-(``/gpt2``) is that model, as a ``base_model`` link reads it.
+(``/gpt2``) names no owner and is refused, while a ``base_model`` link of
+that shape keeps its reading.
 
 See also: tests/extract/remote/test_hub_reserved_paths.py (reserved names),
 tests/messages/test_hub_target_refusal.py (a Hub URL given as a project)
@@ -122,12 +123,9 @@ _NO_MODEL = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("target", "said"), _NO_MODEL, ids=["bare", "site-page", "bad-id", "dots"]
-)
+@pytest.mark.parametrize("case", _NO_MODEL, ids=["bare", "site-page", "bad-id", "dots"])
 def test_a_target_naming_no_model_is_refused_first_without_the_library(
-    target: str,
-    said: str,
+    case: tuple[str, str],
     tmp_path: Path,
     asked: list[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -139,6 +137,7 @@ def test_a_target_naming_no_model_is_refused_first_without_the_library(
     warns of no option it was given before the refusal."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setitem(sys.modules, "huggingface_hub", None)
+    target, said = case
     line = f"URL={target}{said}"
     options = ["--id-registry", "reg.json", "-v", "--allow-build", "--offline"]
     for argv in (["model", target], ["generate", target, "-o", "o.json", *options]):
@@ -234,15 +233,9 @@ def test_a_dataset_owner_named_like_a_page_reaches_the_fetch(
 
 
 @pytest.mark.parametrize("kind", ["auto", "model", "project"])
-@pytest.mark.parametrize(
-    "url",
-    ["https://huggingface.co/o/m", "https://huggingface.co/gpt2"],
-    ids=["model", "one-part"],
-)
-def test_no_git_entry_point_clones_a_hub_model(
-    url: str, kind: str, asked: list[str]
-) -> None:
+def test_no_git_entry_point_clones_a_hub_model(kind: str, asked: list[str]) -> None:
     """One refusal in the fetch every Git entry point shares."""
+    url = "https://huggingface.co/o/m"
     said = (
         f"target-wrong-format URL={url}: a Hugging Face model, read from the "
         "Hub, not cloned; use generate_model_sbom()"
@@ -253,43 +246,69 @@ def test_no_git_entry_point_clones_a_hub_model(
     assert not asked
 
 
+_ONE_PART = [
+    "https://huggingface.co/gpt2",
+    "https://hf.co/gpt2/",
+    "https://huggingface.co/gpt2/tree/main",
+    "https://huggingface.co/gpt2/blob/main/x",
+    "https://huggingface.co/gpt2/resolve/main/x",
+    "https://HF.co/gpt2?x=1",
+    "https://huggingface.co/gpt2#readme",
+]
+_ONE_PART_SAID = (
+    ": names no owner; give huggingface.co/<owner>/<name> (the Hub moved "
+    "one-part models under an owner, e.g. openai-community/gpt2)"
+)
+
+
+def _one_part_surfaces(url: str) -> dict[str, str]:
+    """What each library entry point raises for *url*."""
+    said = {
+        name: _raised(call, url)
+        for name, call in (
+            ("generate", generate),
+            ("generate_model_sbom", generate_model_sbom),
+            ("generate_git_project_sbom", generate_git_project_sbom),
+            ("fetch_git_project", _fetch),
+            ("enrich_model", enrich_model),
+            ("read_huggingface", read_huggingface),
+        )
+    }
+    for kind in ("auto", "model", "project"):
+        said[kind] = _raised(generate_git_sbom, url, sbom_kind=kind)
+    return said
+
+
 @pytest.mark.parametrize(
     "url",
-    ["https://huggingface.co/gpt2", "https://hf.co/gpt2/", "https://HF.co/gpt2?x=1"],
-    ids=["plain", "slash", "query"],
+    _ONE_PART,
+    ids=["plain", "slash", "tree", "blob", "resolve", "query", "fragment"],
 )
-def test_a_one_part_model_url_is_that_model_on_every_surface(
+def test_a_one_part_model_url_is_refused_on_every_surface(
     url: str,
     tmp_path: Path,
     asked: list[str],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """One rule with a model card's ``base_model`` link of the same URL:
-    the one-part id ``gpt2``, asked of the Hub, not refused."""
+    """It names no owner (the Hub moved such models under one): refused
+    before any request or clone, alike on every surface."""
     monkeypatch.chdir(tmp_path)
-    assert parse_hf_model_id(url) == require_hf_model_id(url) == "gpt2"
-    assert _base_model_key(url) == ("gpt2", "https://huggingface.co/gpt2")
-    offline = (
-        "URL=https://huggingface.co/gpt2: network access is forbidden (offline "
-        "mode); nothing fetched [offline-unusable]"
-    )
-    for name in ("model", "generate"):
-        argv = [name, url, "-o", "o.json", "--offline"]
-        assert _cli(argv, monkeypatch, capsys) == (
-            1,
-            [f"ERROR: loom {name}: {offline}"],
-        )
-    assert _cli(["project", url], monkeypatch, capsys) == (
-        1,
-        [
-            f"ERROR: loom project: URL={url}: a Hugging Face model, not a "
-            "project; use 'loom model' [target-wrong-format]"
-        ],
-    )
-    for call in (generate_model_sbom, generate):
-        assert _raised(call, url) == "requested"
-    assert asked == ["hub"] * 2
+    line = f"URL={url}{_ONE_PART_SAID}"
+    for name in ("model", "project", "generate", "enrich"):
+        status, lines = _cli([name, url, "-o", "o.json"], monkeypatch, capsys)
+        assert (status, lines) == (1, [f"ERROR: loom {name}: {line} [{_HF}]"])
+    said = _one_part_surfaces(url)
+    assert said == dict.fromkeys(said, f"{_HF} {line}")
+    assert not asked
+
+
+def test_a_one_part_base_model_link_keeps_its_model() -> None:
+    """The refusal is a target's: a model card's link of that shape is
+    read as before."""
+    url = "https://huggingface.co/gpt2"
+    assert _base_model_key(url) == ("gpt2", url)
+    assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_ONE_PART_SAID}"
 
 
 @pytest.mark.parametrize("source", ["", "\t", "  "], ids=["empty", "tab", "spaces"])
@@ -323,26 +342,6 @@ def test_a_dotted_base_model_link_keeps_its_model() -> None:
     assert parse_hf_model_id(url) == "o/m"
     assert _base_model_key(url) == ("o/m", "https://huggingface.co/o/m")
     assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_DOTS}"
-
-
-@pytest.mark.parametrize(
-    ("url", "said"),
-    [("https://hf.co/gpt2/", True), ("https://huggingface.co/gpt2", False)],
-    ids=["other-spelling", "canonical"],
-)
-def test_a_one_part_url_in_another_spelling_is_said_once(
-    url: str, said: bool, asked: list[str], caplog: pytest.LogCaptureFixture
-) -> None:
-    with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert _raised(read_huggingface, url) == "requested"
-    infos = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None) == "target-ambiguous/hf-url"
-    ]
-    target = "read as Hugging Face model https://huggingface.co/gpt2"
-    assert infos == ([f"URL={url}: {target}"] if said else [])
-    assert asked == ["hub"]
 
 
 @pytest.mark.parametrize(

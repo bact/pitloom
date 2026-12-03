@@ -165,8 +165,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   (to `loom project`, `[input-not-found]`): ask whether a local path was
   mistyped; a Space, dataset or kernel needs its full URL. An `owner/name` id
   typed in another letter case is named as the Hub spells it
-  (`[url-moved/hub-id-case]`). A moved model (`gpt2`, now
-  `openai-community/gpt2`) keeps the id given (`[url-moved/hub-id]`): tell
+  (`[url-moved/hub-id-case]`); `hf.co/gpt2` (no owner) is refused. A moved
+  model keeps the id given (`[url-moved/hub-id]`): tell
   the user the new id, which they then give in every run and registry entry;
   its document id and spdxIds differ when the Hub does not answer (no commit,
   no version), unless a registry pins it.

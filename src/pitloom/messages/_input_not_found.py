@@ -201,9 +201,7 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user no local path or Hugging Face model was found, "
-    "as the line names it. They check the path or the model id (a one-part "
-    "URL, https://huggingface.co/<name>, may be an organisation's or a site "
-    "page, not a model: give the model's <owner>/<name>), or, for a "
+    "as the line names it. They check the path or the model id, or, for a "
     "private model, set HF_TOKEN or run 'hf auth login', and run again. Do "
     f"not guess another model and run for them; {ASK_FIRST}",
     since=_SINCE,

@@ -35,6 +35,7 @@ from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.extract.remote import fetch_git_project, refuse_hub_model_target
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import CodedValueError
+from pitloom.messages.targets import HF_URL_ONE_PART_LINE
 
 #: A URL that is no Hub model reaches a path check, read as Windows reads it.
 pytestmark = pytest.mark.platform
@@ -47,13 +48,15 @@ _NOT_CLONED = ": a Hugging Face model, read from the Hub, not cloned; use "
 #: What each surface names to read the model instead.
 _USE = {"cli": "'loom model'", "library": "generate_model_sbom()"}
 _NOT_HUB = ": not a valid Hugging Face URL or model ID"
+_ONE = "https://huggingface.co/owner"
+#: What a refusal of a URL that names no model says, where not _NOT_HUB.
+_SAID = {_ONE: HF_URL_ONE_PART_LINE.template.removeprefix("URL=%(url)s")}
 
 #: A URL, the code a project route refuses it with (``None``: not refused as
 #: a Hugging Face URL) and the URL its line names.
 _CORPUS = [
     (_MODEL, _WRONG, _MODEL),
-    # One part: a one-part model id (gpt2), as a base_model link reads it.
-    ("https://huggingface.co/owner", _WRONG, "https://huggingface.co/owner"),
+    (_ONE, _INVALID, _ONE),  # a one-part id names no owner
     ("https://huggingface.co/a/b--c", _INVALID, "https://huggingface.co/a/b--c"),
     ("https://huggingface.co/", _INVALID, "https://huggingface.co/"),
     ("https://huggingface.co:8443/o/m", _INVALID, "https://huggingface.co:8443/o/m"),
@@ -138,7 +141,7 @@ def test_the_command_line_and_the_library_classify_alike(
             return None
         if code == _WRONG:
             return (code, f"URL={named}{wrong}{_USE[surface]}")
-        return (code, f"URL={named}{_NOT_HUB}")
+        return (code, f"URL={named}{_SAID.get(url, _NOT_HUB)}")
 
     def git(kind: str) -> Callable[..., str]:
         return lambda url, **kw: generate_git_sbom(url, sbom_kind=kind, **kw)

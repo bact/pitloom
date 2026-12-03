@@ -180,9 +180,11 @@ options a model SBOM cannot use warn once.
 A Hugging Face model is read through its id (`owner/name`, when no local path
 of that name exists; a dangling symbolic link is a local path) or its Hub URL,
 with `generate()` or `generate_model_sbom()` (needs the `huggingface_hub`
-extra). A URL of a one-part id, or a page of one (`https://hf.co/gpt2`,
-`https://hf.co/gpt2/tree/main`), names that id. A target that names no model
-is refused (`hf-url-invalid`) before `huggingface_hub` is imported. A model the Hub does not know raises a
+extra). A target that names no model is refused (`hf-url-invalid`) before
+`huggingface_hub` is imported, on every entry point, the Git ones included:
+a URL of a one-part id, or a page of one (`https://hf.co/gpt2`,
+`https://hf.co/gpt2/tree/main`), names no owner (the Hub moved such models
+under one, `openai-community/gpt2`). A model the Hub does not know raises a
 `pitloom.extract.remote.RemoteSourceError` with the `code`
 `huggingface.repository-not-found` (`pitloom_code` `input-not-found/hub`)
 before any of its files is fetched, and nothing is written. Without a token

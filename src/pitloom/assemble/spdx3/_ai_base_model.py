@@ -24,8 +24,8 @@ from pitloom.assemble.spdx3._ai_package import (
 )
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
 from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
-from pitloom.core.hub_areas import is_hub_model_id
-from pitloom.core.hub_repo_id import hub_repo_key
+from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_model_id
+from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
@@ -44,6 +44,11 @@ log = logging.getLogger(__name__)
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _URL_TAIL_RE: Final = re.compile(r"[?#]")
+#: A Hub URL of one path segment, as :func:`parse_hf_model_id` reads the
+#: host: the page of a model with a one-part id (``gpt2``), unless a site page.
+_ONE_PART_URL_RE: Final = re.compile(
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
+)
 
 
 def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
@@ -67,8 +72,10 @@ def _base_model_key(base_model_str: str) -> tuple[str, str | None]:
     if not _URL_RE.match(text):
         return text, f"{_HUB}/{text}" if _is_model_id(text) else None
     bare = _without_userinfo(text)
-    # A one-part URL (/gpt2) too: a target URL is read so.
     hub_id = parse_hf_model_id(bare)
+    one_part = _ONE_PART_URL_RE.fullmatch(bare)
+    if one_part is not None and is_hub_repo_id(one_part.group(1)):
+        hub_id = one_part.group(1)
     if _is_model_id(hub_id):
         return hub_id, f"{_HUB}/{hub_id}"
     name, hosted = _url_name(bare)

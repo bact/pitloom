@@ -47,8 +47,8 @@ from pitloom.extract.model_target import model_path_of, read_model_file
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote import (
     is_huggingface_source,
-    names_hub_model,
     read_huggingface,
+    refuse_hub_enrich_source,
     require_hf_model_id,
 )
 from pitloom.extract.remote.pypi_url import is_pypi_url
@@ -64,7 +64,7 @@ from pitloom.id_registry import (
 from pitloom.id_registry.import_keys import name_key_reason
 from pitloom.logging_config import configure_logging
 from pitloom.messages import CodedValueError, url_text
-from pitloom.messages.config import Parameter, invalid_value, require_path_argument
+from pitloom.messages.config import require_path_argument
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import info_name_key
 from pitloom.messages.pypi import MODEL_URL_LINES, PYPI_URL_UNUSABLE
@@ -422,8 +422,7 @@ def enrich_model(
         require_path_argument(project_target, "project_target")
     refuse_empty_input(source, MODEL_FILE_KIND)
     source_str = str(source)
-    if names_hub_model(source_str):  # docs/hub: a missing path, said below
-        raise invalid_value(Parameter("source"), "local-model", got=source_str)
+    refuse_hub_enrich_source(source_str)
     # The CLI passes use_lockfile through, so this is the one layer that
     # settles it, before any work (an sdist project target as a project).
     if project_target is None:

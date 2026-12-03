@@ -26,6 +26,7 @@ from pitloom.extract.remote.huggingface import (
     names_hub_model,
     parse_hf_model_id,
     read_huggingface,
+    refuse_hub_enrich_source,
     refuse_hub_model_target,
     require_hf_model_id,
 )
@@ -57,6 +58,7 @@ __all__ = [
     "parse_pypi_url",
     "pypi_json_url",
     "read_huggingface",
+    "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
     "sdist_hint",

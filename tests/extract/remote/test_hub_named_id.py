@@ -148,7 +148,7 @@ def test_licence_files_are_read_from_the_repository_the_hub_names() -> None:
     """A vague card licence falls back to the licence files: those of the
     repository the Hub names, as every other file is, while the model keeps
     the id given."""
-    info = {"id": "openai-community/gpt2", "sha": "a" * 40}
+    info = {"id": "org-b/llama", "sha": "a" * 40}
     with (
         _patch_hf_calls(hub_info=info, card_data={"license": "other"}),
         patch(
@@ -156,7 +156,7 @@ def test_licence_files_are_read_from_the_repository_the_hub_names() -> None:
             return_value=(None, None),
         ) as detect,
     ):
-        model = read_huggingface(f"{_HUB}gpt2/tree/main")
+        model = read_huggingface(f"{_HUB}org-a/llama/tree/main")
     detect.assert_called_once()
-    assert detect.call_args.args[1] == "openai-community/gpt2"
-    assert model.resolve_name()[0] == "gpt2"
+    assert detect.call_args.args[1] == "org-b/llama"
+    assert model.resolve_name()[0] == "org-a/llama"

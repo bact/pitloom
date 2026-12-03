@@ -36,6 +36,7 @@ from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.remote._http_errors import shown_url
 from pitloom.extract.remote.git_url import is_hub_model_url
 from pitloom.messages import CodedValueError, Line, Twins, emit
+from pitloom.messages.config import Parameter, invalid_value
 from pitloom.messages.network import HUB_REVISION_UNPINNED_URL
 from pitloom.messages.targets import (
     HF_ID_RESERVED_LINE,
@@ -43,6 +44,7 @@ from pitloom.messages.targets import (
     HF_URL_DOT_SEGMENT_LINE,
     HF_URL_INVALID,
     HF_URL_LINE,
+    HF_URL_ONE_PART_LINE,
     HF_URL_SITE_PAGE_LINE,
     HUB_MODEL_NOT_PROJECT_LINES,
     TARGET_AMBIGUOUS_HF_URL,
@@ -59,6 +61,7 @@ __all__ = [
     "log_hf_url_rewrite",
     "names_hub_model",
     "parse_hf_model_id",
+    "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
     "url_revision",
@@ -76,8 +79,7 @@ _HF_URL_RE = re.compile(
 )
 CANONICAL_PREFIX = "https://huggingface.co/"
 #: A Hub URL of one path part (a trailing ``/``, a query or a fragment
-#: aside): the page of a model with a one-part id (``/gpt2``), unless the
-#: part is reserved (:func:`~pitloom.core.hub_areas.is_hub_model_id`).
+#: aside): ``/gpt2``, a target that names no owner (:func:`_one_part_target`).
 _ONE_PART_URL_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE
 )
@@ -121,9 +123,7 @@ def log_hf_url_rewrite(source: str, model_id: str) -> None:
     :func:`~pitloom.extract.remote.huggingface.read_huggingface`, before anything is
     fetched (offline too)."""
     source = source.strip()
-    if source.lower().startswith(("http://", "https://")) and not source.startswith(
-        CANONICAL_PREFIX
-    ):
+    if _HF_URL_RE.match(source) and not source.startswith(CANONICAL_PREFIX):
         emit(
             log,
             TARGET_AMBIGUOUS_HF_URL,
@@ -145,12 +145,11 @@ def parse_hf_model_id(source: str) -> str | None:
     :func:`~pitloom.extract.remote.git_url.is_hub_model_url` and
     ``generate()``'s classification take it.
 
-    A Hub URL of one path part (``https://huggingface.co/gpt2``), and a page
-    of a model with a one-part id (one the Hub keeps for a model it moved:
-    ``https://huggingface.co/gpt2/tree/main``, :func:`_legacy_page_id`),
-    names that id, as a model card's ``base_model`` link of either shape
-    does; an organisation's page has the same shape, and the Hub then knows
-    no model of that id. One with no part after the page kind is read
+    A page of a model with a one-part id (one the Hub keeps for a model it
+    moved: ``https://huggingface.co/gpt2/tree/main``) names that id
+    (:func:`_legacy_page_id`), as a model card's ``base_model`` link is
+    read; as a target it is refused (:func:`require_hf_model_id`). One with
+    no part after the page kind is read
     as the two parts (``https://huggingface.co/gpt2/settings``, a page that
     needs a login; the Hub itself answers ``gpt2/tree`` with a 401).
 
@@ -163,11 +162,9 @@ def parse_hf_model_id(source: str) -> str | None:
     the bare one's name (:func:`_reserved_bare_id`).
     """
     source = source.strip()
-    url_match = _HF_URL_RE.match(source) or _ONE_PART_URL_RE.match(source)
+    url_match = _HF_URL_RE.match(source)
     if url_match:
-        model_id = url_match.group(1)
-        if "/" in model_id:
-            model_id = _legacy_page_id(url_match) or model_id
+        model_id = _legacy_page_id(url_match) or url_match.group(1)
         return model_id if is_hub_model_id(model_id) else None
 
     # Accept bare owner/name that has no local counterpart
@@ -268,6 +265,22 @@ def names_hub_model(source: str) -> bool:
     return parse_hf_model_id(source) is not None or is_hub_model_url(source)
 
 
+def refuse_hub_enrich_source(source: str) -> None:
+    """Refuse *source*, given as the local model file to enrich, when it
+    names a Hub model (:func:`names_hub_model`): the one check ``loom
+    enrich`` and :func:`~pitloom.assemble.enrich_model` make. A bare id
+    whose first part the Hub reserves (``docs/hub``) passes: a missing path.
+
+    Raises:
+        pitloom.messages.CodedValueError: It names no model
+            (``hf-url-invalid``, :func:`require_hf_model_id`), else it is a
+            model, not a local file (``option-invalid``).
+    """
+    if names_hub_model(source):
+        require_hf_model_id(source)
+        raise invalid_value(Parameter("source"), "local-model", got=source)
+
+
 def is_hub_model_target(text: str) -> bool:
     """Whether *text* is the ``http`` or ``https`` URL of a Hugging Face
     model, well-formed or not (:func:`is_huggingface_source`): a target a
@@ -319,18 +332,23 @@ def require_hf_model_id(source: str) -> str:
             (``hf-url-invalid``), named with its credentials masked; the
             line says when it is a Hub site page or a bare id whose first
             part the Hub reserves, or a Hub URL with a ``.`` or ``..``
-            path part (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`,
-            checked here, not by :func:`parse_hf_model_id`), before any
-            request; a blank one too.
+            path part (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`),
+            or a Hub URL of a one-part id, which names no owner
+            (:func:`_one_part_target`), before any request; a blank one
+            too. The last two are checked here, not by
+            :func:`parse_hf_model_id`: a model card's ``base_model`` link of
+            either shape keeps the model it names.
     """
     text = source.strip()
-    # A target only: a model card's link of that shape keeps its model.
     dotted = _HUB_PATH_RE.match(text) is not None and hub_url_dot_segment(text)
     model_id = None if dotted else parse_hf_model_id(source)
-    if model_id is None:
+    one_part = not dotted and _one_part_target(text, model_id)
+    if model_id is None or one_part:
         line = HF_URL_LINE
         if dotted:
             line = HF_URL_DOT_SEGMENT_LINE
+        elif one_part:
+            line = HF_URL_ONE_PART_LINE
         elif _reserved_bare_id(text):
             area = is_hub_git_area(text.split("/", 1)[0])
             line = HF_ID_RESERVED_LINE if area else HF_ID_SITE_PAGE_LINE
@@ -341,6 +359,18 @@ def require_hf_model_id(source: str) -> str:
         shown = sanitize_url(text) if text else quote_source(source)
         raise CodedValueError(HF_URL_INVALID, line=line, url=shown)
     return model_id
+
+
+def _one_part_target(text: str, model_id: str | None) -> bool:
+    """Whether the Hub target *text*, read as *model_id*
+    (:func:`parse_hf_model_id`), names a one-part id: the page of one
+    (``/gpt2/tree/main``, read as ``gpt2``) or its URL (``/gpt2``, read as
+    none), its part no reserved name. The Hub moved such models under an
+    owner (``openai-community/gpt2``)."""
+    if model_id is not None:
+        return "/" not in model_id
+    match = _ONE_PART_URL_RE.match(text)
+    return match is not None and is_hub_model_id(match.group(1))
 
 
 def _site_page_url(text: str) -> bool:
