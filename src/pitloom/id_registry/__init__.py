@@ -13,7 +13,8 @@ file format, :mod:`pitloom.id_registry._counters` for the id counters,
 :mod:`pitloom.id_registry._generate` for indexing a project's files,
 :mod:`pitloom.id_registry._harvest` for SBOM-element harvest
 helpers, :mod:`pitloom.id_registry._ambiguous` for the keys harvest does
-not write, :mod:`pitloom.id_registry._credentials` for the credentials a
+not write, :mod:`pitloom.id_registry._key_case` for a model key held in
+another letter case, :mod:`pitloom.id_registry._credentials` for the credentials a
 key, an id or the namespace may not hold,
 :mod:`pitloom.id_registry._session` for ``IdRegistrySession``,
 :mod:`pitloom.id_registry._persist` for saving a run's additions,
@@ -35,6 +36,7 @@ from pitloom.id_registry._credentials import (
     require_key_without_credentials,
     require_registry_namespace,
 )
+from pitloom.id_registry._key_case import model_key_case_variants
 from pitloom.id_registry._persist import (
     persist_registry,
     save_registry,
@@ -98,6 +100,7 @@ __all__ = [
     "info_identity_unknown",
     "is_layout_alias",
     "join_key",
+    "model_key_case_variants",
     "model_name_key",
     "package_key",
     "package_version_key",

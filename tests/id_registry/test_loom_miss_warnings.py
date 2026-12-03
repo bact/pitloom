@@ -6,7 +6,8 @@
 """Loom's model registry-miss ``WARNING:`` lines read the one typed table:
 a model name held under another type is ``registry-conflict/type``,
 anything else ``registry-entry-missing``. A model declared without
-``path=`` says so first.
+``path=`` says so first; one named like its file's path is told of that
+file's entry, whatever its letter case.
 
 See also: tests/core/test_loom_caller.py and tests/core/test_loom_registry.py
 (loom's registry use at large).
@@ -29,8 +30,10 @@ from pitloom.id_registry import (
     DATASET_PACKAGE_TYPE,
     FILE_TYPE,
     PACKAGE_TYPE,
+    IdRegistry,
 )
 from pitloom.logging_config import CODE_ATTR
+from tests.id_registry.surfaces_base import _run_cli
 from tests.registry_helpers import make_registry
 
 _NS = "https://spdx.org/spdxdocs/test-1"
@@ -143,3 +146,78 @@ def test_changed_content_warning_names_the_element_type(
         f"ID registry: {word} m: its SHA-256 no longer matches the entry; "
         "minting a new spdxId"
     )
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("files", [True, False], ids=["file-and-model", "model-only"])
+def test_a_pathless_model_named_like_its_path_is_told_of_the_files_entry(
+    files: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``id generate`` keys a model file by its path, with its hash, beside
+    its ``software_File``. Named by that path with no ``path=``, the entry
+    cannot be vouched for: said so for every letter case, under a first
+    part the Hub reserves (``models/``, never folded) or not (``weights/``,
+    folded: the entry is read under the name as given)."""
+    monkeypatch.chdir(tmp_path)
+    names = ["models/Foo.gguf", "models/bar.gguf", "weights/Foo.gguf"]
+    for name in names:
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(f"GGUF {name}".encode())
+    pins = tmp_path / "pins.json"
+    assert _run_cli(monkeypatch, ["id", "generate", "-o", str(pins), "."]) == 0
+    registry = IdRegistry.load(pins)
+    held = {(AI_PACKAGE_TYPE, name) for name in names}
+    assert held | {(FILE_TYPE, name) for name in names} <= set(registry.elements)
+    if not files:
+        registry.elements = {k: registry.elements[k] for k in held}
+    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+        for name in names:
+            with loom.run(tmp_path / "o.json", id_registry=registry):
+                loom.use_model(name)
+    said = [
+        (r.getMessage(), getattr(r, CODE_ATTR, None))
+        for r in caplog.records
+        # Not the declaration's own line, nor the calling script's.
+        if r.levelno == logging.WARNING
+        and "has no path=" not in r.getMessage()
+        and "outside the project root" not in r.getMessage()
+    ]
+    assert said == [
+        (
+            f"ID registry: model {name}: the entry records a SHA-256 but no "
+            "content was hashed; minting a new spdxId",
+            "registry-hash-missing",
+        )
+        for name in names
+    ]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("on_disk", "code"),
+    [(True, "registry-entry-missing"), (False, "registry-entry-missing/key-case")],
+    ids=["a-file", "no-file"],
+)
+def test_a_model_held_under_its_name_as_given_is_under_no_other_type(
+    on_disk: bool, code: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A pin with no hash under a path-shaped name is not looked up by the
+    folded key: a key in another letter case unless it names a file, and
+    never ``held under another type`` for the ``software_File`` beside it."""
+    name = "weights/Foo.gguf"
+    registry = make_registry(
+        {
+            (AI_PACKAGE_TYPE, name): (f"{_NS}#AIPackage-1", None),
+            (FILE_TYPE, name): (f"{_NS}#File-1", "0" * 64),
+        },
+        project_root=tmp_path,
+    )
+    if on_disk:
+        (tmp_path / "weights").mkdir()
+        (tmp_path / name).write_bytes(b"GGUF")
+    with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
+        warn_registry_miss(registry, AI_PACKAGE_TYPE, name, unhashed=True)
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == [code]
