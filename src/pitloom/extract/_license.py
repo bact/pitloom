@@ -127,15 +127,17 @@ def license_from_candidates(
 
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
-    """Whether LicenseID reads the whole stated licence *text* (a ``License``
-    header holding a licence body) as the licence *detected* from a file,
+    """Whether LicenseID reads the stated licence *text* (a ``License``
+    header or ``project.license.text`` holding a licence body or notice)
+    as the licence *detected* from the same package's own licence files,
     *hint* (the licence the ``License ::`` classifiers name) winning
     among the licences ranked first, as for the file
-    (:func:`read_license_text`). A name too short
+    (:func:`read_license_text`). *detected* is passed as ``file_licence``:
+    a notice of the files' licence agrees with it. A name too short
     to be a licence body (``Apache Software License``) is read as nothing:
     ``False``. The caller passes text only: an id or expression is a claim
     of its own, never read as a body."""
-    reading = read_license_text(text, stated=hint)
+    reading = read_license_text(text, stated=hint, file_licence=detected)
     return reading.expression == detected
 
 
@@ -168,6 +170,9 @@ def apply_in_package_license(
     project reader (:func:`apply_in_package_license_files`): when the manifest
     states a licence (``license_name`` not blank), the detection is the
     concluded second opinion (G2); when it is silent, the declared licence.
+    A stated licence text that agrees with the detection
+    (:func:`stated_text_agrees`: the Apache 2.0 notice beside the whole
+    Apache 2.0 text) is declared as that licence too, read by LicenseID.
     Nothing changes when no candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
     found = license_from_candidates(candidates, stated=stated)
@@ -177,6 +182,17 @@ def apply_in_package_license(
     if stated:
         metadata.license_concluded = detected
         metadata.provenance["license_concluded"] = provenance
+        classified = classify_license(stated, warn=False)
+        if (
+            classified is not None
+            and classified.kind == "text"
+            and stated_text_agrees(stated, detected)
+        ):
+            base = metadata.provenance.get("license", provenance)
+            metadata.license_name = detected
+            metadata.provenance["license"] = _with_tool_tag(
+                provenance_segment(base, "Method", "licenseid_detection")
+            )
     else:
         metadata.license_name = detected
         metadata.provenance["license"] = provenance

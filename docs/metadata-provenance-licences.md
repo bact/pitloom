@@ -35,7 +35,9 @@ fragment of that licence (a notice, one sentence of a grant), it gives a
 licence only when the project states that licence or one with the same
 text: the one-line MPL 2.0 header gives `MPL-2.0-no-copyleft-exception` when
 the project states it, and an Apache 2.0 notice gives `Apache-2.0` only when
-the project states `Apache-2.0`. A notice naming another licence than the
+the project states `Apache-2.0`. A stated name counts as the id
+LicenseID reads it as, as for the declared licence (`Apache License 2.0`
+states `Apache-2.0`). A notice naming another licence than the
 one stated, or with nothing stated, gives none and reports no conflict:
 only one `INFO:` line per file
 ([`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice)),
@@ -111,7 +113,12 @@ directory. When the project's metadata states no licence, the detected
 one is its declared licence instead. A licence file that holds the texts of
 several licences (the project's own, then a bundled library's) gives no
 detected licence, stated or not: its closest match is only one of them, and
-the texts do not say whether they combine with `AND` or `OR`. A licence
+the texts do not say whether they combine with `AND` or `OR`. A notice of
+one licence ranked first, then the whole text of another (python-dateutil's
+Apache 2.0 notice, then the BSD-3-Clause text) is such a file too. A
+stated licence text (`project.license.text`) that is a notice of the
+licence the project's own licence file gives is declared as that licence,
+`Method: licenseid_detection`. A licence
 file after it (a `COPYING`) is not read either: it would give one of those
 licences as the project's. An SBOM of a wheel records only the licence the
 wheel's metadata states, with no `hasConcludedLicense` second opinion.
@@ -266,7 +273,9 @@ dependency's own statement, as its metadata is, so what they give is
 declared. In place of an absent value or `NOASSERTION`/`UNKNOWN`, it is
 the licence. A stated text LicenseID reads as the same licence (a
 `License` header holding the licence body, the classifiers' licence
-winning among the licences ranked first) gives one declared licence, its provenance keeping
+winning among the licences ranked first), or a notice of the files'
+licence (a `License` header holding the Apache 2.0 notice beside the whole
+Apache 2.0 text), gives one declared licence, its provenance keeping
 the text as `Normalized-From`. Other stated text stays declared beside
 the files' licence, with a conflict annotation: a short name LicenseID
 reads as nothing (`Apache Software License` is no SPDX List name, so it

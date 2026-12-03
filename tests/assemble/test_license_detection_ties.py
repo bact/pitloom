@@ -66,7 +66,10 @@ _GRANT = [
 ]
 #: The Apache 2.0 notice (cachecontrol's ``LICENSE.txt``): a fragment
 #: ranked first alone, that licence only when the package states it.
-_NOTICE = [("Apache-2.0", 1.0, None, 0.0571), ("FSL-1.1-ALv2", 0.9653, None, 0.1577)]
+_NOTICE: list[_Row] = [
+    ("Apache-2.0", 1.0, None, 0.0571),
+    ("FSL-1.1-ALv2", 0.9653, None, 0.1577),
+]
 
 
 def _rows(rows: list[_Row]) -> list[Detection]:
@@ -122,6 +125,12 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         (_NOTICE, None, None),
         (_NOTICE, "Apache-2.0", "Apache-2.0"),
         (_NOTICE, "FSL-1.1-ALv2", None),  # ranked below the first
+        # a List name stated: the id the declared licence reads it as
+        (_NOTICE, "Apache License 2.0", "Apache-2.0"),
+        ([("MIT", 1.0, None, 0.1176)], "MIT License", "MIT"),
+        (_NOTICE, "Apache Software License", None),  # read as no id
+        # an id LicenseID reads nothing in: as written
+        ([("Acme-1.0", 1.0, None, 0.1)], "Acme-1.0", "Acme-1.0"),
         # a fragment of one text two ids share: the stated twin
         (_MPL_HEADER, "MPL-2.0-no-copyleft-exception", "MPL-2.0-no-copyleft-exception"),
         (_MPL_HEADER, "MPL-2.0", "MPL-2.0"),
@@ -177,6 +186,10 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         "notice",
         "notice-stated",
         "notice-stated-below",
+        "notice-stated-name",
+        "fragment-alone-stated-name",
+        "notice-stated-unread-name",
+        "fragment-alone-stated-unread-id",
         "mpl-header-twin-stated",
         "mpl-header-stated",
         "mpl-header",
@@ -207,6 +220,7 @@ def test_the_first_ranked_decide(
         (_NOTICE, None, "Apache-2.0"),
         (_NOTICE, "MIT", "Apache-2.0"),  # stated, but not this licence
         (_NOTICE, "Apache-2.0", None),  # concluded
+        (_NOTICE, "Apache License 2.0", None),  # a name read as that id
         (_MPL_HEADER, None, "MPL-2.0"),
         (_LGPL_NOTICE, "GPL-2.0-only", "LGPL-2.1-or-later"),
         (_GRANT, None, None),  # several texts: a tie, not a notice
@@ -218,6 +232,7 @@ def test_the_first_ranked_decide(
         "notice",
         "notice-stated-other",
         "notice-stated",
+        "notice-stated-name",
         "mpl-header",
         "lgpl-notice-stated-other",
         "grant-tie",
@@ -232,6 +247,25 @@ def test_a_notice_nothing_stated_agrees_with_is_named(
     """The licence a lone fragment ranked first reads as, when it is not
     concluded: what the ``INFO:`` line names."""
     assert _decide(_rows(rows), 0.85, stated).notice == notice
+
+
+@pytest.mark.parametrize(
+    ("stated", "file_licence", "expected"),
+    [
+        (None, "Apache-2.0", "Apache-2.0"),
+        ("MIT", "Apache-2.0", "Apache-2.0"),
+        (None, "MIT", None),
+        (None, None, None),
+    ],
+    ids=["file", "file-beside-other-stated", "file-other", "none"],
+)
+def test_the_files_licence_counts_as_stated(
+    stated: str | None, file_licence: str | None, expected: str | None
+) -> None:
+    """A notice in a stated text agrees with the licence the same
+    package's own files give (``file_licence``)."""
+    decision = _decide(_rows(_NOTICE), 0.85, stated, file_licence)
+    assert decision.expression == expected
 
 
 @pytest.mark.parametrize(
@@ -339,3 +373,51 @@ def test_a_text_of_several_licences_is_no_detection(
     several = len(texts) > 1
     found = expected if matched else None
     assert reading == LicenseTextReading(found, several_texts=several)
+
+
+_BSD3 = ["BSD-3-Clause"]
+_SEVERAL = LicenseTextReading(None, several_texts=True)
+
+
+@pytest.mark.parametrize(
+    ("rows", "texts", "stated", "expected"),
+    [
+        # python-dateutil: an Apache 2.0 notice, then the whole BSD-3-Clause
+        (_NOTICE, _BSD3, None, _SEVERAL),
+        (_NOTICE, _BSD3, "Apache-2.0", _SEVERAL),
+        (_NOTICE, _BSD3, "BSD-3-Clause", _SEVERAL),
+        # the whole text is the notice's own licence, or its twin
+        (_NOTICE, ["Apache-2.0"], None, LicenseTextReading("Apache-2.0")),
+        (_MPL_HEADER, [_MPL[1][0]], None, LicenseTextReading(None, notice="MPL-2.0")),
+        # no whole text, or not a list: the notice alone
+        (_NOTICE, [], None, LicenseTextReading(None, notice="Apache-2.0")),
+        (_NOTICE, "BSD-3-Clause", None, LicenseTextReading(None, notice="Apache-2.0")),
+        # ranked first is no fragment, or below the threshold: no notice
+        ([("MIT", 1.0, None, 0.9)], _BSD3, None, LicenseTextReading("MIT")),
+        ([("MIT", 0.84, None, 0.1)], _BSD3, None, LicenseTextReading(None)),
+    ],
+    ids=[
+        "notice-and-text",
+        "notice-and-text-notice-stated",
+        "notice-and-text-text-stated",
+        "own-text",
+        "twin-text",
+        "no-text",
+        "texts-str",
+        "lead-whole",
+        "below-threshold",
+    ],
+)
+def test_a_notice_beside_another_licence_text_is_several_texts(
+    rows: list[_Row], texts: object, stated: str | None, expected: LicenseTextReading
+) -> None:
+    """A fragment ranked first beside the whole List text of a licence
+    outside its text holds two licences: none, stated or not."""
+    detector = create_autospec(LicenseDetector, instance=True)
+    # a match carries the texts: LicenseID is not asked for them again
+    detector.detect.return_value = [{**row, "texts": texts} for row in _rows(rows)]
+    with patch(
+        "pitloom.extract._license_text_match._get_detector", return_value=detector
+    ):
+        assert read_license_text("x " * 100, stated=stated) == expected
+    detector.texts.assert_not_called()

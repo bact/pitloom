@@ -182,6 +182,17 @@ it (`FSL-1.1-ALv2` beside `Apache-2.0`).
   reader picks it.
 - The `INFO:` line: the 7 Apache 2.0 notices name `Apache-2.0` in 105
   of the 4,816 stated answers (every stated value but `Apache-2.0`).
+- Three agreement rules from the 0.25.2 review, not re-swept on the 301
+  files. A notice ranked first beside the whole text of a licence outside
+  its text is several texts: python_dateutil's `LICENSE` (the Apache 2.0
+  notice, then BSD-3-Clause; `texts` lists only BSD-3-Clause) gives none
+  and no `INFO:`, whatever is stated. A stated List name counts as the id
+  `classify_license` reads it as (`Apache License 2.0` agrees with the
+  Apache 2.0 notice), as the declared licence does. A stated licence text
+  (`License` header, `project.license.text`) that is a notice of the
+  licence the package's own files give agrees with it
+  (`read_license_text(..., file_licence=)`): one declared licence, as
+  before #651.
 
 ## SBOM sweep
 
