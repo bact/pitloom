@@ -135,14 +135,28 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
         return license_hint
     if expression is not None:
         warn_unless_expression(expression, PEP_639_LICENSE_FIELD)
-    license_name, license_prov = stated_license(
-        license_hint, _field_provenance("license")
-    )
+    field = _field_provenance(_license_field(core, expression))
+    license_name, license_prov = stated_license(license_hint, field)
     if license_prov:
         provenance["license"] = license_prov
     elif license_name:
-        provenance["license"] = _field_provenance("license")
+        provenance["license"] = field
     return license_name
+
+
+def _license_field(core: Any, expression: str | None) -> str:
+    """The ``[project]`` key a stated licence comes from, as the CLI names
+    it: ``license.text`` for a ``{text = ...}`` table, else ``license``
+    (``core.config`` unreadable too, as for
+    :func:`_hatchling_field_declared`)."""
+    try:
+        config = getattr(core, "config", None)
+    except OSError:
+        return "license"
+    raw = config.get("license") if isinstance(config, dict) else None
+    if expression is None and isinstance(raw, dict) and raw.get("text"):
+        return "license.text"
+    return "license"
 
 
 def metadata_from_hatchling(

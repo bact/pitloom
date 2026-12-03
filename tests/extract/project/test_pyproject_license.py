@@ -220,7 +220,7 @@ def test_resolve_license_hint_text_object() -> None:
         hint, base_prov, fallback = _resolve_license_hint(license_obj, Path(d))
     assert hint == "Some custom license text."
     assert base_prov.endswith(".text")
-    assert fallback == ("Some custom license text.", None)
+    assert fallback == ("Some custom license text.", base_prov)
 
 
 def test_resolve_license_hint_file_object_reads_content() -> None:
@@ -292,11 +292,11 @@ def test_stated_pyproject_license_hint_none_returns_fallback() -> None:
             ("Apache-2.0", "Source: x | Method: licenseid_detection"),
             id="identified",
         ),
-        # Not identified: the text as written, from the field (no method).
+        # Not identified: the text as written, from its field (no method).
         pytest.param(
             SimpleNamespace(text="MIT-like text\n", file=None),
             ("MIT-like text\n", None),
-            ("MIT-like text\n", None),
+            ("MIT-like text\n", "Source: pyproject.toml | Field: project.license.text"),
             id="text-kept",
         ),
         pytest.param(
@@ -369,7 +369,7 @@ def test_license_text_with_or_without_a_trailing_newline_is_declared(
     metadata, _ = read_pyproject(tmp_path / "pyproject.toml")
     assert metadata.license_name == text
     assert metadata.provenance["license"] == (
-        "Source: pyproject.toml | Field: project.license"
+        "Source: pyproject.toml | Field: project.license.text"
     )
 
 

@@ -368,7 +368,7 @@ def test_detect_license_from_hf_files_undetected_continues_to_next_file(
     assert provenance is None
 
 
-_SEVERAL = LicenseTextReading(None, several_texts=True)
+_SEVERAL = LicenseTextReading(None, several=("Apache-2.0", "MIT"))
 
 
 @pytest.mark.parametrize(

@@ -289,7 +289,7 @@ def test_detect_project_from_citation_cff_no_detection_needed() -> None:
         (p / "CITATION.cff").write_text("license: GPL-3.0-or-later\n")
         result_id, prov = detect_license_for_project(p)
         assert result_id == "GPL-3.0-or-later"
-        assert prov == "Source: CITATION.cff | Field: license"
+        assert prov == "Source: CITATION.cff | Field: license | Rule: stated-in-file"
 
 
 def test_detect_project_from_codemeta_json_no_detection_needed() -> None:
@@ -300,7 +300,7 @@ def test_detect_project_from_codemeta_json_no_detection_needed() -> None:
         (p / "codemeta.json").write_text('{"license": "MIT"}')
         result_id, prov = detect_license_for_project(p)
         assert result_id == "MIT"
-        assert prov == "Source: codemeta.json | Field: license"
+        assert prov == "Source: codemeta.json | Field: license | Rule: stated-in-file"
 
 
 def test_detect_project_from_license_file_with_detection() -> None:
@@ -380,7 +380,9 @@ def test_apply_in_package_license_is_one_rule_for_every_reader(
     apply_in_package_license(metadata, candidates)
     assert (metadata.license_name, metadata.license_concluded) == expected
     field = "license_concluded" if expected[1] else "license"
-    assert metadata.provenance.get(field) == ("Source: LICENSE" if candidates else None)
+    assert metadata.provenance.get(field) == (
+        "Source: LICENSE | Rule: stated-in-file" if candidates else None
+    )
 
 
 # ---------------------------------------------------------------------------

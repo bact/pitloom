@@ -65,7 +65,7 @@ def _resolve_license_hint(
         return license_obj, base, (None, None)
     text = getattr(license_obj, "text", None)
     if text and not is_pointer_text(text):
-        return text, f"{base}.text", (text, None)
+        return text, f"{base}.text", (text, f"{base}.text")
     if text and (project_dir is None or getattr(license_obj, "file", None) is None):
         return None, base, (None, None)
     if project_dir is not None and getattr(license_obj, "file", None):

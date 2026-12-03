@@ -10,7 +10,8 @@ written: ``license-expression-malformed`` (LicenseID cannot parse it),
 the licence the classifiers state: ``license-ambiguous`` (several
 classifiers) and ``license-conflict`` (classifiers beside an SPDX
 ``license``); and a licence file that is only a notice of a licence
-nothing stated agrees with: ``license-ambiguous/notice``.
+nothing stated agrees with, ``license-ambiguous/notice``, or that holds
+several licences, ``license-ambiguous/several-texts``.
 
 See also: :mod:`pitloom.messages._license_say` (the helpers),
 :mod:`pitloom.extract._license_classify` and
@@ -204,6 +205,34 @@ LICENSE_NOTICE: Final = Message(
     since="0.25.2",
 )
 
+#: The licence file, and the licences it holds.
+SEVERAL_TEXTS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: holds several licences (%(licences)s); none "
+    "concluded from it",
+)
+
+LICENSE_SEVERAL_TEXTS: Final = Message(
+    code="license-ambiguous/several-texts",
+    condition="ambiguous",
+    lines=(SEVERAL_TEXTS_LINE,),
+    summary="A licence file holds the whole texts of several licences (the "
+    "project's own, then a bundled library's), or a notice of one licence "
+    "beside the whole text of another (python-dateutil's Apache 2.0 notice, "
+    "then the BSD-3-Clause text). Its closest match is only one of them, "
+    "and the texts do not say whether they combine with AND or OR.",
+    did="Concluded no licence from the file, stated or not, and read no "
+    "licence file after it; said once per file per process.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the SBOM keeps the licence the package states "
+    "and concludes none from the file. If the package is under several "
+    "licences, its author states them as an SPDX license expression "
+    "(project.license, PEP 639).",
+    subject_key="FILE",
+    since="0.25.2",
+)
+
 #: The pyproject.toml declaring both.
 CONFLICT_LINE: Final = Line(
     level="WARNING",
@@ -237,5 +266,6 @@ ENTRIES: Final = (
     LICENSE_EXPRESSION_RESOLVED,
     LICENSE_AMBIGUOUS,
     LICENSE_NOTICE,
+    LICENSE_SEVERAL_TEXTS,
     LICENSE_CONFLICT,
 )

@@ -105,6 +105,7 @@ SAMPLES: dict[str, object] = {
     "later_member": "demo\\a.py",
     "key_reason": "outside the project root",
     "kwargs": ["packages", "**kwargs"],
+    "licences": "Apache-2.0, BSD-3-Clause",
     "license": "MIT OR",
     "license_reason": "not found: Acme-Terms",
     "limit": 1024,

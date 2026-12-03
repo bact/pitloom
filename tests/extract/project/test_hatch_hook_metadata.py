@@ -26,6 +26,7 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom.extract.project.hatchling import (
     _hatchling_field_declared,
+    _license_field,
     metadata_from_hatchling,
 )
 from pitloom.extract.project.pyproject import read_pyproject
@@ -121,6 +122,26 @@ def test_hatchling_field_declared_tolerates_oserror_on_config_access() -> None:
             raise OSError("simulated filesystem error")
 
     assert _hatchling_field_declared(_RaisingCore(), "dependencies") is False
+    # the licence's field: the plain one, as the CLI names an unread table
+    assert _license_field(_RaisingCore(), None) == "license"
+
+
+@pytest.mark.parametrize(
+    ("config", "expression", "field"),
+    [
+        ({"license": {"text": "Some terms"}}, None, "license.text"),
+        ({"license": {"file": "LICENSE"}}, None, "license"),
+        ({"license": {"text": ""}}, None, "license"),
+        ({"license": "MIT"}, "MIT", "license"),
+        ({}, None, "license"),
+        (None, None, "license"),  # no config
+    ],
+    ids=["text", "file", "empty-text", "expression", "absent", "no-config"],
+)
+def test_the_licence_field_is_named_as_on_the_cli(
+    config: object, expression: str | None, field: str
+) -> None:
+    assert _license_field(types.SimpleNamespace(config=config), expression) == field
 
 
 def test_metadata_from_hatchling_canonicalises_dependency_markers() -> None:

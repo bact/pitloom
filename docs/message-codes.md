@@ -45,7 +45,7 @@ the table of prefixes.
 - [URL credentials](message-codes-url-credentials.md): 8 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
-- [Licences](message-codes-licences.md): 9 codes
+- [Licences](message-codes-licences.md): 10 codes
 - [SBOM fragments](message-codes-fragments.md): 14 codes
 - [Wheels](message-codes-wheels.md): 10 codes
 - [Embedded SBOMs](message-codes-wheel-sboms.md): 8 codes
@@ -153,6 +153,7 @@ the table of prefixes.
 | [`library-unusable/hatchling`](message-codes-models.md#library-unusablehatchling) | ERROR | 0.25.0 |
 | [`license-ambiguous`](message-codes-licences.md#license-ambiguous) | WARNING | 0.25.0 |
 | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | INFO | 0.25.2 |
+| [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | INFO | 0.25.2 |
 | [`license-conflict`](message-codes-licences.md#license-conflict) | WARNING | 0.25.0 |
 | [`license-db-missing`](message-codes-licences.md#license-db-missing) | WARNING, INFO | 0.25.0 |
 | [`license-db-unusable`](message-codes-licences.md#license-db-unusable) | WARNING | 0.25.0 |

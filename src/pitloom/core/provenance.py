@@ -155,6 +155,8 @@ def escape_provenance_comment_part(text: str, *, field: bool = False) -> str:
 #: :func:`pitloom.core.evidence.evidence_segment`'s, a fixed vocabulary.
 #: ``Value`` carries a fact no SPDX property holds (a downloaded archive's
 #: URL or digest, :mod:`pitloom.assemble.spdx3.provenance_acquisition`).
+#: ``Rule`` names the rule that decided a licence read from a licence file
+#: (:mod:`pitloom.extract._license_rules`).
 PROVENANCE_SEGMENT_KEYS: frozenset[str] = frozenset(
     {
         "Deprecated-License-Id",
@@ -165,6 +167,7 @@ PROVENANCE_SEGMENT_KEYS: frozenset[str] = frozenset(
         "Note",
         "Package",
         "Role",
+        "Rule",
         "Tool",
         "Value",
     }

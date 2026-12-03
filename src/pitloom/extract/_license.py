@@ -55,10 +55,11 @@ from pitloom.extract._license_resolve import (
     clear_resolution_cache,
     resolve_declared_value,
 )
+from pitloom.extract._license_rules import STATED_IN_FILE
 from pitloom.extract._license_text_match import (
     detect_license_from_text,
     read_license_text,
-    say_notice_not_concluded,
+    say_reading,
 )
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 
@@ -104,40 +105,41 @@ def license_from_candidates(
     (the manifest's *stated* licence winning among the licences ranked
     first, see
     :func:`read_license_text`); ``None`` when none does, or when a licence
-    file holding the texts of several licences comes first: a later file
-    names one licence of several, not the project's. A file that is only a
-    notice of a licence nothing stated agrees with is said
-    (:func:`~pitloom.extract._license_text_match.say_notice_not_concluded`)
-    and the search moves on."""
+    file holding several licences comes first: a later file names one
+    licence of several, not the project's. The provenance names the rule
+    that decided (``Rule``, :mod:`pitloom.extract._license_rules`). A file
+    of several licences, or only a notice of a licence nothing stated
+    agrees with, is said
+    (:func:`~pitloom.extract._license_text_match.say_reading`); after a
+    notice the search moves on."""
     for candidate in candidates:
         value, source = candidate.value, candidate.source
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
             value
         ):
-            return value, source
+            return value, provenance_segment(source, "Rule", STATED_IN_FILE)
         reading = read_license_text(value, stated=stated)
+        say_reading(reading, value, candidate.file)
         if reading.several_texts:
             return None
         if reading.expression:
-            return reading.expression, _with_tool_tag(
-                provenance_segment(source, "Method", "licenseid_detection")
-            )
-        say_notice_not_concluded(reading, value, candidate.file)
+            method = provenance_segment(source, "Method", "licenseid_detection")
+            if reading.rule is not None:
+                method = provenance_segment(method, "Rule", reading.rule)
+            return reading.expression, _with_tool_tag(method)
     return None
 
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
-    """Whether LicenseID reads the stated licence *text* (a ``License``
-    header or ``project.license.text`` holding a licence body or notice)
-    as the licence *detected* from the same package's own licence files,
+    """Whether LicenseID reads the whole stated licence *text* (a ``License``
+    header holding a licence body) as the licence *detected* from a file,
     *hint* (the licence the ``License ::`` classifiers name) winning
     among the licences ranked first, as for the file
-    (:func:`read_license_text`). *detected* is passed as ``file_licence``:
-    a notice of the files' licence agrees with it. A name too short
+    (:func:`read_license_text`). A name too short
     to be a licence body (``Apache Software License``) is read as nothing:
     ``False``. The caller passes text only: an id or expression is a claim
     of its own, never read as a body."""
-    reading = read_license_text(text, stated=hint, file_licence=detected)
+    reading = read_license_text(text, stated=hint)
     return reading.expression == detected
 
 
@@ -170,9 +172,6 @@ def apply_in_package_license(
     project reader (:func:`apply_in_package_license_files`): when the manifest
     states a licence (``license_name`` not blank), the detection is the
     concluded second opinion (G2); when it is silent, the declared licence.
-    A stated licence text that agrees with the detection
-    (:func:`stated_text_agrees`: the Apache 2.0 notice beside the whole
-    Apache 2.0 text) is declared as that licence too, read by LicenseID.
     Nothing changes when no candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
     found = license_from_candidates(candidates, stated=stated)
@@ -182,17 +181,6 @@ def apply_in_package_license(
     if stated:
         metadata.license_concluded = detected
         metadata.provenance["license_concluded"] = provenance
-        classified = classify_license(stated, warn=False)
-        if (
-            classified is not None
-            and classified.kind == "text"
-            and stated_text_agrees(stated, detected)
-        ):
-            base = metadata.provenance.get("license", provenance)
-            metadata.license_name = detected
-            metadata.provenance["license"] = _with_tool_tag(
-                provenance_segment(base, "Method", "licenseid_detection")
-            )
     else:
         metadata.license_name = detected
         metadata.provenance["license"] = provenance

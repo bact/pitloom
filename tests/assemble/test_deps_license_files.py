@@ -379,7 +379,7 @@ def _conflicts(graph: list[dict[str, Any]]) -> list[list[str]]:
 
 
 _DECLARED = "hasDeclaredLicense"
-_ID_APACHE = (_DECLARED, "Apache-2.0")
+_NOTICE_AND_FILE = [(_DECLARED, "<text>"), (_DECLARED, "Apache-2.0")]
 
 
 @pytest.mark.usefixtures("licenseid_db_path")
@@ -420,8 +420,16 @@ _ID_APACHE = (_DECLARED, "Apache-2.0")
             [(_DECLARED, "LGPL-3.0-or-later")],
             0,
         ),
-        # A header holding a notice of the file's whole licence: one id.
-        ({"License": _APACHE_NOTICE}, [_APACHE_CLASSIFIER], _APACHE, [_ID_APACHE], 0),
+        # A header holding a notice of the file's whole licence: declared as
+        # written; the file's licence beside it (a dependency has no
+        # concluded licence).
+        (
+            {"License": _APACHE_NOTICE},
+            [_APACHE_CLASSIFIER],
+            _APACHE,
+            _NOTICE_AND_FILE,
+            1,
+        ),
         # A short name LicenseID reads as nothing stays beside the file's
         # licence, though it names it by usage: a conflict.
         (
@@ -446,7 +454,7 @@ _ID_APACHE = (_DECLARED, "Apache-2.0")
         "dual",
         "body-agrees",
         "body-agrees-by-classifier",
-        "notice-agrees",
+        "notice-kept",
         "short-name",
         "body-differs",
     ],

@@ -88,6 +88,7 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<key-reason>` | why the element is keyed by its name, or files by their path as read: `not found`, `outside the project root`, `not a regular file`, `used only by a model with no file`, `not found: declare paths relative to the registry root (id import --project-dir) or run id import from the directory the script ran in`, `the project is outside the registry's root`, `their path is outside the registry's root`, `their path leads outside the archive's project` |
 | `<kwargs>` | the file-selection `setup()` keywords a setup.py passes, comma-separated (`packages, package_dir`); `**kwargs` for an unpacked mapping |
 | `'<later-member>'` | the later member of the same install name, as the archive stores it, in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
+| `<licences>` | the SPDX ids of the licences a file holds, sorted, comma-separated (`Apache-2.0, BSD-3-Clause`); escaped when one holds a control character |
 | `<license>` | a licence value as read, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<license-reason>` | why the value is no SPDX license expression: LicenseID's reason (`parse failed: Unexpected 'OR'`, `not found: Acme-Terms`) or Pitloom's (`more than one line`); escaped when it holds a control character |
 | `<limit>` | the cap, in its unit |

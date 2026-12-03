@@ -55,6 +55,15 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "escaped when it holds a control character",
             free=True,
         ),
+        "licences": Field(
+            r".+",
+            masked_free_text,
+            "<licences>",
+            "the SPDX ids of the licences a file holds, sorted, "
+            "comma-separated (`Apache-2.0, BSD-3-Clause`); escaped when one "
+            "holds a control character",
+            free=True,
+        ),
         "license": Field(
             r".+",
             excerpt_text,
