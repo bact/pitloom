@@ -56,21 +56,39 @@ Kept, each still needed on 0.10.1:
   rule: they word Pitloom's own message, not a reading.
 
 The rule as built: the rows sharing the top score are the first ranked
-(none when that score is under 0.85); a stated id among them wins unless
-the input is only a fragment of its text (`coverage` under 0.8, the
-bound LicenseID documents, and the text not in `texts`); otherwise the
-first wins when every other first-ranked row is in its `same_text`,
-else it is a tie and gives none.
+(none when that score is under 0.85). A fragment is an input whose
+`coverage` of the row's text is under 0.8 (the bound LicenseID
+documents) and whose `texts` does not hold that text.
 
-The fragment bound applies to a stated id only. One sentence of the MIT
-grant scores 1.0 for 20 licences (coverage 0.03 to 0.14), so without it
-any of them stated would win, and which one LicenseID's 20-row cut keeps
-decides; `stated_text_agrees` read a one-sentence `License` header as
-agreeing. With nothing stated those 20 rows are a tie already. A fragment
-ranked first alone still names its licence: the Apache 2.0 notice
-(cachecontrol, msgpack, watchdog `COPYING`, coverage about 0.06) is
-`Apache-2.0` (cachecontrol's on `main` too); a bound there would lose
-those answers.
+- One text ranked first (every other first-ranked row in the first's
+  `same_text`): a stated id among the first's id and its `same_text`
+  wins, whatever the coverage; else the first, unless the input is a
+  fragment of its text, which gives none. A stated twin ranked below
+  the first counts through `same_text`: an LGPL 2.1 "any later
+  version" notice ranks `LGPL-2.1-or-later` 0.9187 first and
+  `LGPL-2.1-only` 0.8614 third, and gives `LGPL-2.1-only` with `-only`
+  stated.
+- Several texts ranked first: a stated id among them wins unless the
+  input is a fragment of its text; else a tie, none.
+
+So a fragment ranked first (a notice, one sentence) gives a licence
+only when a stated id agrees with it (the owner's ruling, 2026-12-03).
+With nothing stated it gives none: a copyright line and one sentence
+of the MIT grant ranks `MIT-0` first (coverage 0.23), of the MIT
+warranty `HPND-sell-variant-MIT-disclaimer-rev` (0.29), of a GPL 3
+notice `GPL-3.0-or-later` (0.008), of the ISC grant `pkgconf` (0.6);
+each gives none, and with `MIT` stated the two MIT sentences still give
+none, never `MIT-0` or the HPND variant. The one-line MPL 2.0 header
+(coverage 0.017 for `MPL-2.0` and its twin) gives the twin stated, else
+none. The Apache 2.0 notice (coverage about 0.06) gives `Apache-2.0`
+only beside a stated `Apache-2.0`: the bare notices of the sweep below
+lose their answer with nothing stated, an accepted loss.
+
+One sentence of the MIT grant scores 1.0 for 20 licences (MIT's
+coverage 0.12, the others 0.03 to 0.13), so without the fragment bound
+any of them stated would win, and which one LicenseID's 20-row cut
+keeps decides; `stated_text_agrees` read a one-sentence `License`
+header as agreeing.
 
 Removing the second reading costs nothing on the corpus. Synthetic heavy
 notice blocks can drop an HDF5 text below 0.85, or read
@@ -111,26 +129,34 @@ it (`FSL-1.1-ALv2` beside `Apache-2.0`).
 | - | -: | -: |
 | `main`, LicenseID 0.10.0 | 233 | 17 |
 | `main`, LicenseID 0.10.1 | 251 | 17 |
-| #651, LicenseID 0.10.1 | 255 | 17 |
+| #651, LicenseID 0.10.1 | 248 | 17 |
 
 - `main` 0.10.0 to 0.10.1, 18 new, none lost or changed: MIT for mdurl,
   tqdm, ruff, beautifulsoup4, mypy_extensions, ast_serialize's crates
   file; Apache-2.0 for requests (installed and sdist), rfc8785, bandit,
   coverage, packaging's `LICENSE.APACHE` (4 copies), pip-api, pip-audit
   and a pylock fixture.
-- 0.10.1, `main` to #651, 4 new: pathspec and ml_dtypes `LICENSE.eigen`
-  `MPL-2.0` (`same_text`); msgpack and watchdog `COPYING` `Apache-2.0`
-  (one reading).
+- 0.10.1, `main` to #651: 2 new, pathspec and ml_dtypes `LICENSE.eigen`
+  `MPL-2.0` (`same_text`); 5 lost, the Apache 2.0 notices of
+  cachecontrol, sortedcontainers, tzdata, python_dateutil and coverage's
+  `NOTICE.txt` (`Apache-2.0` to none: a fragment with nothing stated).
+  msgpack and watchdog `COPYING`, the same notice, give none on both.
+- `main` on 0.10.0 to #651 on 0.10.1: 20 new, the 2 and 18 above; the
+  same 5 lost.
 - sympy's `LICENSE` stays several texts (no licence).
-- Stated, `main` to #651 on 0.10.1: 60 of 4,816 answers change, all on
-  those 4 files, plus a stated `FSL-1.1-ALv2` on an Apache 2.0 text behind
-  its notice (cachecontrol, msgpack, sortedcontainers) giving
-  `Apache-2.0`, as a stated `FSL-1.1-MIT` on a verbatim MIT text gives
-  `MIT`.
-- The fragment bound for a stated id, re-run on the same 301 files: no
-  answer changes, nothing stated (255) or with the 16 stated values
-  (4,816). It changes only a text that is a fragment of several
-  licences, such as one sentence of the MIT grant.
+- Stated, `main` to #651 on 0.10.1: 105 of 4,816 answers change.
+  pathspec and ml_dtypes `LICENSE.eigen` give `MPL-2.0` (28, all but
+  the two MPL ids stated). The Apache 2.0 notices give none with
+  anything but `Apache-2.0` stated (77): 15 each for cachecontrol,
+  sortedcontainers, tzdata, python_dateutil and coverage `NOTICE.txt`,
+  and a stated `FSL-1.1-ALv2` (ranked below the first) on msgpack and
+  watchdog `COPYING`, `FSL-1.1-ALv2` on `main`. With `Apache-2.0`
+  stated all 7 notices give `Apache-2.0`, as on `main`.
+- Stated, #651 before and after the agreement rule: the same 105
+  answers, the 7 notices giving none with anything but `Apache-2.0`
+  stated (15 each); nothing else changes, nothing stated (255 to 248)
+  or stated. The stated-twin cases (the MPL header, the LGPL notice)
+  are not in the 301 files; the tests carry them.
 
 ## SBOM sweep
 
@@ -156,6 +182,12 @@ probes, the environment and Pitloom itself; runs `main`/0.10.0,
 - Noise only: the `licenseid` package version; a dirty-tree local
   version suffix on two pdm lock fixtures. Two targets fail alike in
   every run (the dynver fixture, the requests-html Pipfile).
+- The agreement rule, re-run on every target: no licence relationship
+  read from a file changes. The environment SBOM's cachecontrol,
+  coverage, msgpack, sortedcontainers, tzdata and watchdog keep their
+  declared `Apache-2.0` and python-dateutil its `BSD-3-Clause`, from
+  their metadata; the only differences are packages added to the run's
+  environment since the first run.
 
 Not measured: Windows, macOS, the manual CLI checks' full run, a
 damaged database.

@@ -30,12 +30,14 @@ Declared by LicenseID (its replies of 2026-12-02), not measured here:
 - Not in 0.10.1: an MPL-2.0 header notice in a licence block (certifi),
   exception texts (numpy), licence families.
 
-## The change
+## LicenseID's proposal (not adopted)
 
-Take a row beside several texts: the several-texts rule only when
-`detect()` returns no row; then the stated licence when `texts` holds
-it, and no reading of a `NOTICE` or third-party file's first id
-(`read_license_text`, `license_from_candidates` in `extract/_license.py`).
+What LicenseID's replies imply for a caller; the ruling below adopts
+something else. Take a row beside several texts: the several-texts rule
+only when `detect()` returns no row; then the stated licence when
+`texts` holds it, and no reading of a `NOTICE` or third-party file's
+first id (`read_license_text`, `license_from_candidates` in
+`extract/_license.py`).
 
 ## What a row beside several texts would change
 
