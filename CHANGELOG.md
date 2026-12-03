@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,9 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+- Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
+  name is that id; more licence files give a licence, a notice only the one the
+  project states ([#651])
 
 ### Fixed
 
@@ -102,6 +105,7 @@ and this project adheres to
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
+[#651]: https://github.com/bact/pitloom/pull/651
 
 ## [0.25.1] - 2026-11-28
 

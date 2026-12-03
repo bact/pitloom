@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -207,7 +207,6 @@ pitloom/
 │       │   ├── _reader_log.py  # Capture of the log records an AI model reader emits
 │       │   ├── _scanner_messages.py  # Text helpers for AI model scanner messages
 │       │   ├── _license_detect.py  # License file and metadata scanning of a project
-│       │   ├── _license_names.py  # When two classified licence values name one licence
 │       │   ├── _license_resolve.py # A declared licence value read through licenseid.resolve
 │       │   ├── _license_text_match.py # Licence text detection with licenseid's detector
 │       │   ├── _licenseid_relay.py # What licenseid says, relayed as tagged records

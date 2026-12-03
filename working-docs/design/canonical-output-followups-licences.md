@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,9 +63,8 @@ origin; KB is [known-bugs.md](known-bugs.md).
 - **Current behaviour:** `licenseid.resolve` reads a List name
   (`MIT License`) and a `License :: ...` path as its id. A bare classifier name
   (`Apache Software License`) stays text, as a known deviation
-  ([license-typing.md](../implementation/license-typing.md#known-deviation-names-licenseid-cannot-pin-stay-text)),
-  and the names of 14 deprecated ids are read by `same_licence()`
-  (`extract/_license_names.py`, a stop-gap table) as equal to their id. KB:
+  ([license-typing.md](../implementation/license-typing.md#known-deviation-names-licenseid-cannot-pin-stay-text));
+  a deprecated id's List name is that id (`GFDL-1.3`). KB:
   "A model licence that is a name or URL becomes licence text".
 - **Recommendation:** upstream first; Pitloom keeps an adapter.
 - **Owner:** licence layers. Was license-rules question 11.
@@ -219,9 +218,9 @@ origin; KB is [known-bugs.md](known-bugs.md).
 - **Question:** is the id LicenseID detects canonical, or stable only per
   LicenseID (and bundled SPDX List) version?
 - **Why it matters:** the concluded licence can change with an upgrade and
-  no input change: LicenseID 0.4 capped scores to 1, so MIT tied
-  `FSL-1.1-MIT` until #287 added `_fits_worse`. Pitloom pins
-  `licenseid>=0.8.4,<0.9` (a floor and the next minor);
+  no input change: a release can rank a near-variant beside the
+  verbatim licence, or stop doing so. Pitloom pins
+  `licenseid>=0.10.1,<0.11` (a floor and the next minor);
   Python version effects on scores are not measured.
 - **Options:** state determinism per (Pitloom, LicenseID) versions, as
   provenance records (`Tool: licenseid==<v>`); run the corpus
