@@ -77,6 +77,12 @@ review before each release tag. See
   option G); see
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
 
+- [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
+  survivors untriaged), then the `id_registry` modules and the rest changed
+  since `v0.24.0` with no pass; tests only, independent of the provenance
+  taxonomy work. See
+  [mutation-backfill.md](../implementation/mutation-backfill.md#backlog).
+
 ### Carried over from 0.21.0
 
 Not built in 0.21.0 (decided 2026-10-23):
@@ -181,10 +187,6 @@ and counts are in
   (found in PR 14c round 1): a `"` in `sbom-basename` passes
   `sbom_base_name`, then `write_text_lf` fails late with a bare `OSError` on
   Win32. Refuse it where the basename is read (`core/file_names.py`).
-- [ ] **Mutation backfill, second PR** (target 0.25.2): `export/_spdx3_credentials` (32
-  survivors untriaged), then the `id_registry` modules and the rest changed
-  since `v0.24.0` with no pass. See
-  [mutation-backfill.md](../implementation/mutation-backfill.md#backlog).
 - [ ] **Hub API calls bypass the fetch policy**: `model_info()` and
   `dataset_info()` carry a 30 s socket timeout (#507) but no total deadline,
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace
