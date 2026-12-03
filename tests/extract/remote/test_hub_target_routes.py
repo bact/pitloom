@@ -17,6 +17,7 @@ and tests/core/test_hub_areas.py (the predicates).
 
 from __future__ import annotations
 
+import logging
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -26,6 +27,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import (
+    BuildOptions,
     enrich_model,
     generate,
     generate_git_project_sbom,
@@ -33,7 +35,12 @@ from pitloom.assemble import (
     generate_model_sbom,
 )
 from pitloom.assemble.spdx3._ai_base_model import _base_model_key
-from pitloom.extract.remote import git, huggingface, read_huggingface
+from pitloom.extract.remote import (
+    fetch_git_project,
+    git,
+    huggingface,
+    read_huggingface,
+)
 from pitloom.extract.remote._hub_url import parse_hf_model_id, require_hf_model_id
 from pitloom.logging_config import CODE_ATTR
 
@@ -46,6 +53,12 @@ _GIT_DOTS = (
     ": a path part decodes to ., .., an empty part, a backslash, a NUL or "
     ".git; nothing fetched"
 )
+
+
+def _fetch(url: str) -> None:
+    """:func:`~pitloom.extract.remote.git.fetch_git_project` of *url*."""
+    with fetch_git_project(url):
+        pass  # pragma: no cover -- every URL here is refused
 
 
 class _Requested(Exception):
@@ -119,6 +132,7 @@ def test_a_target_naming_no_model_is_refused_first_without_the_library(
     asked: list[str],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """``huggingface_hub`` absent (an optional extra): every surface says
     ``hf-url-invalid``, not ``library-missing``, and ``loom generate``
@@ -130,9 +144,18 @@ def test_a_target_naming_no_model_is_refused_first_without_the_library(
     for argv in (["model", target], ["generate", target, "-o", "o.json", *options]):
         status, lines = _cli(argv, monkeypatch, capsys)
         assert (status, lines) == (1, [f"ERROR: loom {argv[0]}: {line} [{_HF}]"])
-    for call in (generate, generate_model_sbom, read_huggingface):
-        assert _raised(call, target) == f"{_HF} {line}"
-    assert _raised(generate, target, id_registry="reg.json") == f"{_HF} {line}"
+    assert _raised(read_huggingface, target) == f"{_HF} {line}"
+    # Options each target kind settles with a no-effect WARNING: none may
+    # precede the refusal.
+    inert = {"id_registry": "reg.json", "enrich": True, "max_download_bytes": 9}
+    for call, extra in (
+        (generate, {"build_options": BuildOptions(allow=True), "use_lockfile": False}),
+        (generate_model_sbom, {}),
+    ):
+        caplog.clear()
+        assert _raised(call, target, **inert, **extra) == f"{_HF} {line}"
+        assert "WARNING" not in capsys.readouterr().err
+        assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
     assert not asked
 
 
@@ -216,14 +239,17 @@ def test_a_dataset_owner_named_like_a_page_reaches_the_fetch(
     ["https://huggingface.co/o/m", "https://huggingface.co/gpt2"],
     ids=["model", "one-part"],
 )
-def test_generate_git_sbom_never_clones_a_hub_model(
+def test_no_git_entry_point_clones_a_hub_model(
     url: str, kind: str, asked: list[str]
 ) -> None:
-    what = "not a project" if kind == "project" else "read from the Hub, not cloned"
-    assert _raised(generate_git_sbom, url, sbom_kind=kind) == (
-        f"target-wrong-format URL={url}: a Hugging Face model, {what}; use "
-        "generate_model_sbom()"
+    """One refusal in the fetch every Git entry point shares."""
+    said = (
+        f"target-wrong-format URL={url}: a Hugging Face model, read from the "
+        "Hub, not cloned; use generate_model_sbom()"
     )
+    assert _raised(generate_git_sbom, url, sbom_kind=kind) == said
+    assert _raised(generate_git_project_sbom, url) == said
+    assert _raised(_fetch, url) == said
     assert not asked
 
 
@@ -276,13 +302,55 @@ def test_a_blank_hub_target_is_hf_url_invalid(source: str) -> None:
         )
 
 
-@pytest.mark.parametrize("target", ["docs/hub", "kernels/gemm"])
+@pytest.mark.parametrize("target", ["docs/hub", "kernels/gemm", "./docs//hub"])
 def test_enrich_model_reads_a_reserved_bare_id_as_a_missing_path(
     target: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Not called a Hugging Face model: the Hub reserves its first part."""
+    """Not called a Hugging Face model: the Hub reserves its first part. The
+    path is named as typed, not as ``Path`` spells it (``docs\\hub`` on
+    Windows, ``docs/hub`` for ``./docs//hub``)."""
     monkeypatch.chdir(tmp_path)
     assert _raised(enrich_model, target) == (
         f"input-not-found model file not found: '{target}'"
     )
     assert _raised(enrich_model, "o/m").startswith("option-invalid ")
+
+
+def test_a_dotted_base_model_link_keeps_its_model() -> None:
+    """The ``.``/``..`` refusal is a target's: a model card's link keeps
+    the model its parts name."""
+    url = "https://huggingface.co/o/m/.."
+    assert parse_hf_model_id(url) == "o/m"
+    assert _base_model_key(url) == ("o/m", "https://huggingface.co/o/m")
+    assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_DOTS}"
+
+
+@pytest.mark.parametrize(
+    ("url", "said"),
+    [("https://hf.co/gpt2/", True), ("https://huggingface.co/gpt2", False)],
+    ids=["other-spelling", "canonical"],
+)
+def test_a_one_part_url_in_another_spelling_is_said_once(
+    url: str, said: bool, asked: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert _raised(read_huggingface, url) == "requested"
+    infos = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "target-ambiguous/hf-url"
+    ]
+    target = "read as Hugging Face model https://huggingface.co/gpt2"
+    assert infos == ([f"URL={url}: {target}"] if said else [])
+    assert asked == ["hub"]
+
+
+@pytest.mark.parametrize(
+    "url", ["https://huggingface.co/docs/hub", "https://hf.co/a/b--c"]
+)
+def test_no_git_entry_point_clones_a_hub_url_naming_no_model(
+    url: str, asked: list[str]
+) -> None:
+    for call in (generate_git_sbom, generate_git_project_sbom, _fetch):
+        assert _raised(call, url).startswith(f"{_HF} URL={url}: ")
+    assert not asked

@@ -29,9 +29,10 @@ HUB_MODEL_NOT_PROJECT_LINES: Final = Twins.no_hook(
     cli=Line(level="ERROR", template=f"{_HUB_MODEL}'loom model'"),
     library=Line(level="ERROR", template=f"{_HUB_MODEL}generate_model_sbom()"),
 )
-#: A Hugging Face model URL given to ``generate_git_sbom()`` as a model or
-#: either kind (``sbom_kind`` ``"model"``, ``"auto"``): read from the Hub,
-#: not cloned. The CLI routes such a URL to the Hub reader.
+#: A Hugging Face model URL given to a Git fetch (``generate_git_sbom()``,
+#: ``generate_git_project_sbom()``, ``fetch_git_project()``): read from the
+#: Hub, not cloned. The CLI reads such a URL from the Hub, or refuses it
+#: first as no project.
 HUB_MODEL_NOT_GIT_LINE: Final = Line(
     level="ERROR",
     template="URL=%(url)s: a Hugging Face model, read from the Hub, not "
@@ -55,9 +56,9 @@ TARGET_WRONG_FORMAT: Final = Message(
     "'verify-wheel', 'validate-wheel').",
     did="Read nothing of it: the command exits 1; the library raises "
     "ValueError carrying the code (generate_project_sbom, "
-    "generate_git_project_sbom and generate_git_sbom for a Hugging Face "
-    "model URL, "
-    "generate_wheel_sbom for a file not named .whl).",
+    "generate_git_project_sbom, generate_git_sbom and fetch_git_project for "
+    "a Hugging Face model URL, generate_wheel_sbom for a file not named "
+    ".whl).",
     effect="not-written",
     actor="caller",
     advice="The caller may run the command the line names, or give a wheel "
@@ -118,13 +119,11 @@ HF_URL_INVALID: Final = Message(
     "or a Hub URL of an id no repository can have (/a/b--c), or one of the "
     "site's own pages (/docs/hub, /learn/x, /models), or a bare id whose "
     "first part the Hub reserves (docs/hub, kernels/gemm) where no local "
-    "path of that name exists, or a Hub URL with a . or .. path part. A Hub "
-    "URL of one path part (https://huggingface.co/gpt2) is a one-part model "
-    "id, as a model card's base_model link reads it.",
+    "path of that name exists, or a Hub URL with a . or .. path part.",
     did="Read nothing and sent no request: 'loom model', 'loom project' and "
     "'loom generate' exit 1; generate, generate_model_sbom, "
-    "generate_project_sbom, generate_git_project_sbom, generate_git_sbom and "
-    "read_huggingface raise ValueError carrying the code, before "
+    "generate_project_sbom, generate_git_project_sbom, generate_git_sbom, "
+    "fetch_git_project and read_huggingface raise ValueError carrying the code, before "
     "huggingface_hub is imported or any option is settled. An http(s) URL "
     "on huggingface.co or hf.co that is no Space, dataset or kernel is taken "
     "as a model URL, so a malformed one says this, not that a model file is not found.",

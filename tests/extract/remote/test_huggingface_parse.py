@@ -116,7 +116,6 @@ _GIT_AREAS = [
         "https://huggingface.co.evil.example/owner/name",
         "https://huggingface.co/docs",
         "https://huggingface.co/..",
-        "https://huggingface.co/o/m/..",
         "https://huggingface.co/a--b",
         "",
     ],

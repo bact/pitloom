@@ -65,6 +65,7 @@ from pitloom.extract.remote._git_say import (
     say_resolution,
 )
 from pitloom.extract.remote._http_errors import remote_error, shown_url
+from pitloom.extract.remote._hub_url import refuse_hub_model_target
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git_url import (
     GitPage,
@@ -98,7 +99,7 @@ from pitloom.messages.pypi import (
     GIT_PYPI_URL_LINE,
     PYPI_URL_UNUSABLE,
 )
-from pitloom.messages.targets import PROJECT_NOT_FOUND
+from pitloom.messages.targets import HUB_MODEL_NOT_GIT_LINE, PROJECT_NOT_FOUND
 
 log = logging.getLogger(__name__)
 
@@ -250,6 +251,9 @@ def _prepare(
             GIT_PYPI_URL_LINE.render({"url": shown}),
             pitloom_code=PYPI_URL_UNUSABLE.code,
         )
+    # A Hub model is read from the Hub, never cloned (a malformed Hub URL
+    # or a site page: hf-url-invalid).
+    refuse_hub_model_target(url, line=HUB_MODEL_NOT_GIT_LINE)
     # The URL is read first, as the PyPI and Hugging Face routes read theirs:
     # an invalid one is ``git.url-invalid`` offline too.
     page = _read_url(url, shown)

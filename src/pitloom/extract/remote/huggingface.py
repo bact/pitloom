@@ -78,18 +78,19 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
-from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
+    is_hub_model_target,
     is_huggingface_source,
     log_hf_url_revision,
     log_hf_url_rewrite,
     names_hub_model,
     parse_hf_model_id,
+    refuse_hub_model_target,
     require_hf_model_id,
 )
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
@@ -110,9 +111,8 @@ from pitloom.extract.remote.huggingface_field import (
     hub_producer_and_count,
     hub_revision,
 )
-from pitloom.messages import CodedValueError, Line, Twins, url_text
+from pitloom.messages import url_text
 from pitloom.messages.network import OFFLINE_LINE, OFFLINE_UNUSABLE
-from pitloom.messages.targets import HUB_MODEL_NOT_PROJECT_LINES, TARGET_WRONG_FORMAT
 
 log = logging.getLogger(__name__)
 
@@ -126,44 +126,6 @@ __all__ = [
     "refuse_hub_model_target",
     "require_hf_model_id",
 ]
-
-
-def is_hub_model_target(text: str) -> bool:
-    """Whether *text* is the ``http`` or ``https`` URL of a Hugging Face
-    model, well-formed or not (:func:`is_huggingface_source`): a target a
-    project route refuses (:func:`refuse_hub_model_target`). A bare model
-    id is not one: it may name a local directory."""
-    stripped = text.strip()
-    return stripped.lower().startswith(("http://", "https://")) and (
-        is_huggingface_source(stripped)
-    )
-
-
-def refuse_hub_model_target(
-    target: object, *, line: Line | Twins[Line] = HUB_MODEL_NOT_PROJECT_LINES
-) -> None:
-    """Refuse *target*, given where a project or a Git repository is read,
-    when it is a Hugging Face model URL (:func:`is_hub_model_target`): the
-    one classification ``loom project`` and the library's project and Git
-    entry points (:func:`~pitloom.assemble.generate_project_sbom`,
-    :func:`~pitloom.assemble.generate_git_project_sbom`,
-    :func:`~pitloom.assemble.generate_git_sbom`) make. Anything else, a path
-    object included, passes. *line* says what the model is not (a
-    project, by default).
-
-    Raises:
-        pitloom.messages.CodedValueError: It names no model
-            (``hf-url-invalid``, :func:`require_hf_model_id`), else it is a
-            model (``target-wrong-format``, *line*: naming ``loom model``
-            on the CLI and ``generate_model_sbom()`` from the library); the
-            URL is named with its credentials masked.
-    """
-    if not isinstance(target, str) or not is_hub_model_target(target):
-        return
-    require_hf_model_id(target)
-    raise CodedValueError(
-        TARGET_WRONG_FORMAT, line=line, url=sanitize_url(target.strip())
-    )
 
 
 def read_huggingface(

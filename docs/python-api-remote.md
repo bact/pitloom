@@ -132,11 +132,11 @@ unchanged. `generate_pypi_sbom_with_download()` returns
 `PypiSbom(sbom, download, metadata)`. `generate_git_sbom()` and
 `generate_git_project_sbom()` refuse PyPI-family URLs (`git.url-invalid`, with
 `pypi-url-unusable` as `pitloom_code`); `generate()` names the library route in
-its hint. `generate_project_sbom()`, `generate_git_project_sbom()` and
-`generate_git_sbom()` refuse a Hugging Face model URL as `loom project` does: a
-`ValueError` coded `target-wrong-format` naming `generate_model_sbom()`, or
-`hf-url-invalid` for a Hub URL that names no model; a model is read from the
-Hub, never cloned. `offline=True` (or `pitloom_config=`'s `offline`) raises
+its hint. `generate_project_sbom()` and every Git entry point
+(`generate_git_project_sbom()`, `generate_git_sbom()`, `fetch_git_project()`)
+refuse a Hugging Face model URL as `loom project` does: a `ValueError` coded
+`target-wrong-format` naming `generate_model_sbom()` (a model is read from the
+Hub, never cloned), or `hf-url-invalid` for a Hub URL that names no model. `offline=True` (or `pitloom_config=`'s `offline`) raises
 `pypi.offline` (`offline-unusable`) before any request. AI models in a downloaded wheel are gated
 as a Git URL's are (`reader-unsafe/remote`), and `trust_model_files=True`
 lifts the gate for a release you trust; an sdist's models are not scanned, so

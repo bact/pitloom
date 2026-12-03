@@ -471,7 +471,7 @@ def enrich_model(
             project_dir, base_metadata, resolved_registry
         )
 
-    model = _read_local_model(model_path)
+    model = _read_local_model(model_path, source_str)  # named as typed
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
     enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)

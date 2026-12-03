@@ -31,7 +31,8 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_wheel_sbom,
 )
-from pitloom.extract.remote import refuse_hub_model_target
+from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.extract.remote import fetch_git_project, refuse_hub_model_target
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import CodedValueError
 
@@ -124,11 +125,11 @@ def test_the_command_line_and_the_library_classify_alike(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """``loom project``, ``generate_project_sbom``,
-    ``generate_git_project_sbom`` and ``generate_git_sbom`` refuse the same
-    URLs with the same line, credentials masked, each naming what reads a
-    model on its surface (``generate_git_sbom`` as a model or either kind:
-    it is not cloned); a Space, a dataset and a ``git+`` URL are no model to
+    """``loom project``, ``generate_project_sbom`` and every Git entry
+    point (``generate_git_project_sbom``, ``generate_git_sbom`` of each
+    kind, ``fetch_git_project``) refuse the same URLs, credentials masked,
+    each naming what reads a model on its surface (a Git fetch: it is read
+    from the Hub, not cloned); a Space, a dataset and a ``git+`` URL are no model to
     any of them."""
     monkeypatch.chdir(tmp_path)
 
@@ -142,17 +143,23 @@ def test_the_command_line_and_the_library_classify_alike(
     def git(kind: str) -> Callable[..., str]:
         return lambda url, **kw: generate_git_sbom(url, sbom_kind=kind, **kw)
 
+    def fetch(url: str, offline: bool) -> None:
+        with fetch_git_project(url, policy=RemoteFetchPolicy(offline=offline)):
+            pass  # pragma: no cover -- every corpus URL fails offline
+
     said = {
         "cli": _cli(url, monkeypatch, capsys),
         "project": _library(generate_project_sbom, url),
         "git-project": _library(generate_git_project_sbom, url),
+        "fetch": _library(fetch, url),
         **{key: _library(git(kind), url) for key, kind in _GIT_KINDS.items()},
     }
     assert said == {
         "cli": expected("cli"),
         "project": expected("library"),
-        "git-project": expected("library"),
-        "git-project-kind": expected("library"),
+        "git-project": expected("library", _NOT_CLONED),
+        "fetch": expected("library", _NOT_CLONED),
+        "git-project-kind": expected("library", _NOT_CLONED),
         "git-model": expected("library", _NOT_CLONED),
         "git-auto": expected("library", _NOT_CLONED),
     }
