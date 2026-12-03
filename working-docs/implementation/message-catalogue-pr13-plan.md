@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-19
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -245,7 +245,7 @@ class name; never `str`: Q14).
 - `_git_run.py`: `_timed_out(seconds, what)` module function (rows 8, 9);
   `git-missing`; `_failed` codes both branches; echo through `say_summary`.
 - `git.py` (517 lines, over the soft limit): move `_log_resolution`,
-  `_drop_outside_links`, `_folder` and the hint wrapper's line choice to a
+  `drop_outside_links`, `_folder` and the hint wrapper's line choice to a
   new `extract/remote/_git_say.py` (see also pointers both ways). Drop the
   relay (row 11). `RESOLVED_INFO`, `_LOG_PREFIX` (kept only for `temp_dir`
   until PR 14: rename to the frame's constant), `REDIRECT_INFO`,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -402,7 +402,7 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
   could print `.reg.json.<hex>.tmp` from `os.replace`).
 - `WARNING` twins (same template): every `ERROR` line of
   `registry-malformed`, `-unknown-key`, `-wrong-format`, `-unusable`
-  (built by `_warning_twins`), both `json-malformed` lines, and, found by
+  (built by `warning_twins`), both `json-malformed` lines, and, found by
   the save tests, `input-not-found`'s `<input> not found: <path>` (and its
   `is not a file` line: a registry deleted mid-run) and `over-cap`'s JSON
   document line, and `credentials-unsafe/registry`'s "is not loaded" line

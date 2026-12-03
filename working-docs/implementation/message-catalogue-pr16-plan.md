@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -276,7 +276,7 @@ it is stale; mismatch E (embed): `--allow-mismatch` only if the user says so.
   blank lines dropped, identical consecutive lines kept (they are the
   validator's); then one coded `sbom-invalid` line per document.
 - E8: `embed_wheel_sbom` checks `sbom_basename` with `is_plain_file_name`
-  before any generation (P4); `_validate_sbom_filename` keeps guarding the
+  before any generation (P4); `validate_sbom_filename` keeps guarding the
   library's `sbom_filename` with `Parameter("sbom_filename")`.
 
 ### 4.4 Topics and pages

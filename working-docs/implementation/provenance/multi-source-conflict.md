@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -204,7 +204,7 @@ this one.
 **Deliberately not threaded through `_resolve_version`.**
 `build_dependency_version_conflict` re-derives the disagreement
 independently (re-parsing the declared string via `_extract_exact_pin` and
-re-running `_is_exact_pin_conflict`/`_satisfies_constraint`) rather than
+re-running `is_exact_pin_conflict`/`satisfies_constraint`) rather than
 widening `_resolve_version`'s return type, which has ~24 existing
 2-tuple-unpacking call sites across three test files plus two other
 production call sites in `_document_locked_deps.py`. The small amount of

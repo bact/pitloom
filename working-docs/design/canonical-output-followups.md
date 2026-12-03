@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-20
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,7 @@ announced under CHANGELOG `### Changed`, not treated as an internal detail.
   (step 6.5):
   [sdist-own-config.md](../implementation/sdist-own-config.md#canonical-output-folded-in).
 - **`@graph` element order** (type tier, then `spdxId`/`@id`, then the
-  element's RFC 8785 form): built in `export/spdx3_json._graph_sort_key()`;
+  element's RFC 8785 form): built in `export/spdx3_json.graph_sort_key()`;
   rationale in
   [architecture-overview-integration.md](architecture-overview-integration.md#json-ld-graph-element-ordering).
 - **Which `sorted()` calls are canonical** (fragment merge survivor,
@@ -276,7 +276,7 @@ canonicalisation, and no working doc records how.
   ([spdx-spec#1362](https://github.com/spdx/spdx-spec/issues/1362), open).
 - **Options:** RFC 8785 plus `@graph` order only (reword AGENTS.md);
   RDFC-1.0 blank-node labels; RDFC-1.0 only to compare graphs.
-- **Current behaviour:** RFC 8785 plus `_graph_sort_key()`; blank-node
+- **Current behaviour:** RFC 8785 plus `graph_sort_key()`; blank-node
   labels as the serialiser gives them.
 - **Intent (user, 2026-10-08):** Pitloom should follow RDF
   canonicalisation (RDFC-1.0) as AGENTS.md says, but it does not yet; the

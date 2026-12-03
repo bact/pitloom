@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -141,7 +141,7 @@ author or the existing tests.
   reaches it.
 - **A new dataclass field must be set by every constructor call site.**
   `DocumentModel.identity_known` / `identity_seed` were set by the standalone
-  wheel and embed routes but not by `_build_sbom_from_project_and_wheel`
+  wheel and embed routes but not by `build_sbom_from_project_and_wheel`
   (`embed-wheel --project-dir`): two wheels with different file names got
   one namespace and a pinned `unknown` id was reused. Found by a late
   focused review, not by the 14 tests. Fix: one helper

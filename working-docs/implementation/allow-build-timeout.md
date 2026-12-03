@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-19
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,7 +77,7 @@ into an unbounded hang.
 The first cut threaded `allow_build`/`no_build_isolation`/`build_timeout`
 as three kwargs through every layer (`generate()` ->
 `generate_project_sbom()` -> `get_wheel_files()`, `ConfigOverrides` ->
-`_build_sbom_from_project_and_wheel()` -> `get_wheel_files()`). That
+`build_sbom_from_project_and_wheel()` -> `get_wheel_files()`). That
 left three problems:
 
 - The "flag given without `--allow-build`" warning lived only in the

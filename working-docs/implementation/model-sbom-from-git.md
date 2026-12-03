@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-09
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -279,7 +279,7 @@ row: options a model cannot use warn once), `messages/_sbom_target.py`
 - **Links on the project route:** closed. An earlier note here said a
   committed symlink could make the model scan read a file outside the clone.
   A review showed links that leave the clone are already removed after the
-  checkout (`_drop_outside_links`); the real vector was the build backend's
+  checkout (`drop_outside_links`); the real vector was the build backend's
   file list (`force-include` with an absolute or `..` path), which
   `drop_outside_clone` and the pre-discovery filter now close (D7).
 - **Not built:** recursive model discovery; origin provenance (URL, ref,

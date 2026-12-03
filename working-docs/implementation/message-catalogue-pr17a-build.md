@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-23
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 ---
 
 # Message catalogue PR 17a: build record
@@ -77,7 +77,7 @@ and 44, plus H1 and H2. The uncoded ratchet goes from 44 to 27.
   description of its own is said by its class name, never its text
   (`system_failure()`, also used by `file_unreadable_error()`).
 - Review round 1: an embed's writes are coded where they are made
-  (`_embed_wheel._coded_write`): the new wheel (temporary file, replace)
+  (`_embed_wheel.coded_write`): the new wheel (temporary file, replace)
   and the `-o` copy (`write_sbom_copy`, used by `embed_wheel_sbom()` and
   `loom wheel --embed`) are `file-unwritable` (`WRITE_ERROR_LINE`, `for
   the SBOM`) naming that file, raised as the new `CodedOSError`. So
@@ -110,7 +110,7 @@ and 44, plus H1 and H2. The uncoded ratchet goes from 44 to 27.
   (`core/wheel_dist_info.py`, also behind `RefusingReader.read`) turns an
   uncoded `OSError` of a member read into `file-unreadable` for the wheel,
   still an `OSError` (`recoded` as `CodedOSError`; `input-not-found` for a
-  missing errno), so `_coded_write` passes it through and says only the
+  missing errno), so `coded_write` passes it through and says only the
   writes as `file-unwritable`. This also codes a read error for
   `verify-wheel`, `validate-wheel` and every `METADATA` reader.
 - `write_sbom_copy` writes `-o -` through the shared stdout writer, not

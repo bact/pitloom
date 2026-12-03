@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-11-14
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ permission, emptied the SBOM's entire file set with nothing on stderr.
   `False` on 3.14, which would have made a file under a denied directory
   vanish silently on 3.14 only. The probe `os.stat()`s and classifies
   with the errno/winerror set `Path.exists()` uses (the PR #217
-  `_is_missing_errno()`, promoted from `assemble/spdx3/fragments.py` to
+  `is_missing_errno()`, promoted from `assemble/spdx3/fragments.py` to
   the new public `core/path_probe.py`; fragment merge and `loom fragment
   list` import it from there).
 - **Embed surfaces**: `embed-wheel --project-dir` takes the file set from
