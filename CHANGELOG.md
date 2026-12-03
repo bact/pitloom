@@ -38,9 +38,9 @@ and this project adheres to
 - A Hub model is named by its whole id (`owner/name` as the Hub spells it):
   two owners' models get two spdxIds; a moved one keeps the id given ([#598],
   [#632])
-- A Hub id is one ID registry key in any letter case; an older mixed-case or
-  0.25.1 `llama` key goes unused, a mixed-case one named by a `WARNING:`
-  ([#598], [#632])
+- A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
+  goes unused, a mixed-case one is reused by its SHA-256 or named by a
+  `WARNING:` ([#598], [#632], [#640])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -101,6 +101,7 @@ and this project adheres to
 [#636]: https://github.com/bact/pitloom/pull/636
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
+[#640]: https://github.com/bact/pitloom/pull/640
 
 ## [0.25.1] - 2026-11-28
 

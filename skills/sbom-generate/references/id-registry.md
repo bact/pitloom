@@ -64,7 +64,18 @@ agree on it.
   changed ...` (`id generate`, `loom.Run`) or `INFO: ... no registry entry
   records its SHA-256 ...` (`project`, `model`, `wheel`); an entry with no
   hash never hits. Two models with one stem are two keys. A model with no file
-  (a Hugging Face id) is keyed by name.
+  (a Hugging Face id) is keyed by name. Since 0.25.2 the name key of a Hub
+  `owner/name` id is the whole id in lower case (`org-a/llama`, however it
+  is typed; `-e` says `stored as <key>`); a name with no owner, or under a
+  first part the Hub reserves (`models/Foo.gguf`), is kept as given. A 0.25.1
+  entry keyed by the last part (`llama`) is not looked up any more, with no
+  line. Nor is a mixed-case one (`Org-A/Llama`), unless it records the
+  SHA-256 of the model file a run reads: then its id is reused (`INFO:`).
+  Otherwise a `loom.Run` says one `WARNING:` and a new id is minted
+  (`registry-entry-missing/key-case` in
+  [messages-id-registry-ids.md](messages-id-registry-ids.md)). To keep an old
+  id the user renames its key to the whole id in lower case
+  (<https://bact.github.io/pitloom/id-registry-keys/#what-changed-for-an-existing-registry>).
 - **Per-document entities**: a harvest also writes, by name, every agent
   (the creator, the main package's authors, a model's generic producer
   `Agent`, a fragment's `Person`/`Organization`), `Tool` and licence entries

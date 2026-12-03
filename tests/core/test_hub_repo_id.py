@@ -58,7 +58,15 @@ def test_a_dataset_and_a_model_compare_one_id_alike(name: str) -> None:
         ("MyModel", "MyModel"),
         ("My Team/Model", "My Team/Model"),  # no Hub id
         ("Models/Org/M", "Models/Org/M"),
+        # A first part the Hub reserves names no Hub model: as often a path.
+        ("models/Foo.gguf", "models/Foo.gguf"),
+        ("Datasets/Squad", "Datasets/Squad"),
+        ("docs/Readme.bin", "docs/Readme.bin"),
+        ("Weights/Foo.bin", "weights/foo.bin"),  # the shape alone decides
     ],
 )
-def test_a_model_name_key_folds_only_an_id_with_an_owner(name: str, key: str) -> None:
+def test_a_model_name_key_folds_only_a_hub_model_id_with_an_owner(
+    name: str, key: str
+) -> None:
     assert model_name_key(name) == key
+    assert model_name_key(key) == key
