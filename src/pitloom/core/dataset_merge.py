@@ -91,8 +91,8 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     spellings of one Hub dataset page (``http``/``https``, a trailing
     ``/``: :func:`~pitloom.core.hub_dataset_id.hub_dataset_page`) are one."""
     if field_name == "download_url":
-        pages = {hub_dataset_page(str(url)) for url in (mine, theirs)}
-        if len(pages) == 1 and None not in pages:
+        pages = [hub_dataset_page(str(url)) for url in (mine, theirs)]
+        if None not in pages and len({dataset_key(str(p)) for p in pages}) == 1:
             return False
         return str(mine).casefold() != str(theirs).casefold()
     return bool(mine != theirs)

@@ -122,6 +122,7 @@ def _conflicts(caplog: pytest.LogCaptureFixture) -> list[str]:
         "http://huggingface.co/datasets/o/d/",
         f"{_PAGE}/",
         "http://huggingface.co/datasets/o/d",
+        "http://huggingface.co/datasets/O/D/",  # the id in another case too
     ],
 )
 def test_two_spellings_of_one_hub_page_are_no_conflict(

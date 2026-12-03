@@ -30,6 +30,7 @@ user, and this table what the code leaves of the model:
 
 | Code | The model | Means |
 | --- | --- | --- |
+| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | in the fragment, without a dataset's location | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. |
 | [`lfs-pointer`](messages-models.md#lfs-pointer) | no `ai_AIPackage` | A file is a Git LFS pointer: a small text file standing in for content the checkout does not have (made or cloned without Git LFS). |
 | [`lfs-pointer-malformed`](messages-models.md#lfs-pointer-malformed) | no `ai_AIPackage` | A file starts with the Git LFS pointer line but is not a valid pointer: damaged, cut short, or 1 KiB or larger. |
 | [`library-missing`](messages-models.md#library-missing) | a stub | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. |

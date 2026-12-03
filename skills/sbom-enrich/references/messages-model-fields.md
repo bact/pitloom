@@ -20,6 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`field-not-recordable`](#field-not-recordable) | INFO | A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1 has no property for (the model architecture). | 0.23.0 |
+| [`field-not-recordable/fragment`](#field-not-recordablefragment) | INFO | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
@@ -42,6 +43,25 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: no SPDX 3.0.1 property: <elements> [field-not-recordable]
+  ```
+
+### `field-not-recordable/fragment`
+
+- **Level**: INFO.
+- **Means**: A local model card gives the download location of a dataset the
+  model file already names (a Hub dataset page). An enrichment fragment (loom
+  enrich, enrich_model()) has no element it can merge into that dataset, so it
+  cannot carry the location. Said once per dataset.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Wrote the fragment without the location; the SBOM of a run
+  with --enrich records it.
+- **Tell the user**: the merged SBOM lacks the dataset's location from the model
+  card; generating the model's SBOM with --enrich records it. Do not run it for
+  them.
+- **Lines**:
+
+  ```text
+  INFO: DATASET='<dataset>': its download location from the model card is written with --enrich, not in an enrichment fragment [field-not-recordable/fragment]
   ```
 
 ### `hyperparameter-conflict`

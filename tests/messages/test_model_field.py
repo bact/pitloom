@@ -46,6 +46,7 @@ from pitloom.messages import (
 from pitloom.messages._model_field import ENTRIES
 from pitloom.messages.model_fields import (
     FIELD_NOT_RECORDABLE,
+    FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_UNREADABLE,
 )
@@ -61,18 +62,21 @@ def test_the_entries() -> None:
         "model-field-unreadable",
         "model-field-conflict",
         "field-not-recordable",
+        "field-not-recordable/fragment",
         "model-field-invalid",
         "model-field-invalid/own-base",
     ]
-    assert [m.since for m in ENTRIES] == ["0.23.0"] * 3 + ["0.25.0", "0.25.2"]
+    assert [m.since for m in ENTRIES] == ["0.23.0"] * 3 + ["0.25.2", "0.25.0", "0.25.2"]
     assert [(m.effect, m.actor) for m in ENTRIES] == [
         ("thinner", "user"),
         ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),
         ("thinner", "user"),
+        ("thinner", "user"),
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
+    assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"INFO"}
 
 
 @pytest.mark.parametrize(

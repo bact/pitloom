@@ -6,7 +6,8 @@
 """A model read whole but for some of its fields: a part the reader could
 not read (``model-field-unreadable``), a key the file states twice
 (``model-field-conflict``), a field SPDX 3.0.1 has no property for
-(``field-not-recordable``), a value its property cannot hold
+(``field-not-recordable``; with ``/fragment``, a dataset location an
+enrichment fragment cannot carry), a value its property cannot hold
 (``model-field-invalid``), and a base model that is the model itself
 (``model-field-invalid/own-base``).
 
@@ -191,6 +192,34 @@ FIELD_NOT_RECORDABLE: Final = Message(
     since="0.23.0",
 )
 
+#: A dataset location a local model card fills, which an enrichment
+#: fragment cannot carry.
+FRAGMENT_DATASET_FILL_LINE: Final = Line(
+    level="INFO",
+    template="DATASET=%(dataset)s: its download location from the model card is "
+    "written with --enrich, not in an enrichment fragment",
+)
+
+FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
+    code="field-not-recordable/fragment",
+    condition="not-recordable",
+    lines=(FRAGMENT_DATASET_FILL_LINE,),
+    summary="A local model card gives the download location of a dataset "
+    "the model file already names (a Hub dataset page). An enrichment "
+    "fragment (loom enrich, enrich_model()) has no element it can merge "
+    "into that dataset, so it cannot carry the location. Said once per "
+    "dataset.",
+    did="Wrote the fragment without the location; the SBOM of a run with "
+    "--enrich records it.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user the merged SBOM lacks the dataset's location from "
+    "the model card; generating the model's SBOM with --enrich records it. "
+    "Do not run it for them.",
+    subject_key="DATASET",
+    since="0.25.2",
+)
+
 #: A release time stated (a Hub revision's, or a library caller's
 #: ``AiModelMetadata.release_time``) that is not an ISO 8601 time.
 RELEASE_TIME_LINE: Final = Line(
@@ -248,6 +277,7 @@ ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
     FIELD_NOT_RECORDABLE,
+    FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
 )
