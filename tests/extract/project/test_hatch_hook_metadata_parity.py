@@ -164,6 +164,7 @@ _NOTICE = (
     "See the License for the specific language governing permissions and\n"
     "limitations under the License."
 )
+_APACHE = requests_license_bytes().decode("utf-8")
 _TEXTS = Path(__file__).resolve().parents[2] / "fixtures" / "license-texts"
 
 
@@ -174,13 +175,18 @@ def licenseid_db_fixture() -> None:
         pytest.skip("licenseid database not built -- run 'licenseid update'")
 
 
-def _read(surface: str, tmp_path: Path, licence: bytes) -> ProjectMetadata:
+def _read(
+    surface: str, tmp_path: Path, licence: bytes, stated: str | None = None
+) -> ProjectMetadata:
     """The *surface*'s metadata of a project stating :data:`_NOTICE` as
-    ``project.license.text`` beside the ``LICENSE`` *licence*."""
+    ``project.license.text`` beside the ``LICENSE`` *licence*; with *stated*,
+    a ``license = {file = ...}`` table of that text instead."""
+    table = f"text = '''{_NOTICE}'''"
+    if stated is not None:
+        (tmp_path / "STATED").write_text(stated, encoding="utf-8")
+        table = 'file = "STATED"'
     write_pyproject(
-        tmp_path,
-        '[project]\nname = "p"\nversion = "1"\n'
-        f"license = {{text = '''{_NOTICE}'''}}\n",
+        tmp_path, f'[project]\nname = "p"\nversion = "1"\nlicense = {{{table}}}\n'
     )
     (tmp_path / "LICENSE").write_bytes(licence)
     if surface == "cli":
@@ -203,6 +209,26 @@ def test_a_stated_notice_reads_alike_on_the_cli_and_the_hook(tmp_path: Path) -> 
         assert meta.provenance["license"].endswith("| Field: project.license.text")
     assert cli.provenance["license_concluded"] == hook.provenance["license_concluded"]
     assert "| Rule: single-text |" in cli.provenance["license_concluded"]
+
+
+@pytest.mark.usefixtures("licenseid_db")
+@pytest.mark.parametrize(
+    ("stated", "declared"),
+    [(_NOTICE, _NOTICE), (_APACHE, "Apache-2.0")],
+    ids=["notice", "identified"],
+)
+def test_a_license_file_table_is_named_alike_on_the_cli_and_the_hook(
+    tmp_path: Path, stated: str, declared: str
+) -> None:
+    """A ``license = {file = ...}`` table is ``project.license`` on both
+    surfaces, not ``project.license.text``, whether its text is kept as
+    written or LicenseID identifies it."""
+    licence = requests_license_bytes()
+    for surface in ("cli", "hook"):
+        meta = _read(surface, tmp_path, licence, stated)
+        assert meta.license_name == declared
+        field = meta.provenance["license"].split(" | ")[1]
+        assert field == "Field: project.license"
 
 
 @pytest.mark.usefixtures("licenseid_db")

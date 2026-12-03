@@ -54,7 +54,7 @@ def test_several_texts_are_two_or_more(
     detector.texts.return_value = texts
     results = [{"expression": "MIT", "score": 1.0, "texts": texts}] if matched else []
     found = _several_licences(
-        detector, "the input", cast("list[Detection]", results), 0.85
+        detector, "the input", cast(list[Detection], results), 0.85
     )
     assert found == expected
     if matched:

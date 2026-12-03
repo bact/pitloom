@@ -33,7 +33,7 @@ from typing import Any
 
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_classify import is_vague_license_value
@@ -334,10 +334,8 @@ def _detect_license_from_hf_files(
         if reading.several_texts:
             break
         if reading.expression:
-            return reading.expression, provenance_segment(
-                provenance_source("Hugging Face Hub", file=filename),
-                "Method",
-                "licenseid_detection",
+            return reading.expression, reading.provenance(
+                provenance_source("Hugging Face Hub", file=filename)
             )
 
     return None, None

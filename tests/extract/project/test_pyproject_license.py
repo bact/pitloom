@@ -19,13 +19,15 @@ import logging
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-from pyproject_metadata import ConfigurationError, StandardMetadata
+from pyproject_metadata import ConfigurationError, License, StandardMetadata
 
 from pitloom.extract.project._pyproject_license import (
     _resolve_license_hint,
+    license_from_project_table,
     stated_pyproject_license,
 )
 from pitloom.extract.project._pyproject_parse import (
@@ -213,14 +215,24 @@ def test_read_pyproject_license_toml_dotted_key_matches_inline_table(
     assert dotted_metadata.license_name == inline_metadata.license_name
 
 
-def test_resolve_license_hint_text_object() -> None:
-    """A License object exposing ``.text`` (PEP 639 inline licence text)."""
-    license_obj = SimpleNamespace(text="Some custom license text.")
-    with tempfile.TemporaryDirectory() as d:
-        hint, base_prov, fallback = _resolve_license_hint(license_obj, Path(d))
-    assert hint == "Some custom license text."
-    assert base_prov.endswith(".text")
-    assert fallback == ("Some custom license text.", base_prov)
+@pytest.mark.parametrize(
+    ("stated", "field"),
+    [(SimpleNamespace(text="Terms"), "project.license.text"),
+     # pyproject-metadata reads a ``file`` table's content into ``text``
+     (License("Terms", Path("L")), "project.license"),
+     ({"text": "Terms"}, "project.license.text"),
+     ({"file": "L"}, "project.license")],
+    ids=["text", "file", "sdist-text", "sdist-file"],
+)  # fmt: skip
+def test_only_a_text_table_is_project_license_text(stated: Any, field: str) -> None:
+    """A ``{text = ...}`` table is ``project.license.text``; a
+    ``{file = ...}`` table is ``project.license``, as on the hook."""
+    got = (
+        license_from_project_table({"license": stated}, lambda _: b"Terms")
+        if isinstance(stated, dict)
+        else _resolve_license_hint(stated, Path("."))
+    )
+    assert got[1] == f"Source: pyproject.toml | Field: {field}"
 
 
 def test_resolve_license_hint_file_object_reads_content() -> None:

@@ -28,7 +28,7 @@ from pitloom.extract._license import (
     stated_text_agrees,
 )
 from pitloom.extract._license_detect import LicenseCandidate
-from pitloom.extract._license_rules import SINGLE_TEXT, STATED_AGREES
+from pitloom.extract._license_rules import SINGLE_TEXT, STATED_AGREES, TEXT_VARIANT
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
     detect_license_from_text,
@@ -258,7 +258,9 @@ def test_a_notice_is_its_licence_only_when_stated(
     (the ``INFO:`` line)."""
     reading = read_license_text(_NOTICES[notice], stated=stated)
     told = None if expected else _READS_AS[notice]
-    rule = STATED_AGREES if expected else None
+    # a stated twin the notice's own variant overrides: text-variant
+    overridden = stated in ("LGPL-2.1-only", "GPL-3.0-only")
+    rule = (TEXT_VARIANT if overridden else STATED_AGREES) if expected else None
     assert reading == LicenseTextReading(expected, notice=told, rule=rule)
 
 

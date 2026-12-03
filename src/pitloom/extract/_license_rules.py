@@ -31,13 +31,15 @@ SINGLE_TEXT: Final = "single-text"
 #: nothing stated picks either and the text states no variant: LicenseID's
 #: first, its default variant.
 VARIANT_DEFAULT: Final = "variant-default"
-#: The text states its variant (an "or (at your option) any later
-#: version" notice): that variant, whatever the stated licence says.
+#: The text, whole or only a notice, states its variant (an "or (at your
+#: option) any later version" notice): that variant, whatever the stated
+#: licence says.
 TEXT_VARIANT: Final = "text-variant"
 #: One whole text two ids share; the stated licence names one of them.
 STATED_TWIN: Final = "stated-twin"
 #: Only a notice or fragment of the licence ranked first, concluded
-#: because the stated licence is that licence or shares its text.
+#: because the stated licence is that licence or shares its text, and
+#: the notice states no other variant.
 STATED_AGREES: Final = "stated-agrees"
 #: Two texts ranked first alike; the stated licence is one of them (or a
 #: twin of one) and the input is more than a fragment of it.

@@ -123,10 +123,7 @@ def license_from_candidates(
         if reading.several_texts:
             return None
         if reading.expression:
-            method = provenance_segment(source, "Method", "licenseid_detection")
-            if reading.rule is not None:
-                method = provenance_segment(method, "Rule", reading.rule)
-            return reading.expression, _with_tool_tag(method)
+            return reading.expression, _with_tool_tag(reading.provenance(source))
     return None
 
 

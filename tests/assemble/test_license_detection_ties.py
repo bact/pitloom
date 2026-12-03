@@ -240,7 +240,9 @@ def test_a_notice_nothing_stated_agrees_with_is_named(
             TEXT_VARIANT,
         ),
         (_NOTICE, "Apache-2.0", STATED_AGREES),
-        (_LGPL_NOTICE, "LGPL-2.1-only", STATED_AGREES),  # its own variant
+        # the notice states "or later": its own variant over the stated twin
+        (_LGPL_NOTICE, "LGPL-2.1-only", TEXT_VARIANT),
+        (_LGPL_NOTICE, "LGPL-2.1-or-later", STATED_AGREES),
         (_FRAGMENT, "Apache-2.0", STATED_TIE),
         (_NOTICE, None, None),  # a notice alone: none
         (_FRAGMENT, None, None),  # a tie: none
@@ -256,6 +258,7 @@ def test_a_notice_nothing_stated_agrees_with_is_named(
         "text-variant-other-stated",
         "notice-stated",
         "lgpl-notice-twin-stated",
+        "lgpl-notice-stated",
         "tie-stated",
         "notice",
         "tie",
@@ -277,7 +280,7 @@ def test_a_stated_text_held_whole_is_no_fragment(
 ) -> None:
     """``coverage`` under 0.8, but ``texts`` says the input holds it whole."""
     rows = cast(
-        "list[Detection]",
+        list[Detection],
         [
             {"expression": "MIT", "score": 1.0, "coverage": 0.5, "texts": texts},
             {"expression": "JSON", "score": 1.0, "coverage": 0.9, "texts": texts},
@@ -289,7 +292,7 @@ def test_a_stated_text_held_whole_is_no_fragment(
 def test_a_match_without_same_text_is_its_own_text_only() -> None:
     """``same_text`` absent (a tag or name match) or not a list."""
     rows = cast(
-        "list[Detection]",
+        list[Detection],
         [
             {"expression": "MIT", "score": 1.0, "same_text": "MIT-0"},
             {"expression": "MIT-0", "score": 1.0},

@@ -65,7 +65,10 @@ def _resolve_license_hint(
         return license_obj, base, (None, None)
     text = getattr(license_obj, "text", None)
     if text and not is_pointer_text(text):
-        return text, f"{base}.text", (text, f"{base}.text")
+        # pyproject-metadata reads a ``file`` table's content into ``text``:
+        # only a ``{text = ...}`` table is ``project.license.text``.
+        field = base if getattr(license_obj, "file", None) else f"{base}.text"
+        return text, field, (text, field)
     if text and (project_dir is None or getattr(license_obj, "file", None) is None):
         return None, base, (None, None)
     if project_dir is not None and getattr(license_obj, "file", None):
@@ -158,7 +161,8 @@ def license_from_project_table(
             content = read_file(file)
             text = None if content is None else decode_text(content, "replace")
         if isinstance(text, str) and text:  # an empty file states nothing
-            license_obj = License(text, None)
+            named = Path(file) if isinstance(file, str) else None
+            license_obj = License(text, named)
     classifiers = project.get("classifiers")
     names = (
         [c for c in classifiers if isinstance(c, str)]

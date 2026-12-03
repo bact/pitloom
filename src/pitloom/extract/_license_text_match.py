@@ -35,6 +35,7 @@ from typing import NamedTuple
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_detect import (
     _looks_like_spdx_license_expression,
@@ -258,7 +259,9 @@ def _one_text(lead: Detection, wanted: frozenset[str]) -> _Decision:
     if _fragment(lead):
         if found is None:
             return _Decision(None, notice=own)
-        return _Decision(found, rule=STATED_AGREES)
+        # the text's own variant over a stated twin of it
+        overrode = found.casefold() not in wanted
+        return _Decision(found, rule=TEXT_VARIANT if overrode else STATED_AGREES)
     if lead.get("variant_stated") is True:
         return _Decision(own, rule=TEXT_VARIANT)
     if found is not None:
@@ -360,6 +363,14 @@ class LicenseTextReading(NamedTuple):
     def several_texts(self) -> bool:
         """Whether the text holds several licences (*several*)."""
         return bool(self.several)
+
+    def provenance(self, source: str) -> str:
+        """*source*'s provenance of this reading's licence: the detection
+        ``Method``, then the ``Rule`` that decided it, when one did."""
+        method = provenance_segment(source, "Method", "licenseid_detection")
+        if self.rule is None:
+            return method
+        return provenance_segment(method, "Rule", self.rule)
 
 
 _NO_READING = LicenseTextReading(None)
