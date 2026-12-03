@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.provenance import provenance_note
+from pitloom.core.untrusted_text import escape_display_controls_in_iri
 from pitloom.export._spdx3_credentials import (
     REFERENCE_FIELDS,
     URL_FIELDS,
@@ -251,6 +252,42 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
     with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
         check_graph_credentials(graph, CredentialPolicy(refuse=True))
     assert _SECRET not in caplog.text and "?token=***" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("value", "weak"),
+    [
+        (
+            f"\u200bpkg:pypi/x@1?token={_SECRET}&vcs_url=https://h.example/h?code=1",
+            False,
+        ),
+        (f"https://h.example/x?to\u200bken={_SECRET}", False),
+        (f"\ufeffhttps://u:{_SECRET}@h.example/x?code=1", False),
+        ("\u200bpkg:pypi/x@1?vcs_url=https://h.example/h?code=1", True),
+        ("\u200bpkg:pypi/x@1", None),
+    ],
+    ids=["purl", "name", "url", "weak", "none"],
+)
+def test_a_format_character_percent_encoded_in_a_url_hides_no_credential(
+    value: str, weak: bool | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The display escape of a URL field writes a format character as its
+    percent-encoded bytes, which no client drops: the check reads it
+    written back, and holds the value as it stands."""
+    shown = escape_display_controls_in_iri(value)
+    assert shown != value and "%" in shown
+    graph = [{"spdxId": "urn:a", "software_downloadLocation": shown}]
+    found = find_graph_credentials(graph)
+    assert [(f.value, f.finding.weak) for f in found] == (
+        [] if weak is None else [(shown, weak)]
+    )
+    # the same finding as for the value raw
+    raw = find_graph_credentials([{"spdxId": "urn:a", "software_packageUrl": value}])
+    assert [f.finding.kind for f in raw] == [f.finding.kind for f in found]
+    if weak is False:
+        with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+            check_graph_credentials(graph, CredentialPolicy(refuse=True))
+        assert _SECRET not in caplog.text and "code=1" not in caplog.text
 
 
 def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(

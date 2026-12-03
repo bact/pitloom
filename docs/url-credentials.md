@@ -67,7 +67,9 @@ A value of a [field read](#fields-read) holds a credential when it holds:
   still encoded after five decodes.
 
 A value is read past an invisible format character (a zero-width space, a byte
-order mark) and inside one pair of `<>` or quotes, as a client reads it.
+order mark) and inside one pair of `<>` or quotes, as a client reads it. One an
+SBOM states percent-encoded (`%E2%80%8B`, the display escape of a URL) is read
+so too.
 
 A parameter named `code`, `session`, `ticket`, `sid` or `otp`, another that
 ends in `_key` and is no kind of secret key (`sort_key`), and a user name alone

@@ -39,7 +39,7 @@ from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from tests._license_graph import fragment_graph, write_fragment
 
-_RLO = "‮"
+_RLO = "\u202e"
 _SHOWN = "\\u202e"
 _NS = "https://spdx.org/spdxdocs/base"
 _MODEL = f"{_NS}#M"

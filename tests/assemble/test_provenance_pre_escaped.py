@@ -46,7 +46,7 @@ from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
-_RLO = "‮"
+_RLO = "\u202e"
 _SUBJECT = "urn:example#Package-1"
 #: As a reader builds them: the file name, then a key, each with U+202E.
 _BY_FILE = provenance_source(f"ev{_RLO}il.gguf")

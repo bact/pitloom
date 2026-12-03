@@ -72,9 +72,7 @@ def _normalize_value(value: Any) -> Any:
         return (3, "str", str(value.spdxId))
     if isinstance(value, spdx3.SHACLObject):
         return (1, _signature(value))
-    if isinstance(value, spdx3.ListProxy):
-        return (2, tuple(_normalize_value(v) for v in value))
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, (spdx3.ListProxy, list, tuple)):
         return (2, tuple(_normalize_value(v) for v in value))
     if isinstance(value, str):
         return (3, "str", shown_text(value))

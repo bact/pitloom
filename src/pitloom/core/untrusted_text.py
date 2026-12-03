@@ -67,6 +67,7 @@ __all__ = [
     "escape_lone_surrogates_in_elements",
     "holds_display_escape",
     "unescape_display_controls",
+    "unescape_display_controls_in_iri",
 ]
 
 #: The code points every display-safety helper neutralises: a fixed list
@@ -129,6 +130,12 @@ _IRI_ESCAPES = {
     ord(char): "".join(f"%{byte:02X}" for byte in char.encode("utf-8"))
     for char in DISPLAY_CONTROLS
 }
+#: Each escape :func:`escape_display_controls_in_iri` writes, back to its
+#: code point.
+_IRI_UNESCAPES = {escape: chr(char) for char, escape in _IRI_ESCAPES.items()}
+_IRI_UNESCAPE_RE = re.compile(
+    "|".join(map(re.escape, sorted(_IRI_UNESCAPES, key=len, reverse=True)))
+)
 
 _LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
@@ -225,6 +232,17 @@ def escape_display_controls_in_iri(text: str) -> str:
     none. Lossless, unlike :func:`escape_display_controls`: a ``\\`` is not
     valid in a URL."""
     return text.translate(_IRI_ESCAPES)
+
+
+def unescape_display_controls_in_iri(text: str) -> str:
+    """*text* with each escape :func:`escape_display_controls_in_iri` writes
+    (upper case, as it writes them) turned back into its code point: what a
+    reader of the original saw, for a check that must see it (a format
+    character in front of a scheme a client drops). For a check, never for
+    output: a URL that held the percent-encoded bytes itself reads so too."""
+    if "%" not in text:
+        return text
+    return _IRI_UNESCAPE_RE.sub(lambda match: _IRI_UNESCAPES[match[0]], text)
 
 
 def escape_lone_surrogates(text: str) -> str:

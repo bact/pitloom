@@ -34,6 +34,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
     escape_lone_surrogates_in,
     holds_display_escape,
+    unescape_display_controls_in_iri,
 )
 from pitloom.logging_config import loggable
 
@@ -216,6 +217,18 @@ def test_the_json_form_keeps_text_without_a_control(text: str) -> None:
 )
 def test_an_iri_is_percent_encoded(text: str, expected: str) -> None:
     assert escape_display_controls_in_iri(text) == expected
+    assert unescape_display_controls_in_iri(expected) == text
+
+
+def test_only_what_the_iri_escape_writes_is_written_back() -> None:
+    """Upper case, a display control's bytes: any other percent-encoding
+    stays (``%20``, a lower-case one, a cut one)."""
+    for text in ("a%20b", "a%e2%80%aeb", "a%E2%80b", "%E2%80%B0", "plain"):
+        assert unescape_display_controls_in_iri(text) == text
+    every = "".join(sorted(DISPLAY_CONTROLS))
+    assert unescape_display_controls_in_iri(escape_display_controls_in_iri(every)) == (
+        every
+    )
 
 
 def test_jcs_writes_the_controls_raw_and_the_escape_backslash_escaped() -> None:

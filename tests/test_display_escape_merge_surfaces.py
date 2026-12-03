@@ -40,7 +40,7 @@ from tests.warning_helpers import logged_warnings
 
 pytestmark = pytest.mark.platform
 
-_RLO = "‮"
+_RLO = "\u202e"
 _SHOWN = "\\u202e"
 _PYPROJECT = """\
 [build-system]
