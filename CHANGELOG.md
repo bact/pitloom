@@ -77,9 +77,9 @@ and this project adheres to
 - A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A Hub target naming no model is refused before any library or option message;
-  `generate_git_sbom()` never clones a Hub model ([#999])
+  `generate_git_sbom()` never clones a Hub model ([#641])
 - A one-part Hub URL (`hf.co/gpt2`) is that model, as a `base_model` link reads
-  it; a `.` or `..` Hub path part is refused ([#999])
+  it; a `.` or `..` Hub path part is refused ([#641])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -101,7 +101,7 @@ and this project adheres to
 [#630]: https://github.com/bact/pitloom/pull/630
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
-[#999]: https://github.com/bact/pitloom/pull/999
+[#641]: https://github.com/bact/pitloom/pull/641
 
 ## [0.25.1] - 2026-11-28
 
