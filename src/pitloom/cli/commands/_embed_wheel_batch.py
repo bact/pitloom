@@ -112,6 +112,7 @@ def resolve_project_dir_and_config(
             include_locked_dependencies=False,
             include_installed_metadata=False,
             quiet=True,
+            require_name=False,
         )
     except FileNotFoundError as exc:
         # read_project()'s own message already names the specific reason

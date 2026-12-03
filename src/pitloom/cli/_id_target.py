@@ -74,6 +74,7 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
         include_locked_dependencies=False,
         include_installed_metadata=False,
         quiet=True,
+        require_name=False,
     )
     table = (
         _SETUP_CFG_TABLE
