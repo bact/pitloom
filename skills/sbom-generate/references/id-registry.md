@@ -70,12 +70,16 @@ agree on it.
   first part the Hub reserves (`models/Foo.gguf`), is kept as given. A 0.25.1
   entry keyed by the last part (`llama`) is not looked up any more, with no
   line. Nor is a mixed-case one (`Org-A/Llama`), unless it records the
-  SHA-256 of the model file a run reads: then its id is reused (`INFO:`).
-  Otherwise a `loom.Run` says one `WARNING:` and a new id is minted
-  (`registry-entry-missing/key-case` in
-  [messages-id-registry-ids.md](messages-id-registry-ids.md)). To keep an old
-  id the user renames its key to the whole id in lower case
-  (<https://bact.github.io/pitloom/id-registry-keys/#what-changed-for-an-existing-registry>).
+  SHA-256 of the model file a `loom.Run` reads: then that run reuses its id
+  (`INFO:`; no other command does). Otherwise a `loom.Run` says one
+  `WARNING:` and a new id is minted: `registry-entry-missing/key-case` when
+  a rename of the key to the whole id in lower case keeps the old id (the
+  line says to also record the model's SHA-256 in an entry with none, and to
+  delete first the entry a saving run recorded), `registry-hash-conflict`
+  for an entry with another SHA-256 (new content: nothing to rename),
+  `registry-hash-missing` for a hashed entry and a model with no `path=`
+  ([messages-id-registry-ids.md](messages-id-registry-ids.md),
+  <https://bact.github.io/pitloom/id-registry-keys/#what-changed-for-an-existing-registry>).
 - **Per-document entities**: a harvest also writes, by name, every agent
   (the creator, the main package's authors, a model's generic producer
   `Agent`, a fragment's `Person`/`Organization`), `Tool` and licence entries
