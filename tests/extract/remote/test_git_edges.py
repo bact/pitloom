@@ -240,8 +240,7 @@ def test_any_other_failure_of_the_project_read_passes_untouched(
 
 
 def test_the_hint_looks_a_few_folders_deep_only(tmp_path: Path) -> None:
-    """A project five folders down is not listed; a checkout with no project
-    anywhere has no hint."""
+    """Five folders down is out of reach; no project anywhere gives no hint."""
     deep = tmp_path / "a" / "b" / "c" / "d" / "e"
     deep.mkdir(parents=True)
     (deep / "setup.py").write_text("", encoding="utf-8")
@@ -275,8 +274,7 @@ def test_the_hint_looks_a_few_folders_deep_only(tmp_path: Path) -> None:
 def test_which_addresses_are_remote_but_not_fetched(
     source: str, expected: bool
 ) -> None:
-    """An ssh, git, file or scp-style address is told apart from a path, a
-    Windows drive and a supported URL."""
+    """ssh, git, file, scp-style: not a path, a drive or a supported URL."""
     assert is_unsupported_remote_url(source) is expected
 
 
