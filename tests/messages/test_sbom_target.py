@@ -47,22 +47,27 @@ _NO_PROJECT = "no Python project (pyproject.toml, setup.cfg or setup.py)"
 
 
 def test_the_module_has_its_codes() -> None:
-    """Only the decisions are said with no effect on the SBOM; every refusal
-    writes none."""
+    """The decisions are said with no effect on the SBOM, but for a Hub
+    URL's file or directory not read; every refusal writes none."""
     assert [m.code for m in _sbom_target.ENTRIES] == [
         "target-ambiguous",
         "target-ambiguous/git-page",
         "target-ambiguous/hf-url",
+        "target-ambiguous/hf-url-path",
         "project-or-model-not-found",
         "model-ambiguous",
         "model-ambiguous/over-cap",
         "project-not-found",
         "project-not-found/model-files",
     ]
-    assert [m.since for m in _sbom_target.ENTRIES] == ["0.23.4", "0.25.0", "0.25.0"] + [
-        "0.23.4"
-    ] * 5
-    assert [m.effect for m in _sbom_target.ENTRIES] == ["none"] * 3 + [
+    assert [m.since for m in _sbom_target.ENTRIES] == [
+        "0.23.4",
+        "0.25.0",
+        "0.25.0",
+        "0.25.2",
+    ] + ["0.23.4"] * 5
+    # A file or directory of a Hub URL not read leaves the SBOM thinner.
+    assert [m.effect for m in _sbom_target.ENTRIES] == ["none"] * 3 + ["thinner"] + [
         "not-written"
     ] * 5
 

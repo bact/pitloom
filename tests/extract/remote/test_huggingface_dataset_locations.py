@@ -1,0 +1,125 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Where a Hub model card's dataset is located: a Hub dataset id at its
+dataset page, a Hub dataset page by its id, any other text (a plain name, a
+reserved owner, another URL) nowhere, and only an id is looked up; on every
+surface that reads a Hub model.
+
+See also: tests/extract/remote/test_huggingface_dataset.py (the lookup) and
+tests/extract/remote/test_huggingface_field_datasets.py (the card's shapes).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import cast
+from unittest.mock import patch
+
+import pytest
+
+from pitloom.assemble import generate
+from pitloom.core.hub_dataset_id import hub_dataset_page, is_hub_dataset_id
+from pitloom.extract.remote import huggingface_dataset as hub_dataset
+from pitloom.extract.remote import read_huggingface
+from pitloom.extract.remote.huggingface_field import _extract_datasets
+from tests._author_routes import CREATED
+from tests.conformance.g7ai_shared import without_licence_database
+from tests.conformance.g7ai_surfaces import MODEL_SURFACES
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    _make_card_data,
+    _patch_hf_calls,
+)
+
+_DS = "https://huggingface.co/datasets/"
+_SOURCE = "Source: Hugging Face Hub | Field: model card YAML (datasets)"
+
+#: Card entry -> (name, download location, name's provenance method).
+_CASES = {
+    "o/d": ("o/d", f"{_DS}o/d", None),
+    "squad": ("squad", f"{_DS}squad", None),  # a legacy id has no owner
+    f"{_DS}o/e": ("o/e", f"{_DS}o/e", "hub_dataset_id"),
+    " http://huggingface.co/datasets/o/f/ ": (
+        "o/f",
+        "http://huggingface.co/datasets/o/f/",
+        "hub_dataset_id",
+    ),
+    "wikipedia + bookcorpus": ("wikipedia + bookcorpus", None, None),
+    "Models/y": ("Models/y", None, None),  # a reserved owner, any case
+    "docs/x": ("docs/x", None, None),
+    f"{_DS}docs/x": (f"{_DS}docs/x", None, None),
+    f"{_DS}o/d/tree/main": (f"{_DS}o/d/tree/main", None, None),
+    "https://example.org/o/g": ("https://example.org/o/g", None, None),
+    "http://[::1": ("http://[::1", None, None),  # urlsplit refuses it
+}
+
+
+@pytest.mark.parametrize("entry", list(_CASES), ids=range(len(_CASES)))
+def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
+    name, location, method = _CASES[entry]
+    (ref,) = _extract_datasets({"card_data": {"datasets": [entry]}}, [], {}, "m")
+    meta = ref.metadata
+    assert (meta.name, meta.download_url) == (name, location)
+    named_by = f"{_SOURCE} | Method: {method}" if method else _SOURCE
+    assert meta.provenance["name"] == named_by
+    if method:
+        assert meta.provenance["download_url"] == _SOURCE
+
+
+def test_a_page_and_its_id_are_one_dataset_located_by_the_first() -> None:
+    card = {"card_data": {"datasets": [f"{_DS}o/d", "O/D"]}}
+    (ref,) = _extract_datasets(card, [], {}, "m")
+    assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{_DS}o/d")
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("o/d", True), ("squad", True), ("docs", True), ("Docs/x", False)],
+)
+def test_a_reserved_owner_is_no_dataset_id(name: str, expected: bool) -> None:
+    assert is_hub_dataset_id(name) is expected
+    assert (hub_dataset_page(f"{_DS}{name}") == name) is expected
+
+
+def test_only_a_dataset_id_is_looked_up() -> None:
+    card = _make_card_data(datasets=[*_CASES, "o/d"])
+    with (
+        _patch_hf_calls(card_data=card),
+        patch.object(hub_dataset, "_load_dataset_info", return_value=None) as info,
+    ):
+        read_huggingface("acme/model")
+    asked = [c.args[0] for c in info.call_args_list]
+    assert asked == ["o/d", "squad", "o/e", "o/f"]
+
+
+def _locations(sbom: str) -> dict[str, tuple[str | None, str | None]]:
+    """Each dataset package of *sbom*: its location and package URL."""
+    return {
+        e["name"]: (e.get("software_downloadLocation"), e.get("software_packageUrl"))
+        for e in json.loads(sbom)["@graph"]
+        if e["type"] == "dataset_DatasetPackage"
+    }
+
+
+def _generate(source: Path, _scratch: Path, _mp: pytest.MonkeyPatch) -> str:
+    with without_licence_database():
+        return generate(source, creation_metadata=CREATED)
+
+
+@pytest.mark.parametrize("surface", [*MODEL_SURFACES, "generate"])
+def test_each_surface_writes_no_made_up_location(
+    surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)  # "acme/model" must not name a local path
+    card = _make_card_data(datasets=["docs/x", "a + b", f"{_DS}o/e", "o/d"])
+    run = MODEL_SURFACES.get(surface, _generate)
+    with _patch_hf_calls(card_data=card):
+        sbom = run(cast(Path, "acme/model"), tmp_path, monkeypatch)
+    found = _locations(sbom)
+    assert found["docs/x"] == found["a + b"] == (None, None)
+    for hub_id in ("o/d", "o/e"):
+        assert found[hub_id][0] == f"{_DS}{hub_id}"
+    assert "datasets/docs" not in sbom and "a + b" in sbom

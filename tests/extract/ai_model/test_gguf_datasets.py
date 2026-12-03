@@ -237,6 +237,8 @@ def test_a_hub_dataset_page_names_the_dataset_by_its_hub_id(
         "https://HuggingFace.co/allenai/c4",  # gguf-py's pattern: exact case
         "https://huggingface.co/allenai/c4/",
         "https://huggingface.co/datasets/a--b/c",  # no Hub id
+        "https://huggingface.co/datasets/docs/x",  # a reserved owner
+        "https://huggingface.co/datasets/Models/y",
     ],
 )
 def test_any_other_repo_url_is_kept_as_written(tmp_path: Path, repo_url: str) -> None:

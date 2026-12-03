@@ -6,6 +6,7 @@
 """What a directory named for an SBOM is, or is not: ``target-ambiguous`` (a
 directory, or a file that is not a model, read for what it holds; with
 ``/git-page``, what a Git URL names; with ``/hf-url``, what a Hugging Face
+URL names; with ``/hf-url-path``, a file or directory a Hugging Face model
 URL names),
 ``project-or-model-not-found`` (neither a Python project nor an AI model
 file), ``model-ambiguous`` (several AI model files, none named; with
@@ -150,6 +151,34 @@ TARGET_AMBIGUOUS_HF_URL: Final = Message(
     "another, give its URL.",
     subject_key="URL",
     since=_GIT_SINCE,
+)
+
+#: A Hugging Face model URL naming a file or directory of the repository.
+HF_URL_PATH_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: names %(path)s in the repository; the SBOM "
+    "describes the repository, not that file or directory",
+)
+TARGET_AMBIGUOUS_HF_URL_PATH: Final = Message(
+    code="target-ambiguous/hf-url-path",
+    condition="ambiguous",
+    lines=(HF_URL_PATH_LINE,),
+    summary="A Hugging Face model URL names a file or directory of the "
+    "repository after a page kind and a revision (/resolve/main/<file>, "
+    "/blob/main/<file>, /tree/main/<directory>). Pitloom reads a Hub model "
+    "as a repository: its metadata, model card and configuration, no model "
+    "file.",
+    did="Read the repository the URL names, said before anything is "
+    "fetched; the SBOM has no element for the file or directory, and no "
+    "format or hash of it.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user the SBOM describes the Hugging Face repository, "
+    "not the file or directory their URL names. For one model file they "
+    "download it and run loom model on the local file. Do not download it "
+    f"for them; {ASK_FIRST}",
+    subject_key="URL",
+    since="0.25.2",
 )
 
 #: What a directory with no project config holds none of.
@@ -332,6 +361,7 @@ ENTRIES: Final = (
     TARGET_AMBIGUOUS,
     TARGET_AMBIGUOUS_GIT_PAGE,
     TARGET_AMBIGUOUS_HF_URL,
+    TARGET_AMBIGUOUS_HF_URL_PATH,
     NO_SBOM_TARGET,
     MODEL_AMBIGUOUS,
     MODEL_AMBIGUOUS_OVER_CAP,

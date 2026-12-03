@@ -84,6 +84,10 @@ and this project adheres to
   `generate_git_sbom()` never clones a Hub model ([#641])
 - A one-part Hub model target (`hf.co/gpt2`, `/gpt2/tree/main`) or a `.`/`..`
   Hub path part is refused (`hf-url-invalid`) on every surface ([#641])
+- A Hub card dataset that is no Hub dataset id (a plain name, a reserved owner)
+  gets no made-up download location; a dataset page is named by its id ([#999])
+- A Hub model URL naming a file or folder (`/resolve/main/<file>`) warns that the
+  repository, not that file, is read (`target-ambiguous/hf-url-path`) ([#999])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -109,6 +113,7 @@ and this project adheres to
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
 [#641]: https://github.com/bact/pitloom/pull/641
+[#999]: https://github.com/bact/pitloom/pull/999
 
 ## [0.25.1] - 2026-11-28
 

@@ -49,6 +49,7 @@ from pitloom.messages.targets import (
     HUB_MODEL_NOT_LOCAL_LINES,
     HUB_MODEL_NOT_PROJECT_LINES,
     TARGET_AMBIGUOUS_HF_URL,
+    TARGET_AMBIGUOUS_HF_URL_PATH,
     TARGET_WRONG_FORMAT,
 )
 
@@ -65,6 +66,7 @@ __all__ = [
     "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
+    "url_path",
     "url_revision",
 ]
 
@@ -186,13 +188,11 @@ def _reserved_bare_id(source: str) -> bool:
     )
 
 
-def url_revision(source: str) -> str | None:
-    """The revision a Hub model URL names after a page kind
-    (``<id>/tree/<rev>``, ``<id>/blob/<rev>/<file>``, ``<id>/commit/<sha>``,
-    a one-part id's ``gpt2/tree/<rev>`` too), as written; a Hub ref
-    ``refs/<kind>/<name>`` (``refs/pr/1``) is three segments. ``None`` when it
-    names none, or ``main`` or ``refs/heads/main`` (percent-decoded), the
-    Hub's default branch."""
+def _page_parts(source: str) -> list[str] | None:
+    """The path parts of the Hub model URL *source* after its model id, from
+    its page kind on (``tree``, ``main``, ``sub``), a one-part id's
+    (``gpt2/tree/<rev>``) too; ``None`` when it names no revision page
+    (:data:`_REVISION_PAGES`) or nothing after one."""
     url_match = _HF_URL_RE.match(source.strip())
     if url_match is None:
         return None
@@ -202,15 +202,47 @@ def url_revision(source: str) -> str | None:
         segments = [url_match.group(1).split("/")[1], *segments]
     if len(segments) < 2 or segments[0] not in _REVISION_PAGES:
         return None
-    width = 3 if segments[1] == "refs" and len(segments) >= 4 else 1
-    revision = "/".join(segments[1 : 1 + width])
+    return segments
+
+
+def _revision_width(segments: list[str]) -> int:
+    """How many of *segments* (from :func:`_page_parts`) after the page kind
+    are the revision: a Hub ref ``refs/<kind>/<name>`` (``refs/pr/1``) is
+    three, any other one."""
+    return 3 if segments[1] == "refs" and len(segments) >= 4 else 1
+
+
+def url_revision(source: str) -> str | None:
+    """The revision a Hub model URL names after a page kind
+    (``<id>/tree/<rev>``, ``<id>/blob/<rev>/<file>``, ``<id>/commit/<sha>``,
+    a one-part id's ``gpt2/tree/<rev>`` too), as written; a Hub ref
+    ``refs/<kind>/<name>`` (``refs/pr/1``) is three segments. ``None`` when it
+    names none, or ``main`` or ``refs/heads/main`` (percent-decoded), the
+    Hub's default branch."""
+    segments = _page_parts(source)
+    if segments is None:
+        return None
+    revision = "/".join(segments[1 : 1 + _revision_width(segments)])
     return None if unquote(revision) in _DEFAULT_BRANCH_NAMES else revision
+
+
+def url_path(source: str) -> str | None:
+    """The file or directory a Hub model URL names after its page kind and
+    revision (``<id>/resolve/<rev>/<file>``, ``<id>/tree/<rev>/<dir>``), as
+    written; ``None`` when it names none (``<id>/tree/main``, a commit
+    page)."""
+    segments = _page_parts(source)
+    if segments is None or segments[0] == "commit":
+        return None
+    return "/".join(segments[1 + _revision_width(segments) :]) or None
 
 
 def log_hf_url_revision(source: str) -> None:
     """One ``WARNING:`` when the Hub model URL *source* names a revision
     (:func:`url_revision`): its files are read at the default branch, not
-    at that revision. Said by
+    at that revision; and one when it names a file or directory
+    (:func:`url_path`): the repository is read, not that file or directory.
+    Said by
     :func:`~pitloom.extract.remote.huggingface.read_huggingface` before
     anything is fetched (offline too)."""
     revision = url_revision(source)
@@ -221,6 +253,15 @@ def log_hf_url_revision(source: str) -> None:
             logging.WARNING,
             url=shown_url(source.strip()),
             ref=revision,
+        )
+    path = url_path(source)
+    if path is not None:
+        emit(
+            log,
+            TARGET_AMBIGUOUS_HF_URL_PATH,
+            logging.WARNING,
+            url=shown_url(source.strip()),
+            path=path,
         )
 
 

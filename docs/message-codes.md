@@ -28,7 +28,7 @@ the table of prefixes.
 
 - [AI models](message-codes-models.md): 13 codes
 - [Model fields](message-codes-model-fields.md): 7 codes
-- [Targets](message-codes-targets.md): 15 codes
+- [Targets](message-codes-targets.md): 16 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 9 codes
@@ -237,6 +237,7 @@ the table of prefixes.
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
+| [`target-ambiguous/hf-url-path`](message-codes-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](message-codes-targets.md#target-wrong-format) | ERROR | 0.25.0 |
 | [`temp-dir-unusable`](message-codes-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](message-codes-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |
