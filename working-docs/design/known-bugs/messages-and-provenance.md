@@ -172,6 +172,11 @@ entries stay in the last section for history.
   each such subject a collector and one line (`PACKAGE=`, `FILE=`).
   *Found 2026-12-02, review of #630.*
 
+- [ ] **`loom enrich a/..` names the path absolute (S).** Found in the
+  0.25.2 docs sweep: its `model-wrong-format` error quotes the resolved
+  working directory, while `loom model a/..` quotes `'a/..'` as typed. Quote
+  the typed path through the shared helper.
+
 ## Fixed
 
 Kept for history, with the PR. A fixed entry moves to

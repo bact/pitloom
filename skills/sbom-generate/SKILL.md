@@ -27,7 +27,7 @@ description: >-
   Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.25.1 (pip, uvx
+  Requires a shell, Python 3.10+ and pitloom >= 0.25.2 (pip, uvx
   or pipx). AI model targets need pitloom[ai] (or a
   format extra such as pitloom[gguf]); --allow-build needs pitloom[build];
   --content-type needs pitloom[content-type]. Needs network access to
@@ -68,10 +68,10 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 ## Requirements
 
-- Python >= 3.10 and **pitloom >= 0.25.1** (with the LicenseID it requires; the
-  licence readings, codes and preflight below are 0.25.1's):
-  `pip install "pitloom>=0.25.1"`, or run ephemeral via `uvx`/`pipx`. Extras
-  take the floor after the extra: `"pitloom[ai]>=0.25.1"`.
+- Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires; the
+  licence readings, codes and preflight below are 0.25.2's):
+  `pip install "pitloom>=0.25.2"`, or run ephemeral via `uvx`/`pipx`. Extras
+  take the floor after the extra: `"pitloom[ai]>=0.25.2"`.
 - AI model targets, and any project or wheel that ships model files, need
   the `ai` extra (`pitloom[ai]`) or a format-specific one
   (`pitloom[gguf]`, `pitloom[huggingface_hub]`, ...; see
@@ -98,14 +98,14 @@ POSIX shell; on Windows use `python` or `py` for `python3` and PowerShell
 equivalents (PowerShell 5.1 has no `&&`: one command per line):
 
 ```bash
-uvx --from "pitloom>=0.25.1" loom generate <target> -o sbom.spdx3.json
-pipx run --spec "pitloom>=0.25.1" loom generate <target> -o sbom.spdx3.json
+uvx --from "pitloom>=0.25.2" loom generate <target> -o sbom.spdx3.json
+pipx run --spec "pitloom>=0.25.2" loom generate <target> -o sbom.spdx3.json
 ```
 
 Install normally only if neither `uv` nor `pipx` is available:
 
 ```bash
-pip install "pitloom>=0.25.1"
+pip install "pitloom>=0.25.2"
 loom generate <target> -o sbom.spdx3.json
 ```
 
@@ -149,7 +149,7 @@ relay, never clone. For a refusal, redirect or model rule, read
 `https://pypi.org/project/<name>/[<version>/]` and read the wheel that fits the
 running Python and platform (Analyzed SBOM; another platform can give another
 SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
-`uvx --from "pitloom>=0.25.1"` or when `loom --version` is 0.24.0 or later**:
+`uvx --from "pitloom>=0.25.2"` or when `loom --version` is 0.24.0 or later**:
 older versions (before 0.24.0) clone it as Git: on one, do not run it; report.
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.
