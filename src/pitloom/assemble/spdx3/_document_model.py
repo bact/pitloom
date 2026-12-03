@@ -264,7 +264,7 @@ def build_enrichment_fragment(
                 escapes=escapes,
             )
         )
-    finish_display_text(model, related, escapes=escapes)
+    finish_display_text(model, related, exporter=exporter, escapes=escapes)
 
     return exporter
 
@@ -392,7 +392,7 @@ def build_model(
         encoder,
         escapes=escapes,
     )
-    finish_ai_package(ai_pkg, model, related, escapes=escapes)
+    finish_ai_package(ai_pkg, model, related, exporter=exporter, escapes=escapes)
 
     sbom = spdx3.software_Sbom(
         spdxId=generate_spdx_id("Sbom", doc_name=doc_name, doc_uuid=doc_uuid),

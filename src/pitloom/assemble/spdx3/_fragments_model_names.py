@@ -41,6 +41,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _merge_comment,
     _merge_scalar,
     _paths_suffix_match,
+    shown_text,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._provenance_encoders import fields_statement_key
@@ -88,8 +89,9 @@ class _BaseModel:
     #: The base's own name and comment (count note dropped), before any fold.
     name: str
     comment: str | None
-    #: Every fragment name, in fold order, once each.
-    names: dict[str, None] = field(default_factory=dict)
+    #: Every fragment name, in fold order, once each: as first given, by
+    #: the name as shown (one name with a control escaped and raw is one).
+    names: dict[str, str] = field(default_factory=dict)
     #: Every fragment model folded into it, in fold order.
     folds: list[_Fold] = field(default_factory=list)
     #: Provenance fields of the base to drop (a fragment's value replaces
@@ -276,7 +278,8 @@ class ModelNames:
         if not model.name:  # a base model with no name takes the fragment's
             return frozenset()
         if not _is_empty(duplicate.name):
-            model.names.setdefault(str(duplicate.name))
+            name = str(duplicate.name)
+            model.names.setdefault(shown_text(name), name)
         return _SKIP_NAME
 
     def drop_provenance(
@@ -306,7 +309,7 @@ class ModelNames:
         emptied: set[spdx3.Annotation] = set()
         for model in sorted(models, key=lambda m: require_spdx_id(m.package)):
             fields = list(model.dropped)
-            names = list(model.names)
+            names = list(model.names.values())
             if len(names) == 1 and _renames(model.name, names[0]):
                 self._rename(model, names[0])
                 fields.append(_NAME)

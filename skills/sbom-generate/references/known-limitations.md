@@ -240,7 +240,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
 - `\u202e`, `\ufeff` and the like in a name, description, type,
   hyperparameter, `ai_informationAboutApplication`, a reference, a
   licence, a Hugging Face base model or dataset, or a model's provenance
-  or enrichment Annotation `statement` (a key or file name it records;
+  `comment` or Annotation `statement` (a key or file name it records;
   for enrichment, text from a README or model card) are escaped
   invisible, bidi or control characters, a URL percent-encoded (U+202E
   can make `txt.exe` read `exe.txt`):

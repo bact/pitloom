@@ -65,6 +65,7 @@ __all__ = [
     "escape_lone_surrogates",
     "escape_lone_surrogates_in",
     "escape_lone_surrogates_in_elements",
+    "holds_display_escape",
     "unescape_display_controls",
 ]
 
@@ -156,6 +157,16 @@ def unescape_display_controls(text: str) -> str:
     if "\\u" not in text:
         return text
     return _UNESCAPE_RE.sub(lambda match: _UNESCAPES[match[0]], text)
+
+
+def holds_display_escape(text: str) -> bool:
+    """Whether *text* holds an escape :func:`escape_display_controls`
+    writes: how a writer handed text escaped earlier (a provenance string,
+    :func:`pitloom.core.provenance.sanitize_provenance_text`) knows to say
+    so. True too for text that held those six characters as its own (that
+    function's note): a reader of the result cannot tell the two apart
+    either."""
+    return "\\u" in text and _UNESCAPE_RE.search(text) is not None
 
 
 def _escape_strings(value: Any) -> Any:

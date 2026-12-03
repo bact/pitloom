@@ -266,7 +266,7 @@ class Spdx3JsonExporter:
         """
         self.object_set.add(license_element)
         if key is not None:
-            self._license_index.setdefault(key, require_spdx_id(license_element))
+            self.index_license(license_element, key)
             return
         if isinstance(license_element, spdx3.simplelicensing_LicenseExpression):
             kind, value = (
@@ -278,6 +278,20 @@ class Spdx3JsonExporter:
             value = (license_element.simplelicensing_licenseText or "").strip()
         if value:
             self._license_index[(kind, value)] = require_spdx_id(license_element)
+
+    def index_license(
+        self,
+        license_element: (
+            spdx3.simplelicensing_LicenseExpression
+            | spdx3.simplelicensing_SimpleLicensingText
+        ),
+        key: tuple[str, str],
+    ) -> None:
+        """Index *license_element*, already added, under *key* too, unless
+        another element holds it: a licence whose text changed after it was
+        added (its display escape) is then found by what it now holds as
+        by what it was built from."""
+        self._license_index.setdefault(key, require_spdx_id(license_element))
 
     def add_relationship(self, relationship: spdx3.Relationship) -> None:
         """Add a relationship to the document.

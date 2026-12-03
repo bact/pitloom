@@ -172,7 +172,8 @@ def _path(tmp_path: Path) -> list[str]:
 
 
 _SCENARIOS: dict[str, tuple[Callable[[Path], list[str]], list[str]]] = {
-    "key": (_key_conflict, ["fragment-conflict"]),
+    # The key is a model's display text too: escaped, with its own line.
+    "key": (_key_conflict, ["fragment-conflict", "text-unsafe"]),
     "value": (_value_conflict, ["fragment-conflict"]),
     "spdx-id": (_spdx_id_conflict, ["fragment-id-conflict"]),
     "name": (_name_conflict, ["fragment-hash-conflict"]),

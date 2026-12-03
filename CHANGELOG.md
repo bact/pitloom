@@ -78,6 +78,9 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
+- A control in a model's file name is named by `text-unsafe` (`statement`,
+  `comment`); a fragment merge puts no raw one back, nor a second licence text
+  ([#999])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -101,6 +104,7 @@ and this project adheres to
 [#636]: https://github.com/bact/pitloom/pull/636
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
+[#999]: https://github.com/bact/pitloom/pull/999
 
 ## [0.25.1] - 2026-11-28
 

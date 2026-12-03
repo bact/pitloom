@@ -23,7 +23,8 @@ def warn_text_unsafe(
 ) -> None:
     """The one ``WARNING:`` (``text-unsafe``) that *properties* (sorted, once
     each) had their display text escaped; *where* names the subject: a
-    model by ``format`` and ``file``, or a loom dataset by ``dataset``.
+    model by ``format`` and ``file``, a loom dataset by ``dataset``, or a
+    package a fragment merge wrote by ``spdx_id``.
 
     Raises:
         ValueError: *where* names neither, or a value does not have its

@@ -21,6 +21,7 @@ from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
+    holds_display_escape,
 )
 
 #: Transparent, re-readable manifest sources.
@@ -49,8 +50,10 @@ class DisplayStatement(NamedTuple):
 
     #: The statement text.
     text: str
-    #: Whether its display escape changed it: it held an invisible or bidi
-    #: control (the ``statement`` of a ``text-unsafe`` warning).
+    #: Whether it holds an invisible or bidi control escaped (the
+    #: ``statement`` of a ``text-unsafe`` warning): its display escape
+    #: changed it, or a provenance string it records held one already
+    #: (:func:`provenance_escaped`).
     escaped: bool
 
     def note_into(self, escapes: StatementEscapes | None, subject: str) -> str:
@@ -77,6 +80,16 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     text = canonical_json(statement)
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)
+
+
+def provenance_escaped(provenance: dict[str, str]) -> bool:
+    """Whether a source string of *provenance* holds a control escaped
+    when it was built (a file or key name,
+    :func:`~pitloom.core.provenance.sanitize_provenance_text`): the escape
+    a later display pass cannot see, since it finds nothing to change. The
+    one test for the statement and the comment written from it
+    (:func:`~pitloom.core.untrusted_text.holds_display_escape`)."""
+    return any(holds_display_escape(source) for source in provenance.values())
 
 
 def fields_statement_key(field: str) -> str:
@@ -188,7 +201,10 @@ class PitloomV1Encoder:
             field: parse_provenance_value(src) for field, src in provenance.items()
         }
         envelope = {"schema": self.schema_url, "kind": "fields", "fields": fields}
-        return display_statement(envelope)
+        shown = display_statement(envelope)
+        return DisplayStatement(
+            shown.text, shown.escaped or provenance_escaped(provenance)
+        )
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {

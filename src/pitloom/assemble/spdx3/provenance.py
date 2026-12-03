@@ -23,7 +23,7 @@ from typing import Any, NamedTuple, TypedDict, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
 from pitloom.assemble.spdx3._provenance_comment import (
     PROVENANCE_COMMENT_PREFIX,
     build_provenance_comment,
@@ -41,6 +41,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     encode_display,
     filter_high_signal,
     is_license_concluded,
+    provenance_escaped,
     resolve_encoder,
 )
 from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
@@ -447,8 +448,10 @@ def emit_provenance(
 ) -> spdx3.Annotation | None:
     """Write provenance for *subject* as an Annotation, a ``.comment``, or
     both; return the Annotation added, if any. *annotation_spdx_id* is an
-    id minted earlier for it (default: minted now). *escapes* collects a
-    statement's display escape for *subject*'s model (``None``: none)."""
+    id minted earlier for it (default: minted now). *escapes* collects,
+    for *subject*'s model (``None``: none), a statement's display escape
+    and a comment written from provenance that held an escape already
+    (:func:`~pitloom.assemble.spdx3._provenance_encoders.provenance_escaped`)."""
     config = provenance_config or ProvenanceConfig()
     provenance_format = config.format
     provenance_detail = config.detail
@@ -470,6 +473,8 @@ def emit_provenance(
             subject.comment = (
                 f"{subject.comment}\n{comment}" if subject.comment else comment
             )
+            if escapes is not None and provenance_escaped(provenance):
+                escapes.note(require_spdx_id(subject), COMMENT)
 
     if provenance_format in ("annotation", "both"):
         annotation = build_provenance_annotation(

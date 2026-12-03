@@ -105,6 +105,27 @@ class LicenseElement(NamedTuple):
         return self.spdx_id == INDIVIDUAL_BY_KIND["noassertion"].iri
 
 
+#: The licence element types of the simpleLicensing profile.
+LICENSE_TYPES = (
+    spdx3.simplelicensing_LicenseExpression,
+    spdx3.simplelicensing_SimpleLicensingText,
+)
+
+
+def license_text(
+    element: (
+        spdx3.simplelicensing_LicenseExpression
+        | spdx3.simplelicensing_SimpleLicensingText
+    ),
+) -> str:
+    """What a licence *element* holds, as stored: the text of a
+    ``SimpleLicensingText``, the expression of a ``LicenseExpression``;
+    ``""`` when it has none."""
+    if isinstance(element, spdx3.simplelicensing_SimpleLicensingText):
+        return element.simplelicensing_licenseText or ""
+    return element.simplelicensing_licenseExpression or ""
+
+
 def license_key(
     element: (
         spdx3.simplelicensing_LicenseExpression

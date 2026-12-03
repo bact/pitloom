@@ -12,8 +12,10 @@ merging), :mod:`pitloom.assemble.spdx3._fragments_hashes` (digest conflicts),
 :mod:`pitloom.assemble.spdx3._fragments_ids` (ids minted during a merge),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (a base model's name),
 :mod:`pitloom.assemble.spdx3._fragments_generated` (the values Pitloom
-generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
-``not_measured`` entry a merged value supersedes).
+generated for it), :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
+``not_measured`` entry a merged value supersedes) and
+:mod:`pitloom.assemble.spdx3._fragments_display_text` (the display text a
+fragment brought raw).
 """
 
 from __future__ import annotations
@@ -24,6 +26,9 @@ from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_display_text import (
+    escape_merged_display_text,
+)
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -171,9 +176,11 @@ class _MergeIndex:
         """Settle what needs every fragment folded: the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
-        elements a fragment folded into."""
+        elements a fragment folded into, then the display text a fragment
+        brought raw (:func:`escape_merged_display_text`)."""
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
+        escape_merged_display_text(self.exporter)
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment

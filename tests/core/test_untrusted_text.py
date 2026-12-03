@@ -33,6 +33,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
     escape_lone_surrogates,
     escape_lone_surrogates_in,
+    holds_display_escape,
 )
 from pitloom.logging_config import loggable
 
@@ -103,6 +104,26 @@ def test_adversarial_text(text: str, expected: str) -> None:
     assert shown == expected
     assert escape_display_controls(shown) == shown  # stable on its own output
     assert not DISPLAY_CONTROLS & set(shown)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("ev\\u202eil.gguf", True),
+        ("\\ufeff", True),
+        ("a\\udb40\\udc01", True),  # a tag character's surrogate pair
+        ("ev\u202eil.gguf", False),  # the control itself is no escape
+        ("a\\u202Eb", False),  # upper-case hex: not what is written
+        ("\\u0041 \\u00e9 \\ud83d\\ude00", False),  # no display control
+        ("C:\\users\\u202", False),
+        ("", False),
+    ],
+    ids=["rlo", "bom", "tag", "raw", "upper", "other", "cut", "empty"],
+)
+def test_text_holding_an_escape_is_told(text: str, expected: bool) -> None:
+    assert holds_display_escape(text) is expected
+    # every text the escape changes holds one afterwards
+    assert holds_display_escape(escape_display_controls(f"{text}\u200b"))
 
 
 def test_the_json_form_decodes_to_the_escaped_strings() -> None:

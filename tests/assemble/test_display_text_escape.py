@@ -27,6 +27,7 @@ from pitloom import __main__
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.assemble.spdx3.ai import finish_ai_package
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import crfsuite
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.formats.crfsuite import (
@@ -281,7 +282,7 @@ def test_a_hub_model_is_named_by_its_url(caplog: pytest.LogCaptureFixture) -> No
     package = spdx3.ai_AIPackage(
         spdxId="urn:x", name="m", description=model.description
     )
-    finish_ai_package(package, model)
+    finish_ai_package(package, model, exporter=Spdx3JsonExporter())
     assert package.description == "a\\u202e"
     assert _escape_warnings(caplog) == [
         "FORMAT=huggingface FILE=https://huggingface.co/o/m: invisible or bidi "

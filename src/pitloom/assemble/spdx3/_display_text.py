@@ -13,8 +13,11 @@ relationships between them. Text is escaped as text, an IRI percent-encoded
 (:mod:`pitloom.core.untrusted_text`).
 
 An Annotation statement is escaped where it is written
-(:func:`pitloom.assemble.spdx3._provenance_encoders.display_statement`);
-:class:`StatementEscapes` carries, per model, which of them changed.
+(:func:`pitloom.assemble.spdx3._provenance_encoders.display_statement`),
+a file or key name in a provenance string where that string is built
+(:func:`pitloom.core.provenance.sanitize_provenance_text`);
+:class:`StatementEscapes` carries, per model, which statements and
+provenance comments hold such an escape.
 
 See also: :func:`pitloom.assemble.spdx3._ai_package.finish_ai_package`
 (the one warning per model).
@@ -36,6 +39,7 @@ from pitloom.core.untrusted_text import (
 __all__ = [
     "BASE_MODEL",
     "BASE_MODEL_RELATIONSHIP",
+    "COMMENT",
     "DATASET",
     "DATASET_CREATOR",
     "DATASET_RELATIONSHIP",
@@ -67,6 +71,10 @@ LICENSE = "license"
 LICENSE_RELATIONSHIP = "license relationship"
 MODEL_ORIGINATOR = "model originator"
 MODEL_SUPPLIER = "model supplier"
+#: The property a warning names for a provenance comment
+#: (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`) written from
+#: a provenance string that held an escape.
+COMMENT = "comment"
 #: Every label, for the catalogue's drift test.
 LABELS = (
     BASE_MODEL,
@@ -172,33 +180,41 @@ def escape_element_display_text(element: spdx3.Element) -> list[str]:
 
 class StatementEscapes:
     """The subjects of one model's Annotations whose statement was written
-    with an invisible or bidi control escaped.
+    with an invisible or bidi control escaped, and those whose provenance
+    comment was.
 
-    The seam between the statement writers and the warning: the surface
+    The seam between the provenance writers and the warning: the surface
     assembling a model makes one, hands it to each writer of a statement
     about one of the model's elements
     (:func:`~pitloom.assemble.spdx3.provenance.emit_provenance` and
     :func:`~pitloom.assemble.spdx3.provenance.build_enrichment_annotation`,
     directly or through the dataset and licence builders), which notes a
-    subject when its encoder reports an escape, then to
-    :func:`escaped_properties`. One per model, never shared: an element
-    another model made (a licence both state) is named by that model.
+    subject when its encoder reports an escape, or when the provenance it
+    writes as a comment held one, then to :func:`escaped_properties`. One
+    per model, never shared: an element another model made (a licence both
+    state) is named by that model.
     """
 
-    __slots__ = ("_subjects",)
+    __slots__ = ("_noted",)
 
     def __init__(self) -> None:
-        self._subjects: set[str] = set()
+        self._noted: set[tuple[str, str]] = set()
 
-    def note(self, subject: str) -> None:
-        """Record that a statement about *subject* (an ``spdxId``) had a
-        control escaped."""
-        self._subjects.add(subject)
+    def note(self, subject: str, prop: str = STATEMENT) -> None:
+        """Record that *prop* (:data:`STATEMENT`, the statement of an
+        Annotation about it, or :data:`COMMENT`, its own) of *subject* (an
+        ``spdxId``) had a control escaped."""
+        self._noted.add((subject, prop))
+
+    @property
+    def noted(self) -> frozenset[tuple[str, str]]:
+        """Every ``(subject, property)`` noted."""
+        return frozenset(self._noted)
 
     @property
     def subjects(self) -> frozenset[str]:
         """Every subject noted."""
-        return frozenset(self._subjects)
+        return frozenset(subject for subject, _ in self._noted)
 
 
 def escaped_properties(
@@ -211,9 +227,10 @@ def escaped_properties(
     (``""`` for a model's own package); return the properties changed, each
     after its label, sorted and once each (``dataset name``, ``name``).
 
-    Each subject of *escapes* adds ``statement``: after its label when it
-    is one of *elements*, else bare (the model's own package, when not
-    among them: the enrichment fragment's, built by the base document)."""
+    Each subject of *escapes* adds what was noted of it (``statement``,
+    ``comment``): after its label when it is one of *elements*, else bare
+    (the model's own package, when not among them: the enrichment
+    fragment's, built by the base document)."""
     items = list(elements)
     labels = {e.spdxId: label for label, e in items}
     names = {
@@ -221,7 +238,7 @@ def escaped_properties(
         for label, element in items
         for prop in escape_element_display_text(element)
     }
-    for subject in escapes.subjects if escapes else ():
+    for subject, prop in escapes.noted if escapes else ():
         label = labels.get(subject, "")
-        names.add(f"{label} {STATEMENT}" if label else STATEMENT)
+        names.add(f"{label} {prop}" if label else prop)
     return tuple(sorted(names))

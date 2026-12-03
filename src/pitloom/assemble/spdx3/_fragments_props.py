@@ -5,6 +5,11 @@
 
 """Property comparison and merging for SPDX 3 fragment unification.
 
+Text is compared as a reader is shown it (:data:`shown_text`): a build
+writes a model's display text with its invisible and bidi controls escaped
+(:mod:`pitloom.assemble.spdx3._display_text`), a fragment may hold the same
+text raw, and the two are one value, not a conflict.
+
 See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge that
 calls these) and :mod:`pitloom.assemble.spdx3.fragments` (facade).
 """
@@ -24,6 +29,7 @@ from pitloom.core.model_parameters import (
     is_parameter_count_text,
     with_parameter_count_note,
 )
+from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_describe import describe_value, property_names
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages.fragments import DescribedValue, warn_property_conflict
@@ -32,6 +38,11 @@ log = logging.getLogger(__name__)
 
 _SKIP_MERGE_PROPS = frozenset({"creationInfo", "_id"})
 _KEYED_DICT_PROPS = frozenset({"ai_hyperparameter", "ai_metric"})
+
+
+#: Text as a merge compares it: each invisible or bidi control as its
+#: display escape, so text a build escaped equals the same text held raw.
+shown_text = escape_display_controls
 
 
 def _class_properties(obj: spdx3.SHACLObject) -> Iterable[str]:
@@ -53,7 +64,8 @@ def _normalize_value(value: Any) -> Any:
 
     An element reference compares by id, whether it is the element object
     (a deserialised fragment links its own) or the id string (a build
-    writes ids); an object with no id (a ``Hash``) by its content."""
+    writes ids); an object with no id (a ``Hash``) by its content; text
+    as shown (:data:`shown_text`)."""
     if value is None:
         return (0, None)
     if isinstance(value, spdx3.Element) and value.spdxId:
@@ -64,6 +76,8 @@ def _normalize_value(value: Any) -> Any:
         return (2, tuple(_normalize_value(v) for v in value))
     if isinstance(value, (list, tuple)):
         return (2, tuple(_normalize_value(v) for v in value))
+    if isinstance(value, str):
+        return (3, "str", shown_text(value))
     return (3, type(value).__name__, value)
 
 
@@ -90,7 +104,8 @@ def _paths_suffix_match(a: Any, b: Any) -> bool:
     different depths."""
     if not isinstance(a, str) or not isinstance(b, str):
         return False
-    return a.endswith("/" + b) or b.endswith("/" + a)
+    first, second = shown_text(a), shown_text(b)
+    return first.endswith("/" + second) or second.endswith("/" + first)
 
 
 def _differs(canonical_val: Any, dup_val: Any) -> bool:
@@ -155,7 +170,9 @@ def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -
         if not _is_empty(dup_val):
             canonical.comment = dup_val
         return
-    if not _is_empty(dup_val) and dup_val != canonical_val:
+    if not _is_empty(dup_val) and shown_text(str(dup_val)) != shown_text(
+        str(canonical_val)
+    ):
         separator = _comment_separator(str(canonical_val), str(dup_val))
         canonical.comment = f"{canonical_val}{separator}{dup_val}"
 
@@ -224,13 +241,14 @@ def _merge_dictionary_entries(
         return
 
     by_key: dict[str, Any] = {
-        entry.key: entry
+        shown_text(entry.key): entry
         for entry in reversed(canonical_entries)
         if getattr(entry, "key", None)
     }
     merged = list(canonical_entries)
     for entry in dup_entries:
         key = getattr(entry, "key", None)
+        key = key if key is None else shown_text(key)
         if key is not None and key in by_key:
             _merge_colliding_entry(canonical, pyname, by_key[key], entry)
             continue
