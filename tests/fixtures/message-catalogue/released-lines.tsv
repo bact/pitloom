@@ -1,4 +1,4 @@
-# released-lines 0.25.1
+# released-lines 0.25.2
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not copied
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not listed
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: overwritten by later entry %(later_member)s; not copied
@@ -96,6 +96,7 @@ dataset-name-missing	ERROR	FILE=%(file)s: Croissant document has no name; not re
 dataset-name-missing	ERROR	FILE=%(file)s: no dataset name: the Croissant name is a value of type %(dataset_value_type)s, not text; not read
 datetime-missing	WARNING	Merge: no fragment states a creation time; created set to %(datetime)s
 datetime-not-recordable	INFO	ARCHIVE=%(archive)s: SBOM entry dated 1980-01-01, the earliest a ZIP archive can record; the SBOM's created keeps the true date
+datetime-not-recordable	WARNING	ARCHIVE=%(archive)s: SBOM entry dated 2107-12-31, the latest a ZIP archive can record; the SBOM's created keeps the true date
 datetime-unpinned	INFO	Pitloom build hook: created and builtTime come from the clock; set SOURCE_DATE_EPOCH or creation-datetime to pin them
 dependency-name-ambiguous	INFO	PACKAGE=%(package)s: a direct reference; not looked up on PyPI
 dependency-pin-conflict	WARNING	PACKAGE=%(package)s: lock and declared exact pin disagree; kept the declared %(kept)s, dropped the locked %(dropped)s
@@ -131,6 +132,8 @@ extra-gate-ambiguous	WARNING	dependency %(dependency)s: needs extras %(extra_nam
 extra-gate-unusable	WARNING	PACKAGE=%(package)s: the extra marker of %(dependency)s cannot be isolated; recorded as required
 extra-gate-unusable	WARNING	PACKAGE=%(package)s: the extra marker of self-reference %(dependency)s cannot be isolated; the extras it requests recorded as required
 field-not-recordable	INFO	FORMAT=%(format)s FILE=%(file)s: no SPDX 3.0.1 property: %(elements)s
+field-not-recordable/fragment	WARNING	DATASET=%(dataset)s: an enrichment fragment cannot carry its download location from the model card; generate_model_sbom(enrich=True) records it
+field-not-recordable/fragment	WARNING	DATASET=%(dataset)s: an enrichment fragment cannot carry its download location from the model card; loom model --enrich records it
 file-ambiguous	INFO	PYPI=%(name)s VERSION=%(version)s: %(number)s sdists; using %(file)s
 file-ambiguous	INFO	PYPI=%(name)s VERSION=%(version)s: %(number)s wheels match this environment; using %(file)s, the best-ranked
 file-ambiguous	INFO	PYPI=%(name)s: generate() reads the wheel; generate_pypi_sbom('%(url)s', kind='sdist') reads the sdist
@@ -158,6 +161,7 @@ file-unreadable	WARNING	DIR=%(dir)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read for %(field)s; %(failure)s
 file-unreadable	WARNING	FORMAT=%(format)s FILE=%(file)s: could not read header; %(failure)s
+file-unreadable/not-declared-encoding	WARNING	FILE=%(file)s: could not read %(use)s; not text of the encoding its coding cookie names: %(failure)s
 file-unreadable/not-utf8	ERROR	FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s
 file-unreadable/not-utf8	WARNING	FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s
 file-unreadable/not-utf8	WARNING	FILE=%(file)s: could not read for %(field)s; not UTF-8: %(failure)s
@@ -194,11 +198,17 @@ git-redirect-unusable	INFO	URL=%(url)s: could not be checked for a redirect (%(w
 git-ref-not-found	ERROR	URL=%(url)s: no branch or tag %(ref)s; a commit needs its full 40 or 64 hex digits
 git-repository-unusable	ERROR	git %(command)s: %(error)s; nothing fetched
 git-repository-unusable/empty	ERROR	URL=%(url)s: an empty repository (no commits); nothing read
+git-url-invalid	ERROR	URL=%(url)s: a Hugging Face Space or kernel URL needs <area>/<owner>/<name> as its path, a dataset URL at least datasets/<name>; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: the URL names a host but no repository; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: the URL names no host; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: the port is not a number; nothing fetched
+hf-url-invalid	ERROR	URL=%(url)s: a Hugging Face site page, not a model repository
+hf-url-invalid	ERROR	URL=%(url)s: a path part decodes to . or ..; give the URL without it
+hf-url-invalid	ERROR	URL=%(url)s: names no owner; give huggingface.co/<owner>/<name> (the Hub moved one-part models under an owner, e.g. openai-community/gpt2)
+hf-url-invalid	ERROR	URL=%(url)s: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path
+hf-url-invalid	ERROR	URL=%(url)s: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a dataset as huggingface.co/datasets/<name> or longer
 hf-url-invalid	ERROR	URL=%(url)s: not a valid Hugging Face URL or model ID
 hook-no-effect	INFO	build variant 'editable' skipped; its wheel does not hold the project's files
 hook-no-effect	INFO	disabled; skipping SBOM generation
@@ -254,6 +264,8 @@ library-unusable	WARNING	required library failed to import: %(module)s: %(error)
 library-unusable/hatchling	ERROR	Hatchling %(version)s cannot embed an SBOM (PEP 770 needs %(minimum_version)s or later); upgrade Hatchling
 library-unusable/hatchling	ERROR	Hatchling version unknown (no package metadata found); PEP 770 needs %(minimum_version)s or later, reinstall Hatchling
 license-ambiguous	WARNING	CLASSIFIERS=%(classifiers)s: several licence classifiers; recorded as %(expression)s, assuming AND (they may offer a choice)
+license-ambiguous/notice	INFO	FILE=%(file)s: only a notice or fragment of %(expression)s; not concluded without a stated licence that agrees
+license-ambiguous/several-texts	INFO	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it
 license-conflict	WARNING	FILE=%(file)s: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state)
 license-db-missing	INFO	licenseid database not found: %(path)s; licence text detection skipped; run 'licenseid update --source packaged'
 license-db-missing	WARNING	licenseid database not found: %(path)s; licence text detection skipped; run 'licenseid update --source packaged'
@@ -340,6 +352,7 @@ model-ambiguous/over-cap	ERROR	%(path)s: more than %(limit)s files that could be
 model-field-conflict	WARNING	GGUF key %(entry)s is in the file; the length of array %(name)s is not a property
 model-field-conflict	WARNING	ONNX metadata_props: %(number)s key(s) appear more than once; kept the last value of each: %(name)s
 model-field-invalid	WARNING	FORMAT=%(format)s FILE=%(file)s: release time is not ISO 8601; left out
+model-field-invalid/own-base	WARNING	FORMAT=%(format)s FILE=%(file)s: base model is the model itself; no descendantOf relationship
 model-field-unreadable	WARNING	%(part)s %(error)s; kept as properties.model_config_raw | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	%(part)s %(error)s; kept as properties.model_config_raw, the first %(limit)s of %(number)s characters | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	%(part)s %(error)s; reading stopped there | Field(s) affected (skipped): %(fields)s
@@ -354,6 +367,7 @@ model-field-unreadable	WARNING	failed to read PT2 %(entry)s: %(error)s | Field(s
 model-field-unreadable	WARNING	failed to read PT2 extra file %(entry)s: %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	failed to read fastText model labels: %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	failed to read fastText model.f.getArgs(): %(error)s | Field(s) affected (skipped): %(fields)s
+model-field-unreadable	WARNING	failed to read fastText model.f.isQuant(): %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	fickling failed to parse pickle bytes: %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	fickling parsed pickle but AST walk failed: %(error)s | Field(s) affected (skipped): %(fields)s
 model-file-missing	WARNING	loom SDK: model %(entity)s: path= %(path)s is not a file at exit; not hashed
@@ -409,10 +423,12 @@ parameter-count-invalid	WARNING	FORMAT=%(format)s FILE=%(file)s: stated paramete
 parameter-count-invalid	WARNING	tensor dimension %(value)s is not a non-negative integer; parameter count not recorded
 project-name-missing	ERROR	DIR=%(dir)s: no project name in setup.cfg [metadata] or a literal setup(name=...)
 project-name-missing	ERROR	FILE=%(file)s: [metadata] has no project name
+project-name-missing	ERROR	FILE=%(file)s: [project] has no name (PEP 621 requires it)
 project-name-missing	ERROR	FILE=%(file)s: neither [tool.poetry] nor [project] has a project name
 project-name-missing	ERROR	FILE=%(file)s: no project name: setup(name=...) is not a string literal
 project-name-missing	WARNING	DIR=%(dir)s: no project name in setup.cfg [metadata] or a literal setup(name=...)
 project-name-missing	WARNING	FILE=%(file)s: [metadata] has no project name
+project-name-missing	WARNING	FILE=%(file)s: [project] has no name (PEP 621 requires it)
 project-name-missing	WARNING	FILE=%(file)s: neither [tool.poetry] nor [project] has a project name
 project-name-missing	WARNING	FILE=%(file)s: no project name: setup(name=...) is not a string literal
 project-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py)
@@ -460,11 +476,18 @@ registry-conflict/held	INFO	ID registry: %(element_type)s %(entity)s not importe
 registry-conflict/spelling	WARNING	ID registry: dataset %(entity)s is pinned to %(spdx_id)s, but it is read as %(claimant)s, whose id is used
 registry-conflict/type	WARNING	ID registry: %(entity)s is held under another type; minting a new spdxId
 registry-entry-missing	WARNING	ID registry: %(element_kind)s %(entity)s not found; minting a new spdxId
+registry-entry-missing/key-case	INFO	ID registry: model key %(entity)s has no entry recording the model's SHA-256; reused the spdxId held in another letter case as %(entities)s, which records it
+registry-entry-missing/key-case	INFO	ID registry: model key %(entity)s not found; reused the spdxId held in another letter case as %(entities)s, which records the model's SHA-256
+registry-entry-missing/key-case	WARNING	ID registry: model key %(entity)s not found; the registry holds it in another letter case as %(entities)s with no SHA-256, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case and record the model's SHA-256 in its entry
+registry-entry-missing/key-case	WARNING	ID registry: model key %(entity)s not found; the registry holds it in another letter case as %(entities)s with no SHA-256, not looked up; recorded under the lower-case key with a new spdxId; to keep an older id, delete the new entry, then rename the older key to lower case and record the model's SHA-256 in its entry
+registry-entry-missing/key-case	WARNING	ID registry: model key %(entity)s not found; the registry holds it in another letter case as %(entities)s, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case
+registry-entry-missing/key-case	WARNING	ID registry: model key %(entity)s not found; the registry holds it in another letter case as %(entities)s, not looked up; recorded under the lower-case key with a new spdxId; to keep an older id, delete the new entry, then rename the older key to lower case
 registry-file-missing	ERROR	ID registry: no file to save to; pass save(path), or create the registry with a path
 registry-file-missing	WARNING	ID registry: no file to save to; the ids this run added are not saved
 registry-hash-conflict	INFO	ID registry: content changed for %(entity)s; minting a new spdxId (old: %(spdx_id)s)
 registry-hash-conflict	INFO	ID registry: model %(entity)s: no registry entry records its SHA-256; minting a new spdxId
 registry-hash-conflict	WARNING	ID registry: %(element_kind)s %(entity)s: its SHA-256 no longer matches the entry; minting a new spdxId
+registry-hash-conflict	WARNING	ID registry: model key %(entity)s not found; held in another letter case as %(entities)s, with another SHA-256; minting a new spdxId
 registry-hash-conflict/gate	INFO	ID registry: content gate dropped for %(element_type)s %(entity)s: imported id %(spdx_id)s replaces %(claimant)s
 registry-hash-conflict/gate	INFO	ID registry: content gate kept for %(element_type)s %(entity)s: element id %(spdx_id)s with an older SHA-256 not recorded over %(claimant)s
 registry-hash-conflict/gate	INFO	ID registry: content gate kept for %(element_type)s %(entity)s: harvested id %(spdx_id)s not recorded over %(claimant)s
@@ -475,7 +498,9 @@ registry-hash-missing	INFO	ID registry: dataset %(entity)s pinned without SHA-25
 registry-hash-missing	WARNING	ID registry: %(element_kind)s %(entity)s: the entry records a SHA-256 but no content was hashed; minting a new spdxId
 registry-hash-missing	WARNING	ID registry: loom SDK model %(entity)s has no path=; looked up ungated: not hashed
 registry-hash-missing	WARNING	ID registry: loom SDK model %(entity)s: path= %(path)s is not a file at exit; looked up ungated: not hashed
+registry-hash-missing	WARNING	ID registry: model key %(entity)s not found; held in another letter case as %(entities)s, with a SHA-256, but no content was hashed; minting a new spdxId
 registry-identity-missing	INFO	ID registry: -e %(entity)s stored without a version: holds only a package that states none
+registry-identity-missing	INFO	ID registry: package %(spdx_id)s: identity unknown (no name or placeholder name); not imported
 registry-identity-missing	INFO	ID registry: package identity unknown; not looked up or recorded
 registry-key-ambiguous	INFO	ID registry: %(entity)s matches more than one layout alias (%(entities)s); none reused
 registry-key-ambiguous	INFO	ID registry: %(outcome)s (name held by several elements): %(entities)s
@@ -583,9 +608,13 @@ target-ambiguous/git-page	INFO	URL=%(url)s: read as repository %(target)s, %(ref
 target-ambiguous/git-page	INFO	URL=%(url)s: read as repository %(target)s, %(ref_kind)s %(ref)s, directory %(path)s
 target-ambiguous/git-page	INFO	URL=%(url)s: read as repository %(target)s, directory %(path)s
 target-ambiguous/hf-url	INFO	URL=%(url)s: read as Hugging Face model %(target)s
+target-ambiguous/hf-url-path	WARNING	URL=%(url)s: names %(path)s in the repository; the SBOM describes the repository, not that file or directory
 target-wrong-format	ERROR	FILE=%(file)s: not a .whl file
+target-wrong-format	ERROR	URL=%(url)s: a Hugging Face model, not a local model file; use 'loom model'
+target-wrong-format	ERROR	URL=%(url)s: a Hugging Face model, not a local model file; use generate_model_sbom()
 target-wrong-format	ERROR	URL=%(url)s: a Hugging Face model, not a project; use 'loom model'
 target-wrong-format	ERROR	URL=%(url)s: a Hugging Face model, not a project; use generate_model_sbom()
+target-wrong-format	ERROR	URL=%(url)s: a Hugging Face model, read from the Hub, not cloned; use generate_model_sbom()
 temp-dir-unusable	ERROR	FILE=%(file)s: could not be saved in the temporary directory (%(failure)s); not downloaded
 temp-dir-unusable	WARNING	FILE=%(file)s: could not be saved in the temporary directory (%(failure)s); %(outcome)s
 temp-dir-unwritable	WARNING	DIR=%(dir)s: could not be fully removed; left in the system temp directory
@@ -596,10 +625,14 @@ text-malformed	WARNING	LICENSE=%(license)s: lone surrogates replaced with U+FFFD
 text-malformed/registry	ERROR	ID registry: %(registry_part)s %(value)s cannot be encoded as UTF-8 (lone surrogate)
 text-malformed/registry	WARNING	ID registry: %(registry_part)s %(value)s cannot be encoded as UTF-8 (lone surrogate); skipped
 text-malformed/registry	WARNING	ID registry: PATH %(path)s: name cannot be encoded as UTF-8 (lone surrogate); not indexed
+text-unsafe	WARNING	ELEMENT=%(spdx_id)s: invisible or bidi control characters written as \uXXXX in %(properties)s
 text-unsafe	WARNING	FORMAT=%(format)s FILE=%(file)s: invisible or bidi control characters written as \uXXXX in %(properties)s
+text-unsafe	WARNING	Merge: ELEMENT=%(spdx_id)s FILE=%(file)s: invisible or bidi control characters written as \uXXXX in %(properties)s
 text-unsafe	WARNING	loom SDK: DATASET=%(dataset)s: invisible or bidi control characters written as \uXXXX in %(properties)s
 url-moved	INFO	URL=%(url)s: redirects to %(target)s; followed
 url-moved/hf-endpoint	INFO	URL=%(url)s: the Hub HF_ENDPOINT names; Hugging Face files are fetched from it
+url-moved/hub-id	WARNING	URL=%(url)s: named by the id as given; the Hub names this model by another id, %(target)s
+url-moved/hub-id-case	INFO	URL=%(url)s: the Hub names this model %(target)s, in another letter case; named as the Hub spells it
 url-unsafe	ERROR	FILE=%(file)s: download URL %(target)s is not on %(hosts)s; not fetched
 url-unsafe	ERROR	URL=%(url)s: more than %(number)s redirects; not followed
 url-unsafe	ERROR	URL=%(url)s: redirects to %(target)s; not followed (%(why)s)
@@ -631,6 +664,7 @@ wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM name and version not cross
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM name and version not cross-checked: the SpdxDocument has no usable rootElement
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM name and version not cross-checked: the software_Sbom has no usable rootElement
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM name and version not cross-checked: the wheel's METADATA states neither
+wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM name not cross-checked: the wheel's METADATA states the placeholder UNKNOWN
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM version not cross-checked: the SBOM's version %(sbom_value)s is not a PEP 440 version
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM version not cross-checked: the wheel's METADATA version %(wheel_value)s is not a PEP 440 version
 wheel-sbom-wrong-format	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: SBOM does not end in %(extension)s, its format's recommended extension

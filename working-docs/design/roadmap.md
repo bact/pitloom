@@ -40,9 +40,10 @@ User-facing documentation is in `docs/` ([index](../../docs/index.md)).
 
 Order (2026-11-04): 0.21.0 -> 0.21.1 -> 0.22.0 -> 0.22.1 -> 0.23.0 -> 0.24.0 ->
 1.0; 0.25.0 was added for the catalogue work. Every release up to 0.24.0
-(2026-11-11) has shipped, 0.25.0 too (2026-11-27), and 0.25.1 (2026-11-28:
-#566 to #576, a hardening release, with LicenseID 0.10.0); what each built,
-and what it requires, is in
+(2026-11-11) has shipped, 0.25.0 too (2026-11-27), 0.25.1 (2026-11-28:
+#566 to #576, a hardening release, with LicenseID 0.10.0), and 0.25.2 is cut
+(2026-12-03: #589 to #654, a fix release, with LicenseID 0.10.1); what each
+built, and what it requires, is in
 [roadmap-completed.md](../implementation/roadmap-completed.md), the procedure
 in [release-checklist.md](../implementation/release-checklist.md). What is
 left of the catalogue and licence provenance work is under "After 0.24.0"
@@ -54,6 +55,9 @@ review before each release tag. See
 
 ### After 0.25.2
 
+- [ ] **A file of several texts gives the licence its own name declares**
+  (ruled), when a text in it matches; LicenseID 0.10.1 is adopted (0.25.2).
+  See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
   merging matches datasets only by spdxId or hash, and each document numbers
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
@@ -200,13 +204,6 @@ and counts are in
   0.9 is required (#502, #551); later, an opt-in scan of grant text in
   repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
-- [x] **Adopt LicenseID 0.10.1** (#651): floor `licenseid>=0.10.1,<0.11`;
-  the `coverage` clamp, the 14-name table and the second reading are gone,
-  `same_text` decides a tie. See
-  [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
-  Ruled, planned after 0.25.2: a file of several texts gives the licence
-  its own name declares, when a text in it matches
-  ([licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md)).
 - [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
   provenance annotations and verbatim source metadata off by default, a
   flag each. Plan written 2026-11-11, **deferred**: see

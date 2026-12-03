@@ -27,7 +27,7 @@ and removes the directory. The command, not the URL, decides which file:
 
 Rules to state to the user:
 
-- Run a PyPI URL only with `uvx --from "pitloom>=0.25.1"` (or after `loom
+- Run a PyPI URL only with `uvx --from "pitloom>=0.25.2"` (or after `loom
   --version` shows 0.24.0 or later). An older `loom` (before 0.24.0) clones a
   `pypi.org` URL as Git: do not run it there; report that 0.24.0 or later is
   needed.

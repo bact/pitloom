@@ -23,7 +23,7 @@ description: >-
   FSCT, CISA 2026, G7 AI or BSI completeness (sbom-enrich).
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.25.1 with the validate
+  Requires a shell, Python 3.10+ and pitloom >= 0.25.2 with the validate
   extra (pitloom[validate], which brings spdx3-validate) via pip, uvx or
   pipx, or spdx3-validate alone. Needs network access to install them. Not
   usable where packages cannot be installed, e.g. Claude API code execution.
@@ -82,12 +82,12 @@ to validate. For copy-paste recipes, read `references/examples.md`.
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.25.1** (with the LicenseID it requires, which
+Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires, which
 reads `Apache Software License 2.0` and similar names as `Apache-2.0`, and
 does not warn about a missing licence database for a declared licence name;
-the commands, output lines and messages below are those of 0.25.1), the `loom`/`pitloom` entry point or the
+the commands, output lines and messages below are those of 0.25.2), the `loom`/`pitloom` entry point or the
 standalone `spdx3-validate` CLI; `loom fragment validate` needs the `validate`
-extra (`pip install "pitloom[validate]>=0.25.1"`).
+extra (`pip install "pitloom[validate]>=0.25.2"`).
 
 ## Run the validator
 
@@ -96,11 +96,11 @@ and PowerShell equivalents (PowerShell 5.1 has no `&&`: run the commands
 one per line).
 
 ```bash
-pip install "pitloom[validate]>=0.25.1"  # if not already installed
+pip install "pitloom[validate]>=0.25.2"  # if not already installed
 loom fragment validate <sbom-file>
 ```
 
-Without a persistent install: `uvx --from "pitloom[validate]>=0.25.1"
+Without a persistent install: `uvx --from "pitloom[validate]>=0.25.2"
 loom fragment validate <sbom-file>`.
 
 Despite the `fragment` grouping (shared with `loom merge`), the

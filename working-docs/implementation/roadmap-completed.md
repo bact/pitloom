@@ -424,3 +424,33 @@ A hardening release after 0.25.0.
 - [x] **LicenseID 0.10.0** (`licenseid>=0.10.0,<0.11`, after the bump): database
   build 10, so an older database is refused until `licenseid update`; two
   licence files with a preamble or a second notice now give `MIT`.
+
+## Shipped in 0.25.2 (2026-12-03, PRs #589 to #654)
+
+A fix release after 0.25.1; the frozen #589 and #618 to #621 are not in it.
+
+- [x] **LicenseID 0.10.1** (#651, #652, #654): floor `licenseid>=0.10.1,<0.11`;
+  the `coverage` clamp, the 14-name table and the second reading are gone,
+  `same_text` decides a tie; a deprecated id's List name is that id, and
+  each licence decision names its `Rule`. See
+  [adoption-0-10-1.md](licenseid/adoption-0-10-1.md).
+- [x] **Hub identity and inputs**: a model is named by its whole id, one ID
+  registry key in any letter case; site pages, reserved names, one-part ids
+  and `..` parts are refused (#598, #604, #632, #636, #640, #641); card
+  datasets get a location only from a Hub dataset id or page (#650, #653).
+- [x] **Unnamed packages** (#612, #629, #631, #638, #639): a package that
+  states no name (or `UNKNOWN`) keeps a stable document id, no registry entry
+  and no PURL.
+- [x] **Text and readers**: invisible and bidi controls escaped
+  (`text-unsafe`; #609, #630, #647); coding cookies and BOMs honoured by the
+  usage scan and file headers (#600, #602, #645); stricter GGUF/CRFsuite
+  magic, fastText quantisation and a malformed fastText model refused before
+  loading (#613, #614, #634); a Safetensors format read as a framework name
+  (#606).
+- [x] **Smaller fixes**: the ID registry file name limit (#591), a replaced
+  fragment value's provenance (#596), Azure DevOps `path=` (#597), ZIP dates
+  after 2107 (#628), tagged poetry-core warnings (#633).
+- [x] **Pre-release review**: gates and an output diff against v0.25.1;
+  every difference traces to the CHANGELOG. The bump raised the skills'
+  floor to `pitloom>=0.25.2`. See
+  [pre-release-review-0.25.2.md](pre-release-review-0.25.2.md).

@@ -18,100 +18,59 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Full release notes: <https://github.com/bact/pitloom/releases>
-- Commit history: <https://github.com/bact/pitloom/compare/v0.25.1...HEAD>
+- Commit history: <https://github.com/bact/pitloom/compare/v0.25.2...HEAD>
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-03
+
 ### Changed
 
-- A Safetensors model's framework from `__metadata__.format` reads as
-  `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
-- Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
-  name is that id; more licence files give a licence, a notice only the one the
-  project states ([#651], [#652], [#654])
+- A Safetensors `__metadata__.format` reads as a framework name (`pytorch`,
+  `mlx`, ...), not the raw token ([#606])
+- Requires LicenseID 0.10.1: a deprecated id's List name is that id; more
+  licence files give a licence, each with its decision `Rule` ([#651], [#652],
+  [#654])
 
 ### Fixed
 
-- The ID registry saves under a file name within 22 bytes of the file
-  system's name limit; its temporary file's name no longer goes over it ([#591])
-- A fragment restating a generated model value no longer keeps its provenance
-  of it once another fragment's value replaces it ([#596])
-- An Azure DevOps URL's `path=` is decoded once: a folder named with a `%`
-  (`a%20b`) keeps its name ([#597])
-- A Hub model is named by its whole id (`owner/name` as the Hub spells it):
-  two owners' models get two spdxIds; a moved one keeps the id given ([#598],
-  [#632])
-- A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
-  goes unused, a mixed-case one reused by SHA-256 or warned of ([#598],
-  [#632], [#640])
-- The usage scan reads the `from` cause of a `raise` (`raise E(...) from
-  load(P)`) as a use of `P`, not a mention ([#600])
-- The usage scan reads a script in the encoding its coding cookie names (else
-  warns `not-declared-encoding`), and a bytes path (`open(b"m.pkl")`) as a path
-  ([#602])
-- A base-model stub is named by its whole repository id (two owners' bases no
-  longer share one); a self-named base gives a `WARNING:` and no link ([#604])
-- `id import` and a harvest leave a base-model stub out of the ID registry; a
-  base that is no Hub id or URL gets no Hub locator ([#604])
-- A Hugging Face kernel URL (`huggingface.co/kernels/...`) is a Git repository;
-  a GGUF dataset link on a reserved Hub name (`Docs/x`) is no dataset id ([#604])
-- A model's provenance and enrichment statements write invisible and bidi controls
-  as `\uXXXX`, named `statement` by `text-unsafe`; dataset names capped ([#609], [#630])
-- An sdist that states no name (or the legacy `UNKNOWN`, a wheel too) skips
-  the ID registry; two such sdists get different document ids ([#612])
-- Text that begins `GGUF` or `lCRF` is no model: off a `.gguf` or `.crfsuite`
-  suffix the magic also needs a GGUF version or CRFsuite's `FOMC` ([#613])
-- A quantised fastText model (the `quant_input` flag, `.bin` too) records
-  `quantization` `product quantization` and `qout` ([#614])
-- `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to
-  2107-12-31 with a `WARNING:`, not a crash ([#628])
-- A project's `[project]` with no `name` (and no setup.cfg/setup.py) fails its SBOM
-  with `project-name-missing`; config-only reads go on ([#629], [#638])
-- `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
-  give an sdist that states no name the document id its SBOM has ([#631])
-- A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
-  default SBOM file name: the name check is skipped, with a `WARNING:` ([#631])
-- A wheel or sdist that states no name keeps its document id when its path is
-  typed in another letter case on a case-insensitive file system ([#631])
-- poetry-core's config warnings (a deprecated `dev-dependencies`) are a tagged
-  `WARNING: poetry-core: ...` line, not a bare untagged stderr line ([#633])
-- A fastText model that is truncated or would crash or hang the loader is refused
-  before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
-- A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
-  area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
-- A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
-  `id import` leaves its package out of the ID registry ([#639])
-- Hub targets: a one-part model id or a `.`/`..` path part is refused on
-  every surface; `loom enrich` refuses a Hub model as `target-wrong-format`
-  ([#641])
-- File headers are read in their coding-cookie encoding and after a BOM;
-  a fastText model with a non-UTF-8 file name is read ([#645])
-- A build and a fragment merge escape controls in agents, licences and
-  relationships (`text-unsafe`); an escaped control hides no URL credential
-  ([#647])
-- Hub model card datasets: only a Hub dataset id or page gets a location, a
-  page is named by its id; a URL naming a file warns that the repository is
-  read ([#650], [#653])
+- The ID registry file name stays within the name limit ([#591]); `embed-wheel`
+  clamps dates after 2107 ([#628]); poetry-core warnings are tagged ([#633])
+- A replaced generated fragment value drops its provenance ([#596]); Azure
+  DevOps `path=` is decoded once ([#597])
+- Hub: a model is named by its whole id, one registry key in any case; site
+  pages, reserved names, one-part ids and `..` parts are refused ([#598],
+  [#604], [#632], [#636], [#640], [#641])
+- The usage scan reads a `raise ... from` cause, a coding cookie and a bytes
+  path ([#600], [#602]); file headers honour a coding cookie and BOM ([#645])
+- Invisible and bidi controls in provenance, enrichment, agents, licences and
+  relationships are escaped (`text-unsafe`) ([#609], [#630], [#647])
+- A package that states no name (or `UNKNOWN`) keeps a stable document id, no
+  registry entry and no PURL ([#612], [#629], [#631], [#638], [#639])
+- Model readers: stricter GGUF/CRFsuite magic, fastText quantisation recorded,
+  a malformed fastText model refused before loading ([#613], [#614], [#634])
+- Hub card datasets: only a Hub dataset id or page (any Hub host) gets a
+  location ([#650], [#653])
 
 [#591]: https://github.com/bact/pitloom/pull/591
+[#596]: https://github.com/bact/pitloom/pull/596
+[#597]: https://github.com/bact/pitloom/pull/597
 [#598]: https://github.com/bact/pitloom/pull/598
 [#600]: https://github.com/bact/pitloom/pull/600
+[#602]: https://github.com/bact/pitloom/pull/602
+[#604]: https://github.com/bact/pitloom/pull/604
 [#606]: https://github.com/bact/pitloom/pull/606
-[#597]: https://github.com/bact/pitloom/pull/597
-[#596]: https://github.com/bact/pitloom/pull/596
 [#609]: https://github.com/bact/pitloom/pull/609
 [#612]: https://github.com/bact/pitloom/pull/612
-[#602]: https://github.com/bact/pitloom/pull/602
 [#613]: https://github.com/bact/pitloom/pull/613
 [#614]: https://github.com/bact/pitloom/pull/614
-[#629]: https://github.com/bact/pitloom/pull/629
-[#604]: https://github.com/bact/pitloom/pull/604
 [#628]: https://github.com/bact/pitloom/pull/628
-[#633]: https://github.com/bact/pitloom/pull/633
-[#631]: https://github.com/bact/pitloom/pull/631
-[#634]: https://github.com/bact/pitloom/pull/634
+[#629]: https://github.com/bact/pitloom/pull/629
 [#630]: https://github.com/bact/pitloom/pull/630
+[#631]: https://github.com/bact/pitloom/pull/631
 [#632]: https://github.com/bact/pitloom/pull/632
+[#633]: https://github.com/bact/pitloom/pull/633
+[#634]: https://github.com/bact/pitloom/pull/634
 [#636]: https://github.com/bact/pitloom/pull/636
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
@@ -1441,7 +1400,8 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
 
 ---
 
-[Unreleased]: https://github.com/bact/pitloom/compare/v0.25.1...HEAD
+[Unreleased]: https://github.com/bact/pitloom/compare/v0.25.2...HEAD
+[0.25.2]: https://github.com/bact/pitloom/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/bact/pitloom/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/bact/pitloom/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/bact/pitloom/compare/v0.23.4...v0.24.0
