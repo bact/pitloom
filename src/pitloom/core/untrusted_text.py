@@ -62,10 +62,14 @@ __all__ = [
     "escape_display_controls",
     "escape_display_controls_in_iri",
     "escape_display_controls_in_json",
+    "escape_display_controls_in_license_text",
     "escape_lone_surrogates",
     "escape_lone_surrogates_in",
     "escape_lone_surrogates_in_elements",
+    "holds_display_escape",
     "unescape_display_controls",
+    "unescape_display_controls_any",
+    "unescape_display_controls_in_iri",
 ]
 
 #: The code points every display-safety helper neutralises: a fixed list
@@ -116,11 +120,20 @@ def _escape(code_point: int) -> str:
 
 
 _ESCAPES = {ord(char): _escape(ord(char)) for char in DISPLAY_CONTROLS}
+# A licence text keeps its form feed (a page break of the text as published).
+_LICENSE_TEXT_ESCAPES = {char: text for char, text in _ESCAPES.items() if char != 0x0C}
 #: Each escape :func:`escape_display_controls` writes, back to its code point;
 #: the longest first (a tag character's surrogate pair before its halves).
 _UNESCAPES = {_escape(ord(char)): char for char in DISPLAY_CONTROLS}
 _UNESCAPE_RE = re.compile(
     "|".join(map(re.escape, sorted(_UNESCAPES, key=len, reverse=True)))
+)
+#: The same, each backslash once or twice (JSON text writes it twice).
+_ANY_UNESCAPE_RE = re.compile(
+    "|".join(
+        re.escape(escape).replace(re.escape("\\"), re.escape("\\") + "{1,2}")
+        for escape in sorted(_UNESCAPES, key=len, reverse=True)
+    )
 )
 
 # Each code point as its UTF-8 bytes, percent-encoded in upper case (RFC 3986).
@@ -128,6 +141,12 @@ _IRI_ESCAPES = {
     ord(char): "".join(f"%{byte:02X}" for byte in char.encode("utf-8"))
     for char in DISPLAY_CONTROLS
 }
+#: Each escape :func:`escape_display_controls_in_iri` writes, back to its
+#: code point.
+_IRI_UNESCAPES = {escape: chr(char) for char, escape in _IRI_ESCAPES.items()}
+_IRI_UNESCAPE_RE = re.compile(
+    "|".join(map(re.escape, sorted(_IRI_UNESCAPES, key=len, reverse=True)))
+)
 
 _LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
@@ -146,6 +165,14 @@ def escape_display_controls(text: str) -> str:
     return text.translate(_ESCAPES)
 
 
+def escape_display_controls_in_license_text(text: str) -> str:
+    """:func:`escape_display_controls` for a licence text, or text quoting
+    one: U+000C FORM FEED stays as it is. Licence texts as published hold
+    it as a page break (the GNU licences), it changes no reading order and
+    hides nothing, and JSON writes it as ``\\f``."""
+    return text.translate(_LICENSE_TEXT_ESCAPES)
+
+
 def unescape_display_controls(text: str) -> str:
     """*text* with each escape :func:`escape_display_controls` writes turned
     back into its code point: what a reader of the original saw, for a
@@ -156,6 +183,16 @@ def unescape_display_controls(text: str) -> str:
     if "\\u" not in text:
         return text
     return _UNESCAPE_RE.sub(lambda match: _UNESCAPES[match[0]], text)
+
+
+def holds_display_escape(text: str) -> bool:
+    """Whether *text* holds an escape :func:`escape_display_controls`
+    writes: how a writer handed text escaped earlier (a provenance string,
+    :func:`pitloom.core.provenance.sanitize_provenance_text`) knows to say
+    so. True too for text that held those six characters as its own (that
+    function's note): a reader of the result cannot tell the two apart
+    either."""
+    return "\\u" in text and _UNESCAPE_RE.search(text) is not None
 
 
 def _escape_strings(value: Any) -> Any:
@@ -214,6 +251,33 @@ def escape_display_controls_in_iri(text: str) -> str:
     none. Lossless, unlike :func:`escape_display_controls`: a ``\\`` is not
     valid in a URL."""
     return text.translate(_IRI_ESCAPES)
+
+
+def unescape_display_controls_in_iri(text: str) -> str:
+    """*text* with each escape :func:`escape_display_controls_in_iri` writes
+    (upper case, as it writes them) turned back into its code point: what a
+    reader of the original saw, for a check that must see it (a format
+    character in front of a scheme a client drops). For a check, never for
+    output: a URL that held the percent-encoded bytes itself reads so too."""
+    if "%" not in text:
+        return text
+    return _IRI_UNESCAPE_RE.sub(lambda match: _IRI_UNESCAPES[match[0]], text)
+
+
+def unescape_display_controls_any(text: str) -> str:
+    """*text* with every escape a display-safety helper of this module
+    writes turned back into its code point, whichever wrote it: the
+    percent-encoded bytes of :func:`escape_display_controls_in_iri`, the
+    ``\\uXXXX`` of :func:`escape_display_controls` and the same behind the
+    second backslash :func:`escape_display_controls_in_json` leaves in JSON
+    text. For a check that reads a value whose field it cannot trust to
+    name the escape used (the credential check); never for output."""
+    plain = unescape_display_controls_in_iri(text)
+    if "\\u" not in plain:
+        return plain
+    return _ANY_UNESCAPE_RE.sub(
+        lambda match: _UNESCAPES[match[0].replace("\\\\", "\\")], plain
+    )
 
 
 def escape_lone_surrogates(text: str) -> str:

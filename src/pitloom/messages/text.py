@@ -36,6 +36,7 @@ from pitloom.messages._text_malformed_warning import (
 )
 from pitloom.messages._text_unsafe import (
     DATASET_TEXT_LINE,
+    MERGED_TEXT_LINE,
     MODEL_TEXT_LINE,
     TEXT_UNSAFE,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "BOM_DROPPED_LINE",
     "CARD_MALFORMED",
     "DATASET_TEXT_LINE",
+    "MERGED_TEXT_LINE",
     "JSON_MALFORMED",
     "JSON_MALFORMED_BOM",
     "MODEL_TEXT_LINE",

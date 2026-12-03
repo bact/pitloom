@@ -86,6 +86,9 @@ and this project adheres to
   ([#641])
 - File headers are read in their coding-cookie encoding and after a BOM;
   a fastText model with a non-UTF-8 file name is read ([#645])
+- A build and a fragment merge escape controls in agents, licences and
+  relationships (`text-unsafe`); an escaped control hides no URL credential
+  ([#647])
 - Hub model card datasets: only a Hub dataset id or page gets a location, a
   page is named by its id; a URL naming a file warns that the repository is
   read ([#650])
@@ -115,6 +118,7 @@ and this project adheres to
 [#640]: https://github.com/bact/pitloom/pull/640
 [#641]: https://github.com/bact/pitloom/pull/641
 [#645]: https://github.com/bact/pitloom/pull/645
+[#647]: https://github.com/bact/pitloom/pull/647
 [#650]: https://github.com/bact/pitloom/pull/650
 [#651]: https://github.com/bact/pitloom/pull/651
 

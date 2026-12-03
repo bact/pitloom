@@ -63,10 +63,10 @@ lists its open entries first, ranked as described under
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 12 | 1 | 14 | 15 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 20 | - | 22 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 23 | - | 23 | 12 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 18 | - | 30 | 14 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 20 | - | 32 | 14 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 9 | 2 | 17 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 9 | - | 11 | 11 |
-| **Total** | **-** | **1** | **7** | **52** | **109** | **3** | **172** | **127** |
+| **Total** | **-** | **1** | **7** | **52** | **111** | **3** | **174** | **127** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

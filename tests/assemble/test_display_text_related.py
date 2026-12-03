@@ -274,6 +274,10 @@ _CLASSES = (
     spdx3.dataset_DatasetPackage,
     spdx3.simplelicensing_SimpleLicensingText,
     spdx3.simplelicensing_LicenseExpression,
+    spdx3.security_VexAffectedVulnAssessmentRelationship,
+    spdx3.security_VexNotAffectedVulnAssessmentRelationship,
+    spdx3.security_CvssV3VulnAssessmentRelationship,
+    spdx3.security_ExploitCatalogVulnAssessmentRelationship,
 )
 
 
@@ -310,10 +314,18 @@ def test_each_display_property_is_escaped(
     assert escape_element_display_text(element) == []  # once
 
 
-_ENTRY_CLASSES = {
-    "ai_hyperparameter": spdx3.DictionaryEntry,
-    "externalRef": spdx3.ExternalRef,
-    "externalIdentifier": spdx3.ExternalIdentifier,
+#: The classes an entry of each list property may be, the first that has
+#: the entry's property being the one built.
+_ENTRY_CLASSES: dict[str, tuple[type, ...]] = {
+    "ai_hyperparameter": (spdx3.DictionaryEntry,),
+    "ai_metric": (spdx3.DictionaryEntry,),
+    "ai_metricDecisionThreshold": (spdx3.DictionaryEntry,),
+    "dataset_sensor": (spdx3.DictionaryEntry,),
+    "simplelicensing_customIdToUri": (spdx3.DictionaryEntry,),
+    "externalRef": (spdx3.ExternalRef,),
+    "externalIdentifier": (spdx3.ExternalIdentifier,),
+    "software_contentIdentifier": (spdx3.software_ContentIdentifier,),
+    "verifiedUsing": (spdx3.Hash, spdx3.software_ContentIdentifier),
 }
 
 
@@ -332,8 +344,9 @@ _ENTRY_CASES = [
 def test_each_entry_property_is_escaped(
     prop: str, entry_prop: str, escape: Any, is_list: bool
 ) -> None:
-    element = spdx3.ai_AIPackage(spdxId="urn:x")
-    entry = _ENTRY_CLASSES[prop]()
+    element = _holder(prop)
+    entries = (cls() for cls in _ENTRY_CLASSES[prop])
+    entry = next(e for e in entries if hasattr(e, entry_prop))
     raw, shown = _raw_and_shown(escape)
     setattr(entry, entry_prop, [raw] if is_list else raw)
     getattr(element, prop).append(entry)
