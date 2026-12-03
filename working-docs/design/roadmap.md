@@ -78,8 +78,9 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed
-  since `v0.24.0` with no pass; tests only, independent of the provenance
-  taxonomy work. See
+  since `v0.24.0` with no pass; tests only. Starts after the provenance
+  taxonomy code stage lands (owner, 2026-12-03), one at a time, so it covers
+  the licence and provenance modules as that stage leaves them. See
   [mutation-backfill.md](../implementation/mutation-backfill.md#backlog).
 
 ### Carried over from 0.21.0
