@@ -26,6 +26,8 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+- `loom enrich` and `enrich_model()` refuse a Hub model as `target-wrong-format`,
+  naming what reads it (was `input-not-found` / `option-invalid`) ([#641])
 
 ### Fixed
 
