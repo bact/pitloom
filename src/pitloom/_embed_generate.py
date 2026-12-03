@@ -154,6 +154,7 @@ def _resolve_embed_registry(
             include_locked_dependencies=False,
             include_installed_metadata=False,
             quiet=True,
+            require_name=False,
         )
     return resolve_registry(
         None,
@@ -377,6 +378,7 @@ def _generate_embed_sbom_json(
             include_locked_dependencies=False,
             include_installed_metadata=False,
             quiet=True,
+            require_name=False,
         )
     else:
         cfg = pitloom_config
