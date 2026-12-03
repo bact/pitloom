@@ -262,10 +262,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: DIR=<dir>: no project name in setup.cfg [metadata] or a literal setup(name=...) [project-name-missing]
   ERROR: FILE=<file>: [metadata] has no project name [project-name-missing]
   ERROR: FILE=<file>: no project name: setup(name=...) is not a string literal [project-name-missing]
+  ERROR: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
   WARNING: DIR=<dir>: no project name in setup.cfg [metadata] or a literal setup(name=...) [project-name-missing]
   WARNING: FILE=<file>: [metadata] has no project name [project-name-missing]
   WARNING: FILE=<file>: no project name: setup(name=...) is not a string literal [project-name-missing]
-  ERROR: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
+  WARNING: FILE=<file>: [project] has no name (PEP 621 requires it) [project-name-missing]
   ```
 
-- **Since**: 0.25.0; line 9: 0.25.2
+- **Since**: 0.25.0; lines 6, 10: 0.25.2

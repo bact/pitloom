@@ -132,11 +132,13 @@ def _fallback_to_setuptools(
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
 
 
-def _require_project_name(pyproject_path: Path, metadata: ProjectMetadata) -> None:
+def _require_project_name(
+    pyproject_path: Path, metadata: ProjectMetadata, *, required: bool
+) -> None:
     """Refuse a ``[project]`` table with no name (*metadata* has none), called
     only when no setup.cfg or setup.py can name the project: PEP 621 requires
     ``name``, and an empty-named package would drop the table's version and
-    dependencies.
+    dependencies. Not *required* (a config-only read), nothing is checked.
 
     A file with no ``[project]`` table (``[build-system]`` only) is left to
     the caller: it names nothing, but is no PEP 621 error.
@@ -144,7 +146,7 @@ def _require_project_name(pyproject_path: Path, metadata: ProjectMetadata) -> No
     Raises:
         pitloom.messages.CodedValueError: ``project-name-missing``.
     """
-    if metadata.name:
+    if not required or metadata.name:
         return
     data = load_project_toml(pyproject_path, kind="pyproject.toml", use=METADATA_USE)
     if "project" in data:
@@ -160,6 +162,7 @@ def read_project(
     include_installed_metadata: bool = True,
     quiet: bool = False,
     read_config: bool = True,
+    require_name: bool = True,
 ) -> tuple[ProjectMetadata, PitloomConfig, Path | None]:
     """Resolve project metadata and Pitloom config from *project_path*.
 
@@ -200,6 +203,12 @@ def read_project(
             (default ``True``). Pass ``False`` when an explicit config
             replaces it: the defaults are returned instead, so a fault in
             the replaced config cannot fail the read.
+        require_name: Whether a ``pyproject.toml`` ``[project]`` table with
+            no name (and no setup.cfg or setup.py to name the project)
+            raises ``project-name-missing`` (default ``True``). Pass
+            ``False`` only from a config-only read that discards the
+            metadata (an ID registry or ``url-credentials`` peek): the
+            name gates the SBOM, not the ``[tool.pitloom]`` config.
 
     Returns:
         A 3-tuple of:
@@ -217,7 +226,10 @@ def read_project(
             project config is found (a
             :class:`~pitloom.messages.CodedFileNotFoundError`,
             ``project-not-found``).
-        ValueError: If config is malformed.
+        ValueError: If config is malformed, or (with *require_name*) a
+            ``[project]`` table has no name
+            (:class:`~pitloom.messages.CodedValueError`,
+            ``project-name-missing``).
     """
     if not input_exists(project_path):
         raise input_not_found("project path", project_path)
@@ -256,7 +268,7 @@ def read_project(
                 read_config=read_config,
             )
         else:
-            _require_project_name(pyproject_path, metadata)
+            _require_project_name(pyproject_path, metadata, required=require_name)
             config_path = pyproject_path
     elif setup_cfg.exists() or setup_py.exists():
         metadata, pitloom_config = read_setuptools(

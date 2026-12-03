@@ -221,8 +221,14 @@ PROJECT_NAME_MISSING: Final = Message(
     lines=(
         *warning_twins((POETRY_NAME_LINE,)),
         # Twinned: 'loom fragment list' says them as a WARNING and goes on.
-        *warning_twins((SETUPTOOLS_NAME_LINE, SETUP_CFG_NAME_LINE, SETUP_PY_NAME_LINE)),
-        PYPROJECT_NAME_LINE,
+        *warning_twins(
+            (
+                SETUPTOOLS_NAME_LINE,
+                SETUP_CFG_NAME_LINE,
+                SETUP_PY_NAME_LINE,
+                PYPROJECT_NAME_LINE,
+            )
+        ),
     ),
     summary="No project name is found where the project's build backend "
     "reads it: a Poetry project names it in neither [tool.poetry] nor "
