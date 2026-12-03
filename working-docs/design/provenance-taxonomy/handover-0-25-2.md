@@ -37,7 +37,7 @@ the code stage's to decide.
 
   | Rule | Decided by |
   | --- | --- |
-  | `stated-in-file` | a file states an SPDX id or expression (tag, `CITATION.cff`, `codemeta.json`) |
+  | `stated-in-file` | a licence file whose whole text is an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` |
   | `single-text` | one whole text no other List id shares |
   | `variant-default` | twins share the text, nothing picks: LicenseID's default (a guess) |
   | `text-variant` | the text, whole or a notice, states its variant; it wins over a stated twin |
@@ -167,3 +167,15 @@ Read from the PDF the repository cites
 - **A `{file = ...}` table** is recorded as `project.license` with
   `Method: licenseid_detection` and no `Rule` (a declaration, not a
   judgement). Decide its `Source` and `Basis` under the claim model.
+- **What counts as stated differs by route.** On the dependency route only
+  the `License ::` classifiers are stated for the files, not the
+  `License` header: an Apache notice beside `License: Apache Software
+  License` gives `license-ambiguous/notice` and no licence. On the Hub
+  route nothing is stated, so a notice never gives a licence there. Decide
+  one rule for every route.
+- **Silent outcomes.** A tie between texts, a score under the 0.85 gate,
+  and a short file holding only `SPDX-License-Identifier: MIT` (under the
+  100-character gate) give no licence and say nothing; an
+  `SPDX-License-Identifier` tag beside licence text is read as
+  `single-text`, not `stated-in-file`. Decide which of these is said, and
+  whether a lone tag is the originator's statement (`read`).
