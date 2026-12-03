@@ -5,8 +5,9 @@
 
 """A Hub dataset page and its id name one dataset, at one location, on each
 route that reads a dataset list: a Hub model card, a GGUF file's
-``general.datasets`` and a local model card read by enrichment; and a
-dataset two routes state is one.
+``general.datasets`` and a local model card read by enrichment; a dataset
+two routes state is one, the later filling what the first left unset; a
+local card's bare id is no Hub id and gets no location.
 
 See also: tests/extract/remote/test_huggingface_dataset_locations.py (the
 card route's cases).
@@ -19,10 +20,13 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.remote.huggingface_field import _extract_datasets
 from tests.extract.ai_model.gguf_builders import STRING, array, gguf_file, string
+
+pytestmark = pytest.mark.platform
 
 _PAGE = "https://huggingface.co/datasets/o/d"
 _ENTRIES = [_PAGE, "o/d"]
@@ -37,8 +41,10 @@ def _gguf(tmp_path: Path, entries: list[str]) -> AiModelMetadata:
     return read_gguf(path)
 
 
-def _enriched(tmp_path: Path, model: AiModelMetadata) -> AiModelMetadata:
-    lines = "".join(f"  - {entry}\n" for entry in _ENTRIES)
+def _enriched(
+    tmp_path: Path, model: AiModelMetadata, entries: list[str] | None = None
+) -> AiModelMetadata:
+    lines = "".join(f"  - {entry}\n" for entry in entries or _ENTRIES)
     (tmp_path / "README.md").write_text(f"---\ndatasets:\n{lines}---\n")
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
     return model
@@ -65,3 +71,29 @@ def test_a_gguf_page_and_the_same_page_in_its_card_are_one_dataset(
 ) -> None:
     model = _enriched(tmp_path, _gguf(tmp_path, [_PAGE]))
     assert _found(model) == [("o/d", _PAGE)]
+
+
+def test_a_gguf_dataset_takes_the_location_only_its_card_states(
+    tmp_path: Path,
+) -> None:
+    model = _enriched(tmp_path, _gguf(tmp_path, ["O/D"]), ["o/d", _PAGE])
+    assert _found(model) == [("O/D", _PAGE)]
+
+
+@pytest.mark.parametrize("name", ["o/d", "my-private-data", "docs", "new"])
+def test_a_local_card_s_bare_name_gets_no_location(tmp_path: Path, name: str) -> None:
+    model = _enriched(tmp_path, AiModelMetadata(name="m"), [name])
+    assert _found(model) == [(name, None)]
+
+
+def test_a_local_page_entry_has_one_method_per_record(tmp_path: Path) -> None:
+    (ref,) = _enriched(tmp_path, AiModelMetadata(name="m"), [_PAGE]).datasets
+    named, located = (
+        ref.metadata.provenance["name"],
+        ref.metadata.provenance["download_url"],
+    )
+    assert named == "Source: README.md | Field: datasets | Method: hub_dataset_id"
+    assert located == "Source: README.md | Method: yaml_frontmatter"
+    for record in (named, located):
+        assert record.count("Method:") == 1
+    assert parse_provenance_value(named)["method"] == "hub_dataset_id"

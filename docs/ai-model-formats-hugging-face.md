@@ -200,9 +200,11 @@ Each dataset the model card lists (`datasets:`, else the Hub's
 its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id whose
 owner is a reserved Hub name (see
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds)),
-another URL) keeps its text as the name and gets no download location; a
-local model card's `datasets:` (`--enrich`, `loom enrich`) is read the same
-way. For
+another URL) keeps its text as the name and gets no download location. A
+local model card's `datasets:` (`--enrich`, `loom enrich`) names a dataset
+page by its id, located there, but locates no bare id: a local name may be
+any dataset's. A dataset an earlier source named gets only the fields it
+lacks from the card. For
 each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most

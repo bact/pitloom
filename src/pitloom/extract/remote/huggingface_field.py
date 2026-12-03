@@ -24,7 +24,7 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
-from pitloom.core.hub_dataset_id import hub_card_datasets
+from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     REPOSITORY_OWNER_METHOD,
@@ -286,7 +286,9 @@ def _extract_datasets(
     provenance["datasets"] = source
     return [
         DatasetReference(role="trainedOn", metadata=meta)
-        for meta in hub_card_datasets(names, source, cap, where)
+        for meta in hub_card_datasets(
+            names, CardDatasetSource(source, source, locate_ids=True), cap, where
+        )
     ]
 
 

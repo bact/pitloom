@@ -84,8 +84,8 @@ and this project adheres to
   `generate_git_sbom()` never clones a Hub model ([#641])
 - A one-part Hub model target (`hf.co/gpt2`, `/gpt2/tree/main`) or a `.`/`..`
   Hub path part is refused (`hf-url-invalid`) on every surface ([#641])
-- A model card dataset (Hub or local) that is no Hub dataset id (a plain name, a
-  reserved owner) gets no made-up location; a page is named by its id ([#650])
+- A model card dataset that is no Hub dataset id (or any bare name in a local
+  card) gets no made-up location; a dataset page is named by its id ([#650])
 - A Hub model URL naming a file or folder (`/resolve/main/<file>`) warns that the
   repository, not that file, is read (`target-ambiguous/hf-url-path`) ([#650])
 

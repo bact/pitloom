@@ -34,10 +34,11 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
-from pitloom.core.hub_dataset_id import hub_card_datasets
+from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -45,6 +46,7 @@ from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
+from pitloom.messages.datasets import DatasetModel
 from pitloom.messages.files import (
     Cap,
     warn_dir_unlistable,
@@ -241,6 +243,51 @@ def read_card_frontmatter(
 
 
 # pylint: disable-next=too-few-public-methods
+def _add_card_datasets(
+    model: AiModelMetadata, texts: list[str], source: str, card_path: Path
+) -> list[EnrichedField]:
+    """Add the datasets the local card's ``datasets`` entries *texts* name
+    (cited as *source*) to *model*, each as a new ``trainedOn`` reference,
+    or filling the unset fields of the reference already naming it; return
+    the new ones as changed fields.
+
+    Named as a Hub model card's are, so a dataset page and its id are one
+    dataset on every route, but a bare id is not located: a local card's
+    name may be any dataset's
+    (:class:`~pitloom.core.hub_dataset_id.CardDatasetSource`)."""
+    card = CardDatasetSource(
+        stated=source,
+        from_page=provenance_segment(
+            provenance_source(card_path.name), "Field", "datasets"
+        ),
+        locate_ids=False,
+    )
+    existing = {dataset_key(ref.metadata.name): ref.metadata for ref in model.datasets}
+    # A conflict is said of the model, by its card when it has no name.
+    said_of = (
+        DatasetModel(name=model.name)
+        if model.name
+        else DatasetModel(file=str(card_path))
+    )
+    changed: list[EnrichedField] = []
+    for meta in hub_card_datasets(texts, card, CARD_DATASETS_CAP, str(card_path)):
+        known = existing.get(dataset_key(meta.name))
+        if known is not None:
+            merge_dataset_into(known, meta, set(), said_of)
+            continue
+        changed.append(
+            EnrichedField(
+                field=f"datasets:{meta.name}",
+                before=None,
+                after=meta.name,
+                role="detected",
+                source=source,
+            )
+        )
+        model.datasets.append(DatasetReference(role="trainedOn", metadata=meta))
+    return changed
+
+
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter.
 
@@ -301,25 +348,7 @@ class ReadmeEnricher:
             model.provenance["license"] = source
 
         if isinstance(datasets_value, list):
-            # Named and located as a Hub model card's are, so a dataset page
-            # and its id are one dataset across routes.
-            existing = {dataset_key(ref.metadata.name) for ref in model.datasets}
-            listed = hub_card_datasets(
-                datasets_value, source, CARD_DATASETS_CAP, str(card_path)
-            )
-            for meta in listed:
-                if dataset_key(meta.name) in existing:
-                    continue
-                changed.append(
-                    EnrichedField(
-                        field=f"datasets:{meta.name}",
-                        before=None,
-                        after=meta.name,
-                        role="detected",
-                        source=source,
-                    )
-                )
-                model.datasets.append(DatasetReference(role="trainedOn", metadata=meta))
+            changed.extend(_add_card_datasets(model, datasets_value, source, card_path))
 
         return EnrichmentResult(source_name=self.name, fields=changed)
 

@@ -15,7 +15,7 @@ See also: :mod:`pitloom.core.hub_areas` (the reserved first segments) and
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from typing import Final
+from typing import Final, NamedTuple
 from urllib.parse import urlsplit
 
 from pitloom.core.dataset_metadata import DatasetMetadata
@@ -27,6 +27,7 @@ from pitloom.core.provenance import provenance_segment
 from pitloom.messages.files import Cap
 
 __all__ = [
+    "CardDatasetSource",
     "HUB_DATASETS_PREFIX",
     "HUB_DATASET_ID_METHOD",
     "hub_card_dataset",
@@ -78,44 +79,62 @@ def hub_dataset_page(url: str) -> str | None:
     return hub_id if area == "datasets" and is_hub_dataset_id(hub_id) else None
 
 
-def hub_card_dataset(text: str, source: str) -> DatasetMetadata:
-    """The dataset a Hub model card's ``datasets`` entry *text* (cited as
-    *source*) names: a Hub dataset page (:func:`hub_dataset_page`) by its
-    id, located there; a Hub dataset id (:func:`is_hub_dataset_id`) located
-    at its page; any other text (a plain name, a reserved owner, another
-    URL) by itself, with no location."""
+class CardDatasetSource(NamedTuple):
+    """How a model card's route cites and locates the datasets it lists."""
+
+    #: The provenance of a name or location as the card writes it.
+    stated: str
+    #: The provenance, with no ``Method``, of a name read from a dataset
+    #: page: :data:`HUB_DATASET_ID_METHOD` is appended to it.
+    from_page: str
+    #: Whether a bare Hub dataset id is located at its page: on the Hub's
+    #: own card (whose ids are Hub ids), not on a local card (whose may be
+    #: any name).
+    locate_ids: bool
+
+
+def hub_card_dataset(text: str, card: CardDatasetSource) -> DatasetMetadata:
+    """The dataset a model card's ``datasets`` entry *text* names: a Hub
+    dataset page (:func:`hub_dataset_page`) by its id, located there; a Hub
+    dataset id (:func:`is_hub_dataset_id`) by itself, located at its page
+    when *card* locates ids; any other text (a plain name, a reserved owner,
+    another URL) by itself, with no location."""
     text = text.strip()
     page_id = hub_dataset_page(text)
     if page_id is not None:
-        derived = provenance_segment(source, "Method", HUB_DATASET_ID_METHOD)
+        derived = provenance_segment(card.from_page, "Method", HUB_DATASET_ID_METHOD)
         return DatasetMetadata(
             name=page_id,
             download_url=text,
-            provenance={"name": derived, "download_url": source},
+            provenance={"name": derived, "download_url": card.stated},
         )
-    if is_hub_dataset_id(text):
+    if card.locate_ids and is_hub_dataset_id(text):
         return DatasetMetadata(
             name=text,
             download_url=HUB_DATASETS_PREFIX + text,
-            provenance={"name": source},
+            provenance={"name": card.stated},
         )
-    return DatasetMetadata(name=text, provenance={"name": source})
+    return DatasetMetadata(name=text, provenance={"name": card.stated})
 
 
 def hub_card_datasets(
-    texts: Iterable[str], source: str, cap: Cap, where: str
+    texts: Iterable[str], card: CardDatasetSource, cap: Cap, where: str
 ) -> list[DatasetMetadata]:
     """Each dataset the card's ``datasets`` entries *texts* name
-    (:func:`hub_card_dataset`) once, located by the first entry naming it
-    (a page and its id are one dataset), as
+    (:func:`hub_card_dataset`) once, named by the first entry naming it and
+    located by the first that locates it (a page and its id are one
+    dataset), as
     :func:`~pitloom.core.dataset_names.distinct_dataset_names` keeps them
     (*cap*, *where*)."""
     first: dict[str, DatasetMetadata] = {}
 
     def named() -> Iterator[str]:
         for text in texts:
-            meta = hub_card_dataset(text, source)
-            first.setdefault(dataset_key(meta.name), meta)
+            meta = hub_card_dataset(text, card)
+            kept = first.setdefault(dataset_key(meta.name), meta)
+            if kept.download_url is None and meta.download_url is not None:
+                kept.download_url = meta.download_url
+                kept.provenance["download_url"] = meta.provenance["download_url"]
             yield meta.name
 
     return [
