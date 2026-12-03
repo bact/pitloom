@@ -99,7 +99,7 @@ def license_from_candidates(
     """``(id, provenance)`` from the first of *candidates* (see
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`)
     that states an id or expression, or whose text LicenseID identifies
-    (the manifest's *stated* licence winning a near-tie, see
+    (the manifest's *stated* licence winning a tie, see
     :func:`read_license_text`); ``None`` when none does, or when a licence
     file holding the texts of several licences comes first: a later file
     names one licence of several, not the project's."""

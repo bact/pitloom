@@ -8,8 +8,8 @@
 SPDX 3 ``copyrightText`` is the text of the copyright notices *found* for
 a package: never generated. One rule decides what a notice line is
 (:func:`find_copyright_notices`), for the main package on every route and
-for a dependency's installed ``License-File``; the licence-text matcher
-strips the same lines (:data:`COPYRIGHT_NOTICE_LINE_RE`).
+for a dependency's installed ``License-File``
+(:data:`COPYRIGHT_NOTICE_LINE_RE`).
 
 See also: :mod:`pitloom.extract._license_detect` (which licence files are
 read, and their size cap) and :mod:`pitloom.extract._license` (the

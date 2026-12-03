@@ -3,9 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Licence detection on real licence files: each one LicenseID alone
-gets wrong or misses (a near-variant ranked first, a licence behind a
-copyright notice), with and without the licence the package states.
+"""Licence detection on real licence files, with and without the licence
+the package states: near-variants of a listed licence, a licence behind its
+copyright notice, one text under two ids, several texts in one file.
 
 See also: ``tests/fixtures/license-texts/README.md`` (where each file comes
 from), :mod:`tests.assemble.test_license_detection` (the rules, mocked).
@@ -14,6 +14,7 @@ from), :mod:`tests.assemble.test_license_detection` (the rules, mocked).
 from __future__ import annotations
 
 import json
+import re
 import tarfile
 from pathlib import Path
 from unittest.mock import create_autospec
@@ -27,7 +28,6 @@ from pitloom.extract._license import (
     license_from_candidates,
 )
 from pitloom.extract._license_text_match import (
-    _family,
     detect_license_from_text,
     read_license_text,
 )
@@ -42,10 +42,15 @@ _EXPECTED = json.loads((_CORPUS / "expected.json").read_text(encoding="utf-8"))
 pytestmark = pytest.mark.usefixtures("licenseid_db_path")
 
 
+def _family(license_id: str) -> str:
+    """*license_id* without its ``-only``/``-or-later`` suffix."""
+    return re.sub(r"-(?:only|or-later)$", "", license_id)
+
+
 @pytest.mark.parametrize("name", sorted(_EXPECTED))
 def test_a_real_licence_file_gives_its_licence_or_none(name: str) -> None:
     """Stated, the package's own licence; unstated, that licence (or its
-    ``-only``/``-or-later`` sibling) or no detection (a near-tie), never
+    ``-only``/``-or-later`` sibling) or no detection (a tie), never
     another licence."""
     case = _EXPECTED[name]
     text = (_CORPUS / name).read_bytes().decode("utf-8")
@@ -81,9 +86,9 @@ def test_a_tag_value_is_read_whole_or_not_at_all(
     "fixture", ["setuptools/pyyaml-6.0.3", "setuptools/requests-2.34.2"]
 )
 def test_an_sdist_concludes_its_own_licence(fixture: str) -> None:
-    """PyYAML's MIT ``LICENSE`` starts with two notice lines (LicenseID
-    gives ``Xnet``); requests' verbatim Apache 2.0 scores just under
-    ``Pixar``. Both conclude the licence the project states."""
+    """PyYAML's MIT ``LICENSE`` starts with two notice lines; requests'
+    is a verbatim Apache 2.0. Both conclude the licence the project
+    states."""
     project = REAL_WORLD_ROOT / fixture
     expected = load_expected(project)
     metadata = read_sdist(project / expected["sdist_filename"], read_config=False)
@@ -113,7 +118,6 @@ def test_a_stated_deprecated_id_concludes_its_successor(
         ("RapidFuzz-3.14.5-LICENSE", "Xnet"),
         ("RapidFuzz-3.14.5-LICENSE", "FSL-1.1-MIT"),
         ("pydantic-2.13.5-LICENSE", "JSON"),
-        # on top of the reading with the notice, a weaker one
         ("iniconfig-2.3.0-LICENSE", "FSL-1.1-MIT"),
         ("iniconfig-2.3.0-LICENSE", "FSL-1.1-MIT OR MIT"),
         ("pytest-9.1.1-LICENSE", "FSL-1.1-MIT"),
@@ -123,18 +127,27 @@ def test_a_stated_deprecated_id_concludes_its_successor(
 def test_a_stated_near_variant_does_not_beat_a_verbatim_text(
     name: str, stated: str
 ) -> None:
-    """A verbatim MIT text scores 1, the cap, and a near-variant within
-    0.01 of it: the declared near-variant fits measurably worse, so the
-    concluded licence stays MIT and the mismatch stays visible. A
-    near-variant on top of the weaker reading (with the notice) does not
-    win either."""
+    """A verbatim MIT text ranks MIT first: a declared near-variant is
+    ranked below it, so the concluded licence stays MIT and the mismatch
+    stays visible."""
     text = (_CORPUS / name).read_bytes().decode("utf-8")
     assert detect_license_from_text(text, stated=stated) == "MIT"
 
 
+def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:
+    """requests' verbatim Apache 2.0 ``LICENSE`` gives ``Apache-2.0`` with no
+    licence stated (a dependency whose metadata names none, rfc8785's)."""
+    project = REAL_WORLD_ROOT / "setuptools" / "requests-2.34.2"
+    with tarfile.open(project / load_expected(project)["sdist_filename"]) as tar:
+        member = tar.extractfile("requests-2.34.2/LICENSE")
+        assert member is not None
+        text = member.read().decode("utf-8")
+    assert read_license_text(text) == ("Apache-2.0", False)
+
+
 def test_embed_wheel_concludes_the_stated_licence(tmp_path: Path) -> None:
     """``embed-wheel --project-dir`` passes the wheel's declared licence:
-    requests' verbatim Apache 2.0 concludes ``Apache-2.0``, not ``Pixar``."""
+    requests' verbatim Apache 2.0 concludes ``Apache-2.0``."""
     project = REAL_WORLD_ROOT / "setuptools" / "requests-2.34.2"
     with tarfile.open(project / load_expected(project)["sdist_filename"]) as tar:
         member = tar.extractfile("requests-2.34.2/LICENSE")
@@ -159,7 +172,7 @@ def test_a_file_of_several_licence_texts_gives_no_licence(
     name: str, stated: str
 ) -> None:
     """Its top match is one of its texts (Apache-2.0 for typeshed's), or
-    LicenseID gives no match (numpy's, from 0.9.4), stated or not: no
+    LicenseID gives no match (numpy's), stated or not: no
     detection, said as several texts."""
     text = (_CORPUS / name).read_bytes().decode("utf-8")
     assert read_license_text(text) == (None, True)

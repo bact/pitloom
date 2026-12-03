@@ -22,15 +22,16 @@ then a `LICENSE`/`LICENSE.*` file -- checked regardless of whether a
 declared value was already found. A `CITATION.cff`/`codemeta.json` value
 that's already a bare SPDX id is used as-is; anything else (typically a
 `LICENSE` file's full text) is matched against known SPDX licences via
-LicenseID (`method: licenseid_detection`). The text is matched as
-written and without its copyright notice lines; the better-scoring of
-the two decides. When two licences match almost equally (a modified variant
-scores just above the licence it modifies), the one the project states wins;
-with none stated, there is no detection. A GPL-family `-only`/`-or-later` pair,
-which the text cannot tell apart, is not such a tie, nor is a licence the text
-fits measurably worse: matched less closely, or of which the text holds less
-(MIT's text is a quarter of `FSL-1.1-MIT`). Either way counts as Pitloom's own
-independent-detection procedure. Both sides are normalised before comparison --
+LicenseID (`method: licenseid_detection`). The text is matched once, as
+written (LicenseID finds the licence after its copyright notice), and the
+licences LicenseID ranks first decide: the one the project states wins among
+them; with none stated, the first wins when every other one has the same text
+(a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
+`MPL-2.0-no-copyleft-exception`), and two licences of different texts ranked
+first are a tie, with no detection. A licence ranked below the first does not
+win even when stated: a verbatim MIT text stays `MIT` beside a stated
+`FSL-1.1-MIT`. Either way counts as Pitloom's own independent-detection
+procedure. Both sides are normalised before comparison --
 not just casing (a declared `"mit"` and a detected `"MIT"` are recognised as the
 same licence), but also equivalent compound expressions written differently
 (`"MIT AND MIT"` and plain `"MIT"`; `"MIT OR Apache-2.0"` and `"Apache-2.0 OR
@@ -243,13 +244,13 @@ file would narrow). The rule that reads them is the one for a project's
 own licence files: the first file LicenseID identifies gives the licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`); a file
 holding the texts of several licences ends the search with none, and the
-licence its `License ::` classifiers name wins a near-tie (`LGPLv3+` makes
+licence its `License ::` classifiers name wins a tie (`LGPLv3+` makes
 a verbatim LGPL 3 text `LGPL-3.0-or-later`). The files are the
 dependency's own statement, as its metadata is, so what they give is
 declared. In place of an absent value or `NOASSERTION`/`UNKNOWN`, it is
 the licence. A stated text LicenseID reads as the same licence (a
 `License` header holding the licence body, the classifiers' licence
-winning a near-tie) gives one declared licence, its provenance keeping
+winning a tie) gives one declared licence, its provenance keeping
 the text as `Normalized-From`. Other stated text stays declared beside
 the files' licence, with a conflict annotation: a short name LicenseID
 reads as nothing (`Apache Software License` is no SPDX List name, so it

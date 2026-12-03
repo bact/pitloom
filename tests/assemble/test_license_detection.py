@@ -15,7 +15,7 @@ import functools
 import logging
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 from licenseid import LicenseDetector
@@ -383,69 +383,17 @@ def test_apply_in_package_license_is_one_rule_for_every_reader(
 
 
 # ---------------------------------------------------------------------------
-# What LicenseID misses: a near-variant ranked first, a licence behind a
-# copyright notice (what a notice line is: tests/extract/test_copyright_notices.py)
+# A licence text is read once, as written, its copyright notice kept (what a
+# notice line is: tests/extract/test_copyright_notices.py)
 # ---------------------------------------------------------------------------
 
 
-_BODY = "Permission is hereby granted, free of charge, to any person. " * 3
-_NOTICE = "Copyright (c) 2020 Acme\n"
-
-
-class _FakeDetector:
-    """Scores the text as written and without its notice differently."""
-
-    def __init__(self, raw: list[tuple[str, float]], bare: list[tuple[str, float]]):
-        self._by_text = {_NOTICE + _BODY: raw, "\n" + _BODY: bare, _BODY: raw}
-
-    def detect(self, text: str = "") -> list[dict[str, object]]:
-        return [{"expression": i, "score": s} for i, s in self._by_text[text]]
-
-    def texts(self, text: str = "") -> None:
-        """Holds no List text (asked when a reading matches nothing)."""
-        del text
-
-
-@pytest.mark.parametrize(
-    ("text", "raw", "bare", "expected"),
-    [
-        (_BODY, [("MIT", 0.9)], [], "MIT"),  # no notice: one reading
-        (_NOTICE + _BODY, [("Xnet", 0.9)], [("MIT", 1.0)], "MIT"),  # bare better
-        (_NOTICE + _BODY, [("MIT", 0.93)], [("MirOS", 0.6)], "MIT"),  # raw better
-        (_NOTICE + _BODY, [], [("MIT", 0.9)], "MIT"),  # only bare matches
-        (_NOTICE + _BODY, [("X", 0.5)], [("Y", 0.6)], None),  # below threshold
-        # the better reading is a tie: none, never the other reading's top
-        (_NOTICE + _BODY, [("Xnet", 0.95)], [("JSON", 0.96), ("MIT", 0.955)], None),
-    ],
-)
-def test_a_copyright_notice_is_read_both_ways(
-    text: str,
-    raw: list[tuple[str, float]],
-    bare: list[tuple[str, float]],
-    expected: str | None,
-) -> None:
+def test_a_licence_text_is_read_once_as_written() -> None:
+    text = "Copyright (c) 2020 Acme\n" + "Permission is hereby granted. " * 5
+    detector = create_autospec(LicenseDetector, instance=True)
+    detector.detect.return_value = [{"expression": "MIT", "score": 1.0}]
     with patch(
-        "pitloom.extract._license_text_match._get_detector",
-        return_value=_FakeDetector(raw, bare),
+        "pitloom.extract._license_text_match._get_detector", return_value=detector
     ):
-        assert detect_license_from_text(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("bare", "expected"),
-    [
-        ([("Pixar", 0.999)], "Pixar"),  # the weaker reading's near-tie: not used
-        ([("Pixar", 0.996), ("Apache-2.0", 0.992)], "Apache-2.0"),  # equal tops
-    ],
-    ids=["weaker-reading", "equal-tops"],
-)
-def test_a_stated_licence_is_looked_for_in_the_best_reading(
-    bare: list[tuple[str, float]], expected: str
-) -> None:
-    """Only the stronger reading (the one without the notice here) can make
-    a stated licence win; with equal top scores, either can."""
-    fake = _FakeDetector([("Pixar", 0.996), ("Apache-2.0", 0.992)], bare)
-    with patch("pitloom.extract._license_text_match._get_detector", return_value=fake):
-        assert detect_license_from_text(_NOTICE + _BODY, stated="Apache-2.0") == (
-            expected
-        )
+        assert detect_license_from_text(text) == "MIT"
+    detector.detect.assert_called_once_with(text)
