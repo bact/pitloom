@@ -59,9 +59,10 @@ _DID: Final = (
 )
 
 
-def registry_line(level: str, text: str) -> Line:
-    """A line of *level*: the registry's prefix, then *text*."""
-    return Line(level=level, template=f"{REGISTRY_PREFIX}{text}")
+def registry_line(level: str, text: str, *, since: str | None = None) -> Line:
+    """A line of *level*: the registry's prefix, then *text*; *since* when
+    it is newer than its entry."""
+    return Line(level=level, template=f"{REGISTRY_PREFIX}{text}", since=since)
 
 
 def _line(condition: str) -> Line:

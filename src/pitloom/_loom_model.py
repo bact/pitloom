@@ -23,8 +23,8 @@ by the name (one ``INFO:``, once per name and path,
 ``registry-path-key-unusable``). A miss is registered when the registry has a
 file and ``update-id-registry`` is not false; :meth:`LoomModels.persist`
 saves it after the fragment is written.
-A name key's one held entry in another letter case that records the
-file's hash is the same model: its id is reused, nothing registered.
+A name key's held entry in another letter case that records the file's
+hash is the same model: its id is reused, nothing registered.
 Without a usable ``path=`` (none, not a file at exit, unreadable), the
 model is looked up by its name
 (:func:`~pitloom.id_registry.model_name_key`: a Hugging Face id in any
@@ -357,6 +357,8 @@ class LoomModels:
                 AI_PACKAGE_TYPE,
                 lookup,
                 sha256=digest,
+                # A name key only: a path key is never another's letter case.
+                model_name=None if lookup.path else name,
                 on_miss=lambda: missed.append(True),
             )
             if registry is not None and missed:
@@ -384,12 +386,18 @@ class LoomModels:
                 AI_PACKAGE_TYPE,
                 given,
                 by_path=lookup.path,
+                digest=digest,
                 session=self._session,
             )
             return None
         if not lookup.path:
-            recorded = registry.path is not None
-            warned_key_case(registry, lookup.key, self._session, recorded=recorded)
+            warned_key_case(
+                registry,
+                lookup.key,
+                self._session,
+                digest=digest,
+                recorded=registry.path is not None,
+            )
         if registry.path is None:
             if not self._no_file_said:
                 self._no_file_said = True
