@@ -31,11 +31,13 @@ from pitloom.messages._license_expression import (
     LICENSE_EXPRESSION_MALFORMED,
     LICENSE_EXPRESSION_RESOLVED,
     LICENSE_NOTICE,
+    LICENSE_SEVERAL_TEXTS,
     MALFORMED_FIELD_LINE,
     MALFORMED_LINE,
     NOTICE_LINE,
     RESOLVED_FIELD_LINE,
     RESOLVED_LINE,
+    SEVERAL_TEXTS_LINE,
 )
 from pitloom.messages._license_relationship_invalid import (
     LICENSE_RELATIONSHIP_ERROR_LINE,
@@ -47,6 +49,7 @@ from pitloom.messages._license_say import (
     say_license_db_missing,
     say_license_notice,
     say_license_resolved,
+    say_license_several_texts,
     warn_license_db_unusable,
     warn_license_refused,
 )
@@ -67,6 +70,7 @@ __all__ = [
     "LICENSE_EXPRESSION_MALFORMED",
     "LICENSE_EXPRESSION_RESOLVED",
     "LICENSE_NOTICE",
+    "LICENSE_SEVERAL_TEXTS",
     "LICENSE_RELATIONSHIP_ERROR_LINE",
     "LICENSE_RELATIONSHIP_FROM_LINE",
     "LICENSE_RELATIONSHIP_INVALID",
@@ -76,9 +80,11 @@ __all__ = [
     "NOTICE_LINE",
     "RESOLVED_FIELD_LINE",
     "RESOLVED_LINE",
+    "SEVERAL_TEXTS_LINE",
     "say_license_db_missing",
     "say_license_notice",
     "say_license_resolved",
+    "say_license_several_texts",
     "warn_license_db_unusable",
     "warn_license_refused",
 ]

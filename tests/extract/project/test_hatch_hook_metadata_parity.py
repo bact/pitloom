@@ -16,17 +16,23 @@ metadata_from_hatchling()'s field-mapping and edge-case tests.
 
 from __future__ import annotations
 
+import logging
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
 import hatchling.metadata.core as hatchling_metadata_core  # noqa: E402
+import pytest
 from hatchling.plugin.manager import PluginManager  # noqa: E402
+from licenseid import get_default_db_path
 
 from pitloom.core.models import compute_doc_uuid  # noqa: E402
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.project.hatchling import metadata_from_hatchling  # noqa: E402
 from pitloom.extract.project.pyproject import read_pyproject  # noqa: E402
+from pitloom.logging_config import CODE_ATTR
+from tests.fixtures.real_world import requests_license_bytes
 
 from ..conftest import (
     CONFLICT_PYPROJECT,
@@ -144,3 +150,103 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_license_agreement() 
 
         assert cli_meta.license_concluded == "MIT"
         assert hook_meta.license_concluded == "MIT"
+
+
+_NOTICE = (
+    "Copyright 2020 Example Corp\n\n"
+    'Licensed under the Apache License, Version 2.0 (the "License");\n'
+    "you may not use this file except in compliance with the License.\n"
+    "You may obtain a copy of the License at\n\n"
+    "    http://www.apache.org/licenses/LICENSE-2.0\n\n"
+    "Unless required by applicable law or agreed to in writing, software\n"
+    'distributed under the License is distributed on an "AS IS" BASIS,\n'
+    "WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n"
+    "See the License for the specific language governing permissions and\n"
+    "limitations under the License."
+)
+_APACHE = requests_license_bytes().decode("utf-8")
+_TEXTS = Path(__file__).resolve().parents[2] / "fixtures" / "license-texts"
+
+
+@pytest.fixture(name="licenseid_db")
+def licenseid_db_fixture() -> None:
+    """Skip when the LicenseID database is not built (``licenseid update``)."""
+    if not Path(get_default_db_path()).exists():
+        pytest.skip("licenseid database not built -- run 'licenseid update'")
+
+
+def _read(
+    surface: str, tmp_path: Path, licence: bytes, stated: str | None = None
+) -> ProjectMetadata:
+    """The *surface*'s metadata of a project stating :data:`_NOTICE` as
+    ``project.license.text`` beside the ``LICENSE`` *licence*; with *stated*,
+    a ``license = {file = ...}`` table of that text instead."""
+    table = f"text = '''{_NOTICE}'''"
+    if stated is not None:
+        (tmp_path / "STATED").write_text(stated, encoding="utf-8")
+        table = 'file = "STATED"'
+    write_pyproject(
+        tmp_path, f'[project]\nname = "p"\nversion = "1"\nlicense = {{{table}}}\n'
+    )
+    (tmp_path / "LICENSE").write_bytes(licence)
+    if surface == "cli":
+        return read_pyproject(tmp_path / "pyproject.toml")[0]
+    hatch_pm = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
+    return metadata_from_hatchling(hatch_pm, tmp_path)
+
+
+@pytest.mark.usefixtures("licenseid_db")
+def test_a_stated_notice_reads_alike_on_the_cli_and_the_hook(tmp_path: Path) -> None:
+    """The notice stays the declared licence, from ``project.license.text``
+    on both; the whole Apache 2.0 ``LICENSE`` is the concluded one."""
+    licence = requests_license_bytes()
+    cli = _read("cli", tmp_path, licence)
+    hook = _read("hook", tmp_path, licence)
+    for meta in (cli, hook):
+        assert (meta.license_name, meta.license_concluded) == (_NOTICE, "Apache-2.0")
+    # each names its own source, and the same field
+    for meta in (cli, hook):
+        assert meta.provenance["license"].endswith("| Field: project.license.text")
+    assert cli.provenance["license_concluded"] == hook.provenance["license_concluded"]
+    assert "| Rule: single-text |" in cli.provenance["license_concluded"]
+
+
+@pytest.mark.usefixtures("licenseid_db")
+@pytest.mark.parametrize(
+    ("stated", "declared"),
+    [(_NOTICE, _NOTICE), (_APACHE, "Apache-2.0")],
+    ids=["notice", "identified"],
+)
+def test_a_license_file_table_is_named_alike_on_the_cli_and_the_hook(
+    tmp_path: Path, stated: str, declared: str
+) -> None:
+    """A ``license = {file = ...}`` table is ``project.license`` on both
+    surfaces, not ``project.license.text``, whether its text is kept as
+    written or LicenseID identifies it."""
+    licence = requests_license_bytes()
+    for surface in ("cli", "hook"):
+        meta = _read(surface, tmp_path, licence, stated)
+        assert meta.license_name == declared
+        field = meta.provenance["license"].split(" | ")[1]
+        assert field == "Field: project.license"
+
+
+@pytest.mark.usefixtures("licenseid_db")
+@pytest.mark.parametrize("surface", ["cli", "hook"])
+def test_a_file_of_several_licences_is_said_on_each_surface(
+    tmp_path: Path, surface: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """python-dateutil's ``LICENSE`` concludes nothing, said once."""
+    licence = (_TEXTS / "python-dateutil-4.0.0-LICENSE").read_bytes()
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        meta = _read(surface, tmp_path, licence)
+    assert meta.license_concluded is None
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, CODE_ATTR, None) == "license-ambiguous/several-texts"
+    ]
+    assert said == [
+        "FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); "
+        "none concluded from it"
+    ]

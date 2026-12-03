@@ -20,7 +20,7 @@ drop (a GPL text scores `-only` and `-or-later` alike). Four verbatim MIT
 texts (six, setuptools, pyparsing, pydantic_core) guard the tie rule: a
 LicenseID that also scores `JSON` or `FSL-1.1-MIT` 1.0 beside them (0.10.0
 does) makes each a tie, with no licence. Each file in `expected.json` is the
-package's own licence, kept with its notice; the two files of several
+package's own licence, kept with its notice; the three files of several
 licence texts at the end are not in it. `.gitattributes` marks
 the `*-LICENSE` files `-text`, so a Windows checkout keeps the bytes, and
 `.editorconfig` exempts them, so an editor keeps them too.
@@ -40,7 +40,7 @@ The expectations and notes hold for LicenseID 0.10.1 and its database
 `unstated` from `null` to the licence is an improvement; any other licence
 is a regression.
 
-Two files hold the texts of several licences, and no licence is detected
+Three files hold the texts of several licences, and no licence is detected
 from either, stated or not (`test_a_file_of_several_licence_texts_gives_no_licence`;
 LicenseID lists their texts in `Detection.texts`, or, with no match, in
 `LicenseDetector.texts()`), nor from a licence file after one
@@ -50,3 +50,4 @@ LicenseID lists their texts in `Detection.texts`, or, with no match, in
 | --- | --- | --- |
 | `numpy-2.5.5-LICENSE` | `numpy-2.5.5.dist-info/licenses/LICENSE.txt` | BSD-3-Clause, BSD-3-Clause-Open-MPI, GPL-3.0 (LicenseID alone: no match) |
 | `types-setuptools-84.2.0.20261122-LICENSE` | `types_setuptools-84.2.0.20261122.dist-info/licenses/LICENSE` | Apache-2.0, MIT (LicenseID alone: `Apache-2.0`) |
+| `python-dateutil-4.0.0-LICENSE` | `python_dateutil-4.0.0.dist-info/licenses/LICENSE` | an Apache-2.0 notice, then BSD-3-Clause (LicenseID alone: `Apache-2.0`, a fragment; `texts` lists only BSD-3-Clause) |

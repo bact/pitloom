@@ -7,44 +7,40 @@
 first has one text, a stated id among them wins, else the first unless the
 input is only a fragment of its text; of several texts, a stated licence
 wins unless the input is a fragment of its text. A text holding several
-licence texts is no detection.
+licence texts is no detection. Each decision names its rule.
 
 See also: test_license_detection.py (detection, mocked),
-test_license_detection_corpus.py (real licence files).
+test_license_detection_corpus.py (real licence files),
+test_license_detection_several.py (a text of several licences).
 """
 
 from typing import cast
-from unittest.mock import create_autospec, patch
 
 import pytest
-from licenseid import Detection, LicenseDetector
+from licenseid import Detection
 
+from pitloom.extract._license_rules import (
+    SINGLE_TEXT,
+    STATED_AGREES,
+    STATED_TIE,
+    STATED_TWIN,
+    TEXT_VARIANT,
+    VARIANT_DEFAULT,
+)
 from pitloom.extract._license_text_match import (
-    LicenseTextReading,
     _answer,
     _decide,
-    _holds_several_texts,
-    read_license_text,
 )
 
-#: (id, score, same_text[, coverage[, variant_stated]]) as LicenseID gives
-#: them, the fields read here; no coverage is a match with none measured (a
-#: tag, a name); no variant_stated is none given.
-_Row = tuple[object, ...]
+from ._license_rows import MPL as _MPL
+from ._license_rows import MPL_HEADER as _MPL_HEADER
+from ._license_rows import NOTICE as _NOTICE
+from ._license_rows import Row as _Row
+from ._license_rows import rows as _rows
 
 _GPL2 = [
     ("GPL-2.0-only", 1.0, ["GPL-2.0-or-later"]),
     ("GPL-2.0-or-later", 1.0, ["GPL-2.0-only"]),
-]
-_MPL = [
-    ("MPL-2.0", 1.0, ["MPL-2.0-no-copyleft-exception"]),
-    ("MPL-2.0-no-copyleft-exception", 1.0, ["MPL-2.0"]),
-]
-#: The one-line MPL 2.0 header, as LicenseID 0.10.1 ranks it: a fragment
-#: of a text two ids share.
-_MPL_HEADER = [
-    ("MPL-2.0", 1.0, ["MPL-2.0-no-copyleft-exception"], 0.0166),
-    ("MPL-2.0-no-copyleft-exception", 1.0, ["MPL-2.0"], 0.0166),
 ]
 #: An LGPL 2.1 "any later version" notice: the twin ranks below the first,
 #: in its ``same_text``; the notice states the "or later" variant.
@@ -64,24 +60,6 @@ _GRANT = [
     ("JSON", 1.0, None, 0.1117),
     ("MIT", 1.0, None, 0.1176),
 ]
-#: The Apache 2.0 notice (cachecontrol's ``LICENSE.txt``): a fragment
-#: ranked first alone, that licence only when the package states it.
-_NOTICE = [("Apache-2.0", 1.0, None, 0.0571), ("FSL-1.1-ALv2", 0.9653, None, 0.1577)]
-
-
-def _rows(rows: list[_Row]) -> list[Detection]:
-    found = []
-    for expression, score, same, *more in rows:
-        row = {
-            "expression": expression,
-            "score": score,
-            "same_text": same,
-            "coverage": more[0] if more else None,
-        }
-        if len(more) > 1:
-            row["variant_stated"] = more[1]
-        found.append(row)
-    return cast("list[Detection]", found)
 
 
 @pytest.mark.parametrize(
@@ -122,6 +100,12 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         (_NOTICE, None, None),
         (_NOTICE, "Apache-2.0", "Apache-2.0"),
         (_NOTICE, "FSL-1.1-ALv2", None),  # ranked below the first
+        # a List name stated: the id the declared licence reads it as
+        (_NOTICE, "Apache License 2.0", "Apache-2.0"),
+        ([("MIT", 1.0, None, 0.1176)], "MIT License", "MIT"),
+        (_NOTICE, "Apache Software License", None),  # read as no id
+        # an id LicenseID reads nothing in: as written
+        ([("Acme-1.0", 1.0, None, 0.1)], "Acme-1.0", "Acme-1.0"),
         # a fragment of one text two ids share: the stated twin
         (_MPL_HEADER, "MPL-2.0-no-copyleft-exception", "MPL-2.0-no-copyleft-exception"),
         (_MPL_HEADER, "MPL-2.0", "MPL-2.0"),
@@ -177,6 +161,10 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         "notice",
         "notice-stated",
         "notice-stated-below",
+        "notice-stated-name",
+        "fragment-alone-stated-name",
+        "notice-stated-unread-name",
+        "fragment-alone-stated-unread-id",
         "mpl-header-twin-stated",
         "mpl-header-stated",
         "mpl-header",
@@ -207,6 +195,7 @@ def test_the_first_ranked_decide(
         (_NOTICE, None, "Apache-2.0"),
         (_NOTICE, "MIT", "Apache-2.0"),  # stated, but not this licence
         (_NOTICE, "Apache-2.0", None),  # concluded
+        (_NOTICE, "Apache License 2.0", None),  # a name read as that id
         (_MPL_HEADER, None, "MPL-2.0"),
         (_LGPL_NOTICE, "GPL-2.0-only", "LGPL-2.1-or-later"),
         (_GRANT, None, None),  # several texts: a tie, not a notice
@@ -218,6 +207,7 @@ def test_the_first_ranked_decide(
         "notice",
         "notice-stated-other",
         "notice-stated",
+        "notice-stated-name",
         "mpl-header",
         "lgpl-notice-stated-other",
         "grant-tie",
@@ -235,6 +225,52 @@ def test_a_notice_nothing_stated_agrees_with_is_named(
 
 
 @pytest.mark.parametrize(
+    ("rows", "stated", "rule"),
+    [
+        ([("MIT", 0.95, None)], None, SINGLE_TEXT),
+        ([("MIT", 0.95, None)], "MIT", SINGLE_TEXT),  # no twin to pick
+        (_GPL2, None, VARIANT_DEFAULT),
+        (_GPL2, "GPL-2.0", VARIANT_DEFAULT),  # names neither twin
+        (_GPL2, _GPL2_LATER, STATED_TWIN),
+        (_GPL2, "GPL-2.0-only", STATED_TWIN),  # LicenseID's default, stated
+        ([(_GPL2_LATER, 1.0, ["GPL-2.0-only"], 1.0, True)], None, TEXT_VARIANT),
+        (
+            [(_GPL2_LATER, 1.0, ["GPL-2.0-only"], 1.0, True)],
+            "GPL-2.0-only",
+            TEXT_VARIANT,
+        ),
+        (_NOTICE, "Apache-2.0", STATED_AGREES),
+        # the notice states "or later": its own variant over the stated twin
+        (_LGPL_NOTICE, "LGPL-2.1-only", TEXT_VARIANT),
+        (_LGPL_NOTICE, "LGPL-2.1-or-later", STATED_AGREES),
+        (_FRAGMENT, "Apache-2.0", STATED_TIE),
+        (_NOTICE, None, None),  # a notice alone: none
+        (_FRAGMENT, None, None),  # a tie: none
+    ],
+    ids=[
+        "single",
+        "single-stated",
+        "twins",
+        "twins-stated-neither",
+        "twins-stated",
+        "twins-stated-default",
+        "text-variant",
+        "text-variant-other-stated",
+        "notice-stated",
+        "lgpl-notice-twin-stated",
+        "lgpl-notice-stated",
+        "tie-stated",
+        "notice",
+        "tie",
+    ],
+)
+def test_each_decision_names_its_rule(
+    rows: list[_Row], stated: str | None, rule: str | None
+) -> None:
+    assert _decide(_rows(rows), 0.85, stated).rule == rule
+
+
+@pytest.mark.parametrize(
     ("texts", "expected"),
     [(["MIT"], "MIT"), (["ISC"], None), (None, None), ("MIT", None)],
     ids=["held", "other-held", "none", "str"],
@@ -244,7 +280,7 @@ def test_a_stated_text_held_whole_is_no_fragment(
 ) -> None:
     """``coverage`` under 0.8, but ``texts`` says the input holds it whole."""
     rows = cast(
-        "list[Detection]",
+        list[Detection],
         [
             {"expression": "MIT", "score": 1.0, "coverage": 0.5, "texts": texts},
             {"expression": "JSON", "score": 1.0, "coverage": 0.9, "texts": texts},
@@ -256,7 +292,7 @@ def test_a_stated_text_held_whole_is_no_fragment(
 def test_a_match_without_same_text_is_its_own_text_only() -> None:
     """``same_text`` absent (a tag or name match) or not a list."""
     rows = cast(
-        "list[Detection]",
+        list[Detection],
         [
             {"expression": "MIT", "score": 1.0, "same_text": "MIT-0"},
             {"expression": "MIT-0", "score": 1.0},
@@ -264,78 +300,3 @@ def test_a_match_without_same_text_is_its_own_text_only() -> None:
     )
     assert _answer(rows, 0.85, None) is None
     assert _answer(rows[:1], 0.85, None) == "MIT"
-
-
-_TWO = ["Apache-2.0", "MIT"]
-
-
-@pytest.mark.parametrize(
-    ("texts", "expected"),
-    [
-        (None, False),
-        ([], False),
-        (["MIT"], False),  # one text: the answer stands
-        (_TWO, True),
-        ("MIT Apache-2.0", False),  # not a list
-    ],
-    ids=["none", "empty", "one", "two", "str"],
-)
-@pytest.mark.parametrize("matched", [True, False], ids=["matched", "unmatched"])
-def test_several_texts_are_two_or_more(
-    texts: object, expected: bool, matched: bool
-) -> None:
-    """A match carries the texts: LicenseID is not asked again. With no
-    match (numpy's text of several licences) it is asked for them."""
-    detector = create_autospec(LicenseDetector, instance=True)
-    detector.texts.return_value = texts
-    results = [{"expression": "MIT", "score": 1.0, "texts": texts}] if matched else []
-    found = _holds_several_texts(
-        detector, "the input", cast("list[Detection]", results)
-    )
-    assert found is expected
-    if matched:
-        detector.texts.assert_not_called()
-    else:
-        detector.texts.assert_called_once_with("the input")
-
-
-class _TextsDetector:
-    """Answers MIT at the cap, with the texts given, for any input; or,
-    not *matched*, nothing, the texts given by :meth:`texts` alone."""
-
-    def __init__(self, texts: list[str] | None, *, matched: bool) -> None:
-        self._texts = texts
-        self._matched = matched
-
-    def detect(self, text: str = "") -> list[dict[str, object]]:
-        del text
-        if not self._matched:
-            return []
-        return [{"expression": "MIT", "score": 1.0, "texts": self._texts}]
-
-    def texts(self, text: str = "") -> list[str] | None:
-        del text
-        return self._texts
-
-
-@pytest.mark.parametrize("matched", [True, False], ids=["matched", "unmatched"])
-@pytest.mark.parametrize(
-    ("texts", "stated", "expected"),
-    [
-        (["MIT"], None, "MIT"),
-        (["MIT"], "MIT", "MIT"),
-        (_TWO, None, None),
-        (_TWO, "MIT", None),  # stated or not
-    ],
-)
-def test_a_text_of_several_licences_is_no_detection(
-    texts: list[str], stated: str | None, expected: str | None, matched: bool
-) -> None:
-    detector = _TextsDetector(texts, matched=matched)
-    with patch(
-        "pitloom.extract._license_text_match._get_detector", return_value=detector
-    ):
-        reading = read_license_text("x " * 100, stated=stated)
-    several = len(texts) > 1
-    found = expected if matched else None
-    assert reading == LicenseTextReading(found, several_texts=several)

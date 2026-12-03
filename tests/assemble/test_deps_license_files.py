@@ -41,8 +41,8 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract import _license_text_match
-from pitloom.extract._license import stated_text_agrees
 from pitloom.logging_config import CODE_ATTR
+from tests.fixtures.real_world import requests_license_bytes
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
 
@@ -54,6 +54,12 @@ _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _LGPL3 = (_TEXTS / "fickling-0.1.13-LICENSE").read_text(encoding="utf-8")
 _SEVERAL = (_TEXTS / "numpy-2.5.5-LICENSE").read_text(encoding="utf-8")
+_APACHE = requests_license_bytes().decode("utf-8")
+_APACHE_NOTICE = (
+    (_TEXTS / "python-dateutil-4.0.0-LICENSE")
+    .read_text(encoding="utf-8")
+    .split("\n\nThe above", 1)[0]
+)  # the Apache 2.0 notice behind its copyright
 _DI = "dep-1.0.dist-info"
 _APACHE_CLASSIFIER = "License :: OSI Approved :: Apache Software License"
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
@@ -296,26 +302,6 @@ def test_a_missing_distribution_gives_none(monkeypatch: pytest.MonkeyPatch) -> N
     assert license_from_dist_files("dep", _FakeMetadata({}), None, "s") is None
 
 
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize(
-    ("text", "detected", "hint", "agrees"),
-    [
-        (_MIT, "MIT", None, True),
-        (_MIT, "LGPL-3.0-only", None, False),
-        # A verbatim LGPL 3 body: the classifier's licence breaks the tie.
-        (_LGPL3, "LGPL-3.0-or-later", "LGPL-3.0-or-later", True),
-        (_LGPL3, "LGPL-3.0-or-later", None, False),
-        # A name too short to be a licence body is read as nothing.
-        ("Apache Software License", "Apache-2.0", None, False),
-    ],
-    ids=["same", "other", "hint-decides", "no-hint", "short-name"],
-)
-def test_stated_text_agrees(
-    text: str, detected: str, hint: str | None, agrees: bool
-) -> None:
-    assert stated_text_agrees(text, detected, hint=hint) is agrees
-
-
 def _licence_of(element: dict[str, Any]) -> str:
     return str(
         element.get("simplelicensing_licenseExpression")
@@ -393,6 +379,7 @@ def _conflicts(graph: list[dict[str, Any]]) -> list[list[str]]:
 
 
 _DECLARED = "hasDeclaredLicense"
+_NOTICE_AND_FILE = [(_DECLARED, "<text>"), (_DECLARED, "Apache-2.0")]
 
 
 @pytest.mark.usefixtures("licenseid_db_path")
@@ -433,6 +420,16 @@ _DECLARED = "hasDeclaredLicense"
             [(_DECLARED, "LGPL-3.0-or-later")],
             0,
         ),
+        # A header holding a notice of the file's whole licence: declared as
+        # written; the file's licence beside it (a dependency has no
+        # concluded licence).
+        (
+            {"License": _APACHE_NOTICE},
+            [_APACHE_CLASSIFIER],
+            _APACHE,
+            _NOTICE_AND_FILE,
+            1,
+        ),
         # A short name LicenseID reads as nothing stays beside the file's
         # licence, though it names it by usage: a conflict.
         (
@@ -457,6 +454,7 @@ _DECLARED = "hasDeclaredLicense"
         "dual",
         "body-agrees",
         "body-agrees-by-classifier",
+        "notice-kept",
         "short-name",
         "body-differs",
     ],

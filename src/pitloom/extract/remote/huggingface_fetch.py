@@ -33,7 +33,7 @@ from typing import Any
 
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_classify import is_vague_license_value
@@ -294,10 +294,10 @@ def _detect_license_from_hf_files(
     list) and runs
     :func:`~pitloom.extract._license_text_match.read_license_text`
     on the content, stopping at a file that holds the texts of several
-    licences (no licence, and a later file names only one of them). A file
-    that is only a notice gives no licence (nothing is stated here) and is
-    said (:func:`~pitloom.extract._license_text_match.\
-say_notice_not_concluded`).
+    licences (no licence, and a later file names only one of them). That
+    file, or one that is only a notice, which gives no licence (nothing is
+    stated here), is said
+    (:func:`~pitloom.extract._license_text_match.say_reading`).
 
     Returns ``(spdx_id, provenance_string)`` when a match is found above the
     default threshold, or ``(None, None)`` otherwise (at once, asking
@@ -313,7 +313,7 @@ say_notice_not_concluded`).
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract._license_text_match import (
         read_license_text,
-        say_notice_not_concluded,
+        say_reading,
     )
 
     kind = FileKind(LICENSE_FILE_CAP, "license file not read")
@@ -330,15 +330,13 @@ say_notice_not_concluded`).
             continue
 
         reading = read_license_text(text)
+        say_reading(reading, text, shown)
         if reading.several_texts:
             break
         if reading.expression:
-            return reading.expression, provenance_segment(
-                provenance_source("Hugging Face Hub", file=filename),
-                "Method",
-                "licenseid_detection",
+            return reading.expression, reading.provenance(
+                provenance_source("Hugging Face Hub", file=filename)
             )
-        say_notice_not_concluded(reading, text, shown)
 
     return None, None
 

@@ -95,4 +95,6 @@ def test_a_licence_text_that_is_a_pointer_is_no_licence_text(
     (tmp_path / "LICENSE").write_bytes(_FILES["pointer"][0])
     table = License(text, tmp_path / "LICENSE" if with_file else None)
     result = stated_pyproject_license(table, [], tmp_path if with_dir else None)
-    assert result == (expected, None)
+    # a text kept as written names its field (project.license.text)
+    field = "Source: pyproject.toml | Field: project.license.text"
+    assert result == (expected, field if expected else None)

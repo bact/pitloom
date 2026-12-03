@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import re
-import tarfile
 from pathlib import Path
 from unittest.mock import create_autospec
 
@@ -29,6 +28,7 @@ from pitloom.extract._license import (
     stated_text_agrees,
 )
 from pitloom.extract._license_detect import LicenseCandidate
+from pitloom.extract._license_rules import SINGLE_TEXT, STATED_AGREES, TEXT_VARIANT
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
     detect_license_from_text,
@@ -37,7 +37,11 @@ from pitloom.extract._license_text_match import (
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
-from tests.fixtures.real_world import REAL_WORLD_ROOT, load_expected
+from tests.fixtures.real_world import (
+    REAL_WORLD_ROOT,
+    load_expected,
+    requests_license_bytes,
+)
 
 _CORPUS = Path(__file__).resolve().parents[1] / "fixtures" / "license-texts"
 _EXPECTED = json.loads((_CORPUS / "expected.json").read_text(encoding="utf-8"))
@@ -223,6 +227,7 @@ _LGPL_LATER = "LGPL-2.1-or-later"
         ("gpl3", "GPL-3.0-or-later", "GPL-3.0-or-later"),
         ("gpl3", "GPL-3.0-only", "GPL-3.0-or-later"),
         ("apache", "Apache-2.0", "Apache-2.0"),
+        ("apache", "Apache License 2.0", "Apache-2.0"),  # its List name
         ("apache", "MIT", None),
         # MIT-0 and an HPND variant rank first: no agreement, never another id
         ("mit-grant", "MIT", None),
@@ -237,6 +242,7 @@ _LGPL_LATER = "LGPL-2.1-or-later"
         "gpl3",
         "gpl3-only",
         "apache",
+        "apache-name",
         "apache-other",
         "mit-grant",
         "mit-warranty",
@@ -252,51 +258,58 @@ def test_a_notice_is_its_licence_only_when_stated(
     (the ``INFO:`` line)."""
     reading = read_license_text(_NOTICES[notice], stated=stated)
     told = None if expected else _READS_AS[notice]
-    assert reading == LicenseTextReading(expected, notice=told)
+    # a stated twin the notice's own variant overrides: text-variant
+    overridden = stated in ("LGPL-2.1-only", "GPL-3.0-only")
+    rule = (TEXT_VARIANT if overridden else STATED_AGREES) if expected else None
+    assert reading == LicenseTextReading(expected, notice=told, rule=rule)
 
 
 def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:
     """requests' verbatim Apache 2.0 ``LICENSE`` gives ``Apache-2.0`` with no
     licence stated (a dependency whose metadata names none, rfc8785's)."""
-    project = REAL_WORLD_ROOT / "setuptools" / "requests-2.34.2"
-    with tarfile.open(project / load_expected(project)["sdist_filename"]) as tar:
-        member = tar.extractfile("requests-2.34.2/LICENSE")
-        assert member is not None
-        text = member.read().decode("utf-8")
-    assert read_license_text(text) == LicenseTextReading("Apache-2.0")
+    text = requests_license_bytes().decode("utf-8")
+    assert read_license_text(text) == LicenseTextReading("Apache-2.0", rule=SINGLE_TEXT)
 
 
 def test_embed_wheel_concludes_the_stated_licence(tmp_path: Path) -> None:
     """``embed-wheel --project-dir`` passes the wheel's declared licence:
     requests' verbatim Apache 2.0 concludes ``Apache-2.0``."""
-    project = REAL_WORLD_ROOT / "setuptools" / "requests-2.34.2"
-    with tarfile.open(project / load_expected(project)["sdist_filename"]) as tar:
-        member = tar.extractfile("requests-2.34.2/LICENSE")
-        assert member is not None
-        (tmp_path / "LICENSE").write_bytes(member.read())
+    (tmp_path / "LICENSE").write_bytes(requests_license_bytes())
     metadata = ProjectMetadata(name="requests", version="2.34.2")
     metadata.license_name = "Apache-2.0"
     add_concluded_license(metadata, tmp_path)
     assert metadata.license_concluded == "Apache-2.0"
 
 
+_TWO = ("Apache-2.0", "MIT")
+_DATEUTIL = ("Apache-2.0", "BSD-3-Clause")
+
+
 @pytest.mark.parametrize(
-    ("name", "stated"),
+    ("name", "stated", "held"),
     [
         # BSD-3-Clause, BSD-3-Clause-Open-MPI and a bundled library's GPL-3.0
-        ("numpy-2.5.5-LICENSE", "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"),
+        (
+            "numpy-2.5.5-LICENSE",
+            "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+            ("BSD-3-Clause", "BSD-3-Clause-Open-MPI", "GPL-3.0-only"),
+        ),
         # typeshed's Apache-2.0, then the MIT text of some of its parts
-        ("types-setuptools-84.2.0.20261122-LICENSE", "Apache-2.0"),
+        ("types-setuptools-84.2.0.20261122-LICENSE", "Apache-2.0", _TWO),
+        # an Apache 2.0 notice ranked first, then the whole BSD-3-Clause
+        ("python-dateutil-4.0.0-LICENSE", "Apache-2.0", _DATEUTIL),
+        ("python-dateutil-4.0.0-LICENSE", "BSD-3-Clause", _DATEUTIL),
     ],
+    ids=["numpy", "typeshed", "dateutil-notice-stated", "dateutil-text-stated"],
 )
 def test_a_file_of_several_licence_texts_gives_no_licence(
-    name: str, stated: str
+    name: str, stated: str, held: tuple[str, ...]
 ) -> None:
     """Its top match is one of its texts (Apache-2.0 for typeshed's), or
     LicenseID gives no match (numpy's), stated or not: no
     detection, said as several texts."""
     text = (_CORPUS / name).read_bytes().decode("utf-8")
-    several = LicenseTextReading(None, several_texts=True)
+    several = LicenseTextReading(None, several=held)
     assert read_license_text(text) == several
     assert read_license_text(text, stated=stated) == several
 
@@ -343,7 +356,7 @@ def test_a_stated_id_before_a_file_of_several_texts_still_wins() -> None:
             LicenseCandidate(text, "Source: LICENSE", "LICENSE"),
         ]
     )
-    assert found == ("Apache-2.0", "Source: codemeta.json")
+    assert found == ("Apache-2.0", "Source: codemeta.json | Rule: stated-in-file")
 
 
 def _several_then_mit(several: str) -> dict[str, str]:
@@ -382,3 +395,59 @@ def test_a_hub_repository_gives_no_licence_from_a_file_after_several_texts(
     found = _detect_license_from_hf_files(hub, "o/m", license_files=list(files))
     assert found == (None, None)
     assert hub.read.call_count == 1
+
+
+_TEXT_FIELD = "Source: pyproject.toml | Field: project.license.text"
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [_NOTICES["apache"], "Apache License 2.0", _NOTICES["mpl"]],
+    ids=["notice", "name", "other-notice"],
+)
+def test_a_stated_licence_stays_declared_as_written(stated: str) -> None:
+    """The declared licence is what the source says: a notice of the
+    licence the project's own ``LICENSE`` holds whole keeps its text and
+    copyright line; the file concludes its licence, by its own rule."""
+    metadata = ProjectMetadata(name="p", version="1")
+    metadata.license_name = stated
+    metadata.provenance["license"] = _TEXT_FIELD
+    apply_in_package_license_files(metadata, {"LICENSE": requests_license_bytes()})
+    assert (metadata.license_name, metadata.license_concluded) == (
+        stated,
+        "Apache-2.0",
+    )
+    assert metadata.provenance["license"] == _TEXT_FIELD
+    assert "Rule: single-text" in metadata.provenance["license_concluded"]
+
+
+_MIT = (_CORPUS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
+_LGPL3 = (_CORPUS / "fickling-0.1.13-LICENSE").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("text", "detected", "hint", "agrees"),
+    [
+        (_MIT, "MIT", None, True),
+        (_MIT, "LGPL-3.0-only", None, False),
+        # A verbatim LGPL 3 body: the classifier's licence breaks the tie.
+        (_LGPL3, "LGPL-3.0-or-later", "LGPL-3.0-or-later", True),
+        (_LGPL3, "LGPL-3.0-or-later", None, False),
+        # A notice read alone names no licence: no agreement.
+        (_NOTICES["apache"], "Apache-2.0", None, False),
+        # A name too short to be a licence body is read as nothing.
+        ("Apache Software License", "Apache-2.0", None, False),
+    ],
+    ids=[
+        "same",
+        "other",
+        "hint-decides",
+        "no-hint",
+        "notice",
+        "short-name",
+    ],
+)
+def test_stated_text_agrees(
+    text: str, detected: str, hint: str | None, agrees: bool
+) -> None:
+    assert stated_text_agrees(text, detected, hint=hint) is agrees

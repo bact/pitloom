@@ -50,6 +50,17 @@ def load_expected(project_dir: Path) -> dict[str, Any]:
     return data
 
 
+def requests_license_bytes() -> bytes:
+    """requests 2.34.2's ``LICENSE``, the verbatim Apache 2.0 text, from
+    its vendored sdist."""
+    project = REAL_WORLD_ROOT / "setuptools" / "requests-2.34.2"
+    with tarfile.open(project / load_expected(project)["sdist_filename"]) as tar:
+        member = tar.extractfile("requests-2.34.2/LICENSE")
+        if member is None:  # pragma: no cover - the fixture is a regular file
+            raise FileNotFoundError("requests-2.34.2/LICENSE")
+        return member.read()
+
+
 def sdist_available(project_dir: Path) -> bool:
     """Whether *project_dir*'s vendored sdist archive is actually present
     on disk.

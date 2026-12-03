@@ -35,15 +35,25 @@ from typing import NamedTuple
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.provenance import provenance_segment
+from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_detect import (
     _looks_like_spdx_license_expression,
     _looks_like_spdx_license_id,
 )
-from pitloom.extract._license_resolve import resolve_value
+from pitloom.extract._license_rules import (
+    SINGLE_TEXT,
+    STATED_AGREES,
+    STATED_TIE,
+    STATED_TWIN,
+    TEXT_VARIANT,
+    VARIANT_DEFAULT,
+)
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.licences import (
     say_license_db_missing,
     say_license_notice,
+    say_license_several_texts,
     warn_license_db_unusable,
 )
 
@@ -53,7 +63,7 @@ __all__ = [
     "LicenseTextReading",
     "detect_license_from_text",
     "read_license_text",
-    "say_notice_not_concluded",
+    "say_reading",
 ]
 
 
@@ -146,20 +156,25 @@ _EXPRESSION_OPERATORS = frozenset({"and", "or", "with"})
 
 
 def _stated_ids(stated: str | None) -> frozenset[str]:
-    """The licence ids *stated* names, case-folded, as LicenseID reads
-    them (``MIT OR GPL-2.0+`` names ``MIT`` and ``GPL-2.0-or-later``), as
-    written when it reads none; none for a licence text or name."""
-    value = (stated or "").strip()
-    if not (
-        _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(value)
-    ):
-        return frozenset()
-    resolved = resolve_value(value)
+    """The licence ids *stated* names, case-folded, as the declared licence
+    reads them (:func:`~pitloom.extract._license_classify.classify_license`:
+    ``MIT OR GPL-2.0+`` names ``MIT`` and ``GPL-2.0-or-later``, the List
+    name ``Apache License 2.0`` names ``Apache-2.0``); an id or expression
+    LicenseID reads nothing in as written; none for a licence text or a
+    name it does not read."""
+    classified = classify_license(stated, warn=False)
+    if classified is not None and classified.kind == "expression":
+        value = classified.value
+    else:
+        value = (stated or "").strip()
+        if not (
+            _looks_like_spdx_license_id(value)
+            or _looks_like_spdx_license_expression(value)
+        ):
+            return frozenset()
     return frozenset(
         token.casefold()
-        for token in _EXPRESSION_ID_RE.findall(
-            resolved.expression if resolved else value
-        )
+        for token in _EXPRESSION_ID_RE.findall(value)
         if token.casefold() not in _EXPRESSION_OPERATORS
     )
 
@@ -218,26 +233,40 @@ def _stated_of(match: Detection, wanted: frozenset[str]) -> str | None:
     return None
 
 
-def _one_text(lead: Detection, wanted: frozenset[str]) -> str | None:
+class _Decision(NamedTuple):
+    """What the matches ranked first decide (:func:`_decide`): the licence,
+    or ``None``, and the *rule* that decided it; *notice*, the licence a
+    lone fragment ranked first reads as when nothing stated agrees with it
+    (so none is concluded)."""
+
+    expression: str | None
+    notice: str | None = None
+    rule: str | None = None
+
+
+def _one_text(lead: Detection, wanted: frozenset[str]) -> _Decision:
     """The licence of matches ranked first that all have *lead*'s text: the
     id *wanted* (stated) names among them (:func:`_stated_of`), whatever the
     coverage (``MPL-2.0-no-copyleft-exception`` stated on the MPL notice,
     ``LGPL-2.1-only`` on a verbatim LGPL 2.1 text); else *lead*'s id, unless
     the input is only a fragment of its text (:func:`_fragment`): a
-    sentence or a notice is that licence only when the package states it."""
+    sentence or a notice is that licence only when the package states it,
+    and is the *notice* otherwise. The rule
+    (:mod:`pitloom.extract._license_rules`) says which of these decided."""
+    own = str(lead["expression"])
+    twins = len(_same_text(lead)) > 1
     found = _stated_of(lead, wanted)
+    if _fragment(lead):
+        if found is None:
+            return _Decision(None, notice=own)
+        # the text's own variant over a stated twin of it
+        overrode = found.casefold() not in wanted
+        return _Decision(found, rule=TEXT_VARIANT if overrode else STATED_AGREES)
+    if lead.get("variant_stated") is True:
+        return _Decision(own, rule=TEXT_VARIANT)
     if found is not None:
-        return found
-    return None if _fragment(lead) else str(lead["expression"])
-
-
-class _Decision(NamedTuple):
-    """What the matches ranked first decide (:func:`_decide`): the licence,
-    or ``None``; *notice*, the licence a lone fragment ranked first reads
-    as when nothing stated agrees with it (so none is concluded)."""
-
-    expression: str | None
-    notice: str | None = None
+        return _Decision(found, rule=STATED_TWIN if twins else SINGLE_TEXT)
+    return _Decision(own, rule=VARIANT_DEFAULT if twins else SINGLE_TEXT)
 
 
 def _decide(
@@ -245,11 +274,10 @@ def _decide(
 ) -> _Decision:
     """The licence *results* give (:func:`read_license_text`) from the
     matches ranked first (:func:`_first_ranked`). When they all have the
-    first's text, :func:`_one_text` decides; a fragment it does not
-    conclude is the *notice*. Matches of two texts are a tie: an id
-    *stated* among them or their twins (:func:`_stated_of`) wins unless the
-    input is only a fragment of its text (a sentence of the MIT grant
-    scores 1 for MIT, ICU, JSON and more); else no answer."""
+    first's text, :func:`_one_text` decides. Matches of two texts are a
+    tie: an id *stated* among them or their twins (:func:`_stated_of`) wins
+    unless the input is only a fragment of its text (a sentence of the MIT
+    grant scores 1 for MIT, ICU, JSON and more); else no answer."""
     first = _first_ranked(results, threshold)
     if not first:
         return _Decision(None)
@@ -257,12 +285,11 @@ def _decide(
     lead = first[0]
     same = _same_text(lead)
     if all(str(result["expression"]) in same for result in first[1:]):
-        found = _one_text(lead, wanted)
-        return _Decision(found, None if found else str(lead["expression"]))
+        return _one_text(lead, wanted)
     for result in first:
         found = None if _fragment(result) else _stated_of(result, wanted)
         if found is not None:
-            return _Decision(found)
+            return _Decision(found, rule=STATED_TIE)
     return _Decision(None)
 
 
@@ -291,35 +318,62 @@ def _held_texts(
     return held if isinstance(held, list) else None
 
 
-def _holds_several_texts(
-    detector: LicenseDetector, text: str, results: Sequence[Detection]
-) -> bool:
-    """Whether *text* holds two or more List texts (:func:`_held_texts`).
-    Such a file has no one licence: its top match is only one of them
-    (numpy's ``LICENSE.txt`` holds BSD-3-Clause, BSD-3-Clause-Open-MPI and
-    the GPL-3.0 text of a bundled library), and the texts alone cannot say
-    whether they combine with ``AND`` or ``OR`` (Highway's are a choice)."""
-    held = _held_texts(detector, text, results)
-    return held is not None and len(held) > 1
+def _several_licences(
+    detector: LicenseDetector,
+    text: str,
+    results: Sequence[Detection],
+    threshold: float,
+) -> tuple[str, ...]:
+    """The licences *text* holds when it holds several, sorted; ``()``
+    otherwise. Two or more List texts (:func:`_held_texts`): such a file
+    has no one licence, its top match only one of them (numpy's
+    ``LICENSE.txt`` holds BSD-3-Clause, BSD-3-Clause-Open-MPI and the
+    GPL-3.0 text of a bundled library), and the texts alone cannot say
+    whether they combine with ``AND`` or ``OR`` (Highway's are a choice).
+    A notice or fragment of the licence ranked first (:func:`_fragment`)
+    beside the whole text of a licence outside its text
+    (:func:`_same_text`) is two licences too: python-dateutil's
+    ``LICENSE`` is an Apache 2.0 notice, then the BSD-3-Clause text."""
+    held = {str(i) for i in _held_texts(detector, text, results) or ()}
+    if len(held) > 1:
+        return tuple(sorted(held))
+    first = _first_ranked(results, threshold)
+    if first and _fragment(first[0]) and held - _same_text(first[0]):
+        return tuple(sorted({str(first[0]["expression"]), *held}))
+    return ()
 
 
 class LicenseTextReading(NamedTuple):
     """What :func:`read_license_text` found in a text: the licence it is
-    (*expression*), or ``None``; *several_texts* when it holds the texts of
-    several licences (:func:`_holds_several_texts`), which is no licence but
-    is not "no licence text" either: a search over licence files stops at
-    it, where a ``None`` alone moves on to the next file. *notice*: the
-    licence a notice or fragment ranked first alone reads as when nothing
-    stated agrees with it, so none is concluded
-    (:func:`say_notice_not_concluded`)."""
+    (*expression*), or ``None``, and the *rule* that decided it
+    (:mod:`pitloom.extract._license_rules`). *several*: the licences it
+    holds when they are several (:func:`_several_licences`), which is no
+    licence but is not "no licence text" either: a search over licence
+    files stops at it, where a ``None`` alone moves on to the next file.
+    *notice*: the licence a notice or fragment ranked first alone reads as
+    when nothing stated agrees with it, so none is concluded. Both are
+    said by :func:`say_reading`."""
 
     expression: str | None
-    several_texts: bool = False
+    several: tuple[str, ...] = ()
     notice: str | None = None
+    rule: str | None = None
+
+    @property
+    def several_texts(self) -> bool:
+        """Whether the text holds several licences (*several*)."""
+        return bool(self.several)
+
+    def provenance(self, source: str) -> str:
+        """*source*'s provenance of this reading's licence: the detection
+        ``Method``, then the ``Rule`` that decided it, when one did."""
+        method = provenance_segment(source, "Method", "licenseid_detection")
+        if self.rule is None:
+            return method
+        return provenance_segment(method, "Rule", self.rule)
 
 
 _NO_READING = LicenseTextReading(None)
-_SEVERAL_TEXTS = LicenseTextReading(None, several_texts=True)
 
 
 def read_license_text(
@@ -334,14 +388,17 @@ def read_license_text(
     licence *stated* (the manifest's declared licence) makes a missing
     database an ``INFO:`` line (:func:`_database_unusable`). A *text* that
     holds the texts of several licences gives no expression, stated or not,
-    and ``several_texts`` (:func:`_holds_several_texts`). Among the matches
+    and the licences as ``several`` (:func:`_several_licences`; a notice
+    ranked first beside the whole text of another licence is one). Among
+    the matches
     ranked first, and the ids sharing the first's text, an id *stated*
     names wins (of two texts, unless *text* is only a fragment of its
     licence); else the first, ``None`` when another ranked first has
     another text or *text* is only a fragment of its licence: a notice is
     a licence only when stated, and ``notice`` names it when not
     (:func:`_decide`). When *text* states its variant (an "or later"
-    notice), a stated twin of the other variant does not win.
+    notice), a stated twin of the other variant does not win. ``rule``
+    names the rule that decided the expression.
     """
     # A text too short to be a licence body is no detection: decided before
     # the database is looked up, so a short label never reports one missing.
@@ -354,10 +411,13 @@ def read_license_text(
     try:
         with relay_licenseid_warnings():
             results = detector.detect(text)
-        if _holds_several_texts(detector, text, results):
-            return _SEVERAL_TEXTS
+        several = _several_licences(detector, text, results, threshold)
+        if several:
+            return LicenseTextReading(None, several=several)
         decision = _decide(results, threshold, stated)
-        return LicenseTextReading(decision.expression, notice=decision.notice)
+        return LicenseTextReading(
+            decision.expression, notice=decision.notice, rule=decision.rule
+        )
     # The database failed after the detector was built (deleted, truncated,
     # corrupted): LicenseID raises this for any failed read.
     except DatabaseNotReadyError as exc:
@@ -378,18 +438,23 @@ def detect_license_from_text(
     return read_license_text(text, threshold, stated=stated).expression
 
 
-def say_notice_not_concluded(reading: LicenseTextReading, text: str, file: str) -> None:
-    """Say that the licence *file*, holding *text*, is only a notice of the
-    licence *reading* names in ``notice``, not concluded without a stated
-    licence that agrees: one ``INFO:``, ``license-ambiguous/notice``, once
-    per file and text per process (a run reads a project more than once).
-    Nothing when *reading* has no notice."""
-    if reading.notice is None:
+def say_reading(reading: LicenseTextReading, text: str, file: str) -> None:
+    """Say why the licence *file*, holding *text*, gave no licence: one
+    ``INFO:`` once per file and text per process (a run reads a project
+    more than once). ``license-ambiguous/several-texts`` when it holds
+    several licences (``several``), none concluded from it;
+    ``license-ambiguous/notice`` when it is only a notice of the licence
+    ``notice`` names, not concluded without a stated licence that agrees.
+    Nothing otherwise."""
+    if not (reading.several or reading.notice):
         return
     digest = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
-    say_license_notice(
-        _logger,
-        once=f"licence notice {file}\x00{digest}",
-        file=file,
-        expression=reading.notice,
-    )
+    once = f"licence reading {file}\x00{digest}"
+    if reading.several:
+        say_license_several_texts(
+            _logger, once=once, file=file, licences=", ".join(reading.several)
+        )
+    else:
+        say_license_notice(
+            _logger, once=once, file=file, expression=str(reading.notice)
+        )

@@ -59,6 +59,11 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
+- [ ] **A setting not to guess a licence variant** (CLI flag and
+  `pyproject.toml`): the concluded licence stays as declared (`GPL-2.0`)
+  unless a notice, a classifier or a stated variant supports one, instead
+  of LicenseID's default (rule `variant-default`). Whether it is the
+  default is to be decided then (#652).
 
 ### Carried over from 0.21.0
 

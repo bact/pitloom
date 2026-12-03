@@ -28,6 +28,7 @@ import pytest
 from huggingface_hub.hf_api import ModelInfo
 
 from pitloom.enrich.readme import MODEL_CARD_CAP
+from pitloom.extract._license_rules import SINGLE_TEXT
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
@@ -320,14 +321,13 @@ def test_load_model_info_reads_the_licence_files_from_the_siblings(
 def test_detect_license_from_hf_files_pinned_revision_detects_license(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # A matching licence file yields the detected SPDX ID plus provenance
-    # string, with no warning.
+    # A matching licence file: its SPDX ID, the rule that decided, no warning
     license_file = tmp_path / "LICENSE"
     license_file.write_text("MIT License text...", encoding="utf-8")
 
     with patch(
         "pitloom.extract._license_text_match.read_license_text",
-        return_value=LicenseTextReading("MIT"),
+        return_value=LicenseTextReading("MIT", rule=SINGLE_TEXT),
     ):
         with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
             detected_id, provenance = _detect_license_from_hf_files(
@@ -340,6 +340,7 @@ def test_detect_license_from_hf_files_pinned_revision_detects_license(
     assert detected_id == "MIT"
     assert provenance == (
         "Source: Hugging Face Hub | File: LICENSE | Method: licenseid_detection"
+        " | Rule: single-text"
     )
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
@@ -368,7 +369,7 @@ def test_detect_license_from_hf_files_undetected_continues_to_next_file(
     assert provenance is None
 
 
-_SEVERAL = LicenseTextReading(None, several_texts=True)
+_SEVERAL = LicenseTextReading(None, several=("Apache-2.0", "MIT"))
 
 
 @pytest.mark.parametrize(

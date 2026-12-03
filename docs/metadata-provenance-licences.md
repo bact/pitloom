@@ -15,8 +15,10 @@ provenance annotations and the `method` values, and the other parts:
 
 ## How a licence source is chosen
 
-For the project's own declared licence (`project.license` in
-`pyproject.toml`), Pitloom also independently checks the project
+For the project's own declared licence (`project.license` or
+`project.license.text` in `pyproject.toml`, `[tool.poetry] license`,
+`license` in `setup.cfg`, or the `License-Expression`/`License` field of
+an sdist's `PKG-INFO`), Pitloom also independently checks the project
 directory for a second opinion -- `CITATION.cff`, then `codemeta.json`,
 then a `LICENSE`/`LICENSE.*` file -- checked regardless of whether a
 declared value was already found. A `CITATION.cff`/`codemeta.json` value
@@ -35,7 +37,9 @@ fragment of that licence (a notice, one sentence of a grant), it gives a
 licence only when the project states that licence or one with the same
 text: the one-line MPL 2.0 header gives `MPL-2.0-no-copyleft-exception` when
 the project states it, and an Apache 2.0 notice gives `Apache-2.0` only when
-the project states `Apache-2.0`. A notice naming another licence than the
+the project states `Apache-2.0`. A stated name counts as the id
+LicenseID reads it as, as for the declared licence (`Apache License 2.0`
+states `Apache-2.0`). A notice naming another licence than the
 one stated, or with nothing stated, gives none and reports no conflict:
 only one `INFO:` line per file
 ([`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice)),
@@ -111,7 +115,15 @@ directory. When the project's metadata states no licence, the detected
 one is its declared licence instead. A licence file that holds the texts of
 several licences (the project's own, then a bundled library's) gives no
 detected licence, stated or not: its closest match is only one of them, and
-the texts do not say whether they combine with `AND` or `OR`. A licence
+the texts do not say whether they combine with `AND` or `OR`. A notice of
+one licence ranked first, then the whole text of another (python-dateutil's
+Apache 2.0 notice, then the BSD-3-Clause text) is such a file too. One
+`INFO:` line per file says so
+([`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts)).
+The declared licence is what the source says, whatever the files give: a
+`project.license.text` holding the Apache 2.0 notice stays that text, and
+a whole Apache 2.0 `LICENSE` beside it gives the concluded `Apache-2.0`.
+A licence
 file after it (a `COPYING`) is not read either: it would give one of those
 licences as the project's. An SBOM of a wheel records only the licence the
 wheel's metadata states, with no `hasConcludedLicense` second opinion.
@@ -231,6 +243,23 @@ These provenance keys record what changed, in the entry's `license` field:
 | `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
 | `Expansion-1` | A qualifier written out, apart from the respelling: `plus_to_or_later` (`GPLv3+`), `stated_qualifier` (`GPL 3.0 or later`, `MIT or later`). |
 | `Tool` | The LicenseID version that read it. |
+| `Rule` | On every licence read from a licence file: the concluded licence; the declared one of a project that states none; a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it, one of the ids below. |
+
+### Licence rules
+
+Each licence read from a project's or a dependency's licence files names
+the rule that decided it in its provenance (`Rule: single-text`, `rule`
+in a provenance Annotation):
+
+| Rule | When |
+| --- | --- |
+| `stated-in-file` | A licence file (`SPDX-License-Identifier` tag), `CITATION.cff` or `codemeta.json` states an SPDX id or expression: taken as written. |
+| `single-text` | One whole licence text ranked first, a text no other List id shares. |
+| `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated picks either and the text states no variant: LicenseID's default, the first (`GPLv2` stated with the GPL 2.0 text gives `GPL-2.0-only`, with LicenseID's "variant not stated"). |
+| `text-variant` | The text, whole or only a notice, states its variant (an "or (at your option) any later version" notice): that variant, whatever the stated licence says. |
+| `stated-twin` | One whole text two ids share; the stated licence names one of them. |
+| `stated-agrees` | Only a notice or fragment of the licence ranked first, concluded because the stated licence is that licence or shares its text, and the notice states no other variant. |
+| `stated-tie` | Two texts ranked first alike; the stated licence is one of them (or a twin of one) and the input is more than a fragment of it. |
 
 These notes are kept at the default `detail = "minimal"`. They land on the
 licence element when this source created it. When the element already

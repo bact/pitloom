@@ -7,7 +7,8 @@
 (:func:`warn_license_refused`) or reads one in (:func:`say_license_resolved`),
 LicenseID's database missing or unusable (:func:`say_license_db_missing`,
 :func:`warn_license_db_unusable`), and a licence file that is only a notice
-(:func:`say_license_notice`).
+(:func:`say_license_notice`) or holds several licences
+(:func:`say_license_several_texts`).
 
 Each is said once per *once* key and process
 (:func:`~pitloom.logging_config.log_once`): the caller keeps its own keys,
@@ -31,6 +32,7 @@ from pitloom.messages._license_expression import (
     LICENSE_EXPRESSION_MALFORMED,
     LICENSE_EXPRESSION_RESOLVED,
     LICENSE_NOTICE,
+    LICENSE_SEVERAL_TEXTS,
 )
 
 
@@ -118,4 +120,20 @@ def say_license_notice(
         once=once,
         file=file,
         expression=expression,
+    )
+
+
+def say_license_several_texts(
+    log: logging.Logger, *, once: str, file: str, licences: str
+) -> None:
+    """The one ``INFO:`` on *log* that the licence *file* holds several
+    *licences* (their ids, sorted, comma-separated), none concluded from
+    it, ``license-ambiguous/several-texts``."""
+    emit(
+        log,
+        LICENSE_SEVERAL_TEXTS,
+        logging.INFO,
+        once=once,
+        file=file,
+        licences=licences,
     )
