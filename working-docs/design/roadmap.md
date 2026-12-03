@@ -76,7 +76,6 @@ review before each release tag. See
   default is to be decided then, with the rulings it meets (2026-11-19,
   option G); see
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
-
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed
   since `v0.24.0` with no pass; tests only, independent of the provenance
