@@ -57,8 +57,19 @@ def test_header_decoded_as_its_encoding(data: bytes, python: bool) -> None:
         (_COOKIE + _LATIN_1, False),
         (b"# Copyright 2020 " + _NAME.encode("latin-1") + b"\n", False),
         (b"# COPYRIGHT 2020 " + _NAME.encode("latin-1") + b"\n", False),
+        (b" * Copyright Jos\xe9\n", False),  # a block comment's continuation
+        # a whole line inside a head cut from a longer file
+        (b"# Copyright Jos\xe9\n" + b"x" * 5000, False),
     ],
-    ids=["no-cookie-py", "not-py", "cookie-not-py", "bare-copyright", "in-caps"],
+    ids=[
+        "no-cookie-py",
+        "not-py",
+        "cookie-not-py",
+        "bare-copyright",
+        "in-caps",
+        "star-comment",
+        "long-file",
+    ],
 )
 def test_undecodable_header_line_raises(data: bytes, python: bool) -> None:
     """A header line that is not text of its encoding is a read failure: no
@@ -80,6 +91,14 @@ def test_readable_header_lines_are_kept_beside_one_that_is_not() -> None:
     result = parse_file_header(data, False)
     assert result is not None
     assert (result.copyright_text, result.spdx_license_identifier) == ("2020 Jo", "MIT")
+
+
+def test_a_decoded_line_splits_where_str_splitlines_does() -> None:
+    """A form feed inside a line ends it, as ``str.splitlines`` reads it."""
+    data = b"# SPDX-License-Identifier: MIT\x0c# SPDX-FileCopyrightText: 2020 A\n"
+    result = parse_file_header(data, False)
+    assert result is not None
+    assert (result.spdx_license_identifier, result.copyright_text) == ("MIT", "2020 A")
 
 
 @pytest.mark.parametrize(

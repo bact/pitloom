@@ -36,7 +36,7 @@ _LATIN_1_TAG = b"# SPDX-FileCopyrightText: 2020 Jos\xe9\n"
             b"",
             None,
             "not UTF-8: 'utf-8' codec can't decode byte 0xe9 in position 34: "
-            "unexpected end of data",
+            "invalid continuation byte",
         ),
         (
             b"# coding: ascii\n",

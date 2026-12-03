@@ -93,8 +93,9 @@ _BARE_COPYRIGHT_RE = re.compile(r"^Copyright\s+(?:\(c\)|©)?\s*\S.*$", re.IGNORE
 _HEADER_MARK_RE = re.compile(
     rb"\s*(?:#!|#|//|/\*+|\*/?|<!--)?\s*(?:SPDX-|(?i:copyright))"
 )
-#: One line of a head, without what ends it (``\r\n``, ``\r`` or ``\n``).
-_LINE_RE = re.compile(rb"[^\r\n]+")
+#: One line of a head, with what ends it (``\r\n``, ``\r`` or ``\n``), so a
+#: character the end of the line cuts reads as invalid, not as cut short.
+_LINE_RE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)?")
 
 # magika labels that mean "no real determination", worth falling back to
 # mimetypes rather than trusting -- an empty file's "inode/x-empty" and a

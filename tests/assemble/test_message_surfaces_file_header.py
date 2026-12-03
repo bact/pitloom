@@ -30,7 +30,7 @@ pytestmark = pytest.mark.platform
 _CODE = "file-unreadable/not-utf8"
 _MESSAGE = (
     "FILE=demo/latin.py: could not read for its file header; not UTF-8: "
-    "'utf-8' codec can't decode byte 0xe9 in position 34: unexpected end of data"
+    "'utf-8' codec can't decode byte 0xe9 in position 34: invalid continuation byte"
 )
 
 
