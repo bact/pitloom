@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -95,23 +95,24 @@ its card): today the second of each pair is not compared at all, and
 both will be declared. The code stage runs a probe corpus through HEAD
 and the tree and lists every relationship that moves.
 
-### Today's detection path (dfa11c14, LicenseID 0.10.0)
+### Today's detection path (#651, LicenseID 0.10.1)
 
-In full, step by step and route by route, with file and line, on
+One function, `read_license_text` (`extract/_license_text_match.py`),
+reads each text once, as written, asks LicenseID `detect()` with no
+option, gives no id for a file of two or more List texts and ends the
+file search there (#554, #563), and else takes the rows ranked first
+(the top `score`, at 0.85 or more): a stated id among them wins unless
+the input is only a fragment of its text (`coverage` under 0.8, not in
+`texts`); else the first, unless another first-ranked row is not in its
+`same_text` (a tie, no id). It reads `score`, `coverage`, `same_text`
+and `texts`; it ignores `exact`, `similarity`, `variant_stated` and
+`method`. A match is written `Source: <file> | Method:
+licenseid_detection | Tool: licenseid==<version>` (the Hub leaves out
+`Tool`, PIT-11). Nothing is said for a file below the gate, a tie, a
+file of several texts, or a G2 difference (PIT-18). The rule and its
+sweep: [adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md);
+the path at dfa11c14 (two readings, a 0.01 near-tie), step by step:
 [asserter-licence-measurement.md](asserter-licence-measurement.md#todays-detection-path-dfa11c14-licenseid-0100).
-In short (read at dfa11c14): one function,
-`read_license_text` (`extract/_license_text_match.py:367-410`), reads
-each text twice (as written and without copyright notice lines), asks
-LicenseID `detect()` with no option, gives no id for a file of two or
-more List texts and ends the file search there (#554, #563), lets a
-stated licence win a near-tie, and else takes the top id at 0.85 or
-more with no other licence family within 0.01. It reads `score`,
-`similarity`, `coverage` and the number of `texts`; it ignores
-`exact`, `same_text`, `variant_stated` and `method`. A match is written
-`Source: <file> | Method: licenseid_detection | Tool:
-licenseid==<version>` (the Hub leaves out `Tool`, PIT-11). Nothing is
-said for a file below the gate, a near-tie, a file of several texts, or
-a G2 difference (PIT-18).
 
 ## Ruled 2026-11-16: a licence file is the originator's declaration
 
@@ -209,12 +210,11 @@ are ruled (2026-11-20).
    reading: it is `exact`, or it passes the rule of the day. `exact`
    passes at once; where two ids share the exact text, LicenseID's
    order names the id. The numbers (0.85, 0.01) and the second reading
-   belong to the code, not to the taxonomy. **Today:** the rule of
-   2026-11-19 is built; "`exact` passes at once" is not. `exact` is not
-   read, so an exact `MPL-2.0` text is a near-tie with its twin and
-   gives no id (run on 0.10.0 with a copy of the gate, 2026-11-28). The
-   code has since added the several-texts stop ("Today's detection
-   path" above).
+   belong to the code, not to the taxonomy. **Today (#651):** the
+   gate is the rows ranked first, a tie judged by `same_text`, so an
+   exact `MPL-2.0` text and its twin give `MPL-2.0`; "`exact` passes at
+   once" is not built (`exact` is not read), and the several-texts stop
+   stands ("Today's detection path" above).
 2. **Every text match says how good it was.** The claim quotes
    LicenseID's `exact` and `score` beside the match, as
    `variant_stated` is quoted (ruled 2026-11-20). Which keys record
@@ -375,7 +375,10 @@ none is decided here.
    `hasDeclaredLicense`, never joined with `AND`. Keep none, declare the
    answer, or declare every text? The same when LicenseID gives no
    answer (numpy 2.5.5)? Does the search still stop there?
-2. **The family near-tie against LicenseID's caller rule.** LicenseID
+2. **Answered (#651).** The gate reads `same_text`: an exact `MPL-2.0`
+   text gives `MPL-2.0`, and LicenseID 0.10.1 ranks requests' Apache 2.0
+   text alone, so it gives `Apache-2.0`; `exact` is still not read. The
+   question was: **the family near-tie against LicenseID's caller rule.** LicenseID
    says to declare the answer when `texts` is exactly it. Pitloom
    refuses a near-tie of two families: requests' Apache 2.0 text with
    nothing stated, and an exact `MPL-2.0` text with its twin in
@@ -389,9 +392,9 @@ none is decided here.
 4. **The unmarked `-only`.** The ruled mark (`Change: expanded`, with
    `variant_stated` quoted) is not built. Built with the gate, or on its
    own? And the clash with option G of `licence-variant-evidence.md`?
-5. **The second reading.** On the 15 files run on 0.10.0 it changed no
-   first id. Drop it, keep it as a fallback, or keep it? Run the 197
-   files again first?
+5. **Answered (#651): dropped.** On 301 files under 0.10.1 it only
+   made two Apache 2.0 notices a tie; the question was whether to drop
+   the second reading, keep it as a fallback, or keep it.
 6. **No answer moves on.** A near-tie, a score under 0.85 and a short
    text are all "nothing here", and the next file may decide alone.
    Which of them end the search, now that only "several texts" does?

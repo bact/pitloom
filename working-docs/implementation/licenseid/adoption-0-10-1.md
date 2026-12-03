@@ -8,8 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # LicenseID 0.10.1: floor, removals and sweeps
 
-What #999 built on LicenseID 0.10.1 (database build 11), what each removal
-rests on, and the before/after sweeps. The one item left to rule is in
+What #651 built on LicenseID 0.10.1 (database build 11), what each removal
+rests on, and the before/after sweeps. The one item not built (ruled,
+planned after 0.25.2) is in
 [licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md).
 
 See also: [README.md](README.md),
@@ -32,15 +33,18 @@ Pitloom text matches LicenseID's message wording.
 
 ## Built, with the evidence for each removal
 
-Each removal has a test that fails on 0.10.0 and passes on 0.10.1.
+The "Evidence" column says which kind each removal has: a test that
+fails with LicenseID 0.10.0 and passes with 0.10.1 (the branch's tests,
+13 such cases), or the sweep alone (the rule variants below, where taking
+the rule out changes no answer on 0.10.1).
 
-| Removed | Why it is no longer needed | Test |
+| Removed | Why it is no longer needed | Evidence |
 | - | - | - |
-| `extract/_license_names.py` (`UNREAD_LISTED_NAMES`, `same_licence`) and its drift guard | `resolve()` reads every List name of the bundle as its id, a deprecated id's included (`GNU Free Documentation License v1.3` is `GFDL-1.3`, `assumed_only`, step `listed_name`) | `test_every_list_name_reads_as_an_id` (`tests/test_licenseid_contract.py`); the deprecated-name cases of `test_field_agreement.py` and `test_deps_license.py` |
-| The `coverage` clamp (`_fit`) and the 1.0-cap branch | `coverage` is at most 1: 0 of 531 rows above 1 on 301 files (0.10.0: 492 of 1,249) | the rule variants below (no answer changes on 0.10.1) |
-| The 0.01 near-tie margin, `_fits_worse` and `_family` | `score` is a ranking (a text held whole and first is 1.0); `same_text` names the ids of one text (a GPL `-only`/`-or-later` pair, `MPL-2.0` and its no-copyleft twin) | `test_the_first_ranked_decide` (`test_license_detection_ties.py`) |
-| The second reading without copyright notice lines (`_reading_inputs`, `_best_readings`) | LicenseID finds a licence after its notice: every fixture of `tests/fixtures/license-texts/` ranks its licence first as written; the second reading turned msgpack's and watchdog's Apache 2.0 `COPYING` into a tie | `test_a_licence_text_is_read_once_as_written`; the corpus test |
-| The line-break guard in `resolve_value` | `resolve()` refuses a value with any line break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason `line break: U+000D`) | `test_a_value_naming_no_single_licence_stays_text` (`\r`, `\x0b`, U+2028 cases) |
+| `extract/_license_names.py` (`UNREAD_LISTED_NAMES`, `same_licence`) and its drift guard | `resolve()` reads every List name of the bundle as its id, a deprecated id's included (`GNU Free Documentation License v1.3` is `GFDL-1.3`, `assumed_only`, step `listed_name`) | Fails on 0.10.0: `test_every_list_name_reads_as_its_id` (`tests/test_licenseid_contract.py`), 3 cases of `test_a_deprecated_id_agrees_with_its_list_name` (`test_field_agreement.py`), 2 of `test_a_list_name_is_its_id_only_through_the_reading` (`test_deps_license.py`) |
+| The `coverage` clamp (`_fit`) and the 1.0-cap branch | `coverage` is at most 1: 0 of 531 rows above 1 on 301 files (0.10.0: 492 of 1,249) | Sweep only: the rule variants below (no answer changes on 0.10.1) |
+| The 0.01 near-tie margin, `_fits_worse` and `_family` | `score` is a ranking (a text held whole and first is 1.0); `same_text` names the ids of one text (a GPL `-only`/`-or-later` pair, `MPL-2.0` and its no-copyleft twin) | Fails on 0.10.0: the corpus test on six, setuptools, pyparsing and pydantic_core's MIT texts (0.10.0 also scores `JSON` or `FSL-1.1-MIT` 1.0: a tie). The rule itself: `test_the_first_ranked_decide` (mocked rows) |
+| The second reading without copyright notice lines (`_reading_inputs`, `_best_readings`) | LicenseID finds a licence after its notice: every fixture of `tests/fixtures/license-texts/` ranks its licence first as written; the second reading turned msgpack's and watchdog's Apache 2.0 `COPYING` into a tie | Sweep only (the variants below); `test_a_licence_text_is_read_once_as_written` (mocked) holds the one reading |
+| The line-break guard in `resolve_value` | `resolve()` refuses a value with any line break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason `line break: U+000D`) | Fails on 0.10.0: 3 cases of `test_a_value_naming_no_single_licence_stays_text` (`\r`, `\x0b`, U+2028) |
 
 Kept, each still needed on 0.10.1:
 
@@ -52,9 +56,25 @@ Kept, each still needed on 0.10.1:
   rule: they word Pitloom's own message, not a reading.
 
 The rule as built: the rows sharing the top score are the first ranked
-(none when that score is under 0.85); a stated id among them wins;
-otherwise the first wins when every other first-ranked row is in its
-`same_text`, else it is a tie and gives none.
+(none when that score is under 0.85); a stated id among them wins unless
+the input is only a fragment of its text (`coverage` under 0.8, the
+bound LicenseID documents, and the text not in `texts`); otherwise the
+first wins when every other first-ranked row is in its `same_text`,
+else it is a tie and gives none.
+
+The fragment bound applies to a stated id only. One sentence of the MIT
+grant scores 1.0 for 20 licences (coverage 0.03 to 0.14), so without it
+any of them stated would win, and which one LicenseID's 20-row cut keeps
+decides; `stated_text_agrees` read a one-sentence `License` header as
+agreeing. With nothing stated those 20 rows are a tie already. A fragment
+ranked first alone still names its licence: the Apache 2.0 notice
+(cachecontrol, msgpack, watchdog `COPYING`, coverage about 0.06) is
+`Apache-2.0` (cachecontrol's on `main` too); a bound there would lose
+those answers.
+
+Removing the second reading costs nothing on the corpus. Synthetic heavy
+notice blocks can drop an HDF5 text below 0.85, or read
+`BSD-3-Clause-HP` as `BSD-3-Clause`; that loss is accepted.
 
 Not changed, checked: Pitloom reads no `trust` value, so the trust
 classes (eCos2, `resolver_rule`) need nothing; the `whitespace` step now
@@ -91,28 +111,32 @@ it (`FSL-1.1-ALv2` beside `Apache-2.0`).
 | - | -: | -: |
 | `main`, LicenseID 0.10.0 | 233 | 17 |
 | `main`, LicenseID 0.10.1 | 251 | 17 |
-| #999, LicenseID 0.10.1 | 255 | 17 |
+| #651, LicenseID 0.10.1 | 255 | 17 |
 
 - `main` 0.10.0 to 0.10.1, 18 new, none lost or changed: MIT for mdurl,
   tqdm, ruff, beautifulsoup4, mypy_extensions, ast_serialize's crates
   file; Apache-2.0 for requests (installed and sdist), rfc8785, bandit,
   coverage, packaging's `LICENSE.APACHE` (4 copies), pip-api, pip-audit
   and a pylock fixture.
-- 0.10.1, `main` to #999, 4 new: pathspec and ml_dtypes `LICENSE.eigen`
+- 0.10.1, `main` to #651, 4 new: pathspec and ml_dtypes `LICENSE.eigen`
   `MPL-2.0` (`same_text`); msgpack and watchdog `COPYING` `Apache-2.0`
   (one reading).
 - sympy's `LICENSE` stays several texts (no licence).
-- Stated, `main` to #999 on 0.10.1: 60 of 4,816 answers change, all on
+- Stated, `main` to #651 on 0.10.1: 60 of 4,816 answers change, all on
   those 4 files, plus a stated `FSL-1.1-ALv2` on an Apache 2.0 text behind
   its notice (cachecontrol, msgpack, sortedcontainers) giving
   `Apache-2.0`, as a stated `FSL-1.1-MIT` on a verbatim MIT text gives
   `MIT`.
+- The fragment bound for a stated id, re-run on the same 301 files: no
+  answer changes, nothing stated (255) or with the 16 stated values
+  (4,816). It changes only a text that is a fragment of several
+  licences, such as one sentence of the MIT grant.
 
 ## SBOM sweep
 
 `loom` on the fixture projects, seven declared-value probes, site
 probes, the environment and Pitloom itself; runs `main`/0.10.0,
-`main`/0.10.1 and #999/0.10.1.
+`main`/0.10.1 and #651/0.10.1.
 
 - Each deprecated id's List name (`Affero General Public License v1.0`,
   `GNU Affero General Public License v3.0`, `bzip2 and libbzip2 License
@@ -123,7 +147,7 @@ probes, the environment and Pitloom itself; runs `main`/0.10.0,
   ambiguous, `Deprecated-License-Id`; one `INFO: ... read as X
   (listed_name) [license-expression-invalid/resolved]` line each.
 - Site probes: mdurl, mypy_extensions, ruff and tqdm gain `MIT`;
-  requests and rfc8785 `Apache-2.0`; pathspec `MPL-2.0` (#999 only).
+  requests and rfc8785 `Apache-2.0`; pathspec `MPL-2.0` (#651 only).
 - Environment and self SBOM: rfc8785 and pip-audit gain a declared
   `Apache-2.0` from their file beside the `Apache Software License`
   classifier, with a G2 conflict (the open narrowing entry of the known
@@ -146,7 +170,8 @@ From [licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md):
 4. `same_text` is no rival: done; the 0.01 window fired on nothing else
    and is gone.
 5. Score only ranks: done as above; a similarity window rejected.
-6. A row beside several texts: left, to rule.
+6. A row beside several texts: ruled (a file's own licence name, matched
+   by a text in it), planned after 0.25.2; not built here.
 7. Second reading: removed.
 8. Fixtures and docs: done (`expected.json` notes and README for 0.10.1,
    `license-rules.md`, the known-bugs entries closed).

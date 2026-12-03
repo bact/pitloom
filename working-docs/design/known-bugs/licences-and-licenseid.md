@@ -235,7 +235,7 @@ release ships.
   the matcher runs on the text as written and without the notice: about
   twice the time per licence text. Skip the second reading when the first
   is decisive at a high score (#286 review).
-  Fixed in #999: a licence text is read once, as written; LicenseID
+  Fixed in #651: a licence text is read once, as written; LicenseID
   0.10.1 finds a licence behind its notice (PyYAML's MIT `LICENSE`
   concludes `MIT` with one reading).
 
@@ -257,7 +257,7 @@ release ships.
   deprecated id, category `assumed_only` with its candidates, as `GFDL-1.3`
   is; or expose the packaged List's names (`id -> name`) publicly."
   *Found 2026-11-04, review of #440.*
-  Fixed in #999: LicenseID 0.10.1 reads every List name of its
+  Fixed in #651: LicenseID 0.10.1 reads every List name of its
   bundle as its id (`GFDL-1.3`, `assumed_only`, step `listed_name`),
   checked by `tests/test_licenseid_contract.py`; the table and
   `same_licence` are gone.
@@ -266,7 +266,7 @@ release ships.
   rule keeps it as text, as for `\n`; `main` read it as an expression.
   Consistent, but a value from a CR-only file would lose its reading.
   *Found 2026-11-04, review of #440.*
-  Fixed in #999: LicenseID 0.10.1 refuses a value with any line
+  Fixed in #651: LicenseID 0.10.1 refuses a value with any line
   break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason
   `line break: U+000D`), so Pitloom's own check is gone and every
   surface reads such a value the same way.
@@ -284,7 +284,7 @@ release ships.
   the SBOM creator states is a third
   ([#570](https://github.com/bact/pitloom/issues/570), in the roadmap).
   *Found 2026-11-27, post-publish verification of 0.25.0.*
-  Fixed in #999: LicenseID 0.10.1 ranks no `Pixar` row beside a
+  Fixed in #651: LicenseID 0.10.1 ranks no `Pixar` row beside a
   verbatim Apache 2.0 text; rfc8785's file gives `Apache-2.0` (its
   classifier then a G2 conflict, open above). rfc3161-client and
   sigstore-rekor-types were not installed to re-check.

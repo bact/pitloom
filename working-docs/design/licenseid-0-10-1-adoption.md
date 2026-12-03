@@ -6,10 +6,10 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# LicenseID 0.10.1: a row beside several texts (to rule)
+# LicenseID 0.10.1: a row beside several texts (ruled, not built)
 
-Status: not built; needs the user's ruling. The rest of the 0.10.1
-adoption is built: [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
+Status: ruled (owner, 2026-12-03, below), not built; planned after
+0.25.2. The rest of the 0.10.1 adoption is built: [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
 Pitloom never edits the LicenseID repository.
 
 See also: [roadmap.md](roadmap.md),
@@ -37,7 +37,7 @@ Take a row beside several texts: the several-texts rule only when
 it, and no reading of a `NOTICE` or third-party file's first id
 (`read_license_text`, `license_from_candidates` in `extract/_license.py`).
 
-## Why it needs a ruling
+## What a row beside several texts would change
 
 It reverses part of #554 ("several texts: no licence, ends the search")
 for a file LicenseID gives a row for. Measured with LicenseID 0.10.1 on
@@ -54,3 +54,38 @@ Each is the first text only, where the file states more than one
 licence. A ruling would choose between keeping #554 (no licence, the
 file named in the provenance) and LicenseID's reading, perhaps only for
 an OR the file states.
+
+## Ruling (owner, 2026-12-03)
+
+A file holding several licence texts gives a licence only when a text in
+it matches the licence the file's own name declares. A generic file name
+gives nothing, so #554 stands for those. Planned after 0.25.2; not built.
+
+- **Evidence.** The file name is a declared licence; the text match is
+  measured. Agreement is recorded as declared and corroborated, both in
+  the provenance.
+- **REUSE `LICENSES/<SPDX-id>.txt`** (`LicenseRef-*` too): the name is an
+  exact id. It matches a text in the file, its `same_text` group allowed.
+- **Rust and dual-licence style `LICENSE-MIT`, `LICENSE-APACHE`,
+  `LICENSE.BSD`:** the suffix is an alias naming a family; the text picks
+  the version. Needs a small alias table.
+- **GNU `COPYING.LESSER`, `COPYING.LIB`:** the LGPL family, the version
+  from the text.
+- **Apache `LICENSE` beside `NOTICE`:** `LICENSE` is generic (often the
+  project's licence first, third-party licences appended), so the rule
+  does not apply. `NOTICE` never gives a licence.
+- **Generic names**, matched in any case, with any extension (`.txt`,
+  `.md`, `.rst`) and either spelling of licence: `LICENSE`, `LICENCE`,
+  `COPYING`, `COPYRIGHT`, `LICENSING`, `NOTICE`, `AUTHORS`, `README`.
+  `UNLICENSE` is not generic: it names `Unlicense`.
+- **Name and text disagree** (`LICENSE-MIT` holding only an Apache text):
+  no licence, and a `WARNING:`. That is contradicting source data, not
+  absent data.
+- **Name source:** a wheel's `.dist-info/licenses/...` paths keep the
+  REUSE `LICENSES/` layout.
+- **With a stated expression:** `MIT OR Apache-2.0` with `LICENSE-MIT`
+  and `LICENSE-APACHE` lets each file corroborate one term. A stated
+  expression is accepted from a file of several texts only if it names
+  exactly the file's `texts` (round-1 review of #651).
+- **Tests to build:** fixtures for the REUSE, Rust-style, GNU and Apache
+  layouts, and a name/text mismatch.

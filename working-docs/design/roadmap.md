@@ -179,11 +179,12 @@ and counts are in
   0.9 is required (#502, #551); later, an opt-in scan of grant text in
   repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
-- [x] **Adopt LicenseID 0.10.1** (#999): floor `licenseid>=0.10.1,<0.11`;
+- [x] **Adopt LicenseID 0.10.1** (#651): floor `licenseid>=0.10.1,<0.11`;
   the `coverage` clamp, the 14-name table and the second reading are gone,
   `same_text` decides a tie. See
   [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
-  Left, to rule: a row beside several texts
+  Ruled, planned after 0.25.2: a file of several texts gives the licence
+  its own name declares, when a text in it matches
   ([licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md)).
 - [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
   provenance annotations and verbatim source metadata off by default, a

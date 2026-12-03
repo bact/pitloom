@@ -244,8 +244,8 @@ The database is stored at
 `~/.local/share/licenseid/licenses.db`. Pitloom reads a text once, as
 written, and accepts the top detection when its score meets a threshold of
 0.85 (`detect_license_from_text()`): the stated licence among the rows
-ranked first, else the first when every other one is in its `same_text`,
-else none (a tie). See
+ranked first, unless the text is only a fragment of it, else the first
+when every other one is in its `same_text`, else none (a tie). See
 [license-rules.md](../design/license-rules.md#4-declared-or-concluded).
 
 **Declared values: `resolve()`.**
