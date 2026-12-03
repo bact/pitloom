@@ -1,0 +1,152 @@
+---
+Created: 2026-12-03
+Last-Modified: 2026-12-03
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# LicenseID 0.10.1: floor, removals and sweeps
+
+What #999 built on LicenseID 0.10.1 (database build 11), what each removal
+rests on, and the before/after sweeps. The one item left to rule is in
+[licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md).
+
+See also: [README.md](README.md),
+[floor-0-9-4-sweep.md](floor-0-9-4-sweep.md) (the sweep this one follows),
+[upstream-issues.md](upstream-issues.md) (items 3, 6 and 10, answered),
+[license-rules.md](../../design/license-rules.md#4-declared-or-concluded)
+(the text-match rule as built),
+[licences-and-licenseid.md](../../design/known-bugs/licences-and-licenseid.md).
+
+## Floor
+
+`licenseid>=0.10.1,<0.11` in `pyproject.toml` and every spelling
+`tests/test_licenseid_floor_docs.py` checks (README, AGENTS.md, `docs/`,
+`skills/`, the `_license_resolve` docstring). The rules below are wrong
+under 0.10.0: they drop what 0.10.0 still needs (see "Rule variants").
+The CI step `licenseid update --source packaged` builds database 11
+unchanged; `DatabaseNotReadyError` is read through `.condition`
+(`_missing_database_path`) or relayed as LicenseID words it, so no
+Pitloom text matches LicenseID's message wording.
+
+## Built, with the evidence for each removal
+
+Each removal has a test that fails on 0.10.0 and passes on 0.10.1.
+
+| Removed | Why it is no longer needed | Test |
+| - | - | - |
+| `extract/_license_names.py` (`UNREAD_LISTED_NAMES`, `same_licence`) and its drift guard | `resolve()` reads every List name of the bundle as its id, a deprecated id's included (`GNU Free Documentation License v1.3` is `GFDL-1.3`, `assumed_only`, step `listed_name`) | `test_every_list_name_reads_as_an_id` (`tests/test_licenseid_contract.py`); the deprecated-name cases of `test_field_agreement.py` and `test_deps_license.py` |
+| The `coverage` clamp (`_fit`) and the 1.0-cap branch | `coverage` is at most 1: 0 of 531 rows above 1 on 301 files (0.10.0: 492 of 1,249) | the rule variants below (no answer changes on 0.10.1) |
+| The 0.01 near-tie margin, `_fits_worse` and `_family` | `score` is a ranking (a text held whole and first is 1.0); `same_text` names the ids of one text (a GPL `-only`/`-or-later` pair, `MPL-2.0` and its no-copyleft twin) | `test_the_first_ranked_decide` (`test_license_detection_ties.py`) |
+| The second reading without copyright notice lines (`_reading_inputs`, `_best_readings`) | LicenseID finds a licence after its notice: every fixture of `tests/fixtures/license-texts/` ranks its licence first as written; the second reading turned msgpack's and watchdog's Apache 2.0 `COPYING` into a tie | `test_a_licence_text_is_read_once_as_written`; the corpus test |
+| The line-break guard in `resolve_value` | `resolve()` refuses a value with any line break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason `line break: U+000D`) | `test_a_value_naming_no_single_licence_stays_text` (`\r`, `\x0b`, U+2028 cases) |
+
+Kept, each still needed on 0.10.1:
+
+- The 100-character floor (`_MIN_LICENSE_TEXT_LENGTH`): one line of the
+  MIT grant scores 1.0 for `Adobe-Glyph`, `Bitstream-Vera` and `Clips`.
+- The `texts()` fallback for several texts: numpy's `LICENSE.txt` gets no
+  row from `detect()`.
+- `refusal()`'s "more than one line" wording and the classifier's `\n`
+  rule: they word Pitloom's own message, not a reading.
+
+The rule as built: the rows sharing the top score are the first ranked
+(none when that score is under 0.85); a stated id among them wins;
+otherwise the first wins when every other first-ranked row is in its
+`same_text`, else it is a tie and gives none.
+
+Not changed, checked: Pitloom reads no `trust` value, so the trust
+classes (eCos2, `resolver_rule`) need nothing; the `whitespace` step now
+also marks a non-ASCII space before "or later" (`_as_form` folds it, so a
+form-only reading stays form-only).
+
+## Rule variants on 301 files, 14 stated values each
+
+Each rule was changed alone in `main`'s module and run on the 301 licence
+files (the fixtures, every licence file of the development environment,
+sympy's `LICENSE`, the sdist fixtures') with nothing stated and 13 stated
+ids: 4,214 answers per run.
+
+| Change to `main`'s rule | Changed on 0.10.1 | On 0.10.0 |
+| - | -: | -: |
+| No `coverage` clamp | 0 | 190 |
+| No 1.0-cap branch | 0 | 174 |
+| 0.01 margin set to 0 | 0 | 185 |
+| No `_fits_worse` | 0 | 1,398 |
+| One reading, as written | 26 (msgpack, watchdog `COPYING`: none to `Apache-2.0`) | 118 |
+| A row in the first's `same_text` is no rival | 26 (pathspec, ml_dtypes `LICENSE.eigen`: none to `MPL-2.0`) | 26 |
+| A tie judged by `similarity` (plan item 5) | 91 (cachecontrol, ...: `Apache-2.0` to none) | 131 |
+| A stated id judged by `similarity` | 3 (`py_spdx_license` data file: stated GPL-family id to none) | 7 |
+
+Plan item 5 ("compare `similarity`, not `score`") is built as "score only
+ranks": no rule compares two scores for closeness, and a tie is judged by
+`same_text`. A similarity window was measured and not adopted: it loses
+91 answers where a verbatim licence sits beside a longer text that holds
+it (`FSL-1.1-ALv2` beside `Apache-2.0`).
+
+## Direct reads: 301 licence files, nothing stated
+
+| Run | Answers | Several texts |
+| - | -: | -: |
+| `main`, LicenseID 0.10.0 | 233 | 17 |
+| `main`, LicenseID 0.10.1 | 251 | 17 |
+| #999, LicenseID 0.10.1 | 255 | 17 |
+
+- `main` 0.10.0 to 0.10.1, 18 new, none lost or changed: MIT for mdurl,
+  tqdm, ruff, beautifulsoup4, mypy_extensions, ast_serialize's crates
+  file; Apache-2.0 for requests (installed and sdist), rfc8785, bandit,
+  coverage, packaging's `LICENSE.APACHE` (4 copies), pip-api, pip-audit
+  and a pylock fixture.
+- 0.10.1, `main` to #999, 4 new: pathspec and ml_dtypes `LICENSE.eigen`
+  `MPL-2.0` (`same_text`); msgpack and watchdog `COPYING` `Apache-2.0`
+  (one reading).
+- sympy's `LICENSE` stays several texts (no licence).
+- Stated, `main` to #999 on 0.10.1: 60 of 4,816 answers change, all on
+  those 4 files, plus a stated `FSL-1.1-ALv2` on an Apache 2.0 text behind
+  its notice (cachecontrol, msgpack, sortedcontainers) giving
+  `Apache-2.0`, as a stated `FSL-1.1-MIT` on a verbatim MIT text gives
+  `MIT`.
+
+## SBOM sweep
+
+`loom` on the fixture projects, seven declared-value probes, site
+probes, the environment and Pitloom itself; runs `main`/0.10.0,
+`main`/0.10.1 and #999/0.10.1.
+
+- Each deprecated id's List name (`Affero General Public License v1.0`,
+  `GNU Affero General Public License v3.0`, `bzip2 and libbzip2 License
+  v1.0.5`, `GNU Free Documentation License v1.3`, the Classpath and GCC
+  exception names, `wxWindows Library License`) is its id, not a
+  `LicenseRef-loom-text-` element; provenance gains `Normalized-From`,
+  `Method: licenseid_resolution`, `Resolution-1 (listed_name)` and, where
+  ambiguous, `Deprecated-License-Id`; one `INFO: ... read as X
+  (listed_name) [license-expression-invalid/resolved]` line each.
+- Site probes: mdurl, mypy_extensions, ruff and tqdm gain `MIT`;
+  requests and rfc8785 `Apache-2.0`; pathspec `MPL-2.0` (#999 only).
+- Environment and self SBOM: rfc8785 and pip-audit gain a declared
+  `Apache-2.0` from their file beside the `Apache Software License`
+  classifier, with a G2 conflict (the open narrowing entry of the known
+  bugs, as safetensors has); pip-api's `License` header holding the Apache
+  body reads as `Apache-2.0`, not a text element.
+- Noise only: the `licenseid` package version; a dirty-tree local
+  version suffix on two pdm lock fixtures. Two targets fail alike in
+  every run (the dynver fixture, the requests-html Pipfile).
+
+Not measured: Windows, macOS, the manual CLI checks' full run, a
+damaged database.
+
+## Plan items
+
+From [licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md):
+
+1. Floor raised: done.
+2. Clamp dropped: done.
+3. Name table dropped: done.
+4. `same_text` is no rival: done; the 0.01 window fired on nothing else
+   and is gone.
+5. Score only ranks: done as above; a similarity window rejected.
+6. A row beside several texts: left, to rule.
+7. Second reading: removed.
+8. Fixtures and docs: done (`expected.json` notes and README for 0.10.1,
+   `license-rules.md`, the known-bugs entries closed).

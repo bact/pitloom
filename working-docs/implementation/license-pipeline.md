@@ -1,6 +1,6 @@
 ---
 Created: 2026-05-10
-Last-Modified: 2026-11-14
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -241,8 +241,12 @@ logs a warning and returns `None`; other licence sources (card YAML,
 `CITATION.cff`, `codemeta.json`) are unaffected.
 
 The database is stored at
-`~/.local/share/licenseid/licenses.db`. Pitloom accepts the top detection
-when its score meets a threshold of 0.85 (`detect_license_from_text()`).
+`~/.local/share/licenseid/licenses.db`. Pitloom reads a text once, as
+written, and accepts the top detection when its score meets a threshold of
+0.85 (`detect_license_from_text()`): the stated licence among the rows
+ranked first, else the first when every other one is in its `same_text`,
+else none (a tie). See
+[license-rules.md](../design/license-rules.md#4-declared-or-concluded).
 
 **Declared values: `resolve()`.**
 `classify_license()` asks `licenseid.resolve()` (`_license_resolve.py`, through
@@ -439,14 +443,13 @@ file, so the surviving header path is proven untouched.
 | File | Role |
 | :--- | :--- |
 | `src/pitloom/extract/_license.py` | `stated_license()`, `license_from_candidates()`, `apply_in_package_license()` (the one stated/silent rule), `detect_license_for_project()`; re-exports the licence helpers |
-| `src/pitloom/extract/_license_text_match.py` | `detect_license_from_text()`: licence text detection with LicenseID's detector |
+| `src/pitloom/extract/_license_text_match.py` | `detect_license_from_text()`: licence text detection with LicenseID's detector; the first-ranked rows decide, `same_text` is no tie |
 | `src/pitloom/extract/_license_resolve.py` | `resolve_declared_value()`: the one reader of a declared value (`licenseid.resolve`), answers cached per value |
-| `src/pitloom/extract/_license_names.py` | `same_licence()`: when two classified values name one licence |
 | `src/pitloom/extract/_license_detect.py` | Root-file detection: bytes core, directory adapter, case rule, size cap |
 | `src/pitloom/extract/_license_classify.py` | `classify_license()` and the provenance notes of a rewrite |
 | `src/pitloom/extract/_core_metadata.py` | `core_metadata_license_with_source()` (unfolded headers), `license_cascade()`/`first_license()` (the weak cascade), `license_or_classifier()`, `license_from_classifiers()` (trove parents and a lone `License :: OSI Approved` dropped) |
 | `src/pitloom/extract/wheel.py`, `src/pitloom/extract/project/sdist.py`, `src/pitloom/extract/project/installed.py` | Core Metadata readers (wheel, sdist `PKG-INFO`, installed metadata) via `core_metadata_license_with_source()` |
-| `src/pitloom/extract/project/_installed_reconcile.py` | static vs installed licence check by `same_licence()`; a weak static value gives way |
+| `src/pitloom/extract/project/_installed_reconcile.py` | static vs installed licence check by `values_agree()`; a weak static value gives way |
 | `src/pitloom/extract/project/_setup_cfg_directives.py` | `setup.cfg` `file:`/`attr:` directives; `file:` lists as setuptools reads them (wrapped, blank entries dropped), missing classified by `path_probe`, an unreadable file (a `version` file too) one `file-unreadable` warning per run |
 | `src/pitloom/extract/license_refs.py` | several classifiers as an AND of `LicenseRef-loom-classifier-` terms |
 | `src/pitloom/extract/project/_pyproject_license.py` | `pyproject.toml` licence and classifiers |

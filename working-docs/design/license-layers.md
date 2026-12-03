@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-11-11
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,9 +34,9 @@ Pitloom does today:
   (`tag_license_normalization`, `tag_deprecated_license_ids`). Pitloom's
   own parser over `py-spdx-license` (strict parse, canonical string, the
   `+`/`AdditionRef-` grammar-gap fallback, deprecated `X+` successors,
-  `is_listed_name`) was deleted in #440; `extract/_license_names.py`
-  keeps the 14 deprecated List names `licenseid.resolve` does not read
-  (`same_licence`), held to its packaged List by a drift-guard test.
+  `is_listed_name`) was deleted in #440; `licenseid.resolve` reads
+  every List name as its id, a deprecated id's included
+  (`tests/test_licenseid_contract.py`).
 - `extract/_license_resolve.py`: the declared-value reading
   (`resolve_declared_value`, `licenseid.resolve` on its packaged list), the
   only reader of an expression since #440: every answer with an expression
@@ -85,10 +85,11 @@ form, the grammar, the successors and the List names (see above).
 Upstream issues to file: py-spdx-license grammar (`+`, `AdditionRef-`,
 `DocumentRef-...:AdditionRef-`, `NOT`) and the sort `TypeError`;
 LicenseID classifier-name to id; LicenseID text matching (#286, scores
-in [license-rules.md](license-rules.md#4-declared-or-concluded)): a leading
-copyright notice hides MIT (PyYAML gives `Xnet`), and a near-variant
-outranks the verbatim licence (`Pixar` over `Apache-2.0`, `JSON` over
-`MIT`). Before filing a canonical-form or
+in [license-rules.md](license-rules.md#4-declared-or-concluded)): both
+findings, a leading copyright notice hiding MIT and a near-variant
+outranking the verbatim licence, are answered by LicenseID 0.10.1
+([adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md)).
+Before filing a canonical-form or
 successor issue, check whether `normalize_identifier` already covers
 Pitloom's cases (the grammar gaps differ). Whether Pitloom later uses
 `normalize_identifier` and `get_license_by_name` behind the adapter is a

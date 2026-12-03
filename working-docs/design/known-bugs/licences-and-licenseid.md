@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,13 +33,13 @@ entries come first; fixed entries stay in the last section for history.
   of its own unless it was normalised. Folded into the licence rules
   ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
-- [ ] **A near-tie in the first licence file lets a later file decide alone
+- [ ] **A tie in the first licence file lets a later file decide alone
   (S).** `license_from_candidates` (`extract/_license.py`) and the Hugging
   Face loop (`_detect_license_from_hf_files`) read a `None` from detection
-  as "nothing here" and move on, so a near-tie in `LICENSE` (another licence
-  family within the margin) is skipped and a `COPYING` concludes alone. A
+  as "nothing here" and move on, so a tie in `LICENSE` (two licences of
+  different texts ranked first) is skipped and a `COPYING` concludes alone. A
   file of several licence texts already ends the search (#554, through
-  `LicenseTextReading.several_texts`); a near-tie could carry the same
+  `LicenseTextReading.several_texts`); a tie could carry the same
   "found, undecided" signal. Same on `main` before #554.
   *Found 2026-11-26, #554 review.*
 
@@ -48,12 +48,8 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **Hugging Face and classifier names state no licence to detection
   (S).** `huggingface_fetch` and `stated_license()` call
   `detect_license_from_text` without `stated=`, so a repo `LICENSE` with a
-  card `license: apache-2.0` near-tie gives no detection; a classifier name
+  card `license: apache-2.0` tie gives no detection; a classifier name
   (`MIT License`) never matches an id (#286 review).
-- [ ] **Licence detection reads each text twice (S).** With a notice line,
-  the matcher runs on the text as written and without the notice: about
-  twice the time per licence text. Skip the second reading when the first
-  is decisive at a high score (#286 review).
 - [ ] **File licence and README licence disagree silently (S).** Found in
   the #292 review: with `--enrich`, the README enricher only fills a
   missing licence (`enrich/readme.py`), so an ONNX file declaring
@@ -101,22 +97,6 @@ entries come first; fixed entries stay in the last section for history.
   text reads `GPL-2.0-only`; the package level may differ. Pre-existing;
   decide which reader a header tag belongs to. *Found 2026-11-03, review of
   #437.*
-- [ ] **LicenseID reads no id in 14 deprecated ids' List names, and gives
-  no List name for an id (S, upstream).** `resolve()` answers `not found` for
-  `GNU Free Documentation License v1.3` (`GFDL-1.3`), `GNU Affero General
-  Public License v3.0` (`AGPL-3.0`), `wxWindows Library License` and 11 more
-  (every deprecated id the List renamed); its public API has no name lookup
-  (`LicenseDatabase` is an opaque handle, and a database-backed answer would
-  differ with and without one). #440 keeps the 14 names in
-  `extract/_license_names.py` (`same_licence`, used by `values_agree` and the
-  declared vs concluded check), held to the packaged List by
-  `tests/extract/test_license_names.py`. Delete the table once LicenseID
-  answers. Suggested issue text: "`resolve()` reads a List name as its id
-  (`MIT License` is `MIT`) but not the name of a deprecated id
-  (`GNU Free Documentation License v1.3` is `not found`): read it as the
-  deprecated id, category `assumed_only` with its candidates, as `GFDL-1.3`
-  is; or expose the packaged List's names (`id -> name`) publicly."
-  *Found 2026-11-04, review of #440.*
 - [ ] **LicenseID's `trust: none` is not recorded (S, accepted).** An
   `assumed_only` answer (`GPL-3.0` kept, `-only` or `-or-later` unknown) has
   `trust: none`; the SBOM says it only through the `Deprecated-License-Id`
@@ -128,25 +108,6 @@ entries come first; fixed entries stay in the last section for history.
   `Deprecated-License-Id:  (A or B)`; LicenseID 0.7.0 gives candidates only
   with an expression (the review found no trigger). Skip such an operand
   if a release changes that. *Found 2026-11-04, review of #440.*
-- [ ] **A lone CR inside a declared value makes it text (S, decide).**
-  `MIT\rOR ISC` is more than one line (`str.splitlines`), so the multi-line
-  rule keeps it as text, as for `\n`; `main` read it as an expression.
-  Consistent, but a value from a CR-only file would lose its reading.
-  *Found 2026-11-04, review of #440.*
-- [ ] **A dependency's Apache 2.0 file with no licence stated stays
-  unread (S, upstream).** The licence-file fallback for a dependency whose
-  metadata names no SPDX licence (`_deps_license_files.py`) gives none for
-  rfc8785 0.1.4, rfc3161-client and sigstore-rekor-types: their verbatim
-  Apache 2.0 texts score `Apache-2.0` 1.0 and `Pixar` 0.995, a near-tie the
-  reader refuses with nothing stated, and the `Apache Software License`
-  classifier names no version to break it. 8 of the 11 installed packages
-  whose metadata named no SPDX licence (a 101-package environment) were
-  identified. The near-variant ranking is LicenseID's
-  ([licenseid-handoff.md](../licenseid-handoff.md)); a family hint from a
-  versionless classifier (`Apache-*`) is another way, not built; a licence
-  the SBOM creator states is a third
-  ([#570](https://github.com/bact/pitloom/issues/570), in the roadmap).
-  *Found 2026-11-27, post-publish verification of 0.25.0.*
 - [ ] **A dependency with no `License-File` header gets no copyright text
   (S, idea).** `_find_license_copyright` reads only the files its
   `License-File` values name, so rfc8785's root `LICENSE` is never read for
@@ -164,7 +125,8 @@ entries come first; fixed entries stay in the last section for history.
   14 such packages in Pitloom's own environment, 4 stated by the
   classifier, 6 by a short `License` header (`BSD`, `Apache Software
   License`, `Expat license`, `PSFL`) whose package's classifier narrows
-  the same way or, for mccabe, names `MIT`. Waits on LicenseID relation API
+  the same way or, for mccabe, names `MIT`; rfc8785 and pip-audit too
+  (`Apache Software License`, an Apache 2.0 file). Waits on LicenseID relation API
   (narrowing): `trovenames` reads these generic names as `none` today; the
   ask is
   [licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md).
@@ -267,8 +229,65 @@ release ships.
   installed copy and PyPI record are declared too, and `THIRD_PARTY_SOURCES`
   is gone.
 
+### Fixed, P3: after 0.20.0
+
+- [x] **Licence detection reads each text twice (S).** With a notice line,
+  the matcher runs on the text as written and without the notice: about
+  twice the time per licence text. Skip the second reading when the first
+  is decisive at a high score (#286 review).
+  Fixed in #999: a licence text is read once, as written; LicenseID
+  0.10.1 finds a licence behind its notice (PyYAML's MIT `LICENSE`
+  concludes `MIT` with one reading).
+
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **LicenseID reads no id in 14 deprecated ids' List names, and gives
+  no List name for an id (S, upstream).** `resolve()` answers `not found` for
+  `GNU Free Documentation License v1.3` (`GFDL-1.3`), `GNU Affero General
+  Public License v3.0` (`AGPL-3.0`), `wxWindows Library License` and 11 more
+  (every deprecated id the List renamed); its public API has no name lookup
+  (`LicenseDatabase` is an opaque handle, and a database-backed answer would
+  differ with and without one). #440 keeps the 14 names in
+  `extract/_license_names.py` (`same_licence`, used by `values_agree` and the
+  declared vs concluded check), held to the packaged List by
+  `tests/extract/test_license_names.py`. Delete the table once LicenseID
+  answers. Suggested issue text: "`resolve()` reads a List name as its id
+  (`MIT License` is `MIT`) but not the name of a deprecated id
+  (`GNU Free Documentation License v1.3` is `not found`): read it as the
+  deprecated id, category `assumed_only` with its candidates, as `GFDL-1.3`
+  is; or expose the packaged List's names (`id -> name`) publicly."
+  *Found 2026-11-04, review of #440.*
+  Fixed in #999: LicenseID 0.10.1 reads every List name of its
+  bundle as its id (`GFDL-1.3`, `assumed_only`, step `listed_name`),
+  checked by `tests/test_licenseid_contract.py`; the table and
+  `same_licence` are gone.
+- [x] **A lone CR inside a declared value makes it text (S, decide).**
+  `MIT\rOR ISC` is more than one line (`str.splitlines`), so the multi-line
+  rule keeps it as text, as for `\n`; `main` read it as an expression.
+  Consistent, but a value from a CR-only file would lose its reading.
+  *Found 2026-11-04, review of #440.*
+  Fixed in #999: LicenseID 0.10.1 refuses a value with any line
+  break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason
+  `line break: U+000D`), so Pitloom's own check is gone and every
+  surface reads such a value the same way.
+- [x] **A dependency's Apache 2.0 file with no licence stated stays
+  unread (S, upstream).** The licence-file fallback for a dependency whose
+  metadata names no SPDX licence (`_deps_license_files.py`) gives none for
+  rfc8785 0.1.4, rfc3161-client and sigstore-rekor-types: their verbatim
+  Apache 2.0 texts score `Apache-2.0` 1.0 and `Pixar` 0.995, a near-tie the
+  reader refuses with nothing stated, and the `Apache Software License`
+  classifier names no version to break it. 8 of the 11 installed packages
+  whose metadata named no SPDX licence (a 101-package environment) were
+  identified. The near-variant ranking is LicenseID's
+  ([licenseid-handoff.md](../licenseid-handoff.md)); a family hint from a
+  versionless classifier (`Apache-*`) is another way, not built; a licence
+  the SBOM creator states is a third
+  ([#570](https://github.com/bact/pitloom/issues/570), in the roadmap).
+  *Found 2026-11-27, post-publish verification of 0.25.0.*
+  Fixed in #999: LicenseID 0.10.1 ranks no `Pixar` row beside a
+  verbatim Apache 2.0 text; rfc8785's file gives `Apache-2.0` (its
+  classifier then a G2 conflict, open above). rfc3161-client and
+  sigstore-rekor-types were not installed to re-check.
 - [x] **A dependency's copyright notices match `License-File` by base name
   (S-M).** `_find_license_copyright` (`assemble/spdx3/deps_originator.py`)
   compared each `License-File` value with a file's base name: a nested value

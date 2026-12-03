@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,7 +17,7 @@ See also:
 [licenseid-handoff.md](../../design/licenseid-handoff.md)
 (the asks to LicenseID),
 [licenseid-0-10-1-adoption.md](../../design/licenseid-0-10-1-adoption.md)
-(the plan for 0.10.1),
+(what is left of the 0.10.1 plan),
 [license-layers.md](../../design/license-layers.md),
 [license-resolution-categories.md](../../design/license-resolution-categories.md),
 [license-rules.md](../../design/license-rules.md),
@@ -32,6 +32,8 @@ See also:
   reproducers, ready to file as one issue.
 - [floor-0-9-4-sweep.md](floor-0-9-4-sweep.md): the licence answers under
   LicenseID 0.9.3 and 0.9.4, before the 0.25.0 floor raise.
+- [adoption-0-10-1.md](adoption-0-10-1.md): the 0.10.1 floor, what it
+  made needless, the 301-file and SBOM sweeps.
 - [licence-families-handoff.md](licence-families-handoff.md): the ask for
   licence families (`in_family`, `family_of`, `relation`) so a generic
   trove classifier can narrow to its file's licence without a conflict
