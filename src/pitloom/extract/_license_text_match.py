@@ -196,27 +196,42 @@ def _fragment(match: Detection) -> bool:
     return float(coverage) < _FRAGMENT_COVERAGE
 
 
+def _one_text(
+    lead: Detection, same: frozenset[str], wanted: frozenset[str]
+) -> str | None:
+    """The licence of matches ranked first that all have *lead*'s text
+    (*same*, :func:`_same_text`): the id *wanted* (stated) names among
+    them, whatever the coverage (``MPL-2.0-no-copyleft-exception`` stated
+    on the MPL notice, ``LGPL-2.1-only`` on an "any later version" one);
+    else *lead*'s id, unless the input is only a fragment of its text
+    (:func:`_fragment`): a sentence or a notice is that licence only when
+    the package states it."""
+    for licence_id in (str(lead["expression"]), *sorted(same)):
+        if licence_id.casefold() in wanted:
+            return licence_id
+    return None if _fragment(lead) else str(lead["expression"])
+
+
 def _answer(
     results: Sequence[Detection], threshold: float, stated: str | None
 ) -> str | None:
-    """The licence *results* give (:func:`read_license_text`): among the
-    matches ranked first (:func:`_first_ranked`), the first id *stated*
-    names whose text the input is not a fragment of (:func:`_fragment`: a
-    sentence of the MIT grant scores 1 for MIT, ICU, JSON and more); else
-    the first match, unless another ranked first has another text
-    (:func:`_same_text`): a tie of two licences, no answer. A fragment
-    ranked first alone names its licence (the Apache 2.0 notice)."""
+    """The licence *results* give (:func:`read_license_text`) from the
+    matches ranked first (:func:`_first_ranked`). When they all have the
+    first's text, :func:`_one_text` decides. Matches of two texts are a
+    tie: an id *stated* among them wins unless the input is only a
+    fragment of its text (a sentence of the MIT grant scores 1 for MIT,
+    ICU, JSON and more); else no answer."""
     first = _first_ranked(results, threshold)
+    if not first:
+        return None
     wanted = _stated_ids(stated)
+    same = _same_text(first[0])
+    if all(str(result["expression"]) in same for result in first[1:]):
+        return _one_text(first[0], same, wanted)
     for result in first:
         if str(result["expression"]).casefold() in wanted and not _fragment(result):
             return str(result["expression"])
-    if not first:
-        return None
-    same = _same_text(first[0])
-    if any(str(result["expression"]) not in same for result in first[1:]):
-        return None
-    return str(first[0]["expression"])
+    return None
 
 
 def _held_texts(
@@ -277,9 +292,11 @@ def read_license_text(
     database an ``INFO:`` line (:func:`_database_unusable`). A *text* that
     holds the texts of several licences gives no expression, stated or not,
     and ``several_texts`` (:func:`_holds_several_texts`). Among the matches
-    ranked first, an id *stated* names wins unless *text* is only a
-    fragment of its licence; else the first, ``None`` when another ranked
-    first has another text (:func:`_answer`).
+    ranked first, and the ids sharing the first's text, an id *stated*
+    names wins (of two texts, unless *text* is only a fragment of its
+    licence); else the first, ``None`` when another ranked first has
+    another text or *text* is only a fragment of its licence: a notice is
+    a licence only when stated (:func:`_answer`).
     """
     # A text too short to be a licence body is no detection: decided before
     # the database is looked up, so a short label never reports one missing.

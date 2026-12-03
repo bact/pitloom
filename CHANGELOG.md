@@ -27,7 +27,8 @@ and this project adheres to
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
 - Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
-  name is that id, and more licence files give a licence ([#651])
+  name is that id; more licence files give a licence, a notice only the one the
+  project states ([#651])
 
 ### Fixed
 

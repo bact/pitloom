@@ -216,20 +216,28 @@ Text to id (`detect_license_from_text`, `extract/_license_text_match.py`,
   ranked, and none counts when that score is under the threshold.
   A text LicenseID holds whole and first scores 1.0 whatever its
   `similarity`, so a rule never compares two scores for closeness.
-- A stated licence (the manifest's value; any id an expression names)
-  wins among the first ranked, unless the input is only a fragment of
-  its text (`coverage` under 0.8, LicenseID's bound, and the text not in
-  `texts`): one sentence of the MIT grant scores 1.0 for 20 licences,
-  so stating any of them concludes nothing. One ranked below them does
-  not win: `JSON`, `Xnet` or `FSL-1.1-MIT` stated over a verbatim MIT
-  text concludes `MIT` and the mismatch stays visible.
-- Otherwise (nothing stated, or a stated fragment), the first row wins
-  when every other first-ranked row is in its `same_text` (a GPL-family
-  `-only`/`-or-later` pair, `MPL-2.0` and
-  `MPL-2.0-no-copyleft-exception`); otherwise it is a tie and there is
-  no detection. A row with no `same_text` list is its own text only. A
-  fragment ranked first alone names its licence: the Apache 2.0 notice
-  (coverage about 0.06) is `Apache-2.0`.
+- One text ranked first (every other first-ranked row in the first's
+  `same_text`: a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
+  `MPL-2.0-no-copyleft-exception`): a stated id among them wins (the
+  manifest's value; any id an expression names), whatever the coverage;
+  else the first row, unless the input is only a fragment of its text
+  (`coverage` under 0.8, LicenseID's bound, and the text not in
+  `texts`). A fragment (a notice, one sentence) is a licence only when
+  the stated id agrees: the Apache 2.0 notice (coverage about 0.06) is
+  `Apache-2.0` with `Apache-2.0` stated and none with nothing stated;
+  the one-line MPL 2.0 header is `MPL-2.0-no-copyleft-exception` with
+  that twin stated; an LGPL 2.1 "any later version" notice is
+  `LGPL-2.1-only` with `-only` stated (the twin ranks below, in the
+  first's `same_text`). A row with no `same_text` list is its own text
+  only.
+- Several texts ranked first: a stated one wins unless the input is
+  only a fragment of its text (one sentence of the MIT grant scores 1.0
+  for 20 licences, so stating any of them concludes nothing); else it
+  is a tie and there is no detection.
+- A row ranked below the first does not win: `JSON`, `Xnet` or
+  `FSL-1.1-MIT` stated over a verbatim MIT text concludes `MIT` and the
+  mismatch stays visible; a stated twin ranked below counts only
+  through the first's `same_text`.
 - Consequence: the concluded value leans on the declared one where the
   text cannot tell, e.g. `-only` vs `-or-later` (astroid, pylint): the
   second opinion agrees with the manifest.

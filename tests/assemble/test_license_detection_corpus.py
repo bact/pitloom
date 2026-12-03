@@ -150,6 +150,85 @@ def test_a_sentence_of_a_licence_is_not_the_stated_licence(stated: str | None) -
     assert not stated_text_agrees(_GRANT_SENTENCE, "MIT", hint=stated)
 
 
+_COPYRIGHT = "Copyright (c) 2020 Example Author\n\n"
+#: A copyright line and one notice or sentence: each a fragment of the text
+#: LicenseID ranks first (coverage under 0.8).
+_NOTICES = {
+    "mpl": (
+        "This Source Code Form is subject to the terms of the Mozilla Public"
+        " License, v. 2.0. If a copy of the MPL was not distributed with this"
+        " file, You can obtain one at http://mozilla.org/MPL/2.0/."
+    ),
+    "lgpl": _COPYRIGHT
+    + "This library is free software; you can redistribute it and/or modify it"
+    " under the terms of the GNU Lesser General Public License as published by"
+    " the Free Software Foundation; either version 2.1 of the License, or (at"
+    " your option) any later version.",
+    "mit-grant": _COPYRIGHT
+    + "Permission is hereby granted, free of charge, to any person obtaining a"
+    ' copy of this software and associated documentation files (the "Software"),'
+    " to deal in the Software without restriction.",
+    "mit-warranty": _COPYRIGHT
+    + 'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS'
+    " OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF"
+    " MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",
+    "gpl3": _COPYRIGHT
+    + "This program is free software: you can redistribute it and/or modify it"
+    " under the terms of the GNU General Public License as published by the"
+    " Free Software Foundation, either version 3 of the License, or (at your"
+    " option) any later version.",
+    "isc": _COPYRIGHT
+    + "Permission to use, copy, modify, and/or distribute this software for any"
+    " purpose with or without fee is hereby granted, provided that the above"
+    " copyright notice and this permission notice appear in all copies.",
+    "apache": _COPYRIGHT
+    + 'Licensed under the Apache License, Version 2.0 (the "License");\n'
+    "you may not use this file except in compliance with the License.\n"
+    "You may obtain a copy of the License at\n\n"
+    "    http://www.apache.org/licenses/LICENSE-2.0\n\n"
+    "Unless required by applicable law or agreed to in writing, software\n"
+    'distributed under the License is distributed on an "AS IS" BASIS,\n'
+    "WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n"
+    "See the License for the specific language governing permissions and\n"
+    "limitations under the License.\n",
+}
+_MPL_TWIN = "MPL-2.0-no-copyleft-exception"
+
+
+@pytest.mark.parametrize(
+    ("notice", "stated", "expected"),
+    [
+        *((name, None, None) for name in sorted(_NOTICES)),
+        ("mpl", _MPL_TWIN, _MPL_TWIN),  # one text, two ids: the stated twin
+        ("lgpl", "LGPL-2.1-only", "LGPL-2.1-only"),  # the twin ranks below
+        ("gpl3", "GPL-3.0-or-later", "GPL-3.0-or-later"),
+        ("apache", "Apache-2.0", "Apache-2.0"),
+        ("apache", "MIT", None),
+        # MIT-0 and an HPND variant rank first: no agreement, never another id
+        ("mit-grant", "MIT", None),
+        ("mit-warranty", "MIT", None),
+        ("isc", "ISC", None),  # pkgconf ranks first
+    ],
+    ids=[
+        *(f"{name}-unstated" for name in sorted(_NOTICES)),
+        "mpl-twin",
+        "lgpl-only",
+        "gpl3",
+        "apache",
+        "apache-other",
+        "mit-grant",
+        "mit-warranty",
+        "isc",
+    ],
+)
+def test_a_notice_is_its_licence_only_when_stated(
+    notice: str, stated: str | None, expected: str | None
+) -> None:
+    """A fragment ranked first gives a licence only when the stated id is its
+    id or shares its text; with nothing stated, none."""
+    assert read_license_text(_NOTICES[notice], stated=stated) == (expected, False)
+
+
 def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:
     """requests' verbatim Apache 2.0 ``LICENSE`` gives ``Apache-2.0`` with no
     licence stated (a dependency whose metadata names none, rfc8785's)."""

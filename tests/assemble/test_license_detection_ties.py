@@ -3,10 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""When LicenseID's matches decide a licence: among the matches ranked
-first, a stated licence wins unless the input is a fragment of its text;
-with none stated, the first wins unless another ranked first has another
-text. A text holding several licence texts is no detection.
+"""When LicenseID's matches decide a licence: when every match ranked
+first has one text, a stated id among them wins, else the first unless the
+input is only a fragment of its text; of several texts, a stated licence
+wins unless the input is a fragment of its text. A text holding several
+licence texts is no detection.
 
 See also: test_license_detection.py (detection, mocked),
 test_license_detection_corpus.py (real licence files).
@@ -36,6 +37,19 @@ _MPL = [
     ("MPL-2.0", 1.0, ["MPL-2.0-no-copyleft-exception"]),
     ("MPL-2.0-no-copyleft-exception", 1.0, ["MPL-2.0"]),
 ]
+#: The one-line MPL 2.0 header, as LicenseID 0.10.1 ranks it: a fragment
+#: of a text two ids share.
+_MPL_HEADER = [
+    ("MPL-2.0", 1.0, ["MPL-2.0-no-copyleft-exception"], 0.0166),
+    ("MPL-2.0-no-copyleft-exception", 1.0, ["MPL-2.0"], 0.0166),
+]
+#: An LGPL 2.1 "any later version" notice: the twin ranks below the first,
+#: in its ``same_text``.
+_LGPL_NOTICE = [
+    ("LGPL-2.1-or-later", 0.9187, ["LGPL-2.1-only"], 0.0112),
+    ("GPL-2.0-only", 0.8905, ["GPL-2.0-or-later"], 0.0168),
+    ("LGPL-2.1-only", 0.8614, ["LGPL-2.1-or-later"], 0.0112),
+]
 #: A fragment two List texts hold, each scoring 1: two licences.
 _FRAGMENT = [("Apache-2.0", 1.0, None), ("FSL-1.1-ALv2", 1.0, None)]
 #: One sentence of the MIT grant, as LicenseID 0.10.1 ranks it (4 of its
@@ -44,10 +58,10 @@ _GRANT = [
     ("Clips", 1.0, None, 0.1333),
     ("ICU", 1.0, None, 0.0784),
     ("JSON", 1.0, None, 0.1117),
-    ("MIT", 1.0, None, 0.0309),
+    ("MIT", 1.0, None, 0.1176),
 ]
 #: The Apache 2.0 notice (cachecontrol's ``LICENSE.txt``): a fragment
-#: ranked first alone.
+#: ranked first alone, that licence only when the package states it.
 _NOTICE = [("Apache-2.0", 1.0, None, 0.0571), ("FSL-1.1-ALv2", 0.9653, None, 0.1577)]
 
 
@@ -96,9 +110,21 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         (_GRANT, None, None),
         (_GRANT, "MIT", None),
         (_GRANT, "JSON", None),
-        ([("MIT", 1.0, None, 0.0309)], "MIT", "MIT"),  # alone, unstated rule
-        (_NOTICE, None, "Apache-2.0"),
+        # a fragment ranked first alone: its licence only when stated
+        ([("MIT", 1.0, None, 0.1176)], "MIT", "MIT"),
+        ([("MIT", 1.0, None, 0.1176)], None, None),
+        ([("MIT", 1.0, None, 0.1176)], "JSON", None),
+        (_NOTICE, None, None),
         (_NOTICE, "Apache-2.0", "Apache-2.0"),
+        (_NOTICE, "FSL-1.1-ALv2", None),  # ranked below the first
+        # a fragment of one text two ids share: the stated twin
+        (_MPL_HEADER, "MPL-2.0-no-copyleft-exception", "MPL-2.0-no-copyleft-exception"),
+        (_MPL_HEADER, "MPL-2.0", "MPL-2.0"),
+        (_MPL_HEADER, None, None),
+        (_LGPL_NOTICE, "LGPL-2.1-only", "LGPL-2.1-only"),
+        (_LGPL_NOTICE, "LGPL-2.1-or-later", "LGPL-2.1-or-later"),
+        (_LGPL_NOTICE, "GPL-2.0-only", None),
+        (_LGPL_NOTICE, None, None),
         ([("MIT", 1.0, None, 0.8), ("JSON", 1.0, None, 0.9)], "MIT", "MIT"),
         ([("MIT", 1.0, None, 0.7999), ("JSON", 1.0, None, 0.9)], "MIT", None),
     ],
@@ -126,8 +152,18 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         "grant-fragment-stated",
         "grant-fragment-stated-other",
         "fragment-alone-stated",
+        "fragment-alone",
+        "fragment-alone-stated-other",
         "notice",
         "notice-stated",
+        "notice-stated-below",
+        "mpl-header-twin-stated",
+        "mpl-header-stated",
+        "mpl-header",
+        "lgpl-notice-twin-stated",
+        "lgpl-notice-stated",
+        "lgpl-notice-stated-other",
+        "lgpl-notice",
         "stated-at-fragment-bound",
         "stated-fragment-just-below",
     ],

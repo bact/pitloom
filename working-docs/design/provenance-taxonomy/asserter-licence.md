@@ -101,13 +101,16 @@ One function, `read_license_text` (`extract/_license_text_match.py`),
 reads each text once, as written, asks LicenseID `detect()` with no
 option, gives no id for a file of two or more List texts and ends the
 file search there (#554, #563), and else takes the rows ranked first
-(the top `score`, at 0.85 or more): a stated id among them wins unless
-the input is only a fragment of its text (`coverage` under 0.8, not in
-`texts`); else the first, unless another first-ranked row is not in its
-`same_text` (a tie, no id). It reads `score`, `coverage`, `same_text`
-and `texts`; it ignores `exact`, `similarity`, `variant_stated` and
-`method`. A match is written `Source: <file> | Method:
-licenseid_detection | Tool: licenseid==<version>` (the Hub leaves out
+(the top `score`, at 0.85 or more). When every other one is in the
+first's `same_text` (one text), a stated id among them wins whatever the
+coverage, else the first unless the input is only a fragment of its text
+(`coverage` under 0.8, not in `texts`): a notice gives an id only when
+the stated id agrees. Of several texts, a stated id among them wins
+unless the input is a fragment of its text; else a tie, no id. It
+reads `score`, `coverage`, `same_text` and `texts`; it ignores `exact`,
+`similarity`, `variant_stated` and `method`. A match is written
+`Source: <file> | Method: licenseid_detection | Tool:
+licenseid==<version>` (the Hub leaves out
 `Tool`, PIT-11). Nothing is said for a file below the gate, a tie, a
 file of several texts, or a G2 difference (PIT-18). The rule and its
 sweep: [adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md);
@@ -384,11 +387,13 @@ none is decided here.
    nothing stated, and an exact `MPL-2.0` text with its twin in
    `same_text`. Does the gate read `texts`, `exact` and `same_text`, and
    does item 1's "`exact` passes at once" get built?
-3. **A notice accepted.** A 12-line Apache header scores 1.0 at
-   coverage 0.0564 with no `texts`; Pitloom names `Apache-2.0` (copy of
-   the gate, 2026-11-28). LicenseID's rule calls that a notice or a
-   pointer. No id, the custom text of item 3, or the id with a mark?
-   The same beside a manifest licence?
+3. **Answered (owner, 2026-12-03): need agreement.** A 12-line Apache
+   header scores 1.0 at coverage 0.0564 with no `texts`. A fragment
+   ranked first (coverage under 0.8, not in `texts`) gives an id only
+   when a stated id is that row's id or in its `same_text`: the header
+   is `Apache-2.0` beside a stated `Apache-2.0` and no id with nothing
+   stated. Built in #651; the sweep is in
+   [adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md).
 4. **The unmarked `-only`.** The ruled mark (`Change: expanded`, with
    `variant_stated` quoted) is not built. Built with the gate, or on its
    own? And the clash with option G of `licence-variant-evidence.md`?
