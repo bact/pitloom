@@ -425,7 +425,7 @@ A hardening release after 0.25.0.
   build 10, so an older database is refused until `licenseid update`; two
   licence files with a preamble or a second notice now give `MIT`.
 
-## Shipped in 0.25.2 (2026-12-03, PRs #589 to #654)
+## Shipped in 0.25.2 (2026-12-03, PRs #577 to #654)
 
 A fix release after 0.25.1; the frozen #589 and #618 to #621 are not in it.
 

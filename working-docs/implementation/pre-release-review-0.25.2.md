@@ -13,8 +13,9 @@ See also: [testing-and-review-policy.md](testing-and-review-policy.md#pre-releas
 [pre-release-review-0.25.0.md](pre-release-review-0.25.0.md) (the previous
 review).
 
-The review over `v0.25.1..0.25.2`: the PRs numbered #589 to #654, of which
-the frozen #589 and #618 to #621 are not in this release.
+The review over `v0.25.1..0.25.2`: the PRs numbered #577 to #654 (#577 to
+#588 have no CHANGELOG entry), of which the frozen #589 and
+#618 to #621 are not in this release.
 
 ## Gate results (main a0b0c794; docs head 66df4c2e)
 
