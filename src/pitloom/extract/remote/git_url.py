@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import SplitResult, parse_qs, unquote, urlsplit, urlunsplit
 
-from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_git_area
+from pitloom.core.hub_areas import HUB_HOST_PATTERN, is_hub_git_area, is_hub_host
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.errors import RemoteSourceError
@@ -87,9 +87,8 @@ _COMMIT = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 #: SourceHut (owners are ``~name``) puts ``item`` between the ref and the path.
 _SOURCEHUT_ITEM = "item"
 
-#: Hosts whose URLs are models, not Git repositories, but for a
-#: :data:`HUB_GIT_AREAS` URL.
-_HF_HOST = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
+#: A Hub host anywhere in a text (:data:`HUB_HOST_PATTERN` carries its flags).
+_HUB_HOST_IN = re.compile(HUB_HOST_PATTERN)
 
 
 def is_git_url(source: str) -> bool:
@@ -114,7 +113,7 @@ def is_git_url(source: str) -> bool:
         return False
     if not host:
         return False
-    if _HF_HOST.fullmatch(host) is None:
+    if not is_hub_host(host):
         return True
     return is_hub_git_area(parts.path.lstrip("/").split("/", 1)[0])
 
@@ -132,7 +131,7 @@ def is_hub_model_url(source: str) -> bool:
     except ValueError as exc:
         reraise_internal(exc)
         return False
-    return _HF_HOST.fullmatch(host) is not None and not is_git_url(text)
+    return is_hub_host(host) and not is_git_url(text)
 
 
 def scheme_allowed(url: str) -> bool:
@@ -159,7 +158,7 @@ def is_unsupported_remote_url(source: str) -> bool:
     a "directory not found". A Hugging Face URL is neither.
     """
     text = source.strip()
-    if is_git_url(text) or _HF_HOST.search(text):
+    if is_git_url(text) or _HUB_HOST_IN.search(text):
         return False
     return bool(_ANY_URL.match(text) or _SCP_ADDRESS.fullmatch(text))
 

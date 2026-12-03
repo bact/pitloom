@@ -262,6 +262,8 @@ def test_the_hint_looks_a_few_folders_deep_only(tmp_path: Path) -> None:
         (" ssh://h/r ", True),
         ("https://github.com/o/r", False),
         ("https://huggingface.co/o/m", False),
+        ("ssh://git@HF.co/o/m", False),  # names a Hub host
+        ("ssh://git@hugg\u0131ngface.co/o/m", True),  # a lookalike names none
         ("C:\\\\work\\\\proj", False),
         ("C:/work/proj", False),
         ("./proj", False),

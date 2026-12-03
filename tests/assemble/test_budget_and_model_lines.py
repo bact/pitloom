@@ -16,6 +16,7 @@ and tests/assemble/test_ai_package_revision.py (the release time).
 from __future__ import annotations
 
 import logging
+import struct
 from pathlib import Path
 
 import pytest
@@ -28,8 +29,7 @@ from pitloom.messages import trusted_message
 from pitloom.messages.files import OVER_CAP
 from tests._author_routes import CREATED
 from tests._wheel_fixtures import run_cli
-from tests.extract.ai_model.gguf_builders import STRING, gguf_file, kv, string
-from tests.warning_helpers import file_values
+from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -238,18 +238,24 @@ def test_every_line_of_a_run_names_a_file_with_a_lone_surrogate_alike(
 ) -> None:
     """A model file whose name holds a byte no UTF-8 decodes (a lone
     surrogate as read) and a control: the line its assembly says
-    (``text-unsafe``) names it as the reader's lines do."""
+    (``text-unsafe``) and a reader's line the scanner relays
+    (``dataset-conflict``, written quoted) name it as the other lines do."""
     pytest.importorskip("gguf")
     name = "s\udcff\x1b[31m.gguf"
+    pairs = kv(b"general.name", STRING, string("n"))
+    pairs += kv(b"general.dataset.count", UINT32, struct.pack("<I", 2))
+    for i, url in enumerate(("https://a.example/x", "https://b.example/x")):
+        pairs += kv(f"general.dataset.{i}.name".encode(), STRING, string("x"))
+        pairs += kv(f"general.dataset.{i}.repo_url".encode(), STRING, string(url))
     try:
-        (tmp_path / name).write_bytes(
-            gguf_file(0, 1, kv(b"general.name", STRING, string("n")))
-        )
+        (tmp_path / name).write_bytes(gguf_file(0, 6, pairs))
     except (OSError, UnicodeError):  # macOS, Windows: no such name
         pytest.skip("the file system takes no such name")
     monkeypatch.chdir(tmp_path)
     run = run_cli(monkeypatch, capsys, "model", name, "-o", "o.json")
     assert run.status == 0, run.err
     said = [line for line in run.err if "FILE=" in line]
-    assert {"[text-malformed]", "[text-unsafe]"} <= {line.split()[-1] for line in said}
-    assert set(file_values(said)) == {"'s\\udcff\\x1b[31m.gguf'"}
+    codes = {"[text-malformed]", "[text-unsafe]", "[dataset-conflict]"}
+    assert codes <= {line.split()[-1] for line in said}
+    shown = "FILE='s\\udcff\\x1b[31m.gguf'"
+    assert all(f"{shown} " in line or f"{shown}:" in line for line in said), said

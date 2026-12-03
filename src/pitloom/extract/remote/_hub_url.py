@@ -26,6 +26,7 @@ from pitloom.core.hub_areas import (
     HUB_GIT_AREAS,
     HUB_HOST_PATTERN,
     HUB_ONE_PART_URL_RE,
+    HUB_URL_FLAGS,
     first_part_reserved,
     hub_url_dot_segment,
     is_hub_git_area,
@@ -71,19 +72,19 @@ __all__ = [
 ]
 
 # Match full HF model URLs: https://huggingface.co/owner/name[/anything], also
-# as http, www.huggingface.co or hf.co, in any case of the scheme and host. A
+# as http, www.huggingface.co or hf.co, in any ASCII case of the scheme and host. A
 # Space, a dataset or a kernel (``HUB_GIT_AREAS``) is a Git repository, not a
 # model.
 _HF_URL_RE = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/"
     rf"(?!(?:{'|'.join(sorted(map(re.escape, HUB_GIT_AREAS)))})/)"
     r"([^/?#]+/[^/?#]+?)(?:[/?#].*)?$",
-    re.IGNORECASE,
+    HUB_URL_FLAGS,
 )
 CANONICAL_PREFIX = "https://huggingface.co/"
 #: The first path part of a Hub URL, whatever follows it.
 _HUB_PATH_RE: Final = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/([^/?#]*)", re.IGNORECASE
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]*)", HUB_URL_FLAGS
 )
 
 #: The first part of a model page's path after the model id

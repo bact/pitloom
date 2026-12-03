@@ -227,9 +227,20 @@ def test_a_name_cannot_forge_a_log_line(caplog: pytest.LogCaptureFixture) -> Non
         ("https://huggingface.co/datasets/o/d", "https://hf.co/datasets/o/d", False),
         ("https://HF.co/datasets/o/d", "http://www.huggingface.co/datasets/o/d", False),
         ("https://huggingface.co/datasets/o/d", "https://hf.co/datasets/o/e", True),
+        *(
+            (
+                "https://huggingface.co/datasets/o/d",
+                f"https://{host}/datasets/o/d",
+                True,
+            )
+            for host in ("hugg\u0131ngface.co", "HUGG\u0130NGFACE.CO")
+        ),
         ("https://a.example/d", "https://b.example/d", True),
     ],
-    ids=["hub-id-case", "hf-co", "www-case", "hf-co-other-id", "other-url"],
+    ids=[
+        *("hub-id-case", "hf-co", "www-case", "hf-co-other-id"),
+        *("dotless-i-host", "dotted-capital-i-host", "other-url"),
+    ],
 )
 def test_download_url_conflict(
     first: str, second: str, warns: bool, caplog: pytest.LogCaptureFixture

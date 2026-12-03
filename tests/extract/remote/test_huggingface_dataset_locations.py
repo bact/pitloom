@@ -64,6 +64,14 @@ _CASES = {
         None,
     ),
     "https://u@hf.co/datasets/o/d": ("https://u@hf.co/datasets/o/d", None, None),
+    # a Unicode lookalike of the host (U+0131, U+0130 fold to i) is none
+    **{
+        url: (url, None, None)
+        for url in (
+            "https://hugg\u0131ngface.co/datasets/o/d",
+            "https://HUGG\u0130NGFACE.CO/datasets/o/d",
+        )
+    },
     "wikipedia + bookcorpus": ("wikipedia + bookcorpus", None, None),
     "Models/y": ("Models/y", None, None),  # a reserved owner, any case
     "docs/x": ("docs/x", None, None),

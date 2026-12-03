@@ -227,8 +227,14 @@ def test_a_malformed_hub_url_is_hf_url_invalid_on_every_surface(
         ("https://example.org/o/m", False),
         ("huggingface.co/o/m", False),
         ("https://[bad/x", False),
+        ("https://hugg\u0131ngface.co/o/m", False),  # U+0131 folds to i
+        ("https://HUGG\u0130NGFACE.CO/o/m", False),  # U+0130 folds to i
+        ("https://HF.Co/o/m", True),
     ],
-    ids=["model", "dataset", "other-host", "no-scheme", "bad-url"],
+    ids=[
+        *("model", "dataset", "other-host", "no-scheme", "bad-url"),
+        *("dotless-i-host", "dotted-capital-i-host", "short-host-case"),
+    ],
 )
 def test_is_hub_model_url(source: str, expected: bool) -> None:
     assert is_hub_model_url(source) is expected
