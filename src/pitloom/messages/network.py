@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from pitloom.messages._hub import (
     HUB_ID_CASE,
-    HUB_ID_CASE_KEPT_LINE,
     HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_ID_MOVED_LINE,
@@ -77,7 +76,6 @@ __all__ = [
     "GIT_REDIRECT_OUTCOME",
     "GIT_TIMEOUT_LINE",
     "HUB_ID_CASE",
-    "HUB_ID_CASE_KEPT_LINE",
     "HUB_ID_CASE_LINE",
     "HUB_ID_MOVED",
     "HUB_ID_MOVED_LINE",

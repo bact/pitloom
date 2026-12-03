@@ -37,8 +37,9 @@ no owner, and is refused before any request
 ([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)): the Hub moved
 such models under an owner, so give `owner/name`
 (`openai-community/gpt2`). A model card's `base_model` link of that form is
-still read as the one-part id it names. A bare ID is `owner/name`, and is read as one only when no local path of that
-name exists (a dangling symbolic link is a local path).
+still read as the one-part id it names. A bare ID is `owner/name`, and is
+read as one only when no local path of that name exists (a dangling symbolic
+link is a local path).
 
 The model's `name` in the SBOM is its whole ID (`owner/name`), so two owners' models of one name are two models with two
 spdxIds. The Hub compares IDs without regard to letter case: an `owner/name`

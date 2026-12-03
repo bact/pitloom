@@ -89,18 +89,16 @@ def hub_named_id(repo_id: str, info: Mapping[str, Any]) -> str:
 
 def hub_model_name(repo_id: str, named: str) -> str:
     """The id a model asked for as *repo_id* is named by in the SBOM:
-    *named* (:func:`hub_named_id`) when *repo_id* has an owner
-    (``owner/name``) and the two differ in letter case only (one id:
-    :func:`~pitloom.core.hub_repo_id.hub_repo_key`), so one model has one
-    name however its case is typed; else *repo_id* as given. A one-part id
-    (``GPT2``) is kept as given, as its ID registry key is
-    (:func:`~pitloom.id_registry.model_name_key` folds only an id with an
-    owner). A model the Hub has moved to another owner or name (``gpt2`` is
-    ``openai-community/gpt2``) keeps the id given, never the new one. Its
+    *named* (:func:`hub_named_id`) when the two differ in letter case only
+    (one id: :func:`~pitloom.core.hub_repo_id.hub_repo_key`), so one model
+    has one name however its case is typed; else *repo_id* as given (an
+    ``owner/name`` id: a one-part target is refused before any request). A
+    model the Hub has moved to another owner or name (``org-a/llama`` is
+    ``org-b/llama``) keeps the id given, never the new one. Its
     name, URL and ID registry key are then one whether or not the Hub
     answers (its document id and spdxIds follow the commit the Hub answers
     with)."""
-    if "/" in repo_id and hub_repo_key(named) == hub_repo_key(repo_id):
+    if hub_repo_key(named) == hub_repo_key(repo_id):
         return named
     return repo_id
 

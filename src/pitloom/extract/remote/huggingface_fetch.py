@@ -40,7 +40,6 @@ from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
-    hub_model_name,
     hub_named_id,
     is_repository_not_found,
     model_not_found,
@@ -58,8 +57,6 @@ from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
 from pitloom.messages.network import (
     HUB_ID_CASE,
-    HUB_ID_CASE_KEPT_LINE,
-    HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
@@ -341,17 +338,14 @@ def _detect_license_from_hf_files(
 def _say_hub_named(typed: str, named: str) -> None:
     """The one line for a model asked for as *typed* that the Hub names
     *named*, another spelling: in another letter case, an ``INFO:``
-    (``url-moved/hub-id-case``) saying whether the model is named as the
-    Hub spells it (an ``owner/name`` id) or as given (a one-part id,
-    :func:`~pitloom.extract.remote._hub_api.hub_model_name`); by another
+    (``url-moved/hub-id-case``) saying the model is named as the Hub spells
+    it (:func:`~pitloom.extract.remote._hub_api.hub_model_name`); by another
     id, which the model keeps, a ``WARNING:`` (``url-moved/hub-id``)."""
     url, target = repo_page_url(typed), repo_page_url(named)
     if hub_repo_key(named) != hub_repo_key(typed):
         emit(log, HUB_ID_MOVED, logging.WARNING, url=url, target=target)
         return
-    adopted = hub_model_name(typed, named) == named
-    line = HUB_ID_CASE_LINE if adopted else HUB_ID_CASE_KEPT_LINE
-    emit(log, HUB_ID_CASE, logging.INFO, line=line, url=url, target=target)
+    emit(log, HUB_ID_CASE, logging.INFO, url=url, target=target)
 
 
 def _fetch_all_hf_data(

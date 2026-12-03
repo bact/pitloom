@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -200,7 +200,8 @@ release ships.
   (`extract/remote/_hub_api.hub_named_id`, a server's text taken only when
   it is a repository id); the model is named by that id only when it is an
   `owner/name` id differing from the one typed in letter case alone
-  (`hub_model_name`, `url-moved/hub-id-case`). A one-part id (`GPT2`) is
+  (`hub_model_name`, `url-moved/hub-id-case`). (#641 refuses a one-part
+  target, so the next sentence no longer applies.) A one-part id (`GPT2`) is
   kept as typed, online or not, as its registry key is (a round-2 rule
   naming `GPT2` `gpt2` when the Hub answered was removed by round 3: name
   and key then depended on the answer). A moved model (`gpt2`, now
