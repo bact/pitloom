@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -255,6 +255,23 @@ the one list.
   `core.model_stub.is_base_model_stub` packages (and every `to` of a
   `descendantOf`) before the `min`.
   *Found 2026-12-02, semantic review of #604.*
+- [ ] **A `software_File.name` keeps an invisible or bidi control raw (S).**
+  The name is the file's path as it is on disk, so the display escape leaves
+  it; with `--describe-relationship` the same raw name is quoted in the
+  `Relationship.description` values that name the file. A model whose file
+  name holds U+202E is escaped everywhere else (#609, #647). Escaping the
+  name needs a decision on what a reader matches a file by.
+  *Found 2026-12-03, review of #647.*
+- [ ] **A fragment merge escapes display text only in the element types a
+  model brings (S).** `escape_fragment_display_text`
+  (`assemble/spdx3/_fragments_display_text.py`) covers `ai_AIPackage`,
+  `dataset_DatasetPackage`, `Agent`, `Tool`, `Relationship` and the licence
+  elements. A `software_Package`, `software_File` or `Annotation` a fragment
+  states, an `extension`, and the base document's own elements (an author
+  `Agent` read from `pyproject.toml`) keep a control raw, and a raw and an
+  escaped spelling of such an element stay two values (a `fragment-conflict`
+  for a `software_Package` name).
+  *Found 2026-12-03, review of #647.*
 
 ## Fixed
 

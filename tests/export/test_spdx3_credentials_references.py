@@ -17,6 +17,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +30,11 @@ from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.provenance import provenance_note
-from pitloom.core.untrusted_text import escape_display_controls_in_iri
+from pitloom.core.untrusted_text import (
+    escape_display_controls,
+    escape_display_controls_in_iri,
+    escape_display_controls_in_json,
+)
 from pitloom.export._spdx3_credentials import (
     REFERENCE_FIELDS,
     URL_FIELDS,
@@ -254,6 +259,16 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
     assert _SECRET not in caplog.text and "?token=***" in caplog.text
 
 
+#: Each escape the display escape writes, by the kind of property.
+_ESCAPES: dict[str, Callable[[str], str]] = {
+    "text": escape_display_controls,
+    "percent": escape_display_controls_in_iri,
+    "json": lambda value: escape_display_controls_in_json(
+        json.dumps(value, ensure_ascii=False)
+    ),
+}
+
+
 @pytest.mark.parametrize(
     ("value", "weak"),
     [
@@ -268,26 +283,62 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
     ],
     ids=["purl", "name", "url", "weak", "none"],
 )
-def test_a_format_character_percent_encoded_in_a_url_hides_no_credential(
-    value: str, weak: bool | None, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("escape", sorted(_ESCAPES))
+def test_a_format_character_the_display_escape_wrote_hides_no_credential(
+    escape: str, value: str, weak: bool | None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The display escape of a URL field writes a format character as its
-    percent-encoded bytes, which no client drops: the check reads it
-    written back, and holds the value as it stands."""
-    shown = escape_display_controls_in_iri(value)
-    assert shown != value and "%" in shown
-    graph = [{"spdxId": "urn:a", "software_downloadLocation": shown}]
-    found = find_graph_credentials(graph)
-    assert [(f.value, f.finding.weak) for f in found] == (
-        [] if weak is None else [(shown, weak)]
+    """The display escape runs before the check and writes a format
+    character as text, percent-encoded or in JSON by the property: the
+    check reads each written back, whatever field holds it, and holds the
+    value as it stands."""
+    shown = _ESCAPES[escape](value)
+    assert shown != value and "\u200b" not in shown
+    # A URL field, and any other string of an SBOM Pitloom did not write.
+    for key, every_string in (("software_downloadLocation", False), ("x", True)):
+        graph = [{"spdxId": "urn:a", key: shown}]
+        found = find_graph_credentials(graph, every_string=every_string)
+        assert [(f.value, f.finding.weak) for f in found] == (
+            [] if weak is None else [(shown, weak)]
+        )
+        # the same finding as for the value raw, shown as it was read
+        raw = find_graph_credentials([{"spdxId": "urn:a", "software_homePage": value}])
+        assert [f.finding.kind for f in raw] == [f.finding.kind for f in found]
+        if weak is False:
+            as_read = (
+                json.dumps(value, ensure_ascii=False) if escape == "json" else value
+            )
+            # written back for the line unless found as written
+            assert [f.read for f in found] in ([as_read], [""])
+            policy = CredentialPolicy(refuse=True)
+            with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+                check_graph_credentials(graph, policy, every_string=every_string)
+            assert _SECRET not in caplog.text and "code=1" not in caplog.text
+
+
+def test_a_value_with_a_credential_as_written_is_shown_as_written() -> None:
+    """An escape elsewhere in it is not written back for the line."""
+    value = f"https://u:{_SECRET}@h.example/%E2%80%8Bx\\u200b"
+    found = _one([{"spdxId": "urn:a", "software_homePage": value}])
+    assert (found.value, found.read, found.shown) == (value, "", value)
+
+
+def test_a_weak_value_as_written_is_shown_as_written() -> None:
+    """Weak as written and with its escape written back: the first."""
+    value = "https://h.example/%E2%80%8Bx?code=1"
+    found = _one([{"spdxId": "urn:a", "software_homePage": value}])
+    assert found.finding.weak and (found.read, found.shown) == ("", value)
+
+
+def test_a_note_holding_both_escapes_is_read_with_both_written_back() -> None:
+    """A parameter name a client reads as ``token`` once a zero-width
+    space written as text and one percent-encoded are both dropped."""
+    note = f"https://h.example/x?t\\u200bok%E2%80%8Ben={_SECRET}"
+    statement = PitloomV1Encoder().encode({"declared_constraint": f"Note: {note}"})
+    found = _one(
+        [{"spdxId": "urn:a", "contentType": "application/json", "statement": statement}]
     )
-    # the same finding as for the value raw
-    raw = find_graph_credentials([{"spdxId": "urn:a", "software_packageUrl": value}])
-    assert [f.finding.kind for f in raw] == [f.finding.kind for f in found]
-    if weak is False:
-        with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
-            check_graph_credentials(graph, CredentialPolicy(refuse=True))
-        assert _SECRET not in caplog.text and "code=1" not in caplog.text
+    assert found.value == note and not found.finding.weak
+    assert found.read == f"https://h.example/x?t\u200bok\u200ben={_SECRET}"
 
 
 def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(

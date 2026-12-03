@@ -26,7 +26,7 @@ See also: :func:`pitloom.assemble.spdx3._ai_package.finish_ai_package`
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -48,6 +48,7 @@ __all__ = [
     "MODEL_ORIGINATOR",
     "MODEL_SUPPLIER",
     "LABELS",
+    "NOT_ESCAPED",
     "PROPERTIES",
     "STATEMENT",
     "StatementEscapes",
@@ -93,7 +94,9 @@ _text = escape_display_controls
 _iri = escape_display_controls_in_iri
 
 # (property, escape, holds a list): an element's own properties, each
-# applied only where the element's class has it.
+# applied only where the element's class has it. Every string and URI
+# property of the elements escaped is here, in an entry table below or in
+# NOT_ESCAPED (a drift test reads the bindings).
 _FIELDS: tuple[tuple[str, _Escape, bool], ...] = (
     ("name", _text, False),
     ("summary", _text, False),
@@ -112,17 +115,63 @@ _FIELDS: tuple[tuple[str, _Escape, bool], ...] = (
     ("dataset_anonymizationMethodUsed", _text, True),
     ("simplelicensing_licenseText", _text, False),
     ("simplelicensing_licenseExpression", _text, False),
+    ("software_homePage", _iri, False),
+    ("software_packageUrl", _iri, False),
+    ("software_copyrightText", _text, False),
+    ("software_sourceInfo", _text, False),
+    ("software_attributionText", _text, True),
+    ("standardName", _text, True),
+    ("ai_informationAboutTraining", _text, False),
+    ("ai_modelDataPreprocessing", _text, True),
+    ("ai_modelExplainability", _text, True),
+    ("ai_standardCompliance", _text, True),
+    ("dataset_datasetNoise", _text, False),
+    ("dataset_datasetUpdateMechanism", _text, False),
+    ("security_actionStatement", _text, False),
+    ("security_impactStatement", _text, False),
+    ("security_statusNotes", _text, False),
+    ("security_vectorString", _text, False),
+    ("security_vexVersion", _text, False),
+    ("security_locator", _iri, False),
+)
+
+_KEY_VALUE: tuple[tuple[str, _Escape, bool], ...] = (
+    ("key", _text, False),
+    ("value", _text, False),
 )
 
 # The same for each entry of a list property, named by that property.
 _ENTRY_FIELDS: dict[str, tuple[tuple[str, _Escape, bool], ...]] = {
-    "ai_hyperparameter": (("key", _text, False), ("value", _text, False)),
+    "ai_hyperparameter": _KEY_VALUE,
     "externalRef": (("comment", _text, False), ("locator", _iri, True)),
     "externalIdentifier": (
         ("identifier", _text, False),
         ("comment", _text, False),
         ("identifierLocator", _iri, True),
+        ("issuingAuthority", _text, False),
     ),
+    "ai_metric": _KEY_VALUE,
+    "ai_metricDecisionThreshold": _KEY_VALUE,
+    "dataset_sensor": _KEY_VALUE,
+    "simplelicensing_customIdToUri": (("key", _text, False), ("value", _iri, False)),
+    "software_contentIdentifier": (
+        ("software_contentIdentifierValue", _iri, False),
+        ("comment", _text, False),
+    ),
+    "verifiedUsing": (
+        ("comment", _text, False),
+        ("software_contentIdentifierValue", _iri, False),
+    ),
+}
+
+#: The string properties never escaped, each with why: none is display
+#: text. An ``extension`` is not read at all (no shape is known for it).
+NOT_ESCAPED: Final[dict[str, str]] = {
+    "_id": "the element's id (see escape_element_display_text)",
+    "hashValue": "a digest: what a fragment merge unifies an element by",
+    "contentType": "a media type, which the bindings check",
+    "simplelicensing_licenseListVersion": "a version, which the bindings check",
+    "packageVerificationCodeExcludedFile": "a file's path, as it is on disk",
 }
 
 #: Every property name a warning gives, for the catalogue's drift test.

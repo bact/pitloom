@@ -36,10 +36,11 @@ DATASET_TEXT_LINE: Final = Line(
     level="WARNING", template=f"{LOOM_SDK_PREFIX}DATASET=%(dataset)s: {_ESCAPED}"
 )
 
-#: A model or dataset package a fragment merge wrote, named by its id.
+#: An element of a fragment a merge read, named by the fragment and the
+#: id the fragment gives it.
 MERGED_TEXT_LINE: Final = Line(
     level="WARNING",
-    template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: {_ESCAPED}",
+    template=f"{MERGE_PREFIX}FILE=%(file)s ELEMENT=%(spdx_id)s: {_ESCAPED}",
     since="0.25.2",
 )
 
@@ -53,17 +54,21 @@ TEXT_UNSAFE: Final = Message(
     "Annotation statements and provenance comment (a field, key or file "
     "name it records; for enrichment, text read from a README or model "
     "card), of a loom dataset's (when it has a Croissant document or "
-    "dataset card), or of a model or dataset package a merged fragment "
-    "states held invisible or bidi control characters (U+202E can make "
-    "txt.exe read exe.txt), or a control character. Said once per model, "
-    "dataset or merged package; a statement written outside the model "
-    "routes (the project, a dependency, a file, a `loom fragment`) is "
-    "escaped with no line. A file or key name that holds the six "
-    "characters of such an escape as its own text is named too: the "
-    "statement reads the same.",
+    "dataset card), or of an element of those kinds that a fragment "
+    "being merged states (a model or dataset package, an agent, a tool, "
+    "a licence, a relationship) held invisible or bidi control characters "
+    "(U+202E can make txt.exe read exe.txt), or a control character. Said "
+    "once per model, dataset or fragment element; a statement written "
+    "outside the model routes (the project, a dependency, a file, a `loom "
+    "fragment`) is escaped with no line. A file or key name that holds "
+    "the six characters of such an escape as its own text is named too: "
+    "the statement reads the same.",
     did="Wrote each such character as \\uXXXX in the properties the line "
     "names (a URL percent-encoded); the spdxId and the artifact-metadata "
-    "annotation keep the text as read. The rest of the SBOM is unchanged.",
+    "annotation keep the text as read. A merge does so in each fragment "
+    "before it compares or folds anything, so the same text raw in one "
+    "fragment and escaped in another is one value. The rest of the SBOM "
+    "is unchanged.",
     effect="weaker",
     actor="user",
     advice="Tell the user which model or dataset and which properties held "
@@ -72,7 +77,9 @@ TEXT_UNSAFE: Final = Message(
     "file held as text looks the same): they check the model file or the "
     "artifact-metadata annotation, for a statement of an enrichment "
     "run the README or model card it read, or, for a `Merge:` line, the "
-    "fragment that states the element. Do not edit the source for them.",
+    "fragment file it names (ELEMENT= is the id that file gives the "
+    "element, which the merged SBOM may hold under another id). Do not "
+    "edit the source for them.",
     since="0.25.0",
 )
 

@@ -24,7 +24,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.untrusted_text import (
     unescape_display_controls,
-    unescape_display_controls_in_iri,
+    unescape_display_controls_any,
 )
 from pitloom.core.url_masking import find_url_credentials, masked_given_path
 from pitloom.export._spdx3_credentials._fields import (
@@ -249,14 +249,15 @@ def _first_hit(read: str, reading: Reading) -> Finding | None:
 def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     """*value* as read and the first strong credential in it, else the first
     weak one; ``None`` for none. Read as written (an escaped format
-    character written back, :attr:`Reading.escaped`), then with each
-    display control the writer percent-encoded in a URL
-    (:func:`~pitloom.core.untrusted_text.escape_display_controls_in_iri`)
-    written back: a format character in front of a scheme or inside a
-    parameter name hides nothing once the display escape has run."""
+    character written back, :attr:`Reading.escaped`), then with every
+    display escape written back, whichever field holds it
+    (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
+    the display escape of a build or a merge runs before this check, as
+    text, percent-encoded or in JSON by the property, so a format character
+    in front of a scheme or inside a parameter name hides nothing."""
     written = unescape_display_controls(value) if reading.escaped else value
     weak = None
-    for read in dict.fromkeys((written, unescape_display_controls_in_iri(written))):
+    for read in dict.fromkeys((written, unescape_display_controls_any(value))):
         hit = _first_hit(read, reading)
         if hit is not None and not hit.weak:
             return read, hit

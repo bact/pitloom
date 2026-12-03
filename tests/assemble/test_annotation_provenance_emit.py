@@ -21,6 +21,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3 import _provenance_encoders
 from pitloom.assemble.spdx3 import provenance as provenance_module
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
@@ -430,11 +431,11 @@ def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
     return a falsy value for the non-empty *provenance* that reaches it
     (callers already return early on an empty dict), ``emit_provenance``
     still checks before assigning ``subject.comment`` rather than
-    assuming truthiness. Monkeypatch the comment builder in
-    ``emit_provenance``'s own module namespace to return ``None`` and
+    assuming truthiness. Monkeypatch the comment builder in the namespace
+    of the module that writes the comment for it to return ``None`` and
     confirm ``subject.comment`` is left untouched."""
     monkeypatch.setattr(
-        provenance_module, "build_provenance_comment", lambda _provenance: None
+        _provenance_encoders, "build_provenance_comment", lambda _provenance: None
     )
     _clear_doc_counters(_DOC_UUID)
     exporter = Spdx3JsonExporter()

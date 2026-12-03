@@ -34,6 +34,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
     escape_lone_surrogates_in,
     holds_display_escape,
+    unescape_display_controls_any,
     unescape_display_controls_in_iri,
 )
 from pitloom.logging_config import loggable
@@ -218,6 +219,20 @@ def test_the_json_form_keeps_text_without_a_control(text: str) -> None:
 def test_an_iri_is_percent_encoded(text: str, expected: str) -> None:
     assert escape_display_controls_in_iri(text) == expected
     assert unescape_display_controls_in_iri(expected) == text
+
+
+def test_every_escape_is_written_back_whichever_helper_wrote_it() -> None:
+    every = "".join(sorted(DISPLAY_CONTROLS))
+    text = f"a{every}b"
+    # JSON text writes a C0 control as an escape of its own
+    shown = "".join(c for c in text if c >= " ")
+    in_json = escape_display_controls_in_json(canonical_json({"k": shown}))
+    assert json.loads(unescape_display_controls_any(in_json)) == {"k": shown}
+    mixed = escape_display_controls(text) + escape_display_controls_in_iri(text)
+    assert unescape_display_controls_any(mixed) == text + text
+    # nothing else: a backslash of the text, another escape, plain text
+    for plain in ("a\\\\n", "a\\u0041", "a%20b", "plain", "\\\\"):
+        assert unescape_display_controls_any(plain) == plain
 
 
 def test_only_what_the_iri_escape_writes_is_written_back() -> None:

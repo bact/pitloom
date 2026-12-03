@@ -13,7 +13,10 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
-from pitloom.assemble.spdx3._display_text import StatementEscapes
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
+from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
@@ -23,6 +26,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
     holds_display_escape,
 )
+from pitloom.export.spdx3_json import require_spdx_id
 
 #: Transparent, re-readable manifest sources.
 TRANSPARENT_SOURCES: frozenset[str] = frozenset(
@@ -90,6 +94,21 @@ def provenance_escaped(provenance: dict[str, str]) -> bool:
     one test for the statement and the comment written from it
     (:func:`~pitloom.core.untrusted_text.holds_display_escape`)."""
     return any(holds_display_escape(source) for source in provenance.values())
+
+
+def write_provenance_comment(
+    subject: spdx3.Element, provenance: dict[str, str], escapes: StatementEscapes | None
+) -> None:
+    """Add *provenance* to *subject*'s comment as its provenance line
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.build_provenance_comment`),
+    when it gives one, and note in *escapes* (``None``: nowhere) a comment
+    written from provenance that held an escape (:func:`provenance_escaped`)."""
+    comment = build_provenance_comment(provenance)
+    if not comment:
+        return
+    subject.comment = f"{subject.comment}\n{comment}" if subject.comment else comment
+    if escapes is not None and provenance_escaped(provenance):
+        escapes.note(require_spdx_id(subject), COMMENT)
 
 
 def fields_statement_key(field: str) -> str:

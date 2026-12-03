@@ -71,7 +71,19 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `software_downloadLocation` (percent-encoded), `ai_limitation`,
    `ai_typeOfModel`, `ai_domain`, `ai_hyperparameter` keys and values,
    the strings in `ai_informationAboutApplication`, `externalRef` and
-   `externalIdentifier` text and locators; the same properties of the
+   `externalIdentifier` text and locators, and every other string or URL
+   property such an element can hold (`software_homePage`,
+   `software_packageUrl`, `software_copyrightText`, `software_sourceInfo`,
+   `software_attributionText`, `standardName`,
+   `ai_informationAboutTraining`, `ai_modelDataPreprocessing`,
+   `ai_modelExplainability`, `ai_standardCompliance`, `ai_metric`,
+   `ai_metricDecisionThreshold` and `dataset_sensor` keys and values,
+   `dataset_datasetNoise`, `dataset_datasetUpdateMechanism`,
+   `simplelicensing_customIdToUri`, `software_contentIdentifier` and
+   `verifiedUsing` comments and identifier values, and a security
+   relationship's `security_actionStatement`, `security_impactStatement`,
+   `security_statusNotes`, `security_vectorString`, `security_vexVersion`
+   and `security_locator`); the same properties of the
    base-model package, the dataset packages and their creators and the
    originator and supplier `Agent`s (`name`) the model brings in, with a
    dataset's `dataset_dataCollectionProcess`, `dataset_intendedUse`,
@@ -92,10 +104,17 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    that holds the six characters `\u202e` as its own text is named too:
    it reads the same. A
    statement about the project or a dependency is escaped as well, with
-   no line naming it. A fragment merge compares text as shown (a fragment
-   stating a model's name raw is no rename) and escapes the same
-   properties of each model and dataset package a fragment states, with
-   one `WARNING: Merge: ELEMENT=<spdx-id>: ... [text-unsafe]` per package.
+   no line naming it. A fragment merge escapes each fragment before it
+   compares or folds anything, so the same text raw in one fragment and
+   escaped in another is one value (a fragment stating a model's name raw
+   is no rename, an agent stated both ways is one agent): every string and
+   URL property of each model and dataset package, `Agent`, `Tool`,
+   `Relationship` and licence element a fragment states, with one `WARNING:
+   Merge: FILE=<fragment> ELEMENT=<spdx-id>: ... [text-unsafe]` per
+   element. Not escaped: a `software_File.name`, which is the file's path
+   as it is on disk (with `--describe-relationship`, the relationship
+   descriptions quoting it too), any other element a fragment states (a
+   `software_Package`, an `Annotation`), an `extension`, and a digest.
    Two keys
    of one `fields` object that differ only in a code point and its escape
    are one entry, and a `fields` key that held a control no longer equals

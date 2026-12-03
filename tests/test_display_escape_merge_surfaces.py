@@ -13,8 +13,8 @@ written by ``loom model`` or by ``loom.run``, and ``loom merge``.
   comment of the model: its ``text-unsafe`` line names them.
 - A licence text escaped in place still unifies with the fragment's.
 - A fragment naming the model with the control raw is no rename, and puts
-  no raw control back; text only the fragment holds is escaped, with one
-  ``Merge:`` line.
+  no raw control back: its text is escaped before it is folded, with one
+  ``Merge:`` line naming the fragment.
 
 See also: tests/test_statement_escape_surfaces.py (a control in a metadata
 key), tests/assemble/test_fragments_display_text.py (the merge rules).
@@ -41,6 +41,7 @@ from tests.warning_helpers import logged_warnings
 pytestmark = pytest.mark.platform
 
 _RLO = "\u202e"
+_ZWSP = "\u200b"
 _SHOWN = "\\u202e"
 _PYPROJECT = """\
 [build-system]
@@ -202,17 +203,16 @@ def test_a_licence_text_with_a_control_unifies_with_the_fragment_s(
 
 @pytest.mark.parametrize("route", list(_ROUTES))
 @pytest.mark.parametrize(
-    ("declared", "merged", "renamed"),
+    ("declared", "renamed"),
     [
-        pytest.param(f"n{_RLO}m", "", False, id="same-name"),
-        pytest.param(f"o{_RLO}", ", name", True, id="another-name"),
+        pytest.param(f"n{_RLO}m", False, id="same-name"),
+        pytest.param(f"o{_RLO}", True, id="another-name"),
     ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_loom_run_fragment_puts_no_raw_control_back(
     route: str,
     declared: str,
-    merged: str,
     renamed: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -231,12 +231,13 @@ def test_a_loom_run_fragment_puts_no_raw_control_back(
     assert f"k{_SHOWN}x" in [e["key"] for e in model["ai_hyperparameter"]]
     assert _raw(sbom) == []
     # each escape said once: the base's name by its model, the fragment's
-    # own text (its key, in the entry and in its provenance comment) by
-    # the merge
+    # own text (its name, its key in the entry and in its provenance
+    # comment) by the merge, which names the fragment
     assert _escapes(caplog) == [
         "model: name",
-        f"Merge: ai_hyperparameter, comment{merged}",
+        "Merge: ai_hyperparameter, comment, name",
     ]
+    assert [m for m in logged_warnings(caplog) if "Merge: FILE=frag.json " in m]
     replaced = [r for r in caplog.messages if "name replaced" in r]
     assert len(replaced) == renamed
     assert not [m for m in logged_warnings(caplog) if "differs" in m]
@@ -260,6 +261,88 @@ def test_loom_merge_of_a_raw_and_an_escaped_fragment_is_escaped(
     (model,) = (e for e in _graph(sbom) if e["type"] == "ai_AIPackage")
     assert model["name"] == f"n{_SHOWN}m"
     assert _raw(sbom) == []
-    (line,) = _escapes(caplog)
-    assert line.startswith("Merge: ai_hyperparameter")
+    assert _escapes(caplog) == ["Merge: ai_hyperparameter, comment, name"]
     assert not [m for m in logged_warnings(caplog) if "differs" in m]
+
+
+@pytest.mark.parametrize("raw_first", [True, False], ids=["raw-first", "raw-last"])
+def test_loom_merge_of_an_agent_raw_and_escaped_is_one_escaped_agent(
+    raw_first: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The model's author as ``loom model`` wrote it (escaped) and the same
+    agent stated raw by another fragment: one agent, escaped, whichever
+    fragment is read first."""
+    pytest.importorskip("safetensors")
+    isolate(tmp_path, monkeypatch)
+    project = _project(tmp_path, {"modelspec.author": f"Au{_RLO}thor"}, toml="")
+    fragments = tmp_path / "fragments"
+    fragments.mkdir()
+    built, stated = ("b", "a") if raw_first else ("a", "b")
+    built_path = fragments / f"{built}.spdx3.json"
+    document = json.loads(
+        _cli(["model", str(project / _MODEL)], monkeypatch, built_path)
+    )
+    (agent,) = (e for e in document["@graph"] if _SHOWN in e.get("name", ""))
+    raw = {**agent, "spdxId": "urn:other#agent", "name": f"Au{_RLO}thor"}
+    document["@graph"] = [
+        e for e in document["@graph"] if e["type"] == "CreationInfo"
+    ] + [raw]
+    (fragments / f"{stated}.spdx3.json").write_text(
+        json.dumps(document), encoding="utf-8"
+    )
+    caplog.clear()
+    sbom = _cli(["merge", str(fragments)], monkeypatch, tmp_path / "merged.json")
+    authors = [e["name"] for e in _graph(sbom) if "thor" in e.get("name", "")]
+    assert authors == [f"Au{_SHOWN}thor"]
+    assert _raw(sbom) == []
+    assert _escapes(caplog) == ["Merge: name"]
+
+
+@pytest.mark.parametrize("route", ["project", "merge"])
+@pytest.mark.parametrize(
+    "hidden",
+    [f"https://h.example/x?to{_ZWSP}ken=S3CRET", f"https:{_ZWSP}//u:S3CRET@h.example"],
+    ids=["name", "scheme"],
+)
+def test_a_credential_behind_a_control_in_a_fragment_is_refused(
+    route: str,
+    hidden: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A fragment restating the model with an identifier a client reads as
+    a credential once the control is dropped: escaped by the merge, and
+    still refused."""
+    pytest.importorskip("safetensors")
+    isolate(tmp_path, monkeypatch)
+    project = _project(tmp_path, {"name": "m"})
+    fragment = project / "frag.json"
+    document = json.loads(_cli(["model", str(project / _MODEL)], monkeypatch, fragment))
+    (model,) = (e for e in document["@graph"] if e["type"] == "ai_AIPackage")
+    model["externalIdentifier"] = [
+        {
+            "type": "ExternalIdentifier",
+            "externalIdentifierType": "other",
+            "identifier": hidden,
+        }
+    ]
+    fragment.write_text(json.dumps(document), encoding="utf-8")
+    out = tmp_path / "o.json"
+    target = ["project", str(project), "--offline"]
+    if route == "merge":
+        fragments = tmp_path / "fragments"
+        fragments.mkdir()
+        fragment.replace(fragments / "a.spdx3.json")
+        target = ["merge", str(fragments)]
+    argv = ["loom", *target, "--refuse-url-credentials", "-o", str(out)]
+    monkeypatch.setattr(sys, "argv", argv)
+    capsys.readouterr()
+    assert __main__.main() != 0
+    err = capsys.readouterr().err
+    assert "[text-unsafe]" in err  # not vacuous: the merge escaped it
+    assert "[credentials-unsafe/refused]" in err and "S3CRET" not in err
+    assert not out.exists()

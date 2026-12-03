@@ -67,9 +67,11 @@ A value of a [field read](#fields-read) holds a credential when it holds:
   still encoded after five decodes.
 
 A value is read past an invisible format character (a zero-width space, a byte
-order mark) and inside one pair of `<>` or quotes, as a client reads it. One an
-SBOM states percent-encoded (`%E2%80%8B`, the display escape of a URL) is read
-so too.
+order mark) and inside one pair of `<>` or quotes, as a client reads it. One the
+SBOM states escaped is read so too, whichever escape the property takes: `\u200b`
+as text, `%E2%80%8B` in a URL, `\\u200b` inside JSON text. A model or a merged
+fragment whose DOI, page URL or identifier hides a token behind such a character
+is warned of, or refused, as it would be with the character raw.
 
 A parameter named `code`, `session`, `ticket`, `sid` or `otp`, another that
 ends in `_key` and is no kind of secret key (`sort_key`), and a user name alone
@@ -221,7 +223,10 @@ When a value is no secret (an example URL, a public demo token), accept that
 value alone, by the fingerprint its `WARNING:` or `ERROR:` line prints: `sha256:` and 16
 lowercase hex digits of the SHA-256 of the whole field value as it stands in
 the SBOM. The fingerprint never shows the credential. A longer prefix (up to 64
-digits) is accepted too; uppercase is not.
+digits) is accepted too; uppercase is not. A value the SBOM writes with a
+control escaped (a model's, and since 0.25.2 a merged fragment's) has the
+fingerprint of the escaped text, not of the text the source held: accept the
+one the line prints.
 
 ```bash
 loom project . --accept-url-credential sha256:34973142468d1a90

@@ -34,7 +34,6 @@ from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_props import (
     _differs,
     _is_empty,
-    _normalize_value,
     merge_value,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
@@ -79,17 +78,14 @@ def _annotation_methods(annotation: spdx3.Annotation) -> dict[str, str | None]:
 
 
 def _equivalent(old: object, new: object) -> bool:
-    """Whether *new* says what *old* does: the same value as a merge
-    compares it (text as shown, a control escaped or raw), the same list
-    in another order, or the same JSON text in another spelling."""
+    """Whether *new* says what *old* does: the same list in another order, or
+    the same JSON text in another spelling."""
     if not _differs(old, new):
         return True
     if isinstance(old, (spdx3.ListProxy, list)) and isinstance(
         new, (spdx3.ListProxy, list)
     ):
-        return {_normalize_value(item) for item in old} == {
-            _normalize_value(item) for item in new
-        }
+        return set(old) == set(new)
     if isinstance(old, str) and isinstance(new, str):
         return same_json(old, new)
     return False

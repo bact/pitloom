@@ -67,6 +67,7 @@ __all__ = [
     "escape_lone_surrogates_in_elements",
     "holds_display_escape",
     "unescape_display_controls",
+    "unescape_display_controls_any",
     "unescape_display_controls_in_iri",
 ]
 
@@ -123,6 +124,13 @@ _ESCAPES = {ord(char): _escape(ord(char)) for char in DISPLAY_CONTROLS}
 _UNESCAPES = {_escape(ord(char)): char for char in DISPLAY_CONTROLS}
 _UNESCAPE_RE = re.compile(
     "|".join(map(re.escape, sorted(_UNESCAPES, key=len, reverse=True)))
+)
+#: The same, each backslash once or twice (JSON text writes it twice).
+_ANY_UNESCAPE_RE = re.compile(
+    "|".join(
+        re.escape(escape).replace(re.escape("\\"), re.escape("\\") + "{1,2}")
+        for escape in sorted(_UNESCAPES, key=len, reverse=True)
+    )
 )
 
 # Each code point as its UTF-8 bytes, percent-encoded in upper case (RFC 3986).
@@ -243,6 +251,22 @@ def unescape_display_controls_in_iri(text: str) -> str:
     if "%" not in text:
         return text
     return _IRI_UNESCAPE_RE.sub(lambda match: _IRI_UNESCAPES[match[0]], text)
+
+
+def unescape_display_controls_any(text: str) -> str:
+    """*text* with every escape a display-safety helper of this module
+    writes turned back into its code point, whichever wrote it: the
+    percent-encoded bytes of :func:`escape_display_controls_in_iri`, the
+    ``\\uXXXX`` of :func:`escape_display_controls` and the same behind the
+    second backslash :func:`escape_display_controls_in_json` leaves in JSON
+    text. For a check that reads a value whose field it cannot trust to
+    name the escape used (the credential check); never for output."""
+    plain = unescape_display_controls_in_iri(text)
+    if "\\u" not in plain:
+        return plain
+    return _ANY_UNESCAPE_RE.sub(
+        lambda match: _UNESCAPES[match[0].replace("\\\\", "\\")], plain
+    )
 
 
 def escape_lone_surrogates(text: str) -> str:
