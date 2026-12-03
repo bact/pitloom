@@ -34,11 +34,15 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.dataset_merge import merge_dataset_into
+from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
-from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.hub_dataset_id import (
+    CARD_DATASETS_FIELD,
+    CardDatasetSource,
+    hub_card_datasets,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -46,7 +50,6 @@ from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
-from pitloom.messages.datasets import DatasetModel
 from pitloom.messages.files import (
     Cap,
     warn_dir_unlistable,
@@ -242,7 +245,6 @@ def read_card_frontmatter(
     return None if read is None else read[1]
 
 
-# pylint: disable-next=too-few-public-methods
 def _add_card_datasets(
     model: AiModelMetadata, texts: list[str], source: str, card_path: Path
 ) -> list[EnrichedField]:
@@ -258,21 +260,19 @@ def _add_card_datasets(
     card = CardDatasetSource(
         stated=source,
         from_page=provenance_segment(
-            provenance_source(card_path.name), "Field", "datasets"
+            provenance_source(card_path.name), "Field", CARD_DATASETS_FIELD
         ),
         locate_ids=False,
     )
     existing = {dataset_key(ref.metadata.name): ref.metadata for ref in model.datasets}
-    # A conflict is said of the model, by its card when it has no name.
-    said_of = (
-        DatasetModel(name=model.name)
-        if model.name
-        else DatasetModel(file=str(card_path))
-    )
+    # A conflict is said of the model, by its file as its reader's are.
+    said_of = dataset_model(model)
     changed: list[EnrichedField] = []
     for meta in hub_card_datasets(texts, card, CARD_DATASETS_CAP, str(card_path)):
         known = existing.get(dataset_key(meta.name))
         if known is not None:
+            # Filled in place only: an enrichment fragment would mint the
+            # dataset a second id, which a fragment merge cannot unify.
             merge_dataset_into(known, meta, set(), said_of)
             continue
         changed.append(
@@ -288,6 +288,7 @@ def _add_card_datasets(
     return changed
 
 
+# pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter.
 

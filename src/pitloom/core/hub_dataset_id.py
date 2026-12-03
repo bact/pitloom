@@ -27,6 +27,7 @@ from pitloom.core.provenance import provenance_segment
 from pitloom.messages.files import Cap
 
 __all__ = [
+    "CARD_DATASETS_FIELD",
     "CardDatasetSource",
     "HUB_DATASETS_PREFIX",
     "HUB_DATASET_ID_METHOD",
@@ -39,6 +40,9 @@ __all__ = [
 #: The provenance method of a dataset named by the Hub id its page names, or
 #: located at the page its Hub id derives.
 HUB_DATASET_ID_METHOD: Final = "hub_dataset_id"
+#: The provenance ``Field`` of a model card's ``datasets`` list, on the Hub
+#: or in a local card.
+CARD_DATASETS_FIELD: Final = "model card YAML (datasets)"
 #: The Hub's dataset pages: the prefix of ``<prefix><id>``.
 HUB_DATASETS_PREFIX: Final = "https://huggingface.co/datasets/"
 _HUB_HOST: Final = "huggingface.co"

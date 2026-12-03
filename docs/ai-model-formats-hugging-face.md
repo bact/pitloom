@@ -203,8 +203,9 @@ owner is a reserved Hub name (see
 another URL) keeps its text as the name and gets no download location. A
 local model card's `datasets:` (`--enrich`, `loom enrich`) names a dataset
 page by its id, located there, but locates no bare id: a local name may be
-any dataset's. A dataset an earlier source named gets only the fields it
-lacks from the card. For
+any dataset's. With `--enrich`, a dataset an earlier source named gets only
+the fields it lacks from the card; a `loom enrich` fragment does not carry
+such a fill. For
 each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most

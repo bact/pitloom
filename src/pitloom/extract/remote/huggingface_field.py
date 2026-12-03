@@ -24,7 +24,11 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
-from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.hub_dataset_id import (
+    CARD_DATASETS_FIELD,
+    CardDatasetSource,
+    hub_card_datasets,
+)
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     REPOSITORY_OWNER_METHOD,
@@ -265,18 +269,17 @@ def _extract_datasets(
     provenance: dict[str, str],
     where: str,
 ) -> list[DatasetReference]:
-    """Return a list of training dataset references
-    (:func:`~pitloom.core.hub_dataset_id.hub_card_datasets`): each dataset
-    once, at most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS` of
-    them, with one ``WARNING:`` naming *where* (the model) when more are
-    listed."""
+    """The training dataset references the card lists (else the tags state):
+    :func:`~pitloom.core.hub_dataset_id.hub_card_datasets`, each once, at
+    most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS`, with one
+    ``WARNING:`` naming *where* (the model) when more are listed."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     # A card may state one dataset as a bare string; non-text items are left out.
     card_dataset_ids = stated_texts(
         card_data.get("datasets"), "Hugging Face model card", "datasets", split=False
     )
     if card_dataset_ids:
-        names, field = card_dataset_ids, "model card YAML (datasets)"
+        names, field = card_dataset_ids, CARD_DATASETS_FIELD
     elif info_dataset_ids:
         names, field = info_dataset_ids, "model_info tags (dataset:*)"
     else:
