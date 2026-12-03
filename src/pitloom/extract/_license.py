@@ -45,6 +45,7 @@ from pitloom.extract._license_classify import (
     warn_unless_expression,
 )
 from pitloom.extract._license_detect import (
+    LicenseCandidate,
     _looks_like_spdx_license_expression,
     _looks_like_spdx_license_id,
     collect_license_candidates,
@@ -57,6 +58,7 @@ from pitloom.extract._license_resolve import (
 from pitloom.extract._license_text_match import (
     detect_license_from_text,
     read_license_text,
+    say_notice_not_concluded,
 )
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 
@@ -94,7 +96,7 @@ def _with_tool_tag(provenance: str) -> str:
 
 
 def license_from_candidates(
-    candidates: Sequence[tuple[str, str]], *, stated: str | None = None
+    candidates: Sequence[LicenseCandidate], *, stated: str | None = None
 ) -> tuple[str, str] | None:
     """``(id, provenance)`` from the first of *candidates* (see
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`)
@@ -103,8 +105,12 @@ def license_from_candidates(
     first, see
     :func:`read_license_text`); ``None`` when none does, or when a licence
     file holding the texts of several licences comes first: a later file
-    names one licence of several, not the project's."""
-    for value, source in candidates:
+    names one licence of several, not the project's. A file that is only a
+    notice of a licence nothing stated agrees with is said
+    (:func:`~pitloom.extract._license_text_match.say_notice_not_concluded`)
+    and the search moves on."""
+    for candidate in candidates:
+        value, source = candidate.value, candidate.source
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
             value
         ):
@@ -116,6 +122,7 @@ def license_from_candidates(
             return reading.expression, _with_tool_tag(
                 provenance_segment(source, "Method", "licenseid_detection")
             )
+        say_notice_not_concluded(reading, value, candidate.file)
     return None
 
 
@@ -154,7 +161,7 @@ def resolve_license_concluded(
 
 
 def apply_in_package_license(
-    metadata: ProjectMetadata, candidates: Sequence[tuple[str, str]]
+    metadata: ProjectMetadata, candidates: Sequence[LicenseCandidate]
 ) -> None:
     """Record what the project's own licence files say (*candidates*, see
     :func:`license_from_candidates`) on *metadata*, the one rule for every

@@ -36,7 +36,7 @@ from pitloom.extract._license import (
     stated_text_agrees,
 )
 from pitloom.extract._license_classify import tag_license_normalization
-from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_detect import LicenseCandidate, pick_license_names
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -135,7 +135,7 @@ def license_from_dist_files(
         return None
     files = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
     candidates = [
-        (text, provenance_segment(source, "File", str(path)))
+        LicenseCandidate(text, provenance_segment(source, "File", str(path)), str(path))
         for path in files
         if (text := read_dist_info_text(path, dist)) is not None
     ]

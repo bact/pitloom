@@ -20,13 +20,16 @@ import pytest
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_text_match import (
+    LicenseTextReading,
     _answer,
+    _decide,
     _holds_several_texts,
     read_license_text,
 )
 
-#: (id, score, same_text[, coverage]) as LicenseID gives them, the fields
-#: read here; no coverage is a match with none measured (a tag, a name).
+#: (id, score, same_text[, coverage[, variant_stated]]) as LicenseID gives
+#: them, the fields read here; no coverage is a match with none measured (a
+#: tag, a name); no variant_stated is none given.
 _Row = tuple[object, ...]
 
 _GPL2 = [
@@ -44,12 +47,13 @@ _MPL_HEADER = [
     ("MPL-2.0-no-copyleft-exception", 1.0, ["MPL-2.0"], 0.0166),
 ]
 #: An LGPL 2.1 "any later version" notice: the twin ranks below the first,
-#: in its ``same_text``.
+#: in its ``same_text``; the notice states the "or later" variant.
 _LGPL_NOTICE = [
-    ("LGPL-2.1-or-later", 0.9187, ["LGPL-2.1-only"], 0.0112),
-    ("GPL-2.0-only", 0.8905, ["GPL-2.0-or-later"], 0.0168),
-    ("LGPL-2.1-only", 0.8614, ["LGPL-2.1-or-later"], 0.0112),
+    ("LGPL-2.1-or-later", 0.9187, ["LGPL-2.1-only"], 0.0112, True),
+    ("GPL-2.0-only", 0.8905, ["GPL-2.0-or-later"], 0.0168, False),
+    ("LGPL-2.1-only", 0.8614, ["LGPL-2.1-or-later"], 0.0112, False),
 ]
+_GPL2_LATER = "GPL-2.0-or-later"
 #: A fragment two List texts hold, each scoring 1: two licences.
 _FRAGMENT = [("Apache-2.0", 1.0, None), ("FSL-1.1-ALv2", 1.0, None)]
 #: One sentence of the MIT grant, as LicenseID 0.10.1 ranks it (4 of its
@@ -67,15 +71,16 @@ _NOTICE = [("Apache-2.0", 1.0, None, 0.0571), ("FSL-1.1-ALv2", 0.9653, None, 0.1
 
 def _rows(rows: list[_Row]) -> list[Detection]:
     found = []
-    for expression, score, same, *coverage in rows:
-        found.append(
-            {
-                "expression": expression,
-                "score": score,
-                "same_text": same,
-                "coverage": coverage[0] if coverage else None,
-            }
-        )
+    for expression, score, same, *more in rows:
+        row = {
+            "expression": expression,
+            "score": score,
+            "same_text": same,
+            "coverage": more[0] if more else None,
+        }
+        if len(more) > 1:
+            row["variant_stated"] = more[1]
+        found.append(row)
     return cast("list[Detection]", found)
 
 
@@ -121,12 +126,27 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         (_MPL_HEADER, "MPL-2.0-no-copyleft-exception", "MPL-2.0-no-copyleft-exception"),
         (_MPL_HEADER, "MPL-2.0", "MPL-2.0"),
         (_MPL_HEADER, None, None),
-        (_LGPL_NOTICE, "LGPL-2.1-only", "LGPL-2.1-only"),
+        # the notice states its variant: a stated twin does not win
+        (_LGPL_NOTICE, "LGPL-2.1-only", "LGPL-2.1-or-later"),
         (_LGPL_NOTICE, "LGPL-2.1-or-later", "LGPL-2.1-or-later"),
         (_LGPL_NOTICE, "GPL-2.0-only", None),
         (_LGPL_NOTICE, None, None),
         ([("MIT", 1.0, None, 0.8), ("JSON", 1.0, None, 0.9)], "MIT", "MIT"),
         ([("MIT", 1.0, None, 0.7999), ("JSON", 1.0, None, 0.9)], "MIT", None),
+        # a verbatim text (no variant stated): the stated twin wins
+        ([(*row, 1.0, False) for row in _GPL2], _GPL2_LATER, _GPL2_LATER),
+        ([(*row, 1.0, "yes") for row in _GPL2], _GPL2_LATER, _GPL2_LATER),
+        ([(*row, 1.0, 1) for row in _GPL2], _GPL2_LATER, _GPL2_LATER),
+        # the text states "or later": its own variant over the stated -only
+        (
+            [(_GPL2_LATER, 1.0, ["GPL-2.0-only"], 1.0, True)],
+            "GPL-2.0-only",
+            _GPL2_LATER,
+        ),
+        # two texts ranked first: a stated twin of one of them wins
+        ([_GPL2[0], ("MIT", 1.0, None)], _GPL2_LATER, _GPL2_LATER),
+        ([(*_GPL2[0], 0.1), ("MIT", 1.0, None)], _GPL2_LATER, None),
+        ([(*_GPL2[1], 1.0, True), ("MIT", 1.0, None)], "GPL-2.0-only", _GPL2_LATER),
     ],
     ids=[
         "lead",
@@ -166,12 +186,52 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         "lgpl-notice",
         "stated-at-fragment-bound",
         "stated-fragment-just-below",
+        "verbatim-twin-stated",
+        "variant-not-bool-str",
+        "variant-not-bool-int",
+        "variant-stated-own",
+        "tie-twin-stated",
+        "tie-twin-stated-fragment",
+        "tie-variant-stated-own",
     ],
 )
 def test_the_first_ranked_decide(
     rows: list[_Row], stated: str | None, expected: str | None
 ) -> None:
     assert _answer(_rows(rows), 0.85, stated) == expected
+
+
+@pytest.mark.parametrize(
+    ("rows", "stated", "notice"),
+    [
+        (_NOTICE, None, "Apache-2.0"),
+        (_NOTICE, "MIT", "Apache-2.0"),  # stated, but not this licence
+        (_NOTICE, "Apache-2.0", None),  # concluded
+        (_MPL_HEADER, None, "MPL-2.0"),
+        (_LGPL_NOTICE, "GPL-2.0-only", "LGPL-2.1-or-later"),
+        (_GRANT, None, None),  # several texts: a tie, not a notice
+        ([("MIT", 1.0, None, 1.0)], None, None),  # the whole text
+        ([("MIT", 0.84, None, 0.1)], None, None),  # below the threshold
+        ([], None, None),
+    ],
+    ids=[
+        "notice",
+        "notice-stated-other",
+        "notice-stated",
+        "mpl-header",
+        "lgpl-notice-stated-other",
+        "grant-tie",
+        "whole-text",
+        "below-threshold",
+        "no-match",
+    ],
+)
+def test_a_notice_nothing_stated_agrees_with_is_named(
+    rows: list[_Row], stated: str | None, notice: str | None
+) -> None:
+    """The licence a lone fragment ranked first reads as, when it is not
+    concluded: what the ``INFO:`` line names."""
+    assert _decide(_rows(rows), 0.85, stated).notice == notice
 
 
 @pytest.mark.parametrize(
@@ -277,4 +337,5 @@ def test_a_text_of_several_licences_is_no_detection(
     ):
         reading = read_license_text("x " * 100, stated=stated)
     several = len(texts) > 1
-    assert reading == ((expected if matched else None), several)
+    found = expected if matched else None
+    assert reading == LicenseTextReading(found, several_texts=several)

@@ -28,7 +28,9 @@ from pitloom.extract._license import (
     license_from_candidates,
     stated_text_agrees,
 )
+from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_text_match import (
+    LicenseTextReading,
     detect_license_from_text,
     read_license_text,
 )
@@ -146,7 +148,8 @@ _GRANT_SENTENCE = (
 def test_a_sentence_of_a_licence_is_not_the_stated_licence(stated: str | None) -> None:
     """A fragment of many licences' texts: the stated one does not win, and a
     ``License`` header holding only it does not agree with a file's MIT."""
-    assert read_license_text(_GRANT_SENTENCE, stated=stated) == (None, False)
+    # several texts ranked first: a tie, no notice
+    assert read_license_text(_GRANT_SENTENCE, stated=stated) == LicenseTextReading(None)
     assert not stated_text_agrees(_GRANT_SENTENCE, "MIT", hint=stated)
 
 
@@ -195,13 +198,30 @@ _NOTICES = {
 _MPL_TWIN = "MPL-2.0-no-copyleft-exception"
 
 
+#: The licence each notice reads as, ranked first: what the ``INFO:`` names
+#: when nothing stated agrees with it.
+_READS_AS = {
+    "apache": "Apache-2.0",
+    "gpl3": "GPL-3.0-or-later",
+    "isc": "pkgconf",
+    "lgpl": "LGPL-2.1-or-later",
+    "mit-grant": "MIT-0",
+    "mit-warranty": "HPND-sell-variant-MIT-disclaimer-rev",
+    "mpl": "MPL-2.0",
+}
+_LGPL_LATER = "LGPL-2.1-or-later"
+
+
 @pytest.mark.parametrize(
     ("notice", "stated", "expected"),
     [
         *((name, None, None) for name in sorted(_NOTICES)),
         ("mpl", _MPL_TWIN, _MPL_TWIN),  # one text, two ids: the stated twin
-        ("lgpl", "LGPL-2.1-only", "LGPL-2.1-only"),  # the twin ranks below
+        # "or later" stated in the notice: its own variant, not the stated twin
+        ("lgpl", "LGPL-2.1-only", _LGPL_LATER),
+        ("lgpl", _LGPL_LATER, _LGPL_LATER),
         ("gpl3", "GPL-3.0-or-later", "GPL-3.0-or-later"),
+        ("gpl3", "GPL-3.0-only", "GPL-3.0-or-later"),
         ("apache", "Apache-2.0", "Apache-2.0"),
         ("apache", "MIT", None),
         # MIT-0 and an HPND variant rank first: no agreement, never another id
@@ -213,7 +233,9 @@ _MPL_TWIN = "MPL-2.0-no-copyleft-exception"
         *(f"{name}-unstated" for name in sorted(_NOTICES)),
         "mpl-twin",
         "lgpl-only",
+        "lgpl-or-later",
         "gpl3",
+        "gpl3-only",
         "apache",
         "apache-other",
         "mit-grant",
@@ -225,8 +247,12 @@ def test_a_notice_is_its_licence_only_when_stated(
     notice: str, stated: str | None, expected: str | None
 ) -> None:
     """A fragment ranked first gives a licence only when the stated id is its
-    id or shares its text; with nothing stated, none."""
-    assert read_license_text(_NOTICES[notice], stated=stated) == (expected, False)
+    id or shares its text, its own variant when it states one; with nothing
+    that agrees stated, none, and the reading names the licence it reads as
+    (the ``INFO:`` line)."""
+    reading = read_license_text(_NOTICES[notice], stated=stated)
+    told = None if expected else _READS_AS[notice]
+    assert reading == LicenseTextReading(expected, notice=told)
 
 
 def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:
@@ -237,7 +263,7 @@ def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:
         member = tar.extractfile("requests-2.34.2/LICENSE")
         assert member is not None
         text = member.read().decode("utf-8")
-    assert read_license_text(text) == ("Apache-2.0", False)
+    assert read_license_text(text) == LicenseTextReading("Apache-2.0")
 
 
 def test_embed_wheel_concludes_the_stated_licence(tmp_path: Path) -> None:
@@ -270,8 +296,9 @@ def test_a_file_of_several_licence_texts_gives_no_licence(
     LicenseID gives no match (numpy's), stated or not: no
     detection, said as several texts."""
     text = (_CORPUS / name).read_bytes().decode("utf-8")
-    assert read_license_text(text) == (None, True)
-    assert read_license_text(text, stated=stated) == (None, True)
+    several = LicenseTextReading(None, several_texts=True)
+    assert read_license_text(text) == several
+    assert read_license_text(text, stated=stated) == several
 
 
 #: Apache-2.0 then MIT, each matched; numpy's three texts, none matched.
@@ -298,7 +325,9 @@ def test_a_file_of_several_licence_texts_ends_the_search(
 ) -> None:
     files = (several, _MIT_FILE) if first else (_MIT_FILE, several)
     candidates = [
-        ((_CORPUS / name).read_bytes().decode("utf-8"), f"Source: {name}")
+        LicenseCandidate(
+            (_CORPUS / name).read_bytes().decode("utf-8"), f"Source: {name}", name
+        )
         for name in files
     ]
     found = license_from_candidates(candidates, stated="Apache-2.0")
@@ -309,7 +338,10 @@ def test_a_stated_id_before_a_file_of_several_texts_still_wins() -> None:
     """``CITATION.cff`` and ``codemeta.json`` come before the licence files."""
     text = (_CORPUS / _SEVERAL_FILES[0]).read_bytes().decode("utf-8")
     found = license_from_candidates(
-        [("Apache-2.0", "Source: codemeta.json"), (text, "Source: LICENSE")]
+        [
+            LicenseCandidate("Apache-2.0", "Source: codemeta.json", "codemeta.json"),
+            LicenseCandidate(text, "Source: LICENSE", "LICENSE"),
+        ]
     )
     assert found == ("Apache-2.0", "Source: codemeta.json")
 

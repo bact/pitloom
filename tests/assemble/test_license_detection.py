@@ -26,6 +26,7 @@ from pitloom.extract._license import (
     detect_license_for_project,
 )
 from pitloom.extract._license_detect import (
+    LicenseCandidate,
     _license_from_citation_cff,
     _license_from_codemeta_json,
     _looks_like_spdx_license_expression,
@@ -195,7 +196,7 @@ def test_collect_candidates_priority_order() -> None:
         (p / "codemeta.json").write_text('{"license": "Apache-2.0"}')
         (p / "LICENSE").write_text("MIT License text...")
         candidates = collect_license_candidates(p)
-        sources = [src for _, src in candidates]
+        sources = [candidate.source for candidate in candidates]
         assert sources[0] == "Source: CITATION.cff | Field: license"
         assert sources[1] == "Source: codemeta.json | Field: license"
         assert any("LICENSE" in src for src in sources)
@@ -355,7 +356,7 @@ def test_detect_project_hint_text_detection_fails_returns_hint() -> None:
         assert result_id == hint
 
 
-_FILES = [("Apache-2.0", "Source: LICENSE")]
+_FILES = [LicenseCandidate("Apache-2.0", "Source: LICENSE", "LICENSE")]
 
 
 @pytest.mark.parametrize(
@@ -372,7 +373,7 @@ _FILES = [("Apache-2.0", "Source: LICENSE")]
 )
 def test_apply_in_package_license_is_one_rule_for_every_reader(
     stated: str | None,
-    candidates: list[tuple[str, str]],
+    candidates: list[LicenseCandidate],
     expected: tuple[str | None, str | None],
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)

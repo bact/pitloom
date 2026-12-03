@@ -27,17 +27,26 @@ written (LicenseID finds the licence after its copyright notice), and the
 licences LicenseID ranks first decide. When they all have the same text
 (a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
 `MPL-2.0-no-copyleft-exception`), the one the project states wins, else the
-first. When the text is only a fragment of that licence (a notice, one
-sentence of a grant), it gives a licence only when the project states that
-licence or one with the same text: the one-line MPL 2.0 header gives
-`MPL-2.0-no-copyleft-exception` when the project states it, and an Apache 2.0
-notice gives `Apache-2.0` only when the project states `Apache-2.0`; with
-nothing stated, a notice gives none. Two licences of different texts ranked
-first are a tie, with no detection, unless the project states one and the
-text is more than a fragment of it (one sentence of the MIT grant is in many
+first; but when the text itself states its variant (an "or (at your option)
+any later version" notice), that variant stands even beside the other one
+stated: `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the
+declared and concluded licences differ visibly. When the text is only a
+fragment of that licence (a notice, one sentence of a grant), it gives a
+licence only when the project states that licence or one with the same
+text: the one-line MPL 2.0 header gives `MPL-2.0-no-copyleft-exception` when
+the project states it, and an Apache 2.0 notice gives `Apache-2.0` only when
+the project states `Apache-2.0`. A notice naming another licence than the
+one stated, or with nothing stated, gives none and reports no conflict:
+only one `INFO:` line per file
+([`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice)),
+naming the file
+and the licence the notice names; the next licence file is read. Two
+licences of different texts ranked first are a tie, with no detection,
+unless the project states one (or the other variant of one) and the text is
+more than a fragment of it (one sentence of the MIT grant is in many
 licences). A licence ranked below the first does not win even when stated:
-a verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. Either way counts as Pitloom's own independent-detection
-procedure. Both sides are normalised before comparison --
+a verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. Either way
+counts as Pitloom's own independent-detection procedure. Both sides are normalised before comparison --
 not just casing (a declared `"mit"` and a detected `"MIT"` are recognised as the
 same licence), but also equivalent compound expressions written differently
 (`"MIT AND MIT"` and plain `"MIT"`; `"MIT OR Apache-2.0"` and `"Apache-2.0 OR

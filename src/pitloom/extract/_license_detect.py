@@ -16,6 +16,7 @@ import logging
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import NamedTuple
 
 from pitloom.core.lfs_pointer import log_pointer_not_read, parse_lfs_pointer
 from pitloom.core.path_confine import open_inside
@@ -172,6 +173,23 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
     return value if _looks_like_spdx_license_id(value) else None
 
 
+class LicenseCandidate(NamedTuple):
+    """One licence source to read: *value*, an id, an expression or a
+    licence text; *source*, its provenance; *file*, the file it was read
+    from as a message names it (``LICENSE``, ``<archive>:LICENSE``, a
+    ``RECORD`` entry)."""
+
+    value: str
+    source: str
+    file: str
+
+
+def member_file(label: str, archive: str | None) -> str:
+    """*label*, a project file, as a message names it: ``<archive>:<label>``
+    when read from the archive named *archive*, else *label*."""
+    return label if archive is None else f"{archive}:{label}"
+
+
 def member_source(label: str, archive: str | None, *, field: str | None = None) -> str:
     """The provenance of what *label*, a project file, held: ``Source:
     <label>``, then ``File: <archive>`` when it was read from the archive
@@ -184,23 +202,27 @@ def member_source(label: str, archive: str | None, *, field: str | None = None) 
 
 def license_candidates_from_members(
     members: Mapping[str, bytes], archive: str | None = None
-) -> list[tuple[str, str]]:
-    """Return ``[(value, source_description), ...]`` for all license
-    sources among *members*: a project root's files, by exact name, to
-    their bytes (``CITATION.cff``, ``codemeta.json``, the licence files of
-    :func:`pick_license_names`; other names are ignored). An empty or
-    whitespace-only licence file gives no candidate. *archive* names the
-    archive the members come from (``| File: <archive>`` in each source).
+) -> list[LicenseCandidate]:
+    """Every licence source among *members* (:class:`LicenseCandidate`): a
+    project root's files, by exact name, to their bytes (``CITATION.cff``,
+    ``codemeta.json``, the licence files of :func:`pick_license_names`;
+    other names are ignored). An empty or whitespace-only licence file
+    gives no candidate. *archive* names the archive the members come from
+    (``| File: <archive>`` in each source).
 
     See also: :func:`collect_license_candidates`, the directory adapter.
     """
-    candidates: list[tuple[str, str]] = []
+    candidates: list[LicenseCandidate] = []
 
     cff = members.get(CITATION_CFF)
     cff_id = _license_from_citation_cff(cff) if cff is not None else None
     if cff_id:
         candidates.append(
-            (cff_id, member_source(CITATION_CFF, archive, field="license"))
+            LicenseCandidate(
+                cff_id,
+                member_source(CITATION_CFF, archive, field="license"),
+                member_file(CITATION_CFF, archive),
+            )
         )
 
     codemeta = members.get(CODEMETA_JSON)
@@ -209,13 +231,21 @@ def license_candidates_from_members(
     )
     if codemeta_id:
         candidates.append(
-            (codemeta_id, member_source(CODEMETA_JSON, archive, field="license"))
+            LicenseCandidate(
+                codemeta_id,
+                member_source(CODEMETA_JSON, archive, field="license"),
+                member_file(CODEMETA_JSON, archive),
+            )
         )
 
     for name in pick_license_names(members):
         text = decode_text(members[name], errors="replace")
         if text.strip():
-            candidates.append((text, member_source(name, archive)))
+            candidates.append(
+                LicenseCandidate(
+                    text, member_source(name, archive), member_file(name, archive)
+                )
+            )
 
     return candidates
 
@@ -286,7 +316,7 @@ def read_license_members(project_dir: Path) -> dict[str, bytes]:
     return members
 
 
-def collect_license_candidates(project_dir: Path) -> list[tuple[str, str]]:
-    """Return ``[(value, source_description), ...]`` for all license
-    sources in *project_dir* (see :func:`license_candidates_from_members`)."""
+def collect_license_candidates(project_dir: Path) -> list[LicenseCandidate]:
+    """Every licence source in *project_dir*
+    (:func:`license_candidates_from_members`)."""
     return license_candidates_from_members(read_license_members(project_dir))

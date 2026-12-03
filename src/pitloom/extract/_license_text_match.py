@@ -26,6 +26,7 @@ repository's licence files), the callers, and
 from __future__ import annotations
 
 import functools
+import hashlib
 import logging
 import re
 from collections.abc import Sequence
@@ -42,12 +43,18 @@ from pitloom.extract._license_resolve import resolve_value
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.licences import (
     say_license_db_missing,
+    say_license_notice,
     warn_license_db_unusable,
 )
 
 _logger = logging.getLogger(__name__)
 
-__all__ = ["LicenseTextReading", "detect_license_from_text", "read_license_text"]
+__all__ = [
+    "LicenseTextReading",
+    "detect_license_from_text",
+    "read_license_text",
+    "say_notice_not_concluded",
+]
 
 
 @functools.lru_cache(maxsize=1)
@@ -196,42 +203,74 @@ def _fragment(match: Detection) -> bool:
     return float(coverage) < _FRAGMENT_COVERAGE
 
 
-def _one_text(
-    lead: Detection, same: frozenset[str], wanted: frozenset[str]
-) -> str | None:
-    """The licence of matches ranked first that all have *lead*'s text
-    (*same*, :func:`_same_text`): the id *wanted* (stated) names among
-    them, whatever the coverage (``MPL-2.0-no-copyleft-exception`` stated
-    on the MPL notice, ``LGPL-2.1-only`` on an "any later version" one);
-    else *lead*'s id, unless the input is only a fragment of its text
-    (:func:`_fragment`): a sentence or a notice is that licence only when
-    the package states it."""
-    for licence_id in (str(lead["expression"]), *sorted(same)):
+def _stated_of(match: Detection, wanted: frozenset[str]) -> str | None:
+    """The id *wanted* (stated) names among *match*'s id and the ids sharing
+    its text (:func:`_same_text`), *match*'s own first; ``None`` when it
+    names none. When the input states *match*'s variant (``variant_stated``:
+    an "or later" notice is ``LGPL-2.1-or-later``), a stated twin of the
+    other variant does not win: *match*'s id stands, so the declared and the
+    concluded licence differ visibly. A ``variant_stated`` that is not
+    ``True`` (absent, not a bool) states nothing."""
+    own = str(match["expression"])
+    for licence_id in (own, *sorted(_same_text(match) - {own})):
         if licence_id.casefold() in wanted:
-            return licence_id
+            return own if match.get("variant_stated") is True else licence_id
+    return None
+
+
+def _one_text(lead: Detection, wanted: frozenset[str]) -> str | None:
+    """The licence of matches ranked first that all have *lead*'s text: the
+    id *wanted* (stated) names among them (:func:`_stated_of`), whatever the
+    coverage (``MPL-2.0-no-copyleft-exception`` stated on the MPL notice,
+    ``LGPL-2.1-only`` on a verbatim LGPL 2.1 text); else *lead*'s id, unless
+    the input is only a fragment of its text (:func:`_fragment`): a
+    sentence or a notice is that licence only when the package states it."""
+    found = _stated_of(lead, wanted)
+    if found is not None:
+        return found
     return None if _fragment(lead) else str(lead["expression"])
+
+
+class _Decision(NamedTuple):
+    """What the matches ranked first decide (:func:`_decide`): the licence,
+    or ``None``; *notice*, the licence a lone fragment ranked first reads
+    as when nothing stated agrees with it (so none is concluded)."""
+
+    expression: str | None
+    notice: str | None = None
+
+
+def _decide(
+    results: Sequence[Detection], threshold: float, stated: str | None
+) -> _Decision:
+    """The licence *results* give (:func:`read_license_text`) from the
+    matches ranked first (:func:`_first_ranked`). When they all have the
+    first's text, :func:`_one_text` decides; a fragment it does not
+    conclude is the *notice*. Matches of two texts are a tie: an id
+    *stated* among them or their twins (:func:`_stated_of`) wins unless the
+    input is only a fragment of its text (a sentence of the MIT grant
+    scores 1 for MIT, ICU, JSON and more); else no answer."""
+    first = _first_ranked(results, threshold)
+    if not first:
+        return _Decision(None)
+    wanted = _stated_ids(stated)
+    lead = first[0]
+    same = _same_text(lead)
+    if all(str(result["expression"]) in same for result in first[1:]):
+        found = _one_text(lead, wanted)
+        return _Decision(found, None if found else str(lead["expression"]))
+    for result in first:
+        found = None if _fragment(result) else _stated_of(result, wanted)
+        if found is not None:
+            return _Decision(found)
+    return _Decision(None)
 
 
 def _answer(
     results: Sequence[Detection], threshold: float, stated: str | None
 ) -> str | None:
-    """The licence *results* give (:func:`read_license_text`) from the
-    matches ranked first (:func:`_first_ranked`). When they all have the
-    first's text, :func:`_one_text` decides. Matches of two texts are a
-    tie: an id *stated* among them wins unless the input is only a
-    fragment of its text (a sentence of the MIT grant scores 1 for MIT,
-    ICU, JSON and more); else no answer."""
-    first = _first_ranked(results, threshold)
-    if not first:
-        return None
-    wanted = _stated_ids(stated)
-    same = _same_text(first[0])
-    if all(str(result["expression"]) in same for result in first[1:]):
-        return _one_text(first[0], same, wanted)
-    for result in first:
-        if str(result["expression"]).casefold() in wanted and not _fragment(result):
-            return str(result["expression"])
-    return None
+    """The licence :func:`_decide` gives, or ``None``."""
+    return _decide(results, threshold, stated).expression
 
 
 def _held_texts(
@@ -269,10 +308,14 @@ class LicenseTextReading(NamedTuple):
     (*expression*), or ``None``; *several_texts* when it holds the texts of
     several licences (:func:`_holds_several_texts`), which is no licence but
     is not "no licence text" either: a search over licence files stops at
-    it, where a ``None`` alone moves on to the next file."""
+    it, where a ``None`` alone moves on to the next file. *notice*: the
+    licence a notice or fragment ranked first alone reads as when nothing
+    stated agrees with it, so none is concluded
+    (:func:`say_notice_not_concluded`)."""
 
     expression: str | None
     several_texts: bool = False
+    notice: str | None = None
 
 
 _NO_READING = LicenseTextReading(None)
@@ -296,7 +339,9 @@ def read_license_text(
     names wins (of two texts, unless *text* is only a fragment of its
     licence); else the first, ``None`` when another ranked first has
     another text or *text* is only a fragment of its licence: a notice is
-    a licence only when stated (:func:`_answer`).
+    a licence only when stated, and ``notice`` names it when not
+    (:func:`_decide`). When *text* states its variant (an "or later"
+    notice), a stated twin of the other variant does not win.
     """
     # A text too short to be a licence body is no detection: decided before
     # the database is looked up, so a short label never reports one missing.
@@ -311,7 +356,8 @@ def read_license_text(
             results = detector.detect(text)
         if _holds_several_texts(detector, text, results):
             return _SEVERAL_TEXTS
-        return LicenseTextReading(_answer(results, threshold, stated))
+        decision = _decide(results, threshold, stated)
+        return LicenseTextReading(decision.expression, notice=decision.notice)
     # The database failed after the detector was built (deleted, truncated,
     # corrupted): LicenseID raises this for any failed read.
     except DatabaseNotReadyError as exc:
@@ -330,3 +376,20 @@ def detect_license_from_text(
     :func:`read_license_text`, for a caller that reads one text and
     searches no further."""
     return read_license_text(text, threshold, stated=stated).expression
+
+
+def say_notice_not_concluded(reading: LicenseTextReading, text: str, file: str) -> None:
+    """Say that the licence *file*, holding *text*, is only a notice of the
+    licence *reading* names in ``notice``, not concluded without a stated
+    licence that agrees: one ``INFO:``, ``license-ambiguous/notice``, once
+    per file and text per process (a run reads a project more than once).
+    Nothing when *reading* has no notice."""
+    if reading.notice is None:
+        return
+    digest = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+    say_license_notice(
+        _logger,
+        once=f"licence notice {file}\x00{digest}",
+        file=file,
+        expression=reading.notice,
+    )
