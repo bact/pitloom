@@ -31,6 +31,7 @@ from pitloom.id_registry import (
     FILE_TYPE,
     PACKAGE_TYPE,
     IdRegistry,
+    IdRegistrySession,
 )
 from pitloom.logging_config import CODE_ATTR
 from tests.id_registry.surfaces_base import _run_cli
@@ -196,17 +197,15 @@ def test_a_pathless_model_named_like_its_path_is_told_of_the_files_entry(
 
 
 @pytest.mark.platform
-@pytest.mark.parametrize(
-    ("on_disk", "code"),
-    [(True, "registry-entry-missing"), (False, "registry-entry-missing/key-case")],
-    ids=["a-file", "no-file"],
-)
-def test_a_model_held_under_its_name_as_given_is_under_no_other_type(
-    on_disk: bool, code: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("on_disk", [True, False], ids=["a-file", "no-file"])
+def test_a_pin_under_a_path_shaped_name_is_named_as_held_in_another_case(
+    on_disk: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A pin with no hash under a path-shaped name is not looked up by the
-    folded key: a key in another letter case unless it names a file, and
-    never ``held under another type`` for the ``software_File`` beside it."""
+    folded key: said as a key in another letter case, with the rename that
+    makes it a hit again, whether or not a file has that path; a later miss
+    in the run is a plain one, never ``held under another type`` for the
+    ``software_File`` beside it."""
     name = "weights/Foo.gguf"
     registry = make_registry(
         {
@@ -218,6 +217,21 @@ def test_a_model_held_under_its_name_as_given_is_under_no_other_type(
     if on_disk:
         (tmp_path / "weights").mkdir()
         (tmp_path / name).write_bytes(b"GGUF")
+    session = IdRegistrySession(registry)
     with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
-        warn_registry_miss(registry, AI_PACKAGE_TYPE, name, unhashed=True)
-    assert [getattr(r, CODE_ATTR) for r in caplog.records] == [code]
+        for _ in range(2):
+            warn_registry_miss(
+                registry, AI_PACKAGE_TYPE, name, unhashed=True, session=session
+            )
+    assert [(r.getMessage(), getattr(r, CODE_ATTR)) for r in caplog.records] == [
+        (
+            "ID registry: model key weights/foo.gguf not found; the registry "
+            f"holds it in another letter case as {name}, not looked up; minting "
+            "a new spdxId; to reuse an id, rename its key to lower case",
+            "registry-entry-missing/key-case",
+        ),
+        (
+            f"ID registry: model {name} not found; minting a new spdxId",
+            "registry-entry-missing",
+        ),
+    ]

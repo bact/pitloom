@@ -20,12 +20,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.id_registry._key_case import model_key_case_variants
 from pitloom.id_registry._registry import IdRegistry
-from pitloom.id_registry._types import (
-    AI_PACKAGE_TYPE,
-    PACKAGE_TYPE,
-    _require_names,
-    package_key,
-)
+from pitloom.id_registry._types import PACKAGE_TYPE, _require_names, package_key
 from pitloom.id_registry.keys import (
     Alias,
     LookupKey,
@@ -38,6 +33,7 @@ from pitloom.messages.id_registry_ids import (
     ALIAS_TIE_LINE,
     CLAIM_LINE,
     IDENTITY_UNKNOWN_LINE,
+    KEY_CASE_REUSED_HELD_LINE,
     KEY_CASE_REUSED_LINE,
     REGISTRY_CONFLICT,
     REGISTRY_ENTRY_MISSING_KEY_CASE,
@@ -87,32 +83,39 @@ def _info_alias_tie(key: str, held: Sequence[str]) -> None:
     )
 
 
-def _info_key_case_reused(key: str, held: str) -> None:
+def _info_key_case_reused(key: str, held: str, *, key_held: bool) -> None:
     """Log the one ``INFO:`` (``registry-entry-missing/key-case``) for a
-    model looked up as *key* that reuses the id of *held*, its one entry in
-    another letter case recording its SHA-256."""
+    model looked up as *key* that reuses the id of *held*, its entry in
+    another letter case recording its SHA-256; with *key_held*, *key*
+    holds an entry too, which does not record it."""
     emit(
         log,
         REGISTRY_ENTRY_MISSING_KEY_CASE,
         logging.INFO,
-        line=KEY_CASE_REUSED_LINE,
+        line=KEY_CASE_REUSED_HELD_LINE if key_held else KEY_CASE_REUSED_LINE,
         entity=key,
         entities=(held,),
     )
 
 
 def _held_case_variant(
-    registry: IdRegistry, type_name: str, lookup: LookupKey, sha256: str
+    registry: IdRegistry, key: str, sha256: str, name: str
 ) -> str | None:
-    """The one key *registry* holds a model under that is *lookup*'s name
-    key in another letter case and records *sha256*
+    """The key *registry* holds the model *name* under that is *key*, its
+    :func:`~pitloom.id_registry.model_name_key`, in another letter case and
+    records *sha256*
     (:func:`~pitloom.id_registry._key_case.model_key_case_variants`): the
-    same model, by its content. ``None`` for any other type, a path key,
-    none, and more than one (nothing tells them apart)."""
-    if type_name != AI_PACKAGE_TYPE or lookup.path:
-        return None
-    found = model_key_case_variants(registry, lookup.key, sha256=sha256)
-    return found[0] if len(found) == 1 else None
+    same model, by its content, whether or not *key* holds an entry of
+    other or no content (that one is left as it is). Of several, the one
+    spelt as *name* (what a release that did not fold the key looked up);
+    ``None`` for none, and for several when none is spelt so (nothing tells
+    them apart)."""
+    wanted = sha256.lower()
+    held = model_key_case_variants(registry, key)
+    found = [spelling for spelling, recorded in held.items() if recorded == wanted]
+    if len(found) == 1:
+        return found[0]
+    return name if name in found else None
 
 
 def _spellings(names: Sequence[str]) -> list[str]:
@@ -285,6 +288,7 @@ class IdRegistrySession:
         sha256: str | None = None,
         pin_without_hash: bool = False,
         miss_hashed: bool = False,
+        model_name: str | None = None,
         on_miss: Callable[[], None] | None = None,
     ) -> str | None:
         """Look up the id registered under *type_name* for *lookup*, claim
@@ -299,8 +303,11 @@ class IdRegistrySession:
         ``lookup.base``) recording *sha256*
         (:func:`~pitloom.id_registry.keys.alias_candidates`); more than one
         is a miss with one ``INFO:`` per type and key in this session; (4)
-        only when all miss, for a model's name key with *sha256*: the one
-        held key that is it in another letter case and records *sha256*
+        only when all miss, with *sha256* and *model_name* (the name as
+        given of a model whose ``lookup.key`` is its
+        :func:`~pitloom.id_registry.model_name_key`; a key built any other
+        way, a path as read included, gives none): the held key that is it
+        in another letter case and records *sha256*
         (:func:`_held_case_variant`), with one ``INFO:`` when claimed; (5)
         a hit is claimed (see :meth:`_claim`); (6) a claimed id records
         ``lookup.key`` (raw), or the held key it matched under ``LAYOUT``
@@ -329,8 +336,8 @@ class IdRegistrySession:
         if spdx_id is None and sha256 is not None:
             held = self._held_alias(registry, type_name, lookup, sha256)
             aliased = held is not None
-            if held is None:
-                held = cased = _held_case_variant(registry, type_name, lookup, sha256)
+            if held is None and model_name is not None:
+                held = cased = _held_case_variant(registry, key, sha256, model_name)
             if held is not None:
                 spdx_id = registry.lookup(type_name, (held,), sha256=sha256)
                 if cased is not None or lookup.alias is Alias.LAYOUT:
@@ -344,7 +351,8 @@ class IdRegistrySession:
             self._keys[claimed] = (type_name, key)
             self._alias_hits += aliased
             if cased is not None:
-                _info_key_case_reused(lookup.key, cased)
+                key_held = registry.get(type_name, lookup.key) is not None
+                _info_key_case_reused(lookup.key, cased, key_held=key_held)
         return claimed
 
     def _held_alias(

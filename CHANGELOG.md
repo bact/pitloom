@@ -39,8 +39,8 @@ and this project adheres to
   two owners' models get two spdxIds; a moved one keeps the id given ([#598],
   [#632])
 - A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
-  goes unused, a mixed-case one is reused by its SHA-256 or named by a
-  `WARNING:` ([#598], [#632], [#640])
+  goes unused, a mixed-case one reused by SHA-256 or warned of ([#598],
+  [#632], [#640])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else

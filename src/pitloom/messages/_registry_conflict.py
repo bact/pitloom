@@ -194,6 +194,14 @@ HASH_CHANGED_WARNING_LINE: Final = registry_line(
     "%(element_kind)s %(entity)s: its SHA-256 no longer matches the entry; "
     "minting a new spdxId",
 )
+#: A hashed loom.Run model whose key is held only in another letter case,
+#: by entries recording another hash.
+HASH_CHANGED_CASE_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; held in another letter case as "
+    "%(entities)s, with another SHA-256; minting a new spdxId",
+    since="0.25.2",
+)
 #: ``id generate`` re-indexing, or ``-e``, met changed content.
 HASH_CHANGED_LINE: Final = registry_line(
     "INFO",
@@ -208,12 +216,19 @@ MODEL_GATE_MISS_LINE: Final = registry_line(
 REGISTRY_HASH_CONFLICT: Final = Message(
     code="registry-hash-conflict",
     condition="conflict",
-    lines=(HASH_CHANGED_WARNING_LINE, HASH_CHANGED_LINE, MODEL_GATE_MISS_LINE),
+    lines=(
+        HASH_CHANGED_WARNING_LINE,
+        HASH_CHANGED_CASE_LINE,
+        HASH_CHANGED_LINE,
+        MODEL_GATE_MISS_LINE,
+    ),
     summary="An element's content is not what its ID registry entry "
     "records: the SHA-256 differs, or (a model) the entry records none. "
     "Changed bytes are another element, so they get another id.",
     did=f"Said by {LOOKUP_SURFACES}. Minted a new id; 'loom id generate' "
-    "and a saving run replace the entry. The SBOM is written.",
+    "and a saving run replace the entry (one held in another letter case "
+    "of a model's key is left as it is, the new id recorded under the "
+    "key). The SBOM is written.",
     effect="weaker",
     actor="user",
     advice="Tell the user which element changed, as the line names it. "

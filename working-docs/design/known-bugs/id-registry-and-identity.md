@@ -228,12 +228,17 @@ release ships.
   nor is a capital-letter `owner/name` entry: it is neither reused nor
   moved, and a `loom.Run` miss names it once per key in a run
   (`registry-entry-missing/key-case`,
-  `id_registry._key_case.model_key_case_variants`: never a key naming a path
-  below the root). The one such entry recording the SHA-256 of the model
-  file read is the same model by its content: `IdRegistrySession.lookup_key`
-  reuses its id on every route and moves nothing (0.25.1 wrote a hashed
-  `Org-A/Llama` for a loom model outside the root; excluding every hashed
-  entry lost its id with no line). A key whose first part the Hub reserves
+  `id_registry._key_case.model_key_case_variants`: never a hashed entry
+  whose key names a path below the root; no WARNING names one when the key
+  itself is held, but the reuse still applies then, the key's own entry
+  left as it is). The such entry recording the SHA-256 of the model file a `loom.Run`
+  reads is the same model by its content: `IdRegistrySession.lookup_key`
+  reuses its id when told the key is a model's name (`model_name=`, set by
+  `_loom_model` only: a path as read has the same shape and is no Hub name)
+  and moves nothing (0.25.1 wrote a hashed `Org-A/Llama` for a loom model
+  outside the root; excluding every hashed entry lost its id with no line).
+  The WARNING advises a rename only where the lookup would then hit
+  (`_loom_caller._key_case_line`). A key whose first part the Hub reserves
   (`models/Foo.gguf`) is not folded. Round 1 found such an
   entry reported as `registry-conflict/type`; round 2 reused and moved it
   (`held_model_spelling`), which round 3 found matched a real model file's
