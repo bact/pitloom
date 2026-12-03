@@ -80,7 +80,7 @@ and this project adheres to
   `id import` leaves its package out of the ID registry ([#639])
 - A control in a model's file name is named by `text-unsafe` (`statement`,
   `comment`); a fragment merge puts no raw one back, nor a second licence text
-  ([#999])
+  ([#647])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -105,7 +105,7 @@ and this project adheres to
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
-[#999]: https://github.com/bact/pitloom/pull/999
+[#647]: https://github.com/bact/pitloom/pull/647
 
 ## [0.25.1] - 2026-11-28
 
