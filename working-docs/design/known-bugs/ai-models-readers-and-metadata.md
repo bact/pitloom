@@ -262,4 +262,4 @@ index. Fixed entries are in
   declares about 2**31 empty entries passes the size check and the walk reads
   every one: slow, though bounded in memory. Cap the walk (entries or time) as
   the layout check does for subword units.
-  *Found 2026-12-02, review of #630 to #633.*
+  *Found 2026-12-02, review of #634.*
