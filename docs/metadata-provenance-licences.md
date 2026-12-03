@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Metadata provenance](metadata-provenance.md) for the
 provenance annotations and the `method` values, and the other parts:
 [Preserved artefact metadata](metadata-provenance-artifact-metadata.md),
-[Authors](metadata-provenance-authors.md).
+[Authors](metadata-provenance-authors.md). How Pitloom decides a licence
+from a licence file, rule by rule, is in
+[Licence decision rules](licence-decision-rules.md).
 
 ## How a licence source is chosen
 
@@ -24,38 +26,16 @@ then a `LICENSE`/`LICENSE.*` file -- checked regardless of whether a
 declared value was already found. A `CITATION.cff`/`codemeta.json` value
 that's already a bare SPDX id is used as-is; anything else (typically a
 `LICENSE` file's full text) is matched against known SPDX licences via
-LicenseID (`method: licenseid_detection`). The text is matched once, as
-written (LicenseID finds the licence after its copyright notice), and the
-licences LicenseID ranks first decide. When they all have the same text
-(a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
-`MPL-2.0-no-copyleft-exception`), the one the project states wins, else the
-first; but when the text itself states its variant (an "or (at your option)
-any later version" notice), that variant stands even beside the other one
-stated: `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the
-declared and concluded licences differ visibly. When the text is only a
-fragment of that licence (a notice, one sentence of a grant), it gives a
-licence only when the project states that licence or one with the same
-text: the one-line MPL 2.0 header gives `MPL-2.0-no-copyleft-exception` when
-the project states it, and an Apache 2.0 notice gives `Apache-2.0` only when
-the project states `Apache-2.0`. A stated name counts as the id
-LicenseID reads it as, as for the declared licence (`Apache License 2.0`
-states `Apache-2.0`). A notice naming another licence than the
-one stated, or with nothing stated, gives none and reports no conflict:
-only one `INFO:` line per file
-([`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice)),
-naming the file
-and the licence the notice names; the next licence file is read. Two
-licences of different texts ranked first are a tie, with no detection,
-unless the project states one (or the other variant of one) and the text is
-more than a fragment of it (one sentence of the MIT grant is in many
-licences). A licence ranked below the first does not win even when stated:
-a verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. Either way
-counts as Pitloom's own independent-detection procedure. Both sides are normalised before comparison --
-not just casing (a declared `"mit"` and a detected `"MIT"` are recognised as the
-same licence), but also equivalent compound expressions written differently
-(`"MIT AND MIT"` and plain `"MIT"`; `"MIT OR Apache-2.0"` and `"Apache-2.0 OR
-MIT"` all normalise to the same value) -- so none of these are misreported as a
-conflict.
+LicenseID (`method: licenseid_detection`). Which licence a file gives,
+and when it gives none (several licence texts, a notice nothing stated
+agrees with, a tie), is set out in
+[Licence decision rules](licence-decision-rules.md). It counts as
+Pitloom's own independent-detection procedure. Both sides are normalised
+before comparison -- not just casing (a declared `"mit"` and a detected
+`"MIT"` are recognised as the same licence), but also equivalent compound
+expressions written differently (`"MIT AND MIT"` and plain `"MIT"`;
+`"MIT OR Apache-2.0"` and `"Apache-2.0 OR MIT"` all normalise to the same
+value) -- so none of these are misreported as a conflict.
 
 - If the project states no licence, the directory's value is recorded as
   `hasDeclaredLicense`: a `CITATION.cff`, `codemeta.json` or `LICENSE` file
@@ -112,21 +92,13 @@ or `generate_project_sbom()` on a directory or an sdist, and the Hatchling
 build hook. In an sdist it reads the root `LICENSE`, `CITATION.cff` and
 `codemeta.json` of the directory holding `PKG-INFO`, as for the unpacked
 directory. When the project's metadata states no licence, the detected
-one is its declared licence instead. A licence file that holds the texts of
-several licences (the project's own, then a bundled library's) gives no
-detected licence, stated or not: its closest match is only one of them, and
-the texts do not say whether they combine with `AND` or `OR`. A notice of
-one licence ranked first, then the whole text of another (python-dateutil's
-Apache 2.0 notice, then the BSD-3-Clause text) is such a file too. One
-`INFO:` line per file says so
-([`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts)).
-The declared licence is what the source says, whatever the files give: a
+one is its declared licence instead. A licence file that gives no licence
+is covered in [No licence](licence-decision-rules.md#no-licence). The
+declared licence is what the source says, whatever the files give: a
 `project.license.text` holding the Apache 2.0 notice stays that text, and
 a whole Apache 2.0 `LICENSE` beside it gives the concluded `Apache-2.0`.
-A licence
-file after it (a `COPYING`) is not read either: it would give one of those
-licences as the project's. An SBOM of a wheel records only the licence the
-wheel's metadata states, with no `hasConcludedLicense` second opinion.
+An SBOM of a wheel records only the licence the wheel's metadata states,
+with no `hasConcludedLicense` second opinion.
 
 ## How a licence value is recorded
 
@@ -249,17 +221,19 @@ These provenance keys record what changed, in the entry's `license` field:
 
 Each licence read from a project's, a dependency's or a Hub model's
 licence files names the rule that decided it in its provenance
-(`Rule: single-text`, `rule` in a provenance Annotation):
+(`Rule: single-text`, `rule` in a provenance Annotation). The ids, in
+brief; [Licence decision rules](licence-decision-rules.md#the-rules)
+defines each one:
 
-| Rule | When |
+| Rule | In brief |
 | --- | --- |
-| `stated-in-file` | A licence file (`SPDX-License-Identifier` tag), `CITATION.cff` or `codemeta.json` states an SPDX id or expression: taken as written. |
-| `single-text` | One whole licence text ranked first, a text no other List id shares. |
-| `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated picks either and the text states no variant: LicenseID's default, the first (`GPLv2` stated with the GPL 2.0 text gives `GPL-2.0-only`, with LicenseID's "variant not stated"). |
-| `text-variant` | The text, whole or only a notice, states its variant (an "or (at your option) any later version" notice): that variant, whatever the stated licence says. |
-| `stated-twin` | One whole text two ids share; the stated licence names one of them. |
-| `stated-agrees` | Only a notice or fragment of the licence ranked first, concluded because the stated licence is that licence or shares its text, and the notice states no other variant. |
-| `stated-tie` | Two texts ranked first alike; the stated licence is one of them (or a twin of one) and the input is more than a fragment of it. |
+| [`stated-in-file`](licence-decision-rules.md#the-rules) | A file states an SPDX id or expression. |
+| [`single-text`](licence-decision-rules.md#the-rules) | One whole licence text no other id shares. |
+| [`variant-default`](licence-decision-rules.md#the-rules) | One whole text two ids share, LicenseID's default. |
+| [`text-variant`](licence-decision-rules.md#the-rules) | The variant the text itself states. |
+| [`stated-twin`](licence-decision-rules.md#the-rules) | One whole text two ids share, the stated one. |
+| [`stated-agrees`](licence-decision-rules.md#the-rules) | A notice or fragment of the stated licence. |
+| [`stated-tie`](licence-decision-rules.md#the-rules) | Two texts ranked first, the stated one. |
 
 These notes are kept at the default `detail = "minimal"`. They land on the
 licence element when this source created it. When the element already

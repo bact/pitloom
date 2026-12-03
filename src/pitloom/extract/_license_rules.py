@@ -7,9 +7,11 @@
 one stable kebab-case id each, recorded as the provenance key ``Rule``
 of the licence they decide (``rule`` in a provenance Annotation).
 
-:data:`LICENSE_RULES` maps each id to what it means; the list in
-``docs/metadata-provenance-licences.md`` is the same, in the same order
-(``tests/extract/test_license_rules.py`` checks it).
+:data:`LICENSE_RULES` maps each id to what it means in brief: the
+"Licence rules" table of ``docs/metadata-provenance-licences.md`` lists
+these, and the rule table of ``docs/licence-decision-rules.md`` defines
+each one, both in the same order (``tests/extract/test_license_rules.py``
+checks them).
 
 See also: :mod:`pitloom.extract._license_text_match` (which rule a text's
 reading takes) and :mod:`pitloom.extract._license` (a licence file that
@@ -22,8 +24,9 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-#: A licence file (``SPDX-License-Identifier`` tag), ``CITATION.cff`` or
-#: ``codemeta.json`` states an SPDX id or expression: taken as written.
+#: A licence file whose whole text is an SPDX id or expression, or the
+#: ``license`` field of ``CITATION.cff`` or ``codemeta.json``, states one:
+#: taken as written.
 STATED_IN_FILE: Final = "stated-in-file"
 #: One whole licence text ranked first, a text no other List id shares.
 SINGLE_TEXT: Final = "single-text"

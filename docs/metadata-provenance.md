@@ -42,7 +42,8 @@ The provenance reference is split by topic:
   bound.
 - [Licences and copyright](metadata-provenance-licences.md) -- how a
   licence source is chosen, how a licence value is recorded, and how the
-  copyright text is found.
+  copyright text is found; the rules that decide a licence from a licence
+  file are in [Licence decision rules](licence-decision-rules.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
 
