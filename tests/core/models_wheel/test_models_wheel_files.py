@@ -9,7 +9,8 @@ detection.
 See also: tests/core/test_models.py for dependency normalisation,
 doc-uuid, and SPDX-id generation tests;
 tests/core/models_wheel/test_models_wheel_dispatch.py for backend
-dispatch and fallback-warning behaviour tests.
+dispatch and fallback-warning behaviour tests;
+test_models_wheel_header_encoding.py for a header not in its encoding.
 """
 
 import sys
@@ -89,8 +90,8 @@ def test_get_wheel_files_scan_file_headers_disabled_by_default(
 
     calls: list[str] = []
 
-    def _spy_parse(data: bytes) -> None:
-        del data
+    def _spy_parse(data: bytes, python: bool) -> None:
+        del data, python
         calls.append("parse_file_header")
 
     def _spy_guess(data: bytes, filename: str, method: str) -> tuple[None, None]:

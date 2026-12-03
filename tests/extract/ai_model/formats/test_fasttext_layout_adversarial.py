@@ -217,6 +217,24 @@ def test_the_default_bound_keeps_large_vocabularies() -> None:
     assert 4 * 2_000_000 * per_word < Limits().max_fasttext_subword_units
 
 
+@pytest.mark.parametrize(
+    ("maxn", "per_entry", "file_at_cap", "share_of_40_mb"),
+    [(1, 1002 * 3, 3.36e9, 0.012), (3, 1002 * 15, 672e6, 0.060)],
+    ids=["maxn-1", "maxn-3"],
+)
+def test_the_documented_shapes_fit_the_cap_in_a_large_file(
+    maxn: int, per_entry: int, file_at_cap: float, share_of_40_mb: float
+) -> None:
+    """The docs' shapes for the loader's memory: 1000-byte words, n-grams of
+    1 to *maxn* characters, 1010 file bytes per entry. ``maxn`` 1 costs the
+    most per unit (about 1.7 bytes, measured): the cap holds a 3.4 GB file
+    of them (about 17 GB loaded), so it does not bound that memory."""
+    assert subword_units(1000, 0, 1, maxn) == per_entry
+    cap = Limits().max_fasttext_subword_units
+    assert cap // per_entry * 1010 == pytest.approx(file_at_cap, rel=0.01)
+    assert 40_000 * per_entry / cap == pytest.approx(share_of_40_mb, rel=0.05)
+
+
 def test_an_entry_count_is_read_in_full() -> None:
     """The count is an ``int64``: a value in its high bytes is refused."""
     data = bytearray(fasttext_file())

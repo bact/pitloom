@@ -63,7 +63,7 @@ loom project .                       # SBOM for the Python project in the curren
 
 Without the [LicenseID] database, a declared licence is still read,
 but a `LICENSE` file is not matched.
-Pitloom requires LicenseID 0.10.0 or later, which refuses a database an
+Pitloom requires LicenseID 0.10.1 or later, which refuses a database an
 older LicenseID built. After upgrading LicenseID (or Pitloom, which may
 upgrade it), run `licenseid update --source packaged` again; until then
 Pitloom warns [`license-db-unusable`][license-db-unusable] and matches no

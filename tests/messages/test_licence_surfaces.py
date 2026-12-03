@@ -4,9 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licence lines where a user meets them: ``loom project`` on stderr
-with their ``[code]``, the library's records, the Hatchling hook, and
-LicenseID's database missing or unusable (one ``WARNING:`` per process
-for both, no home directory included).
+with their ``[code]``, the library's records, the Hatchling hook, a
+licence file that is only a notice (``license-ambiguous/notice``, once per
+file), and LicenseID's database missing or unusable (one ``WARNING:`` per
+process for both, no home directory included).
 
 See also: tests/messages/test_licences.py (the readers),
 tests/test_licence_db_missing_surfaces.py (a missing database on every
@@ -20,6 +21,7 @@ import logging
 import sys
 from pathlib import Path
 from typing import Any
+from unittest.mock import create_autospec
 
 import pytest
 from licenseid import LicenseDetector
@@ -28,20 +30,29 @@ from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract import _license_text_match
+from pitloom.extract._license import license_from_candidates
+from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_text_match import detect_license_from_text
+from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests._code_records import coded
 from tests.extract.conftest import make_hook
 
 pytestmark = pytest.mark.platform
+
+_CORPUS = Path(__file__).resolve().parents[1] / "fixtures" / "license-texts"
 
 _MIT = '"License :: OSI Approved :: MIT License"'
 _BSD = '"License :: OSI Approved :: BSD License"'
 _TEXT = "Permission is hereby granted, free of charge, to any person " * 5
 
 
-def _project(root: Path, table: str) -> Path:
-    """A Hatchling project whose ``[project]`` table adds *table*."""
+def _project(root: Path, table: str, licence: str | None = None) -> Path:
+    """A Hatchling project whose ``[project]`` table adds *table*, with a
+    ``LICENSE`` of *licence* when given."""
     root.mkdir()
+    if licence is not None:
+        (root / "LICENSE").write_bytes(licence.encode("utf-8"))
     (root / "pyproject.toml").write_text(
         '[build-system]\nrequires = ["hatchling"]\n'
         'build-backend = "hatchling.build"\n'
@@ -157,3 +168,137 @@ def test_no_home_directory_is_unusable_stated_licence_or_not(
     assert code == "license-db-unusable"
     assert message.startswith("licenseid database cannot be used: ")
     assert "no home directory" in message
+
+
+#: The Apache 2.0 notice behind a copyright line: a fragment of that
+#: licence's text, ranked first alone.
+_APACHE_NOTICE = (
+    "Copyright (c) 2020 Example Author\n\n"
+    'Licensed under the Apache License, Version 2.0 (the "License");\n'
+    "you may not use this file except in compliance with the License.\n"
+    "You may obtain a copy of the License at\n\n"
+    "    http://www.apache.org/licenses/LICENSE-2.0\n\n"
+    "Unless required by applicable law or agreed to in writing, software\n"
+    'distributed under the License is distributed on an "AS IS" BASIS,\n'
+    "WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n"
+    "See the License for the specific language governing permissions and\n"
+    "limitations under the License.\n"
+)
+_NOTICE_LINE = (
+    "INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded "
+    "without a stated licence that agrees [license-ambiguous/notice]"
+)
+_NOTICE_CODE = "license-ambiguous/notice"
+
+
+@pytest.mark.parametrize(
+    ("table", "said"),
+    [("", True), ('license = "MIT"', True), ('license = "Apache-2.0"', False)],
+    ids=["unstated", "stated-other", "stated-agrees"],
+)
+def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
+    table: str,
+    said: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Nothing stated, or another licence: no licence from the notice, no
+    conflict, one ``INFO:`` however often the run reads the file."""
+    root = _project(tmp_path / "p", table, _APACHE_NOTICE)
+    out = tmp_path / "sbom.spdx3.json"
+    argv = ["loom", "project", str(root), "-o", str(out), "--offline"]
+    monkeypatch.setattr(
+        sys, "argv", [*argv, "--creation-datetime", "2026-01-01T00:00:00Z"]
+    )
+    assert main() == 0
+    err = capsys.readouterr().err.splitlines()
+    assert [ln for ln in err if _NOTICE_CODE in ln] == ([_NOTICE_LINE] if said else [])
+    assert not [ln for ln in err if "conflict" in ln]
+    graph = out.read_text(encoding="utf-8")
+    assert ("Apache-2.0" in graph) is (not said)
+
+
+def test_the_library_says_a_notice_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _project(tmp_path / "p", 'license = "MIT"', _APACHE_NOTICE)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for _ in range(2):  # a second call in one process: said at DEBUG
+            generate_project_sbom(
+                root,
+                output_path=tmp_path / "sbom.spdx3.json",
+                creation_metadata=CreationMetadata(),
+                offline=True,
+            )
+    said = [message for code, message in coded(caplog) if code == _NOTICE_CODE]
+    assert said == [_NOTICE_LINE.removeprefix("INFO: ").rpartition(" [")[0]]
+
+
+def test_the_hook_says_a_notice_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    root = _project(tmp_path / "p", "", _APACHE_NOTICE)
+    build_data: dict[str, Any] = {}
+    hook = make_hook(str(root), {})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        hook.initialize("standard", build_data)
+        hook.finalize("standard", build_data, "")
+    assert [code for code, _ in coded(caplog)].count(_NOTICE_CODE) == 1
+
+
+@pytest.mark.parametrize(
+    ("file", "shown"),
+    [
+        ("p-1.0.tar.gz:LICENSE", "p-1.0.tar.gz:LICENSE"),
+        ("LICENSE\n[x]", "'LICENSE\\n[x]'"),  # escaped, on one line
+    ],
+    ids=["archive-member", "newline"],
+)
+def test_a_notice_is_said_once_per_file_and_text(
+    file: str, shown: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Each file once, its name escaped; the next file is still read."""
+    mit = (_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_text(encoding="utf-8")
+    candidates = [
+        LicenseCandidate(_APACHE_NOTICE, "Source: LICENSE", file),
+        LicenseCandidate(_APACHE_NOTICE, "Source: COPYING", "COPYING"),
+        LicenseCandidate(mit, "Source: LICENSE.txt", "LICENSE.txt"),
+    ]
+    with caplog.at_level(logging.DEBUG, logger=_license_text_match.__name__):
+        for _ in range(2):
+            found = license_from_candidates(candidates)
+            assert found is not None
+            assert found[0] == "MIT"
+    infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+    assert infos == [
+        f"FILE={shown}: only a notice or fragment of Apache-2.0; not concluded "
+        "without a stated licence that agrees",
+        "FILE=COPYING: only a notice or fragment of Apache-2.0; not concluded "
+        "without a stated licence that agrees",
+    ]
+
+
+def test_a_hub_licence_file_that_is_only_a_notice_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nothing is stated on the Hub: the notice gives no licence, one coded
+    ``INFO:`` names it in its repository, and the next file is read."""
+    notice, mit = tmp_path / "LICENSE", tmp_path / "COPYING"
+    notice.write_bytes(_APACHE_NOTICE.encode("utf-8"))
+    mit.write_bytes((_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_bytes())
+    hub = create_autospec(HubFiles, instance=True)
+    hub.asks_hub = True
+    hub.read.side_effect = [notice, mit]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found, _ = _detect_license_from_hf_files(
+            hub, "org/model", license_files=["LICENSE", "COPYING"]
+        )
+    assert found == "MIT"
+    assert [(c, m) for c, m in coded(caplog) if c == _NOTICE_CODE] == [
+        (
+            _NOTICE_CODE,
+            "FILE=org/model/LICENSE: only a notice or fragment of Apache-2.0; "
+            "not concluded without a stated licence that agrees",
+        )
+    ]

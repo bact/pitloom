@@ -8,7 +8,9 @@
 Two independent, pure functions, no filesystem I/O of their own -- callers
 supply already-read bytes:
 
-- :func:`parse_file_header` reads a file's leading comment block for
+- :func:`parse_file_header` reads a file's leading comment block (a Python
+  script decoded as Python reads it, any other file as UTF-8;
+  :func:`read_file_header` warns of one that is not text) for
   ``SPDX-FileCopyrightText``/``SPDX-FileContributor``/``SPDX-FileType``/
   ``SPDX-License-Identifier`` tags
   (https://spdx.github.io/spdx-spec/v2.3.1-dev/file-tags/), falling back
@@ -41,6 +43,7 @@ import fnmatch
 import logging
 import mimetypes
 import re
+from codecs import BOM_UTF8
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -49,8 +52,10 @@ from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import MAGIKA, import_failed, not_installed
 from pitloom.core.quote_source import quote_source
+from pitloom.extract._usage_parse import decode_text, python_encoding
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
+from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.models import (
     LIBRARY_UNUSABLE,
     LIBRARY_UNUSABLE_CONTENT_LINE,
@@ -82,6 +87,15 @@ _SPDX_LICENSE_TAG_RE = re.compile(r"^SPDX-License-Identifier:\s*(.+?)\s*$")
 # Not copyright_notices.COPYRIGHT_NOTICE_LINE_RE: that one reads a whole
 # licence file, this one a source file's leading comments.
 _BARE_COPYRIGHT_RE = re.compile(r"^Copyright\s+(?:\(c\)|©)?\s*\S.*$", re.IGNORECASE)
+#: What marks a line as one the scan reads a header from, in ASCII: after
+#: what _COMMENT_PREFIX_RE strips, an ``SPDX-`` tag or a copyright line. An
+#: undecodable line with one is a header lost, one without states none.
+_HEADER_MARK_RE = re.compile(
+    rb"\s*(?:#!|#|//|/\*+|\*/?|<!--)?\s*(?:SPDX-|(?i:copyright))"
+)
+#: One line of a head, with what ends it (``\r\n``, ``\r`` or ``\n``), so a
+#: character the end of the line cuts reads as invalid, not as cut short.
+_LINE_RE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)?")
 
 # magika labels that mean "no real determination", worth falling back to
 # mimetypes rather than trusting -- an empty file's "inode/x-empty" and a
@@ -182,15 +196,59 @@ def _parse_header_line(
         meta.file_contributors.append(match.group(1))
 
 
-def parse_file_header(data: bytes) -> FileHeaderMetadata | None:
-    """Parse SPDX-File* tags (and a bare copyright fallback) from *data*."""
+def _header_lines(head: bytes, *, python: bool, cut: bool) -> list[str]:
+    """The first :data:`_HEADER_SCAN_MAX_LINES` non-blank lines of *head*,
+    each decoded alone: a *python* script's in :func:`python_encoding` (its
+    coding cookie applies to the whole file), any other file's as UTF-8; a
+    leading UTF-8 byte-order mark dropped. A line that is not text of the
+    encoding is left out. *cut*: *head* ends inside a longer file, so a
+    character the last line's bytes only begin is left out.
+
+    Raises:
+        UnicodeDecodeError: One of those lines starts, after a comment
+            marker, with ``SPDX-`` or ``copyright`` (any letter case) and is
+            not text of the encoding:
+            a header the file states could not be read (its position in
+            *head*).
+    """
+    encoding = python_encoding(head) if python else "utf-8"
+    start = len(BOM_UTF8) if encoding == "utf-8" and head.startswith(BOM_UTF8) else 0
+    lines: list[str] = []
+    for match in _LINE_RE.finditer(head, start):
+        if len(lines) >= _HEADER_SCAN_MAX_LINES:
+            break
+        raw = match[0]
+        if not raw.strip():
+            continue
+        final = not (cut and match.end() == len(head))
+        try:
+            text = decode_text(raw, encoding, final=final)
+        except UnicodeDecodeError as exc:
+            if _HEADER_MARK_RE.match(raw):
+                # Where in *head*, not in the line.
+                exc.object = head
+                exc.start += match.start()
+                exc.end += match.start()
+                raise
+            lines.append("")  # one of the lines read, though unreadable
+            continue
+        lines.extend(part for part in text.splitlines() if part.strip())
+    return [line for line in lines[:_HEADER_SCAN_MAX_LINES] if line]
+
+
+def parse_file_header(data: bytes, python: bool = False) -> FileHeaderMetadata | None:
+    """Parse SPDX-File* tags (and a bare copyright fallback) from *data*,
+    the bytes of a file, line by line (:func:`_header_lines`; *python*: the
+    file is a Python script). A binary head (a null byte) has no header.
+
+    Raises:
+        UnicodeDecodeError: A line read that holds a header mark is not
+            text of its encoding: no header is recorded.
+    """
     head = data[:_HEADER_SCAN_MAX_BYTES]
     if b"\x00" in head:
         return None
-    text = head.decode("utf-8", errors="ignore")
-
-    non_blank_lines = [raw_line for raw_line in text.splitlines() if raw_line.strip()]
-    lines = non_blank_lines[:_HEADER_SCAN_MAX_LINES]
+    lines = _header_lines(head, python=python, cut=len(data) > len(head))
 
     meta = _HeaderBuilder()
     for raw_line in lines:
@@ -205,6 +263,24 @@ def parse_file_header(data: bytes) -> FileHeaderMetadata | None:
             meta.copyright_source = "bare_copyright_line"
 
     return meta.build()
+
+
+def read_file_header(
+    data: bytes, distribution_path: str, file: str
+) -> FileHeaderMetadata | None:
+    """:func:`parse_file_header` of *data*, a Python script's when
+    *distribution_path* names one; ``None`` and one ``WARNING:`` naming
+    *file* (``file-unreadable/not-utf8``, or ``/not-declared-encoding`` for
+    the encoding a cookie names) for a header that is not text of its
+    encoding."""
+    python = distribution_path.endswith(".py")
+    try:
+        return parse_file_header(data, python)
+    except UnicodeDecodeError as exc:
+        warn_file_unreadable(
+            log, exc, file=file, use="for its file header", by_cookie=python
+        )
+        return None
 
 
 @lru_cache(maxsize=1)

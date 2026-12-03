@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,8 +26,9 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
-- `loom enrich` and `enrich_model()` refuse a Hub model as `target-wrong-format`,
-  naming what reads it (was `input-not-found` / `option-invalid`) ([#641])
+- Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
+  name is that id; more licence files give a licence, a notice only the one the
+  project states ([#651])
 
 ### Fixed
 
@@ -80,14 +81,14 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
-- A Hub target naming no model is refused before any library or option message;
-  `generate_git_sbom()` never clones a Hub model ([#641])
-- A one-part Hub model target (`hf.co/gpt2`, `/gpt2/tree/main`) or a `.`/`..`
-  Hub path part is refused (`hf-url-invalid`) on every surface ([#641])
-- A model card dataset that is no Hub dataset id (or any bare name in a local
-  card) gets no made-up location; a dataset page is named by its id ([#650])
-- A Hub model URL naming a file or folder (`/resolve/main/<file>`) warns that the
-  repository, not that file, is read (`target-ambiguous/hf-url-path`) ([#650])
+- Hub targets: a one-part model id or a `.`/`..` path part is refused on
+  every surface; `loom enrich` refuses a Hub model as `target-wrong-format`
+  ([#641])
+- File headers are read in their coding-cookie encoding and after a BOM;
+  a fastText model with a non-UTF-8 file name is read ([#645])
+- Hub model card datasets: only a Hub dataset id or page gets a location, a
+  page is named by its id; a URL naming a file warns that the repository is
+  read ([#650])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -113,7 +114,9 @@ and this project adheres to
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
 [#641]: https://github.com/bact/pitloom/pull/641
+[#645]: https://github.com/bact/pitloom/pull/645
 [#650]: https://github.com/bact/pitloom/pull/650
+[#651]: https://github.com/bact/pitloom/pull/651
 
 ## [0.25.1] - 2026-11-28
 

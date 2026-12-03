@@ -187,12 +187,13 @@ and counts are in
   0.9 is required (#502, #551); later, an opt-in scan of grant text in
   repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
-- [ ] **Adopt LicenseID 0.10.1** (plan 2026-12-02; waits for its tag):
-  raise the floor, then drop what it makes needless (the `coverage` clamp,
-  the table of 14 deprecated List names, most of the near-tie rule) and
-  take its answer for a licence text with more text after it. Measured on
-  220 files against its `main`: 173 to 187 read, none lost. See
-  [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
+- [x] **Adopt LicenseID 0.10.1** (#651): floor `licenseid>=0.10.1,<0.11`;
+  the `coverage` clamp, the 14-name table and the second reading are gone,
+  `same_text` decides a tie. See
+  [adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md).
+  Ruled, planned after 0.25.2: a file of several texts gives the licence
+  its own name declares, when a text in it matches
+  ([licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md)).
 - [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
   provenance annotations and verbatim source metadata off by default, a
   flag each. Plan written 2026-11-11, **deferred**: see
@@ -201,7 +202,7 @@ and counts are in
   to design): a way for the SBOM creator to state values it knows for a
   package (a data file or `pyproject.toml`, beside the creation info there
   today), such as a dependency's licence where its files do not decide it
-  (rfc8785's Apache 2.0 text near-ties `Pixar`, #569) or its supplier.
+  or its supplier.
   Related: a fragment value beating a read one (#349, above). A
   creator-stated licence is `sbom-author`, so `hasConcludedLicense`, the
   only way a project or dependency gets one: see

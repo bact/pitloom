@@ -98,7 +98,7 @@ class DeclaredResolution:
     """What LicenseID read in a declared value: the *expression* to record,
     its *category*, the *steps* it took (``separator``, ``version_spelling``,
     ...), the qualifier steps (*expansions*) apart, whether it *decided*
-    something beyond form, the *tool* that read it (``licenseid==0.10.0``),
+    something beyond form, the *tool* that read it (``licenseid==0.10.1``),
     and each *deprecated* id whose successors are ambiguous, as
     ``ID (ID-only or ID-or-later)``."""
 
@@ -174,10 +174,9 @@ def _ambiguous(operands: Sequence[Operand]) -> tuple[str, ...]:
 
 
 def resolve_value(value: str) -> DeclaredResolution | None:
-    """The reading of the single-line licence *value*, or ``None`` when
-    LicenseID names no expression for it (or cannot be asked)."""
-    if len(value.splitlines()) > 1:  # \r, U+2028 ...: also a line break
-        return None
+    """The reading of the licence *value*, or ``None`` when LicenseID names
+    no expression for it (a value with a line break, a lone CR or U+2028
+    too) or cannot be asked."""
     found = resolve_declared_value(value)
     if found is None or found["expression"] is None:
         return None

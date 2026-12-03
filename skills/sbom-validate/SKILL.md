@@ -1,6 +1,6 @@
 ---
 # Created: 2026-08-10
-# Last-Modified: 2026-11-27
+# Last-Modified: 2026-12-03
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -82,7 +82,7 @@ to validate. For copy-paste recipes, read `references/examples.md`.
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.25.1** (it requires LicenseID 0.10.0, which
+Python >= 3.10 and **pitloom >= 0.25.1** (with the LicenseID it requires, which
 reads `Apache Software License 2.0` and similar names as `Apache-2.0`, and
 does not warn about a missing licence database for a declared licence name;
 the commands, output lines and messages below are those of 0.25.1), the `loom`/`pitloom` entry point or the

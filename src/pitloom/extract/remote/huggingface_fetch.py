@@ -294,7 +294,10 @@ def _detect_license_from_hf_files(
     list) and runs
     :func:`~pitloom.extract._license_text_match.read_license_text`
     on the content, stopping at a file that holds the texts of several
-    licences (no licence, and a later file names only one of them).
+    licences (no licence, and a later file names only one of them). A file
+    that is only a notice gives no licence (nothing is stated here) and is
+    said (:func:`~pitloom.extract._license_text_match.\
+say_notice_not_concluded`).
 
     Returns ``(spdx_id, provenance_string)`` when a match is found above the
     default threshold, or ``(None, None)`` otherwise (at once, asking
@@ -308,14 +311,18 @@ def _detect_license_from_hf_files(
     if not hub.asks_hub or not license_files:
         return None, None
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract._license_text_match import read_license_text
+    from pitloom.extract._license_text_match import (
+        read_license_text,
+        say_notice_not_concluded,
+    )
 
     kind = FileKind(LICENSE_FILE_CAP, "license file not read")
     for filename in license_files:
         local_path = hub.read(model_id, filename, revision=revision, kind=kind)
         if local_path is None:
             continue
-        raw = read_license_file(local_path, shown=f"{model_id}/{filename}")
+        shown = f"{model_id}/{filename}"
+        raw = read_license_file(local_path, shown=shown)
         if raw is None:
             continue
         text = raw.decode("utf-8", errors="replace").strip()
@@ -331,6 +338,7 @@ def _detect_license_from_hf_files(
                 "Method",
                 "licenseid_detection",
             )
+        say_notice_not_concluded(reading, text, shown)
 
     return None, None
 
