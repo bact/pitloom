@@ -89,8 +89,8 @@ def test_get_wheel_files_scan_file_headers_disabled_by_default(
 
     calls: list[str] = []
 
-    def _spy_parse(data: bytes) -> None:
-        del data
+    def _spy_parse(data: bytes, python: bool) -> None:
+        del data, python
         calls.append("parse_file_header")
 
     def _spy_guess(data: bytes, filename: str, method: str) -> tuple[None, None]:
@@ -140,6 +140,38 @@ def test_get_wheel_files_scan_file_headers_enabled_content_type_disabled(
     assert tagged.content_type is None
     plain = next(f for f in files if f.distribution_path == "pkg/plain.py")
     assert plain.copyright_text is None
+
+
+@pytest.mark.parametrize(
+    ("cookie", "copyright_text", "codes"),
+    [
+        (b"# -*- coding: latin-1 -*-\n", "2020 Jos\u00e9", []),
+        (b"", None, ["file-unreadable/not-utf8"]),
+        (b"# coding: ascii\n", None, ["file-unreadable/not-declared-encoding"]),
+    ],
+    ids=["cookie", "no-cookie", "cookie-wrong"],
+)
+def test_get_wheel_files_header_decoded_by_cookie(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    cookie: bytes,
+    copyright_text: str | None,
+    codes: list[str],
+) -> None:
+    """A script's header is read in the encoding its cookie names; one it
+    cannot decode records no value (not ``Jos``) and warns once, by path."""
+    tagged_file, plain_file = _make_header_project(tmp_path)
+    tagged_file.write_bytes(cookie + b"# SPDX-FileCopyrightText: 2020 Jos\xe9\n")
+    _patch_recurse(monkeypatch, tagged_file, plain_file)
+
+    _root, files, _ = get_wheel_files(tmp_path, scan_file_headers=True)
+
+    tagged = next(f for f in files if f.distribution_path == "pkg/tagged.py")
+    assert tagged.copyright_text == copyright_text
+    warned = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [getattr(r, "pitloom_code", None) for r in warned] == codes
+    assert all("pkg/tagged.py" in r.getMessage() for r in warned)
 
 
 def test_get_wheel_files_detect_content_type_enabled(

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,9 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
 #: fastText's only quantiser (``FastText::quantize``): a quantised model's
 #: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
 _FASTTEXT_QUANTIZATION = "product quantization"
+#: Why a load the binding refused for its argument failed, said instead of
+#: the binding's own text.
+_NAME_REFUSED = "the fastText binding cannot open this file name"
 
 
 def _check_layout(model_path: Path) -> int:
@@ -117,16 +121,22 @@ def _load_fasttext_model(model_path: Path) -> tuple[Any, int]:
 
     version = _check_layout(model_path)
     try:
-        return fasttext.load_model(str(model_path)), version
+        # The file system's bytes: the binding takes a str only as UTF-8, so
+        # a name that is not (``surr\udcff.bin`` on POSIX) needs its bytes.
+        return fasttext.load_model(os.fsencode(model_path)), version
     except Exception as exc:
         reraise_internal(exc)
+        failure = exc
+        if isinstance(exc, TypeError):
+            # The binding's argument mismatch: its text holds a memory address.
+            failure = ValueError(_NAME_REFUSED)
         log.debug(
             "Failed to load fastText model from %s: %s",
             loggable(str(model_path)),
-            loggable(str(exc)),
+            loggable(str(failure)),
         )
         raise ValueError(
-            f"Failed to load fastText model from {quote_source(model_path)}: {exc}"
+            f"Failed to load fastText model from {quote_source(model_path)}: {failure}"
         ) from exc
 
 

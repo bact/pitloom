@@ -27,6 +27,7 @@ import dataclasses
 import logging
 import operator
 import os
+import posixpath
 import stat
 from collections.abc import Callable
 from pathlib import Path
@@ -62,19 +63,18 @@ log = logging.getLogger(__name__)
 
 def _resolve_file_header_extras(
     raw_bytes: bytes,
-    filename: str,
+    file: str,
     distribution_path: str,
     scan_config: FileScanConfig,
     *,
     lfs_pointer: bool = False,
 ) -> FileHeaderExtras:
-    """Resolve the optional per-file header/content-type fields for *raw_bytes*.
-
-    An *lfs_pointer*'s text is not the content: no header is parsed and no
-    content type detected, though a config override still applies (it
-    names the path, not the bytes)."""
+    """The header/content-type fields of *raw_bytes*, read from *file* (its
+    ``physical_path``, as a warning names it). An *lfs_pointer*'s text is
+    not the content: no header is parsed and no content type detected,
+    though a config override still applies (it names the path)."""
     header = (
-        scan_config.parse_header(raw_bytes)
+        scan_config.parse_header(raw_bytes, distribution_path, file)
         if scan_config.parse_header and not lfs_pointer
         else None
     )
@@ -94,7 +94,7 @@ def _resolve_file_header_extras(
             resolved_method = "config_override"
         elif not lfs_pointer:
             content_type, resolved_method = scan_config.detect_content(
-                raw_bytes, filename, scan_config.content_type_method
+                raw_bytes, posixpath.basename(file), scan_config.content_type_method
             )
     return FileHeaderExtras(
         copyright_text=header.copyright_text if header else None,
@@ -175,7 +175,7 @@ def _build_project_file_entry(
     rel_path = _physical_path(source, project_dir, built=included_file.built)
     extras = _resolve_file_header_extras(
         raw_bytes,
-        source.name,
+        rel_path,
         distribution_path,
         scan_config,
         lfs_pointer=pointer is not None,
@@ -360,9 +360,9 @@ def get_wheel_files(
     parse_header = None
     if scan_file_headers:
         # pylint: disable-next=import-outside-toplevel
-        from pitloom.extract._file_headers import parse_file_header
+        from pitloom.extract._file_headers import read_file_header
 
-        parse_header = parse_file_header
+        parse_header = read_file_header
 
     detect_content = None
     if detect_content_type:

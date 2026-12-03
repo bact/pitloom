@@ -161,12 +161,16 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     "Python file read for the model usage scan whose coding cookie names "
     "no other encoding, or names no usable codec (a cookie that names no "
     "codec Pitloom can use is ignored without a message, though Python "
-    "would refuse the file; the file is read as UTF-8) (a WARNING:), or an SBOM "
+    "would refuse the file; the file is read as UTF-8), a file whose first "
+    "4096 bytes hold an SPDX- tag or the word copyright, read for its file "
+    "header (for file scanning; a Python file as for the usage scan) "
+    "(a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
     "(an ERROR:).",
     did="Went on without what the file holds: the field is not set from it, "
-    "or the usage scan records no model reference from it; an sdist's "
+    "the usage scan records no model reference from it, or no copyright, "
+    "contributor, file type or licence is read from its header; an sdist's "
     "pyproject.toml read only for its declared authors gives them from "
     "PKG-INFO, without their declared order. For an SBOM, "
     "wrote nothing: to embed, no wheel is changed; to import, the ID "
@@ -191,7 +195,8 @@ FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
             "encoding its coding cookie names: %(failure)s",
         ),
     ),
-    summary="A Python file read for the model usage scan is not text of the "
+    summary="A Python file read for the model usage scan, or for its file "
+    "header (for file scanning), is not text of the "
     "encoding its coding cookie (a '# coding: <name>' comment in its first "
     "two lines) names, so Python could not run it either. The failure names "
     "the decoder that failed, which may be a family name such as charmap "
@@ -200,7 +205,8 @@ FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
     "file read as UTF-8, though Python would refuse it) says "
     "file-unreadable/not-utf8.",
     did="Went on without what the file holds: the usage scan records no "
-    "model reference from it.",
+    "model reference from it, or no copyright, contributor, file type or "
+    "licence is read from its header.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file is not text of the encoding it declares "

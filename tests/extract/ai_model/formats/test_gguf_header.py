@@ -20,6 +20,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
 from pitloom.extract.ai_model.formats import Limits, Malformed
 from pitloom.extract.ai_model.formats.gguf_header import (
     DeclaredBeyondFile,
@@ -27,6 +29,7 @@ from pitloom.extract.ai_model.formats.gguf_header import (
     GgufHeader,
     UnknownVersion,
     read_gguf_header,
+    version_and_order,
 )
 from tests.extract.ai_model.gguf_builders import (
     ARRAY,
@@ -243,6 +246,24 @@ def test_a_well_formed_header_is_read_whole(data: bytes) -> None:
     assert all(
         f.value.complete for f in header.fields if isinstance(f.value, GgufArray)
     )
+
+
+@pytest.mark.parametrize(
+    ("raw", "version", "plausible"),
+    [
+        (b"\0\1\0\0", 256, True),  # bytes 4-5 not both NUL: little-endian
+        (b"\1\0\1\0", 65537, False),  # just past the bound off a .gguf suffix
+        (b"\xff\xff\0\0", 65535, True),
+        (b"\0\0\xff\xff", 65535, True),  # big-endian
+    ],
+    ids=["v256-le", "v65537-le", "v65535-le", "v65535-be"],
+)
+def test_the_version_byte_order_and_its_bound_off_the_suffix(
+    raw: bytes, version: int, plausible: bool
+) -> None:
+    header = b"GGUF" + raw
+    assert version_and_order(header)[0] == version
+    assert MAGIC_CONFIRMS[AiModelFormat.GGUF](header) is plausible
 
 
 @pytest.mark.parametrize("endian", ["<", ">"])

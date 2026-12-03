@@ -21,8 +21,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0. | 0.22.0 |
 | [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
-| [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
-| [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
+| [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for file scanning), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
+| [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file whose first 4096 bytes hold an SPDX- tag or the word copyright, read for its file header (for file scanning; a Python file as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
 | [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
 | [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
@@ -123,16 +123,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 ### `file-unreadable/not-declared-encoding`
 
 - **Level**: WARNING.
-- **Means**: A Python file read for the model usage scan is not text of the
-  encoding its coding cookie (a '# coding: <name>' comment in its first two
-  lines) names, so Python could not run it either. The failure names the decoder
-  that failed, which may be a family name such as charmap (for cp1252), not the
-  name in the cookie. A file whose cookie names UTF-8, that has none, or that
-  names no usable codec (ignored, and the file read as UTF-8, though Python
-  would refuse it) says file-unreadable/not-utf8.
+- **Means**: A Python file read for the model usage scan, or for its file header
+  (for file scanning), is not text of the encoding its coding cookie (a '#
+  coding: <name>' comment in its first two lines) names, so Python could not run
+  it either. The failure names the decoder that failed, which may be a family
+  name such as charmap (for cp1252), not the name in the cookie. A file whose
+  cookie names UTF-8, that has none, or that names no usable codec (ignored, and
+  the file read as UTF-8, though Python would refuse it) says
+  file-unreadable/not-utf8.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Went on without what the file holds: the usage scan records
-  no model reference from it.
+  no model reference from it, or no copyright, contributor, file type or licence
+  is read from its header.
 - **Tell the user**: which file is not text of the encoding it declares and what
   the decoder reported, as the line says. They correct the coding cookie, or
   save the file in the encoding it names, and generate again; for an installed
@@ -153,12 +155,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   for the model usage scan whose coding cookie names no other encoding, or names
   no usable codec (a cookie that names no codec Pitloom can use is ignored
   without a message, though Python would refuse the file; the file is read as
-  UTF-8) (a WARNING:), or an SBOM given to embed or to import into an ID
+  UTF-8), a file whose first 4096 bytes hold an SPDX- tag or the word copyright,
+  read for its file header (for file scanning; a Python file as for the usage
+  scan) (a WARNING:), or an SBOM given to embed or to import into an ID
   registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a
   configuration file (an ERROR:).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Went on without what the file holds: the field is not set
-  from it, or the usage scan records no model reference from it; an sdist's
+  from it, the usage scan records no model reference from it, or no copyright,
+  contributor, file type or licence is read from its header; an sdist's
   pyproject.toml read only for its declared authors gives them from PKG-INFO,
   without their declared order. For an SBOM, wrote nothing: to embed, no wheel
   is changed; to import, the ID registry is not written. For an ID registry file

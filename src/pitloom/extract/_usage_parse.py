@@ -32,7 +32,7 @@ import re
 import sys
 import warnings
 from _thread import LockType, allocate_lock, start_new_thread
-from codecs import BOM_UTF8
+from codecs import BOM_UTF8, getincrementaldecoder
 from collections import deque
 from collections.abc import Callable
 from functools import partial
@@ -269,13 +269,23 @@ def _reads_ascii(encoding: str, head: bytes) -> bool:
         return False
 
 
-def decode_python(raw: bytes) -> str:
+def _decode(raw: bytes, encoding: str, *, final: bool) -> str:
+    """*raw* decoded as *encoding*; not *final*: without the character its
+    last bytes only begin (``raw`` is cut from a longer text)."""
+    if final:
+        return raw.decode(encoding)
+    return getincrementaldecoder(encoding)().decode(raw, final=False)
+
+
+def decode_python(raw: bytes, *, final: bool = True) -> str:
     """*raw*, a script's bytes, decoded as Python reads them: by its coding
     cookie or byte-order mark, else as UTF-8. A cookie that names no usable
     codec (none of that name, or one :func:`_reads_ascii` refuses) is
     ignored, and *raw* is read as UTF-8. What a codec warns of (an invalid
     escape under ``unicode_escape``) is dropped, as :func:`_parse` drops the
-    parser's. A byte-order mark stays, as the first character.
+    parser's. A byte-order mark stays, as the first character. Not *final*:
+    *raw* is the head of a longer script, and a character cut at its end is
+    left out rather than refused.
 
     Raises:
         UnicodeDecodeError: *raw* is not text of its encoding (its
@@ -288,8 +298,8 @@ def decode_python(raw: bytes) -> str:
             warnings.simplefilter("ignore")
             encoding = _declared_encoding(head)
             if encoding not in _UTF_8_NAMES and _reads_ascii(encoding, head):
-                return raw.decode(encoding)
-    return raw.decode(_UTF_8)
+                return _decode(raw, encoding, final=final)
+    return _decode(raw, _UTF_8, final=final)
 
 
 def parse_python(text: str) -> ast.Module:

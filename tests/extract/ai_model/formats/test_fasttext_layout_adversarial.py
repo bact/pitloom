@@ -217,6 +217,18 @@ def test_the_default_bound_keeps_large_vocabularies() -> None:
     assert 4 * 2_000_000 * per_word < Limits().max_fasttext_subword_units
 
 
+def test_the_documented_worst_shape_fits_the_cap_in_a_large_file() -> None:
+    """The docs' worst shape for the loader's memory (about 16 bytes per
+    dictionary byte, measured): 1000-byte words, n-grams of 1 to 3
+    characters, 1010 file bytes per entry. The cap holds about 670 MB of
+    them, so it does not bound that memory; a 40 MB file is 6% of it."""
+    per_entry = subword_units(1000, 0, 1, 3)
+    assert per_entry == 1002 * 15
+    cap = Limits().max_fasttext_subword_units
+    assert 665e6 < cap // per_entry * 1010 < 675e6
+    assert 0.05 < 40_000 * per_entry / cap < 0.07
+
+
 def test_an_entry_count_is_read_in_full() -> None:
     """The count is an ``int64``: a value in its high bytes is refused."""
     data = bytearray(fasttext_file())
