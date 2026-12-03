@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-08
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,13 +96,16 @@ public API of what Pitloom already calls without keeping it working:
    already exists: confirm it is enough); a changelog line whenever a result
    for existing input changes.
 
-### Text matching findings from Pitloom (#286, still open upstream)
+### Text matching findings from Pitloom (#286, answered in 0.10.1)
 
 - A leading copyright notice hides MIT (PyYAML's licence text gives `Xnet`).
 - A near-variant can outrank the verbatim licence (`Pixar` over
   `Apache-2.0`, `JSON` over `MIT`).
-Reproduce on the Pitloom side with its fixtures or give a minimal text
-sample in a LicenseID test.
+
+Both answered by LicenseID 0.10.1: every fixture of
+`tests/fixtures/license-texts/` gets its licence ranked first, and a
+verbatim Apache 2.0 text has no `Pixar` row
+([adoption-0-10-1.md](../implementation/licenseid/adoption-0-10-1.md)).
 
 ### Deliver
 

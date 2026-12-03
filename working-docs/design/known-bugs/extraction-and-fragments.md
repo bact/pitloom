@@ -276,6 +276,19 @@ the one list.
   for a `software_Package` name).
   *Found 2026-12-03, review of #647; narrowed in #647 (the base's own
   agents, tools, licences and relationships are escaped).*
+- [ ] **File header: two contrived shapes go silent that `main` read mangled
+  (low).** Since #645 the header scan decodes line by line and warns only
+  for an undecodable line that opens with `SPDX-` or copyright: (a) a
+  latin-1 NBSP (`\xa0`) before the comment marker, and (b) one of the
+  `str.splitlines` separators other than `\r` and `\n` mid-line on an
+  undecodable line, both drop the header line with no `WARNING:`.
+  *Found 2026-12-03, review of #645.*
+- [ ] **File header: a UTF-16 file with a byte-order mark loses its header
+  silently (low).** The null-byte check (`extract/_file_headers.py`
+  `parse_file_header`) treats it as binary, on `main` and since #645. Fix
+  idea: check for a UTF-16 BOM before the null-byte check and decode the
+  lines in that encoding.
+  *Found 2026-12-03, review of #645.*
 
 ## Fixed
 

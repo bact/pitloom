@@ -231,8 +231,8 @@ def test_skip_merkle_root_with_no_scanning_does_not_parse_headers(
 
     calls: list[str] = []
 
-    def _spy_parse(data: bytes) -> None:
-        del data
+    def _spy_parse(data: bytes, python: bool) -> None:
+        del data, python
         calls.append("parse_file_header")
 
     monkeypatch.setattr("pitloom.extract._file_headers.parse_file_header", _spy_parse)

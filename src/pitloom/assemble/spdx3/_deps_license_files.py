@@ -36,7 +36,7 @@ from pitloom.extract._license import (
     stated_text_agrees,
 )
 from pitloom.extract._license_classify import tag_license_normalization
-from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_detect import LicenseCandidate, pick_license_names
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -116,10 +116,10 @@ def license_from_dist_files(
     files are read by :func:`dist_license_files`, the rule by
     :func:`~pitloom.extract._license.license_from_candidates`: the first
     file LicenseID identifies, none after a file holding the texts of
-    several licences; the licence its ``License ::`` classifiers name wins a
-    near-tie (a verbatim LGPL-3.0 text scores ``-only`` and ``-or-later``
-    alike; ``LGPLv3+`` says which). Each provenance is *source* with the
-    file's ``RECORD`` entry as ``File``.
+    several licences; the licence its ``License ::`` classifiers name wins
+    among the licences ranked first (a verbatim LGPL-3.0 text scores
+    ``-only`` and ``-or-later`` alike; ``LGPLv3+`` says which). Each
+    provenance is *source* with the file's ``RECORD`` entry as ``File``.
 
     ``None`` too when the ``License ::`` classifiers name several licences
     (python-dateutil's ``BSD License`` and ``Apache Software License``): a
@@ -135,7 +135,7 @@ def license_from_dist_files(
         return None
     files = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
     candidates = [
-        (text, provenance_segment(source, "File", str(path)))
+        LicenseCandidate(text, provenance_segment(source, "File", str(path)), str(path))
         for path in files
         if (text := read_dist_info_text(path, dist)) is not None
     ]
@@ -156,7 +156,8 @@ def with_dist_license_files(
     declaration: an absent or blank licence, or ``UNKNOWN``/``NOASSERTION``
     (a placeholder, no claim), gives way to the files' licence; stated text
     LicenseID reads as the files' licence (a ``License`` header holding the
-    licence body, the classifiers' licence winning a near-tie:
+    licence body, the classifiers' licence winning among the licences
+    ranked first:
     :func:`~pitloom.extract._license.stated_text_agrees`) is that licence,
     its provenance keeping the text as ``Normalized-From``; other stated
     text (``Apache Software License``) stays, the files' licence a second
