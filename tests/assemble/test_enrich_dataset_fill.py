@@ -93,7 +93,7 @@ def test_a_fill_the_fragment_cannot_carry_is_said_once(
     assert enriched == [("O/D", _PAGE if filled else None)] and not said
     fragment, said = _run(monkeypatch, caplog, "enrich", model)
     assert fragment == []  # no element the base's dataset could merge with
-    line = _CANNOT + "use --enrich to record it"
+    line = _CANNOT + "loom model --enrich records it"  # as the run above
     assert said == ([(logging.WARNING, line)] if filled else [])
 
 

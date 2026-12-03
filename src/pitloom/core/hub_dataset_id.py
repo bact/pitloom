@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A Hugging Face Hub dataset's id, as a model card or a GGUF file names a
-dataset: a bare id, or the dataset's page ``https://huggingface.co/datasets/<id>``.
+dataset: a bare id, or the dataset's page ``https://huggingface.co/datasets/<id>``
+on any Hub host (:func:`~pitloom.core.hub_areas.is_hub_host`).
 One rule for every reader, so none locates a dataset at a page the Hub
 cannot have.
 
@@ -20,7 +21,7 @@ from urllib.parse import urlsplit
 
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.dataset_names import dataset_key, distinct_dataset_names
-from pitloom.core.hub_areas import first_part_reserved
+from pitloom.core.hub_areas import first_part_reserved, is_hub_host
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment
@@ -45,7 +46,6 @@ HUB_DATASET_ID_METHOD: Final = "hub_dataset_id"
 CARD_DATASETS_FIELD: Final = "model card YAML (datasets)"
 #: The Hub's dataset pages: the prefix of ``<prefix><id>``.
 HUB_DATASETS_PREFIX: Final = "https://huggingface.co/datasets/"
-_HUB_HOST: Final = "huggingface.co"
 
 
 def is_hub_dataset_id(name: str) -> bool:
@@ -59,10 +59,12 @@ def is_hub_dataset_id(name: str) -> bool:
 
 def hub_dataset_page(url: str) -> str | None:
     """The Hub id an ``http(s)://huggingface.co/datasets/<id>`` *url* names
-    (:func:`is_hub_dataset_id`); ``None`` for any other text: another host
-    or port, credentials, a query, a fragment, a deeper path, a reserved
-    owner, text ``urlsplit`` refuses, or a white-space or non-printable
-    character anywhere (``urlsplit`` drops a tab or a newline), as
+    (:func:`is_hub_dataset_id`), on any Hub host in any case
+    (:func:`~pitloom.core.hub_areas.is_hub_host`: ``hf.co``, ``www.``);
+    ``None`` for any other text: another host or a port, credentials, a
+    query, a fragment, a deeper path, a reserved owner, text ``urlsplit``
+    refuses, or a white-space or non-printable character anywhere
+    (``urlsplit`` drops a tab or a newline), as
     :func:`~pitloom.extract.dataset.values.stated_url` refuses one."""
     if any(c.isspace() or not c.isprintable() for c in url):
         return None
@@ -73,7 +75,7 @@ def hub_dataset_page(url: str) -> str | None:
         return None
     if (
         parts.scheme not in ("http", "https")  # urlsplit lower-cases it
-        or parts.netloc.lower() != _HUB_HOST
+        or not is_hub_host(parts.netloc)
         or parts.query
         or parts.fragment
     ):

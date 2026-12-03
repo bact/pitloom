@@ -29,6 +29,7 @@ __all__ = [
     "hub_area_url_short",
     "hub_url_dot_segment",
     "is_hub_git_area",
+    "is_hub_host",
     "is_hub_model_id",
 ]
 
@@ -61,6 +62,13 @@ HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
 
 #: The site's own pages (``/docs``, ``/learn``, ``/models``): no repository.
 HUB_SITE_PAGES: Final = HUB_NOT_OWNERS - HUB_GIT_AREAS
+
+
+def is_hub_host(host: str) -> bool:
+    """Whether *host* is one of the Hub's hosts (:data:`HUB_HOST_PATTERN`),
+    in any case. *host* is a URL's whole ``netloc`` or its ``hostname``: a
+    netloc with a port or credentials is no Hub host."""
+    return _HUB_HOST.fullmatch(host) is not None
 
 
 def _ascii_folded(part: str) -> str:
@@ -123,7 +131,7 @@ def hub_area_url_short(url: str) -> bool:
     short. *url* is one ``urlsplit`` parses."""
     parts = urlsplit(url.strip())
     segments = [part for part in parts.path.split("/") if part]
-    if _HUB_HOST.fullmatch(parts.hostname or "") is None or not segments:
+    if not is_hub_host(parts.hostname or "") or not segments:
         return False
     if not is_hub_git_area(segments[0]):
         return False
@@ -138,6 +146,6 @@ def hub_url_dot_segment(url: str) -> bool:
     ``/spaces/./o`` the short ``/spaces/o``). Every Hub route refuses one
     before reading its parts. *url* is one ``urlsplit`` parses."""
     parts = urlsplit(url.strip())
-    if _HUB_HOST.fullmatch(parts.hostname or "") is None:
+    if not is_hub_host(parts.hostname or ""):
         return False
     return any(unquote(part) in (".", "..") for part in parts.path.split("/"))

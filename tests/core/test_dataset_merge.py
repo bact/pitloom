@@ -224,9 +224,12 @@ def test_a_name_cannot_forge_a_log_line(caplog: pytest.LogCaptureFixture) -> Non
             "https://huggingface.co/datasets/o/d",
             False,
         ),
+        ("https://huggingface.co/datasets/o/d", "https://hf.co/datasets/o/d", False),
+        ("https://HF.co/datasets/o/d", "http://www.huggingface.co/datasets/o/d", False),
+        ("https://huggingface.co/datasets/o/d", "https://hf.co/datasets/o/e", True),
         ("https://a.example/d", "https://b.example/d", True),
     ],
-    ids=["hub-id-case", "other-url"],
+    ids=["hub-id-case", "hf-co", "www-case", "hf-co-other-id", "other-url"],
 )
 def test_download_url_conflict(
     first: str, second: str, warns: bool, caplog: pytest.LogCaptureFixture

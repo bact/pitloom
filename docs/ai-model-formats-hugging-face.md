@@ -196,8 +196,8 @@ which Pitloom does not do. To get a model file's fields, download it and run
 
 Each dataset the model card lists (`datasets:`, else the Hub's
 `dataset:*` tags) that is a Hub dataset id is located at its page,
-`https://huggingface.co/datasets/<id>`; one listed as that page is named by
-its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id whose
+`https://huggingface.co/datasets/<id>`; one listed as that page (on any
+Hub host, in any case: `hf.co`, `www.huggingface.co`) is named by its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id whose
 owner is a reserved Hub name (see
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds)),
 another URL) keeps its text as the name and gets no download location. A

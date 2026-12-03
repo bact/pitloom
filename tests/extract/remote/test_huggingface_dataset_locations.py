@@ -47,6 +47,23 @@ _CASES = {
         "http://huggingface.co/datasets/o/f/",
         "hub_dataset_id",
     ),
+    # every Hub host, in any case, names the dataset
+    "https://hf.co/datasets/o/g": (
+        "o/g",
+        "https://hf.co/datasets/o/g",
+        "hub_dataset_id",
+    ),
+    "HTTPS://WWW.HuggingFace.CO/datasets/o/h": (
+        "o/h",
+        "HTTPS://WWW.HuggingFace.CO/datasets/o/h",
+        "hub_dataset_id",
+    ),
+    "https://hf.co.example/datasets/o/d": (
+        "https://hf.co.example/datasets/o/d",
+        None,
+        None,
+    ),
+    "https://u@hf.co/datasets/o/d": ("https://u@hf.co/datasets/o/d", None, None),
     "wikipedia + bookcorpus": ("wikipedia + bookcorpus", None, None),
     "Models/y": ("Models/y", None, None),  # a reserved owner, any case
     "docs/x": ("docs/x", None, None),
@@ -88,10 +105,13 @@ def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
         assert meta.provenance["download_url"] == _SOURCE
 
 
-def test_a_page_and_its_id_are_one_dataset_located_by_the_first() -> None:
-    card = {"card_data": {"datasets": [f"{_DS}o/d", "O/D"]}}
+@pytest.mark.parametrize(
+    "page", [_DS, "https://hf.co/datasets/", "http://www.HF.co/datasets/"]
+)
+def test_a_page_and_its_id_are_one_dataset_located_by_the_first(page: str) -> None:
+    card = {"card_data": {"datasets": [f"{page}o/d", "O/D"]}}
     (ref,) = _extract_datasets(card, [], {}, "m")
-    assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{_DS}o/d")
+    assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{page}o/d")
 
 
 @pytest.mark.parametrize(
@@ -111,7 +131,7 @@ def test_only_a_dataset_id_is_looked_up() -> None:
     ):
         read_huggingface("acme/model")
     asked = [c.args[0] for c in info.call_args_list]
-    assert asked == ["o/d", "squad", "o/e", "o/f"]
+    assert asked == ["o/d", "squad", "o/e", "o/f", "o/g", "o/h"]
 
 
 def _locations(sbom: str) -> dict[str, tuple[str | None, str | None]]:

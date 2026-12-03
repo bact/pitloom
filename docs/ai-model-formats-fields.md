@@ -186,9 +186,9 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     array of names or links; a link is also the download location) and
     llama.cpp's numbered `general.dataset.<id>.*` entries
     (`general.dataset.count`). A Hub dataset page,
-    `https://huggingface.co/datasets/<id>`, as a numbered entry's
-    `repo_url` or an array element, names the dataset by its Hub id
-    (`Method: hub_dataset_id`), as a Hub model card's datasets are named.
+    `https://huggingface.co/datasets/<id>` (or on `hf.co`, `www.`), as a
+    numbered entry's `repo_url` or an array element, names the dataset by
+    its Hub id (`Method: hub_dataset_id`), as a Hub model card's datasets are named.
     llama.cpp writes a card's Hub id `owner/name` as `name` = a title of
     the name part (`OpenHermes 2.5`), `organization` = a title of the owner,
     a `version` guessed from the name, and the model page URL

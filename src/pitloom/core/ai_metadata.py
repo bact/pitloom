@@ -269,14 +269,10 @@ def source_metadata(
 
 @dataclass
 class AiModelFormatInfo:
-    """Physical model file and format/framework metadata.
+    """Physical model file and format/framework metadata: *how* the model is
+    stored on disk, rather than what the model does."""
 
-    Groups the file-level and toolchain fields that describe *how* the model
-    is stored on disk, rather than what the model does.
-    """
-
-    # Physical model file name (basename only, no directory path)
-    file_name: str | None = None
+    file_name: str | None = None  # physical file's basename, no directory
 
     # Canonical distribution path of the file inside the project
     file_path_relative: str | None = None
@@ -290,8 +286,7 @@ class AiModelFormatInfo:
     # is not among its document's files (assemble.spdx3.ai.model_lookup_key).
     physical_path: str | None = None
 
-    # Format enum value (e.g. AiModelFormat.GGUF)
-    model_format: AiModelFormat = AiModelFormat.UNKNOWN
+    model_format: AiModelFormat = AiModelFormat.UNKNOWN  # e.g. AiModelFormat.GGUF
 
     # Version of the model file format (e.g. "v2" for Keras v2, "1.0" for NumPy 1.0)
     format_version: str | None = None
@@ -300,8 +295,7 @@ class AiModelFormatInfo:
     # (e.g. "keras", "pytorch", "llama.cpp")
     framework: str | None = None
 
-    # Version of the framework/library used to produce the model
-    # (e.g. "2.15.0" for Keras 2.15.0, "2.7.1" for PyTorch 2.7.1)
+    # Version of the framework that produced the model ("2.15.0" for Keras)
     framework_version: str | None = None
 
     # The tool that wrote the file and its version, as the file names them
@@ -311,11 +305,17 @@ class AiModelFormatInfo:
     writing_tool: str | None = None
     writing_tool_version: str | None = None
 
+    # Set by pitloom.extract.ai_model.limits.settle_read_text: see shown_path
+    logged_path: str | None = None
+
     @property
     def shown_path(self) -> str | None:
-        """The model file as a warning names it: its physical path, else
-        its path in the package, else its file name; ``None`` with none."""
-        return self.physical_path or self.file_path_relative or self.file_name or None
+        """The model file as a warning names it: as read, loggable, before a
+        lone surrogate is written as text (:attr:`logged_path`), so every line
+        gives one ``FILE=``; else its physical path, else its path in the
+        package, else its file name; ``None`` with none."""
+        paths = (self.physical_path, self.file_path_relative, self.file_name)
+        return self.logged_path or next(filter(None, paths), None)
 
 
 @dataclass
