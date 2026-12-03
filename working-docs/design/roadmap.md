@@ -59,8 +59,8 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
-- [ ] **A concluded licence for dependencies**: BSI TR-03183-2 COMP-006
-  needs a distribution licence (`hasConcludedLicense`) for every
+- [ ] **A concluded licence for dependencies**: BSI TR-03183-2 v2.1.0
+  requires distribution licences (`hasConcludedLicense`) for every
   component, and no dependency gets one today unless the SBOM author
   supplies it. Give a way (by default or on request, to decide), with the
   taxonomy's rulings and #570; see

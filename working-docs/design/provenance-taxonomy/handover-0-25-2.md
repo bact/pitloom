@@ -79,14 +79,51 @@ the code stage's to decide.
    files was set aside, as it would reverse that ruling; the taxonomy
    session, or anyone with a better idea, may reopen it. Either way
    Pitloom must in the end give a way to record a concluded licence for a
-   dependency: BSI TR-03183-2 v2.1 requires a distribution licence for
-   every component (COMP-006), which Pitloom's BSI mapping reads as
-   `hasConcludedLicense` (`skills/sbom-enrich/references/minimum-elements-bsi.md`;
-   COMP-014, original licences, is `hasDeclaredLicense`). Today no
-   dependency has one unless the SBOM author supplies it (the library's
-   `license_concluded=`, a fragment). Whether Pitloom concludes it by
-   default or only when asked, and by which rule, is open (see the
+   dependency, because BSI TR-03183-2 v2.1.0 (2025-08-20) requires one
+   ("BSI TR" below).
+   Today no dependency has one unless the SBOM author supplies it (the
+   library's `license_concluded=`, a fragment). Whether Pitloom concludes
+   it by default or only when asked, and by which rule, is open (see the
    `sbom-tool` and `sbom-author` rows and #570).
+
+## BSI TR-03183-2 v2.1.0 on licences (read 2026-12-03)
+
+Read from the PDF the repository cites
+(`BSI-TR-03183-2_v2_1_0.pdf`, `v=5`):
+
+- **Three terms, on purpose not "declared" and "concluded"** (3.2.8):
+  "Original licence(s) are all licences that have been assigned by the
+  creator of the component"; "Distribution licence(s) are all licences
+  under which a component recorded in the current SBOM can be used by a
+  licensee"; "The effective licence is the licence under which the
+  component is used by the licensee that is the creator of the current
+  SBOM". The TR "deliberately specifies different terms" from SPDX and
+  CycloneDX (8.1.13).
+- **Distribution licences are required for every component** (5.2.2,
+  Table 3: "For each component included in an SBOM, at least the following
+  information MUST be provided"), the primary component and every
+  dependency alike (3.2.1: the primary component "is also a component").
+  Original licences are an additional field, required "if it exists"
+  (5.2.4, Table 5); the effective licence is optional (5.2.5, Table 6).
+- **Mapping to SPDX 3.0.1** (Appendix, the mapping tables): distribution
+  licences are `hasConcludedLicense` (CycloneDX `acknowledgement:
+  concluded`); original licences are `hasDeclaredLicense` (`declared`);
+  the effective licence is a `Relationship` of type `other` with
+  `comment: "hasEffectiveLicense"` (CycloneDX property
+  `bsi:component:effectiveLicense`), not `hasConcludedLicense`.
+- **The two can differ** (8.1.13): "The original licence of an upstream
+  component may differ from its distribution licence assigned by a
+  creator of a downstream component" (Qt: the licensee's choice between
+  the GPL and a proprietary licence is what passes down). So a
+  distribution licence is a downstream party's statement, close to the
+  `sbom-author` row; for an unmodified dependency it is often its
+  original licence, which is what a Pitloom rule would conclude.
+- **Licences are named by SPDX ids or expressions** (6.1); a text "MUST
+  NOT be used as a substitute for a licence identifier"; else a
+  `LicenseRef-scancode-` id, else `LicenseRef-<entity>-`. The TR sets no
+  rule for `NOASSERTION` on licences. Data a component's assembly makes
+  unavailable "has to be omitted even if it is specified as a required
+  data field" (3.2.1).
 7. **The variant guess** stays LicenseID's default for 0.25.2, marked
    `variant-default`; a setting not to guess (the concluded licence stays
    as declared, `GPL-2.0`, unless evidence picks a variant) comes after
@@ -120,7 +157,8 @@ the code stage's to decide.
   Decide which reading holds.
 - **A concluded licence for a dependency** (ruling 6): the way to give
   one, as `sbom-tool` (a rule that picks or combines, with its `Rule`) or
-  `sbom-author` (#570), by default or on request; BSI COMP-006 needs it.
+  `sbom-author` (#570), by default or on request; the BSI TR requires it
+  (distribution licences, Table 3).
 - **The variant guess:** 2026-11-19 records `-only` marked as a guess;
   option G ([licence-variant-evidence.md](../licence-variant-evidence.md))
   writes the retired id; 2026-12-03 keeps the guess as `variant-default`
