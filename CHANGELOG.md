@@ -81,8 +81,8 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
-- File headers are read in their coding-cookie encoding and after a BOM; a
-  fastText model with a non-UTF-8 file name is read ([#645])
+- File headers are read in their coding-cookie encoding and after a BOM;
+  a fastText model with a non-UTF-8 file name is read ([#645])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
