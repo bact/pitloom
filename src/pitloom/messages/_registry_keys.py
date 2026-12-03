@@ -111,33 +111,56 @@ REGISTRY_ENTRY_MISSING: Final = Message(
     since=_SINCE,
 )
 
-#: A loom.Run model whose key is held only in another letter case.
+#: A loom.Run model whose key is held only in another letter case; nothing
+#: is recorded.
 KEY_CASE_LINE: Final = registry_line(
     "WARNING",
     "model key %(entity)s not found; the registry holds it in another letter "
     "case as %(entities)s, not looked up; minting a new spdxId; to reuse an "
     "id, rename its key to lower case",
 )
+#: The same, in a run that records the model under its key.
+KEY_CASE_RECORDED_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; the registry holds it in another letter "
+    "case as %(entities)s, not looked up; recorded under the lower-case key "
+    "with a new spdxId; to keep an older id, delete the new entry, then "
+    "rename the older key to lower case",
+)
+#: A hashed model whose one entry in another letter case records its hash.
+KEY_CASE_REUSED_LINE: Final = registry_line(
+    "INFO",
+    "model key %(entity)s not found; reused the spdxId held in another letter "
+    "case as %(entities)s, which records the model's SHA-256",
+)
 
 REGISTRY_ENTRY_MISSING_KEY_CASE: Final = Message(
     code="registry-entry-missing/key-case",
     condition="missing",
-    lines=(KEY_CASE_LINE,),
-    summary="A loom.Run script looks up a Hugging Face model (owner/name) "
-    "that the ID registry holds no entry for under its key, the id in lower "
-    "case, but holds under that id in another letter case (Org-A/Llama): an "
-    "entry written before model keys were folded, or by "
-    "IdRegistry.register() with the name as given.",
-    did="Minted a new id; the entry in another letter case is neither "
-    "reused nor moved. Said once per key in a run (a later miss of the key "
-    "says registry-entry-missing); never of a hashed entry or a key that "
-    "names a path below the registry's root.",
+    lines=(KEY_CASE_LINE, KEY_CASE_RECORDED_LINE, KEY_CASE_REUSED_LINE),
+    summary="A run looks up a Hugging Face model (owner/name) that the ID "
+    "registry holds no entry for under its key, the id in lower case, but "
+    "holds under that id in another letter case (Org-A/Llama): an entry "
+    "written by Pitloom 0.25.1 or earlier, or by IdRegistry.register() "
+    "with the name as given.",
+    did="A hashed model (one whose file was read) with exactly one such "
+    "entry recording its SHA-256 is that model: its id is reused and the "
+    f"registry left as it is (the INFO line, said by {LOOKUP_SURFACES}). "
+    "Otherwise the entry is neither reused nor moved and a new id is "
+    "minted, which a loom.Run says once per key in a run (a WARNING; a "
+    "later miss of the key says registry-entry-missing); a run that "
+    "updates the registry records the new id under the lower-case key, as "
+    "its line says. Never said of a key that names a path below the "
+    "registry's root.",
     effect="weaker",
     actor="user",
-    advice="Tell the user which held key the line names, and that no lookup "
-    "reads it. To keep its id they rename that key to the id in lower case "
-    "in the registry file (with several, they keep one and delete the "
-    f"others). Do not edit the registry for them; {ASK_FIRST}",
+    advice="Tell the user which held key the line names. After the INFO "
+    "line there is nothing to do: the id is kept. After a WARNING no "
+    "lookup reads that key: to keep its id they rename it to the id in "
+    "lower case in the registry file, after deleting the entry of that "
+    "lower-case key where the line says the run recorded one (with several "
+    "held, they keep one and delete the others). Do not edit the registry "
+    f"for them; {ASK_FIRST}",
     since="0.25.2",
 )
 

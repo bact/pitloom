@@ -40,6 +40,7 @@ from pitloom.id_registry import (
     FILE_TYPE,
     IdRegistry,
     IdRegistrySession,
+    model_key_case_variants,
     model_name_key,
 )
 from pitloom.messages import emit
@@ -50,6 +51,8 @@ from pitloom.messages.datasets import (
 )
 from pitloom.messages.id_registry_ids import (
     HASH_CHANGED_WARNING_LINE,
+    KEY_CASE_LINE,
+    KEY_CASE_RECORDED_LINE,
     NOT_FOUND_LINE,
     REGISTRY_CONFLICT_TYPE,
     REGISTRY_ENTRY_MISSING,
@@ -193,46 +196,29 @@ _TYPE_WORDS = {
 }
 
 
-def _case_variants(registry: IdRegistry, key: str) -> list[str]:
-    """The keys *registry* holds a model under that
-    :func:`~pitloom.id_registry.model_name_key` folds to *key* in another
-    letter case (``Org-A/Llama`` for ``org-a/llama``), sorted: never an
-    entry recording a SHA-256, nor a key naming a path below the registry's
-    root (a model file's key, never looked up by a name), and none when
-    that root cannot be read."""
-    found = sorted(
-        name
-        for (type_name, name), entry in registry.elements.items()
-        if type_name == AI_PACKAGE_TYPE
-        and name != key
-        and entry.sha256 is None
-        and model_name_key(name) == key
-    )
-    if not found:
-        return found
-    try:
-        root = registry.root_dir()
-    except OSError:
-        return []
-    return [name for name in found if not os.path.lexists(root / name)]
-
-
 def warned_key_case(
-    registry: IdRegistry, key: str, session: IdRegistrySession | None
+    registry: IdRegistry,
+    key: str,
+    session: IdRegistrySession | None,
+    *,
+    recorded: bool = False,
 ) -> bool:
     """Say the one ``WARNING:`` (``registry-entry-missing/key-case``) for
     a model *key* that *registry* holds only in another letter case
-    (:func:`_case_variants`), once per key in *session* (each time without
-    one); whether it was said. Nothing is reused or moved."""
-    variants = _case_variants(registry, key)
-    if not variants or (
-        session is not None and not session.first_said("model-key-case", key)
-    ):
+    (:func:`~pitloom.id_registry.model_key_case_variants`), once per key
+    in *session* (each time without one); whether it was said. No held
+    entry is reused or moved. With *recorded*, the caller records the model
+    under *key* in this run: the line says so (its own once), since a
+    rename onto *key* then needs that new entry deleted first."""
+    variants = model_key_case_variants(registry, key)
+    topic = "model-key-case-recorded" if recorded else "model-key-case"
+    if not variants or (session is not None and not session.first_said(topic, key)):
         return False
     emit(
         log,
         REGISTRY_ENTRY_MISSING_KEY_CASE,
         logging.WARNING,
+        line=KEY_CASE_RECORDED_LINE if recorded else KEY_CASE_LINE,
         entity=key,
         entities=variants,
     )
@@ -265,13 +251,19 @@ def warn_registry_miss(
     ``registry-entry-missing/key-case``, ``registry-conflict/type`` or
     ``registry-entry-missing``. A model's *name*, as given, is looked up by
     its :func:`~pitloom.id_registry.model_name_key` (a Hub id with an owner
-    in lower case), looked for under another type as given and as that
-    key, and shown as given."""
+    in lower case) and shown as given. That key is never the name of a
+    model's file, but a path-shaped *name* in mixed case folds to one that
+    misses the file's own entry: with *unhashed*, an entry recording a
+    SHA-256 under *name* as given says so too, and a model held under
+    *name* as given is never said to be held under another type (looked
+    for as given and as that key)."""
     model = type_name == AI_PACKAGE_TYPE and not by_path
     key = model_name_key(name) if model else name
     entry = registry.get(type_name, key)
+    as_given = registry.get(type_name, name) if entry is None else None
     kind = _TYPE_WORDS.get(type_name, "entity")
-    if entry is not None:
+    unvouched = unhashed and as_given is not None and as_given.sha256 is not None
+    if entry is not None or unvouched:
         message, line = (
             (REGISTRY_HASH_MISSING, UNHASHED_LINE)
             if unhashed
@@ -281,9 +273,13 @@ def warn_registry_miss(
         return
     if model and warned_key_case(registry, key, session):
         return
-    if model and any(
-        registry.has_name(spelling, other_than=AI_PACKAGE_TYPE)
-        for spelling in (name, key)
+    if (
+        model
+        and as_given is None
+        and any(
+            registry.has_name(spelling, other_than=AI_PACKAGE_TYPE)
+            for spelling in (name, key)
+        )
     ):
         emit(log, REGISTRY_CONFLICT_TYPE, logging.WARNING, line=TYPE_LINE, entity=name)
         return

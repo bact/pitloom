@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -227,8 +227,14 @@ release ships.
   (`docs/id-registry-keys.md`, "What changed for an existing registry"),
   nor is a capital-letter `owner/name` entry: it is neither reused nor
   moved, and a `loom.Run` miss names it once per key in a run
-  (`registry-entry-missing/key-case`, `_loom_caller._case_variants`: never a
-  hashed entry or a key naming a path below the root). Round 1 found such an
+  (`registry-entry-missing/key-case`,
+  `id_registry._key_case.model_key_case_variants`: never a key naming a path
+  below the root). The one such entry recording the SHA-256 of the model
+  file read is the same model by its content: `IdRegistrySession.lookup_key`
+  reuses its id on every route and moves nothing (0.25.1 wrote a hashed
+  `Org-A/Llama` for a loom model outside the root; excluding every hashed
+  entry lost its id with no line). A key whose first part the Hub reserves
+  (`models/Foo.gguf`) is not folded. Round 1 found such an
   entry reported as `registry-conflict/type`; round 2 reused and moved it
   (`held_model_spelling`), which round 3 found matched a real model file's
   path key (`-e models/foo.gguf` moved `models/Foo.gguf`'s entry) and was
