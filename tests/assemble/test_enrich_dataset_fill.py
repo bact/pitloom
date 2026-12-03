@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A local model card that gives the location of a dataset the model file
-already names: ``--enrich`` records it; a ``loom enrich`` fragment cannot
-carry it and says so once per dataset (``field-not-recordable/fragment``).
+already names: ``--enrich`` records it; a ``loom enrich`` or
+``enrich_model()`` fragment cannot carry it and says so once per dataset, in
+the surface's wording (``field-not-recordable/fragment``).
 
 See also: tests/extract/remote/test_huggingface_dataset_routes.py (the
 reader routes).
@@ -21,12 +22,17 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
+from pitloom.assemble import enrich_model
 from tests.extract.ai_model.gguf_builders import STRING, array, gguf_file, string
 
 pytestmark = pytest.mark.platform
 
 _PAGE = "https://huggingface.co/datasets/o/d"
 _CODE = "field-not-recordable/fragment"
+_CANNOT = (
+    "DATASET='O/D': an enrichment fragment cannot carry its download "
+    "location from the model card; "
+)
 
 
 def _model(tmp_path: Path, card: list[str]) -> Path:
@@ -48,18 +54,26 @@ def _run(
     monkeypatch.setattr(sys, "argv", ["loom", *argv, "-o", str(out)])
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert __main__.main() == 0
+    return _datasets(out), _said(caplog)
+
+
+def _datasets(out: Path) -> list[tuple[str, str | None]]:
+    """The name and download location of each dataset of the SBOM *out*."""
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
-    datasets = [
+    return [
         (e["name"], e.get("software_downloadLocation"))
         for e in graph
         if e["type"] == "dataset_DatasetPackage"
     ]
-    said = [
+
+
+def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
+    """The level and text of each ``field-not-recordable/fragment`` line."""
+    return [
         (r.levelno, r.getMessage())
         for r in caplog.records
         if getattr(r, "pitloom_code", None) == _CODE
     ]
-    return datasets, said
 
 
 @pytest.mark.parametrize(
@@ -79,8 +93,20 @@ def test_a_fill_the_fragment_cannot_carry_is_said_once(
     assert enriched == [("O/D", _PAGE if filled else None)] and not said
     fragment, said = _run(monkeypatch, caplog, "enrich", model)
     assert fragment == []  # no element the base's dataset could merge with
-    line = (
-        "DATASET='O/D': an enrichment fragment cannot carry its download "
-        "location from the model card; use --enrich to record it"
-    )
+    line = _CANNOT + "use --enrich to record it"
     assert said == ([(logging.WARNING, line)] if filled else [])
+
+
+def test_the_library_names_its_own_call(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``enrich_model()`` says the call that records the location, not the
+    flag."""
+    model = _model(tmp_path, [_PAGE])
+    out = tmp_path / "fragment.json"
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        enrich_model(model, output_path=out)
+    assert _datasets(out) == []
+    line = _CANNOT + "generate_model_sbom(enrich=True) records it"
+    assert _said(caplog) == [(logging.WARNING, line)]

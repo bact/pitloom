@@ -54,7 +54,10 @@ from pitloom.id_registry import (
     model_name_key,
 )
 from pitloom.messages import emit
-from pitloom.messages.model_fields import FIELD_NOT_RECORDABLE_FRAGMENT
+from pitloom.messages.model_fields import (
+    FIELD_NOT_RECORDABLE_FRAGMENT,
+    FRAGMENT_DATASET_FILL_LINES,
+)
 
 log = logging.getLogger(__name__)
 
@@ -242,7 +245,13 @@ def build_enrichment_fragment(
     for name in dict.fromkeys(
         name for result in enrichment_results for name in result.filled_datasets
     ):
-        emit(log, FIELD_NOT_RECORDABLE_FRAGMENT, logging.WARNING, dataset=name)
+        emit(
+            log,
+            FIELD_NOT_RECORDABLE_FRAGMENT,
+            logging.WARNING,
+            line=FRAGMENT_DATASET_FILL_LINES,
+            dataset=name,
+        )
 
     escapes = StatementEscapes()
     new_datasets = [

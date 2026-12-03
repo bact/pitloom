@@ -25,6 +25,7 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.logging_config import field_loss_suffix
+from pitloom.messages._surface import Twins
 from pitloom.messages._types import Line, Message
 
 #: What a line ends in: the fields left unset.
@@ -192,30 +193,37 @@ FIELD_NOT_RECORDABLE: Final = Message(
     since="0.23.0",
 )
 
+_FRAGMENT_FILL: Final = (
+    "DATASET=%(dataset)s: an enrichment fragment cannot carry its download "
+    "location from the model card; "
+)
 #: A dataset location a local model card fills, which an enrichment
-#: fragment cannot carry.
-FRAGMENT_DATASET_FILL_LINE: Final = Line(
-    level="WARNING",
-    template="DATASET=%(dataset)s: an enrichment fragment cannot carry its "
-    "download location from the model card; use --enrich to record it",
+#: fragment cannot carry, ended by what records it on each surface (the
+#: hook makes no fragment).
+FRAGMENT_DATASET_FILL_LINES: Final = Twins.no_hook(
+    cli=Line(level="WARNING", template=_FRAGMENT_FILL + "use --enrich to record it"),
+    library=Line(
+        level="WARNING",
+        template=_FRAGMENT_FILL + "generate_model_sbom(enrich=True) records it",
+    ),
 )
 
 FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
     code="field-not-recordable/fragment",
     condition="not-recordable",
-    lines=(FRAGMENT_DATASET_FILL_LINE,),
+    lines=FRAGMENT_DATASET_FILL_LINES.members,
     summary="A local model card gives the download location of a dataset "
     "the model file already names (a Hub dataset page). An enrichment "
     "fragment (loom enrich, enrich_model()) has no element it can merge "
     "into that dataset, so it cannot carry the location. Said once per "
     "dataset.",
-    did="Wrote the fragment without the location; the SBOM of a run with "
-    "--enrich records it.",
+    did="Wrote the fragment without the location; the model's SBOM made "
+    "with enrichment (--enrich, generate_model_sbom(enrich=True)) records it.",
     effect="thinner",
     actor="user",
     advice="Tell the user the merged SBOM lacks the dataset's location from "
-    "the model card; generating the model's SBOM with --enrich records it. "
-    "Do not run it for them.",
+    "the model card; generating the model's SBOM with enrichment, as the line "
+    "says, records it. Do not run it for them.",
     subject_key="DATASET",
     since="0.25.2",
 )

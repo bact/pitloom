@@ -54,15 +54,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   enrich, enrich_model()) has no element it can merge into that dataset, so it
   cannot carry the location. Said once per dataset.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the fragment without the location; the SBOM of a run
-  with --enrich records it.
+- **Pitloom did**: Wrote the fragment without the location; the model's SBOM
+  made with enrichment (--enrich, generate_model_sbom(enrich=True)) records it.
 - **Tell the user**: the merged SBOM lacks the dataset's location from the model
-  card; generating the model's SBOM with --enrich records it. Do not run it for
-  them.
+  card; generating the model's SBOM with enrichment, as the line says, records
+  it. Do not run it for them.
 - **Lines**:
 
   ```text
   WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; use --enrich to record it [field-not-recordable/fragment]
+  WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment]
   ```
 
 ### `hyperparameter-conflict`
