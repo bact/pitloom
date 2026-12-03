@@ -303,7 +303,8 @@ def generate_pypi_sbom_with_download(
 
 
 @functools.wraps(generate_pypi_sbom_with_download)
-def generate_pypi_sbom(url: str, **kwargs: Any) -> str:
+def generate_pypi_sbom(*args: Any, **kwargs: Any) -> str:
     """:func:`generate_pypi_sbom_with_download`, returning the SBOM alone;
-    it takes the same parameters (its signature is that function's)."""
-    return generate_pypi_sbom_with_download(url, **kwargs).sbom
+    it takes the same parameters (its signature is that function's), and
+    passes them on unbound, so its bool check runs before anything else."""
+    return generate_pypi_sbom_with_download(*args, **kwargs).sbom
