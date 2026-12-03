@@ -38,6 +38,9 @@ _ALSO_PUBLIC = ("pitloom.core.config.PitloomConfig",)
 _OWN_CHECK = {"pitloom.loom.Run", "pitloom.loom.set_model"}
 #: A value no bool parameter takes.
 _TRUTHY = "false"
+#: A value for each required argument a documented callable has, so the call
+#: reaches the check; nothing is fetched, as the check comes first.
+_REQUIRED = {"url": "https://files.pythonhosted.org/packages/x/x-1-py3-none-any.whl"}
 
 
 def _documented() -> Iterator[tuple[str, Any]]:
@@ -104,8 +107,13 @@ def test_every_documented_bool_parameter_refuses_another_type(
 ) -> None:
     """Refused before the call needs any other argument: the check runs
     first, so nothing is read, fetched or built."""
+    required = {
+        parameter: _REQUIRED[parameter]
+        for parameter, spec in inspect.signature(function).parameters.items()
+        if spec.default is inspect.Parameter.empty and parameter in _REQUIRED
+    }
     with pytest.raises(CodedTypeError) as caught:
-        function(**{name: _TRUTHY})
+        function(**required, **{name: _TRUTHY})
     assert code_of(caught.value) == "option-invalid"
     said = f"{_expected_name(function, name)}: must be True or False, got a string"
     assert str(caught.value) == f"{said} 'false'"
