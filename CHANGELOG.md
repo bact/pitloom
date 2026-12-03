@@ -91,7 +91,7 @@ and this project adheres to
   ([#647])
 - Hub model card datasets: only a Hub dataset id or page gets a location, a
   page is named by its id; a URL naming a file warns that the repository is
-  read ([#650])
+  read ([#650], [#653])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -122,6 +122,7 @@ and this project adheres to
 [#650]: https://github.com/bact/pitloom/pull/650
 [#651]: https://github.com/bact/pitloom/pull/651
 [#652]: https://github.com/bact/pitloom/pull/652
+[#653]: https://github.com/bact/pitloom/pull/653
 
 ## [0.25.1] - 2026-11-28
 
