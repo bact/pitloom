@@ -65,8 +65,13 @@ deprecated id in a tag stays as written, no guess): report it with the licence
 it concerns. LicenseID's `input: too few words for
 text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
-a bundled library's) gives no detected licence, silently, and no later licence
-file is read: no single id is its licence. Not a failure.
+a bundled library's; or a notice of one licence before another's text) gives
+no detected licence, and no later licence file is read: no single id is its
+licence (`[license-ambiguous/several-texts]`). A file that is only a notice
+of a licence nothing stated agrees with gives none either, and the next file
+is read (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay
+the advice. Every rule, with examples:
+<https://bact.github.io/pitloom/licence-decision-rules/>.
 
 If the preflight failed, generate anyway and report the line. Do not run a
 network `licenseid update` or regenerate unasked: ask; non-interactive: report

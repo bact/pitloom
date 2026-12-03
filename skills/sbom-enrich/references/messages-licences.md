@@ -62,12 +62,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   here it states none, or another.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Concluded no licence from the file and reported no conflict
-  with the stated licence; read the next licence file. Said once per file per
-  process.
+  with the stated licence; read the next licence file. Said once per file and
+  text per process.
 - **Nothing to do**: Nothing to do: a notice points to a licence and is not its
-  text, so the SBOM concludes none from it. If the package is under that
-  licence, its author states it as an SPDX license expression (project.license,
-  PEP 639) and the file then agrees.
+  text, so the SBOM concludes none from it. If the package or model is under
+  that licence, its author states it in its metadata as an SPDX license
+  expression (project.license, PEP 639, for a project; License-Expression for a
+  distribution; the license key of a Hugging Face model card), and the SBOM then
+  records that licence.
 - **Lines**:
 
   ```text
@@ -84,11 +86,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   not say whether they combine with AND or OR.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Concluded no licence from the file, stated or not, and read
-  no licence file after it; said once per file per process.
+  no licence file after it; said once per file and text per process.
 - **Nothing to do**: Nothing to do: the SBOM keeps the licence the package
-  states and concludes none from the file. If the package is under several
-  licences, its author states them as an SPDX license expression
-  (project.license, PEP 639).
+  states and concludes none from the file. If the package or model is under
+  several licences, its author states them in its metadata as an SPDX license
+  expression (project.license, PEP 639, for a project; License-Expression for a
+  distribution; the license key of a Hugging Face model card).
 - **Lines**:
 
   ```text

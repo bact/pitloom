@@ -251,8 +251,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Pitloom did**: Read the model's files from the repository the Hub names, and
   named the model by the id given: its name, URL, PURL name and ID registry key
   are that id's, so a run the Hub does not answer (offline, rate-limited) names
-  it the same; its document id, spdxIds and PURL commit follow the commit the
-  Hub answers with. The new id is in this line only, not in the SBOM.
+  it the same; its document id and PURL commit follow the commit the Hub answers
+  with, and so does its spdxId unless an ID registry pins it. The new id is in
+  this line only, not in the SBOM.
 - **Tell the user**: the Hub now names the model by the id the line gives, and
   that the SBOM keeps the id they gave. To name it by the new id they give that
   id instead; with an ID registry they then use it in every run that names the

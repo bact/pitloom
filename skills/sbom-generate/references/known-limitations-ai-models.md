@@ -104,9 +104,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   typed in another letter case is named as the Hub spells it
   (`[url-moved/hub-id-case]`); `https://hf.co/gpt2` (no owner) is refused. A
   moved model keeps the id given (`[url-moved/hub-id]`): tell
-  the user the new id, which they then give in every run and registry entry;
-  its document id and spdxIds differ when the Hub does not answer (no commit,
-  no version), unless a registry pins it.
+  the user the new id, which they then give in every run and registry entry.
+  When the Hub does not answer (no commit, no version), the model's spdxId
+  differs from an answered run's, unless an ID registry pins it; the
+  document id differs either way.
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
@@ -187,7 +188,13 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `artifact-metadata` annotation's `metadata` (kept as read; not every
   field, e.g. an ONNX graph name) or the model file, and for an
   enrichment `statement` the README or model card. Which fields are escaped:
-  <https://bact.github.io/pitloom/metadata-reading-back/>.
+  <https://bact.github.io/pitloom/metadata-reading-back/>. Every other
+  agent, tool, licence, relationship and creation comment of the document is
+  escaped the same way, one line per element: `WARNING: ELEMENT=<spdx-id>:
+  invisible or bidi control characters written as \uXXXX in <properties>
+  [text-unsafe]`; a fragment merge escapes each fragment as it loads it:
+  `WARNING: Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
+  characters written as \uXXXX in <properties> [text-unsafe]`.
 - `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
   (written in ai_typeOfModel) [field-not-recordable]`, once per model: the
   architecture has no property of its own, so it is recorded beside the model
