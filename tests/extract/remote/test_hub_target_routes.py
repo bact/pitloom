@@ -283,6 +283,6 @@ def test_enrich_model_reads_a_reserved_bare_id_as_a_missing_path(
     """Not called a Hugging Face model: the Hub reserves its first part."""
     monkeypatch.chdir(tmp_path)
     assert _raised(enrich_model, target) == (
-        f"input-not-found model file not found: '{target}'"
+        f"input-not-found model file not found: '{Path(target)}'"
     )
     assert _raised(enrich_model, "o/m").startswith("option-invalid ")
