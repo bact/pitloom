@@ -1,0 +1,117 @@
+---
+Created: 2026-12-03
+Last-Modified: 2026-12-03
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Hand-over from 0.25.2: licence rules for the code stage
+
+See also: [asserter-licence.md](asserter-licence.md) (the licence field;
+its "Today's detection path" is the 0.25.2 code),
+[asserter-licence-points.md](asserter-licence-points.md) (the variant
+ruling of 2026-11-19), [README.md](README.md) (the claim model),
+[licence-variant-evidence.md](../licence-variant-evidence.md) (option G),
+[licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md) (a row
+beside several texts, by file name), [roadmap.md](../roadmap.md)
+("After 0.25.2").
+
+**Status:** notes for the taxonomy session, which paused until 0.25.2
+was released. Built in #651 and #652; ruled by the owner on 2026-12-03.
+Nothing here changes a ruling of this folder; where a 2026-12-03 ruling
+and an older one meet, the point is listed under "To reconcile" and is
+the code stage's to decide.
+
+## What 0.25.2 built
+
+- **One reading per text** (`extract/_license_text_match.py`,
+  `read_license_text`): the steps are in
+  [asserter-licence.md](asserter-licence.md#todays-detection-path-651-652-licenseid-0101).
+- **A `Rule` provenance key** (`rule` in the provenance Annotation) on
+  every licence read from a project's, a dependency's or a Hub model's
+  licence files: the id of the branch that decided it. Defined once in
+  `extract/_license_rules.py`; the user-facing list is in
+  `docs/metadata-provenance-licences.md`, "Licence rules", and is checked
+  against the constants by `tests/extract/test_license_rules.py`:
+
+  | Rule | Decided by |
+  | --- | --- |
+  | `stated-in-file` | a file states an SPDX id or expression (tag, `CITATION.cff`, `codemeta.json`) |
+  | `single-text` | one whole text no other List id shares |
+  | `variant-default` | twins share the text, nothing picks: LicenseID's default (a guess) |
+  | `text-variant` | the text, whole or a notice, states its variant; it wins over a stated twin |
+  | `stated-twin` | twins share the text; the stated licence picks one |
+  | `stated-agrees` | only a notice or fragment, concluded because a stated id agrees |
+  | `stated-tie` | two texts ranked first alike; the stated one wins |
+
+- **Two `INFO:` lines**, once per file and text:
+  `license-ambiguous/notice` (a notice no stated id agrees with) and
+  `license-ambiguous/several-texts` (a file of several licences; none
+  concluded from it, the licences named and sorted).
+- **A stated id** is any id `classify_license` reads in the stated value,
+  List names included (`Apache License 2.0`).
+- **Field spelling:** a `{text = ...}` table is `project.license.text`; a
+  `{file = ...}` table is `project.license`, alike on the CLI, the hook
+  and the sdist route.
+
+## Rulings of 2026-12-03 (owner)
+
+1. **Declared** is what the source says, normalised only from its own
+   text (a name to an id, `Normalized-From` kept). Nothing from another
+   source changes or replaces it. A project's stated notice stays
+   declared as written beside a licence file that agrees with it.
+2. **Concluded** is Pitloom's judgement; the rule that decided it is
+   recorded (`Rule`), and the user-facing licence-decision-rules page
+   lists the rules by the same ids.
+3. **Several declared and several concluded licences may coexist**, each
+   recorded as its own value.
+4. A lone first-ranked notice or fragment concludes only when a stated id
+   agrees; when `variant_stated` is set, the text's own variant wins over
+   a stated twin; a notice that agrees with no stated licence is
+   documented and said at `INFO:`.
+5. A file holding several licences gives none, said once at `INFO:`.
+6. **The dependency route stays as #569 built it**, in line with the
+   ruling of 2026-11-16 here: a dependency's licence files are its
+   declaration; a different stated text stays declared beside them with a
+   conflict annotation. An idea to give dependencies a concluded side fed
+   by their files was dropped, as it would reverse that ruling.
+7. **The variant guess** stays LicenseID's default for 0.25.2, marked
+   `variant-default`; a setting not to guess (the concluded licence stays
+   as declared, `GPL-2.0`, unless evidence picks a variant) comes after
+   0.25.2 ([roadmap.md](../roadmap.md)).
+8. **A licence from a file of several texts by its file name** (the
+   Apache and REUSE naming conventions; generic names such as `LICENSE`,
+   `COPYING` give nothing) comes after 0.25.2
+   ([licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md)).
+
+## To reconcile in the code stage
+
+- **`Rule` on a declared value.** The code puts `Rule` on every licence
+  read from licence files, also where it is declared: a project that
+  states none, a dependency's files, a Hub repository. Under the claim
+  model these are the originator's `matched` readings, not `sbom-tool`
+  conclusions ([asserter-licence.md](asserter-licence.md), the
+  `originator` rows). Map each id onto the facets: which are a
+  technique of `Method`, which a `Change` step (`variant-default` is the
+  guess ruled on 2026-11-19 to be marked `expanded`), and which a
+  rationale of an `sbom-tool` conclusion (`stated-agrees`, `stated-twin`,
+  `stated-tie`, `text-variant` pick among the originator's statements).
+- **The project route still concludes a file's match** beside a stated
+  licence (the "Licence paths" rows that change). Ruling 1 and 2 of
+  2026-12-03 and the ruling of 2026-11-16 agree that a file's match is
+  declared; the code stage moves it, keeping a concluded licence only
+  where a rule picked or combined.
+- **The dependency route folds an agreeing header into the file's id**
+  (one declared licence, the header kept as `Normalized-From`). Item 2 of
+  2026-11-16 ("equal: one declared licence") allows it; ruling 1 of
+  2026-12-03 read strictly (normalised only from its own text) does not.
+  Decide which reading holds.
+- **The variant guess:** 2026-11-19 records `-only` marked as a guess;
+  option G ([licence-variant-evidence.md](../licence-variant-evidence.md))
+  writes the retired id; 2026-12-03 keeps the guess as `variant-default`
+  now and adds a setting not to guess later. One rule for a bare text
+  with no other statement.
+- **A `{file = ...}` table** is recorded as `project.license` with
+  `Method: licenseid_detection` and no `Rule` (a declaration, not a
+  judgement). Decide its `Source` and `Basis` under the claim model.

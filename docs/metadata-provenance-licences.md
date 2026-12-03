@@ -243,13 +243,13 @@ These provenance keys record what changed, in the entry's `license` field:
 | `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
 | `Expansion-1` | A qualifier written out, apart from the respelling: `plus_to_or_later` (`GPLv3+`), `stated_qualifier` (`GPL 3.0 or later`, `MIT or later`). |
 | `Tool` | The LicenseID version that read it. |
-| `Rule` | On every licence read from a licence file: the concluded licence; the declared one of a project that states none; a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it, one of the ids below. |
+| `Rule` | On every licence Pitloom reads from a project's, a dependency's or a Hub model's licence files (not one the metadata declares through `project.license.file` or a `License` field): the concluded licence; the declared one of a project that states none; a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it, one of the ids below. |
 
 ### Licence rules
 
-Each licence read from a project's or a dependency's licence files names
-the rule that decided it in its provenance (`Rule: single-text`, `rule`
-in a provenance Annotation):
+Each licence read from a project's, a dependency's or a Hub model's
+licence files names the rule that decided it in its provenance
+(`Rule: single-text`, `rule` in a provenance Annotation):
 
 | Rule | When |
 | --- | --- |

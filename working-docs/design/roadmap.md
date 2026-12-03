@@ -63,7 +63,9 @@ review before each release tag. See
   `pyproject.toml`): the concluded licence stays as declared (`GPL-2.0`)
   unless a notice, a classifier or a stated variant supports one, instead
   of LicenseID's default (rule `variant-default`). Whether it is the
-  default is to be decided then (#652).
+  default is to be decided then, with the rulings it meets (2026-11-19,
+  option G); see
+  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
 
 ### Carried over from 0.21.0
 

@@ -14,7 +14,8 @@ the default asserter and the field table; this page was part of it until
 [basis.md](basis.md), [README.md](README.md) (the claim model),
 [asserter-licence-measurement.md](asserter-licence-measurement.md) (what
 LicenseID answered: 0.9.0 on 2026-11-19, 0.10.0 on 2026-11-28; today's
-detection path), [asserter-licence-points.md](asserter-licence-points.md)
+detection path), [handover-0-25-2.md](handover-0-25-2.md) (what 0.25.2
+built and left for the code stage), [asserter-licence-points.md](asserter-licence-points.md)
 (the licence points and their rulings),
 [resweep-rulings.md](resweep-rulings.md) (C6), [reason.md](reason.md).
 
@@ -95,28 +96,39 @@ its card): today the second of each pair is not compared at all, and
 both will be declared. The code stage runs a probe corpus through HEAD
 and the tree and lists every relationship that moves.
 
-### Today's detection path (#651, LicenseID 0.10.1)
+### Today's detection path (#651, #652, LicenseID 0.10.1)
 
 One function, `read_license_text` (`extract/_license_text_match.py`),
 reads each text once, as written, asks LicenseID `detect()` with no
-option, gives no id for a file of two or more List texts and ends the
-file search there (#554, #563), and else takes the rows ranked first
-(the top `score`, at 0.85 or more). When every other one is in the
-first's `same_text` (one text), a stated id among them wins whatever the
-coverage, else the first unless the input is only a fragment of its text
-(`coverage` under 0.8, not in `texts`): a notice gives an id only when
-the stated id agrees, and says one `INFO:` per file
-(`license-ambiguous/notice`) when not. A row whose `variant_stated` is
-`True` keeps its id beside a stated twin. Of several texts, a stated id
-among them or their twins wins unless the input is a fragment of its
-text; else a tie, no id. It reads `score`, `coverage`, `same_text`,
-`texts` and `variant_stated`; it ignores `exact`, `similarity` and
-`method`. A match is written
-`Source: <file> | Method: licenseid_detection | Tool:
-licenseid==<version>` (the Hub leaves out
-`Tool`, PIT-11). Nothing is said for a file below the gate, a tie, a
-file of several texts, or a G2 difference (PIT-18). The rule and its
-sweep: [adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md);
+option, and takes the rows ranked first (the top `score`, at 0.85 or
+more). A file of two or more List texts, or a notice ranked first beside
+the whole text of a licence outside its `same_text` (python-dateutil:
+an Apache-2.0 notice, then BSD-3-Clause), gives no id and ends the file
+search (#554, #563, #652); it says one `INFO:` per file and text
+(`license-ambiguous/several-texts`, the licences sorted). When every
+other first-ranked row is in the first's `same_text` (one text), a
+stated id among them wins whatever the coverage, else the first unless
+the input is only a fragment of its text (`coverage` under 0.8, not in
+`texts`): a notice gives an id only when a stated id agrees, and says
+one `INFO:` per file (`license-ambiguous/notice`) when not. A stated id
+is any id `classify_license` reads in the stated value, a List name
+included (`Apache License 2.0` agrees with an Apache-2.0 notice; #652).
+A row whose `variant_stated` is `True` keeps its id beside a stated
+twin. Of several texts, a stated id among them or their twins wins
+unless the input is a fragment of its text; else a tie, no id. It reads
+`score`, `coverage`, `same_text`, `texts` and `variant_stated`; it
+ignores `exact`, `similarity` and `method`. A match is written
+`Source: <file> | Method: licenseid_detection | Rule: <id> | Tool:
+licenseid==<version>` (the Hub leaves out `Tool`, PIT-11); `Rule` is one
+of seven ids (`extract/_license_rules.py`, listed in
+`docs/metadata-provenance-licences.md`, "Licence rules"). Nothing is
+said for a file below the gate, a tie, or a G2 difference (PIT-18). A
+stated text (`project.license.text`, a `License` header) stays declared
+as written beside a file that agrees with it on the project route; the
+dependency route still folds an agreeing header into the file's id
+(`Normalized-From`). What #652 hands over to the code stage:
+[handover-0-25-2.md](handover-0-25-2.md). The rule and its sweep:
+[adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md);
 the path at dfa11c14 (two readings, a 0.01 near-tie), step by step:
 [asserter-licence-measurement.md](asserter-licence-measurement.md#todays-detection-path-dfa11c14-licenseid-0100).
 
