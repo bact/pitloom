@@ -242,7 +242,7 @@ def build_enrichment_fragment(
     for name in dict.fromkeys(
         name for result in enrichment_results for name in result.filled_datasets
     ):
-        emit(log, FIELD_NOT_RECORDABLE_FRAGMENT, logging.INFO, dataset=name)
+        emit(log, FIELD_NOT_RECORDABLE_FRAGMENT, logging.WARNING, dataset=name)
 
     escapes = StatementEscapes()
     new_datasets = [

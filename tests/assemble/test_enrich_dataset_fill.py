@@ -80,7 +80,7 @@ def test_a_fill_the_fragment_cannot_carry_is_said_once(
     fragment, said = _run(monkeypatch, caplog, "enrich", model)
     assert fragment == []  # no element the base's dataset could merge with
     line = (
-        "DATASET='O/D': its download location from the model card is written "
-        "with --enrich, not in an enrichment fragment"
+        "DATASET='O/D': an enrichment fragment cannot carry its download "
+        "location from the model card; use --enrich to record it"
     )
-    assert said == ([(logging.INFO, line)] if filled else [])
+    assert said == ([(logging.WARNING, line)] if filled else [])

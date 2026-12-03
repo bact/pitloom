@@ -195,9 +195,9 @@ FIELD_NOT_RECORDABLE: Final = Message(
 #: A dataset location a local model card fills, which an enrichment
 #: fragment cannot carry.
 FRAGMENT_DATASET_FILL_LINE: Final = Line(
-    level="INFO",
-    template="DATASET=%(dataset)s: its download location from the model card is "
-    "written with --enrich, not in an enrichment fragment",
+    level="WARNING",
+    template="DATASET=%(dataset)s: an enrichment fragment cannot carry its "
+    "download location from the model card; use --enrich to record it",
 )
 
 FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(

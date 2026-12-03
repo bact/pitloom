@@ -124,7 +124,7 @@ the table of prefixes.
 | [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](messages-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | INFO | 0.25.2 |
+| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |

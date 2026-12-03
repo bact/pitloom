@@ -76,7 +76,7 @@ def test_the_entries() -> None:
         ("thinner", "user"),
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
-    assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"INFO"}
+    assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"WARNING"}
 
 
 @pytest.mark.parametrize(
@@ -86,13 +86,14 @@ def test_a_line_keeps_its_code_through_the_scans_frame(
     message: Any, line: Line
 ) -> None:
     """A reader's line is said again after ``FORMAT=... FILE=...: `` (a
-    ``WARNING``); an error holding a line break is escaped first."""
+    ``WARNING`` the relay frame allows); an error holding a line break is
+    escaped first."""
     values = {name: SAMPLES[name] for name in line.fields}
     if "error" in values:
         values["error"] = "bad\nINFO: forged"
     text = line.render(values)
     assert "\n" not in text
-    if line.level == "WARNING":
+    if RELAY_FRAME.allows(message.code, line.level):
         text = RELAY_FRAME.render({"format": "hdf5", "file": "d/m.h5"}) + text
     assert relay_extra(message.code, line.level, text) == {CODE_ATTR: message.code}
     assert trusted_message(f"{line.level}: {text} [{message.code}]") is message
