@@ -76,6 +76,8 @@ and this project adheres to
   before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 - A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
+- A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
+  `id import` leaves its package out of the ID registry ([#639])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -98,6 +100,7 @@ and this project adheres to
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
 [#638]: https://github.com/bact/pitloom/pull/638
+[#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
 
 ## [0.25.1] - 2026-11-28

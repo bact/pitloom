@@ -40,7 +40,11 @@ from pitloom.id_registry._ambiguous import (
     unique_file_keys,
 )
 from pitloom.id_registry._harvest._index import SpdxIdIndex
-from pitloom.id_registry._harvest._skip import unrecordable, without_base_stubs
+from pitloom.id_registry._harvest._skip import (
+    unrecordable,
+    without_base_stubs,
+    without_placeholder_roots,
+)
 from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
@@ -273,7 +277,10 @@ def _harvest_elements(
     its id reserved) neither counts toward nor blocks one, nor does a
     base-model stub (:func:`~pitloom.id_registry._harvest._skip.without_base_stubs`),
     left out on every route. *imported*: ``id
-    import`` (see :func:`_import_sbom_element`), else a run's auto-harvest,
+    import`` (see :func:`_import_sbom_element`), which leaves out a root
+    package of placeholder identity
+    (:func:`~pitloom.id_registry._harvest._skip.without_placeholder_roots`;
+    a run never passes its own), else a run's auto-harvest,
     which first keys its fragment models (:func:`_model_file_keys`).
     *keys*: the keys the run's lookups recorded, or (``id import``) the
     ones :func:`~pitloom.id_registry.import_keys.import_keys` derived.
@@ -287,7 +294,9 @@ def _harvest_elements(
     (see :func:`~pitloom.id_registry._ambiguous._ambiguous_keys`).
     """
     objects = without_base_stubs(sorted_objects, registry.reserve_id)
-    if not imported:
+    if imported:
+        objects = without_placeholder_roots(objects, registry.reserve_id)
+    else:
         objects, keys = _model_file_keys(registry, objects, keys, hashes)
     stale = _stale(objects, keys, hashes)
     skipped = pointer_twins(objects, keys, hashes) | stale

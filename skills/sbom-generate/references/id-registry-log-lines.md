@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -136,6 +136,10 @@ create and choose one), [messages.md](messages.md) (every line's code).
   [registry-identity-missing]` -- a wheel with no usable `.dist-info` or
   `METADATA` name, or an sdist that states no name (a legacy `UNKNOWN` is
   none); the registry is not touched for its package.
+- `INFO: ID registry: package <spdx-id>: identity unknown (no name or
+  placeholder name); not imported [registry-identity-missing]` -- `id
+  import` met an SBOM whose root package has no PURL and no name or the
+  name `unknown`; the rest of the SBOM is imported.
 - `WARNING: FILE=<sbom>: SBOM namespace <why>; the ID registry keeps its
   own, not <namespace> [sbom-invalid]` -- `id import` met an SBOM whose
   document id is not a valid namespace IRI.

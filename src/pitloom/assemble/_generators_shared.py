@@ -22,6 +22,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3_bindings
 from pitloom.core.given_path import TypedPath
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import option_name
+from pitloom.core.spdx_type import compact_type
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import (
@@ -77,11 +78,10 @@ def _harvestable(obj: Any) -> bool:
     holds that file: :func:`pitloom.id_registry._harvest._model_file_keys`);
     an unhashed model's name depends on which AI-format libraries extracted
     it."""
-    get_compact_type = getattr(obj, "get_compact_type", None)
-    compact_type = get_compact_type() if get_compact_type is not None else None
-    if compact_type == AI_PACKAGE_TYPE:
+    type_name = compact_type(obj)
+    if type_name == AI_PACKAGE_TYPE:
         return sha256_of(obj) is not None
-    return compact_type not in _AUTO_HARVEST_EXCLUDED_TYPES
+    return type_name not in _AUTO_HARVEST_EXCLUDED_TYPES
 
 
 def _sync_registry(

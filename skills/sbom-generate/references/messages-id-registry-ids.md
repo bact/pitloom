@@ -31,7 +31,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`registry-hash-conflict`](#registry-hash-conflict) | WARNING, INFO | An element's content is not what its ID registry entry records: the SHA-256 differs, or (a model) the entry records none. Changed bytes are another element, so they get another id. | 0.25.0 |
 | [`registry-hash-conflict/gate`](#registry-hash-conflictgate) | INFO | An SBOM's element has another id than the ID registry entry that records its content's SHA-256, and the element states no hash or an older one. | 0.25.0 |
 | [`registry-hash-missing`](#registry-hash-missing) | WARNING, INFO | An ID registry lookup or pin has no SHA-256 to gate on: the element's content was not hashed (no file, a file gone, or over the hashing cap), or the pin records no hash. A pin given its hash later keeps its id. | 0.25.0 |
-| [`registry-identity-missing`](#registry-identity-missing) | INFO | A package has no name or version to key it by: a wheel or sdist whose metadata states none (Pitloom names it unknown), or a 'loom id generate -e' package pin without '@VERSION'. | 0.25.0 |
+| [`registry-identity-missing`](#registry-identity-missing) | INFO | A package has no name or version to key it by: a wheel or sdist whose metadata states none (Pitloom names it unknown, with no PURL), or a 'loom id generate -e' package pin without '@VERSION'. | 0.25.0 |
 | [`registry-key-ambiguous`](#registry-key-ambiguous) | WARNING, INFO | One ID registry key stands for several things: files whose names are one once NFC-normalised (where the file system keeps both), several held layout aliases (src/ or lib/) of one key, or one name held by several elements of an imported SBOM. | 0.25.0 |
 | [`registry-key-moved`](#registry-key-moved) | INFO | Files moved between a source layout and their installed path (src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup through the layout alias keeps its id, and 'loom id generate' moves the entry to the file's own key. | 0.25.0 |
 | [`registry-path-key-unusable`](#registry-path-key-unusable) | WARNING, INFO | An element's path cannot key it in the ID registry: the file is outside the registry's project root or not there, not a regular file, a model with no unique file holding its SHA-256, or files whose path leads outside the root. The line says why. | 0.25.0 |
@@ -289,20 +289,23 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: INFO.
 - **Means**: A package has no name or version to key it by: a wheel or sdist
-  whose metadata states none (Pitloom names it unknown), or a 'loom id generate
-  -e' package pin without '@VERSION'.
+  whose metadata states none (Pitloom names it unknown, with no PURL), or a
+  'loom id generate -e' package pin without '@VERSION'.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: A package of unknown identity is neither looked up nor
-  recorded: its id is the SBOM's own. A pin without a version holds only a
-  package that states none.
+  recorded, nor imported by 'loom id import': its id is the SBOM's own. A pin
+  without a version holds only a package that states none.
 - **Nothing to do**: Nothing to do: an id is never shared by every release. A
   pin for one release takes 'NAME@VERSION'.
 - **Lines**:
 
   ```text
   INFO: ID registry: package identity unknown; not looked up or recorded [registry-identity-missing]
+  INFO: ID registry: package <spdx-id>: identity unknown (no name or placeholder name); not imported [registry-identity-missing]
   INFO: ID registry: -e <entity> stored without a version: holds only a package that states none [registry-identity-missing]
   ```
+
+- **Since**: 0.25.0; line 2: 0.25.2
 
 ### `registry-key-ambiguous`
 

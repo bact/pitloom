@@ -161,6 +161,8 @@ def test_placeholder_name_skips_registry(
     ]
     ids = [_main_id(sbom) for sbom in sboms]
     assert [_main(sbom)["name"] for sbom in sboms] == ["unknown", "unknown"]
+    # A placeholder is no PyPI project: no PURL claims one.
+    assert not [s for s in sboms if "software_packageUrl" in _main(s)]
     assert not {entry[0] for entry in _PINS.values()} & set(ids)
     assert ids[0] != ids[1]
     assert _doc_id(sboms[0]) != _doc_id(sboms[1])
@@ -188,6 +190,7 @@ def test_real_name_still_uses_registry(
     caplog.set_level(logging.INFO, logger="pitloom")
     sbom = surface(_sdist(tmp_path, "a", _NAMED), reg)  # type: ignore[operator]
     assert _main_id(sbom) == _PINNED
+    assert _main(sbom)["software_packageUrl"] == "pkg:pypi/unknown@1.0"
     assert "package identity unknown" not in caplog.text
 
     fresh = tmp_path / "fresh.json"
