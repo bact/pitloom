@@ -105,10 +105,13 @@ file search there (#554, #563), and else takes the rows ranked first
 first's `same_text` (one text), a stated id among them wins whatever the
 coverage, else the first unless the input is only a fragment of its text
 (`coverage` under 0.8, not in `texts`): a notice gives an id only when
-the stated id agrees. Of several texts, a stated id among them wins
-unless the input is a fragment of its text; else a tie, no id. It
-reads `score`, `coverage`, `same_text` and `texts`; it ignores `exact`,
-`similarity`, `variant_stated` and `method`. A match is written
+the stated id agrees, and says one `INFO:` per file
+(`license-ambiguous/notice`) when not. A row whose `variant_stated` is
+`True` keeps its id beside a stated twin. Of several texts, a stated id
+among them or their twins wins unless the input is a fragment of its
+text; else a tie, no id. It reads `score`, `coverage`, `same_text`,
+`texts` and `variant_stated`; it ignores `exact`, `similarity` and
+`method`. A match is written
 `Source: <file> | Method: licenseid_detection | Tool:
 licenseid==<version>` (the Hub leaves out
 `Tool`, PIT-11). Nothing is said for a file below the gate, a tie, a

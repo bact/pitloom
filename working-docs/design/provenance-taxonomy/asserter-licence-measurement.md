@@ -24,9 +24,10 @@ where a file was read by a person, the section says so. Paths are under
 
 The path as read at dfa11c14. #651 (LicenseID 0.10.1) replaced steps 3
 and 5: one reading, as written; the rows ranked first decide, a stated
-id winning among one text whatever the coverage and among several
-unless the input is a fragment of its text, a fragment giving an id only
-when the stated id agrees, a tie judged by `same_text`. See
+id (or its twin) winning among one text whatever the coverage and among
+several unless the input is a fragment of its text, a text's stated
+variant kept beside a stated twin, a fragment giving an id only when the
+stated id agrees, a tie judged by `same_text`. See
 [adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md)
 and "Today's detection path" in [asserter-licence.md](asserter-licence.md).
 

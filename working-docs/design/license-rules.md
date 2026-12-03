@@ -226,14 +226,25 @@ Text to id (`detect_license_from_text`, `extract/_license_text_match.py`,
   the stated id agrees: the Apache 2.0 notice (coverage about 0.06) is
   `Apache-2.0` with `Apache-2.0` stated and none with nothing stated;
   the one-line MPL 2.0 header is `MPL-2.0-no-copyleft-exception` with
-  that twin stated; an LGPL 2.1 "any later version" notice is
-  `LGPL-2.1-only` with `-only` stated (the twin ranks below, in the
-  first's `same_text`). A row with no `same_text` list is its own text
+  that twin stated. A row with no `same_text` list is its own text
   only.
-- Several texts ranked first: a stated one wins unless the input is
-  only a fragment of its text (one sentence of the MIT grant scores 1.0
-  for 20 licences, so stating any of them concludes nothing); else it
-  is a tie and there is no detection.
+- The text's own variant wins (owner, 2026-12-03): when the row
+  states its variant (`variant_stated` is `True`: an "or (at your
+  option) any later version" notice), a stated twin of the other
+  variant does not win; the row's id stands, so the declared and
+  concluded licences differ visibly. An LGPL 2.1 "any later version"
+  notice with `LGPL-2.1-only` stated is `LGPL-2.1-or-later`. A verbatim
+  text (`variant_stated` `False`, absent or not a bool) lets the stated
+  twin win: astroid's GPL 2.0 text with `-or-later` stated.
+- A fragment ranked first alone that nothing stated agrees with gives
+  no licence and no conflict: one `INFO:` per file,
+  `license-ambiguous/notice` (`FILE=<file>: only a notice or fragment
+  of <expression>; ...`), and the next licence file is read.
+- Several texts ranked first: a stated id among them or their twins
+  (`same_text`, the variant rule above) wins unless the input is only a
+  fragment of its text (one sentence of the MIT grant scores 1.0 for
+  20 licences, so stating any of them concludes nothing); else it is a
+  tie and there is no detection.
 - A row ranked below the first does not win: `JSON`, `Xnet` or
   `FSL-1.1-MIT` stated over a verbatim MIT text concludes `MIT` and the
   mismatch stays visible; a stated twin ranked below counts only

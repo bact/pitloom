@@ -246,8 +246,11 @@ written, and accepts the top detection when its score meets a threshold of
 0.85 (`detect_license_from_text()`). When every row ranked first is in
 the first's `same_text`, the stated one among them wins, else the first,
 unless the text is only a fragment of it (a notice gives a licence only
-when the stated id agrees). Of several texts ranked first, the stated one
-wins unless the text is only a fragment of it, else none (a tie). See
+when the stated id agrees, and is said once per file as an `INFO:`,
+`license-ambiguous/notice`, when not). A text that states its variant
+(`variant_stated`) keeps it beside a stated twin. Of several texts ranked
+first, the stated one or its twin wins unless the text is only a fragment
+of it, else none (a tie). See
 [license-rules.md](../design/license-rules.md#4-declared-or-concluded).
 
 **Declared values: `resolve()`.**

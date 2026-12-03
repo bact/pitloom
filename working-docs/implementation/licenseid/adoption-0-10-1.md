@@ -64,12 +64,25 @@ documents) and whose `texts` does not hold that text.
   `same_text`): a stated id among the first's id and its `same_text`
   wins, whatever the coverage; else the first, unless the input is a
   fragment of its text, which gives none. A stated twin ranked below
-  the first counts through `same_text`: an LGPL 2.1 "any later
-  version" notice ranks `LGPL-2.1-or-later` 0.9187 first and
-  `LGPL-2.1-only` 0.8614 third, and gives `LGPL-2.1-only` with `-only`
-  stated.
-- Several texts ranked first: a stated id among them wins unless the
-  input is a fragment of its text; else a tie, none.
+  the first counts through `same_text`.
+- The text's own variant wins (owner, 2026-12-03): when the row's
+  `variant_stated` is `True`, a stated twin of the other variant does
+  not win and the row's id stands, so the declared and concluded
+  licences differ visibly. An LGPL 2.1 "any later version" notice
+  ranks `LGPL-2.1-or-later` 0.9187 first (`variant_stated` `True`) and
+  `LGPL-2.1-only` 0.8614 third, and gives `LGPL-2.1-or-later` with
+  `-only` stated; a GPL 3 notice gives `GPL-3.0-or-later` beside a
+  stated `GPL-3.0-only`. A `variant_stated` absent or not a bool is
+  `False`: a verbatim text lets the stated twin win.
+- Several texts ranked first: a stated id among them or their twins
+  (the first row's own `same_text`, the variant rule above) wins unless
+  the input is a fragment of its text; else a tie, none.
+- A fragment ranked first alone that nothing stated agrees with is said
+  (owner: "docs + INFO line"): one `INFO: FILE=<file>: only a notice or
+  fragment of <expression>; not concluded without a stated licence that
+  agrees [license-ambiguous/notice]` per file and text per process, on
+  every reader of licence files (a project's, a dependency's, a Hub
+  repository's), with no conflict reported.
 
 So a fragment ranked first (a notice, one sentence) gives a licence
 only when a stated id agrees with it (the owner's ruling, 2026-12-03).
@@ -157,6 +170,18 @@ it (`FSL-1.1-ALv2` beside `Apache-2.0`).
   stated (15 each); nothing else changes, nothing stated (255 to 248)
   or stated. The stated-twin cases (the MPL header, the LGPL notice)
   are not in the 301 files; the tests carry them.
+- The variant rule and a twin in a tie, against e1c80cf9: no answer
+  changes on the 301 files, nothing stated (248) or with the 16 stated
+  values (4,816). With five `-only` ids stated (GPL 2.0 and 3.0, LGPL
+  2.1 and 3.0, AGPL 3.0; 1,505 answers), 10 change, all on two copies
+  of the SPDX licence list's `licenses.json` (poetry-core's,
+  py_spdx_license's): none to the `-or-later` id. LicenseID ranks seven
+  GPL-family `-or-later` rows first there, each `variant_stated`; the
+  stated `-only` is the first's twin, so it now counts, and the file's
+  stated variant wins. Such a data file is no licence-file name; no
+  reader picks it.
+- The `INFO:` line: the 7 Apache 2.0 notices name `Apache-2.0` in 105
+  of the 4,816 stated answers (every stated value but `Apache-2.0`).
 
 ## SBOM sweep
 
@@ -188,6 +213,12 @@ probes, the environment and Pitloom itself; runs `main`/0.10.0,
   declared `Apache-2.0` and python-dateutil its `BSD-3-Clause`, from
   their metadata; the only differences are packages added to the run's
   environment since the first run.
+
+- The variant rule and the `INFO:` line, re-run on every target: no
+  licence relationship changes and no target says
+  `license-ambiguous/notice` (the environment's notice packages state an
+  SPDX licence, so their files are not read; no fixture project holds a
+  notice).
 
 Not measured: Windows, macOS, the manual CLI checks' full run, a
 damaged database.
