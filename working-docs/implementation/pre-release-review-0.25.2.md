@@ -20,7 +20,7 @@ The review over `v0.25.1..0.25.2`: the PRs numbered #577 to #654 (#577 to
 ## Gate results (main a0b0c794; docs head 66df4c2e)
 
 After `66df4c2e`, #654 (merged as `72ad86bd`) changed docs, skills and the
-reference text of three messages (a rule comment, two advice paragraphs);
+a rule's code comment and the reference text of two messages;
 no message a run prints and no SBOM changed.
 
 Local: Linux, the shared `.venv` (CPython 3.14), `PYTHONPATH` on the
