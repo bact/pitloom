@@ -149,7 +149,7 @@ relay, never clone. For a refusal, redirect or model rule, read
 `https://pypi.org/project/<name>/[<version>/]` and read the wheel that fits the
 running Python and platform (Analyzed SBOM; another platform can give another
 SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
-`uvx --from "pitloom>=0.24.0"` or when `loom --version` is 0.24.0 or later**:
+`uvx --from "pitloom>=0.25.1"` or when `loom --version` is 0.24.0 or later**:
 older versions clone it as Git: on one, do not run it; report.
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.

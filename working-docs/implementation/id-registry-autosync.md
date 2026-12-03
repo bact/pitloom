@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-01
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,9 +121,10 @@ the per-call-site shared `claimed` dict this section describes were
 removed in PR A2 -- see "Revised in PR A2" below. The *rule*
 (first-claimant-wins, one shared claim scope per document) is unchanged;
 it is now enforced by `pitloom.id_registry.IdRegistrySession`
-(`id_registry/_session.py`)'s `file_id()`/`entity_id()`/internal
-`_claim()`, one session per document build, instead of the ad hoc
-per-resolver `claimed` dict named below.
+(`id_registry/_session.py`)'s `lookup_id()`/`lookup_package()`/
+`lookup_key()`/`register_id()`, each through the internal `_claim()`,
+one session per document build, instead of the ad hoc per-resolver
+`claimed` dict named below.
 
 `pitloom.id_registry.claim_registry_hit(key, spdx_id, claimed)` is the one
 helper every `_resolve_*_hits` pass calls for each hit it finds: the
@@ -149,17 +150,17 @@ own id and a warning instead of reusing the first model's.
 it has already resolved for the current file pass in a `seen_dirs` set
 -- not just the ones recorded in `dir_hits`, which only holds
 successful claims. A directory whose hit is rejected by the session's
-claim (`IdRegistrySession.entity_id()`, lost the first-claimant race) or
+claim (`IdRegistrySession.lookup_id()`, lost the first-claimant race) or
 whose lookup
 misses adds no `dir_hits` entry either way, so memoising on `dir_hits`
 membership alone would re-look-up and, on a rejection, re-log the same
 `WARNING: ID registry: ... registered for both ...` once per file sharing
 that directory instead of once per directory.
 
-`pitloom.loom`'s `_ActiveRun` has its own claim state
-(`_claim_loom_registry_hit()`), since it isn't a one-pass resolver like
-the three above: `set_model()` or an `add_*_dataset()` call can
-legitimately repeat for the same name/file within one run (e.g. a model
+`pitloom.loom`'s `_ActiveRun` has its own claim scope (its own
+`IdRegistrySession`), since it isn't a one-pass resolver like the three
+above: `set_model()` or an `add_*_dataset()` call can legitimately
+repeat for the same name/file within one run (e.g. a model
 set once before training and once after, with hyperparameters filled
 in). The first call to hit a given registered id claims it; every
 repeat is *unconditionally* a miss and mints its own id plus the
@@ -185,7 +186,7 @@ the registered id).
 
 The generating script's own `software_File`
 (`_build_script_file()`'s `_hash_and_registry_lookup()` hit) goes
-through the same `_claim_loom_registry_hit()` claim as
+through the same session claim as
 `set_model()`/`add_*_dataset()`, not straight to the registry's own id
 -- otherwise a registry where the script's key happens to share an id
 with a dataset/model key (two independently-registered files that were
@@ -318,7 +319,7 @@ element per key in `spdxId` order, so a document with two same-name
 'all'` next to the main package, two pinned versions of one dependency, a
 dependency or main package sharing a phantom stem) swapped ids between runs.
 Now harvest (`IdRegistry.harvest` and `import_sbom`, via
-`_harvest_elements`/`_ambiguous_entity_keys`) never writes a key held by more
+`_harvest_elements`/`_ambiguous_keys` in `id_registry/_ambiguous.py`) never writes a key held by more
 than one element of the document and leaves any existing entry untouched;
 an existing pin goes to the first claimant with the claim `WARNING:`, the
 same on every run; a dependency named like the project (a self-referencing
@@ -339,7 +340,7 @@ non-reader ids come from the code that decides not to look up:
 (`DependencyIdHits.looked_up()`, `ProjectPackageIds.phantom_not_looked_up`),
 `deps.py`/`deps_phantom.py` add each such package's minted id to
 `Spdx3JsonExporter.registry_non_readers`, and `_sync_registry` filters them
-out before `IdRegistry.harvest`, so `_ambiguous_entity_keys` stays the one
+out before `IdRegistry.harvest`, so `_ambiguous_keys` stays the one
 counter. Rejected: re-deriving non-readers at harvest from names or graph
 relationships (a name filter would also drop the main package; a graph
 heuristic would drift from the lookup code). `env` records none: its

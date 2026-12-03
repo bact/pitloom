@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -64,12 +64,11 @@ agree on it.
   changed ...` (`id generate`, `loom.Run`) or `INFO: ... no registry entry
   records its SHA-256 ...` (`project`, `model`, `wheel`); an entry with no
   hash never hits. Two models with one stem are two keys. A model with no file
-  (a Hugging Face id) is keyed by name. Since 0.25.2 the name key of a Hub
-  `owner/name` id is the whole id in lower case (`org-a/llama`, however it
-  is typed; `-e` says `stored as <key>`); a name with no owner, or under a
-  first part the Hub reserves (`models/Foo.gguf`), is kept as given. A 0.25.1
-  entry keyed by the last part (`llama`) is not looked up any more, with no
-  line. Nor is a mixed-case one (`Org-A/Llama`), unless it records the
+  (a Hugging Face id) is keyed by name. The name key of a Hub `owner/name`
+  id is the whole id in lower case (`org-a/llama`, however it is typed; `-e`
+  says `stored as <key>`); a name with no owner, or under a first part the
+  Hub reserves (`models/Foo.gguf`), is kept as given. An entry keyed by the
+  last part only (`llama`) is not looked up, with no line. Nor is a mixed-case one (`Org-A/Llama`), unless it records the
   SHA-256 of the model file a `loom.Run` reads: then that run reuses its id
   (`INFO:`; no other command does). Otherwise a `loom.Run` says one
   `WARNING:` and a new id is minted: `registry-entry-missing/key-case` when

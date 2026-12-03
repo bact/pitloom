@@ -80,7 +80,7 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **A fragment value beats a value read from the file** (generated case
   built, #349): a **catalogue** or fragment value must win over a value read
   from the model; today the earlier element wins ([#150](https://github.com/bact/pitloom/issues/150)).
-  A losing fragment's `generated` claim: [known-bugs.md](known-bugs/extraction-and-fragments.md#p0-in-0210).
+  A losing fragment's `generated` claim: [known-bugs.md](known-bugs/extraction-and-fragments.md#fixed-p0-in-0210).
 - [ ] **Canonical output, next steps**: LF in text values (plan first), stable
   `CreationInfo` IRIs. See
   [canonical-output-followups.md](canonical-output-followups.md),
