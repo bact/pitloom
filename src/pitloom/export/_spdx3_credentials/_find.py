@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import parse_provenance_value
-from pitloom.core.untrusted_text import unescape_display_controls
+from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import find_url_credentials, masked_given_path
 from pitloom.export._spdx3_credentials._fields import (
     ENTRY_SEPARATOR,
@@ -68,8 +68,8 @@ class GraphFinding:
     #: The whole value as written: it holds the credential, so it is never
     #: printed.
     value: str = field(repr=False)
-    #: The value as the detector read it (a format character's escape
-    #: written back, :attr:`Reading.escaped`): what a line shows, masked,
+    #: The value as the detector read it (a display escape written
+    #: back): what a line shows, masked,
     #: so the masker sees what the detector saw. *value* when the same.
     read: str = field(default="", repr=False)
 
@@ -243,6 +243,24 @@ def _first_hit(read: str, reading: Reading) -> Finding | None:
     return next((hit for hit in hits if not hit.weak), hits[0] if hits else None)
 
 
+def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
+    """*value* as read and the first strong credential in it, else the first
+    weak one; ``None`` for none. Read as written, then with every
+    display escape written back, whichever field holds it
+    (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
+    the display escape of a build or a merge runs before this check, as
+    text, percent-encoded or in JSON by the property, so a format character
+    in front of a scheme or inside a parameter name hides nothing."""
+    weak = None
+    for read in dict.fromkeys((value, unescape_display_controls_any(value))):
+        hit = _first_hit(read, reading)
+        if hit is not None and not hit.weak:
+            return read, hit
+        if weak is None and hit is not None:
+            weak = (read, hit)
+    return weak
+
+
 def find_graph_credentials(
     graph: list[dict[str, Any]], *, every_string: bool = False
 ) -> list[GraphFinding]:
@@ -255,10 +273,10 @@ def find_graph_credentials(
         for pointer, value, reading in _values(element, every_string):
             if value in found and not found[value].finding.weak:
                 continue
-            read = unescape_display_controls(value) if reading.escaped else value
-            first = _first_hit(read, reading)
-            if first is None or (value in found and first.weak):
+            hit = _read_hit(value, reading)
+            if hit is None or (value in found and hit[1].weak):
                 continue
+            read, first = hit
             found[value] = GraphFinding(
                 element_name(element),
                 pointer,

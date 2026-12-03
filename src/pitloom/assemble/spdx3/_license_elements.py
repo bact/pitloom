@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.license_individuals import INDIVIDUAL_BY_KIND
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     is_text_wrapper,
@@ -105,6 +106,13 @@ class LicenseElement(NamedTuple):
         return self.spdx_id == INDIVIDUAL_BY_KIND["noassertion"].iri
 
 
+#: The licence element types of the simpleLicensing profile.
+LICENSE_TYPES = (
+    spdx3.simplelicensing_LicenseExpression,
+    spdx3.simplelicensing_SimpleLicensingText,
+)
+
+
 def license_key(
     element: (
         spdx3.simplelicensing_LicenseExpression
@@ -117,11 +125,15 @@ def license_key(
     (``mit`` -> ``MIT``; a classifier ``AND`` and one that is not an
     expression as written, stripped), a text stripped with its lines of
     blank space emptied, as a build records it. A fragment merge
-    unifies licences by it."""
+    unifies licences by it. Either is keyed as read, its display escapes
+    written back (:func:`~pitloom.core.untrusted_text.unescape_display_controls`):
+    a text that ends in a form feed is the same licence escaped or raw,
+    with or without it."""
     if isinstance(element, spdx3.simplelicensing_SimpleLicensingText):
-        text = element.simplelicensing_licenseText or ""
+        text = unescape_display_controls(element.simplelicensing_licenseText or "")
         return TEXT_BODY_KIND, empty_blank_lines(text).strip()
-    value = (element.simplelicensing_licenseExpression or "").strip()
+    expression = element.simplelicensing_licenseExpression or ""
+    value = unescape_display_controls(expression).strip()
     if is_text_wrapper(element):
         # Only a ref Pitloom derived from the text (its hash) names the text;
         # a ref of another spelling may map to a different text per fragment,

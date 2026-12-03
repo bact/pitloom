@@ -264,14 +264,13 @@ def test_one_value_in_two_places_is_one_error_at_the_first() -> None:
 
 
 def test_a_weak_value_seen_first_does_not_hide_the_same_value_refused() -> None:
-    """``?to\\u200bken=`` is weak in a URL field (``&code=``), refused in a
-    Pitloom note, which reads the escape as the character: the refusal
-    wins wherever it stands."""
-    value = "https://h/x?to\\u200bken=S&code=1"
-    graph = [
+    """A URL percent-encoded in a path is weak in a URL field (``?code=``),
+    refused in an identifier, which is read at each decode depth: the
+    refusal wins wherever it stands."""
+    value = "https://h/p/https:%2F%2Fu:S@h.example?code=1"
+    graph: list[dict[str, Any]] = [
         {"spdxId": "urn:a", "software_homePage": value},
-        {"spdxId": "urn:b", "contentType": "application/json"}
-        | {"statement": _statement(value)},
+        {"spdxId": "urn:b", "to": [value]},
     ]
     assert _one(graph[:1]).finding.weak
     found = _one(graph)

@@ -16,6 +16,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._document_main_package import (
     add_creation_bundle,
     build_main_package,
@@ -373,6 +374,7 @@ def build_deployed(
     _build_deployed_document_envelope(
         main_package, metadata.name, doc_uuid, spdx_ci, exporter
     )
+    escape_built_display_text(exporter)
     # Last: after every lookup and record_key of this build.
     exporter.registry_keys.update(session.recorded_keys())
     return exporter

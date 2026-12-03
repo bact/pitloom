@@ -22,9 +22,16 @@ import rfc8785
 
 from pitloom.core.internal_error import InternalError
 from pitloom.core.license_individuals import INDIVIDUAL_BY_COMPACT_NAME
-from pitloom.core.untrusted_text import escape_lone_surrogates_in_elements
+from pitloom.core.untrusted_text import (
+    escape_display_controls_in_license_text,
+    escape_lone_surrogates_in_elements,
+)
 from pitloom.export.spdx3_describe import describe_graph_element
-from pitloom.messages.text import warn_element_surrogates, warn_lone_surrogates
+from pitloom.messages.text import (
+    warn_element_surrogates,
+    warn_lone_surrogates,
+    warn_text_unsafe,
+)
 
 log = logging.getLogger(__name__)
 
@@ -256,7 +263,10 @@ def _annotate_single_relationship(
     node: dict[str, Any], id_to_name: dict[str, str]
 ) -> None:
     """Format and set description on a relationship node, unless it already
-    has one (an empty one included)."""
+    has one (an empty one included). A name it quotes that was left raw (a
+    file's path as on disk) is escaped here as display text is, a licence
+    text's form feed kept, and said (``text-unsafe``, once per
+    relationship)."""
     if "description" in node:
         return
     rel_type = node.get("relationshipType")
@@ -269,7 +279,10 @@ def _annotate_single_relationship(
         id_to_name.get(str(tid)) or str(tid).rsplit("#", maxsplit=1)[-1]
         for tid in to_ids
     ]
-    node["description"] = f"{from_name} {rel_type}: {', '.join(to_names)}"
+    described = f"{from_name} {rel_type}: {', '.join(to_names)}"
+    node["description"] = escape_display_controls_in_license_text(described)
+    if node["description"] != described:
+        warn_text_unsafe(log, ["description"], spdx_id=str(node.get("spdxId")))
 
 
 def annotate_relationships(graph: list[dict[str, Any]]) -> None:
