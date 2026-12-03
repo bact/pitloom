@@ -62,8 +62,8 @@ and this project adheres to
   `quantization` `product quantization` and `qout` ([#614])
 - `embed-wheel` with `SOURCE_DATE_EPOCH` after 2107 clamps the ZIP date to
   2107-12-31 with a `WARNING:`, not a crash ([#628])
-- A project directory whose `[project]` has no `name` (and no setup.cfg/setup.py)
-  fails with `project-name-missing`, not an empty-named package ([#629])
+- A project's `[project]` with no `name` (and no setup.cfg/setup.py) fails its SBOM
+  with `project-name-missing`; config-only reads go on ([#629], [#638])
 - `project_document_id()`, `loom enrich --project-dir` and `enrich_model()`
   give an sdist that states no name the document id its SBOM has ([#631])
 - A wheel's `Name: UNKNOWN` is no name to `embed-wheel`, `verify-wheel` and the
@@ -101,6 +101,7 @@ and this project adheres to
 [#630]: https://github.com/bact/pitloom/pull/630
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
+[#638]: https://github.com/bact/pitloom/pull/638
 [#641]: https://github.com/bact/pitloom/pull/641
 
 ## [0.25.1] - 2026-11-28
