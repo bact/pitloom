@@ -84,6 +84,7 @@ from pitloom.extract.remote import (
     is_git_url,
     is_huggingface_source,
     is_unfetchable_remote,
+    require_hf_model_id,
 )
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.extract.remote.pypi import sdist_hint
@@ -124,6 +125,7 @@ __all__ = [
     "generate_wheel_sbom_with_metadata",
     "merge_fragments",
     "project_document_id",
+    "refuse_malformed_hf_target",
     "target_is_git_url",
     "target_is_pypi_url",
     "target_resolves_to_project",
@@ -183,6 +185,22 @@ def target_is_git_url(target: Path | str) -> bool:
     ``pitloom.cli.commands.generate._run_generate_command`` routes to the
     code path ``loom project <url>`` and ``loom model <url>`` share."""
     return _classify_target(target) == "git"
+
+
+def refuse_malformed_hf_target(target: Path | str) -> None:
+    """Refuse *target* when :func:`generate` reads it as a Hugging Face
+    target that names no model
+    (:func:`~pitloom.extract.remote.huggingface.require_hf_model_id`): a
+    site page, a reserved bare id (``models/typo.gguf``), a malformed URL.
+    Called before any option is settled, so no option's no-effect warning
+    and no missing ``huggingface_hub`` precedes the refusal; ``loom
+    generate`` calls it before its own settling.
+
+    Raises:
+        pitloom.messages.CodedValueError: ``hf-url-invalid``.
+    """
+    if _classify_target(target) == "hf":
+        require_hf_model_id(str(target).strip())
 
 
 def target_resolves_to_project(target: Path | str) -> bool:
@@ -355,6 +373,7 @@ def generate(
     if not target_str:  # blank: stripping must not turn it into "."
         raise input_not_found("target", target)
     classification = _classify_target(target_str)
+    refuse_malformed_hf_target(target_str)
 
     if classification not in ("project", "git", "pypi"):
         # Warns once and resets to defaults, as every

@@ -42,7 +42,7 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
 )
 from pitloom.core.dataset_names import dataset_key
-from pitloom.core.hub_repo_id import is_hub_repo_id
+from pitloom.core.hub_dataset_id import is_hub_dataset_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import REPOSITORY_OWNER_METHOD, originator_names
 from pitloom.core.provenance import provenance_segment
@@ -209,7 +209,8 @@ def add_hub_dataset_metadata(
 ) -> None:
     """Fill each of *datasets* (named by its Hub dataset id, as a model card
     gives it) from its Hub repository, in card order. A name that is not a
-    repository id is not looked up; past :data:`MAX_HUB_DATASET_LOOKUPS`
+    dataset id (:func:`~pitloom.core.hub_dataset_id.is_hub_dataset_id`) is
+    not looked up; past :data:`MAX_HUB_DATASET_LOOKUPS`
     ids, the rest are not either, with one ``WARNING:`` naming *where* (the
     model). A repeat of a dataset (:func:`~pitloom.core.dataset_names.dataset_key`)
     is not looked up again: the caller lists each dataset once
@@ -219,7 +220,7 @@ def add_hub_dataset_metadata(
     if not hub.asks_hub:
         return
     ids = list(dict.fromkeys(dataset_key(r.metadata.name) for r in datasets))
-    ids = [i for i in ids if is_hub_repo_id(i)]
+    ids = [i for i in ids if is_hub_dataset_id(i)]
     if len(ids) > MAX_HUB_DATASET_LOOKUPS:
         skipped = len(ids) - MAX_HUB_DATASET_LOOKUPS
         outcome = f"the first {MAX_HUB_DATASET_LOOKUPS} looked up, {skipped} not"

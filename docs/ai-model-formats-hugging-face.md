@@ -29,15 +29,19 @@ The `www.huggingface.co` and `hf.co` forms, `http://` and any case of the host
 are read as `https://huggingface.co/...`, with one `INFO:` line saying so
 ([`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url)):
 `INFO: URL=<url>: read as Hugging Face model <target> [target-ambiguous/hf-url]`.
-A page URL of a model with a one-part id (`https://hf.co/gpt2/tree/main`,
-or another page kind: `blob`, `resolve`, `commit`, `commits`, `discussions`,
-`edit`, `raw`, `blame`, `settings`, with a part after it) names that model,
-here `gpt2`; with nothing after the page kind it is read as a two-part id. A
-bare ID is `owner/name`, and is read as one only when no local path of that
-name exists (a dangling symbolic link is a local path).
+A page URL of a model (`https://hf.co/owner/name/tree/main`, or another
+page kind: `blob`, `resolve`, `commit`, `commits`, `discussions`, `edit`,
+`raw`, `blame`, `settings`) names that model. A target URL of a one-part id,
+or a page of one (`https://hf.co/gpt2`, `https://hf.co/gpt2/tree/main`), names
+no owner, and is refused before any request
+([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)): the Hub moved
+such models under an owner, so give `owner/name`
+(`openai-community/gpt2`). A model card's `base_model` link of that form is
+still read as the one-part id it names. A bare ID is `owner/name`, and is
+read as one only when no local path of that name exists (a dangling symbolic
+link is a local path).
 
-The model's `name` in the SBOM is its whole ID (`owner/name`, or the one part
-of a one-part ID), so two owners' models of one name are two models with two
+The model's `name` in the SBOM is its whole ID (`owner/name`), so two owners' models of one name are two models with two
 spdxIds. The Hub compares IDs without regard to letter case: an `owner/name`
 ID typed in another case (`Mistralai/mistral-7B-v0.1`) is named as the Hub
 spells it, so one model has one name however its case is typed, with one
@@ -48,16 +52,8 @@ spells it, so one model has one name however its case is typed, with one
 INFO: URL=<url>: the Hub names this model <target>, in another letter case; named as the Hub spells it [url-moved/hub-id-case]
 ```
 
-A one-part ID (`GPT2`) is named as given, online or not, as its ID registry
-key is ([Model name keys](id-registry-keys.md#model-name-keys)); when the Hub
-spells it in another case, the `INFO:` line says so:
-
-```text
-INFO: URL=<url>: the Hub names this model <target>, in another letter case; named by the one-part id as given [url-moved/hub-id-case]
-```
-
-A renamed or moved model still answers to its old ID (`gpt2` is now
-`openai-community/gpt2`). Its files are read from the repository the Hub
+A renamed or moved model still answers to its old ID (`owner/name` moved
+to `new-owner/name`). Its files are read from the repository the Hub
 names, but the SBOM keeps the ID as given: the name, the URL (which the Hub
 redirects), the PURL's name and the ID registry key are the old ID's, so a
 run the Hub does not answer (offline, rate-limited, a refused `HF_ENDPOINT`)
@@ -198,8 +194,20 @@ which Pitloom does not do. To get a model file's fields, download it and run
 `loom model <file>`; for a model file in a Git repository, give its Git URL
 (see [SBOM from a Git URL](git-urls.md#model-files)).
 
-For each dataset the model card lists (`datasets:`, else the Hub's
-`dataset:*` tags) that is a Hub repository id, Pitloom also reads that
+Each dataset the model card lists (`datasets:`, else the Hub's
+`dataset:*` tags) that is a Hub dataset id is located at its page,
+`https://huggingface.co/datasets/<id>`; one listed as that page is named by
+its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id whose
+owner is a reserved Hub name (see
+[What each format holds](ai-model-formats-fields.md#what-each-format-holds)),
+another URL) keeps its text as the name and gets no download location. A
+local model card's `datasets:` (`--enrich`, `loom enrich`) names a dataset
+page by its id, located there, but locates no bare id: a local name may be
+any dataset's. With `--enrich`, a dataset an earlier source named gets only
+the fields it lacks from the card; a `loom enrich` fragment does not carry
+such a fill, and says so in one `WARNING:` line per dataset
+([`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment)). For
+each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
 1000, with one `WARNING:` when it lists more:

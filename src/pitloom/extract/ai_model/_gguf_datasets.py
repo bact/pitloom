@@ -24,10 +24,11 @@ read, and it is named by the Hub id, located at the dataset's page, as the
 Hub route names and places a card's dataset (unless the first part is a
 site area such as ``papers``). A ``repo_url`` (or ``general.datasets``
 link) that is a Hub dataset page, ``https://huggingface.co/datasets/<id>``,
-names the dataset by that id too. Any other link stays as written; the
-stated values stay in ``properties``. A card's id with no owner gets no
-``repo_url``: its titled name and guessed version cannot be told from
-stated ones, and are read.
+names the dataset by that id too, unless its owner is such a name
+(:func:`~pitloom.core.hub_dataset_id.hub_dataset_page`). Any other link
+stays as written; the stated values stay in ``properties``. A card's id
+with no owner gets no ``repo_url``: its titled name and guessed version
+cannot be told from stated ones, and are read.
 
 ``quantize.imatrix.dataset`` (written by ``llama-quantize``) names the
 calibration text of an importance matrix, not training data: it is never a
@@ -43,7 +44,6 @@ import logging
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple
-from urllib.parse import urlsplit
 
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_merge import merge_dataset_into
@@ -55,8 +55,12 @@ from pitloom.core.dataset_names import (
     dataset_key,
     distinct_datasets,
 )
-from pitloom.core.hub_areas import HUB_NOT_OWNERS
-from pitloom.core.hub_repo_id import is_hub_repo_id
+from pitloom.core.hub_dataset_id import (
+    HUB_DATASET_ID_METHOD,
+    HUB_DATASETS_PREFIX,
+    hub_dataset_page,
+    is_hub_dataset_id,
+)
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.dataset.values import stated_url
@@ -73,10 +77,6 @@ DATASET_COUNT_KEY = "general.dataset.count"
 _ENTRY_PREFIX = "general.dataset."
 #: How the provenance names the numbered entries as one field.
 _NUMBERED_FIELD = _ENTRY_PREFIX + "<id>.*"
-#: The provenance method of a name or location derived from a Hub URL.
-HUB_DATASET_ID_METHOD = "hub_dataset_id"
-_HUB_HOST = "huggingface.co"
-_HUB_DATASETS = "https://huggingface.co/datasets/"
 
 #: The most datasets read from one GGUF file, as for a model card.
 GGUF_DATASETS_CAP = Cap(MAX_CARD_DATASETS, "dataset", "GGUF-datasets")
@@ -121,24 +121,6 @@ class GgufPyId(NamedTuple):
     name: str
 
 
-def hub_dataset_page(url: str) -> str | None:
-    """The Hub id an ``http(s)://huggingface.co/datasets/<id>`` *url* (as
-    :func:`~pitloom.extract.dataset.values.stated_url` accepts it) names;
-    ``None`` for any other URL (another host or port, credentials, a query,
-    a fragment, a deeper path)."""
-    parts = urlsplit(url)
-    if (
-        parts.scheme not in ("http", "https")  # urlsplit lower-cases it
-        or parts.netloc.lower() != _HUB_HOST
-        or parts.query
-        or parts.fragment
-    ):
-        return None
-    area, _, hub_id = parts.path.strip("/").partition("/")
-    # a Hub id has at most one "/": a deeper path is no Hub id
-    return hub_id if area == "datasets" and is_hub_repo_id(hub_id) else None
-
-
 def _gguf_py_id(repo_url: str, name: str | None) -> GgufPyId | None:
     """The Hub id ``gguf-py`` split *repo_url* into when it wrote the entry:
     its pattern matches and the stated *name* is its title of the name
@@ -156,7 +138,7 @@ def _hub_entry(hub_id: str, page: str | None, url_field: str) -> DatasetMetadata
     derived = provenance_segment(url_field, "Method", HUB_DATASET_ID_METHOD)
     return DatasetMetadata(
         name=hub_id,
-        download_url=page or _HUB_DATASETS + hub_id,
+        download_url=page or HUB_DATASETS_PREFIX + hub_id,
         provenance={"name": derived, "download_url": url_field if page else derived},
     )
 
@@ -181,10 +163,8 @@ def _named_entry(
         page_id = hub_dataset_page(repo_url)
         if page_id is not None:
             return _hub_entry(page_id, repo_url, url_field), written
-        if written is not None and written.owner.lower() not in HUB_NOT_OWNERS:
-            hub_id = "/".join(written)
-            if is_hub_repo_id(hub_id):
-                return _hub_entry(hub_id, None, url_field), written
+        if written is not None and is_hub_dataset_id(hub_id := "/".join(written)):
+            return _hub_entry(hub_id, None, url_field), written
     if name is not None:
         meta = DatasetMetadata(
             name=name,

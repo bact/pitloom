@@ -25,6 +25,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
+from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import check_graph_credentials
 from pitloom.export._spdx3_graph import (
     annotate_relationships,
@@ -242,9 +243,13 @@ class Spdx3JsonExporter:
         Args:
             kind: ``"expression"``, ``"text-body"`` or ``"text-ref"``.
             value: The expression, or the text stripped (a text is indexed
-                by its stripped form, though stored as written).
+                by its stripped form, though stored as written). Either as
+                read or with its display escapes
+                (:func:`~pitloom.core.untrusted_text.escape_display_controls`):
+                the index is by the value as read, so a licence is found
+                before and after its element is escaped.
         """
-        return self._license_index.get((kind, value))
+        return self._license_index.get((kind, unescape_display_controls(value)))
 
     def add_license(
         self,
@@ -277,7 +282,9 @@ class Spdx3JsonExporter:
             kind = "text-body"
             value = (license_element.simplelicensing_licenseText or "").strip()
         if value:
-            self._license_index[(kind, value)] = require_spdx_id(license_element)
+            self._license_index[(kind, unescape_display_controls(value))] = (
+                require_spdx_id(license_element)
+            )
 
     def add_relationship(self, relationship: spdx3.Relationship) -> None:
         """Add a relationship to the document.

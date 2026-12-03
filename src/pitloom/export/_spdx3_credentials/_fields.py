@@ -49,12 +49,6 @@ class Reading:
     scp: bool = True
     account: bool = True
     embedded: bool = False
-    #: A string Pitloom wrote through
-    #: :func:`~pitloom.core.provenance.sanitize_provenance_text`, which
-    #: writes a format character as ``\uXXXX``: read with each such
-    #: escape turned back into the character a reader of the original saw
-    #: (``?to\u200bken=`` is ``?token=`` to a client that drops it).
-    escaped: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -136,7 +130,7 @@ PROVENANCE_SCHEMA: Final = "https://pitloom.dev/provenance/fields/1"
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
-NOTE_READING: Final = Reading(escaped=True)
+NOTE_READING: Final = Reading()
 #: How :func:`pitloom.core.provenance.parse_provenance_value` joins notes.
 NOTE_SEPARATOR: Final = " | "
 

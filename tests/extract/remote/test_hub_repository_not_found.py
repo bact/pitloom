@@ -258,13 +258,13 @@ def test_loom_model_reads_a_url_as_a_url(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """``loom model`` gives the library the URL as typed, as ``loom
-    generate`` does: the page of a model with a one-part id names that id,
-    and a refusal names no local path."""
+    generate`` does: a model's page names its id, and a refusal names no
+    local path."""
     out = refusing_hub
-    url = "https://huggingface.co/gpt2/tree/main"
+    url = "https://huggingface.co/org-a/llama/tree/main"
     assert _cli(monkeypatch, "model", url, "-o", str(out)) == 1
     err = capsys.readouterr().err
-    assert "URL=https://huggingface.co/gpt2: the Hugging Face Hub knows" in err
+    assert "URL=https://huggingface.co/org-a/llama: the Hugging Face Hub knows" in err
     assert "model file not found" not in err and "local path" not in err
 
 

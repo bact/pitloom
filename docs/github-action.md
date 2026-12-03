@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,7 +33,7 @@ To match `LICENSE` files, build the LicenseID database before the action
 (the action installs only Pitloom; no network needed):
 
 ```yaml
-- run: pip install 'licenseid>=0.10.0,<0.11' && licenseid update --source packaged
+- run: pip install 'licenseid>=0.10.1,<0.11' && licenseid update --source packaged
 ```
 
 Without it a declared licence name or id is still read, but a `LICENSE`

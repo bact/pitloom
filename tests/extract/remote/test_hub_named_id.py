@@ -59,11 +59,7 @@ def test_the_hub_names_a_repository_only_by_a_repository_id(
     ("typed", "named", "name"),
     [
         ("Org-A/Llama", "org-a/llama", "org-a/llama"),  # letter case only
-        ("gpt2", "openai-community/gpt2", "gpt2"),  # moved: as given
-        # A one-part id is kept as given in every case, as its key is.
-        ("GPT2", "gpt2", "GPT2"),
-        ("GPT2", "openai-community/gpt2", "GPT2"),
-        ("Org/GPT2", "openai-community/gpt2", "Org/GPT2"),  # two parts: as given
+        ("Org/GPT2", "openai-community/gpt2", "Org/GPT2"),  # moved: as given
         ("Org-A/Llama", "org-b/llama", "Org-A/Llama"),
         ("org-a/llama", "org-a/llama-2", "org-a/llama"),
         ("Org-A/Llama", "Org-A/Llama", "Org-A/Llama"),  # no answer, or the same
@@ -89,22 +85,7 @@ _MOVED = (
     "url-moved/hub-id",
 )
 
-
 _HUB = "https://huggingface.co/"
-#: ``GPT2`` in another letter case: kept as given.
-_ONE_PART = (
-    "INFO",
-    f"URL={_HUB}GPT2: the Hub names this model {_HUB}gpt2, in another "
-    "letter case; named by the one-part id as given",
-    "url-moved/hub-id-case",
-)
-#: ``GPT2``, moved: kept as given.
-_ONE_PART_MOVED = (
-    "WARNING",
-    f"URL={_HUB}GPT2: named by the id as given; the Hub names this model "
-    f"by another id, {_HUB}openai-community/gpt2",
-    "url-moved/hub-id",
-)
 
 
 @pytest.mark.parametrize(
@@ -113,10 +94,8 @@ _ONE_PART_MOVED = (
         ("Org-A/Llama", "org-a/llama", [_CASE]),
         ("Org-A/Llama", "new-org/llama-2", [_MOVED]),
         ("Org-A/Llama", "Org-A/Llama", []),  # as typed: nothing to say
-        ("GPT2", "gpt2", [_ONE_PART]),
-        ("GPT2", "openai-community/gpt2", [_ONE_PART_MOVED]),
     ],
-    ids=["case", "moved", "same", "one-part-case", "one-part-moved"],
+    ids=["case", "moved", "same"],
 )
 def test_a_model_is_read_from_the_repository_as_the_hub_names_it(
     typed: str,
@@ -148,7 +127,7 @@ def test_licence_files_are_read_from_the_repository_the_hub_names() -> None:
     """A vague card licence falls back to the licence files: those of the
     repository the Hub names, as every other file is, while the model keeps
     the id given."""
-    info = {"id": "openai-community/gpt2", "sha": "a" * 40}
+    info = {"id": "org-b/llama", "sha": "a" * 40}
     with (
         _patch_hf_calls(hub_info=info, card_data={"license": "other"}),
         patch(
@@ -156,7 +135,7 @@ def test_licence_files_are_read_from_the_repository_the_hub_names() -> None:
             return_value=(None, None),
         ) as detect,
     ):
-        model = read_huggingface(f"{_HUB}gpt2/tree/main")
+        model = read_huggingface(f"{_HUB}org-a/llama/tree/main")
     detect.assert_called_once()
-    assert detect.call_args.args[1] == "openai-community/gpt2"
-    assert model.resolve_name()[0] == "gpt2"
+    assert detect.call_args.args[1] == "org-b/llama"
+    assert model.resolve_name()[0] == "org-a/llama"

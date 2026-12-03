@@ -26,6 +26,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
@@ -33,11 +34,17 @@ from pitloom.core.dataset_metadata import (
     is_placeholder,
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
+from pitloom.core.hub_dataset_id import hub_dataset_page
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
 
 log = logging.getLogger(__name__)
 
-__all__ = ["MergedDataset", "merge_dataset_into", "merge_dataset_references"]
+__all__ = [
+    "MergedDataset",
+    "dataset_model",
+    "merge_dataset_into",
+    "merge_dataset_references",
+]
 
 #: Fields that identify the dataset or record where values came from; never
 #: filled or compared field by field.
@@ -80,8 +87,13 @@ def _fill(target: DatasetMetadata, other: DatasetMetadata, field_name: str) -> N
 
 def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     """Whether two set values of *field_name* state different things; the
-    download location of a Hub id is spelled as its id is."""
+    download location of a Hub id is spelled as its id is, and two
+    spellings of one Hub dataset page (``http``/``https``, a trailing
+    ``/``: :func:`~pitloom.core.hub_dataset_id.hub_dataset_page`) are one."""
     if field_name == "download_url":
+        pages = [hub_dataset_page(str(url)) for url in (mine, theirs)]
+        if None not in pages and len({dataset_key(str(p)) for p in pages}) == 1:
+            return False
         return str(mine).casefold() != str(theirs).casefold()
     return bool(mine != theirs)
 
@@ -150,3 +162,14 @@ def merge_dataset_references(
             known.names.append(reference.metadata.name)
         merge_dataset_into(known.metadata, reference.metadata, warned[key], model)
     return list(merged.values())
+
+
+def dataset_model(ai_model: AiModelMetadata) -> DatasetModel:
+    """*ai_model* as a dataset conflict names it: by its file, as its other
+    warnings name it
+    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.shown_path`), else
+    by the name it is shown under (not its URL, as other warnings do)."""
+    file = ai_model.format_info.shown_path
+    if file:
+        return DatasetModel(file=file)
+    return DatasetModel(name=ai_model.resolve_name()[0])

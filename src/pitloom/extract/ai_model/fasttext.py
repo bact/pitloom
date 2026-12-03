@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,9 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
 #: fastText's only quantiser (``FastText::quantize``): a quantised model's
 #: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
 _FASTTEXT_QUANTIZATION = "product quantization"
+#: Why a load the binding refused for its bytes name failed, said instead of
+#: the binding's own text.
+_NAME_REFUSED = "the fastText binding cannot open this file name"
 
 
 def _check_layout(model_path: Path) -> int:
@@ -105,6 +109,18 @@ def _check_layout(model_path: Path) -> int:
         ) from exc
 
 
+def _binding_name(model_path: Path) -> str | bytes:
+    """*model_path* as the binding takes it: a str, which it encodes as
+    UTF-8; the file system's bytes for a name that is not UTF-8
+    (a byte 0xFF in it, on POSIX), which a str cannot carry."""
+    name = str(model_path)
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return os.fsencode(model_path)
+    return name
+
+
 def _load_fasttext_model(model_path: Path) -> tuple[Any, int]:
     """Load a fastText model with consistent dependency and format errors;
     the model and its file version."""
@@ -116,17 +132,22 @@ def _load_fasttext_model(model_path: Path) -> tuple[Any, int]:
         raise missing_library(AiModelFormat.FASTTEXT, exc) from exc
 
     version = _check_layout(model_path)
+    name = _binding_name(model_path)
     try:
-        return fasttext.load_model(str(model_path)), version
+        return fasttext.load_model(name), version
     except Exception as exc:
         reraise_internal(exc)
+        failure = exc
+        if isinstance(exc, TypeError) and isinstance(name, bytes):
+            # The binding's argument mismatch: its text holds a memory address.
+            failure = ValueError(_NAME_REFUSED)
         log.debug(
             "Failed to load fastText model from %s: %s",
             loggable(str(model_path)),
-            loggable(str(exc)),
+            loggable(str(failure)),
         )
         raise ValueError(
-            f"Failed to load fastText model from {quote_source(model_path)}: {exc}"
+            f"Failed to load fastText model from {quote_source(model_path)}: {failure}"
         ) from exc
 
 

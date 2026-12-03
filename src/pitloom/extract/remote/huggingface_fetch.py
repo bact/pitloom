@@ -40,7 +40,6 @@ from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
-    hub_model_name,
     hub_named_id,
     is_repository_not_found,
     model_not_found,
@@ -58,8 +57,6 @@ from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
 from pitloom.messages.network import (
     HUB_ID_CASE,
-    HUB_ID_CASE_KEPT_LINE,
-    HUB_ID_CASE_LINE,
     HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
@@ -297,7 +294,10 @@ def _detect_license_from_hf_files(
     list) and runs
     :func:`~pitloom.extract._license_text_match.read_license_text`
     on the content, stopping at a file that holds the texts of several
-    licences (no licence, and a later file names only one of them).
+    licences (no licence, and a later file names only one of them). A file
+    that is only a notice gives no licence (nothing is stated here) and is
+    said (:func:`~pitloom.extract._license_text_match.\
+say_notice_not_concluded`).
 
     Returns ``(spdx_id, provenance_string)`` when a match is found above the
     default threshold, or ``(None, None)`` otherwise (at once, asking
@@ -311,14 +311,18 @@ def _detect_license_from_hf_files(
     if not hub.asks_hub or not license_files:
         return None, None
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract._license_text_match import read_license_text
+    from pitloom.extract._license_text_match import (
+        read_license_text,
+        say_notice_not_concluded,
+    )
 
     kind = FileKind(LICENSE_FILE_CAP, "license file not read")
     for filename in license_files:
         local_path = hub.read(model_id, filename, revision=revision, kind=kind)
         if local_path is None:
             continue
-        raw = read_license_file(local_path, shown=f"{model_id}/{filename}")
+        shown = f"{model_id}/{filename}"
+        raw = read_license_file(local_path, shown=shown)
         if raw is None:
             continue
         text = raw.decode("utf-8", errors="replace").strip()
@@ -334,6 +338,7 @@ def _detect_license_from_hf_files(
                 "Method",
                 "licenseid_detection",
             )
+        say_notice_not_concluded(reading, text, shown)
 
     return None, None
 
@@ -341,17 +346,14 @@ def _detect_license_from_hf_files(
 def _say_hub_named(typed: str, named: str) -> None:
     """The one line for a model asked for as *typed* that the Hub names
     *named*, another spelling: in another letter case, an ``INFO:``
-    (``url-moved/hub-id-case``) saying whether the model is named as the
-    Hub spells it (an ``owner/name`` id) or as given (a one-part id,
-    :func:`~pitloom.extract.remote._hub_api.hub_model_name`); by another
+    (``url-moved/hub-id-case``) saying the model is named as the Hub spells
+    it (:func:`~pitloom.extract.remote._hub_api.hub_model_name`); by another
     id, which the model keeps, a ``WARNING:`` (``url-moved/hub-id``)."""
     url, target = repo_page_url(typed), repo_page_url(named)
     if hub_repo_key(named) != hub_repo_key(typed):
         emit(log, HUB_ID_MOVED, logging.WARNING, url=url, target=target)
         return
-    adopted = hub_model_name(typed, named) == named
-    line = HUB_ID_CASE_LINE if adopted else HUB_ID_CASE_KEPT_LINE
-    emit(log, HUB_ID_CASE, logging.INFO, line=line, url=url, target=target)
+    emit(log, HUB_ID_CASE, logging.INFO, url=url, target=target)
 
 
 def _fetch_all_hf_data(

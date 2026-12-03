@@ -46,6 +46,7 @@ from pitloom.messages import (
 from pitloom.messages._model_field import ENTRIES
 from pitloom.messages.model_fields import (
     FIELD_NOT_RECORDABLE,
+    FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_UNREADABLE,
 )
@@ -61,18 +62,21 @@ def test_the_entries() -> None:
         "model-field-unreadable",
         "model-field-conflict",
         "field-not-recordable",
+        "field-not-recordable/fragment",
         "model-field-invalid",
         "model-field-invalid/own-base",
     ]
-    assert [m.since for m in ENTRIES] == ["0.23.0"] * 3 + ["0.25.0", "0.25.2"]
+    assert [m.since for m in ENTRIES] == ["0.23.0"] * 3 + ["0.25.2", "0.25.0", "0.25.2"]
     assert [(m.effect, m.actor) for m in ENTRIES] == [
         ("thinner", "user"),
         ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),
         ("thinner", "user"),
+        ("thinner", "user"),
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
+    assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"WARNING"}
 
 
 @pytest.mark.parametrize(
@@ -82,13 +86,14 @@ def test_a_line_keeps_its_code_through_the_scans_frame(
     message: Any, line: Line
 ) -> None:
     """A reader's line is said again after ``FORMAT=... FILE=...: `` (a
-    ``WARNING``); an error holding a line break is escaped first."""
+    ``WARNING`` the relay frame allows); an error holding a line break is
+    escaped first."""
     values = {name: SAMPLES[name] for name in line.fields}
     if "error" in values:
         values["error"] = "bad\nINFO: forged"
     text = line.render(values)
     assert "\n" not in text
-    if line.level == "WARNING":
+    if RELAY_FRAME.allows(message.code, line.level):
         text = RELAY_FRAME.render({"format": "hdf5", "file": "d/m.h5"}) + text
     assert relay_extra(message.code, line.level, text) == {CODE_ATTR: message.code}
     assert trusted_message(f"{line.level}: {text} [{message.code}]") is message

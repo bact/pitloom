@@ -26,6 +26,7 @@ from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import ENRICH, forward_options
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.extract.remote import refuse_hub_enrich_source
 from pitloom.messages import say_summary
 from pitloom.messages.fragments import ENRICH_REGISTER_HINT
 from pitloom.messages.targets import MODEL_FILE_KIND, say_input_not_found
@@ -39,6 +40,7 @@ def _run_enrich_command(args: argparse.Namespace) -> int:
     target: str = args.target
     # The path as given goes to the generator, so its log lines name the
     # file as the user wrote it.
+    refuse_hub_enrich_source(target)  # as enrich_model() refuses it
     given_path = TypedPath(target)
     model_path: Path = absolute_path(given_path).resolve()
     opened_path = existing_model_path(given_path)

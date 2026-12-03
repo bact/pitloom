@@ -27,8 +27,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 13 codes
-- [Model fields](message-codes-model-fields.md): 7 codes
-- [Targets](message-codes-targets.md): 15 codes
+- [Model fields](message-codes-model-fields.md): 8 codes
+- [Targets](message-codes-targets.md): 16 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 9 codes
@@ -45,7 +45,7 @@ the table of prefixes.
 - [URL credentials](message-codes-url-credentials.md): 8 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
-- [Licences](message-codes-licences.md): 8 codes
+- [Licences](message-codes-licences.md): 9 codes
 - [SBOM fragments](message-codes-fragments.md): 14 codes
 - [Wheels](message-codes-wheels.md): 10 codes
 - [Embedded SBOMs](message-codes-wheel-sboms.md): 8 codes
@@ -101,6 +101,7 @@ the table of prefixes.
 | [`extra-gate-ambiguous`](message-codes-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](message-codes-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](message-codes-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -151,6 +152,7 @@ the table of prefixes.
 | [`library-unusable`](message-codes-models.md#library-unusable) | ERROR, WARNING | 0.23.0 |
 | [`library-unusable/hatchling`](message-codes-models.md#library-unusablehatchling) | ERROR | 0.25.0 |
 | [`license-ambiguous`](message-codes-licences.md#license-ambiguous) | WARNING | 0.25.0 |
+| [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | INFO | 0.25.2 |
 | [`license-conflict`](message-codes-licences.md#license-conflict) | WARNING | 0.25.0 |
 | [`license-db-missing`](message-codes-licences.md#license-db-missing) | WARNING, INFO | 0.25.0 |
 | [`license-db-unusable`](message-codes-licences.md#license-db-unusable) | WARNING | 0.25.0 |
@@ -237,6 +239,7 @@ the table of prefixes.
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
+| [`target-ambiguous/hf-url-path`](message-codes-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](message-codes-targets.md#target-wrong-format) | ERROR | 0.25.0 |
 | [`temp-dir-unusable`](message-codes-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](message-codes-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |

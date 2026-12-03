@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._license_elements import license_key
+from pitloom.assemble.spdx3._license_elements import LICENSE_TYPES, license_key
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 #: A licence element of the simpleLicensing profile.
@@ -29,10 +29,12 @@ LicenseObject = (
     spdx3.simplelicensing_LicenseExpression | spdx3.simplelicensing_SimpleLicensingText
 )
 
-LICENSE_TYPES = (
-    spdx3.simplelicensing_LicenseExpression,
-    spdx3.simplelicensing_SimpleLicensingText,
-)
+__all__ = [
+    "LICENSE_TYPES",
+    "LicenseObject",
+    "find_license_survivor",
+    "register_license",
+]
 
 
 def find_license_survivor(

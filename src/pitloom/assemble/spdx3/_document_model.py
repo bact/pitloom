@@ -12,10 +12,13 @@ that re-exports :func:`build_enrichment_fragment` and :func:`build_model`.
 
 from __future__ import annotations
 
+import logging
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3.ai import (
@@ -51,6 +54,13 @@ from pitloom.id_registry import (
     IdRegistrySession,
     model_name_key,
 )
+from pitloom.messages import emit
+from pitloom.messages.model_fields import (
+    FIELD_NOT_RECORDABLE_FRAGMENT,
+    FRAGMENT_DATASET_FILL_LINES,
+)
+
+log = logging.getLogger(__name__)
 
 
 def _unlooked_keys(model: AiModelMetadata) -> tuple[tuple[str, str], ...]:
@@ -231,6 +241,18 @@ def build_enrichment_fragment(
     dataset_creation_info, annotation_groups = build_enrichment_elements(
         enrichment_results, spdx_ci, doc_name, doc_uuid, exporter
     )
+    # A location filled into a dataset the base SBOM already holds: this
+    # fragment has no element of that dataset to carry it.
+    for name in dict.fromkeys(
+        name for result in enrichment_results for name in result.filled_datasets
+    ):
+        emit(
+            log,
+            FIELD_NOT_RECORDABLE_FRAGMENT,
+            logging.WARNING,
+            line=FRAGMENT_DATASET_FILL_LINES,
+            dataset=name,
+        )
 
     escapes = StatementEscapes()
     new_datasets = [
@@ -265,6 +287,7 @@ def build_enrichment_fragment(
             )
         )
     finish_display_text(model, related, escapes=escapes)
+    escape_built_display_text(exporter)
 
     return exporter
 
@@ -417,5 +440,6 @@ def build_model(
 
     exporter.add_document(spdx_doc)
     exporter.add_sbom(sbom)
+    escape_built_display_text(exporter)
 
     return exporter

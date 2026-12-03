@@ -42,6 +42,8 @@ _BUILT = {
     "dense": fasttext_file(),
     "dense-v11": fasttext_file(version=11),
     "quant-input": fasttext_file(flags=(1, 0)),
+    # qout without quant_input: the loader reads a dense output matrix
+    "dense-qout": fasttext_file(flags=(0, 1)),
     "quant-both-qnorm": fasttext_file(flags=(1, 1), qnorm=1, pruned=2),
     "ngrams": fasttext_file(args={"minn": 3, "maxn": 6}, words=(b"hello", b"")),
     "unsupervised": fasttext_file(args={"model": 2, "loss": 2}, labels=()),
@@ -131,12 +133,13 @@ def test_lr_update_rate_is_not_checked() -> None:
         ((2, 1, 1, -9, -1), "dictionary of 2 entries: 1 words, 1 labels, -9 tokens"),
         ((2, 1, 1, 9, -2), "pruned index of -2 pairs"),
         ((2, 2, 0, 9, -1), "dictionary holds 1 labels, its header 0"),
+        ((2, 0, 2, 9, -1), "dictionary holds 1 labels, its header 2"),
         (
             (2, 1, 1, 9, 10**6),
             "truncated: at least 8000146 bytes needed, the file holds 195",
         ),
     ],
-    ids=["sum", "negative", "tokens", "pruned", "labels", "least-size"],
+    ids=["sum", "negative", "tokens", "pruned", "labels", "labels-few", "least-size"],
 )
 def test_a_dictionary_header_the_loader_cannot_load_is_refused(
     counts: tuple[int, ...], reason: str
@@ -160,6 +163,7 @@ def _after_dictionary() -> int:
         (None, 0, "<B", 2, "quant_input is 2, not a bool"),
         (None, 1 + 16 + 16, "<B", 2, "qout is 2, not a bool"),
         (None, 1, "<q", -1, "matrix of -1 x 2"),
+        (None, 1, "<qq", (0, -1), "matrix of 0 x -1"),
         (fasttext_file(flags=(1, 0)), 1, "<B", 2, "qnorm is 2, not a bool"),
         (
             fasttext_file(flags=(1, 0)),
@@ -170,18 +174,39 @@ def _after_dictionary() -> int:
         ),
         (
             fasttext_file(flags=(1, 0)),
+            1 + 1,
+            "<qq",
+            (0, -1),
+            "quantised matrix of 0 x -1, 2 codes",
+        ),
+        (
+            fasttext_file(flags=(1, 0)),
             1 + 21 + 2,
             "<i",
             -1,
             "product quantiser of dimension -1",
         ),
     ],
-    ids=["quant-input", "qout", "dense-rows", "qnorm", "codesize", "pq-dim"],
+    ids=[
+        "quant-input",
+        "qout",
+        "dense-rows",
+        "dense-cols",
+        "qnorm",
+        "codesize",
+        "quant-cols",
+        "pq-dim",
+    ],
 )
 def test_a_matrix_header_the_loader_cannot_load_is_refused(
-    data: bytes | None, offset: int, fmt: str, value: int, reason: str
+    data: bytes | None,
+    offset: int,
+    fmt: str,
+    value: int | tuple[int, int],
+    reason: str,
 ) -> None:
-    patched = _patched(_after_dictionary() + offset, fmt, value, data=data)
+    values = value if isinstance(value, tuple) else (value,)
+    patched = _patched(_after_dictionary() + offset, fmt, *values, data=data)
     assert _reason(patched) == reason
 
 

@@ -160,6 +160,7 @@ END: Final = "<!-- END GENERATED -->"
 MODEL_OUTCOMES: Final = {
     "library-missing": "a stub",
     "library-unusable": "a stub",
+    "field-not-recordable/fragment": "in the fragment, without a dataset's location",
     "lfs-pointer": "no `ai_AIPackage`",
     "lfs-pointer-malformed": "no `ai_AIPackage`",
     "model-field-invalid": "read, without the release time",

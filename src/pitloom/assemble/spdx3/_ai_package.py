@@ -303,8 +303,8 @@ def finish_display_text(
     """Escape the invisible and bidi controls in the display text of each
     of *elements*, built from *ai_model* and each labelled for the warning
     (``""`` for the model's own package), and say once which properties had
-    one (``text-unsafe``), a ``statement`` for each subject of *escapes*,
-    the model's collector; quiet when none had."""
+    one (``text-unsafe``), a ``statement`` or ``comment`` for each subject
+    of *escapes*, the model's collector; quiet when none had."""
     changed = escaped_properties(elements, escapes=escapes)
     if changed:
         fmt, where = _model_where(ai_model)

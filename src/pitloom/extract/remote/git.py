@@ -49,7 +49,7 @@ from urllib.parse import urlsplit
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.fetch_policy import RemoteFetchPolicy
-from pitloom.core.hub_areas import hub_area_url_short
+from pitloom.core.hub_areas import hub_area_url_short, hub_url_dot_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
@@ -65,6 +65,7 @@ from pitloom.extract.remote._git_say import (
     say_resolution,
 )
 from pitloom.extract.remote._http_errors import remote_error, shown_url
+from pitloom.extract.remote._hub_url import refuse_hub_model_target
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git_url import (
     GitPage,
@@ -85,6 +86,7 @@ from pitloom.messages.git import (
     GIT_URL_HUB_AREA_LINE,
     GIT_URL_INVALID,
     GIT_URL_NO_REPOSITORY_LINE,
+    GIT_URL_PATH_LINE,
     GIT_URL_SCHEME_LINE,
 )
 from pitloom.messages.network import (
@@ -97,7 +99,7 @@ from pitloom.messages.pypi import (
     GIT_PYPI_URL_LINE,
     PYPI_URL_UNUSABLE,
 )
-from pitloom.messages.targets import PROJECT_NOT_FOUND
+from pitloom.messages.targets import HUB_MODEL_NOT_GIT_LINE, PROJECT_NOT_FOUND
 
 log = logging.getLogger(__name__)
 
@@ -249,6 +251,9 @@ def _prepare(
             GIT_PYPI_URL_LINE.render({"url": shown}),
             pitloom_code=PYPI_URL_UNUSABLE.code,
         )
+    # A Hub model is read from the Hub, never cloned (a malformed Hub URL
+    # or a site page: hf-url-invalid).
+    refuse_hub_model_target(url, line=HUB_MODEL_NOT_GIT_LINE)
     # The URL is read first, as the PyPI and Hugging Face routes read theirs:
     # an invalid one is ``git.url-invalid`` offline too.
     page = _read_url(url, shown)
@@ -281,7 +286,8 @@ def _read_url(url: str, shown: str) -> GitPage:
 
     Raises:
         RemoteSourceError: ``git.url-invalid``, a scheme other than http(s),
-            no host, no repository path or a Hugging Face area URL short of
+            no host, no repository path, a Hugging Face URL with a ``.`` or
+            ``..`` path part or an area URL short of
             ``<area>/<owner>/<name>`` (``git-url-invalid``), a host that
             is not plain
             (:func:`_host_as_typed`, ``url-unsafe/host-spelling``) or a path
@@ -307,6 +313,12 @@ def _read_url(url: str, shown: str) -> GitPage:
     if not posixpath.normpath(urlsplit(page.plain_url).path or "/").strip("/"):
         raise remote_error(
             "git.url-invalid", GIT_URL_INVALID, GIT_URL_NO_REPOSITORY_LINE, url=shown
+        )
+    # A Hub path's parts decide its route and whether it is short, so a
+    # client's collapsing of /./ or /../ must not change what they name.
+    if hub_url_dot_segment(url):
+        raise remote_error(
+            "git.url-invalid", GIT_URL_INVALID, GIT_URL_PATH_LINE, url=shown
         )
     # /kernels/<org> (which the Hub redirects to /<org>/kernels) or
     # /spaces alone names no Space, dataset or kernel to clone.

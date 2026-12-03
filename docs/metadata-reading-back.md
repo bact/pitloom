@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,7 +63,12 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    U+009F), U+00AD, U+034F, U+061C, U+180E, U+200B to U+200F, U+2028,
    U+2029, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+206F, U+FEFF,
    U+FFF9 to U+FFFB, and the tag characters U+E0000 to U+E007F (written as
-   their UTF-16 surrogate pair, `\udb40\udc41`, as JSON spells them). A URL
+   their UTF-16 surrogate pair, `\udb40\udc41`, as JSON spells them). A
+   licence text (`simplelicensing_licenseText`, and the `name` taken from
+   its first line) keeps U+000C FORM FEED, the page break of a licence as
+   published: JSON writes it as `\f`, with no warning; so does a
+   `--describe-relationship` description, which quotes a licence or file
+   name as written. A URL
    is percent-encoded instead (`%E2%80%AE`), and an `spdxId` is minted
    from the text before this step, with the same code points
    percent-encoded. The escaped properties: a model's `name`, `summary`,
@@ -71,7 +76,19 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `software_downloadLocation` (percent-encoded), `ai_limitation`,
    `ai_typeOfModel`, `ai_domain`, `ai_hyperparameter` keys and values,
    the strings in `ai_informationAboutApplication`, `externalRef` and
-   `externalIdentifier` text and locators; the same properties of the
+   `externalIdentifier` text and locators, and every other string or URL
+   property such an element can hold (`software_homePage`,
+   `software_packageUrl`, `software_copyrightText`, `software_sourceInfo`,
+   `software_attributionText`, `standardName`,
+   `ai_informationAboutTraining`, `ai_modelDataPreprocessing`,
+   `ai_modelExplainability`, `ai_standardCompliance`, `ai_metric`,
+   `ai_metricDecisionThreshold` and `dataset_sensor` keys and values,
+   `dataset_datasetNoise`, `dataset_datasetUpdateMechanism`,
+   `simplelicensing_customIdToUri`, `software_contentIdentifier` and
+   `verifiedUsing` comments and identifier values, and a security
+   relationship's `security_actionStatement`, `security_impactStatement`,
+   `security_statusNotes`, `security_vectorString`, `security_vexVersion`
+   and `security_locator`); the same properties of the
    base-model package, the dataset packages and their creators and the
    originator and supplier `Agent`s (`name`) the model brings in, with a
    dataset's `dataset_dataCollectionProcess`, `dataset_intendedUse`,
@@ -87,9 +104,35 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `fields` statement and of an enrichment annotation's `changes` (`field`,
    `after`), where a new dataset is named as its package is, cut to the
    name cap; the warning names such a statement of the model's elements
-   `statement`, after the element's label (`license statement`). A
+   `statement`, after the element's label (`license statement`), and a
+   provenance `comment` quoting such a name `comment`. A file or key name
+   that holds the six characters `\u202e` as its own text is named too:
+   it reads the same. A
    statement about the project or a dependency is escaped as well, with
-   no line naming it. Two keys
+   no line naming it. Every other `Agent`, `Tool`, `Relationship` and
+   licence element (`simplelicensing_LicenseExpression`,
+   `simplelicensing_SimpleLicensingText`) of the document is escaped the
+   same way, in every string and URL property (an author's name read from
+   `pyproject.toml`, a licence text, a relationship description quoting a
+   file name, written with `--describe-relationship`), and so is the
+   comment of every
+   element's creation information (`creationInfo`), with one `WARNING:
+   ELEMENT=<spdx-id>: invisible or bidi control characters written as
+   \uXXXX in <properties> [text-unsafe]` per element. A fragment merge
+   escapes each fragment by the same rule before it compares or folds
+   anything, so the same text raw in one and escaped in another is one
+   value (a fragment stating a model's name raw is no rename, an agent or
+   a licence text of the base stated again is the base's): the model and
+   dataset packages and the element types above, with one `WARNING:
+   Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
+   characters written as \uXXXX in <properties> [text-unsafe]` per
+   element. A licence is matched by its text as read, so one ending in a
+   form feed is the same licence with or without it. Not escaped: a
+   `software_File.name`, which is the file's path as it is on disk, any
+   other property of a `software_Package`, a `software_File` or an
+   `Annotation`, a licence of the expandedLicensing profile, an
+   `extension`, and a digest.
+   Two keys
    of one `fields` object that differ only in a code point and its escape
    are one entry, and a `fields` key that held a control no longer equals
    the raw key in the artifact-metadata annotation. In the provenance `comment`, `;`, CR and LF in a field or

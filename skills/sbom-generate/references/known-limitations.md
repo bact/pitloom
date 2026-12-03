@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -165,8 +165,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   (to `loom project`, `[input-not-found]`): ask whether a local path was
   mistyped; a Space, dataset or kernel needs its full URL. An `owner/name` id
   typed in another letter case is named as the Hub spells it
-  (`[url-moved/hub-id-case]`). A moved model (`gpt2`, now
-  `openai-community/gpt2`) keeps the id given (`[url-moved/hub-id]`): tell
+  (`[url-moved/hub-id-case]`); `hf.co/gpt2` (no owner) is refused. A moved
+  model keeps the id given (`[url-moved/hub-id]`): tell
   the user the new id, which they then give in every run and registry entry;
   its document id and spdxIds differ when the Hub does not answer (no commit,
   no version), unless a registry pins it.
@@ -240,7 +240,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
 - `\u202e`, `\ufeff` and the like in a name, description, type,
   hyperparameter, `ai_informationAboutApplication`, a reference, a
   licence, a Hugging Face base model or dataset, or a model's provenance
-  or enrichment Annotation `statement` (a key or file name it records;
+  `comment` or Annotation `statement` (a key or file name it records;
   for enrichment, text from a README or model card) are escaped
   invisible, bidi or control characters, a URL percent-encoded (U+202E
   can make `txt.exe` read `exe.txt`):
@@ -369,7 +369,7 @@ user.
 
 Prepare the database before the first run of a session that reads licences:
 `licenseid update --source packaged` (without an install, `uvx --from
-"licenseid>=0.10.0,<0.11" licenseid update --source packaged`). It uses the copy
+"licenseid>=0.10.1,<0.11" licenseid update --source packaged`). It uses the copy
 in the `licenseid` wheel: no network. On a missing database it creates it
 (`Update complete.`, then a `... STATUS=updated PATH=<path>` line); on a
 current one it prints `Database is already at version <v>. Skipping update.`

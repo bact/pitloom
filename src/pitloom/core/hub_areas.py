@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from typing import Final
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from pitloom.core.hub_repo_id import is_hub_repo_id
 
@@ -23,9 +23,11 @@ __all__ = [
     "HUB_GIT_AREAS",
     "HUB_HOST_PATTERN",
     "HUB_NOT_OWNERS",
+    "HUB_ONE_PART_URL_RE",
     "HUB_SITE_PAGES",
     "first_part_reserved",
     "hub_area_url_short",
+    "hub_url_dot_segment",
     "is_hub_git_area",
     "is_hub_model_id",
 ]
@@ -34,6 +36,11 @@ __all__ = [
 #: short name), as a pattern to match in any case.
 HUB_HOST_PATTERN: Final = r"(?:www\.)?(?:huggingface|hf)\.co"
 _HUB_HOST: Final = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
+#: A Hub URL of one path part (a trailing ``/``, a query or a fragment
+#: aside), the part its group: ``/gpt2``. Use it with ``fullmatch``.
+HUB_ONE_PART_URL_RE: Final = re.compile(
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
+)
 
 #: The areas whose repositories are Git repositories, not models: a Space,
 #: a dataset, a kernel (``/spaces/<id>``, ``/datasets/<id>``, ``/kernels/<id>``).
@@ -94,11 +101,11 @@ def _repository_parts(segments: list[str]) -> list[str]:
     before the first page kind (:data:`_HUB_PAGE_KINDS`) that has a part
     after it: ``spaces/o/tree/main`` is ``spaces/o``, while a repository
     named ``tree`` (``spaces/o/tree``) keeps it. A Space or kernel has an
-    owner part, so a page kind is looked for from its name position (index
-    2): ``spaces/tree/foo`` is an owner named ``tree``. A dataset may have a
-    one-part id, so its scan starts at index 1 (``datasets/tree/main``)."""
-    first = 1 if _ascii_folded(segments[0]) == "datasets" else 2
-    for index in range(first, len(segments) - 1):
+    owner part, and a dataset's may have one, so a page kind is looked for
+    from the name position (index 2): ``spaces/tree/foo`` and
+    ``datasets/raw/data`` are owners named ``tree`` and ``raw``, while
+    ``datasets/squad/tree/main`` is the one-part ``datasets/squad``."""
+    for index in range(2, len(segments) - 1):
         if segments[index] in _HUB_PAGE_KINDS:
             return segments[:index]
     return segments
@@ -122,3 +129,15 @@ def hub_area_url_short(url: str) -> bool:
         return False
     needed = 2 if _ascii_folded(segments[0]) == "datasets" else 3
     return len(_repository_parts(segments)) < needed
+
+
+def hub_url_dot_segment(url: str) -> bool:
+    """Whether *url* is a Hub URL a part of whose path, percent-decoded, is
+    ``.`` or ``..``: a client collapses it, so the path it reaches is not
+    the one its parts name (``/spaces/../o/m`` is the model ``o/m``,
+    ``/spaces/./o`` the short ``/spaces/o``). Every Hub route refuses one
+    before reading its parts. *url* is one ``urlsplit`` parses."""
+    parts = urlsplit(url.strip())
+    if _HUB_HOST.fullmatch(parts.hostname or "") is None:
+        return False
+    return any(unquote(part) in (".", "..") for part in parts.path.split("/"))

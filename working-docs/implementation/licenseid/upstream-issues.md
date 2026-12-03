@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-11-09
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,8 @@ Findings from the Pitloom adoption of LicenseID, kept so they are not lost.
 - **Status:** drafted, not yet filed upstream.
 - **Where to file:** the LicenseID repository, as one issue.
 - **Who files:** the maintainer.
-- **Pitloom dependency:** Pitloom 0.23.4 requires `licenseid>=0.8.4,<0.9`.
+- **Pitloom dependency:** Pitloom requires `licenseid>=0.10.1,<0.11`
+  ([adoption-0-10-1.md](adoption-0-10-1.md)).
 
 ## Index of findings
 
@@ -28,14 +29,14 @@ a hook; **edge** = unusual input.
 | - | - | - | - | - |
 | 1 | Short word detected as a licence | contract | none | fixed in LicenseID 0.7.2 |
 | 2 | Which characters are white space | edge/doc | none | reproduces on 0.8.4 |
-| 3 | `coverage` above 1 | contract | Pitloom clamps it (kept) | reproduces on 0.8.4 (up to 1.18 on real texts) |
+| 3 | `coverage` above 1 | contract | none (the clamp is gone) | fixed in LicenseID 0.10.1 (0 of 301 files above 1) |
 | 4 | Messages name `--db` and a networked command | process | own line names `--source packaged` | reproduces on 0.8.4 |
 | 5 | When a database warning is said once | process | none | reproduces on 0.8.4 |
-| 6 | Deprecated ids' List names resolve to nothing | contract | 14 names in `_license_names.py` `UNREAD_LISTED_NAMES` | reproduces on 0.8.4 |
+| 6 | Deprecated ids' List names resolve to nothing | contract | none (the table is gone) | fixed in LicenseID 0.10.1 (`listed_name`) |
 | 7 | `trust: none` answers are hard to use | process | special-cases the category | reproduces on 0.8.4 |
 | 8 | `components` empty for most answers | contract | none | reproduces on 0.8.4 |
 | 9 | Database is a black box | process | none | still open on 0.8.4 |
-| 10 | Non-ASCII space before "or later" has no step | contract | none | reproduces on 0.8.4 |
+| 10 | Non-ASCII space before "or later" has no step | contract | none | fixed in LicenseID 0.10.1 (`whitespace`) |
 | 11 | Apache name variants read inconsistently | edge | none needed | fixed in LicenseID 0.7.3 |
 
 All reproducers were re-run on LicenseID 0.8.4 (PyPI wheel, fresh `HOME`,
@@ -104,6 +105,9 @@ for v in ["MIT\x0bOR ISC", "MIT\rOR ISC", "MIT\u2028OR ISC", "MIT\x1fOR ISC"]:
   `\x1f` is refused while the others are read.
 
 ### 3. `coverage` above 1 (F16)
+
+Fixed in LicenseID 0.10.1: `coverage` is at most 1 on all 301 files of the
+sweep in [adoption-0-10-1.md](adoption-0-10-1.md).
 
 ```python
 BSD1 = """Copyright (c) 2024 Example Author. All rights reserved.
@@ -180,6 +184,11 @@ rec(lambda: LicenseDetector())  # 1 warning, every construction
   earlier".
 
 ### 6. Deprecated ids' List names resolve to nothing
+
+Fixed in LicenseID 0.10.1: every List name of the packaged bundle
+resolves (`GNU Free Documentation License v1.3` is `GFDL-1.3`,
+`assumed_only`, step `listed_name`); `tests/test_licenseid_contract.py`
+checks it.
 
 ```python
 for name in [
@@ -259,6 +268,9 @@ for v in ["MIT", "GPL-2.0+", "(MIT)", "MIT OR Apache2"]:
   answer item 6 for the database case.
 
 ### 10. A non-ASCII space before "or later" is read with no step
+
+Fixed in LicenseID 0.10.1: `GPL-2.0\u00a0or later` lists a `whitespace`
+step.
 
 ```python
 for v in ["GPL-2.0 or later", "MIT OR ISC"]:

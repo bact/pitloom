@@ -98,7 +98,8 @@ URL is read by the host's conventions. Rules to state to the user:
   model (below). A `raw.githubusercontent.com` URL, or the `/resolve/` link
   of a Hugging Face Space, dataset or kernel, is taken as a repository and its clone
   fails (`git.clone-failed`); a model's `/resolve/` link is read as the Hub
-  model, its file part dropped. Use the repository's page URL (`github.com`
+  model, its file part dropped with a `WARNING:`
+  (`target-ambiguous/hf-url-path`). Use the repository's page URL (`github.com`
   `blob`/`raw` page) instead. A commit needs its full 40 (or 64) hex
   digits; a `#fragment` is ignored, and so is a query that names no ref
   (cgit's `?h=` and Azure's `?version=` are read).

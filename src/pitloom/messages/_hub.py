@@ -125,7 +125,7 @@ HUB_ID_MOVED: Final = Message(
     lines=(HUB_ID_MOVED_LINE,),
     summary="model_info() answered for a Hugging Face model with another "
     "owner or name than the id given: the id of a renamed or moved model "
-    "(gpt2 is now openai-community/gpt2), which the Hub still answers to.",
+    "(org-a/llama now org-b/llama), which the Hub still answers to.",
     did="Read the model's files from the repository the Hub names, and "
     "named the model by the id given: its name, URL, PURL name and ID "
     "registry key are that id's, so a run the Hub does not answer (offline, "
@@ -150,26 +150,19 @@ HUB_ID_CASE_LINE: Final = Line(
     template="URL=%(url)s: the Hub names this model %(target)s, in another "
     "letter case; named as the Hub spells it",
 )
-#: A one-part model id the Hub spells in another letter case: kept.
-HUB_ID_CASE_KEPT_LINE: Final = Line(
-    level="INFO",
-    template="URL=%(url)s: the Hub names this model %(target)s, in another "
-    "letter case; named by the one-part id as given",
-)
 
 #: A model named by the Hub's spelling of the id given.
 HUB_ID_CASE: Final = Message(
     code="url-moved/hub-id-case",
     condition="moved",
-    lines=(HUB_ID_CASE_LINE, HUB_ID_CASE_KEPT_LINE),
+    lines=(HUB_ID_CASE_LINE,),
     summary="model_info() answered for a Hugging Face model with the id "
     "given in another letter case: the Hub compares ids without regard to "
     "case, so both name one model.",
     did="Read the model the line names. An owner/name id is named by the "
     "Hub's spelling when the Hub answers: its name, URL, document id and "
     "spdxIds in the SBOM are that id's; offline they are as typed. An ID "
-    "registry keys an owner/name id in lower case either way. A one-part id "
-    "(GPT2) is named as given, online or not, as an ID registry keys it.",
+    "registry keys an owner/name id in lower case either way.",
     effect="none",
     actor="none",
     advice="nothing to do: the SBOM describes the model the line names, "

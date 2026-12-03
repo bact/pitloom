@@ -33,6 +33,9 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
     escape_lone_surrogates,
     escape_lone_surrogates_in,
+    holds_display_escape,
+    unescape_display_controls_any,
+    unescape_display_controls_in_iri,
 )
 from pitloom.logging_config import loggable
 
@@ -103,6 +106,26 @@ def test_adversarial_text(text: str, expected: str) -> None:
     assert shown == expected
     assert escape_display_controls(shown) == shown  # stable on its own output
     assert not DISPLAY_CONTROLS & set(shown)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("ev\\u202eil.gguf", True),
+        ("\\ufeff", True),
+        ("a\\udb40\\udc01", True),  # a tag character's surrogate pair
+        ("ev\u202eil.gguf", False),  # the control itself is no escape
+        ("a\\u202Eb", False),  # upper-case hex: not what is written
+        ("\\u0041 \\u00e9 \\ud83d\\ude00", False),  # no display control
+        ("C:\\users\\u202", False),
+        ("", False),
+    ],
+    ids=["rlo", "bom", "tag", "raw", "upper", "other", "cut", "empty"],
+)
+def test_text_holding_an_escape_is_told(text: str, expected: bool) -> None:
+    assert holds_display_escape(text) is expected
+    # every text the escape changes holds one afterwards
+    assert holds_display_escape(escape_display_controls(f"{text}\u200b"))
 
 
 def test_the_json_form_decodes_to_the_escaped_strings() -> None:
@@ -195,6 +218,32 @@ def test_the_json_form_keeps_text_without_a_control(text: str) -> None:
 )
 def test_an_iri_is_percent_encoded(text: str, expected: str) -> None:
     assert escape_display_controls_in_iri(text) == expected
+    assert unescape_display_controls_in_iri(expected) == text
+
+
+def test_every_escape_is_written_back_whichever_helper_wrote_it() -> None:
+    every = "".join(sorted(DISPLAY_CONTROLS))
+    text = f"a{every}b"
+    # JSON text writes a C0 control as an escape of its own
+    shown = "".join(c for c in text if c >= " ")
+    in_json = escape_display_controls_in_json(canonical_json({"k": shown}))
+    assert json.loads(unescape_display_controls_any(in_json)) == {"k": shown}
+    mixed = escape_display_controls(text) + escape_display_controls_in_iri(text)
+    assert unescape_display_controls_any(mixed) == text + text
+    # nothing else: a backslash of the text, another escape, plain text
+    for plain in ("a\\\\n", "a\\u0041", "a%20b", "plain", "\\\\"):
+        assert unescape_display_controls_any(plain) == plain
+
+
+def test_only_what_the_iri_escape_writes_is_written_back() -> None:
+    """Upper case, a display control's bytes: any other percent-encoding
+    stays (``%20``, a lower-case one, a cut one)."""
+    for text in ("a%20b", "a%e2%80%aeb", "a%E2%80b", "%E2%80%B0", "plain"):
+        assert unescape_display_controls_in_iri(text) == text
+    every = "".join(sorted(DISPLAY_CONTROLS))
+    assert unescape_display_controls_in_iri(escape_display_controls_in_iri(every)) == (
+        every
+    )
 
 
 def test_jcs_writes_the_controls_raw_and_the_escape_backslash_escaped() -> None:

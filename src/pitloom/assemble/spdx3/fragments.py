@@ -47,7 +47,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _paths_suffix_match,
     _signature,
 )
-from pitloom.assemble.spdx3._fragments_read import read_fragment_set
+from pitloom.assemble.spdx3._fragments_read import escaped_fragment, read_fragment_set
 from pitloom.assemble.spdx3._fragments_refs import (
     _dangling_refs_for_object,
     _declared_external_ids,
@@ -380,7 +380,7 @@ def _load_fragment(
     if frag_doc_id is not None and frag_doc_id == main_doc_id:
         warn_same_document(log, shown, frag_doc_id, required=required)
         return None
-    return fragment_set, frag_doc_id
+    return escaped_fragment(fragment_set, shown), frag_doc_id
 
 
 def _declared_profiles(fragment_set: spdx3.SHACLObjectSet) -> set[str]:

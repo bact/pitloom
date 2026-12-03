@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -101,7 +101,7 @@ is an empty, invalid or unreadable one (`known-limitations.md`):
 
 ```bash
 licenseid update --source packaged   # from an install of pitloom
-uvx --from "licenseid>=0.10.0,<0.11" licenseid update --source packaged  # no install
+uvx --from "licenseid>=0.10.1,<0.11" licenseid update --source packaged  # no install
 loom project . -o sbom.spdx3.json    # then generate
 ```
 
@@ -156,8 +156,10 @@ uvx --from "pitloom[huggingface_hub]>=0.25.1" loom model mistralai/Mistral-7B-v0
   -o mistral.spdx3.json --pretty
 ```
 
-A model page URL works too (`https://huggingface.co/gpt2/tree/main` is read as
-`gpt2`). An id or URL the Hub knows no model for (a private model read without
+A model page URL works too (`https://huggingface.co/owner/name/tree/main` is
+read as `owner/name`); a one-part id's URL (`https://huggingface.co/gpt2`) names
+no owner and is refused (`hf-url-invalid`): relay its advice to give
+`owner/name`. An id or URL the Hub knows no model for (a private model read without
 a token answers the same) is one `ERROR: ... [input-not-found/hub]`, no SBOM,
 exit 1: relay its `HF_TOKEN`/`hf auth login` advice; never sign in for the
 user. A gated model is read; a file it holds without access, a timeout or a

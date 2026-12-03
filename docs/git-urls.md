@@ -93,7 +93,9 @@ from the server's own branches and tags, longest match first.
   `.../kernels/...`) is a Git
   repository and is fetched like any other (Git LFS files stay pointers; see
   below). A Space or kernel URL names `<area>/<owner>/<name>`, a dataset URL
-  at least `datasets/<name>` (a legacy one-part id, `datasets/squad`). A
+  at least `datasets/<name>` (a legacy one-part id, `datasets/squad`); an
+  owner named like a page (`datasets/raw/<name>`) is an owner. A Hub URL with
+  a `.` or `..` path part is refused before any request, whatever its area. A
   shorter one (`huggingface.co/kernels/<org>`, which the Hub answers with the
   organisation's page, or `huggingface.co/spaces` alone) is refused before
   any request
@@ -110,7 +112,10 @@ from the server's own branches and tags, longest match first.
   [`git-repository-unusable`](message-codes-git.md#git-repository-unusable)). Use the `github.com` `blob` or `raw`
   page of the file instead. A Hugging Face `/resolve/` file link of a model
   (`huggingface.co/<org>/<name>/resolve/main/<file>`) is read as the Hub
-  model `<org>/<name>`: the file part is dropped and no model file is read.
+  model `<org>/<name>`: no model file is read, and one `WARNING:` says the
+  SBOM describes the repository, not that file
+  ([`target-ambiguous/hf-url-path`](message-codes-targets.md#target-ambiguoushf-url-path));
+  so is a `blob` or `tree` page of a file or folder of a model.
   The `/resolve/` link of a Space, a dataset or a kernel is taken as a repository and
   fails as `raw.githubusercontent.com` does: give the repository address.
 - A **PyPI** address is not a Git URL: `pypi.org`, `www.pypi.org`, any other

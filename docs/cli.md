@@ -167,7 +167,7 @@ the `oid`, the stated size and `git lfs pull`), absent or unreadable is an
 
 Or pass a Hugging Face Hub URL or model ID, with no local file (needs `pip
 install pitloom[huggingface_hub]`). A huggingface.co or hf.co URL that names
-no model (`https://huggingface.co/owner`) is
+no model (`https://huggingface.co/a/b--c`) is
 `URL=<url>: not a valid Hugging Face URL or model ID [hf-url-invalid]`, not a
 missing model file, under `loom project` too; white space around a URL or
 ID is ignored. `loom project` given a model says
@@ -182,13 +182,17 @@ A bare ID (`owner/name`) is read as one only when no local path of that name
 exists. A model the Hub does not know, or a private one asked for without a
 token, is an `ERROR:` with no SBOM and exit 1 (`input-not-found/hub`; set
 `HF_TOKEN` or run `hf auth login` for a private model); a gated model, a
-timeout or a server error leaves the file out with a `WARNING:`. A page URL
-of a one-part id (`https://hf.co/gpt2/tree/main`) names that model. See
+timeout or a server error leaves the file out with a `WARNING:`. A URL of a
+one-part id, or a page of one (`https://hf.co/gpt2`,
+`https://hf.co/gpt2/tree/main`), names no owner: the Hub moved such models
+under one (`openai-community/gpt2`), so it is refused before any request
+(`hf-url-invalid`); give `owner/name`. A Hub URL with a `.` or `..` path part
+is refused the same way. See
 [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 
-A Hugging Face **Space** or **dataset** is a Git repository, not a model: give
-its URL to `loom project` ([SBOM from a Git URL](git-urls.md)), or to `loom
-model` to read a model file it holds.
+A Hugging Face **Space**, **dataset** or **kernel** is a Git repository, not a
+model: give its URL to `loom project` ([SBOM from a Git URL](git-urls.md)), or
+to `loom model` to read a model file it holds.
 
 Or let `generate` detect the target type:
 

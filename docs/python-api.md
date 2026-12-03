@@ -256,7 +256,7 @@ Pass `id_registry=` (a path, or an already-loaded `IdRegistry`) to reference
 a pinned entity id (a relative path resolves against `project_target`
 when it is a directory, else against the current directory) instead of
 one freshly computed from the model's own
-identity. Raises `ValueError` (`option-invalid`) for a Hugging Face Hub
+identity. Raises `ValueError` (`target-wrong-format`) for a Hugging Face Hub
 source -- Hugging Face model cards are already parsed natively when
 generating the SBOM, so local enrichment doesn't apply there.
 

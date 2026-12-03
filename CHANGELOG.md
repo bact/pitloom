@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,9 @@ and this project adheres to
 
 - A Safetensors model's framework from `__metadata__.format` reads as
   `pytorch`, `tensorflow`, `flax`, `numpy` or `mlx`, not the raw token ([#606])
+- Requires LicenseID 0.10.1 (`licenseid>=0.10.1,<0.11`): a deprecated id's List
+  name is that id; more licence files give a licence, a notice only the one the
+  project states ([#651])
 
 ### Fixed
 
@@ -78,6 +81,17 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
+- Hub targets: a one-part model id or a `.`/`..` path part is refused on
+  every surface; `loom enrich` refuses a Hub model as `target-wrong-format`
+  ([#641])
+- File headers are read in their coding-cookie encoding and after a BOM;
+  a fastText model with a non-UTF-8 file name is read ([#645])
+- A build and a fragment merge escape controls in agents, licences and
+  relationships (`text-unsafe`); an escaped control hides no URL credential
+  ([#647])
+- Hub model card datasets: only a Hub dataset id or page gets a location, a
+  page is named by its id; a URL naming a file warns that the repository is
+  read ([#650])
 
 [#591]: https://github.com/bact/pitloom/pull/591
 [#598]: https://github.com/bact/pitloom/pull/598
@@ -102,6 +116,11 @@ and this project adheres to
 [#638]: https://github.com/bact/pitloom/pull/638
 [#639]: https://github.com/bact/pitloom/pull/639
 [#640]: https://github.com/bact/pitloom/pull/640
+[#641]: https://github.com/bact/pitloom/pull/641
+[#645]: https://github.com/bact/pitloom/pull/645
+[#647]: https://github.com/bact/pitloom/pull/647
+[#650]: https://github.com/bact/pitloom/pull/650
+[#651]: https://github.com/bact/pitloom/pull/651
 
 ## [0.25.1] - 2026-11-28
 

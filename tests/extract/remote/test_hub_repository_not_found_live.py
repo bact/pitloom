@@ -4,10 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Against the real Hugging Face Hub: a model id it knows no model for is
-refused (``input-not-found/hub``), while a gated model and the page of a
-model with a one-part id (``gpt2``, moved to ``openai-community/gpt2``) are
-read. Asked without a token unless ``HF_TOKEN`` is set; none of these
-answers depends on one.
+refused (``input-not-found/hub``), while a gated model and an id in
+another letter case are read. Asked without a token unless ``HF_TOKEN``
+is set; none of these answers depends on one.
 
 See also: tests/extract/remote/test_hub_repository_not_found.py (the same
 answers, mocked, on every surface).
@@ -49,12 +48,10 @@ def test_a_missing_model_is_refused() -> None:
     ("target", "name"),
     [
         ("google/gemma-2b", "google/gemma-2b"),
-        # A moved model keeps the id given; one in another case takes the
-        # Hub's spelling.
-        ("https://huggingface.co/gpt2/tree/main", "gpt2"),
+        # One in another case takes the Hub's spelling.
         ("OpenAI-Community/GPT2", "openai-community/gpt2"),
     ],
-    ids=["gated", "one-part-id-page", "other-case"],
+    ids=["gated", "other-case"],
 )
 def test_a_model_the_hub_knows_is_read(target: str, name: str) -> None:
     with skip_on_network_error():

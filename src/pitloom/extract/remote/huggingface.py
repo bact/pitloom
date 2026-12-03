@@ -78,17 +78,20 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
-from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
+    is_hub_model_target,
     is_huggingface_source,
     log_hf_url_revision,
     log_hf_url_rewrite,
+    names_hub_model,
     parse_hf_model_id,
+    refuse_hub_enrich_source,
+    refuse_hub_model_target,
     require_hf_model_id,
 )
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
@@ -109,9 +112,8 @@ from pitloom.extract.remote.huggingface_field import (
     hub_producer_and_count,
     hub_revision,
 )
-from pitloom.messages import CodedValueError, url_text
+from pitloom.messages import url_text
 from pitloom.messages.network import OFFLINE_LINE, OFFLINE_UNUSABLE
-from pitloom.messages.targets import HUB_MODEL_NOT_PROJECT_LINES, TARGET_WRONG_FORMAT
 
 log = logging.getLogger(__name__)
 
@@ -119,47 +121,13 @@ __all__ = [
     "is_hub_model_target",
     "is_huggingface_source",
     "log_hf_url_rewrite",
+    "names_hub_model",
     "parse_hf_model_id",
     "read_huggingface",
+    "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
 ]
-
-
-def is_hub_model_target(text: str) -> bool:
-    """Whether *text* is the ``http`` or ``https`` URL of a Hugging Face
-    model, well-formed or not (:func:`is_huggingface_source`): a target a
-    project route refuses (:func:`refuse_hub_model_target`). A bare model
-    id is not one: it may name a local directory."""
-    stripped = text.strip()
-    return stripped.lower().startswith(("http://", "https://")) and (
-        is_huggingface_source(stripped)
-    )
-
-
-def refuse_hub_model_target(target: object) -> None:
-    """Refuse *target*, given where a project is read, when it is a Hugging
-    Face model URL (:func:`is_hub_model_target`): the one classification
-    ``loom project`` and the library's project entry points
-    (:func:`~pitloom.assemble.generate_project_sbom`,
-    :func:`~pitloom.assemble.generate_git_project_sbom`) make. Anything else,
-    a path object included, passes.
-
-    Raises:
-        pitloom.messages.CodedValueError: It names no model
-            (``hf-url-invalid``, :func:`require_hf_model_id`), else it is a
-            model (``target-wrong-format``, naming ``loom model`` on the
-            CLI and ``generate_model_sbom()`` from the library); the URL is
-            named with its credentials masked.
-    """
-    if not isinstance(target, str) or not is_hub_model_target(target):
-        return
-    require_hf_model_id(target)
-    raise CodedValueError(
-        TARGET_WRONG_FORMAT,
-        line=HUB_MODEL_NOT_PROJECT_LINES,
-        url=sanitize_url(target.strip()),
-    )
 
 
 def read_huggingface(
@@ -195,7 +163,9 @@ def read_huggingface(
         ImportError: If ``huggingface_hub`` is not installed, or fails to
             import: a :class:`~pitloom.messages.CodedImportError`,
             ``library-missing`` (``library-unusable`` when installed).
-        ValueError: If *source* is not a valid Hugging Face URL or model ID.
+        ValueError: If *source* is not a valid Hugging Face URL or model ID
+            (``hf-url-invalid``), said before ``huggingface_hub`` is
+            imported.
         pitloom.extract.remote.errors.RemoteSourceError: The policy is
             offline (``huggingface.offline``, ``offline-unusable``), or the
             Hub knows no model by that id that this run can read
@@ -204,13 +174,15 @@ def read_huggingface(
             before any of its files is fetched.
         Exception: Whatever the policy's ``check_url`` raises, unchanged.
     """
+    # Refused before the import: a target that names no model needs no
+    # library to say so.
+    model_id = require_hf_model_id(source)
     try:
         __import__(HUB.module)
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise import_failed(HUB, exc) from exc
 
-    model_id = require_hf_model_id(source)
     hf_url = f"{CANONICAL_PREFIX}{model_id}"
     log_hf_url_rewrite(source, model_id)
     log_hf_url_revision(source)
@@ -232,8 +204,8 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     target was spelt as a model id. The model is named, and its URL
     written, by :func:`~pitloom.extract.remote._hub_api.hub_model_name`:
     the Hub's spelling of an ``owner/name`` id typed in another letter
-    case, else the id given (a one-part id; a model the Hub has moved,
-    whose URL given still reaches it). Its ID registry key never depends
+    case, else the id given (a model the Hub has moved, whose URL given
+    still reaches it). Its ID registry key never depends
     on whether the Hub answered, nor do its name and URL but for an
     ``owner/name`` id's letter case; its document id, spdxIds and PURL
     ``@<commit>`` follow the commit the Hub answers with."""
