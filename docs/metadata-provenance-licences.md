@@ -20,13 +20,12 @@ from a licence file, rule by rule, is in
 For the project's own declared licence (`project.license` or
 `project.license.text` in `pyproject.toml`, `[tool.poetry] license`,
 `license` in `setup.cfg`, or the `License-Expression`/`License` field of
-an sdist's `PKG-INFO`), Pitloom also independently checks the project
-directory for a second opinion -- `CITATION.cff`, then `codemeta.json`,
-then a `LICENSE`/`LICENSE.*` file -- checked regardless of whether a
-declared value was already found. A `CITATION.cff`/`codemeta.json` value
-that's already a bare SPDX id is used as-is; anything else (typically a
-`LICENSE` file's full text) is matched against known SPDX licences via
-LicenseID (`method: licenseid_detection`). Which licence a file gives,
+an sdist's `PKG-INFO`), Pitloom also independently checks the project's
+licence files for a second opinion, regardless of whether a declared value
+was already found; which files, for each subject, is in
+[Sources per subject](licence-decision-rules.md#sources-per-subject). A
+file's text is matched against known SPDX licences via LicenseID
+(`method: licenseid_detection`). Which licence a file gives,
 and when it gives none (several licence texts, a notice nothing stated
 agrees with, a tie), is set out in
 [Licence decision rules](licence-decision-rules.md). It counts as
@@ -89,16 +88,17 @@ either side, is no conflict, and a real installed licence replaces a
 
 The check runs where Pitloom reads a project's own files: `loom project`
 or `generate_project_sbom()` on a directory or an sdist, and the Hatchling
-build hook. In an sdist it reads the root `LICENSE`, `CITATION.cff` and
-`codemeta.json` of the directory holding `PKG-INFO`, as for the unpacked
-directory. When the project's metadata states no licence, the detected
+build hook; the files it reads are in
+[Sources per subject](licence-decision-rules.md#sources-per-subject). When
+the project's metadata states no licence, the detected
 one is its declared licence instead. A licence file that gives no licence
 is covered in [No licence](licence-decision-rules.md#no-licence). The
 declared licence is what the source says, whatever the files give: a
 `project.license.text` holding the Apache 2.0 notice stays that text, and
 a whole Apache 2.0 `LICENSE` beside it gives the concluded `Apache-2.0`.
-An SBOM of a wheel records only the licence the wheel's metadata states,
-with no `hasConcludedLicense` second opinion.
+An SBOM from `loom wheel` records only the licence the wheel's metadata
+states, with no `hasConcludedLicense` second opinion; `embed-wheel
+--project-dir` adds a concluded licence from the project directory.
 
 ## How a licence value is recorded
 

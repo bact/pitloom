@@ -110,7 +110,8 @@ other first-ranked row is in the first's `same_text` (one text), a
 stated id among them wins whatever the coverage, else the first unless
 the input is only a fragment of its text (`coverage` under 0.8, not in
 `texts`): a notice gives an id only when a stated id agrees, and says
-one `INFO:` per file (`license-ambiguous/notice`) when not. A stated id
+one `INFO:` (`license-ambiguous/notice`), once per file and text, when
+not. A stated id
 is any id `classify_license` reads in the stated value, a List name
 included (`Apache License 2.0` agrees with an Apache-2.0 notice; #652).
 A row whose `variant_stated` is `True` keeps its id beside a stated

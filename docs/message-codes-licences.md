@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no license or License-Expression field states one), and they name several licences. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
-| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of one licence beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
+| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
 | [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. | 0.25.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass --db' is an option of the licenseid command, not of loom. | 0.25.0 |
@@ -81,10 +81,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: INFO.
 - **Means**: A licence file holds the whole texts of several licences (the
-  project's own, then a bundled library's), or a notice of one licence beside
-  the whole text of another (python-dateutil's Apache 2.0 notice, then the
-  BSD-3-Clause text). Its closest match is only one of them, and the texts do
-  not say whether they combine with AND or OR.
+  project's own, then a bundled library's), or a notice of the licence LicenseID
+  ranks first beside the whole text of another (python-dateutil's Apache 2.0
+  notice, then the BSD-3-Clause text). Its closest match is only one of them,
+  and the texts do not say whether they combine with AND or OR.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Concluded no licence from the file, stated or not, and read
   no licence file after it; said once per file and text per process.

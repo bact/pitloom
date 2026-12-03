@@ -224,9 +224,10 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     condition="ambiguous",
     lines=(SEVERAL_TEXTS_LINE,),
     summary="A licence file holds the whole texts of several licences (the "
-    "project's own, then a bundled library's), or a notice of one licence "
-    "beside the whole text of another (python-dateutil's Apache 2.0 notice, "
-    "then the BSD-3-Clause text). Its closest match is only one of them, "
+    "project's own, then a bundled library's), or a notice of the licence "
+    "LicenseID ranks first beside the whole text of another "
+    "(python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its "
+    "closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR.",
     did="Concluded no licence from the file, stated or not, and read no "
     "licence file after it; said once per file and text per process.",

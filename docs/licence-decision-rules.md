@@ -23,7 +23,11 @@ licence is declared and which concluded.
   `pyproject.toml`, a distribution's metadata, a licence file it ships, a
   model card. It is normalised only from its own text: `Apache License 2.0`
   becomes `Apache-2.0` because those words name that licence, never because
-  a licence file says so. It is recorded as `hasDeclaredLicense`.
+  a licence file says so. One exception: on the dependency route, a
+  `License` header that holds a licence text the dependency's licence
+  files agree with becomes the files' id (see
+  [Sources per subject](#sources-per-subject)); otherwise it stays text.
+  It is recorded as `hasDeclaredLicense`.
 - A **concluded** licence is Pitloom's own judgement, here from reading the
   project's licence files beside the licence it states. It is recorded as
   `hasConcludedLicense`.
@@ -37,14 +41,22 @@ Annotation lists both
 
 Pitloom reads a licence file in this order:
 
-1. **The whole file is an SPDX id or expression** (a `LICENSE` holding only
-   `MIT`), or a `CITATION.cff` or `codemeta.json` `license` field is one:
-   taken as written, rule `stated-in-file`. A file that holds a licence
-   text beside an `SPDX-License-Identifier:` tag is read as text (step 3).
+1. **The whole file is one line that looks like an SPDX id or
+   expression** (one token of letters, digits, `.`, `-`, `+`, under 100
+   characters, such as `MIT`; or a line of up to 200 characters with `AND`,
+   `OR` or `WITH`, in any case, between words), or a
+   `CITATION.cff`/`codemeta.json` `license` field is one id: taken as
+   written, rule `stated-in-file`. A value that names no licence is
+   recorded as licence text, still marked `stated-in-file`: `Proprietary`
+   silently, a dual-licence sentence (`dual licensed under MIT or
+   Apache-2.0`) with a `WARNING:`.
 2. **The text is too short to be a licence** (under 100 characters): no
    licence, nothing said, and the next file is read.
-3. **LicenseID ranks the licences the text matches.** Only the matches
-   ranked first count, and only when their score is at least 0.85. A
+3. **LicenseID ranks the licences the text matches.** A file with an
+   `SPDX-License-Identifier:` tag gets the tag's match only: the tag's id
+   decides, and the text beside it is not read (an `MIT` tag beside the
+   BSD-3-Clause text gives `MIT`). Only the matches ranked first count, and
+   only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
    verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`.
 4. **The rules below decide** among the matches ranked first.
@@ -72,10 +84,10 @@ Each licence a licence file decides names its rule in its provenance
 
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |
-| 1 | `stated-in-file` | A licence file, `CITATION.cff` or `codemeta.json` states an SPDX id or expression (the whole file, or the `license` field). | That id or expression, as written. |
-| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares. | That licence, stated or not. |
+| 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
+| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it. | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
 | 3 | `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated names either, and the text states no variant. | LicenseID's default, the one it ranks first (`GPL-2.0-only` for the GPL 2.0 text, with LicenseID's `variant not stated` note). |
-| 4 | `text-variant` | The text states its variant (an "or (at your option) any later version" notice): a whole text, or a notice when the stated licence names the other variant. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the declared and concluded licences differ visibly. |
+| 4 | `text-variant` | The text states its variant (an "or (at your option) any later version" notice): a whole text, or a notice when the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the declared and concluded licences differ visibly. |
 | 5 | `stated-twin` | One whole text two ids share, the text states no variant, and the stated licence names one of the two. | The stated one: the GPL 2.0 text with `GPL-2.0-or-later` stated gives `GPL-2.0-or-later`. |
 | 6 | `stated-agrees` | Only a notice or fragment of the licence ranked first, and the stated licence is that licence or shares its text; the notice states no other variant. | The stated one: the Apache 2.0 notice with `Apache-2.0` stated gives `Apache-2.0`; the one-line MPL 2.0 header with `MPL-2.0-no-copyleft-exception` stated gives that id. |
 | 7 | `stated-tie` | Two texts ranked first alike; the stated licence is one of them (or a twin of one), and the file is more than a fragment of it. | The stated one. |
@@ -87,7 +99,7 @@ These give no licence from the file:
 | Case | Said | Next licence file read |
 | --- | --- | --- |
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
-| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
+| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, it is that licence (`single-text`) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
 | A notice or fragment, and nothing stated agrees with it (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
 | Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | nothing | yes |
 | The score ranked first is below 0.85 | nothing | yes |
@@ -109,9 +121,12 @@ second value to compare.
 | Hugging Face Hub model | the model card's `license` | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `proprietary`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
 On the dependency route, the stated licence that decides among the
-matches is the one the `License ::` classifiers name (`LGPLv3+` makes the
-verbatim LGPL 3.0 text `LGPL-3.0-or-later`, rule `stated-twin`); a
-`License` header is not. The files' licence is declared beside the stated
+matches is the one the `License ::` classifiers name; a `License` header
+is not. A dependency stating `License: GNU LGPL` (no SPDX licence) and the
+`LGPLv3+` classifier has its files read, and the classifier makes the
+verbatim LGPL 3.0 text `LGPL-3.0-or-later`, rule `stated-twin`; with the
+classifier alone the files are not read, as it already names that
+licence. The files' licence is declared beside the stated
 value:
 
 - No stated value, or `NOASSERTION`/`UNKNOWN`: the files' licence is the

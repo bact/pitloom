@@ -31,14 +31,16 @@ the code stage's to decide.
 - **A `Rule` provenance key** (`rule` in the provenance Annotation) on
   every licence read from a project's, a dependency's or a Hub model's
   licence files: the id of the branch that decided it. Defined once in
-  `extract/_license_rules.py`; the user-facing list is in
-  `docs/metadata-provenance-licences.md`, "Licence rules", and is checked
-  against the constants by `tests/extract/test_license_rules.py`:
+  `extract/_license_rules.py`; the user-facing definitions are in
+  `docs/licence-decision-rules.md` ("The rules"), listed in brief in
+  `docs/metadata-provenance-licences.md` ("Licence rules"), and
+  `tests/extract/test_license_rules.py` checks both pages against the
+  constants:
 
   | Rule | Decided by |
   | --- | --- |
-  | `stated-in-file` | a licence file whose whole text is an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` |
-  | `single-text` | one whole text no other List id shares |
+  | `stated-in-file` | a licence file whose whole text is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` that is one id |
+  | `single-text` | one whole text no other List id shares, or an `SPDX-License-Identifier` tag in the file |
   | `variant-default` | twins share the text, nothing picks: LicenseID's default (a guess) |
   | `text-variant` | the text, whole or a notice, states its variant; it wins over a stated twin |
   | `stated-twin` | twins share the text; the stated licence picks one |
@@ -86,6 +88,15 @@ the code stage's to decide.
    it by default or only when asked, and by which rule, is open (see the
    `sbom-tool` and `sbom-author` rows and #570).
 
+7. **The variant guess** stays LicenseID's default for 0.25.2, marked
+   `variant-default`; a setting not to guess (the concluded licence stays
+   as declared, `GPL-2.0`, unless evidence picks a variant) comes after
+   0.25.2 ([roadmap.md](../roadmap.md)).
+8. **A licence from a file of several texts by its file name** (the
+   Apache and REUSE naming conventions; generic names such as `LICENSE`,
+   `COPYING` give nothing) comes after 0.25.2
+   ([licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md)).
+
 ## BSI TR-03183-2 v2.1.0 on licences (read 2026-12-03)
 
 Read from the PDF the repository cites
@@ -124,14 +135,6 @@ Read from the PDF the repository cites
   rule for `NOASSERTION` on licences. Data a component's assembly makes
   unavailable "has to be omitted even if it is specified as a required
   data field" (3.2.1).
-7. **The variant guess** stays LicenseID's default for 0.25.2, marked
-   `variant-default`; a setting not to guess (the concluded licence stays
-   as declared, `GPL-2.0`, unless evidence picks a variant) comes after
-   0.25.2 ([roadmap.md](../roadmap.md)).
-8. **A licence from a file of several texts by its file name** (the
-   Apache and REUSE naming conventions; generic names such as `LICENSE`,
-   `COPYING` give nothing) comes after 0.25.2
-   ([licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md)).
 
 ## To reconcile in the code stage
 
@@ -175,7 +178,12 @@ Read from the PDF the repository cites
   one rule for every route.
 - **Silent outcomes.** A tie between texts, a score under the 0.85 gate,
   and a short file holding only `SPDX-License-Identifier: MIT` (under the
-  100-character gate) give no licence and say nothing; an
-  `SPDX-License-Identifier` tag beside licence text is read as
-  `single-text`, not `stated-in-file`. Decide which of these is said, and
-  whether a lone tag is the originator's statement (`read`).
+  100-character gate) give no licence and say nothing. Decide which of
+  these is said.
+- **An `SPDX-License-Identifier` tag decides a licence file.** LicenseID
+  returns only the tag's match (`method: tag`); Pitloom takes its id and
+  ignores the text beside it, as `single-text` (`text-variant` for an
+  `-only`/`-or-later` id): an MIT tag beside the BSD-3-Clause text gives
+  `MIT`. A tag is the originator's `read` statement and probably belongs
+  under `stated-in-file`; decide that, and whether the text beside it is
+  read at all.

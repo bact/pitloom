@@ -105,9 +105,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   (`[url-moved/hub-id-case]`); `https://hf.co/gpt2` (no owner) is refused. A
   moved model keeps the id given (`[url-moved/hub-id]`): tell
   the user the new id, which they then give in every run and registry entry.
-  When the Hub does not answer (no commit, no version), the model's spdxId
-  differs from an answered run's, unless an ID registry pins it; the
-  document id differs either way.
+  When the Hub does not answer (no commit, no version), its document id,
+  PURL commit and every spdxId no ID registry pins differ from an answered
+  run's (a registry can pin the model's).
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2

@@ -224,7 +224,7 @@ value alone, by the fingerprint its `WARNING:` or `ERROR:` line prints: `sha256:
 lowercase hex digits of the SHA-256 of the whole field value as it stands in
 the SBOM. The fingerprint never shows the credential. A longer prefix (up to 64
 digits) is accepted too; uppercase is not. A value the SBOM writes with a
-control escaped (a model's, and since 0.25.2 a merged fragment's) has the
+control escaped (a model's or a merged fragment's) has the
 fingerprint of the escaped text, not of the text the source held: accept the
 one the line prints.
 

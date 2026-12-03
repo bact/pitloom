@@ -24,9 +24,11 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-#: A licence file whose whole text is an SPDX id or expression, or the
-#: ``license`` field of ``CITATION.cff`` or ``codemeta.json``, states one:
-#: taken as written.
+#: A licence file whose whole text is one line that looks like an SPDX id
+#: or expression (one token under 100 characters, or a line of up to 200
+#: with ``AND``/``OR``/``WITH`` in any case), or a ``CITATION.cff`` or
+#: ``codemeta.json`` ``license`` field that is one id: taken as written. A
+#: value that names no licence is recorded as licence text.
 STATED_IN_FILE: Final = "stated-in-file"
 #: One whole licence text ranked first, a text no other List id shares.
 SINGLE_TEXT: Final = "single-text"
