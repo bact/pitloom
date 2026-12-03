@@ -360,7 +360,11 @@ run does with it depends on what proves it is the same model:
   held in another letter case as <held>, which records the model's SHA-256
   [registry-entry-missing/key-case]``. Nothing needs doing. When several
   entries record it, the one spelt as the name given is reused (the one
-  0.25.1 looked up), and none if none is spelt so. Only `loom.Run` hashes a
+  0.25.1 looked up), and none if none is spelt so. It is reused as well
+  when the lower-case key holds an entry of other content or with no SHA-256
+  (a pin `-e` added beside it): that entry is left as it is, and the line
+  starts ``model key <key> has no entry recording the model's SHA-256;
+  reused ...``. Only `loom.Run` hashes a
   model it keys by its name, so only it reuses one: `project`, `model`,
   `enrich` and `id import` do not.
 - **Anything else**: it is neither reused nor moved, and a new id is minted.
@@ -373,8 +377,8 @@ run does with it depends on what proves it is the same model:
   | No SHA-256 | No `path=` | `the registry holds it in another letter case as <keys>, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case` `[registry-entry-missing/key-case]` | Rename its key to lower case |
   | No SHA-256 | Hashed | `the registry holds it in another letter case as <keys> with no SHA-256, not looked up; ...; to reuse an id, rename its key to lower case and record the model's SHA-256 in its entry` `[registry-entry-missing/key-case]` | Rename its key and add `"sha256"` (the model file's) to the entry: an entry with no hash never matches a hashed model |
   | The model's SHA-256, in several entries | Hashed | the first line `[registry-entry-missing/key-case]` | Rename one key to lower case, delete the others |
-  | Another SHA-256 | Hashed | `its SHA-256 does not match the entry held in another letter case as <keys>; minting a new spdxId` `[registry-hash-conflict]` | Nothing: the content changed, so it is a new model |
-  | A SHA-256 | No `path=` | `the entry held in another letter case as <keys> records a SHA-256 but no content was hashed; minting a new spdxId` `[registry-hash-missing]` | Give the model its file (`path=`) |
+  | Another SHA-256 | Hashed | `held in another letter case as <keys>, with another SHA-256; minting a new spdxId` `[registry-hash-conflict]` | Nothing: the content changed, so it is a new model |
+  | A SHA-256 | No `path=` | `held in another letter case as <keys>, with a SHA-256, but no content was hashed; minting a new spdxId` `[registry-hash-missing]` | Give the model its file (`path=`) |
 
   A run that updates the registry records the new id under the lower-case
   key, and a line that advises a rename says so instead of `minting a new
@@ -384,8 +388,9 @@ run does with it depends on what proves it is the same model:
   for an entry with none). `-e <id>:ai_AIPackage` pins the lower-case key
   beside the held one with a new id.
 
-When the lower-case key itself is held, that entry is the model's, whatever
-an entry in another letter case records. An entry recording a SHA-256 whose
+When the lower-case key itself is held and no entry in another letter case
+is reused, the miss is that entry's (`content changed`), and no line names a
+key in another letter case. An entry recording a SHA-256 whose
 key names a path below the registry's root (a model file's key) is never
 taken for one. A model named by such a path with no `path=`
 (`use_model("models/Foo.gguf")`) is told that its entry records a SHA-256

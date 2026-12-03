@@ -72,8 +72,8 @@ def _held_as(names: str, then: str) -> str:
 
 def _changed(names: str) -> tuple[str, str]:
     return (
-        f"{_NOT_FOUND}its SHA-256 does not match the entry held in another "
-        f"letter case as {names}; minting a new spdxId",
+        f"{_NOT_FOUND}held in another letter case as {names}, with another "
+        "SHA-256; minting a new spdxId",
         "registry-hash-conflict",
     )
 
@@ -183,6 +183,11 @@ def test_of_several_entries_the_one_proved_or_spelt_as_given_is_reused(
     [
         # Another SHA-256: content changed, as 0.25.1 said; no rename helps.
         ({"Org-A/Llama": "0" * 64}, False, _changed("Org-A/Llama")),
+        (
+            {"Org-A/Llama": "0" * 64, "ORG-A/llama": "1" * 64},
+            False,
+            _changed("ORG-A/llama, Org-A/Llama"),
+        ),
         # Two record it, neither spelt as given: a rename of one hits (and
         # of the pin beside them would not).
         (
@@ -199,7 +204,7 @@ def test_of_several_entries_the_one_proved_or_spelt_as_given_is_reused(
         ({"Org-A/Llama": _SHA}, True, None),  # a model file's own key
         ({"Org-A/Llama-2": _SHA}, False, None),  # another model
     ],
-    ids=["changed", "two-proved", "pin", "path-key", "other-model"],
+    ids=["changed", "two-changed", "two-proved", "pin", "path-key", "other-model"],
 )
 def test_an_entry_not_proved_by_content_is_said_by_what_it_records(
     held: dict[str, str | None],
@@ -231,21 +236,78 @@ def test_an_entry_not_proved_by_content_is_said_by_what_it_records(
     assert _model_lines(caplog) == [(said[0].replace("{did}", did), said[1])]
 
 
+_REUSED_HELD = (
+    "ID registry: model key org-a/llama has no entry recording the model's "
+    "SHA-256; reused the spdxId held in another letter case as Org-A/Llama, "
+    "which records it"
+)
+
+
+@pytest.mark.parametrize("update", [True, False], ids=["update", "no-update"])
 @pytest.mark.parametrize("exact", ["0" * 64, None], ids=["other-sha", "pin"])
-def test_the_key_itself_held_is_the_models_entry_whatever_another_case_records(
-    exact: str | None, tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_the_entry_proved_by_content_is_reused_though_the_key_itself_is_held(
+    exact: str | None,
+    update: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Content changed under the model's own key, as 0.25.1 said: the id
-    of an entry in another letter case is not taken in its place."""
+    """The lower-case key holds other content, or a pin with no hash (what
+    ``-e Org-A/Llama`` adds beside an older entry): the model keeps the id
+    0.25.1 gave it on every run, and the lower-case entry is left as it is,
+    never replaced, with no ``content changed``."""
     entries = {_KEY: (_OTHER, exact), **_entries({"Org-A/Llama": _SHA})}
     root, registry, model = _project(tmp_path, entries)
-    assert not model_key_case_variants(registry, "org-a/llama")
+    assert model_key_case_variants(registry, "org-a/llama") == {"Org-A/Llama": _SHA}
     caplog.set_level(logging.INFO, logger="pitloom")
-    spdx_id = _declared(root, registry, "Org-A/Llama", model)
+    for typed in ("Org-A/Llama", "org-a/llama", "Org-A/Llama"):
+        assert _declared(root, registry, typed, model, update=update) == _HELD
+    assert _model_lines(caplog) == [(_REUSED_HELD, _CODE)] * 3
+    assert "content changed" not in caplog.text
+    assert entries_of(IdRegistry.load(root / "r.json")) == entries
+
+
+def test_two_scripts_of_two_models_under_one_name_alternate_with_stable_ids(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One script's model is the mixed-case entry's content, the other's
+    the lower-case entry's: each keeps its id run after run, no entry
+    replaced, no id minted."""
+    entries = {_KEY: (_OTHER, None), **_entries({"Org-A/Llama": _SHA})}
+    root, registry, model = _project(tmp_path, entries)
+    other = model.with_name("other.bin")
+    other.write_bytes(b"other weights")
+    assert _declared(root, registry, "org-a/llama", other) not in (_HELD, _OTHER)
+    held = entries_of(registry)  # the pin's content changed: recorded, once
+    caplog.set_level(logging.INFO, logger="pitloom")
+    caplog.clear()
+    ids = [
+        _declared(root, registry, "Org-A/Llama", path)
+        for path in (model, other, model, other)
+    ]
+    assert ids == [_HELD, held[_KEY][0], _HELD, held[_KEY][0]]
+    assert entries_of(IdRegistry.load(root / "r.json")) == held
+    assert "content changed" not in caplog.text
+
+
+@pytest.mark.parametrize("update", [True, False], ids=["update", "no-update"])
+def test_a_miss_of_a_held_key_is_that_entrys_not_a_key_in_another_case(
+    update: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No entry records the content: said as changed content of the model's
+    own key, as 0.25.1 said (by the registration, in a run that records
+    it), never as a key not found."""
+    entries = {_KEY: (_OTHER, "0" * 64), **_entries({"Org-A/Llama": "1" * 64})}
+    root, registry, model = _project(tmp_path, entries)
+    caplog.set_level(logging.INFO, logger="pitloom")
+    spdx_id = _declared(root, registry, "Org-A/Llama", model, update=update)
     assert spdx_id not in (_HELD, _OTHER)
-    assert entries_of(registry)[_KEY] == (spdx_id, _SHA)
-    assert not [code for _, code in _model_lines(caplog) if code == _CODE]
-    assert "content changed for org-a/llama" in caplog.text
+    changed = (
+        "ID registry: model Org-A/Llama: its SHA-256 no longer matches the "
+        "entry; minting a new spdxId",
+        "registry-hash-conflict",
+    )
+    assert _model_lines(caplog) == ([] if update else [changed])
+    assert ("content changed for org-a/llama" in caplog.text) == update
 
 
 def test_a_lookup_reuses_it_only_for_a_models_name_and_content(
@@ -326,8 +388,9 @@ def test_an_unreadable_root_proves_no_variant(monkeypatch: pytest.MonkeyPatch) -
         (
             "org-a/llama",
             "registry-hash-missing",
-            f"{_NOT_FOUND}the entry held in another letter case as Org-A/Llama "
-            "records a SHA-256 but no content was hashed; minting a new spdxId",
+            f"{_NOT_FOUND}held in another letter case as ORG-A/llama, "
+            "Org-A/Llama, with a SHA-256, but no content was hashed; minting a "
+            "new spdxId",
         ),
     ],
     ids=["as-held", "lower"],
@@ -341,10 +404,10 @@ def test_a_pathless_lookup_says_the_hashed_entry_cannot_be_vouched_for(
 ) -> None:
     """No content, no proof, and no rename would make it a hit: said as
     the missing hash, naming the held key."""
-    entries = _entries({"Org-A/Llama": _SHA})
+    entries = _entries({"Org-A/Llama": _SHA, "ORG-A/llama": "0" * 64})
     root, registry, _ = _project(tmp_path, entries)
     caplog.set_level(logging.WARNING, logger="pitloom")
-    assert _declared(root, registry, typed, None) != _HELD
+    assert _declared(root, registry, typed, None) not in (_HELD, _OTHER)
     assert _model_lines(caplog) == [(said, code)]
     assert entries_of(registry) == entries
 

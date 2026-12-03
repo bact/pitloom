@@ -198,8 +198,8 @@ HASH_CHANGED_WARNING_LINE: Final = registry_line(
 #: by entries recording another hash.
 HASH_CHANGED_CASE_LINE: Final = registry_line(
     "WARNING",
-    "model key %(entity)s not found; its SHA-256 does not match the entry "
-    "held in another letter case as %(entities)s; minting a new spdxId",
+    "model key %(entity)s not found; held in another letter case as "
+    "%(entities)s, with another SHA-256; minting a new spdxId",
     since="0.25.2",
 )
 #: ``id generate`` re-indexing, or ``-e``, met changed content.

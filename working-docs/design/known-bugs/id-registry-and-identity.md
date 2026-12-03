@@ -229,8 +229,9 @@ release ships.
   moved, and a `loom.Run` miss names it once per key in a run
   (`registry-entry-missing/key-case`,
   `id_registry._key_case.model_key_case_variants`: never a hashed entry
-  whose key names a path below the root, nor any when the key itself is
-  held). The such entry recording the SHA-256 of the model file a `loom.Run`
+  whose key names a path below the root; no WARNING names one when the key
+  itself is held, but the reuse still applies then, the key's own entry
+  left as it is). The such entry recording the SHA-256 of the model file a `loom.Run`
   reads is the same model by its content: `IdRegistrySession.lookup_key`
   reuses its id when told the key is a model's name (`model_name=`, set by
   `_loom_model` only: a path as read has the same shape and is no Hub name)

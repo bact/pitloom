@@ -39,9 +39,9 @@ UNHASHED_LINE: Final = registry_line(
 #: another letter case, by entries recording a hash.
 UNHASHED_CASE_LINE: Final = registry_line(
     "WARNING",
-    "model key %(entity)s not found; the entry held in another letter case "
-    "as %(entities)s records a SHA-256 but no content was hashed; minting a "
-    "new spdxId",
+    "model key %(entity)s not found; held in another letter case as "
+    "%(entities)s, with a SHA-256, but no content was hashed; minting a new "
+    "spdxId",
     since="0.25.2",
 )
 #: A loom model declared without ``path=``, a registry loaded.
@@ -161,6 +161,12 @@ KEY_CASE_REUSED_LINE: Final = registry_line(
     "model key %(entity)s not found; reused the spdxId held in another letter "
     "case as %(entities)s, which records the model's SHA-256",
 )
+#: The same, where the key holds an entry of other or no content.
+KEY_CASE_REUSED_HELD_LINE: Final = registry_line(
+    "INFO",
+    "model key %(entity)s has no entry recording the model's SHA-256; reused "
+    "the spdxId held in another letter case as %(entities)s, which records it",
+)
 
 REGISTRY_ENTRY_MISSING_KEY_CASE: Final = Message(
     code="registry-entry-missing/key-case",
@@ -171,16 +177,19 @@ REGISTRY_ENTRY_MISSING_KEY_CASE: Final = Message(
         KEY_CASE_PIN_LINE,
         KEY_CASE_PIN_RECORDED_LINE,
         KEY_CASE_REUSED_LINE,
+        KEY_CASE_REUSED_HELD_LINE,
     ),
     summary="A loom.Run script looks up a Hugging Face model (owner/name) "
-    "that the ID registry holds no entry for under its key, the id in lower "
-    "case, but holds under that id in another letter case (Org-A/Llama): an "
-    "entry written by Pitloom 0.25.1 or earlier, or by "
+    "that the ID registry holds no entry of its content for under its key, "
+    "the id in lower case, but holds under that id in another letter case "
+    "(Org-A/Llama): an entry written by Pitloom 0.25.1 or earlier, or by "
     "IdRegistry.register() with the name as given.",
     did="A hashed model (one whose file loom.Run read) with one such entry "
     "recording its SHA-256 is that model: its id is reused and the registry "
     "left as it is (the INFO line, said by loom.Run only; of several such "
-    "entries, the one spelt as the name given). Otherwise no such entry is "
+    "entries, the one spelt as the name given), an entry of other or no "
+    "content under the lower-case key included. Otherwise, where the "
+    "lower-case key is not held, no such entry is "
     "reused or moved and a new id is minted, said once per key in a run (a "
     "WARNING; a later miss of the key says registry-entry-missing); a run "
     "that updates the registry records the new id under the lower-case key, "

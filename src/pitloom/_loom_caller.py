@@ -236,8 +236,8 @@ def warned_key_case(
     digest: str | None = None,
     recorded: bool = False,
 ) -> bool:
-    """Say the one ``WARNING:`` for a model *key* that *registry* holds
-    only in another letter case
+    """Say the one ``WARNING:`` for a model *key* that *registry* does not
+    hold but in another letter case
     (:func:`~pitloom.id_registry.model_key_case_variants`), once per key
     in *session* (each time without one); whether it was said. No
     held entry is reused or moved. *digest* is the SHA-256 of the model's
@@ -249,6 +249,8 @@ def warned_key_case(
     *recorded*, the caller records the model under *key* in this run: the
     line says so (its own once), since a rename onto *key* then needs that
     new entry deleted first."""
+    if registry.get(AI_PACKAGE_TYPE, key) is not None:
+        return False  # held: the miss is that entry's, not a key's case
     held = model_key_case_variants(registry, key)
     if not held:
         return False

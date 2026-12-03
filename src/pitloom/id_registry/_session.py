@@ -33,6 +33,7 @@ from pitloom.messages.id_registry_ids import (
     ALIAS_TIE_LINE,
     CLAIM_LINE,
     IDENTITY_UNKNOWN_LINE,
+    KEY_CASE_REUSED_HELD_LINE,
     KEY_CASE_REUSED_LINE,
     REGISTRY_CONFLICT,
     REGISTRY_ENTRY_MISSING_KEY_CASE,
@@ -82,15 +83,16 @@ def _info_alias_tie(key: str, held: Sequence[str]) -> None:
     )
 
 
-def _info_key_case_reused(key: str, held: str) -> None:
+def _info_key_case_reused(key: str, held: str, *, key_held: bool) -> None:
     """Log the one ``INFO:`` (``registry-entry-missing/key-case``) for a
-    model looked up as *key* that reuses the id of *held*, its one entry in
-    another letter case recording its SHA-256."""
+    model looked up as *key* that reuses the id of *held*, its entry in
+    another letter case recording its SHA-256; with *key_held*, *key*
+    holds an entry too, which does not record it."""
     emit(
         log,
         REGISTRY_ENTRY_MISSING_KEY_CASE,
         logging.INFO,
-        line=KEY_CASE_REUSED_LINE,
+        line=KEY_CASE_REUSED_HELD_LINE if key_held else KEY_CASE_REUSED_LINE,
         entity=key,
         entities=(held,),
     )
@@ -103,9 +105,11 @@ def _held_case_variant(
     :func:`~pitloom.id_registry.model_name_key`, in another letter case and
     records *sha256*
     (:func:`~pitloom.id_registry._key_case.model_key_case_variants`): the
-    same model, by its content. Of several, the one spelt as *name* (what a
-    release that did not fold the key looked up); ``None`` for none, and
-    for several when none is spelt so (nothing tells them apart)."""
+    same model, by its content, whether or not *key* holds an entry of
+    other or no content (that one is left as it is). Of several, the one
+    spelt as *name* (what a release that did not fold the key looked up);
+    ``None`` for none, and for several when none is spelt so (nothing tells
+    them apart)."""
     wanted = sha256.lower()
     held = model_key_case_variants(registry, key)
     found = [spelling for spelling, recorded in held.items() if recorded == wanted]
@@ -347,7 +351,8 @@ class IdRegistrySession:
             self._keys[claimed] = (type_name, key)
             self._alias_hits += aliased
             if cased is not None:
-                _info_key_case_reused(lookup.key, cased)
+                key_held = registry.get(type_name, lookup.key) is not None
+                _info_key_case_reused(lookup.key, cased, key_held=key_held)
         return claimed
 
     def _held_alias(

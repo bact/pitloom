@@ -26,6 +26,7 @@ import pytest
 from pitloom import loom
 from pitloom.id_registry import AI_PACKAGE_TYPE, FILE_TYPE, IdRegistry
 from pitloom.logging_config import CODE_ATTR
+from tests._symlink import case_sensitive
 from tests.id_registry._surfaces_path_keys_shared import (
     MODEL,
     MODEL_BYTES,
@@ -54,6 +55,16 @@ def _key_case_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
         r.getMessage()
         for r in caplog.records
         if getattr(r, CODE_ATTR, None) == "registry-entry-missing/key-case"
+    ]
+
+
+def _conflicts(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Each line of two elements wanting one id, or one key (any
+    ``registry-conflict`` code)."""
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if str(getattr(r, CODE_ATTR, "")).startswith("registry-conflict")
     ]
 
 
@@ -86,8 +97,30 @@ def test_a_generating_command_never_reuses_a_key_in_another_letter_case(
         assert _run_cli(monkeypatch, argv) == 0
     assert _HELD not in out.read_text(encoding="utf-8")
     assert not _key_case_lines(caplog)
-    assert "is claimed by" not in caplog.text
+    assert not _conflicts(caplog)
     assert _ENTRIES.items() <= entries_of(IdRegistry.load(registry)).items()
+
+
+def test_two_spellings_of_one_model_file_never_claim_one_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The project also holds the model under the held key's own spelling,
+    with the same bytes: that file takes the held id by its own key, and
+    the other spelling is another model with another id, never a second
+    claimant of it."""
+    if not case_sensitive(tmp_path):
+        pytest.skip("the file system folds letter case: one file, one spelling")
+    project, registry = _outside(tmp_path)
+    twin = "demo/M.gguf"  # in the package, so the project lists it
+    (project / twin).write_bytes(MODEL_BYTES)
+    make_registry({(AI_PACKAGE_TYPE, twin): (_HELD, _SHA)}, path=registry)
+    out = tmp_path / "out.json"
+    argv = ["project", str(project), "--id-registry", str(registry), "-o", str(out)]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert _run_cli(monkeypatch, argv) == 0
+    found = model_ids(out.read_text(encoding="utf-8"))
+    assert len(found) == 2 and found.count(_HELD) == 1
+    assert not _key_case_lines(caplog) and not _conflicts(caplog)
 
 
 def test_id_import_says_no_key_case_line_and_keeps_the_held_entry(
