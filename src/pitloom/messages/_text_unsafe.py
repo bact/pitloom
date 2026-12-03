@@ -60,7 +60,8 @@ TEXT_UNSAFE: Final = Message(
     "card), of a loom dataset's (when it has a Croissant document or "
     "dataset card), or of any other agent, tool, licence, relationship "
     "or creation information of the document (an author's name, a licence "
-    "text with a form feed), or of an element of those kinds that a "
+    "text, a relationship description quoting a file name), or of an "
+    "element of those kinds that a "
     "fragment being merged states held invisible or bidi control "
     "characters (U+202E can make txt.exe read exe.txt), or a control "
     "character. Said once per model, dataset or element; a statement written "
@@ -85,8 +86,7 @@ TEXT_UNSAFE: Final = Message(
     "project's metadata or licence file the element was read from, or, "
     "for a `Merge:` line, the fragment file it names (ELEMENT= is the id "
     "that file gives the element, which the merged SBOM may hold under "
-    "another id). A form feed in a licence text is common and harmless. "
-    "Do not edit the source for them.",
+    "another id). Do not edit the source for them.",
     since="0.25.0",
 )
 

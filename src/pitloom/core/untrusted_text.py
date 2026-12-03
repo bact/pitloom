@@ -62,6 +62,7 @@ __all__ = [
     "escape_display_controls",
     "escape_display_controls_in_iri",
     "escape_display_controls_in_json",
+    "escape_display_controls_in_license_text",
     "escape_lone_surrogates",
     "escape_lone_surrogates_in",
     "escape_lone_surrogates_in_elements",
@@ -119,6 +120,8 @@ def _escape(code_point: int) -> str:
 
 
 _ESCAPES = {ord(char): _escape(ord(char)) for char in DISPLAY_CONTROLS}
+# A licence text keeps its form feed (a page break of the text as published).
+_LICENSE_TEXT_ESCAPES = {char: text for char, text in _ESCAPES.items() if char != 0x0C}
 #: Each escape :func:`escape_display_controls` writes, back to its code point;
 #: the longest first (a tag character's surrogate pair before its halves).
 _UNESCAPES = {_escape(ord(char)): char for char in DISPLAY_CONTROLS}
@@ -160,6 +163,14 @@ def escape_display_controls(text: str) -> str:
     annotation keeps a model's metadata as read).
     """
     return text.translate(_ESCAPES)
+
+
+def escape_display_controls_in_license_text(text: str) -> str:
+    """:func:`escape_display_controls` for a licence text, or text quoting
+    one: U+000C FORM FEED stays as it is. Licence texts as published hold
+    it as a page break (the GNU licences), it changes no reading order and
+    hides nothing, and JSON writes it as ``\\f``."""
+    return text.translate(_LICENSE_TEXT_ESCAPES)
 
 
 def unescape_display_controls(text: str) -> str:

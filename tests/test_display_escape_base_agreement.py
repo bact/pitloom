@@ -6,7 +6,9 @@
 """A build's own elements and a fragment's go through one display escape:
 an author and a licence text read from ``pyproject.toml`` with a control in
 them, restated by a fragment, raw or escaped, under the base's ids or its
-own, stay one element each, with no conflict and no control left raw.
+own, stay one element each, with no conflict and no control left raw. A
+licence text keeps its form feed, and a relationship description quoting a
+name left raw is escaped.
 
 See also: test_display_escape_merge_surfaces.py (a model's text),
 tests/assemble/test_fragments_display_text.py (the merge rules).
@@ -34,9 +36,10 @@ from tests.warning_helpers import logged_warnings
 pytestmark = pytest.mark.platform
 
 _ZWSP = "\u200b"
+_RLO = "\u202e"
 _FF = "\x0c"
-_CONTROLS = (_ZWSP, _FF)
-_PYPROJECT = """\
+_CONTROLS = (_ZWSP, _RLO)
+_PROJECT = """\
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -44,9 +47,14 @@ build-backend = "hatchling.build"
 [project]
 name = "demo"
 version = "1.0.0"
-authors = [{name = "Al\\u200Bice"}]
-license = {text = "My own licence terms.\\f\\nSecond line."}
 """
+_LICENSED = (
+    _PROJECT
+    + """\
+authors = [{name = "Al\\u200Bice"}]
+license = {text = "My own licence\\u202E terms.\\f\\nSecond line."}
+"""
+)
 _FRAGMENT = '\n[tool.pitloom.fragment]\nfiles = ["frag.json"]\n'
 _CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _TEXT = "simplelicensing_SimpleLicensingText"
@@ -69,7 +77,7 @@ _ROUTES: dict[str, _Route] = {
 }
 
 
-def _project(base: Path, toml: str = _PYPROJECT) -> Path:
+def _project(base: Path, toml: str = _LICENSED) -> Path:
     project = base / "proj"
     (project / "src" / "demo").mkdir(parents=True)
     (project / "pyproject.toml").write_text(toml, encoding="utf-8")
@@ -146,7 +154,8 @@ def test_a_fragment_restating_a_base_author_and_licence_agrees_with_the_base(
     (person,) = (e for e in base if e["type"] == "Person" and "ice" in e["name"])
     (text,) = (e for e in base if e["type"] == _TEXT)
     assert person["name"] == "Al\\u200bice"
-    assert "\\u000c" in text["simplelicensing_licenseText"]
+    # the text's bidi control is escaped, its form feed kept
+    assert f"licence\\u202e terms.{_FF}" in text["simplelicensing_licenseText"]
     restated = [person, text]
     if stated == "raw":
         restated = [_unescaped(e) for e in restated]
@@ -157,7 +166,7 @@ def test_a_fragment_restating_a_base_author_and_licence_agrees_with_the_base(
             for i, e in enumerate(restated)
         ]
     _write_fragment(project / "frag.json", base, restated)
-    (project / "pyproject.toml").write_text(_PYPROJECT + _FRAGMENT, encoding="utf-8")
+    (project / "pyproject.toml").write_text(_LICENSED + _FRAGMENT, encoding="utf-8")
     caplog.clear()
     merged = _graph(_ROUTES[route](project, monkeypatch))
     assert _counts(merged) == _counts(base)
@@ -214,13 +223,15 @@ def test_loom_merge_of_a_text_with_and_without_a_final_form_feed_is_one_licence(
     sbom = _cli(["merge", str(fragments)], monkeypatch, tmp_path / "merged.json")
     assert _counts(_graph(sbom))[_TEXT] == 1
     assert _raw(_graph(sbom)) == []
+    (kept,) = (e for e in _graph(sbom) if e["type"] == _TEXT)
+    assert kept["simplelicensing_licenseText"] == "Terms.\n" + _FF * (first == "with")
     # the SBOM names each fragment as configured, not as a line spells it
     assert "b.spdx3.json" in sbom and fragments.name not in sbom
     # a fragment's creation information is escaped too, and said, the file
-    # last and spelled as the directory given joined with its name
+    # last and spelled as the directory given joined with its name; the
+    # form feed is not
     said = [m for m in logged_warnings(caplog) if _SAID in m]
     expected = [("a", "A", "creationInfo"), ("b", "A", "creationInfo")]
-    expected.append((with_ff, "L", "simplelicensing_licenseText"))
     for line, (name, element, properties) in zip(said, sorted(expected), strict=True):
         head, _, rest = line.partition(" FILE=")
         assert head == f"Merge: ELEMENT=https://frag.example/{name}#{element}"
@@ -232,7 +243,7 @@ def test_a_creation_comment_with_a_control_is_escaped_and_said(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     isolate(tmp_path, monkeypatch)
-    project = _project(tmp_path, _PYPROJECT.split("authors", maxsplit=1)[0])
+    project = _project(tmp_path, _PROJECT)
     created = CreationMetadata(
         creation_datetime=CREATED.creation_datetime,
         creation_comment=f"built{_ZWSP} here",
@@ -243,3 +254,49 @@ def test_a_creation_comment_with_a_control_is_escaped_and_said(
     said = [m for m in logged_warnings(caplog) if _SAID in m]
     assert len(said) == len(comments)
     assert all(m.startswith("ELEMENT=") and " in creationInfo" in m for m in said)
+
+
+_DESCRIBED = ["project", "--offline", "--describe-relationship"]
+_FF_TEXT = "Terms.\x0c\nSecond page."
+
+
+@pytest.mark.parametrize("route", [*sorted(_ROUTES), "described"])
+def test_a_form_feed_in_a_licence_text_is_kept_and_not_said(
+    route: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """As on main: the text as read, its name and a description quoting it."""
+    isolate(tmp_path, monkeypatch)
+    licence = 'license = {text = "Terms.\\f\\nSecond page."}\n'
+    project = _project(tmp_path, _PROJECT + licence)
+    if route == "described":
+        sbom = _cli([*_DESCRIBED, str(project)], monkeypatch, tmp_path / "o")
+    else:
+        sbom = _ROUTES[route](project, monkeypatch)
+    (text,) = (e for e in _graph(sbom) if e["type"] == _TEXT)
+    assert text["simplelicensing_licenseText"] == _FF_TEXT
+    assert text["name"] == f"Terms.{_FF}"
+    assert "u000c" not in sbom
+    quoting = [e for e in _graph(sbom) if _FF in e.get("description", "")]
+    assert len(quoting) == (route == "described")
+    assert not logged_warnings(caplog)
+
+
+def test_a_description_quoting_a_file_name_left_raw_is_escaped_and_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    isolate(tmp_path, monkeypatch)
+    project = _project(tmp_path, _PROJECT)
+    path = project / "src" / "demo" / f"da{_RLO}ta.py"
+    path.write_text("x = 1\n", encoding="utf-8")
+    graph = _graph(_cli([*_DESCRIBED, str(project)], monkeypatch, tmp_path / "o"))
+    assert [e["type"] for e in graph if _RLO in e.get("name", "")] == ["software_File"]
+    assert not [e for e in graph if _RLO in e.get("description", "")]
+    quoting = [e for e in graph if "da\\u202eta.py" in e.get("description", "")]
+    assert quoting and {e["type"] for e in quoting} == {"Relationship"}
+    said = sorted(m for m in logged_warnings(caplog) if _SAID in m)
+    assert said == sorted(
+        f"ELEMENT={e['spdxId']}: {_SAID}\\uXXXX in description" for e in quoting
+    )

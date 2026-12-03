@@ -24,7 +24,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). | 0.23.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
-| [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text with a form feed), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
+| [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text, a relationship description quoting a file name), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
 
 ### `card-malformed`
 
@@ -178,13 +178,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   read from a README or model card), of a loom dataset's (when it has a
   Croissant document or dataset card), or of any other agent, tool, licence,
   relationship or creation information of the document (an author's name, a
-  licence text with a form feed), or of an element of those kinds that a
-  fragment being merged states held invisible or bidi control characters (U+202E
-  can make txt.exe read exe.txt), or a control character. Said once per model,
-  dataset or element; a statement written outside the model routes (the project,
-  a dependency, a file, a `loom fragment`) is escaped with no line. A file or
-  key name that holds the six characters of such an escape as its own text is
-  named too: the statement reads the same.
+  licence text, a relationship description quoting a file name), or of an
+  element of those kinds that a fragment being merged states held invisible or
+  bidi control characters (U+202E can make txt.exe read exe.txt), or a control
+  character. Said once per model, dataset or element; a statement written
+  outside the model routes (the project, a dependency, a file, a `loom
+  fragment`) is escaped with no line. A file or key name that holds the six
+  characters of such an escape as its own text is named too: the statement reads
+  the same.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Wrote each such character as \uXXXX in the properties the
   line names (a URL percent-encoded); the spdxId and the artifact-metadata
@@ -200,8 +201,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   `ELEMENT=` line the project's metadata or licence file the element was read
   from, or, for a `Merge:` line, the fragment file it names (ELEMENT= is the id
   that file gives the element, which the merged SBOM may hold under another id).
-  A form feed in a licence text is common and harmless. Do not edit the source
-  for them.
+  Do not edit the source for them.
 - **Lines**:
 
   ```text

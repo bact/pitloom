@@ -63,7 +63,10 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    U+009F), U+00AD, U+034F, U+061C, U+180E, U+200B to U+200F, U+2028,
    U+2029, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+206F, U+FEFF,
    U+FFF9 to U+FFFB, and the tag characters U+E0000 to U+E007F (written as
-   their UTF-16 surrogate pair, `\udb40\udc41`, as JSON spells them). A URL
+   their UTF-16 surrogate pair, `\udb40\udc41`, as JSON spells them). A
+   licence text (`simplelicensing_licenseText`, and the `name` taken from
+   its first line) keeps U+000C FORM FEED, the page break of a licence as
+   published: JSON writes it as `\f`, with no warning. A URL
    is percent-encoded instead (`%E2%80%AE`), and an `spdxId` is minted
    from the text before this step, with the same code points
    percent-encoded. The escaped properties: a model's `name`, `summary`,
@@ -108,8 +111,9 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    licence element (`simplelicensing_LicenseExpression`,
    `simplelicensing_SimpleLicensingText`) of the document is escaped the
    same way, in every string and URL property (an author's name read from
-   `pyproject.toml`, a licence text with a form feed, a relationship
-   description quoting a file name), and so is the comment of every
+   `pyproject.toml`, a licence text, a relationship description quoting a
+   file name, written with `--describe-relationship`), and so is the
+   comment of every
    element's creation information (`creationInfo`), with one `WARNING:
    ELEMENT=<spdx-id>: invisible or bidi control characters written as
    \uXXXX in <properties> [text-unsafe]` per element. A fragment merge

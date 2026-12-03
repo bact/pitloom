@@ -34,6 +34,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_iri,
     escape_display_controls_in_json,
+    escape_display_controls_in_license_text,
 )
 
 __all__ = [
@@ -92,6 +93,9 @@ LABELS = (
 _Escape = Callable[[str], str]
 _text = escape_display_controls
 _iri = escape_display_controls_in_iri
+_license_text = escape_display_controls_in_license_text
+# A licence text's own properties that hold the text or its first line.
+_LICENSE_TEXT_FIELDS = ("name", "simplelicensing_licenseText")
 
 # (property, escape, holds a list): an element's own properties, each
 # applied only where the element's class has it. Every string and URI
@@ -237,11 +241,13 @@ def escape_element_display_text(element: spdx3.Element) -> list[str]:
     with these controls percent-encoded
     (:func:`pitloom.core.iri.iri_segment`), so it still agrees with the
     registry and with every reference to it."""
-    changed = {
-        prop
-        for prop, escape, is_list in _FIELDS
-        if hasattr(element, prop) and _escape_field(element, prop, escape, is_list)
-    }
+    of_text = isinstance(element, spdx3.simplelicensing_SimpleLicensingText)
+    changed = set()
+    for prop, escape, is_list in _FIELDS:
+        if of_text and prop in _LICENSE_TEXT_FIELDS:
+            escape = _license_text
+        if hasattr(element, prop) and _escape_field(element, prop, escape, is_list):
+            changed.add(prop)
     for prop, fields in _ENTRY_FIELDS.items():
         if not hasattr(element, prop):
             continue
