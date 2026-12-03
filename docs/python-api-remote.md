@@ -132,10 +132,11 @@ unchanged. `generate_pypi_sbom_with_download()` returns
 `PypiSbom(sbom, download, metadata)`. `generate_git_sbom()` and
 `generate_git_project_sbom()` refuse PyPI-family URLs (`git.url-invalid`, with
 `pypi-url-unusable` as `pitloom_code`); `generate()` names the library route in
-its hint. `generate_project_sbom()` and `generate_git_project_sbom()` refuse a
-Hugging Face model URL as `loom project` does: a `ValueError` coded
-`target-wrong-format` naming `loom model`, or `hf-url-invalid` for a Hub URL
-that names no model. `offline=True` (or `pitloom_config=`'s `offline`) raises
+its hint. `generate_project_sbom()`, `generate_git_project_sbom()` and
+`generate_git_sbom()` refuse a Hugging Face model URL as `loom project` does: a
+`ValueError` coded `target-wrong-format` naming `generate_model_sbom()`, or
+`hf-url-invalid` for a Hub URL that names no model; a model is read from the
+Hub, never cloned. `offline=True` (or `pitloom_config=`'s `offline`) raises
 `pypi.offline` (`offline-unusable`) before any request. AI models in a downloaded wheel are gated
 as a Git URL's are (`reader-unsafe/remote`), and `trust_model_files=True`
 lifts the gate for a release you trust; an sdist's models are not scanned, so
@@ -179,8 +180,9 @@ options a model SBOM cannot use warn once.
 A Hugging Face model is read through its id (`owner/name`, when no local path
 of that name exists; a dangling symbolic link is a local path) or its Hub URL,
 with `generate()` or `generate_model_sbom()` (needs the `huggingface_hub`
-extra). A page URL of a one-part id (`https://hf.co/gpt2/tree/main`) names
-that id. A model the Hub does not know raises a
+extra). A URL of a one-part id, or a page of one (`https://hf.co/gpt2`,
+`https://hf.co/gpt2/tree/main`), names that id. A target that names no model
+is refused (`hf-url-invalid`) before `huggingface_hub` is imported. A model the Hub does not know raises a
 `pitloom.extract.remote.RemoteSourceError` with the `code`
 `huggingface.repository-not-found` (`pitloom_code` `input-not-found/hub`)
 before any of its files is fetched, and nothing is written. Without a token

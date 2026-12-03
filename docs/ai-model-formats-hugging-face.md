@@ -29,7 +29,10 @@ The `www.huggingface.co` and `hf.co` forms, `http://` and any case of the host
 are read as `https://huggingface.co/...`, with one `INFO:` line saying so
 ([`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url)):
 `INFO: URL=<url>: read as Hugging Face model <target> [target-ambiguous/hf-url]`.
-A page URL of a model with a one-part id (`https://hf.co/gpt2/tree/main`,
+A URL of a model with a one-part id (`https://hf.co/gpt2`, as a model card's
+`base_model` link of that form is read; an organisation's page has the same
+form, and the Hub then knows no model of that id), or a page URL of one
+(`https://hf.co/gpt2/tree/main`,
 or another page kind: `blob`, `resolve`, `commit`, `commits`, `discussions`,
 `edit`, `raw`, `blame`, `settings`, with a part after it) names that model,
 here `gpt2`; with nothing after the page kind it is read as a two-part id. A

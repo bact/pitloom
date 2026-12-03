@@ -26,10 +26,12 @@ from pitloom.core.hub_areas import (
     HUB_GIT_AREAS,
     HUB_HOST_PATTERN,
     first_part_reserved,
+    hub_url_dot_segment,
     is_hub_git_area,
     is_hub_model_id,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
+from pitloom.core.quote_source import quote_source
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.remote._http_errors import shown_url
 from pitloom.extract.remote.git_url import is_hub_model_url
@@ -38,6 +40,7 @@ from pitloom.messages.network import HUB_REVISION_UNPINNED_URL
 from pitloom.messages.targets import (
     HF_ID_RESERVED_LINE,
     HF_ID_SITE_PAGE_LINE,
+    HF_URL_DOT_SEGMENT_LINE,
     HF_URL_INVALID,
     HF_URL_LINE,
     HF_URL_SITE_PAGE_LINE,
@@ -51,6 +54,7 @@ __all__ = [
     "is_huggingface_source",
     "log_hf_url_revision",
     "log_hf_url_rewrite",
+    "names_hub_model",
     "parse_hf_model_id",
     "require_hf_model_id",
     "url_revision",
@@ -67,6 +71,12 @@ _HF_URL_RE = re.compile(
     re.IGNORECASE,
 )
 CANONICAL_PREFIX = "https://huggingface.co/"
+#: A Hub URL of one path part (a trailing ``/``, a query or a fragment
+#: aside): the page of a model with a one-part id (``/gpt2``), unless the
+#: part is reserved (:func:`~pitloom.core.hub_areas.is_hub_model_id`).
+_ONE_PART_URL_RE: Final = re.compile(
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE
+)
 #: The first path part of a Hub URL, whatever follows it.
 _HUB_PATH_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]*)", re.IGNORECASE
@@ -107,7 +117,9 @@ def log_hf_url_rewrite(source: str, model_id: str) -> None:
     :func:`~pitloom.extract.remote.huggingface.read_huggingface`, before anything is
     fetched (offline too)."""
     source = source.strip()
-    if _HF_URL_RE.match(source) and not source.startswith(CANONICAL_PREFIX):
+    if source.lower().startswith(("http://", "https://")) and not source.startswith(
+        CANONICAL_PREFIX
+    ):
         emit(
             log,
             TARGET_AMBIGUOUS_HF_URL,
@@ -129,24 +141,33 @@ def parse_hf_model_id(source: str) -> str | None:
     :func:`~pitloom.extract.remote.git_url.is_hub_model_url` and
     ``generate()``'s classification take it.
 
-    A page of a model with a one-part id (one the Hub keeps for a model it
-    moved: ``https://huggingface.co/gpt2/tree/main``) names that id
-    (:func:`_legacy_page_id`). One with no part after the page kind is read
+    A Hub URL of one path part (``https://huggingface.co/gpt2``), and a page
+    of a model with a one-part id (one the Hub keeps for a model it moved:
+    ``https://huggingface.co/gpt2/tree/main``, :func:`_legacy_page_id`),
+    names that id, as a model card's ``base_model`` link of either shape
+    does; an organisation's page has the same shape, and the Hub then knows
+    no model of that id. One with no part after the page kind is read
     as the two parts (``https://huggingface.co/gpt2/settings``, a page that
     needs a login; the Hub itself answers ``gpt2/tree`` with a 401).
 
     An id no Hub repository can have (``a/b--c``, ``a/b.git``, a name over
     96 characters: :func:`~pitloom.core.hub_repo_id.is_hub_repo_id`) is
     none: a URL holding one is refused (``hf-url-invalid``), a bare one is a
-    path. So is one whose first part the Hub reserves
+    path. So is a Hub URL with a ``.`` or ``..`` path part
+    (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`), and one whose
+    first part the Hub reserves
     (:func:`~pitloom.core.hub_areas.is_hub_model_id`: ``/docs/hub``,
     ``/learn/x``, a bare ``kernels/gemm``), refused unless a local path has
     the bare one's name (:func:`_reserved_bare_id`).
     """
     source = source.strip()
-    url_match = _HF_URL_RE.match(source)
+    url_match = _HF_URL_RE.match(source) or _ONE_PART_URL_RE.match(source)
     if url_match:
-        model_id = _legacy_page_id(url_match) or url_match.group(1)
+        if hub_url_dot_segment(source):
+            return None
+        model_id = url_match.group(1)
+        if "/" in model_id:
+            model_id = _legacy_page_id(url_match) or model_id
         return model_id if is_hub_model_id(model_id) else None
 
     # Accept bare owner/name that has no local counterpart
@@ -238,6 +259,15 @@ def is_huggingface_source(source: str) -> bool:
     )
 
 
+def names_hub_model(source: str) -> bool:
+    """Whether *source* names a Hub model: a model id
+    (:func:`parse_hf_model_id`) or a Hub URL that is no Git repository
+    (:func:`~pitloom.extract.remote.git_url.is_hub_model_url`), well-formed
+    or not. A bare id whose first part the Hub reserves (``docs/hub``) is
+    not one: it is a local path that is not there."""
+    return parse_hf_model_id(source) is not None or is_hub_model_url(source)
+
+
 def require_hf_model_id(source: str) -> str:
     """The model id of the Hugging Face target *source*
     (:func:`parse_hf_model_id`): the one check every route that takes a
@@ -249,7 +279,8 @@ def require_hf_model_id(source: str) -> str:
         pitloom.messages.CodedValueError: It names no model
             (``hf-url-invalid``), named with its credentials masked; the
             line says when it is a Hub site page or a bare id whose first
-            part the Hub reserves, before any request.
+            part the Hub reserves, or a Hub URL with a ``.`` or ``..``
+            path part, before any request; a blank one too.
     """
     model_id = parse_hf_model_id(source)
     if model_id is None:
@@ -258,9 +289,14 @@ def require_hf_model_id(source: str) -> str:
         if _reserved_bare_id(text):
             area = is_hub_git_area(text.split("/", 1)[0])
             line = HF_ID_RESERVED_LINE if area else HF_ID_SITE_PAGE_LINE
+        elif _HUB_PATH_RE.match(text) and hub_url_dot_segment(text):
+            line = HF_URL_DOT_SEGMENT_LINE
         elif _site_page_url(text):
             line = HF_URL_SITE_PAGE_LINE
-        raise CodedValueError(HF_URL_INVALID, line=line, url=sanitize_url(text))
+        # A blank source is no URL to mask (sanitize_url refuses one): it
+        # is shown quoted, as given.
+        shown = sanitize_url(text) if text else quote_source(source)
+        raise CodedValueError(HF_URL_INVALID, line=line, url=shown)
     return model_id
 
 

@@ -26,6 +26,7 @@ from pitloom import __main__
 from pitloom.assemble import (
     generate,
     generate_git_project_sbom,
+    generate_git_sbom,
     generate_model_sbom,
     generate_project_sbom,
     generate_wheel_sbom,
@@ -41,6 +42,7 @@ _MODEL = "https://huggingface.co/owner/model"
 _WRONG = "target-wrong-format"
 _INVALID = "hf-url-invalid"
 _NOT_PROJECT = ": a Hugging Face model, not a project; use "
+_NOT_CLONED = ": a Hugging Face model, read from the Hub, not cloned; use "
 #: What each surface names to read the model instead.
 _USE = {"cli": "'loom model'", "library": "generate_model_sbom()"}
 _NOT_HUB = ": not a valid Hugging Face URL or model ID"
@@ -49,7 +51,9 @@ _NOT_HUB = ": not a valid Hugging Face URL or model ID"
 #: a Hugging Face URL) and the URL its line names.
 _CORPUS = [
     (_MODEL, _WRONG, _MODEL),
-    ("https://huggingface.co/owner", _INVALID, "https://huggingface.co/owner"),
+    # One part: a one-part model id (gpt2), as a base_model link reads it.
+    ("https://huggingface.co/owner", _WRONG, "https://huggingface.co/owner"),
+    ("https://huggingface.co/a/b--c", _INVALID, "https://huggingface.co/a/b--c"),
     ("https://huggingface.co/", _INVALID, "https://huggingface.co/"),
     ("https://huggingface.co:8443/o/m", _INVALID, "https://huggingface.co:8443/o/m"),
     (
@@ -66,6 +70,7 @@ _CORPUS = [
 _IDS = [
     "model",
     "one-segment",
+    "no-repo-id",
     "bare-host",
     "port",
     "userinfo",
@@ -75,6 +80,10 @@ _IDS = [
     "dataset",
     "git-plus",
 ]
+
+
+#: generate_git_sbom()'s kinds, keyed as the corpus test names them.
+_GIT_KINDS = {"git-project-kind": "project", "git-model": "model", "git-auto": "auto"}
 
 
 def _hub_refusal(code: object, text: str) -> tuple[str, str] | None:
@@ -115,35 +124,44 @@ def test_the_command_line_and_the_library_classify_alike(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """``loom project``, ``generate_project_sbom`` and
-    ``generate_git_project_sbom`` refuse the same URLs with the same line,
-    credentials masked, each naming what reads a model on its surface; a
-    Space, a dataset and a ``git+`` URL are no model to any of them."""
+    """``loom project``, ``generate_project_sbom``,
+    ``generate_git_project_sbom`` and ``generate_git_sbom`` refuse the same
+    URLs with the same line, credentials masked, each naming what reads a
+    model on its surface (``generate_git_sbom`` as a model or either kind:
+    it is not cloned); a Space, a dataset and a ``git+`` URL are no model to
+    any of them."""
     monkeypatch.chdir(tmp_path)
 
-    def expected(surface: str) -> tuple[str, str] | None:
+    def expected(surface: str, wrong: str = _NOT_PROJECT) -> tuple[str, str] | None:
         if code is None:
             return None
         if code == _WRONG:
-            return (code, f"URL={named}{_NOT_PROJECT}{_USE[surface]}")
+            return (code, f"URL={named}{wrong}{_USE[surface]}")
         return (code, f"URL={named}{_NOT_HUB}")
+
+    def git(kind: str) -> Callable[..., str]:
+        return lambda url, **kw: generate_git_sbom(url, sbom_kind=kind, **kw)
 
     said = {
         "cli": _cli(url, monkeypatch, capsys),
         "project": _library(generate_project_sbom, url),
         "git-project": _library(generate_git_project_sbom, url),
+        **{key: _library(git(kind), url) for key, kind in _GIT_KINDS.items()},
     }
     assert said == {
         "cli": expected("cli"),
         "project": expected("library"),
         "git-project": expected("library"),
+        "git-project-kind": expected("library"),
+        "git-model": expected("library", _NOT_CLONED),
+        "git-auto": expected("library", _NOT_CLONED),
     }
     assert "SECRET" not in str(said)
 
 
 @pytest.mark.parametrize(
     ("url", "code"),
-    [(_MODEL, _WRONG), ("https://hf.co/owner", _INVALID)],
+    [(_MODEL, _WRONG), ("https://hf.co/docs", _INVALID)],
     ids=["model", "malformed"],
 )
 @pytest.mark.parametrize(
@@ -173,7 +191,7 @@ def test_anything_but_a_hub_url_string_passes(target: object) -> None:
 
 def test_generate_reads_a_malformed_hub_url_as_hf_url_invalid() -> None:
     with pytest.raises(ValueError) as caught:
-        generate("https://huggingface.co/owner", offline=True)
+        generate("https://huggingface.co/a/b--c", offline=True)
     assert getattr(caught.value, CODE_ATTR) == _INVALID
 
 

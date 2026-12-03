@@ -114,7 +114,10 @@ _GIT_AREAS = [
         "https://example.com/model",
         "https://github.com/owner/hf.co",
         "https://huggingface.co.evil.example/owner/name",
-        "https://huggingface.co/owner",
+        "https://huggingface.co/docs",
+        "https://huggingface.co/..",
+        "https://huggingface.co/o/m/..",
+        "https://huggingface.co/a--b",
         "",
     ],
 )
@@ -125,6 +128,8 @@ def test_parse_hf_model_id_invalid(source: str) -> None:
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
+        ("https://huggingface.co/gpt2", "gpt2"),
+        ("https://HF.co/gpt2/?x=1#y", "gpt2"),
         ("https://huggingface.co/gpt2/tree/main", "gpt2"),
         ("https://hf.co/gpt2/blob/main/README.md", "gpt2"),
         ("https://huggingface.co/gpt2/resolve/0123abc/config.json", "gpt2"),
@@ -146,6 +151,8 @@ def test_parse_hf_model_id_invalid(source: str) -> None:
         ("https://huggingface.co/gpt2/Tree/main", "gpt2/Tree"),
     ],
     ids=[
+        "one-part",
+        "one-part-slash-query",
         "legacy-tree",
         "legacy-blob",
         "legacy-resolve",

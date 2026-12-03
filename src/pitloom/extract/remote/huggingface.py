@@ -88,6 +88,7 @@ from pitloom.extract.remote._hub_url import (
     is_huggingface_source,
     log_hf_url_revision,
     log_hf_url_rewrite,
+    names_hub_model,
     parse_hf_model_id,
     require_hf_model_id,
 )
@@ -109,7 +110,7 @@ from pitloom.extract.remote.huggingface_field import (
     hub_producer_and_count,
     hub_revision,
 )
-from pitloom.messages import CodedValueError, url_text
+from pitloom.messages import CodedValueError, Line, Twins, url_text
 from pitloom.messages.network import OFFLINE_LINE, OFFLINE_UNUSABLE
 from pitloom.messages.targets import HUB_MODEL_NOT_PROJECT_LINES, TARGET_WRONG_FORMAT
 
@@ -119,6 +120,7 @@ __all__ = [
     "is_hub_model_target",
     "is_huggingface_source",
     "log_hf_url_rewrite",
+    "names_hub_model",
     "parse_hf_model_id",
     "read_huggingface",
     "refuse_hub_model_target",
@@ -137,28 +139,30 @@ def is_hub_model_target(text: str) -> bool:
     )
 
 
-def refuse_hub_model_target(target: object) -> None:
-    """Refuse *target*, given where a project is read, when it is a Hugging
-    Face model URL (:func:`is_hub_model_target`): the one classification
-    ``loom project`` and the library's project entry points
-    (:func:`~pitloom.assemble.generate_project_sbom`,
-    :func:`~pitloom.assemble.generate_git_project_sbom`) make. Anything else,
-    a path object included, passes.
+def refuse_hub_model_target(
+    target: object, *, line: Line | Twins[Line] = HUB_MODEL_NOT_PROJECT_LINES
+) -> None:
+    """Refuse *target*, given where a project or a Git repository is read,
+    when it is a Hugging Face model URL (:func:`is_hub_model_target`): the
+    one classification ``loom project`` and the library's project and Git
+    entry points (:func:`~pitloom.assemble.generate_project_sbom`,
+    :func:`~pitloom.assemble.generate_git_project_sbom`,
+    :func:`~pitloom.assemble.generate_git_sbom`) make. Anything else, a path
+    object included, passes. *line* says what the model is not (a
+    project, by default).
 
     Raises:
         pitloom.messages.CodedValueError: It names no model
             (``hf-url-invalid``, :func:`require_hf_model_id`), else it is a
-            model (``target-wrong-format``, naming ``loom model`` on the
-            CLI and ``generate_model_sbom()`` from the library); the URL is
-            named with its credentials masked.
+            model (``target-wrong-format``, *line*: naming ``loom model``
+            on the CLI and ``generate_model_sbom()`` from the library); the
+            URL is named with its credentials masked.
     """
     if not isinstance(target, str) or not is_hub_model_target(target):
         return
     require_hf_model_id(target)
     raise CodedValueError(
-        TARGET_WRONG_FORMAT,
-        line=HUB_MODEL_NOT_PROJECT_LINES,
-        url=sanitize_url(target.strip()),
+        TARGET_WRONG_FORMAT, line=line, url=sanitize_url(target.strip())
     )
 
 
@@ -195,7 +199,9 @@ def read_huggingface(
         ImportError: If ``huggingface_hub`` is not installed, or fails to
             import: a :class:`~pitloom.messages.CodedImportError`,
             ``library-missing`` (``library-unusable`` when installed).
-        ValueError: If *source* is not a valid Hugging Face URL or model ID.
+        ValueError: If *source* is not a valid Hugging Face URL or model ID
+            (``hf-url-invalid``), said before ``huggingface_hub`` is
+            imported.
         pitloom.extract.remote.errors.RemoteSourceError: The policy is
             offline (``huggingface.offline``, ``offline-unusable``), or the
             Hub knows no model by that id that this run can read
@@ -204,13 +210,15 @@ def read_huggingface(
             before any of its files is fetched.
         Exception: Whatever the policy's ``check_url`` raises, unchanged.
     """
+    # Refused before the import: a target that names no model needs no
+    # library to say so.
+    model_id = require_hf_model_id(source)
     try:
         __import__(HUB.module)
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         raise import_failed(HUB, exc) from exc
 
-    model_id = require_hf_model_id(source)
     hf_url = f"{CANONICAL_PREFIX}{model_id}"
     log_hf_url_rewrite(source, model_id)
     log_hf_url_revision(source)
