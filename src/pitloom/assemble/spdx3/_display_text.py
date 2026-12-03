@@ -164,6 +164,12 @@ _ENTRY_FIELDS: dict[str, tuple[tuple[str, _Escape, bool], ...]] = {
     ),
 }
 
+# The same for an object any element holds inline, named by that property:
+# it is not the element's own text (:func:`escape_held_display_text`).
+_OBJECT_FIELDS: dict[str, tuple[tuple[str, _Escape, bool], ...]] = {
+    "creationInfo": (("comment", _text, False),),
+}
+
 #: The string properties never escaped, each with why: none is display
 #: text. An ``extension`` is not read at all (no shape is known for it).
 NOT_ESCAPED: Final[dict[str, str]] = {
@@ -171,11 +177,17 @@ NOT_ESCAPED: Final[dict[str, str]] = {
     "hashValue": "a digest: what a fragment merge unifies an element by",
     "contentType": "a media type, which the bindings check",
     "simplelicensing_licenseListVersion": "a version, which the bindings check",
+    "specVersion": "a version, which the bindings check",
     "packageVerificationCodeExcludedFile": "a file's path, as it is on disk",
 }
 
 #: Every property name a warning gives, for the catalogue's drift test.
-PROPERTIES = (*(prop for prop, _, _ in _FIELDS), *_ENTRY_FIELDS, STATEMENT)
+PROPERTIES = (
+    *(prop for prop, _, _ in _FIELDS),
+    *_ENTRY_FIELDS,
+    *_OBJECT_FIELDS,
+    STATEMENT,
+)
 
 
 def _escape_field(obj: Any, prop: str, escape: _Escape, is_list: bool) -> bool:
@@ -202,6 +214,19 @@ def _escape_fields(obj: Any, fields: tuple[tuple[str, _Escape, bool], ...]) -> b
         if hasattr(obj, prop)
     ]
     return any(changed)
+
+
+def escape_held_display_text(element: spdx3.SHACLObject) -> list[str]:
+    """Escape the invisible and bidi controls in the display text of the
+    creation information *element* holds, in place; return the names of
+    the properties changed (``creationInfo``, or none). Elements share one:
+    it is changed, and named, for the first of them only."""
+    changed = []
+    for prop, fields in _OBJECT_FIELDS.items():
+        # One held by id, or none, has no field to escape.
+        if _escape_fields(getattr(element, prop, None), fields):
+            changed.append(prop)
+    return changed
 
 
 def escape_element_display_text(element: spdx3.Element) -> list[str]:

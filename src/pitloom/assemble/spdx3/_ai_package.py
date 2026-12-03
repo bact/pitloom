@@ -24,11 +24,6 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
-from pitloom.assemble.spdx3._license_elements import (
-    LICENSE_TYPES,
-    license_key,
-    license_text,
-)
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import (
     KeysLeftOut,
@@ -303,30 +298,14 @@ def finish_display_text(
     ai_model: AiModelMetadata,
     elements: Iterable[tuple[str, spdx3.Element]],
     *,
-    exporter: Spdx3JsonExporter,
     escapes: StatementEscapes | None = None,
 ) -> None:
     """Escape the invisible and bidi controls in the display text of each
     of *elements*, built from *ai_model* and each labelled for the warning
     (``""`` for the model's own package), and say once which properties had
     one (``text-unsafe``), a ``statement`` or ``comment`` for each subject
-    of *escapes*, the model's collector; quiet when none had.
-
-    A licence element whose text the escape changed is indexed in
-    *exporter*, which holds them, under what it now holds too: a fragment
-    merge unifies a licence by its text as written
-    (:func:`~pitloom.assemble.spdx3._license_elements.license_key`), a
-    later model of this build by the text as read."""
-    items = list(elements)
-    licenses = [
-        (element, license_text(element))
-        for _, element in items
-        if isinstance(element, LICENSE_TYPES)
-    ]
-    changed = escaped_properties(items, escapes=escapes)
-    for element, text in licenses:
-        if license_text(element) != text:
-            exporter.index_license(element, license_key(element))
+    of *escapes*, the model's collector; quiet when none had."""
+    changed = escaped_properties(elements, escapes=escapes)
     if changed:
         fmt, where = _model_where(ai_model)
         warn_text_unsafe(log, changed, format=fmt, file=where)
@@ -337,21 +316,17 @@ def finish_ai_package(
     ai_model: AiModelMetadata,
     related: Iterable[tuple[str, spdx3.Element]] = (),
     *,
-    exporter: Spdx3JsonExporter,
     escapes: StatementEscapes | None = None,
 ) -> None:
     """:func:`finish_display_text` for *ai_pkg*, built from *ai_model*, and
     the *related* elements the model brought in (its base model, its
-    datasets), all held by *exporter*, with *escapes*, the model's
-    collector. Called by every
+    datasets), with *escapes*, the model's collector. Called by every
     surface once the last of them is written (the provenance ``comment``
     and Annotations included), so one model gives one warning. The
     ``spdxId`` keeps the name as resolved (its IRI percent-encodes these
     controls), so it still agrees with the registry; the artifact-metadata
     annotation keeps the model's metadata as read."""
-    finish_display_text(
-        ai_model, [("", ai_pkg), *related], exporter=exporter, escapes=escapes
-    )
+    finish_display_text(ai_model, [("", ai_pkg), *related], escapes=escapes)
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

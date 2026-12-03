@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
+from pitloom.assemble.spdx3._license_elements import license_key
 from pitloom.assemble.spdx3._provenance_encoders import (
     PitloomV1Encoder,
     provenance_escaped,
@@ -42,7 +43,6 @@ from pitloom.core.provenance import (
     provenance_source,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -150,44 +150,38 @@ def _text(spdx_id: str, text: str) -> spdx3.simplelicensing_SimpleLicensingText:
     )
 
 
-def _finish(exporter: Spdx3JsonExporter, *elements: spdx3.Element) -> None:
-    finish_display_text(
-        AiModelMetadata(), [(LICENSE, e) for e in elements], exporter=exporter
-    )
-
-
-def test_an_escaped_licence_is_indexed_as_read_and_as_written(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_a_licence_is_indexed_by_its_value_as_read() -> None:
+    """Found raw and escaped, before and after its element is escaped; a
+    text that held the six characters as its own is the same licence."""
     exporter = Spdx3JsonExporter()
     text = _text("urn:x#T", f"My{_RLO}Lic\n")
     expression = spdx3.simplelicensing_LicenseExpression(
         spdxId="urn:x#E", simplelicensing_licenseExpression=f"Lic{_RLO}"
     )
-    plain = _text("urn:x#P", "Plain")
-    for element in (text, expression, plain):
+    for element in (text, expression, _text("urn:x#P", "Plain")):
         exporter.add_license(element)
-    _finish(exporter, text, expression, plain, spdx3.Organization(name="o"))
-    assert text.simplelicensing_licenseText == "My\\u202eLic\n"
     found = exporter.find_license
-    # as read: a later model of the build; as written: a fragment
-    assert found("text-body", f"My{_RLO}Lic") == "urn:x#T"
-    assert found("text-body", "My\\u202eLic") == "urn:x#T"
-    assert found("expression", f"Lic{_RLO}") == "urn:x#E"
-    assert found("expression", "Lic\\u202e") == "urn:x#E"
-    assert found("text-body", "Plain") == "urn:x#P"
-    assert [m.rsplit(" in ", 1)[1] for m in logged_warnings(caplog)] == [
-        "license simplelicensing_licenseExpression, license simplelicensing_licenseText"
-    ]
+    for _ in ("as built", "escaped"):
+        assert found("text-body", f"My{_RLO}Lic") == "urn:x#T"
+        assert found("text-body", "My\\u202eLic") == "urn:x#T"
+        assert found("expression", f"Lic{_RLO}") == "urn:x#E"
+        assert found("expression", "Lic\\u202e") == "urn:x#E"
+        assert found("text-body", "Plain") == "urn:x#P"
+        assert license_key(text) == ("text-body", f"My{_RLO}Lic")
+        assert license_key(expression) == ("expression", f"Lic{_RLO}")
+        finish_display_text(AiModelMetadata(), [(LICENSE, text), (LICENSE, expression)])
+    assert text.simplelicensing_licenseText == "My\\u202eLic\n"
+    exporter.add_license(_text("urn:x#L", "Other\\u202e"))
+    assert found("text-body", f"Other{_RLO}") == "urn:x#L"
 
 
-def test_the_escaped_key_of_another_licence_is_kept() -> None:
-    """A text that held the six characters as its own was there first."""
-    exporter = Spdx3JsonExporter()
-    literal = _text("urn:x#L", "My\\u202eLic")
-    raw = _text("urn:x#R", f"My{_RLO}Lic")
-    exporter.add_license(literal)
-    exporter.add_license(raw)
-    _finish(exporter, literal, raw)
-    assert exporter.find_license("text-body", "My\\u202eLic") == "urn:x#L"
-    assert exporter.find_license("text-body", f"My{_RLO}Lic") == "urn:x#R"
+@pytest.mark.parametrize(
+    "texts",
+    [("T\x0c", "T"), ("T\\u000c", "T"), ("T\x0c", "T\\u000c")],
+    ids=["raw", "escaped", "both"],
+)
+def test_a_text_with_a_form_feed_at_its_end_has_the_key_of_the_text_without(
+    texts: tuple[str, str],
+) -> None:
+    first, second = (license_key(_text("urn:x#T", text)) for text in texts)
+    assert first == second == ("text-body", "T")

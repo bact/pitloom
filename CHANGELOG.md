@@ -78,8 +78,8 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
-- A fragment merge writes a fragment's invisible and bidi controls as `\uXXXX`
-  (`text-unsafe`); a control in a model's file name is named too ([#647])
+- A build and a fragment merge write the invisible and bidi controls of an author,
+  a licence text or a relationship as `\uXXXX` (`text-unsafe`) ([#647])
 - A URL credential behind a control the SBOM writes escaped (`\u200b`, `%E2%80%8B`)
   is warned of or refused, in a model's DOI or page URL too ([#647])
 

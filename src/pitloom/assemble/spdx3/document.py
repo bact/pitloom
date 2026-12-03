@@ -26,6 +26,7 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_file_hits import resolve_file_hits
@@ -406,4 +407,4 @@ def build(
 
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
-    return _with_recorded_keys(exporter, session)
+    return _with_recorded_keys(escape_built_display_text(exporter), session)

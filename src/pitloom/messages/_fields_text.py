@@ -85,6 +85,7 @@ TEXT_PROPERTIES: Final = (
     "simplelicensing_customIdToUri",
     "software_contentIdentifier",
     "verifiedUsing",
+    "creationInfo",
     "statement",
 )
 

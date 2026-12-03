@@ -257,21 +257,25 @@ the one list.
   *Found 2026-12-02, semantic review of #604.*
 - [ ] **A `software_File.name` keeps an invisible or bidi control raw (S).**
   The name is the file's path as it is on disk, so the display escape leaves
-  it; with `--describe-relationship` the same raw name is quoted in the
-  `Relationship.description` values that name the file. A model whose file
-  name holds U+202E is escaped everywhere else (#609, #647). Escaping the
-  name needs a decision on what a reader matches a file by.
+  it. With `--describe-relationship` the `Relationship.description` values
+  that quote the name are escaped (#647), so the two spell it differently. A
+  model whose file name holds U+202E is escaped everywhere else (#609,
+  #647). Escaping the name needs a decision on what a reader matches a file
+  by.
   *Found 2026-12-03, review of #647.*
-- [ ] **A fragment merge escapes display text only in the element types a
-  model brings (S).** `escape_fragment_display_text`
-  (`assemble/spdx3/_fragments_display_text.py`) covers `ai_AIPackage`,
-  `dataset_DatasetPackage`, `Agent`, `Tool`, `Relationship` and the licence
-  elements. A `software_Package`, `software_File` or `Annotation` a fragment
-  states, an `extension`, and the base document's own elements (an author
-  `Agent` read from `pyproject.toml`) keep a control raw, and a raw and an
+- [ ] **The display escape leaves a `software_Package`, a `software_File`,
+  an `Annotation` and an expandedLicensing licence raw (S).** One rule
+  (`assemble/spdx3/_display_text_elements.py`) escapes a build's document
+  and each fragment being merged: `ai_AIPackage`, `dataset_DatasetPackage`,
+  `Agent`, `Tool`, `Relationship`, the simpleLicensing licence elements, and
+  every element's `CreationInfo.comment`. A `software_Package`,
+  `software_File` or `Annotation` (a project's description, a dependency's
+  name, a statement a fragment brings), an `expandedlicensing_*` licence a
+  fragment states, and an `extension` keep a control raw, and a raw and an
   escaped spelling of such an element stay two values (a `fragment-conflict`
   for a `software_Package` name).
-  *Found 2026-12-03, review of #647.*
+  *Found 2026-12-03, review of #647; narrowed in #647 (the base's own
+  agents, tools, licences and relationships are escaped).*
 
 ## Fixed
 

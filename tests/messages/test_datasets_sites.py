@@ -32,7 +32,6 @@ from pitloom.assemble.spdx3.ai import finish_display_text
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.internal_error import InternalError
-from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.extract.dataset.values import (
     stated_count,
@@ -192,7 +191,6 @@ def test_a_model_s_escaped_text_is_coded(caplog: pytest.LogCaptureFixture) -> No
         finish_display_text(
             AiModelMetadata(),
             [("", own), ("dataset", data), ("dataset", data), ("dataset", creator)],
-            exporter=Spdx3JsonExporter(),
         )
     line = _one_trusted(caplog, "text-unsafe")
     assert line == (

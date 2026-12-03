@@ -24,7 +24,7 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
 from pitloom.assemble.spdx3 import _display_text
 from pitloom.assemble.spdx3._display_text import escape_element_display_text
-from pitloom.assemble.spdx3._fragments_display_text import ESCAPED_TYPES
+from pitloom.assemble.spdx3._display_text_elements import ESCAPED_TYPES
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_iri,
@@ -33,8 +33,8 @@ from pitloom.core.untrusted_text import (
 
 _RLO = "\u202e"
 #: Inline objects with no text of their own to show: an extension has no
-#: known shape, the others hold numbers, enumerations and references.
-_NOT_WALKED = frozenset({"creationInfo", "extension", "ai_energyConsumption"})
+#: known shape, an energy consumption holds numbers and enumerations.
+_NOT_WALKED = frozenset({"extension", "ai_energyConsumption"})
 #: A string in the model that holds a URL: escaped as one.
 _URLS_BY_USE = frozenset(
     {("externalRef", "locator"), ("simplelicensing_customIdToUri", "value")}
@@ -85,7 +85,9 @@ def _table() -> dict[tuple[str, ...], tuple[Any, bool]]:
     table: dict[tuple[str, ...], tuple[Any, bool]] = {
         (name,): (escape, is_list) for name, escape, is_list in _display_text._FIELDS
     }
-    for parent, fields in _display_text._ENTRY_FIELDS.items():
+    held = {**_display_text._ENTRY_FIELDS, **_display_text._OBJECT_FIELDS}
+    assert len(held) == len(_display_text.PROPERTIES) - len(_display_text._FIELDS) - 1
+    for parent, fields in held.items():
         for name, escape, is_list in fields:
             table[(parent, name)] = (escape, is_list)
     return table
@@ -95,6 +97,7 @@ def test_every_string_property_is_escaped_by_its_kind_or_listed() -> None:
     strings = _every_string()
     table = _table()
     assert {("name",), ("externalRef", "locator"), ("ai_metric", "key")} <= set(strings)
+    assert ("creationInfo", "comment") in strings
     read = {path: shape for path, shape in strings.items() if len(path) <= 2}
     assert read == strings  # no string nested deeper than an entry
     not_escaped = {p for p in strings if p[-1] in _display_text.NOT_ESCAPED}

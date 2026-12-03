@@ -237,7 +237,7 @@ def test_a_loom_run_fragment_puts_no_raw_control_back(
         "model: name",
         "Merge: ai_hyperparameter, comment, name",
     ]
-    assert [m for m in logged_warnings(caplog) if "Merge: FILE=frag.json " in m]
+    assert [m for m in logged_warnings(caplog) if " FILE=frag.json: " in m]
     replaced = [r for r in caplog.messages if "name replaced" in r]
     assert len(replaced) == renamed
     assert not [m for m in logged_warnings(caplog) if "differs" in m]

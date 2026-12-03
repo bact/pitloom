@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_display_text import (
+from pitloom.assemble.spdx3._display_text_elements import (
     escape_fragment_display_text,
 )
 from pitloom.assemble.spdx3.document import build_model
@@ -117,7 +117,7 @@ def _one(graph: list[dict[str, Any]], kind: str = "ai_AIPackage") -> dict[str, A
 
 def _said(n: int, spdx_id: str, *properties: str) -> str:
     """The ``text-unsafe`` line for fragment *n*'s element *spdx_id*."""
-    return f"FILE=f{n}.spdx3.json ELEMENT={spdx_id}: {_ESCAPED}" + ", ".join(properties)
+    return f"ELEMENT={spdx_id} FILE=f{n}.spdx3.json: {_ESCAPED}" + ", ".join(properties)
 
 
 def test_the_same_text_raw_is_no_rename_no_conflict_and_no_second_entry(
@@ -219,11 +219,11 @@ def test_what_only_the_fragment_holds_is_escaped_and_said_per_fragment(
         f"ELEMENT={_MODEL}: ai_hyperparameter key 'k\\\\u202e' differs; "
         "kept '1', dropped '2'"
     )
-    properties = ("ai_domain", "ai_hyperparameter", "summary")
+    properties = ("ai_domain", "ai_hyperparameter", "summary")  # said as read
     assert lines == [
         _said(0, _MODEL, *properties),
-        conflict,
         _said(1, _MODEL, *properties),
+        conflict,
         conflict,
     ]
 
@@ -315,9 +315,16 @@ def test_each_element_of_an_escaped_type_is_said_once_in_id_order(
     person = spdx3.Person(spdxId="urn:x#p", name=f"p{_RLO}")
     relationship = spdx3.Relationship(spdxId="urn:x#r", comment=f"c{_RLO}")
     clean = spdx3.ai_AIPackage(spdxId="urn:x#c", name="m")
-    package = spdx3.software_Package(spdxId="urn:x#d", name=f"p{_RLO}")
-    file = spdx3.software_File(spdxId="urn:x#f", name=f"f{_RLO}")
-    objects = [model, dataset, tool, person, relationship, clean, package, file]
+    stamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    shared = spdx3.CreationInfo(created=stamp, comment=f"i{_RLO}")
+    package = spdx3.software_Package(
+        spdxId="urn:x#d", name=f"p{_RLO}", creationInfo=shared
+    )
+    file = spdx3.software_File(spdxId="urn:x#f", name=f"f{_RLO}", creationInfo=shared)
+    tool.creationInfo = spdx3.CreationInfo(created=stamp, comment=f"j{_RLO}")
+    held_by_id = spdx3.software_Package(spdxId="urn:x#g", creationInfo="_:ci")
+    objects: list[spdx3.SHACLObject] = [model, dataset, tool, person, relationship]
+    objects += [clean, package, file, held_by_id, shared]
     with caplog.at_level(logging.WARNING):
         escape_fragment_display_text(reversed(objects), "f.json")
     assert (model.name, model.summary) == (f"m{_SHOWN}", f"s{_SHOWN}")
@@ -325,20 +332,37 @@ def test_each_element_of_an_escaped_type_is_said_once_in_id_order(
     assert (tool.name, person.name) == (f"t{_SHOWN}", f"p{_SHOWN}")
     assert relationship.comment == f"c{_SHOWN}"
     assert (package.name, file.name) == (f"p{_RLO}", f"f{_RLO}")
+    # the creation information of every element, said for the first one
+    assert (shared.comment, tool.creationInfo.comment) == (f"i{_SHOWN}", f"j{_SHOWN}")
     said = [
         ("urn:x#a", "description"),
         ("urn:x#b", "name, summary"),
+        ("urn:x#d", "creationInfo"),
         ("urn:x#p", "name"),
         ("urn:x#r", "comment"),
-        ("urn:x#t", "name"),
+        ("urn:x#t", "creationInfo, name"),
     ]
     assert [r.getMessage() for r in caplog.records] == [
-        f"Merge: FILE=f.json ELEMENT={spdx_id}: {_ESCAPED}{properties}"
+        f"Merge: ELEMENT={spdx_id} FILE=f.json: {_ESCAPED}{properties}"
         for spdx_id, properties in said
     ]
     caplog.clear()
     escape_fragment_display_text(objects, "f.json")  # nothing left: said once
     assert not caplog.records
+
+
+def test_a_fragment_left_out_is_not_said_to_be_escaped(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One that is the base's own document is skipped before anything of
+    it is changed."""
+    own = {"type": "SpdxDocument", "spdxId": _NS}
+    person = {"type": "Person", "spdxId": "urn:f#p", "name": f"p{_RLO}"}
+    graph, _ = _merge(tmp_path, caplog, _base(name="m"), [own, person])
+    assert not [e for e in graph if e.get("spdxId") == "urn:f#p"]  # left out
+    said = [r.getMessage() for r in caplog.records]
+    assert [m for m in said if "document being merged into" in m]
+    assert not [m for m in said if " written as " in m]
 
 
 # -- a credential behind a control, through the merge ---------------------------

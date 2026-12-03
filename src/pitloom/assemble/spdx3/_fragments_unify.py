@@ -12,10 +12,8 @@ merging), :mod:`pitloom.assemble.spdx3._fragments_hashes` (digest conflicts),
 :mod:`pitloom.assemble.spdx3._fragments_ids` (ids minted during a merge),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (a base model's name),
 :mod:`pitloom.assemble.spdx3._fragments_generated` (the values Pitloom
-generated for it), :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
-``not_measured`` entry a merged value supersedes) and
-:mod:`pitloom.assemble.spdx3._fragments_display_text` (the display text a
-fragment brought raw).
+generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
+``not_measured`` entry a merged value supersedes).
 """
 
 from __future__ import annotations
@@ -26,9 +24,6 @@ from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_display_text import (
-    escape_fragment_display_text,
-)
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -368,10 +363,6 @@ def _merge_fragment_set(
     *index*'s exporter; return the ids its envelopes root (see
     :func:`_envelope_roots`).
 
-    The fragment's display text is escaped first
-    (:func:`escape_fragment_display_text`), so every comparison below is
-    of text as the document writes it.
-
     Two passes: first a survivor for every element, then every element
     reference becomes the survivor's id string, on the elements folded into
     a survivor as on the kept ones, before any fields are folded -- a
@@ -385,7 +376,6 @@ def _merge_fragment_set(
     envelopes: list[spdx3.SHACLObject] = []
     pending_licenses: dict[tuple[str, str], str] = {}
 
-    escape_fragment_display_text(fragment_set.objects, fragment_file)
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
     fragment_ids = {
         str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId

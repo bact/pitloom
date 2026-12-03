@@ -31,6 +31,7 @@ from typing import Any, NamedTuple
 import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.internal_error import InternalError
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.fragments import FragmentReadError
@@ -131,3 +132,15 @@ def read_fragment_set(
     raw = read_fragment_bytes(fragment_path)
     shown = fragment_path if file is None else file
     return parse_fragment(raw, file=shown).objects
+
+
+def escaped_fragment(
+    fragment_set: spdx3.SHACLObjectSet, file: str | os.PathLike[str]
+) -> spdx3.SHACLObjectSet:
+    """*fragment_set*, the objects of a fragment a merge takes, with their
+    display text escaped in place
+    (:mod:`pitloom.assemble.spdx3._display_text_elements`, whose
+    ``WARNING:`` names *file*): every comparison of the merge is then of
+    text as the document writes it."""
+    escape_fragment_display_text(fragment_set.objects, os.fspath(file))
+    return fragment_set

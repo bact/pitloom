@@ -104,17 +104,28 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    that holds the six characters `\u202e` as its own text is named too:
    it reads the same. A
    statement about the project or a dependency is escaped as well, with
-   no line naming it. A fragment merge escapes each fragment before it
-   compares or folds anything, so the same text raw in one fragment and
-   escaped in another is one value (a fragment stating a model's name raw
-   is no rename, an agent stated both ways is one agent): every string and
-   URL property of each model and dataset package, `Agent`, `Tool`,
-   `Relationship` and licence element a fragment states, with one `WARNING:
-   Merge: FILE=<fragment> ELEMENT=<spdx-id>: ... [text-unsafe]` per
-   element. Not escaped: a `software_File.name`, which is the file's path
-   as it is on disk (with `--describe-relationship`, the relationship
-   descriptions quoting it too), any other element a fragment states (a
-   `software_Package`, an `Annotation`), an `extension`, and a digest.
+   no line naming it. Every other `Agent`, `Tool`, `Relationship` and
+   licence element (`simplelicensing_LicenseExpression`,
+   `simplelicensing_SimpleLicensingText`) of the document is escaped the
+   same way, in every string and URL property (an author's name read from
+   `pyproject.toml`, a licence text with a form feed, a relationship
+   description quoting a file name), and so is the comment of every
+   element's creation information (`creationInfo`), with one `WARNING:
+   ELEMENT=<spdx-id>: invisible or bidi control characters written as
+   \uXXXX in <properties> [text-unsafe]` per element. A fragment merge
+   escapes each fragment by the same rule before it compares or folds
+   anything, so the same text raw in one and escaped in another is one
+   value (a fragment stating a model's name raw is no rename, an agent or
+   a licence text of the base stated again is the base's): the model and
+   dataset packages and the element types above, with one `WARNING:
+   Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
+   characters written as \uXXXX in <properties> [text-unsafe]` per
+   element. A licence is matched by its text as read, so one ending in a
+   form feed is the same licence with or without it. Not escaped: a
+   `software_File.name`, which is the file's path as it is on disk, any
+   other property of a `software_Package`, a `software_File` or an
+   `Annotation`, a licence of the expandedLicensing profile, an
+   `extension`, and a digest.
    Two keys
    of one `fields` object that differ only in a code point and its escape
    are one entry, and a `fields` key that held a control no longer equals

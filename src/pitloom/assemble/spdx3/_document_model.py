@@ -16,6 +16,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3.ai import (
@@ -264,7 +265,8 @@ def build_enrichment_fragment(
                 escapes=escapes,
             )
         )
-    finish_display_text(model, related, exporter=exporter, escapes=escapes)
+    finish_display_text(model, related, escapes=escapes)
+    escape_built_display_text(exporter)
 
     return exporter
 
@@ -392,7 +394,7 @@ def build_model(
         encoder,
         escapes=escapes,
     )
-    finish_ai_package(ai_pkg, model, related, exporter=exporter, escapes=escapes)
+    finish_ai_package(ai_pkg, model, related, escapes=escapes)
 
     sbom = spdx3.software_Sbom(
         spdxId=generate_spdx_id("Sbom", doc_name=doc_name, doc_uuid=doc_uuid),
@@ -417,5 +419,6 @@ def build_model(
 
     exporter.add_document(spdx_doc)
     exporter.add_sbom(sbom)
+    escape_built_display_text(exporter)
 
     return exporter

@@ -411,7 +411,7 @@ def _add_single_ai_model(
         encoder,
         escapes=escapes,
     )
-    finish_ai_package(ai_pkg, ai_model, related, exporter=exporter, escapes=escapes)
+    finish_ai_package(ai_pkg, ai_model, related, escapes=escapes)
 
     rel = build_relationship(
         from_id=main_package_spdx_id,
