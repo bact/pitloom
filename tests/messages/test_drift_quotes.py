@@ -576,7 +576,7 @@ def test_the_scan_found_quotes() -> None:
         "docs/ai-model-scan-limits.md",
         "skills/sbom-enrich/references/deterministic-pass.md",
         "skills/sbom-generate/references/git-url.md",
-        "skills/sbom-generate/references/known-limitations.md",
+        "skills/sbom-generate/references/known-limitations-ai-models.md",
     } <= files
     quoted = {f for _, families, _ in _QUOTES for f in families}
     assert quoted | _NOT_QUOTED == set(_MARKERS)

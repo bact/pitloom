@@ -97,7 +97,7 @@ network, skips when current, safe to repeat. Without it, no `LICENSE` text is
 matched to an id and one `licenseid database not found: ...` line
 (`[license-db-missing]`, `WARNING:`, or `INFO:` when a licence is declared)
 says so; `licenseid database cannot be used: ...` (`[license-db-unusable]`)
-is an empty, invalid or unreadable one (`known-limitations.md`):
+is an empty, invalid or unreadable one (`known-limitations-licences.md`):
 
 ```bash
 licenseid update --source packaged   # from an install of pitloom
