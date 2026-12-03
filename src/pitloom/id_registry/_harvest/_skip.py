@@ -21,7 +21,7 @@ from typing import Any
 
 from pitloom.core.document import placeholder_identity
 from pitloom.core.model_stub import is_base_model_stub
-from pitloom.id_registry._ambiguous import _compact_type_of
+from pitloom.id_registry._ambiguous import compact_type_of
 from pitloom.id_registry._credentials import (
     id_holds_credentials,
     key_holds_credentials,
@@ -89,7 +89,7 @@ def without_placeholder_roots(
         spdx_id = str(getattr(obj, "spdxId", None))
         if (
             spdx_id in roots
-            and _compact_type_of(obj) == PACKAGE_TYPE
+            and compact_type_of(obj) == PACKAGE_TYPE
             and placeholder_identity(
                 getattr(obj, "name", None), getattr(obj, "software_packageUrl", None)
             )

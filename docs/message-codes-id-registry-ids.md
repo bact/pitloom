@@ -293,7 +293,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: ID registry: package identity unknown; not looked up or recorded [registry-identity-missing]
-  INFO: ID registry: package <spdx-id>: identity unknown (placeholder name); not imported [registry-identity-missing]
+  INFO: ID registry: package <spdx-id>: identity unknown (no name or placeholder name); not imported [registry-identity-missing]
   INFO: ID registry: -e <entity> stored without a version: holds only a package that states none [registry-identity-missing]
   ```
 

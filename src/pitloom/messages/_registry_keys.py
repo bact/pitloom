@@ -202,7 +202,7 @@ IDENTITY_UNKNOWN_LINE: Final = registry_line(
 IDENTITY_UNKNOWN_IMPORT_LINE: Final = Line(
     level="INFO",
     template=f"{REGISTRY_PREFIX}package %(spdx_id)s: identity unknown "
-    "(placeholder name); not imported",
+    "(no name or placeholder name); not imported",
     since="0.25.2",
 )
 #: ``id generate -e`` pins a package with no version.

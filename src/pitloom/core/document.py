@@ -64,17 +64,18 @@ def name_known(metadata: ProjectMetadata) -> bool:
 def placeholder_identity(name: object, package_url: object) -> bool:
     """Whether a document's root package, named *name* with the PURL
     *package_url*, has the placeholder identity of an archive that states
-    no name, read from the document alone: a name :func:`stated_name`
-    refuses, or :data:`UNKNOWN_NAME` (as PEP 503 compares it, the key a
-    registry files it under) with no PURL. A document whose
+    no name, read from the document alone: no PURL, and a name
+    :func:`stated_name` refuses or :data:`UNKNOWN_NAME` (as PEP 503 compares
+    it, the key a registry files it under). A document whose
     ``identity_known`` is off writes its main package so
     (:func:`~pitloom.assemble.spdx3._document_main_package.build_main_package`
-    writes it no PURL); a project that names itself ``unknown`` and states
-    a version has one, so it is no placeholder."""
+    writes it no PURL); a PURL is a known identity whatever the name's
+    spelling (a project that names itself ``unknown`` or ``UNKNOWN`` and
+    states a version has one)."""
+    if package_url:
+        return False
     stated = stated_name(name)
-    if stated is None:
-        return True
-    return canonicalize_name(stated) == UNKNOWN_NAME and not package_url
+    return stated is None or canonicalize_name(stated) == UNKNOWN_NAME
 
 
 class ArchiveIdentity(TypedDict):

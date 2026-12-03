@@ -64,9 +64,12 @@ Exceptions:
 - A wheel whose name did not come from its `METADATA`, or an sdist that
   states no name (called `unknown`, with no PURL), is neither looked up nor
   recorded; its package gets a per-document id, with one `INFO:` when a
-  registry is declared. `id import` leaves such an SBOM's root package out,
-  with one `INFO:`; a package that names itself `unknown` is imported. Its ids depend on its file name, so
-  a renamed copy gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
+  registry is declared. Its ids depend on its file name, so a renamed copy
+  gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
+  `id import` leaves out, with one `INFO:`, an SBOM's root package that has
+  no PURL and no name or the name `unknown` (any SBOM's, not only
+  Pitloom's); a package that names itself `unknown` is imported when it
+  states a version (it then has a PURL).
 - A `src/`- or `lib/`-layout project's files are found by `wheel` and sdist
   targets through a [layout alias](id-registry-keys.md#layout-alias); other
   layouts get their own ids from a wheel-only run. With the registry's root

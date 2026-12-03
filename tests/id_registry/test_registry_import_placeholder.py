@@ -33,11 +33,12 @@ from pitloom.core.document import placeholder_identity
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import PACKAGE_TYPE, IdRegistry
 from pitloom.logging_config import CODE_ATTR
+from tests._author_routes import hook_sbom
 from tests.id_registry.surfaces_base import _run_cli
 
 pytestmark = pytest.mark.platform
 
-_SAID = "identity unknown (placeholder name); not imported"
+_SAID = "identity unknown (no name or placeholder name); not imported"
 _CODE = "registry-identity-missing"
 #: METADATA / PKG-INFO by case id; the first two state no name.
 _METADATA = {
@@ -132,6 +133,55 @@ def test_import_reads_the_placeholder_the_build_writes(
     )
 
 
+def _directory(tmp_path: Path, name: str) -> Path:
+    project = tmp_path / "proj"
+    (project / "unknown").mkdir(parents=True)
+    (project / "unknown" / "__init__.py").write_bytes(b"")
+    (project / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["hatchling"]\n'
+        'build-backend = "hatchling.build"\n'
+        f'[project]\nname = "{name}"\nversion = "1.0"\n',
+        encoding="utf-8",
+    )
+    return project
+
+
+@pytest.mark.parametrize("route", ["project", "hook"])
+@pytest.mark.parametrize("name", ["UNKNOWN", "unknown"])
+def test_a_directory_project_named_unknown_is_imported(
+    tmp_path: Path, route: str, name: str
+) -> None:
+    """A directory project (CLI and library path, or the Hatchling hook)
+    names itself, whatever the spelling: it has a PURL, so ``id import``
+    records it under the key a run looks it up by."""
+    project = _directory(tmp_path, name)
+    text = generate_project_sbom(project) if route == "project" else hook_sbom(project)
+    sbom = tmp_path / "dir.spdx3.json"
+    sbom.write_text(text, encoding="utf-8")
+    main = _main(sbom)
+    assert main["software_packageUrl"] == "pkg:pypi/unknown@1.0"
+    assert not placeholder_identity(main["name"], main["software_packageUrl"])
+    registry = IdRegistry.new("proj")
+    registry.import_sbom(sbom)
+    assert registry.elements[(PACKAGE_TYPE, "unknown@1")].spdx_id == main["spdxId"]
+
+
+def test_a_left_out_root_id_is_never_minted(tmp_path: Path) -> None:
+    """The root's id stays reserved: a later mint in the adopted namespace
+    does not hand it to another package."""
+    root = spdx3.software_Package(
+        spdxId=f"{_NS}#Package-5", name="unknown", creationInfo=_CI
+    )
+    other = spdx3.software_Package(
+        spdxId=f"{_NS}#Dependency", name="demo", creationInfo=_CI
+    )
+    registry = IdRegistry.new("proj")
+    registry.import_sbom(_document(tmp_path / "doc.json", root, other))
+    assert registry.namespace == _NS
+    assert (PACKAGE_TYPE, "unknown") not in registry.elements
+    assert registry.id_counters.get("Package") == 5
+
+
 _NS = "https://example.org/doc"
 _CI = spdx3.CreationInfo(
     specVersion="3.0.1",
@@ -185,13 +235,23 @@ _MODEL = spdx3.ai_AIPackage(spdxId=f"{_NS}#Package-1", name="unknown", creationI
     [
         (_package(1, "unknown"), None),
         (_package(1, "Unknown"), None),  # PEP 503: the same key
-        (_package(1, " UNKNOWN ", "pkg:pypi/unknown@1.0"), None),
+        (_package(1, " UNKNOWN "), None),
+        (_package(1, "UNKNOWN", "pkg:pypi/unknown@1.0"), "unknown@1"),
         (_package(1, " "), None),
         (_package(1, "unknown", "pkg:pypi/unknown@1.0"), "unknown@1"),
         (_package(1, "demo"), "demo@1"),
         (_MODEL, "not a package"),
     ],
-    ids=["placeholder", "case", "legacy", "blank", "purl", "named", "model"],
+    ids=[
+        "placeholder",
+        "case",
+        "legacy",
+        "legacy-purl",
+        "blank",
+        "purl",
+        "named",
+        "model",
+    ],
 )
 def test_only_a_root_package_of_placeholder_identity_is_left_out(
     tmp_path: Path,

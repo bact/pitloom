@@ -428,9 +428,12 @@ declined or fixed entry with its outcome.
   `software_packageUrl` (a placeholder is no PyPI project); `loom id import`
   reads a root package named `unknown` (PEP 503) with no PURL as the
   placeholder and leaves it out (`core.document.placeholder_identity`)
-- Why imprecise: no property; the absence of a PURL is the only mark. A
-  root package that really is named `unknown` but states no version (so no
-  PURL) is read as a placeholder too, and not imported
+- Why imprecise: no property; the absence of a PURL is the only mark. Any
+  root package named `unknown` (as PEP 503 compares it) or with no name,
+  and with no PURL, is read as a placeholder and not imported: one that
+  really is named `unknown` but states no version, or the root of a
+  third-party SBOM that writes no PURL. A PURL is a known identity, however
+  the name is spelt (a directory project named `UNKNOWN` has one)
 - Proposal: a way to state that an element's name is unknown, not stated
   by its source (or `name` left out of a package), to SPDX
 - Evidence: `tests/id_registry/test_registry_import_placeholder.py`
