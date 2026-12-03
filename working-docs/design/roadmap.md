@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,6 +51,14 @@ below. No date for 1.0.
 **Process (decided 2026-10-30):** two test gates per PR and a pre-release
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
+
+### After 0.25.2
+
+- [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
+  merging matches datasets only by spdxId or hash, and each document numbers
+  its own dataset ids. So a README location that `--enrich` fills into a GGUF
+  dataset cannot travel in a `loom enrich` fragment (#650). See
+  [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
 
 ### Carried over from 0.21.0
 
