@@ -26,6 +26,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license_files,
     license_from_candidates,
+    stated_text_agrees,
 )
 from pitloom.extract._license_text_match import (
     detect_license_from_text,
@@ -132,6 +133,21 @@ def test_a_stated_near_variant_does_not_beat_a_verbatim_text(
     stays visible."""
     text = (_CORPUS / name).read_bytes().decode("utf-8")
     assert detect_license_from_text(text, stated=stated) == "MIT"
+
+
+#: One sentence of the MIT grant: every licence holding it scores 1.
+_GRANT_SENTENCE = (
+    "Permission is hereby granted, free of charge, to any person obtaining a"
+    " copy of this software and associated documentation files"
+)
+
+
+@pytest.mark.parametrize("stated", [None, "MIT", "X11", "ICU", "JSON", "MIT-0"])
+def test_a_sentence_of_a_licence_is_not_the_stated_licence(stated: str | None) -> None:
+    """A fragment of many licences' texts: the stated one does not win, and a
+    ``License`` header holding only it does not agree with a file's MIT."""
+    assert read_license_text(_GRANT_SENTENCE, stated=stated) == (None, False)
+    assert not stated_text_agrees(_GRANT_SENTENCE, "MIT", hint=stated)
 
 
 def test_a_verbatim_apache_text_with_nothing_stated_is_apache() -> None:

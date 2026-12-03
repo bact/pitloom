@@ -25,7 +25,9 @@ that's already a bare SPDX id is used as-is; anything else (typically a
 LicenseID (`method: licenseid_detection`). The text is matched once, as
 written (LicenseID finds the licence after its copyright notice), and the
 licences LicenseID ranks first decide: the one the project states wins among
-them; with none stated, the first wins when every other one has the same text
+them, unless the text is only a fragment of its licence (one sentence of
+the MIT grant is in many licences); with none stated, the first wins when
+every other one has the same text
 (a GPL-family `-only`/`-or-later` pair, `MPL-2.0` and
 `MPL-2.0-no-copyleft-exception`), and two licences of different texts ranked
 first are a tie, with no detection. A licence ranked below the first does not

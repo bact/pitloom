@@ -8,9 +8,9 @@
 :func:`read_license_text` names the SPDX licence a text is, from the
 LicenseID database: built once per process (:func:`_get_detector`), warned
 about once when it cannot be used (:func:`_database_unusable`), and read
-with the stated licence winning a tie; a text of several licences
-is none, said apart (:class:`LicenseTextReading`) so a search over
-licence files stops there. Build the database before first use::
+with the stated licence winning among those ranked first; a text of
+several licences is none, said apart (:class:`LicenseTextReading`) so a
+search over licence files stops there. Build the database before first use::
 
     licenseid update --source packaged
 
@@ -177,17 +177,39 @@ def _same_text(match: Detection) -> frozenset[str]:
     return frozenset({str(match["expression"]), *others})
 
 
+#: LicenseID's ``coverage`` below which the input is a fragment of the
+#: licence's text (:class:`licenseid.Detection`).
+_FRAGMENT_COVERAGE = 0.8
+
+
+def _fragment(match: Detection) -> bool:
+    """Whether the input is only a fragment of *match*'s licence text: its
+    ``coverage`` under :data:`_FRAGMENT_COVERAGE`, the text not in the
+    ``texts`` LicenseID finds whole. A match with no coverage (a tag, a
+    field, a name) is no fragment."""
+    coverage = match.get("coverage")
+    if not isinstance(coverage, (int, float)):
+        return False
+    held = match.get("texts")
+    if isinstance(held, list) and str(match["expression"]) in held:
+        return False
+    return float(coverage) < _FRAGMENT_COVERAGE
+
+
 def _answer(
     results: Sequence[Detection], threshold: float, stated: str | None
 ) -> str | None:
     """The licence *results* give (:func:`read_license_text`): among the
     matches ranked first (:func:`_first_ranked`), the first id *stated*
-    names; else the first match, unless another ranked first has another
-    text (:func:`_same_text`): a tie of two licences, no answer."""
+    names whose text the input is not a fragment of (:func:`_fragment`: a
+    sentence of the MIT grant scores 1 for MIT, ICU, JSON and more); else
+    the first match, unless another ranked first has another text
+    (:func:`_same_text`): a tie of two licences, no answer. A fragment
+    ranked first alone names its licence (the Apache 2.0 notice)."""
     first = _first_ranked(results, threshold)
     wanted = _stated_ids(stated)
     for result in first:
-        if str(result["expression"]).casefold() in wanted:
+        if str(result["expression"]).casefold() in wanted and not _fragment(result):
             return str(result["expression"])
     if not first:
         return None
@@ -255,8 +277,9 @@ def read_license_text(
     database an ``INFO:`` line (:func:`_database_unusable`). A *text* that
     holds the texts of several licences gives no expression, stated or not,
     and ``several_texts`` (:func:`_holds_several_texts`). Among the matches
-    ranked first, an id *stated* names wins; else the first, ``None`` when
-    another ranked first has another text (:func:`_answer`).
+    ranked first, an id *stated* names wins unless *text* is only a
+    fragment of its licence; else the first, ``None`` when another ranked
+    first has another text (:func:`_answer`).
     """
     # A text too short to be a licence body is no detection: decided before
     # the database is looked up, so a short label never reports one missing.

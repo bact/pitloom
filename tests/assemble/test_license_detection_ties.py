@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """When LicenseID's matches decide a licence: among the matches ranked
-first, a stated licence wins; with none stated, the first wins unless
-another ranked first has another text. A text holding several licence
-texts is no detection.
+first, a stated licence wins unless the input is a fragment of its text;
+with none stated, the first wins unless another ranked first has another
+text. A text holding several licence texts is no detection.
 
 See also: test_license_detection.py (detection, mocked),
 test_license_detection_corpus.py (real licence files).
@@ -24,8 +24,9 @@ from pitloom.extract._license_text_match import (
     read_license_text,
 )
 
-#: (id, score, same_text) as LicenseID gives them, the fields read here.
-_Row = tuple[str, float, "list[str] | None"]
+#: (id, score, same_text[, coverage]) as LicenseID gives them, the fields
+#: read here; no coverage is a match with none measured (a tag, a name).
+_Row = tuple[object, ...]
 
 _GPL2 = [
     ("GPL-2.0-only", 1.0, ["GPL-2.0-or-later"]),
@@ -37,13 +38,31 @@ _MPL = [
 ]
 #: A fragment two List texts hold, each scoring 1: two licences.
 _FRAGMENT = [("Apache-2.0", 1.0, None), ("FSL-1.1-ALv2", 1.0, None)]
+#: One sentence of the MIT grant, as LicenseID 0.10.1 ranks it (4 of its
+#: 20 rows): each licence holding it scores 1, the input a fragment of each.
+_GRANT = [
+    ("Clips", 1.0, None, 0.1333),
+    ("ICU", 1.0, None, 0.0784),
+    ("JSON", 1.0, None, 0.1117),
+    ("MIT", 1.0, None, 0.0309),
+]
+#: The Apache 2.0 notice (cachecontrol's ``LICENSE.txt``): a fragment
+#: ranked first alone.
+_NOTICE = [("Apache-2.0", 1.0, None, 0.0571), ("FSL-1.1-ALv2", 0.9653, None, 0.1577)]
 
 
 def _rows(rows: list[_Row]) -> list[Detection]:
-    return cast(
-        "list[Detection]",
-        [{"expression": i, "score": s, "same_text": same} for i, s, same in rows],
-    )
+    found = []
+    for expression, score, same, *coverage in rows:
+        found.append(
+            {
+                "expression": expression,
+                "score": score,
+                "same_text": same,
+                "coverage": coverage[0] if coverage else None,
+            }
+        )
+    return cast("list[Detection]", found)
 
 
 @pytest.mark.parametrize(
@@ -53,6 +72,8 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         # ranked below the first: never chosen, stated or not
         ([("MIT", 0.95, None), ("JSON", 0.9499, None)], "JSON", "MIT"),
         ([("MIT", 0.84, None)], None, None),  # below the threshold
+        ([("MIT", 0.85, None)], None, "MIT"),  # at the threshold
+        ([("MIT", 0.8499, None)], None, None),
         ([("MIT", 0.84, None)], "MIT", None),
         ([], "MIT", None),
         # unsorted: the top score ranks first
@@ -71,11 +92,22 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         ([*_GPL2, ("GPL-2.0-with-font-exception", 1.0, None)], None, None),
         # a later row's same_text does not make the first's
         ([("A", 1.0, None), ("B", 1.0, ["A"])], None, None),
+        # a fragment of a stated licence's text: not that licence
+        (_GRANT, None, None),
+        (_GRANT, "MIT", None),
+        (_GRANT, "JSON", None),
+        ([("MIT", 1.0, None, 0.0309)], "MIT", "MIT"),  # alone, unstated rule
+        (_NOTICE, None, "Apache-2.0"),
+        (_NOTICE, "Apache-2.0", "Apache-2.0"),
+        ([("MIT", 1.0, None, 0.8), ("JSON", 1.0, None, 0.9)], "MIT", "MIT"),
+        ([("MIT", 1.0, None, 0.7999), ("JSON", 1.0, None, 0.9)], "MIT", None),
     ],
     ids=[
         "lead",
         "stated-below",
         "below-threshold",
+        "at-threshold",
+        "just-below-threshold",
         "stated-below-threshold",
         "no-match",
         "unsorted",
@@ -90,12 +122,39 @@ def _rows(rows: list[_Row]) -> list[Detection]:
         "tie-licenseref",
         "tie-third",
         "one-sided-same-text",
+        "grant-fragment",
+        "grant-fragment-stated",
+        "grant-fragment-stated-other",
+        "fragment-alone-stated",
+        "notice",
+        "notice-stated",
+        "stated-at-fragment-bound",
+        "stated-fragment-just-below",
     ],
 )
 def test_the_first_ranked_decide(
     rows: list[_Row], stated: str | None, expected: str | None
 ) -> None:
     assert _answer(_rows(rows), 0.85, stated) == expected
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [(["MIT"], "MIT"), (["ISC"], None), (None, None), ("MIT", None)],
+    ids=["held", "other-held", "none", "str"],
+)
+def test_a_stated_text_held_whole_is_no_fragment(
+    texts: object, expected: str | None
+) -> None:
+    """``coverage`` under 0.8, but ``texts`` says the input holds it whole."""
+    rows = cast(
+        "list[Detection]",
+        [
+            {"expression": "MIT", "score": 1.0, "coverage": 0.5, "texts": texts},
+            {"expression": "JSON", "score": 1.0, "coverage": 0.9, "texts": texts},
+        ],
+    )
+    assert _answer(rows, 0.85, "MIT") == expected
 
 
 def test_a_match_without_same_text_is_its_own_text_only() -> None:
