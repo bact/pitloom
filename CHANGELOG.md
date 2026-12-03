@@ -40,7 +40,7 @@ and this project adheres to
   [#632])
 - A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
   goes unused, a mixed-case one is reused by its SHA-256 or named by a
-  `WARNING:` ([#598], [#632], [#999])
+  `WARNING:` ([#598], [#632], [#640])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -97,7 +97,7 @@ and this project adheres to
 [#630]: https://github.com/bact/pitloom/pull/630
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
-[#999]: https://github.com/bact/pitloom/pull/999
+[#640]: https://github.com/bact/pitloom/pull/640
 
 ## [0.25.1] - 2026-11-28
 
