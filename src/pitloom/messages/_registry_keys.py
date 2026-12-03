@@ -24,7 +24,7 @@ from typing import Final
 from pitloom.messages._registry_conflict import LOOKUP_SURFACES
 from pitloom.messages._registry_file import REGISTRY_PREFIX, registry_line
 from pitloom.messages._summary import Summary
-from pitloom.messages._types import ASK_FIRST, Message
+from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
 
@@ -198,6 +198,13 @@ REGISTRY_PATH_KEY_UNUSABLE: Final = Message(
 IDENTITY_UNKNOWN_LINE: Final = registry_line(
     "INFO", "package identity unknown; not looked up or recorded"
 )
+#: ``id import``: an SBOM's root package of placeholder identity.
+IDENTITY_UNKNOWN_IMPORT_LINE: Final = Line(
+    level="INFO",
+    template=f"{REGISTRY_PREFIX}package %(spdx_id)s: identity unknown "
+    "(placeholder name); not imported",
+    since="0.25.2",
+)
 #: ``id generate -e`` pins a package with no version.
 NO_VERSION_LINE: Final = registry_line(
     "INFO",
@@ -207,13 +214,13 @@ NO_VERSION_LINE: Final = registry_line(
 REGISTRY_IDENTITY_MISSING: Final = Message(
     code="registry-identity-missing",
     condition="missing",
-    lines=(IDENTITY_UNKNOWN_LINE, NO_VERSION_LINE),
+    lines=(IDENTITY_UNKNOWN_LINE, IDENTITY_UNKNOWN_IMPORT_LINE, NO_VERSION_LINE),
     summary="A package has no name or version to key it by: a wheel or "
-    "sdist whose metadata states none (Pitloom names it unknown), or a "
-    "'loom id generate -e' package pin without '@VERSION'.",
-    did="A package of unknown identity is neither looked up nor recorded: "
-    "its id is the SBOM's own. A pin without a version holds only a package "
-    "that states none.",
+    "sdist whose metadata states none (Pitloom names it unknown, with no "
+    "PURL), or a 'loom id generate -e' package pin without '@VERSION'.",
+    did="A package of unknown identity is neither looked up nor recorded, "
+    "nor imported by 'loom id import': its id is the SBOM's own. A pin "
+    "without a version holds only a package that states none.",
     effect="none",
     actor="none",
     advice="Nothing to do: an id is never shared by every release. A pin "

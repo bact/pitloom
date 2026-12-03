@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import TypedDict
 
+from packaging.utils import canonicalize_name
+
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
@@ -57,6 +59,22 @@ def name_known(metadata: ProjectMetadata) -> bool:
     if stated_name(metadata.name) is None:
         return False
     return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
+
+
+def placeholder_identity(name: object, package_url: object) -> bool:
+    """Whether a document's root package, named *name* with the PURL
+    *package_url*, has the placeholder identity of an archive that states
+    no name, read from the document alone: a name :func:`stated_name`
+    refuses, or :data:`UNKNOWN_NAME` (as PEP 503 compares it, the key a
+    registry files it under) with no PURL. A document whose
+    ``identity_known`` is off writes its main package so
+    (:func:`~pitloom.assemble.spdx3._document_main_package.build_main_package`
+    writes it no PURL); a project that names itself ``unknown`` and states
+    a version has one, so it is no placeholder."""
+    stated = stated_name(name)
+    if stated is None:
+        return True
+    return canonicalize_name(stated) == UNKNOWN_NAME and not package_url
 
 
 class ArchiveIdentity(TypedDict):

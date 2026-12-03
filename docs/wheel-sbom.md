@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -152,8 +152,8 @@ or several not picked out by the file name, `loom wheel` and `loom generate`
 warn and name the package `unknown`; `wheel --embed`, `embed-wheel`,
 `verify-wheel` and `validate-wheel` refuse the wheel. `METADATA` is read for
 its headers only (at most 16 MiB and 10,000 headers); past a cap, one
-`WARNING:` per command and the name is `unknown`. That placeholder is not
-looked up in or recorded into an ID registry: the package gets a per-document
+`WARNING:` per command and the name is `unknown`. That placeholder is no
+PyPI project, so the package has no PURL, and it is not looked up in or recorded into an ID registry: the package gets a per-document
 id and, with a registry declared, one `INFO:` says so (once per
 `embed-wheel` batch). The same holds for `wheel --embed` and `embed-wheel`,
 with or without `--project-dir`. The ids of an

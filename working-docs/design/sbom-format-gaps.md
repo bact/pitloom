@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -417,3 +417,22 @@ declined or fixed entry with its outcome.
   `tests/id_registry/test_hub_model_identity.py`
 - Status: noted
 - Date: 2026-12-02
+
+### FG-19 Nothing marks a package name as a placeholder
+
+- Format and version: SPDX 3.0.1
+- Element or property: `software_Package` `name` (the document's root)
+- Fact to record: the wheel or sdist states no name (no `Name` header, a
+  blank one or the legacy `UNKNOWN`); `unknown` is Pitloom's placeholder
+- Pitloom today: names the package `unknown` and writes it no
+  `software_packageUrl` (a placeholder is no PyPI project); `loom id import`
+  reads a root package named `unknown` (PEP 503) with no PURL as the
+  placeholder and leaves it out (`core.document.placeholder_identity`)
+- Why imprecise: no property; the absence of a PURL is the only mark. A
+  root package that really is named `unknown` but states no version (so no
+  PURL) is read as a placeholder too, and not imported
+- Proposal: a way to state that an element's name is unknown, not stated
+  by its source (or `name` left out of a package), to SPDX
+- Evidence: `tests/id_registry/test_registry_import_placeholder.py`
+- Status: noted
+- Date: 2026-12-03
