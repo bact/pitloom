@@ -20,7 +20,7 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.dataset_merge import merge_dataset_references
+from pitloom.core.dataset_merge import dataset_model, merge_dataset_references
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -28,7 +28,6 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
-from pitloom.messages.datasets import DatasetModel
 
 # Mapping from DatasetReference.role strings to SPDX 3.0.1 RelationshipType.
 # finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
@@ -284,17 +283,6 @@ def _dataset_relationship(
     if rel and fallback_comment and rel_type == spdx3.RelationshipType.other:
         rel.comment = fallback_comment
     return rel
-
-
-def dataset_model(ai_model: AiModelMetadata) -> DatasetModel:
-    """*ai_model* as a dataset conflict names it: by its file, as its other
-    warnings name it
-    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.shown_path`), else
-    by the name it is shown under (not its URL, as other warnings do)."""
-    file = ai_model.format_info.shown_path
-    if file:
-        return DatasetModel(file=file)
-    return DatasetModel(name=ai_model.resolve_name()[0])
 
 
 # pylint: disable-next=too-many-arguments

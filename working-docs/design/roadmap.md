@@ -52,6 +52,14 @@ below. No date for 1.0.
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
+### After 0.25.2
+
+- [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
+  merging matches datasets only by spdxId or hash, and each document numbers
+  its own dataset ids. So a README location that `--enrich` fills into a GGUF
+  dataset cannot travel in a `loom enrich` fragment (#650). See
+  [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
+
 ### Carried over from 0.21.0
 
 Not built in 0.21.0 (decided 2026-10-23):

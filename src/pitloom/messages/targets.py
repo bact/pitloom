@@ -57,6 +57,7 @@ from pitloom.messages._sbom_target import (
     GIT_PAGE_NOT_REPO_LINE,
     GIT_PAGE_REF_FOLDER_LINE,
     GIT_PAGE_REF_LINE,
+    HF_URL_PATH_LINE,
     HF_URL_REWRITE_LINE,
     MODEL_AMBIGUOUS,
     MODEL_AMBIGUOUS_OVER_CAP,
@@ -75,6 +76,7 @@ from pitloom.messages._sbom_target import (
     TARGET_AMBIGUOUS,
     TARGET_AMBIGUOUS_GIT_PAGE,
     TARGET_AMBIGUOUS_HF_URL,
+    TARGET_AMBIGUOUS_HF_URL_PATH,
 )
 from pitloom.messages._target_input import (
     HF_ID_RESERVED_LINE,
@@ -113,6 +115,7 @@ __all__ = [
     "HF_URL_INVALID",
     "HF_URL_LINE",
     "HF_URL_ONE_PART_LINE",
+    "HF_URL_PATH_LINE",
     "HF_URL_REWRITE_LINE",
     "HF_URL_SITE_PAGE_LINE",
     "HUB_ID_NOT_FOUND_LINE",
@@ -149,6 +152,7 @@ __all__ = [
     "TARGET_AMBIGUOUS",
     "TARGET_AMBIGUOUS_GIT_PAGE",
     "TARGET_AMBIGUOUS_HF_URL",
+    "TARGET_AMBIGUOUS_HF_URL_PATH",
     "TARGET_WRONG_FORMAT",
     "WHEEL_PATTERN_TOO_DEEP_LINE",
     "input_exists",

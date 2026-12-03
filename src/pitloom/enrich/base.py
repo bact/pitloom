@@ -72,10 +72,14 @@ class EnrichmentResult:
             (e.g. no README found, or every candidate field was already
             populated) -- callers should not emit a ``CreationInfo`` or
             Annotation for an empty result.
+        filled_datasets: The names of datasets the model already had whose
+            unset fields this run filled in place: a run's SBOM records
+            them, an enrichment fragment cannot.
     """
 
     source_name: str
     fields: list[EnrichedField] = field(default_factory=list)
+    filled_datasets: list[str] = field(default_factory=list)
 
 
 # pylint: disable-next=too-few-public-methods

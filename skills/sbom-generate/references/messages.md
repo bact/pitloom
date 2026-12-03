@@ -50,8 +50,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 13 codes
-- [Model fields](messages-model-fields.md): 7 codes
-- [Targets](messages-targets.md): 15 codes
+- [Model fields](messages-model-fields.md): 8 codes
+- [Targets](messages-targets.md): 16 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
 - [Project metadata](messages-metadata.md): 9 codes
@@ -124,6 +124,7 @@ the table of prefixes.
 | [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](messages-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -261,6 +262,7 @@ the table of prefixes.
 | [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](messages-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
+| [`target-ambiguous/hf-url-path`](messages-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](messages-targets.md#target-wrong-format) | ERROR | 0.25.0 |
 | [`temp-dir-unusable`](messages-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](messages-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |

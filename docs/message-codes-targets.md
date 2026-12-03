@@ -34,6 +34,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`target-ambiguous`](#target-ambiguous) | INFO | The path named for an SBOM is a directory, or a file in it whose name no AI model file has and that is not one, or is missing (a Git URL of README.md), so it does not say by itself what the SBOM describes; Pitloom decided by the rule: a project config makes it a project's, else the directory's one AI model file is read. | 0.23.4 |
 | [`target-ambiguous/git-page`](#target-ambiguousgit-page) | INFO | A Git URL names more than a repository, or names it in another spelling: a web page of a repository (with a branch, tag or commit, a directory or a file), a URL that is not itself a repository's, or a page of a file that is a directory (or of a directory that is a file). Pitloom decided by its rule what the URL names. | 0.25.0 |
 | [`target-ambiguous/hf-url`](#target-ambiguoushf-url) | INFO | A Hugging Face model URL spelt otherwise than https://huggingface.co/<owner>/<name> (hf.co, www.huggingface.co, http://, a scheme or host in another case). Pitloom decided by its rule which model it names. | 0.25.0 |
+| [`target-ambiguous/hf-url-path`](#target-ambiguoushf-url-path) | WARNING | A Hugging Face model URL names a file or directory of the repository after a page kind and a revision (/resolve/main/<file>, /blob/main/<file>, /tree/main/<directory>). Pitloom reads a Hub model as a repository: its metadata, model card and configuration, no model file. | 0.25.2 |
 | [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project', to a Git URL entry point or as the model file to enrich ('loom enrich', enrich_model), or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
 
 ### `config-unsafe`
@@ -396,6 +397,27 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: URL=<url>: read as Hugging Face model <target> [target-ambiguous/hf-url]
+  ```
+
+### `target-ambiguous/hf-url-path`
+
+- **Level**: WARNING.
+- **Means**: A Hugging Face model URL names a file or directory of the
+  repository after a page kind and a revision (/resolve/main/<file>,
+  /blob/main/<file>, /tree/main/<directory>). Pitloom reads a Hub model as a
+  repository: its metadata, model card and configuration, no model file.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Read the repository the URL names, said before anything is
+  fetched; the SBOM has no element for the file or directory, and no format or
+  hash of it.
+- **Tell the user**: the SBOM describes the Hugging Face repository, not the
+  file or directory their URL names. For one model file they download it and run
+  loom model on the local file. Do not download it for them; ask first, and with
+  nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: URL=<url>: names '<path>' in the repository; the SBOM describes the repository, not that file or directory [target-ambiguous/hf-url-path]
   ```
 
 ### `target-wrong-format`
