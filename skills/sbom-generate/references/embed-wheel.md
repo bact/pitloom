@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: `../SKILL.md` ("Embed an SBOM into a wheel (PEP 770)", which holds
 the rules: `--project-dir`, the signed-wheel check and the question before
-`--allow-signed-wheel`); [known-limitations.md](known-limitations.md)
+`--allow-signed-wheel`); [known-limitations-wheels.md](known-limitations-wheels.md)
 ("Signed wheels: what to tell the user", "Refused wheels and unknown
 identity"); [examples.md](examples.md).
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,7 +18,6 @@ Use this when you ask "why is my model missing metadata?". An AI model
 file is untrusted input: what it declares (a header size, an entry count,
 an array length) decides how much memory and time a parser spends. Pitloom
 therefore refuses some files, or parts of them, and says so on stderr.
-The caps and the wheel gate below came with PR #263.
 
 Every line quoted below starts with `WARNING:` or `INFO:`; `<fmt>` is the
 format name (`gguf`, `safetensors`, ...) and `<path>` the model's path in

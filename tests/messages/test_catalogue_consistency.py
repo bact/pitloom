@@ -191,15 +191,17 @@ _QUOTED: Final = (
     re.compile(r"\bunrecognized arguments\b"),  # argparse's own words
     re.compile(r"\banalyzed\b"),  # the SPDX 3 sbomType
 )
-#: Words an entry is let keep, by code: a card key ``card-malformed`` names
-#: as the card writes it, a licence name quoted as written (``MIT
-#: License``), and the core metadata field ``license-ambiguous`` names in
-#: lower case (licence-detection modules are fenced off from the rescan: a
-#: follow-up in the rescan doc).
+#: Words an entry is let keep, by code: a card key ``card-malformed`` and
+#: the ``license-ambiguous/*`` advice name as the card writes it, a licence
+#: name quoted as written (``MIT License``), and the core metadata field
+#: ``license-ambiguous`` names in lower case (licence-detection modules are
+#: fenced off from the rescan: a follow-up in the rescan doc).
 _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         "card-malformed": frozenset({"license"}),
         "license-ambiguous": frozenset({"license"}),
+        "license-ambiguous/notice": frozenset({"license"}),
+        "license-ambiguous/several-texts": frozenset({"license"}),
         "license-expression-invalid/resolved": frozenset({"License"}),
     }
 )

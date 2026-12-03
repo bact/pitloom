@@ -89,7 +89,7 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
   `WARNING:`/`INFO:` line (`license-db-missing` or `-unusable`); never run
   a network `licenseid update` or regenerate unasked (ask; non-interactive: report only). If the preflight
   fails or that line appears, read "Licence detection unavailable" in
-  `references/known-limitations.md`.
+  `references/known-limitations-licences.md`.
 
 ## Run without installing anything persistent
 
@@ -149,8 +149,8 @@ relay, never clone. For a refusal, redirect or model rule, read
 `https://pypi.org/project/<name>/[<version>/]` and read the wheel that fits the
 running Python and platform (Analyzed SBOM; another platform can give another
 SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
-`uvx --from "pitloom>=0.24.0"` or when `loom --version` is 0.24.0 or later**:
-older versions clone it as Git: on one, do not run it; report.
+`uvx --from "pitloom>=0.25.1"` or when `loom --version` is 0.24.0 or later**:
+older versions (before 0.24.0) clone it as Git: on one, do not run it; report.
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.
 
@@ -208,15 +208,15 @@ prints `ERROR:` and exits 1 after the rewrite), read
 once `RECORD` changes, so Pitloom refuses the wheel (`ERROR:`,
 untouched). Check first: `unzip -l <wheel> | grep 'RECORD\.'` (no output and
 exit 1 means no signature). If found, **before** embedding read
-`references/known-limitations.md` ("Signed wheels: what to tell the user"),
-explain it for their wheel, and ask before adding `--allow-signed-wheel`
-(non-interactive: don't; report the refusal and the command to re-run). No
-signature file: embed without asking.
+`references/known-limitations-wheels.md` ("Signed wheels: what to tell the
+user"), explain it for their wheel, and ask before adding
+`--allow-signed-wheel` (non-interactive: don't; report the refusal and the
+command to re-run). No signature file: embed without asking.
 
 A wheel Pitloom cannot read or place is refused (an `ERROR:` ending `; wheel
 refused` and a `[code]`, nothing written); one `wheel`/`generate` cannot
 identify (no single own `.dist-info`, no `METADATA`) only warns (`identity
-unknown`). Report either and read `references/known-limitations.md`
+unknown`). Report either and read `references/known-limitations-wheels.md`
 ("Refused wheels and unknown identity").
 
 ## Flags: what to add, what to leave out
@@ -291,7 +291,8 @@ user confirms the value is no secret.
 Pitloom's extraction is Python-packaging-native; outside it, coverage drops.
 Tell the user plainly rather than hand back a JSON file that looks complete
 but isn't. For the wording and bounds of any case, read
-`references/known-limitations.md`.
+`references/known-limitations.md` (for a model,
+`references/known-limitations-ai-models.md`).
 
 - **No Python packaging markers** (no `pyproject.toml`/`setup.cfg`/
   `setup.py`; only `package.json`, `Cargo.toml`, `go.mod`, etc.):

@@ -176,6 +176,13 @@ LICENSE_AMBIGUOUS: Final = Message(
     since=_SINCE,
 )
 
+#: Where a package or model states its own licence as an SPDX expression.
+_STATED_IN: Final = (
+    "its metadata as an SPDX license expression (project.license, PEP 639, "
+    "for a project; License-Expression for a distribution; the license key "
+    "of a Hugging Face model card)"
+)
+
 #: The licence file, and the licence its notice names.
 NOTICE_LINE: Final = Line(
     level="INFO",
@@ -194,13 +201,13 @@ LICENSE_NOTICE: Final = Message(
     "or a licence with the same text; here it states none, or another.",
     did="Concluded no licence from the file and reported no conflict with "
     "the stated licence; read the next licence file. Said once per file "
-    "per process.",
+    "and text per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "
-    "text, so the SBOM concludes none from it. If the package is under that "
-    "licence, its author states it as an SPDX license expression "
-    "(project.license, PEP 639) and the file then agrees.",
+    "text, so the SBOM concludes none from it. If the package or model is "
+    f"under that licence, its author states it in {_STATED_IN}, and the "
+    "SBOM then records that licence.",
     subject_key="FILE",
     since="0.25.2",
 )
@@ -217,18 +224,18 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     condition="ambiguous",
     lines=(SEVERAL_TEXTS_LINE,),
     summary="A licence file holds the whole texts of several licences (the "
-    "project's own, then a bundled library's), or a notice of one licence "
-    "beside the whole text of another (python-dateutil's Apache 2.0 notice, "
-    "then the BSD-3-Clause text). Its closest match is only one of them, "
+    "project's own, then a bundled library's), or a notice of the licence "
+    "LicenseID ranks first beside the whole text of another "
+    "(python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its "
+    "closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR.",
     did="Concluded no licence from the file, stated or not, and read no "
-    "licence file after it; said once per file per process.",
+    "licence file after it; said once per file and text per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM keeps the licence the package states "
-    "and concludes none from the file. If the package is under several "
-    "licences, its author states them as an SPDX license expression "
-    "(project.license, PEP 639).",
+    "and concludes none from the file. If the package or model is under "
+    f"several licences, its author states them in {_STATED_IN}.",
     subject_key="FILE",
     since="0.25.2",
 )

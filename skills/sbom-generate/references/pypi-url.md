@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,9 +27,10 @@ and removes the directory. The command, not the URL, decides which file:
 
 Rules to state to the user:
 
-- Run a PyPI URL only with `uvx --from "pitloom>=0.24.0"` (or after `loom
-  --version` shows 0.24.0 or later). An older `loom` clones a `pypi.org` URL
-  as Git: do not run it there; report that 0.24.0 is needed.
+- Run a PyPI URL only with `uvx --from "pitloom>=0.25.1"` (or after `loom
+  --version` shows 0.24.0 or later). An older `loom` (before 0.24.0) clones a
+  `pypi.org` URL as Git: do not run it there; report that 0.24.0 or later is
+  needed.
 - A refusal prints `ERROR: loom <command>: ` (`loom wheel`, `loom project`
   or `loom generate`), then the condition, ending in the code in brackets.
   Key on that trailing `[code]`, not on the start of the line; the quoted

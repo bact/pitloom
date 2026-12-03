@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,9 +61,10 @@ run the Hub does not answer (offline, rate-limited, a refused `HF_ENDPOINT`)
 names the model the same. The document id, the spdxIds and the PURL's
 `@<commit>` also depend on the commit the Hub answers with (the ids are
 derived from the name, the version and the format): a run that gets no
-answer has no version, so they differ from an answered run's, unless an ID
-registry pins the model's spdxId. The new ID is not in the SBOM; one
-`WARNING:` line names it
+answer has no version, so they differ from an answered run's: the document
+id, the PURL and every spdxId no ID registry pins (a registry can pin the
+model's).
+The new ID is not in the SBOM; one `WARNING:` line names it
 ([`url-moved/hub-id`](message-codes-network.md#url-movedhub-id)); to name the
 model by it, give that ID, and use it in every run that names the model:
 

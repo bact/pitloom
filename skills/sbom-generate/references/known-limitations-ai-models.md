@@ -1,0 +1,226 @@
+---
+Created: 2026-12-03
+Last-Modified: 2026-12-03
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Pitloom known limitations: AI models
+
+See also: [known-limitations.md](known-limitations.md) (the general
+cases and the index of these pages) and `../SKILL.md` ("Known limitations",
+which holds the rule for each case: say so plainly, do not paper over it).
+
+## AI model formats
+
+Formats, suffixes and header checks:
+<https://bact.github.io/pitloom/ai-model-formats/>; what counts as a model:
+<https://bact.github.io/pitloom/ai-model-scan-limits/#what-is-a-model>. A
+`.bin` or `.model` file without a format's magic (or text that only opens
+with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
+not models (other tools use those suffixes).
+
+A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
+entry `Source: <model file> | Field: ...`; its `name` is the file's stem
+(`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
+`Method: yaml_frontmatter`) does not make it read. The stderr line says why
+and ends in its code, which `messages.md` indexes (the page it links says what it means, what
+Pitloom did, what to tell the user):
+
+- A stub: `[reader-unsafe]` (the wheel gate, one `INFO: AI models in a wheel
+  in these formats are listed without metadata ...: onnx; pass
+  --trust-model-files ...` per scan; `[reader-unsafe/remote]` for a model or
+  project from a Git URL or a wheel from a PyPI URL, one per SBOM),
+  `[library-missing]`,
+  `[model-unreadable]` or `[over-cap]` (`... max-model-extract-bytes cap;
+  metadata not read` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
+  model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
+  are cut with one `WARNING:` ending in `[over-cap]`.
+- No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
+  LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
+  `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
+  that stands in for the real content in a repository: Pitloom lists it by
+  the SHA-256 the placeholder states (no SHA-512, no content type) and never
+  reads or downloads the content.
+
+You explain and relay the advice; you never run the fix, install an extra,
+add `--trust-model-files` or raise a cap.
+
+A model whose read fails is a stub, never dropped, with the same `WARNING:`
+from a scan and from `loom model FILE` (exit 0). Beyond that:
+
+- A file-named entry with other properties was read: NumPy, fastText,
+  CRFsuite and classic PyTorch carry no model name, nor does an ONNX file
+  whose `graph.name` is a tool's default (`main_graph`, `merged`, ...) or
+  its writing tool's name (`spox_graph` from `spox`).
+- A GGUF header over a bound is read in part, with one `WARNING: ... cap;
+  fields from <key> on and the tensor shapes not read [over-cap]` (`pair
+  <N>`, counted from 1, when the key is over a bound or empty; `pair <N>
+  length as declared` for an array of an empty key): the fields before it
+  are recorded, no parameter count, and the artifact-metadata annotation
+  is `truncated` when pairs are left unread. An array cut there
+  keeps its length as declared (`Evidence: declared`).
+- Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
+  scalar config entries (`ai_hyperparameter`), input shape, the Keras version
+  (provenance only) and, as properties in the artifact-metadata annotation,
+  `date_saved` (no time zone, so no release time), `layer_count`, `optimizer`,
+  `loss`, `metrics` and the archive member list. A `config.json` `metadata`
+  object (description, author, version, licence) is a convention of some
+  exporters, not a Keras field: it is not read, so no description, version or
+  licence comes from it, and the weights are not opened (no parameter count).
+  A member that does not parse is one `WARNING: ... [model-field-unreadable]`
+  and the other member is still read; an absent, `null` or `{}`
+  `compile_config` is a model not compiled, silently.
+- A model from a Git URL, named or in a Git project's build file list, in a
+  format whose reader is not run on a download (fastText, GGUF, HDF5, ONNX,
+  PyTorch `.pt`/`.pth`) is a name, format and hash only
+  (`[reader-unsafe/remote]`); a local project directory reads such models in
+  place, ungated. Only the folder a URL names is searched, not its
+  subfolders; a copy of an ONNX, Keras, PyTorch, PT2 or NumPy `.npz` model renamed to
+  `x.dat`, or a Keras archive named `.zip`, or a `pytorch_model.bin`, is not
+  recognised as a model by its content.
+- A Hugging Face model is read from its card, configuration files and Hub
+  information: no model file is opened, so a repository whose weights are a
+  `.keras` file has no Keras-derived field, no format and no hash. Download
+  the file and run `loom model <file>` for those, or give the file's Git URL
+  when the repository is on a Git host. A model id or URL the Hub does not
+  know (or a private one read without a token) is an `ERROR:`, no SBOM, exit
+  1 (`[input-not-found/hub]`: relay its `HF_TOKEN`/`hf auth login` advice;
+  never sign in for the user); a gated model is read. Any other failed Hub
+  information request (a dataset the card lists included) is
+  one `WARNING:` that names what is lost (`[download-network-failed]`,
+  `[download-timeout]`, `[offline-unusable]` or `[hub-response-invalid]`); a
+  model read with no revision says `the Hub stated no revision`
+  (`[hub-revision-unpinned]`) once per read, and a later run can read other files.
+  A URL naming a revision other than `main` (`/tree/<rev>`, `/blob/<rev>/...`)
+  is read at the default branch, said by `[hub-revision-unpinned/url]`: tell
+  the user the SBOM is not of that revision. An id breaking the Hub's rule
+  (`a/b--c`) is refused in a URL (`[hf-url-invalid]`) and is a local path bare.
+  Also refused: a site page's URL (`huggingface.co/docs/hub`) and a bare id on a
+  reserved first part (`docs/hub`, `kernels/gemm`) with no such local path
+  (to `loom project`, `[input-not-found]`): ask whether a local path was
+  mistyped; a Space, dataset or kernel needs its full URL. An `owner/name` id
+  typed in another letter case is named as the Hub spells it
+  (`[url-moved/hub-id-case]`); `https://hf.co/gpt2` (no owner) is refused. A
+  moved model keeps the id given (`[url-moved/hub-id]`): tell
+  the user the new id, which they then give in every run and registry entry.
+  When the Hub does not answer (no commit, no version), its document id,
+  PURL commit and every spdxId no ID registry pins differ from an answered
+  run's (a registry can pin the model's).
+- Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
+  generic `Agent` (name only) per name a structured field states (ONNX
+  `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
+  `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
+  `modelspec.author`; the Hub repository owner, `Method: repository_owner`).
+  `suppliedBy` is set only on the Hub route, to the same repository owner
+  (the distribution source); no model file format sets it, and a model never
+  inherits the main package's. A GGUF `general.organization` is
+  often guessed by the llama.cpp converter from the base model's
+  `_name_or_path` (a fine-tune can name the base model's organisation):
+  Pitloom reads it as stated, and the Hub route names the repository owner
+  instead, so one model can show two producers by route. The count is the
+  `ai_hyperparameter` entry `parameters`, a decimal integer, with a `comment`
+  line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
+  property): the sum of the elements of the tensors
+  (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX and PT2 (the
+  sizes its weights config states), or the Hub's own sum
+  (`safetensors.total`, else `gguf.total`, same method); for CRFsuite, its
+  feature count (`Method: one_weight_per_feature`). It counts
+  all stored tensors, so buffers (attention masks, shape constants) and tied
+  weights stored twice are in it (PT2 stores and counts a tied weight once),
+  and packed or quantised weights (GPTQ, AWQ,
+  bitsandbytes, ONNX `MatMulNBits`) under-count: not the "trainable
+  parameters" of a model-size figure, and a Hub total may cover only part of
+  a multi-component repository. No count is normal for a GGUF split
+  over files (`split.count` above 1) and an empty model (a split GGUF keeps
+  its producer); neither value is read from PyTorch classic, Keras, HDF5,
+  NumPy and fastText (CRFsuite has a count, no producer); a Safetensors file
+  with no `modelspec.author` has no producer; a Safetensors shard counts its
+  own file only. In a wheel or a Git URL's repository, a GGUF or ONNX
+  model gets neither without `--trust-model-files` (the gate leaves it a stub); PT2 and Safetensors are
+  read. Stderr, one `WARNING: FORMAT=<fmt> FILE=<path>:` line each: a
+  hostile or malformed shape, or a count over 10^15, gives no count
+  (`... parameter count not recorded`, `[parameter-count-invalid]` or
+  `[over-cap]`); an ONNX `model_author` is cut at
+  1000 distinct names (`larger than the 1000-entry per-field cap; the first
+  1000 kept in originators`) and read to at most 16016 non-empty parts,
+  repeats included (`larger than the 16016-part model-author cap; rest of
+  model_author not read`); a model's own
+  `parameters` hyperparameter gives way to the count (`hyperparameter
+  parameters replaced by the parameter count`, `[hyperparameter-conflict]`:
+  nothing to do). Detail:
+  <https://bact.github.io/pitloom/ai-model-formats/#producer-and-parameter-count>
+  and <https://bact.github.io/pitloom/ai-model-formats/#what-the-count-counts>.
+- A name ending `...~` and 8 hex digits was cut at 1024 characters (code
+  points), the digest of the whole name keeping two long names apart: the
+  model's own name, or its file name stem, whichever is shown, and its
+  base model, dataset and dataset creator names, and the model originator
+  names. A dataset's registry key, and a base model's or dataset's `spdxId`,
+  use the same cut name (a model with a file is keyed by its path instead; a
+  base-model stub is never in the registry); a generic `Agent`
+  (originator, supplier, dataset creator) has an id carrying its name,
+  `Agent-<name>-1` (`--update-id-registry` records it by name, but nothing
+  looks it up).
+  `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1024-character name
+  cap; model name cut` (or `base model name`, `dataset name`, `dataset
+  creator name`, `model originator name`, the last one warning once per
+  model however many names are cut).
+- A `\udXXX` in a name or value was a lone surrogate in the file (a JSON
+  or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
+  FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
+  (`messages.md` links the page that says what to tell the user).
+- A CRFsuite or fastText model with no `labels` but a `num_labels` (or an
+  `outputs` shape) had a label over 4 KiB: then none is recorded, and a
+  CRFsuite model gets no generated description. `WARNING: FORMAT=<fmt>
+  FILE=<path>: larger than the 4096-byte label cap; no label recorded`. A
+  CRFsuite description shows at most 20 labels of 64 characters each, by design.
+- `\u202e`, `\ufeff` and the like in a name, description, type,
+  hyperparameter, `ai_informationAboutApplication`, a reference, a
+  licence, a Hugging Face base model or dataset, or a model's provenance
+  `comment` or Annotation `statement` (a key or file name it records;
+  for enrichment, text from a README or model card) are escaped
+  invisible, bidi or control characters, a URL percent-encoded (U+202E
+  can make `txt.exe` read `exe.txt`):
+  `WARNING: FORMAT=<fmt> FILE=<path>: invisible or bidi control characters
+  written as \uXXXX in <properties> [text-unsafe]`. The escape is not reversible on its own:
+  a `\u202e` the file held as text looks the same, so check the
+  `artifact-metadata` annotation's `metadata` (kept as read; not every
+  field, e.g. an ONNX graph name) or the model file, and for an
+  enrichment `statement` the README or model card. Which fields are escaped:
+  <https://bact.github.io/pitloom/metadata-reading-back/>. Every other
+  agent, tool, licence, relationship and creation comment of the document is
+  escaped the same way, one line per element: `WARNING: ELEMENT=<spdx-id>:
+  invisible or bidi control characters written as \uXXXX in <properties>
+  [text-unsafe]`; a fragment merge escapes each fragment as it loads it:
+  `WARNING: Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
+  characters written as \uXXXX in <properties> [text-unsafe]`.
+- `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
+  (written in ai_typeOfModel) [field-not-recordable]`, once per model: the
+  architecture has no property of its own, so it is recorded beside the model
+  type. Expected, not a problem; mention it when the user asks where the
+  architecture is.
+- No `ai_typeOfModel` on an ONNX model: a node uses an `ai.onnx.ml`
+  operator (trees, linear models, SVMs), and the file does not say which
+  kind of model that is, so it is left unset, silently. Otherwise it is
+  `neural network` (the ONNX-ML opset import alone does not count).
+- Reading values back from the `artifact-metadata` annotation (`/2`):
+  collections (`labels`, shapes) are JSON arrays, scalars are text, and
+  `valueTypes` names the type of each (`integer`, `float`, `boolean`).
+  fastText `labels` is a JSON array too, so parse it, do not split on
+  commas. A `truncated` or `maxEntries` key means entries were cut at the
+  cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
+- After the per-wheel budget is spent, later models are stubbed without a
+  further line, except one over the ceiling or missing its library, which
+  adds its own.
+- The same input gives the same SBOM for the same settings;
+  `--trust-model-files`, `--max-model-extract-bytes`, `--scan-model-usage`,
+  `--allow-build` and (for `loom.Run` and `loom id generate` with `-e`)
+  `max-dataset-hash-bytes` each change
+  what is recorded, so do not compare SBOMs made with different ones. The
+  last drops a dataset's hash, with a `WARNING:`, when its bytes pass the
+  cap; the hash's provenance says `not_measured | Reason: over-cap` and a
+  single-file dataset keeps its size, from `stat()`.
+
+Every cap and its value (the single source of truth):
+<https://bact.github.io/pitloom/ai-model-scan-limits-caps/#size-and-count-caps>.

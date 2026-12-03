@@ -5,7 +5,7 @@
 
 """A text of several licences is no detection: two or more whole List
 texts, or a notice ranked first beside the whole text of a licence
-outside its text; said once per file, as a notice is.
+outside its text; said once per file and text, as a notice is.
 
 See also: test_license_detection_ties.py (what the matches ranked first
 decide), test_license_detection_corpus.py (real licence files).

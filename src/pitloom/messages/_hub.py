@@ -129,8 +129,9 @@ HUB_ID_MOVED: Final = Message(
     did="Read the model's files from the repository the Hub names, and "
     "named the model by the id given: its name, URL, PURL name and ID "
     "registry key are that id's, so a run the Hub does not answer (offline, "
-    "rate-limited) names it the same; its document id, spdxIds and PURL "
-    "commit follow the commit the Hub answers with. The new id is in this "
+    "rate-limited) names it the same; its document id, PURL commit and "
+    "every spdxId no ID registry pins follow the commit the Hub answers "
+    "with (a registry can pin the model's). The new id is in this "
     "line only, not in the SBOM.",
     effect="none",
     actor="user",

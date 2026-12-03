@@ -38,7 +38,7 @@ from tests.messages.test_drift_quotes import _FENCE, _MARKERS, _SPAN
 #: them. Shrink only.
 _EXTERNAL: dict[tuple[str, str], str] = {
     (
-        "skills/sbom-generate/references/known-limitations.md",
+        "skills/sbom-generate/references/known-limitations-licences.md",
         "WARNING: popularity.csv: missing",
     ): "licenseid update",
     (

@@ -59,11 +59,19 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
+- [ ] **A concluded licence for dependencies**: BSI TR-03183-2 v2.1.0
+  requires distribution licences (`hasConcludedLicense`) for every
+  component, and no dependency gets one today unless the SBOM author
+  supplies it. Give a way (by default or on request, to decide), with the
+  taxonomy's rulings and #570; see
+  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md).
 - [ ] **A setting not to guess a licence variant** (CLI flag and
   `pyproject.toml`): the concluded licence stays as declared (`GPL-2.0`)
   unless a notice, a classifier or a stated variant supports one, instead
   of LicenseID's default (rule `variant-default`). Whether it is the
-  default is to be decided then (#652).
+  default is to be decided then, with the rulings it meets (2026-11-19,
+  option G); see
+  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
 
 ### Carried over from 0.21.0
 
@@ -72,7 +80,7 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **A fragment value beats a value read from the file** (generated case
   built, #349): a **catalogue** or fragment value must win over a value read
   from the model; today the earlier element wins ([#150](https://github.com/bact/pitloom/issues/150)).
-  A losing fragment's `generated` claim: [known-bugs.md](known-bugs/extraction-and-fragments.md#p0-in-0210).
+  A losing fragment's `generated` claim: [known-bugs.md](known-bugs/extraction-and-fragments.md#fixed-p0-in-0210).
 - [ ] **Canonical output, next steps**: LF in text values (plan first), stable
   `CreationInfo` IRIs. See
   [canonical-output-followups.md](canonical-output-followups.md),

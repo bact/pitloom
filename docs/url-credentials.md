@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -224,7 +224,7 @@ value alone, by the fingerprint its `WARNING:` or `ERROR:` line prints: `sha256:
 lowercase hex digits of the SHA-256 of the whole field value as it stands in
 the SBOM. The fingerprint never shows the credential. A longer prefix (up to 64
 digits) is accepted too; uppercase is not. A value the SBOM writes with a
-control escaped (a model's, and since 0.25.2 a merged fragment's) has the
+control escaped (a model's or a merged fragment's) has the
 fingerprint of the escaped text, not of the text the source held: accept the
 one the line prints.
 
@@ -238,7 +238,7 @@ accept-url-credentials = ["sha256:34973142468d1a90"]
 ```
 
 The flag is repeatable and adds to the `pyproject.toml` list, never replaces
-it. In the `refuse` mode an accepted value no longer refuses the SBOM; in
+it. In the `refuse` mode an accepted value does not refuse the SBOM; in
 either mode it is stated as written, with one quieter `WARNING:` per value in
 place of the `written` one (`WARNING: URL=<url>: holds a credential that
 <fingerprint> accepts; the SBOM states it as written

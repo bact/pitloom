@@ -54,6 +54,7 @@ nav:
       - Metadata provenance: metadata-provenance.md
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
+      - Licence decision rules: licence-decision-rules.md
       - Metadata provenance, authors: metadata-provenance-authors.md
       - Reading values back: metadata-reading-back.md
       - Messages and codes: messages.md
