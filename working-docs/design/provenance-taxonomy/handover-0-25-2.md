@@ -71,11 +71,22 @@ the code stage's to decide.
    a stated twin; a notice that agrees with no stated licence is
    documented and said at `INFO:`.
 5. A file holding several licences gives none, said once at `INFO:`.
-6. **The dependency route stays as #569 built it**, in line with the
+6. **The dependency route stays as #569 built it, for now** (a time
+   limit of the 0.25.2 release, not a final answer), in line with the
    ruling of 2026-11-16 here: a dependency's licence files are its
    declaration; a different stated text stays declared beside them with a
-   conflict annotation. An idea to give dependencies a concluded side fed
-   by their files was dropped, as it would reverse that ruling.
+   conflict annotation. Giving dependencies a concluded side fed by their
+   files was set aside, as it would reverse that ruling; the taxonomy
+   session, or anyone with a better idea, may reopen it. Either way
+   Pitloom must in the end give a way to record a concluded licence for a
+   dependency: BSI TR-03183-2 v2.1 requires a distribution licence for
+   every component (COMP-006), which Pitloom's BSI mapping reads as
+   `hasConcludedLicense` (`skills/sbom-enrich/references/minimum-elements-bsi.md`;
+   COMP-014, original licences, is `hasDeclaredLicense`). Today no
+   dependency has one unless the SBOM author supplies it (the library's
+   `license_concluded=`, a fragment). Whether Pitloom concludes it by
+   default or only when asked, and by which rule, is open (see the
+   `sbom-tool` and `sbom-author` rows and #570).
 7. **The variant guess** stays LicenseID's default for 0.25.2, marked
    `variant-default`; a setting not to guess (the concluded licence stays
    as declared, `GPL-2.0`, unless evidence picks a variant) comes after
@@ -107,6 +118,9 @@ the code stage's to decide.
   2026-11-16 ("equal: one declared licence") allows it; ruling 1 of
   2026-12-03 read strictly (normalised only from its own text) does not.
   Decide which reading holds.
+- **A concluded licence for a dependency** (ruling 6): the way to give
+  one, as `sbom-tool` (a rule that picks or combines, with its `Rule`) or
+  `sbom-author` (#570), by default or on request; BSI COMP-006 needs it.
 - **The variant guess:** 2026-11-19 records `-only` marked as a guess;
   option G ([licence-variant-evidence.md](../licence-variant-evidence.md))
   writes the retired id; 2026-12-03 keeps the guess as `variant-default`
