@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-18
-Last-Modified: 2026-12-03
+Last-Modified: 2026-11-27
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -232,7 +232,7 @@ Reused:
   (rows 30, 34, 46, 49, the loader).
 - `library-unusable` (row 23, a line naming the API moved, Q7),
   `requirement-invalid` (row 54).
-- The twin helper: `warning_twins` is private to `messages/_registry_file.py:62`;
+- The twin helper: `_warning_twins` is private to `messages/_registry_file.py:62`;
   promote it to one shared helper (`messages/_types.py` or a small module)
   before a second family copies it.
 

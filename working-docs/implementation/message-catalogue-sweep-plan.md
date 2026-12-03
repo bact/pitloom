@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-24
-Last-Modified: 2026-12-03
+Last-Modified: 2026-11-27
 ---
 
 # Message catalogue sweep: plan
@@ -54,7 +54,7 @@ I checked the counts below by running the tools. `message_inventory --check` pas
 | **D5: strict records** | `tests/_message_drift.record_problem`, `conftest.py:200`. | Mark the four allowed uncoded kinds with a `pitloom_kind` record attribute (set in `say_summary`, `log_kv`, the relay helpers and the hook relay). Fail any other uncoded INFO+ `pitloom.*` record. Turn it on by default (the probe shows it is feasible). | M / medium (thread records, subprocess blind spot) | No |
 | **D6: manual matrix** | `_harness.py:231 expect_tagged`, `_matrix_run.py:177 universal`. | Every tagged line must be trusted, a summary or a declared relay. Share one `line_kind()` classifier between the harness and D5. | S / medium (needs the full matrix run) | No |
 | **D7 plus dead markers** | 84 unchecked quotes, 10 dead markers. | Triage the 84: licenseid relays, `Options:` `-v` lines, summaries, the generic `ERROR: loom <command>: ...`, external tools. Possibly stale: `WARNING: popularity.csv: missing`, `INFO: fragment list: ...`, `INFO: Merge: 'name' on ...`. Add a reverse-scan test with a shrink-only allowlist, and a test that every marker is a substring of one of its family's templates. | M / low | Docs and skills only |
-| **Uncoded `-o` writes** (17a caveat) | `_sbom_io.write_sbom_output` (9 callers) raises a bare `OSError`. The embed path already codes it through `coded_write`. | Move `coded_write` into `write_sbom_output`; `write_sbom_copy` becomes redundant. | S / low | Yes: the ERROR gains the `file-unwritable` text and code (existing line). |
+| **Uncoded `-o` writes** (17a caveat) | `_sbom_io.write_sbom_output` (9 callers) raises a bare `OSError`. The embed path already codes it through `_coded_write`. | Move `_coded_write` into `write_sbom_output`; `write_sbom_copy` becomes redundant. | S / low | Yes: the ERROR gains the `file-unwritable` text and code (existing line). |
 | **`cwd_relative_label`** | `_loom_caller.py:87`: `getcwd`/`abspath` raise when the current directory was removed. 5 callers. | Return the bare name on `OSError`. Remove the local `try` in `_loom_dataset_meta`. | XS | No |
 | **Creator.type** | `creation_info.py:154`: `.strip()` on a non-string gives `AttributeError` (still there). | Add an `isinstance` guard, then use the existing `invalid_value` line. | XS | No |
 | **`error_frame` docstring** | `logging_config.py:189-190` says the hook "runs where no frame is open", but `hatch.py:217` opens one. | Fix the docstring. | XS | No |

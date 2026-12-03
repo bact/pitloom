@@ -98,7 +98,7 @@ that this caller throws away -- real, avoidable I/O for large projects.
   `assemble/_generators.py`, `assemble/_model_generator.py`) rely on a
   real per-file digest for `verifiedUsing` and phantom-dependency
   detection. `skip_merkle_root` defaults to `False` and only
-  `embed.py`'s one caller opts in.
+  `_embed_build_sbom.py`'s one caller opts in.
 
 ## Follow-up: `FileScanConfig` bundling (2026-09-14, same PR)
 
