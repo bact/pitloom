@@ -54,6 +54,25 @@ _CASES = {
     f"{_DS}o/d/tree/main": (f"{_DS}o/d/tree/main", None, None),
     "https://example.org/o/g": ("https://example.org/o/g", None, None),
     "http://[::1": ("http://[::1", None, None),  # urlsplit refuses it
+    # urlsplit drops a tab or a newline: no page, whatever it reads as
+    f"{_DS}o/\td": (f"{_DS}o/\td", None, None),
+    f"{_DS}o/d\n": ("o/d", f"{_DS}o/d", "hub_dataset_id"),  # stripped
+    f"{_DS}o\n/d": (f"{_DS}o\n/d", None, None),
+    "https://u:t@huggingface.co/datasets/o/d": (
+        "https://u:t@huggingface.co/datasets/o/d",
+        None,
+        None,
+    ),
+    "https://huggingface.co:443/datasets/o/d": (
+        "https://huggingface.co:443/datasets/o/d",
+        None,
+        None,
+    ),
+    "ftp://huggingface.co/datasets/o/d": (
+        "ftp://huggingface.co/datasets/o/d",
+        None,
+        None,
+    ),
 }
 
 

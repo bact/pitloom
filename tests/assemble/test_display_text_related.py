@@ -80,7 +80,7 @@ _HUB_CASES: dict[str, tuple[dict[str, Any], list[str], str]] = {
     "dataset": (
         {"datasets": [f"o/d{_RLO}s"]},
         [],
-        "dataset name, dataset software_downloadLocation",
+        "dataset name",  # no Hub dataset id: no location
     ),
     # the second reference only: every entry is escaped, not the first
     "arxiv": ({}, ["arxiv:1", f"arxiv:2401.1{_RLO}"], "externalRef"),
@@ -136,9 +136,7 @@ def test_each_hub_family_is_escaped_where_it_is_written(
     assert lineage["from"] == model["spdxId"]
     (dataset,) = _by_type(graph, "dataset_DatasetPackage")
     assert dataset["name"] == "o/d\\u202es"
-    assert dataset["software_downloadLocation"] == (
-        f"https://huggingface.co/datasets/o/d{_ENCODED}s"
-    )
+    assert "software_downloadLocation" not in dataset  # no Hub dataset id
     arxiv = next(r for r in model["externalRef"] if r["comment"].startswith("arXiv"))
     assert arxiv["comment"] == "arXiv:2401.1\\u202e"
     assert arxiv["locator"] == [f"https://arxiv.org/abs/2401.1{_ENCODED}"]
@@ -148,9 +146,13 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Project surface: the first model's package, already escaped, is still
-    found as the second one's base; each model warns once, for its own."""
+    found as the second one's base; each model warns once, for its own. A
+    dataset location (a library caller's; a card's is a checked Hub id) is
+    escaped in its IRI form."""
     exporter = Spdx3JsonExporter()
-    dataset = DatasetMetadata(name=f"d{_RLO}", creator=f"e{_RLO}")
+    dataset = DatasetMetadata(
+        name=f"d{_RLO}", creator=f"e{_RLO}", download_url=f"https://h/d{_RLO}"
+    )
     models = [
         AiModelMetadata(name=f"a{_RLO}b"),
         AiModelMetadata(
@@ -168,8 +170,10 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
     assert [m.rsplit(" in ", 1)[1] for m in messages] == [
         "name",
         "base model relationship comment, dataset creator name, dataset name, "
-        "dataset relationship comment",
+        "dataset relationship comment, dataset software_downloadLocation",
     ]
+    (shown,) = [o for o in objects if isinstance(o, spdx3.dataset_DatasetPackage)]
+    assert shown.software_downloadLocation == f"https://h/d{_ENCODED}"
     for obj in objects:
         assert _RLO not in json.dumps(
             [getattr(obj, p, None) for p in ("name", "comment")], ensure_ascii=False

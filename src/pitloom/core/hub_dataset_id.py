@@ -53,11 +53,14 @@ def is_hub_dataset_id(name: str) -> bool:
 
 
 def hub_dataset_page(url: str) -> str | None:
-    """The Hub id an ``http(s)://huggingface.co/datasets/<id>`` *url* (as
-    :func:`~pitloom.extract.dataset.values.stated_url` accepts it) names
-    (:func:`is_hub_dataset_id`); ``None`` for any other URL (another host or
-    port, credentials, a query, a fragment, a deeper path, a reserved
-    owner, text ``urlsplit`` refuses)."""
+    """The Hub id an ``http(s)://huggingface.co/datasets/<id>`` *url* names
+    (:func:`is_hub_dataset_id`); ``None`` for any other text: another host
+    or port, credentials, a query, a fragment, a deeper path, a reserved
+    owner, text ``urlsplit`` refuses, or a white-space or non-printable
+    character anywhere (``urlsplit`` drops a tab or a newline), as
+    :func:`~pitloom.extract.dataset.values.stated_url` refuses one."""
+    if any(c.isspace() or not c.isprintable() for c in url):
+        return None
     try:
         parts = urlsplit(url)
     except ValueError as exc:  # an unclosed "[" of an IPv6 host

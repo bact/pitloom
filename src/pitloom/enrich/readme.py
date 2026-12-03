@@ -34,13 +34,10 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.core.dataset_names import (
-    CARD_DATASETS_CAP,
-    dataset_key,
-    distinct_dataset_names,
-)
+from pitloom.core.dataset_metadata import DatasetReference
+from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
+from pitloom.core.hub_dataset_id import hub_card_datasets
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -304,31 +301,25 @@ class ReadmeEnricher:
             model.provenance["license"] = source
 
         if isinstance(datasets_value, list):
+            # Named and located as a Hub model card's are, so a dataset page
+            # and its id are one dataset across routes.
             existing = {dataset_key(ref.metadata.name) for ref in model.datasets}
-            listed = distinct_dataset_names(
-                datasets_value, CARD_DATASETS_CAP, str(card_path)
+            listed = hub_card_datasets(
+                datasets_value, source, CARD_DATASETS_CAP, str(card_path)
             )
-            for dataset_name in listed:
-                if dataset_key(dataset_name) in existing:
+            for meta in listed:
+                if dataset_key(meta.name) in existing:
                     continue
                 changed.append(
                     EnrichedField(
-                        field=f"datasets:{dataset_name}",
+                        field=f"datasets:{meta.name}",
                         before=None,
-                        after=dataset_name,
+                        after=meta.name,
                         role="detected",
                         source=source,
                     )
                 )
-                model.datasets.append(
-                    DatasetReference(
-                        role="trainedOn",
-                        metadata=DatasetMetadata(
-                            name=dataset_name,
-                            provenance={"name": source},
-                        ),
-                    )
-                )
+                model.datasets.append(DatasetReference(role="trainedOn", metadata=meta))
 
         return EnrichmentResult(source_name=self.name, fields=changed)
 
