@@ -38,9 +38,9 @@ and this project adheres to
 - A Hub model is named by its whole id (`owner/name` as the Hub spells it):
   two owners' models get two spdxIds; a moved one keeps the id given ([#598],
   [#632])
-- A Hub id is one ID registry key in any letter case; an older mixed-case or
-  0.25.1 `llama` key goes unused, a mixed-case one named by a `WARNING:`
-  ([#598], [#632])
+- A Hub id is one ID registry key in any letter case; a 0.25.1 `llama` key
+  goes unused, a mixed-case one reused by SHA-256 or warned of ([#598],
+  [#632], [#640])
 - The usage scan reads the `from` cause of a `raise` (`raise E(...) from
   load(P)`) as a use of `P`, not a mention ([#600])
 - The usage scan reads a script in the encoding its coding cookie names (else
@@ -76,6 +76,8 @@ and this project adheres to
   before loading (`model-unreadable`; subwords past a cap: `over-cap`) ([#634])
 - A Hub site page or reserved-name id (`hf.co/docs/hub`, `kernels/gemm`) or an
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
+- A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
+  `id import` leaves its package out of the ID registry ([#639])
 - A Hub target naming no model is refused before any library or option message;
   `generate_git_sbom()` never clones a Hub model ([#641])
 - A one-part Hub model target (`hf.co/gpt2`, `/gpt2/tree/main`) or a `.`/`..`
@@ -102,6 +104,8 @@ and this project adheres to
 [#632]: https://github.com/bact/pitloom/pull/632
 [#636]: https://github.com/bact/pitloom/pull/636
 [#638]: https://github.com/bact/pitloom/pull/638
+[#639]: https://github.com/bact/pitloom/pull/639
+[#640]: https://github.com/bact/pitloom/pull/640
 [#641]: https://github.com/bact/pitloom/pull/641
 
 ## [0.25.1] - 2026-11-28

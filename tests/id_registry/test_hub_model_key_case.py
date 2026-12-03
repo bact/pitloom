@@ -9,16 +9,20 @@
 a loom lookup by name that misses says so once per key in a run
 (``registry-entry-missing/key-case``) and mints, never as a name held under
 another type; ``-e`` pins the key it is given beside it. A path key (a real
-model file's) is never taken for one.
+model file's) is never taken for one. A run that records the model under
+its key says that instead of the advice to rename onto it.
 
 See also: tests/id_registry/test_hub_model_identity.py (the folded key on
-every surface), tests/id_registry/test_loom_miss_warnings.py (a miss).
+every surface), tests/id_registry/test_loom_miss_warnings.py (a miss),
+tests/id_registry/test_hub_model_key_case_hashed.py (an entry recording
+the model's SHA-256 is reused).
 """
 
 # pylint: disable=missing-function-docstring
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -47,11 +51,22 @@ _HELD = f"{_NS}#AIPackage-1"
 _CODE = "registry-entry-missing/key-case"
 
 
-def _line(held: str) -> str:
+def _line(held: str, *, recorded: bool = False, pin: bool = False) -> str:
+    """The line of a run that records nothing under the key, or *recorded*;
+    with *pin*, of a hashed model and an entry with no SHA-256, which a
+    rename alone never makes a hit."""
+    did = (
+        "recorded under the lower-case key with a new spdxId; to keep an older "
+        "id, delete the new entry, then rename the older key to lower case"
+        if recorded
+        else "minting a new spdxId; to reuse an id, rename its key to lower case"
+    )
+    if pin:
+        held += " with no SHA-256"
+        did += " and record the model's SHA-256 in its entry"
     return (
         "ID registry: model key org-a/llama not found; the registry holds it in "
-        f"another letter case as {held}, not looked up; minting a new spdxId; to "
-        "reuse an id, rename its key to lower case"
+        f"another letter case as {held}, not looked up; {did}"
     )
 
 
@@ -90,29 +105,88 @@ def test_a_loom_run_says_an_entry_held_in_another_letter_case_once(
     ]
 
 
+@pytest.mark.parametrize("saved", [True, False], ids=["file", "no-file"])
 @pytest.mark.parametrize("update", [True, False], ids=["update", "no-update"])
 @pytest.mark.parametrize("hashed", [True, False], ids=["hashed", "unhashed"])
-def test_every_loom_declaration_path_says_it_once(
-    hashed: bool, update: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_every_loom_declaration_path_says_once_what_it_did(
+    hashed: bool,
+    update: bool,
+    saved: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A hashed model whose file is outside the registry root is keyed by
-    its name and registered on update: still said once, entry untouched."""
+    its name and registered on update: still said once, entry untouched.
+    Only the run that records the lower-case key says so, with advice that
+    holds once that key is there; a registry with no file records nothing."""
     root = tmp_path / "proj"
     root.mkdir()
     model = tmp_path / "elsewhere" / "m.bin"
     model.parent.mkdir()
     model.write_bytes(b"weights")
     entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
-    registry = make_registry(entries, path=root / "r.json")
+    registry = make_registry(entries, path=root / "r.json" if saved else None)
     caplog.set_level(logging.WARNING, logger="pitloom")
     config = PitloomConfig(update_id_registry=update)
     with loom.run(root / "o.json", id_registry=registry, pitloom_config=config):
         loom.set_model("org-a/llama", path=model if hashed else None)
         loom.use_model("org-a/llama")
+    recorded = hashed and update and saved
     assert [said for said in _said(caplog) if said[1] == _CODE] == [
-        (_line("Org-A/Llama"), _CODE)
+        (_line("Org-A/Llama", recorded=recorded, pin=hashed), _CODE)
     ]
     assert entries.items() <= entries_of(registry).items()
+    assert ((AI_PACKAGE_TYPE, "org-a/llama") in entries_of(registry)) == recorded
+
+
+def test_a_recording_run_says_so_after_a_lookup_that_recorded_nothing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Each line is said once of its own: the pathless miss mints, the
+    hashed one then records the key the first line advised renaming to."""
+    model = tmp_path / "elsewhere" / "m.bin"
+    model.parent.mkdir()
+    model.write_bytes(b"weights")
+    entries = {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}
+    (tmp_path / "proj").mkdir()
+    registry = make_registry(entries, path=tmp_path / "proj" / "r.json")
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    with loom.run(tmp_path / "proj" / "o.json", id_registry=registry):
+        loom.use_model("org-a/llama")
+        loom.set_model("org-a/llama", path=model)
+    assert [said[0] for said in _said(caplog) if said[1] == _CODE] == [
+        _line("Org-A/Llama"),
+        _line("Org-A/Llama", recorded=True, pin=True),
+    ]
+
+
+def test_a_model_keyed_by_its_path_has_no_key_in_another_letter_case(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A path key is no Hub name: a run that registers ``weights/foo.gguf``
+    says nothing of a pin under that text in another letter case."""
+    model = tmp_path / "weights" / "foo.gguf"
+    model.parent.mkdir()
+    model.write_bytes(b"weights")
+    entries = {
+        (AI_PACKAGE_TYPE, "Weights/Foo.gguf"): (_HELD, None),
+        # Its content, where the file system tells the two spellings apart.
+        (AI_PACKAGE_TYPE, "WEIGHTS/foo.gguf"): (
+            f"{_NS}#AIPackage-2",
+            hashlib.sha256(b"weights").hexdigest(),
+        ),
+    }
+    registry = make_registry(entries, path=tmp_path / "r.json")
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    # Not vacuous: by that text as a name, the pin is one in another case.
+    warn_registry_miss(registry, AI_PACKAGE_TYPE, "weights/foo.gguf")
+    assert [said[1] for said in _said(caplog)] == [_CODE]
+    caplog.clear()
+    with loom.run(tmp_path / "o.json", id_registry=registry):
+        loom.set_model("m", path=model)
+    added = entries_of(registry)[(AI_PACKAGE_TYPE, "weights/foo.gguf")]
+    assert added[0] not in {spdx_id for spdx_id, _ in entries.values()}
+    assert not [said for said in _said(caplog) if said[1] == _CODE]
 
 
 def test_every_variant_is_named_in_a_stable_order(
@@ -141,12 +215,11 @@ def test_every_variant_is_named_in_a_stable_order(
 @pytest.mark.parametrize(
     ("entries", "on_disk"),
     [
-        ({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, "0" * 64)}, False),  # hashed
-        ({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}, True),  # a path
+        ({(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, "0" * 64)}, True),  # a file's
         ({(AI_PACKAGE_TYPE, "Org-A/Llama-2"): (_HELD, None)}, False),  # another
         ({(DATASET_PACKAGE_TYPE, "ORG-A/LLAMA"): (_HELD, None)}, False),
     ],
-    ids=["hashed", "path", "other-model", "other-type"],
+    ids=["hashed-path", "other-model", "other-type"],
 )
 def test_a_key_that_is_no_name_of_the_model_is_not_named(
     entries: dict[tuple[str, str], tuple[str, str | None]],
@@ -161,6 +234,21 @@ def test_a_key_that_is_no_name_of_the_model_is_not_named(
     caplog.set_level(logging.WARNING, logger="pitloom")
     warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama")
     assert [code for _, code in _said(caplog)] == ["registry-entry-missing"]
+
+
+def test_a_pin_with_no_hash_is_named_though_a_file_has_its_path(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No indexing of a file writes an entry with no SHA-256: it is a pin
+    by name, which a release that did not fold the key looked up."""
+    registry = make_registry(
+        {(AI_PACKAGE_TYPE, "Org-A/Llama"): (_HELD, None)}, project_root=tmp_path
+    )
+    (tmp_path / "Org-A").mkdir()
+    (tmp_path / "Org-A" / "Llama").write_bytes(b"weights")
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    warn_registry_miss(registry, AI_PACKAGE_TYPE, "org-a/llama", unhashed=True)
+    assert _said(caplog) == [(_line("Org-A/Llama"), _CODE)]
 
 
 def test_an_unreadable_root_names_no_variant(

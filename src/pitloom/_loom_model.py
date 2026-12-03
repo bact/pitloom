@@ -23,6 +23,8 @@ by the name (one ``INFO:``, once per name and path,
 ``registry-path-key-unusable``). A miss is registered when the registry has a
 file and ``update-id-registry`` is not false; :meth:`LoomModels.persist`
 saves it after the fragment is written.
+A name key's held entry in another letter case that records the file's
+hash is the same model: its id is reused, nothing registered.
 Without a usable ``path=`` (none, not a file at exit, unreadable), the
 model is looked up by its name
 (:func:`~pitloom.id_registry.model_name_key`: a Hugging Face id in any
@@ -355,6 +357,8 @@ class LoomModels:
                 AI_PACKAGE_TYPE,
                 lookup,
                 sha256=digest,
+                # A name key only: a path key is never another's letter case.
+                model_name=None if lookup.path else name,
                 on_miss=lambda: missed.append(True),
             )
             if registry is not None and missed:
@@ -373,7 +377,8 @@ class LoomModels:
         self, registry: IdRegistry, name: str, lookup: LookupKey, digest: str
     ) -> str | None:
         """Register *lookup*'s key after a gated miss, or say why not and
-        return ``None`` (the caller mints)."""
+        return ``None`` (the caller mints). A name key held only in another
+        letter case is said either way, as what this run does with it."""
         if not self._update:
             given = lookup.key if lookup.path else name
             warn_registry_miss(
@@ -381,17 +386,24 @@ class LoomModels:
                 AI_PACKAGE_TYPE,
                 given,
                 by_path=lookup.path,
+                digest=digest,
                 session=self._session,
             )
             return None
+        if not lookup.path:
+            warned_key_case(
+                registry,
+                lookup.key,
+                self._session,
+                digest=digest,
+                recorded=registry.path is not None,
+            )
         if registry.path is None:
             if not self._no_file_said:
                 self._no_file_said = True
                 warn_no_registry_path()
             return None
         session = self._session
-        if not lookup.path:
-            warned_key_case(registry, lookup.key, session)
         spdx_id = session.register_id(name, AI_PACKAGE_TYPE, lookup.key, sha256=digest)
         if spdx_id is not None:
             session.record_key(spdx_id, AI_PACKAGE_TYPE, lookup.key)

@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The elements a harvest leaves out of the ID registry for their key or id,
-or as a base-model stub, and the registry file refused (or, in the ``warn``
+as a base-model stub or (``id import``) as a root package of placeholder
+identity, and the registry file refused (or, in the ``warn``
 mode, loaded with a ``WARNING:``) when an entry of it holds a credential.
 
 See also: :mod:`pitloom.id_registry._harvest` (its user) and
@@ -18,13 +19,20 @@ import os
 from collections.abc import Callable, Iterable
 from typing import Any
 
+from pitloom.core.document import placeholder_identity
 from pitloom.core.model_stub import is_base_model_stub
+from pitloom.id_registry._ambiguous import compact_type_of
 from pitloom.id_registry._credentials import (
     id_holds_credentials,
     key_holds_credentials,
 )
-from pitloom.id_registry._types import RegistryEntry, is_utf8_text
+from pitloom.id_registry._types import PACKAGE_TYPE, RegistryEntry, is_utf8_text
 from pitloom.logging_config import loggable
+from pitloom.messages import emit
+from pitloom.messages.id_registry_ids import (
+    IDENTITY_UNKNOWN_IMPORT_LINE,
+    REGISTRY_IDENTITY_MISSING,
+)
 from pitloom.messages.text import warn_registry_name_skipped
 from pitloom.messages.url_credentials import (
     registry_file_refused_error,
@@ -51,6 +59,49 @@ def without_base_stubs(
             spdx_id = str(getattr(obj, "spdxId", None))
             reserve_id(spdx_id)
             log.debug(_STUB_DEBUG, loggable(spdx_id))
+        else:
+            kept.append(obj)
+    return kept
+
+
+def _root_ids(objects: Iterable[Any]) -> set[str]:
+    """The spdxIds every ``rootElement`` of *objects* names (an element, or
+    an IRI the SBOM does not resolve)."""
+    return {
+        str(getattr(root, "spdxId", root))
+        for obj in objects
+        for root in getattr(obj, "rootElement", None) or ()
+    }
+
+
+def without_placeholder_roots(
+    objects: Iterable[Any], reserve_id: Callable[[str], None]
+) -> list[Any]:
+    """*objects* less each root ``software_Package`` of placeholder identity
+    (:func:`~pitloom.core.document.placeholder_identity`), its id passed to
+    *reserve_id*, with one ``registry-identity-missing`` ``INFO:``: the
+    main package of an archive that states no name would take the entry of
+    the real package ``unknown``, as a run's harvest never records it."""
+    objects = list(objects)
+    roots = _root_ids(objects)
+    kept = []
+    for obj in objects:
+        spdx_id = str(getattr(obj, "spdxId", None))
+        if (
+            spdx_id in roots
+            and compact_type_of(obj) == PACKAGE_TYPE
+            and placeholder_identity(
+                getattr(obj, "name", None), getattr(obj, "software_packageUrl", None)
+            )
+        ):
+            reserve_id(spdx_id)
+            emit(
+                log,
+                REGISTRY_IDENTITY_MISSING,
+                logging.INFO,
+                line=IDENTITY_UNKNOWN_IMPORT_LINE,
+                spdx_id=spdx_id,
+            )
         else:
             kept.append(obj)
     return kept

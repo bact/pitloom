@@ -24,7 +24,7 @@ from typing import Final
 from pitloom.messages._registry_conflict import LOOKUP_SURFACES
 from pitloom.messages._registry_file import REGISTRY_PREFIX, registry_line
 from pitloom.messages._summary import Summary
-from pitloom.messages._types import ASK_FIRST, Message
+from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
 
@@ -34,6 +34,15 @@ UNHASHED_LINE: Final = registry_line(
     "WARNING",
     "%(element_kind)s %(entity)s: the entry records a SHA-256 but no content "
     "was hashed; minting a new spdxId",
+)
+#: A loom.Run model with no content hashed whose key is held only in
+#: another letter case, by entries recording a hash.
+UNHASHED_CASE_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; held in another letter case as "
+    "%(entities)s, with a SHA-256, but no content was hashed; minting a new "
+    "spdxId",
+    since="0.25.2",
 )
 #: A loom model declared without ``path=``, a registry loaded.
 MODEL_NO_PATH_LINE: Final = registry_line(
@@ -69,6 +78,7 @@ REGISTRY_HASH_MISSING: Final = Message(
     condition="missing",
     lines=(
         UNHASHED_LINE,
+        UNHASHED_CASE_LINE,
         MODEL_NO_PATH_LINE,
         MODEL_NOT_A_FILE_LINE,
         UNGATED_LINE,
@@ -111,33 +121,92 @@ REGISTRY_ENTRY_MISSING: Final = Message(
     since=_SINCE,
 )
 
-#: A loom.Run model whose key is held only in another letter case.
+#: A loom.Run model whose key is held only in another letter case, by an
+#: entry a rename would make it hit; nothing is recorded.
 KEY_CASE_LINE: Final = registry_line(
     "WARNING",
     "model key %(entity)s not found; the registry holds it in another letter "
     "case as %(entities)s, not looked up; minting a new spdxId; to reuse an "
     "id, rename its key to lower case",
 )
+#: The same, in a run that records the model under its key.
+KEY_CASE_RECORDED_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; the registry holds it in another letter "
+    "case as %(entities)s, not looked up; recorded under the lower-case key "
+    "with a new spdxId; to keep an older id, delete the new entry, then "
+    "rename the older key to lower case",
+)
+#: A hashed model whose key is held in another letter case with no SHA-256:
+#: a rename alone never hits; nothing is recorded.
+KEY_CASE_PIN_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; the registry holds it in another letter "
+    "case as %(entities)s with no SHA-256, not looked up; minting a new "
+    "spdxId; to reuse an id, rename its key to lower case and record the "
+    "model's SHA-256 in its entry",
+)
+#: The same, in a run that records the model under its key.
+KEY_CASE_PIN_RECORDED_LINE: Final = registry_line(
+    "WARNING",
+    "model key %(entity)s not found; the registry holds it in another letter "
+    "case as %(entities)s with no SHA-256, not looked up; recorded under the "
+    "lower-case key with a new spdxId; to keep an older id, delete the new "
+    "entry, then rename the older key to lower case and record the model's "
+    "SHA-256 in its entry",
+)
+#: A hashed loom.Run model whose entry in another letter case records its hash.
+KEY_CASE_REUSED_LINE: Final = registry_line(
+    "INFO",
+    "model key %(entity)s not found; reused the spdxId held in another letter "
+    "case as %(entities)s, which records the model's SHA-256",
+)
+#: The same, where the key holds an entry of other or no content.
+KEY_CASE_REUSED_HELD_LINE: Final = registry_line(
+    "INFO",
+    "model key %(entity)s has no entry recording the model's SHA-256; reused "
+    "the spdxId held in another letter case as %(entities)s, which records it",
+)
 
 REGISTRY_ENTRY_MISSING_KEY_CASE: Final = Message(
     code="registry-entry-missing/key-case",
     condition="missing",
-    lines=(KEY_CASE_LINE,),
+    lines=(
+        KEY_CASE_LINE,
+        KEY_CASE_RECORDED_LINE,
+        KEY_CASE_PIN_LINE,
+        KEY_CASE_PIN_RECORDED_LINE,
+        KEY_CASE_REUSED_LINE,
+        KEY_CASE_REUSED_HELD_LINE,
+    ),
     summary="A loom.Run script looks up a Hugging Face model (owner/name) "
-    "that the ID registry holds no entry for under its key, the id in lower "
-    "case, but holds under that id in another letter case (Org-A/Llama): an "
-    "entry written before model keys were folded, or by "
+    "that the ID registry holds no entry of its content for under its key, "
+    "the id in lower case, but holds under that id in another letter case "
+    "(Org-A/Llama): an entry written by Pitloom 0.25.1 or earlier, or by "
     "IdRegistry.register() with the name as given.",
-    did="Minted a new id; the entry in another letter case is neither "
-    "reused nor moved. Said once per key in a run (a later miss of the key "
-    "says registry-entry-missing); never of a hashed entry or a key that "
-    "names a path below the registry's root.",
+    did="A hashed model (one whose file loom.Run read) with one such entry "
+    "recording its SHA-256 is that model: its id is reused and the registry "
+    "left as it is (the INFO line, said by loom.Run only; of several such "
+    "entries, the one spelt as the name given), an entry of other or no "
+    "content under the lower-case key included. Otherwise, where the "
+    "lower-case key is not held, no such entry is "
+    "reused or moved and a new id is minted, said once per key in a run (a "
+    "WARNING; a later miss of the key says registry-entry-missing); a run "
+    "that updates the registry records the new id under the lower-case key, "
+    "as its line says. An entry recording another SHA-256 is said as "
+    "registry-hash-conflict, and one recording a SHA-256 when no content "
+    "was hashed as registry-hash-missing. Never said of an entry recording "
+    "a SHA-256 whose key names a path below the registry's root.",
     effect="weaker",
     actor="user",
-    advice="Tell the user which held key the line names, and that no lookup "
-    "reads it. To keep its id they rename that key to the id in lower case "
-    "in the registry file (with several, they keep one and delete the "
-    f"others). Do not edit the registry for them; {ASK_FIRST}",
+    advice="Tell the user which held key the line names. After the INFO "
+    "line there is nothing to do: the id is kept. After a WARNING no "
+    "lookup reads that key: to keep its id they rename it to the id in "
+    "lower case in the registry file, after deleting the entry of that "
+    "lower-case key where the line says the run recorded one, and add the "
+    "model file's SHA-256 to the entry where the line says it has none "
+    "(with several held, they keep one and delete the others). Do not edit "
+    f"the registry for them; {ASK_FIRST}",
     since="0.25.2",
 )
 
@@ -198,6 +267,13 @@ REGISTRY_PATH_KEY_UNUSABLE: Final = Message(
 IDENTITY_UNKNOWN_LINE: Final = registry_line(
     "INFO", "package identity unknown; not looked up or recorded"
 )
+#: ``id import``: an SBOM's root package of placeholder identity.
+IDENTITY_UNKNOWN_IMPORT_LINE: Final = Line(
+    level="INFO",
+    template=f"{REGISTRY_PREFIX}package %(spdx_id)s: identity unknown "
+    "(no name or placeholder name); not imported",
+    since="0.25.2",
+)
 #: ``id generate -e`` pins a package with no version.
 NO_VERSION_LINE: Final = registry_line(
     "INFO",
@@ -207,13 +283,13 @@ NO_VERSION_LINE: Final = registry_line(
 REGISTRY_IDENTITY_MISSING: Final = Message(
     code="registry-identity-missing",
     condition="missing",
-    lines=(IDENTITY_UNKNOWN_LINE, NO_VERSION_LINE),
+    lines=(IDENTITY_UNKNOWN_LINE, IDENTITY_UNKNOWN_IMPORT_LINE, NO_VERSION_LINE),
     summary="A package has no name or version to key it by: a wheel or "
-    "sdist whose metadata states none (Pitloom names it unknown), or a "
-    "'loom id generate -e' package pin without '@VERSION'.",
-    did="A package of unknown identity is neither looked up nor recorded: "
-    "its id is the SBOM's own. A pin without a version holds only a package "
-    "that states none.",
+    "sdist whose metadata states none (Pitloom names it unknown, with no "
+    "PURL), or a 'loom id generate -e' package pin without '@VERSION'.",
+    did="A package of unknown identity is neither looked up nor recorded, "
+    "nor imported by 'loom id import': its id is the SBOM's own. A pin "
+    "without a version holds only a package that states none.",
     effect="none",
     actor="none",
     advice="Nothing to do: an id is never shared by every release. A pin "

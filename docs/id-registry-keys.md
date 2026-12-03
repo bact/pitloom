@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,10 @@ registry: -e <name> stored as <key>`) and a `loom.Run` lookup
 owner (`gpt2`, `MyModel`) and a path key are never folded. The shape alone
 decides: a path given where no file exists below the root is a name, and one
 with a single `/` and the Hub's characters is folded (`-e
-models/Foo.bin:ai_AIPackage` with no such file is stored as `models/foo.bin`).
+weights/Foo.bin:ai_AIPackage` with no such file is stored as
+`weights/foo.bin`), unless its first part is one the Hub reserves, which no
+Hub model has (`models/Foo.bin`, `datasets/Squad` and `docs/Readme.bin` are
+kept as given).
 The SBOM's `name` is not the key: `loom model` names a Hub model by the ID
 given, as the Hub spells it
 ([Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)),
@@ -63,7 +66,9 @@ and a loom fragment by the name declared. A model the Hub has moved
 depend on whether the Hub answered; to key it by the new ID, give that ID in
 every run that names the model. `IdRegistry.register()` stores the key it is
 given: pass `pitloom.id_registry.model_name_key(name)` for a model's name. An
-entry held in another letter case (`Org-A/Llama`) is not looked up: see
+entry held in another letter case (`Org-A/Llama`) is not looked up, and is
+reused only when it records the SHA-256 of the model file a `loom.Run` reads:
+see
 [What changed for an existing registry](#what-changed-for-an-existing-registry).
 
 ## Package keys
@@ -287,6 +292,7 @@ stderr lists them:
 | Model refused by the gate (`project`, `model`, `wheel`, ...) | `model <name>: no registry entry records its SHA-256; minting a new spdxId` |
 | Content changed (`id generate`, `loom.Run`) | `content changed for <key>; minting a new spdxId (old: <id>)` |
 | `loom.Run` or `model` hashed model keyed by its name | `model <name> keyed by its name: <why>` |
+| A `loom.Run` model's name key held only in another letter case, with its SHA-256 | `model key <key> not found; reused the spdxId held in another letter case as <held>, which records the model's SHA-256` |
 | Dataset by name, or ungated | `dataset <key> keyed by its name: <why>`, `dataset <key> looked up ungated: not hashed` |
 | Pin with no hash | `dataset <name> pinned without SHA-256: <why>`, `dataset <key> matched a pin without SHA-256; content not checked` |
 | Pin adopts a digest | `dataset <key> pin now gated by its SHA-256` |
@@ -340,18 +346,55 @@ of a model the registry does not track and no word of the old entry. The
 entry stays in the file, where a model that is really named `llama` (no file,
 no owner) takes its id. Nothing removes or moves it: in the registry file,
 rename the entry's key to the whole ID in lower case to keep its id, or
-delete it. An entry whose `owner/name` key holds a capital letter (written by
-an older `-e`, or by `register()` with the name as given) is not looked up
-either, nor reused or moved: a `loom.Run` lookup that misses names it once in
-the run, with ``WARNING: ID registry: model key <key> not found; the registry
-holds it in another letter case as <keys>, not looked up; minting a new
-spdxId; to reuse an id, rename its key to lower case
-[registry-entry-missing/key-case]``, and `-e <id>:ai_AIPackage` pins the
-lower-case key beside it with a new id. This holds for a model a loom SDK
-run declares, hashed or not, with or without updating the registry; `loom
-model` and `build_model` do not say it. Rename the entry's key to lower case
-to keep its id. A key with a SHA-256, or one naming a path below the
-registry's root (a model file's key), is never named so.
+delete it.
+
+An entry whose `owner/name` key holds a capital letter is not looked up
+either. 0.25.1 wrote one for a `loom.Run` model whose file is outside the
+registry's root (with the file's SHA-256), `id import` for a model named so,
+an older `-e` and `register()` with the name as given (with none). What a
+run does with it depends on what proves it is the same model:
+
+- **It records the SHA-256 of the model file a `loom.Run` reads**: the same
+  model by its content. Its id is reused and the registry is left as it is,
+  with ``INFO: ID registry: model key <key> not found; reused the spdxId
+  held in another letter case as <held>, which records the model's SHA-256
+  [registry-entry-missing/key-case]``. Nothing needs doing. When several
+  entries record it, the one spelt as the name given is reused (the one
+  0.25.1 looked up), and none if none is spelt so. It is reused as well
+  when the lower-case key holds an entry of other content or with no SHA-256
+  (a pin `-e` added beside it): that entry is left as it is, and the line
+  starts ``model key <key> has no entry recording the model's SHA-256;
+  reused ...``. Only `loom.Run` hashes a
+  model it keys by its name, so only it reuses one: `project`, `model`,
+  `enrich` and `id import` do not.
+- **Anything else**: it is neither reused nor moved, and a new id is minted.
+  A `loom.Run` says one `WARNING:` for the key in the run (`loom model`
+  and `build_model` say none), by what the entry records, with advice that
+  makes the next run a hit:
+
+  | The held entry | The model | Line, after `model key <key> not found; ` | To keep its id |
+  | --- | --- | --- | --- |
+  | No SHA-256 | No `path=` | `the registry holds it in another letter case as <keys>, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case` `[registry-entry-missing/key-case]` | Rename its key to lower case |
+  | No SHA-256 | Hashed | `the registry holds it in another letter case as <keys> with no SHA-256, not looked up; ...; to reuse an id, rename its key to lower case and record the model's SHA-256 in its entry` `[registry-entry-missing/key-case]` | Rename its key and add `"sha256"` (the model file's) to the entry: an entry with no hash never matches a hashed model |
+  | The model's SHA-256, in several entries | Hashed | the first line `[registry-entry-missing/key-case]` | Rename one key to lower case, delete the others |
+  | Another SHA-256 | Hashed | `held in another letter case as <keys>, with another SHA-256; minting a new spdxId` `[registry-hash-conflict]` | Nothing: the content changed, so it is a new model |
+  | A SHA-256 | No `path=` | `held in another letter case as <keys>, with a SHA-256, but no content was hashed; minting a new spdxId` `[registry-hash-missing]` | Give the model its file (`path=`) |
+
+  A run that updates the registry records the new id under the lower-case
+  key, and a line that advises a rename says so instead of `minting a new
+  spdxId; to reuse an id, rename ...`: `recorded under the lower-case key with
+  a new spdxId; to keep an older id, delete the new entry, then rename the
+  older key to lower case` (and `and record the model's SHA-256 in its entry`
+  for an entry with none). `-e <id>:ai_AIPackage` pins the lower-case key
+  beside the held one with a new id.
+
+When the lower-case key itself is held and no entry in another letter case
+is reused, the miss is that entry's (`content changed`), and no line names a
+key in another letter case. An entry recording a SHA-256 whose
+key names a path below the registry's root (a model file's key) is never
+taken for one. A model named by such a path with no `path=`
+(`use_model("models/Foo.gguf")`) is told that its entry records a SHA-256
+but no content was hashed (`registry-hash-missing`), in any letter case.
 
 Pitloom 0.22.0 and later write version 4, whose package keys hold the
 version. A version 3 file is refused on every command, with one ``ERROR: loom <command>:

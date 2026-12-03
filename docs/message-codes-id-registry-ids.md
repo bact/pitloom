@@ -28,11 +28,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`registry-conflict/spelling`](#registry-conflictspelling) | WARNING | A loom.Run script names one dataset two ways, and the ID registry pins the later spelling to another id than the first. | 0.25.0 |
 | [`registry-conflict/type`](#registry-conflicttype) | WARNING | A loom.Run script looks a model up by a name the ID registry holds only under another element type. | 0.25.0 |
 | [`registry-entry-missing`](#registry-entry-missing) | WARNING | A loom.Run script looks up an element the ID registry holds no entry for: expected on a first run, or for an element new since. | 0.25.0 |
-| [`registry-entry-missing/key-case`](#registry-entry-missingkey-case) | WARNING | A loom.Run script looks up a Hugging Face model (owner/name) that the ID registry holds no entry for under its key, the id in lower case, but holds under that id in another letter case (Org-A/Llama): an entry written before model keys were folded, or by IdRegistry.register() with the name as given. | 0.25.2 |
+| [`registry-entry-missing/key-case`](#registry-entry-missingkey-case) | WARNING, INFO | A loom.Run script looks up a Hugging Face model (owner/name) that the ID registry holds no entry of its content for under its key, the id in lower case, but holds under that id in another letter case (Org-A/Llama): an entry written by Pitloom 0.25.1 or earlier, or by IdRegistry.register() with the name as given. | 0.25.2 |
 | [`registry-hash-conflict`](#registry-hash-conflict) | WARNING, INFO | An element's content is not what its ID registry entry records: the SHA-256 differs, or (a model) the entry records none. Changed bytes are another element, so they get another id. | 0.25.0 |
 | [`registry-hash-conflict/gate`](#registry-hash-conflictgate) | INFO | An SBOM's element has another id than the ID registry entry that records its content's SHA-256, and the element states no hash or an older one. | 0.25.0 |
 | [`registry-hash-missing`](#registry-hash-missing) | WARNING, INFO | An ID registry lookup or pin has no SHA-256 to gate on: the element's content was not hashed (no file, a file gone, or over the hashing cap), or the pin records no hash. A pin given its hash later keeps its id. | 0.25.0 |
-| [`registry-identity-missing`](#registry-identity-missing) | INFO | A package has no name or version to key it by: a wheel or sdist whose metadata states none (Pitloom names it unknown), or a 'loom id generate -e' package pin without '@VERSION'. | 0.25.0 |
+| [`registry-identity-missing`](#registry-identity-missing) | INFO | A package has no name or version to key it by: a wheel or sdist whose metadata states none (Pitloom names it unknown, with no PURL), or a 'loom id generate -e' package pin without '@VERSION'. | 0.25.0 |
 | [`registry-key-ambiguous`](#registry-key-ambiguous) | WARNING, INFO | One ID registry key stands for several things: files whose names are one once NFC-normalised (where the file system keeps both), several held layout aliases (src/ or lib/) of one key, or one name held by several elements of an imported SBOM. | 0.25.0 |
 | [`registry-key-moved`](#registry-key-moved) | INFO | Files moved between a source layout and their installed path (src/pkg/a.py and pkg/a.py) are one file to the ID registry: a lookup through the layout alias keeps its id, and 'loom id generate' moves the entry to the file's own key. | 0.25.0 |
 | [`registry-path-key-unusable`](#registry-path-key-unusable) | WARNING, INFO | An element's path cannot key it in the ID registry: the file is outside the registry's project root or not there, not a regular file, a model with no unique file holding its SHA-256, or files whose path leads outside the root. The line says why. | 0.25.0 |
@@ -189,25 +189,41 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 ### `registry-entry-missing/key-case`
 
-- **Level**: WARNING.
+- **Level**: WARNING, INFO.
 - **Means**: A loom.Run script looks up a Hugging Face model (owner/name) that
-  the ID registry holds no entry for under its key, the id in lower case, but
-  holds under that id in another letter case (Org-A/Llama): an entry written
-  before model keys were folded, or by IdRegistry.register() with the name as
-  given.
+  the ID registry holds no entry of its content for under its key, the id in
+  lower case, but holds under that id in another letter case (Org-A/Llama): an
+  entry written by Pitloom 0.25.1 or earlier, or by IdRegistry.register() with
+  the name as given.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Minted a new id; the entry in another letter case is neither
-  reused nor moved. Said once per key in a run (a later miss of the key says
-  registry-entry-missing); never of a hashed entry or a key that names a path
-  below the registry's root.
-- **Tell the user**: which held key the line names, and that no lookup reads it.
-  To keep its id they rename that key to the id in lower case in the registry
-  file (with several, they keep one and delete the others). Do not edit the
+- **Pitloom did**: A hashed model (one whose file loom.Run read) with one such
+  entry recording its SHA-256 is that model: its id is reused and the registry
+  left as it is (the INFO line, said by loom.Run only; of several such entries,
+  the one spelt as the name given), an entry of other or no content under the
+  lower-case key included. Otherwise, where the lower-case key is not held, no
+  such entry is reused or moved and a new id is minted, said once per key in a
+  run (a WARNING; a later miss of the key says registry-entry-missing); a run
+  that updates the registry records the new id under the lower-case key, as its
+  line says. An entry recording another SHA-256 is said as
+  registry-hash-conflict, and one recording a SHA-256 when no content was hashed
+  as registry-hash-missing. Never said of an entry recording a SHA-256 whose key
+  names a path below the registry's root.
+- **Tell the user**: which held key the line names. After the INFO line there is
+  nothing to do: the id is kept. After a WARNING no lookup reads that key: to
+  keep its id they rename it to the id in lower case in the registry file, after
+  deleting the entry of that lower-case key where the line says the run recorded
+  one, and add the model file's SHA-256 to the entry where the line says it has
+  none (with several held, they keep one and delete the others). Do not edit the
   registry for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: ID registry: model key <entity> not found; the registry holds it in another letter case as <entities>, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case [registry-entry-missing/key-case]
+  WARNING: ID registry: model key <entity> not found; the registry holds it in another letter case as <entities>, not looked up; recorded under the lower-case key with a new spdxId; to keep an older id, delete the new entry, then rename the older key to lower case [registry-entry-missing/key-case]
+  WARNING: ID registry: model key <entity> not found; the registry holds it in another letter case as <entities> with no SHA-256, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case and record the model's SHA-256 in its entry [registry-entry-missing/key-case]
+  WARNING: ID registry: model key <entity> not found; the registry holds it in another letter case as <entities> with no SHA-256, not looked up; recorded under the lower-case key with a new spdxId; to keep an older id, delete the new entry, then rename the older key to lower case and record the model's SHA-256 in its entry [registry-entry-missing/key-case]
+  INFO: ID registry: model key <entity> not found; reused the spdxId held in another letter case as <entities>, which records the model's SHA-256 [registry-entry-missing/key-case]
+  INFO: ID registry: model key <entity> has no entry recording the model's SHA-256; reused the spdxId held in another letter case as <entities>, which records it [registry-entry-missing/key-case]
   ```
 
 ### `registry-hash-conflict`
@@ -220,7 +236,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Pitloom did**: Said by every command that reads an ID registry (generate,
   project, wheel, env, embed-wheel, model, enrich, id generate, id import), the
   build hook, the library and loom.Run. Minted a new id; 'loom id generate' and
-  a saving run replace the entry. The SBOM is written.
+  a saving run replace the entry (one held in another letter case of a model's
+  key is left as it is, the new id recorded under the key). The SBOM is written.
 - **Tell the user**: which element changed, as the line names it. Expected after
   a retrain, a new download or an edit; if the content should not have changed,
   they check the file. Do not restore files for them; ask first, and with nobody
@@ -229,9 +246,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: ID registry: <kind> <entity>: its SHA-256 no longer matches the entry; minting a new spdxId [registry-hash-conflict]
+  WARNING: ID registry: model key <entity> not found; held in another letter case as <entities>, with another SHA-256; minting a new spdxId [registry-hash-conflict]
   INFO: ID registry: content changed for <entity>; minting a new spdxId (old: <spdx-id>) [registry-hash-conflict]
   INFO: ID registry: model <entity>: no registry entry records its SHA-256; minting a new spdxId [registry-hash-conflict]
   ```
+
+- **Since**: 0.25.0; line 2: 0.25.2
 
 ### `registry-hash-conflict/gate`
 
@@ -269,6 +289,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: ID registry: <kind> <entity>: the entry records a SHA-256 but no content was hashed; minting a new spdxId [registry-hash-missing]
+  WARNING: ID registry: model key <entity> not found; held in another letter case as <entities>, with a SHA-256, but no content was hashed; minting a new spdxId [registry-hash-missing]
   WARNING: ID registry: loom SDK model <entity> has no path=; looked up ungated: not hashed [registry-hash-missing]
   WARNING: ID registry: loom SDK model <entity>: path= '<path>' is not a file at exit; looked up ungated: not hashed [registry-hash-missing]
   INFO: ID registry: dataset <entity> looked up ungated: not hashed [registry-hash-missing]
@@ -277,24 +298,29 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: ID registry: dataset <entity> pin now gated by its SHA-256 [registry-hash-missing]
   ```
 
+- **Since**: 0.25.0; line 2: 0.25.2
+
 ### `registry-identity-missing`
 
 - **Level**: INFO.
 - **Means**: A package has no name or version to key it by: a wheel or sdist
-  whose metadata states none (Pitloom names it unknown), or a 'loom id generate
-  -e' package pin without '@VERSION'.
+  whose metadata states none (Pitloom names it unknown, with no PURL), or a
+  'loom id generate -e' package pin without '@VERSION'.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: A package of unknown identity is neither looked up nor
-  recorded: its id is the SBOM's own. A pin without a version holds only a
-  package that states none.
+  recorded, nor imported by 'loom id import': its id is the SBOM's own. A pin
+  without a version holds only a package that states none.
 - **Nothing to do**: Nothing to do: an id is never shared by every release. A
   pin for one release takes 'NAME@VERSION'.
 - **Lines**:
 
   ```text
   INFO: ID registry: package identity unknown; not looked up or recorded [registry-identity-missing]
+  INFO: ID registry: package <spdx-id>: identity unknown (no name or placeholder name); not imported [registry-identity-missing]
   INFO: ID registry: -e <entity> stored without a version: holds only a package that states none [registry-identity-missing]
   ```
+
+- **Since**: 0.25.0; line 2: 0.25.2
 
 ### `registry-key-ambiguous`
 
