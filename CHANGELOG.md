@@ -28,9 +28,12 @@ and this project adheres to
 
 - A Safetensors `__metadata__.format` reads as a framework name (`pytorch`,
   `mlx`, ...), not the raw token ([#606])
+- A `[project]` with no `name` fails its SBOM with `project-name-missing`;
+  config-only reads go on ([#629], [#638])
 - Requires LicenseID 0.10.1: a deprecated id's List name is that id; more
-  licence files give a licence, each with its decision `Rule` ([#651], [#652],
-  [#654])
+  licence files give a licence, each with its decision `Rule`; a notice gives
+  one only if a stated licence agrees, a file of several texts none
+  (`license-ambiguous`) ([#651], [#652], [#654])
 
 ### Fixed
 
@@ -38,15 +41,19 @@ and this project adheres to
   clamps dates after 2107 ([#628]); poetry-core warnings are tagged ([#633])
 - A replaced generated fragment value drops its provenance ([#596]); Azure
   DevOps `path=` is decoded once ([#597])
-- Hub: a model is named by its whole id, one registry key in any case; site
-  pages, reserved names, one-part ids and `..` parts are refused ([#598],
-  [#604], [#632], [#636], [#640], [#641])
+- Hub: a model is named by its whole id (a moved one keeps the id given), one
+  registry key in any case (a mixed-case key reused by SHA-256 or warned of);
+  site pages, reserved names, one-part ids and `..` parts are refused ([#598],
+  [#632], [#636], [#640], [#641], [#646])
 - The usage scan reads a `raise ... from` cause, a coding cookie and a bytes
   path ([#600], [#602]); file headers honour a coding cookie and BOM ([#645])
+- Hub base models: named by the whole id, kept out of the ID registry; a
+  self-named base warns and gets no link; a `kernels/` URL is a Git repository
+  ([#604])
 - Invisible and bidi controls in provenance, enrichment, agents, licences and
   relationships are escaped (`text-unsafe`) ([#609], [#630], [#647])
 - A package that states no name (or `UNKNOWN`) keeps a stable document id, no
-  registry entry and no PURL ([#612], [#629], [#631], [#638], [#639])
+  registry entry and no PURL ([#612], [#631], [#639])
 - Model readers: stricter GGUF/CRFsuite magic, fastText quantisation recorded,
   a malformed fastText model refused before loading ([#613], [#614], [#634])
 - Hub card datasets: only a Hub dataset id or page (any Hub host) gets a
@@ -77,6 +84,7 @@ and this project adheres to
 [#640]: https://github.com/bact/pitloom/pull/640
 [#641]: https://github.com/bact/pitloom/pull/641
 [#645]: https://github.com/bact/pitloom/pull/645
+[#646]: https://github.com/bact/pitloom/pull/646
 [#647]: https://github.com/bact/pitloom/pull/647
 [#650]: https://github.com/bact/pitloom/pull/650
 [#651]: https://github.com/bact/pitloom/pull/651

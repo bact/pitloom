@@ -42,7 +42,7 @@ Order (2026-11-04): 0.21.0 -> 0.21.1 -> 0.22.0 -> 0.22.1 -> 0.23.0 -> 0.24.0 ->
 1.0; 0.25.0 was added for the catalogue work. Every release up to 0.24.0
 (2026-11-11) has shipped, 0.25.0 too (2026-11-27), 0.25.1 (2026-11-28:
 #566 to #576, a hardening release, with LicenseID 0.10.0), and 0.25.2 is cut
-(2026-12-03: #589 to #654, a fix release, with LicenseID 0.10.1); what each
+(2026-12-03: #577 to #654, a fix release, with LicenseID 0.10.1); what each
 built, and what it requires, is in
 [roadmap-completed.md](../implementation/roadmap-completed.md), the procedure
 in [release-checklist.md](../implementation/release-checklist.md). What is
