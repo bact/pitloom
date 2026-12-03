@@ -122,6 +122,7 @@ READ_USES: Final = (
     "for dependency pins",
     "for file discovery",
     "for file scanning",
+    "for its file header",
     "for ID registry indexing",
     INPUT_USE,
     "for license files",

@@ -32,7 +32,7 @@ import re
 import sys
 import warnings
 from _thread import LockType, allocate_lock, start_new_thread
-from codecs import BOM_UTF8
+from codecs import BOM_UTF8, getincrementaldecoder
 from collections import deque
 from collections.abc import Callable
 from functools import partial
@@ -50,7 +50,9 @@ from pitloom.core.warning_capture import WARNINGS_LOCK
 __all__ = [
     "PARSE_ERRORS",
     "decode_python",
+    "decode_text",
     "parse_python",
+    "python_encoding",
     "python_version",
     "stack_bytes",
 ]
@@ -269,27 +271,49 @@ def _reads_ascii(encoding: str, head: bytes) -> bool:
         return False
 
 
-def decode_python(raw: bytes) -> str:
-    """*raw*, a script's bytes, decoded as Python reads them: by its coding
-    cookie or byte-order mark, else as UTF-8. A cookie that names no usable
-    codec (none of that name, or one :func:`_reads_ascii` refuses) is
-    ignored, and *raw* is read as UTF-8. What a codec warns of (an invalid
-    escape under ``unicode_escape``) is dropped, as :func:`_parse` drops the
-    parser's. A byte-order mark stays, as the first character.
-
-    Raises:
-        UnicodeDecodeError: *raw* is not text of its encoding (its
-            ``encoding`` is other than ``utf-8`` only for one a cookie
-            named).
-    """
+def python_encoding(raw: bytes) -> str:
+    """The encoding Python reads *raw*, a script's bytes (or their head), in:
+    the one its coding cookie names, else UTF-8 (a byte-order mark too). A
+    cookie that names no usable codec (none of that name, or one
+    :func:`_reads_ascii` refuses) is ignored."""
     head = _masked_head(raw)
     if b"coding" in head:
         with WARNINGS_LOCK, warnings.catch_warnings():
             warnings.simplefilter("ignore")
             encoding = _declared_encoding(head)
             if encoding not in _UTF_8_NAMES and _reads_ascii(encoding, head):
-                return raw.decode(encoding)
-    return raw.decode(_UTF_8)
+                return encoding
+    return _UTF_8
+
+
+def decode_text(raw: bytes, encoding: str, *, final: bool = True) -> str:
+    """*raw* decoded as *encoding*, what the codec warns of (an invalid
+    escape under ``unicode_escape``) dropped, as :func:`_parse` drops the
+    parser's. Not *final*: *raw* is cut from a longer text, and a character
+    its last bytes only begin is left out rather than refused.
+
+    Raises:
+        UnicodeDecodeError: *raw* is not text of *encoding*.
+    """
+    decode = getincrementaldecoder(encoding)().decode
+    if encoding == _UTF_8:
+        return decode(raw, final=final)
+    with WARNINGS_LOCK, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return decode(raw, final=final)
+
+
+def decode_python(raw: bytes) -> str:
+    """*raw*, a script's bytes, decoded as Python reads them: in
+    :func:`python_encoding`, by :func:`decode_text`. A byte-order mark
+    stays, as the first character.
+
+    Raises:
+        UnicodeDecodeError: *raw* is not text of its encoding (its
+            ``encoding`` is other than ``utf-8`` only for one a cookie
+            named).
+    """
+    return decode_text(raw, python_encoding(raw))
 
 
 def parse_python(text: str) -> ast.Module:

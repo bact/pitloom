@@ -39,7 +39,6 @@ from dataclasses import dataclass
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license_classify import classify_license, is_weak_licence
-from pitloom.extract._license_names import same_licence
 from pitloom.extract.dataset.values import (
     is_placeholder,
     stated_text,
@@ -111,7 +110,7 @@ def _name_decides(name: str, link: str) -> list[str] | None:
     from_link = _expression_of(link)
     if not from_link:
         return [LICENSE_NAME_FIELD]
-    if same_licence(from_name, from_link):
+    if from_name == from_link:
         return [LICENSE_NAME_FIELD, LICENSE_LINK_FIELD]
     return None
 

@@ -291,7 +291,8 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 
     def sources(archive: str) -> list[str]:
         found = [
-            source for _, source in license_candidates_from_members(members, archive)
+            candidate.source
+            for candidate in license_candidates_from_members(members, archive)
         ]
         copyright_ = copyright_from_members(members, archive)
         assert copyright_ is not None

@@ -5,8 +5,9 @@
 
 """Saying a licence value LicenseID does not read as an expression
 (:func:`warn_license_refused`) or reads one in (:func:`say_license_resolved`),
-and LicenseID's database missing or unusable (:func:`say_license_db_missing`,
-:func:`warn_license_db_unusable`).
+LicenseID's database missing or unusable (:func:`say_license_db_missing`,
+:func:`warn_license_db_unusable`), and a licence file that is only a notice
+(:func:`say_license_notice`).
 
 Each is said once per *once* key and process
 (:func:`~pitloom.logging_config.log_once`): the caller keeps its own keys,
@@ -29,6 +30,7 @@ from pitloom.messages._license_expression import (
     LICENSE_EXPRESSION_INVALID,
     LICENSE_EXPRESSION_MALFORMED,
     LICENSE_EXPRESSION_RESOLVED,
+    LICENSE_NOTICE,
 )
 
 
@@ -101,3 +103,19 @@ def warn_license_db_unusable(
     used, *failure* its exception (LicenseID's words),
     ``license-db-unusable``."""
     emit(log, LICENSE_DB_UNUSABLE, logging.WARNING, once=once, failure=failure)
+
+
+def say_license_notice(
+    log: logging.Logger, *, once: str, file: str, expression: str
+) -> None:
+    """The one ``INFO:`` on *log* that the licence *file* is only a notice
+    or fragment of *expression*, not concluded without a stated licence
+    that agrees, ``license-ambiguous/notice``."""
+    emit(
+        log,
+        LICENSE_NOTICE,
+        logging.INFO,
+        once=once,
+        file=file,
+        expression=expression,
+    )
