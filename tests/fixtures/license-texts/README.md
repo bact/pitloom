@@ -16,7 +16,10 @@ Real `LICENSE` files, byte for byte as installed (`.dist-info/licenses/`),
 each one a case a detector can get wrong: a near-variant licence close to
 the verbatim one (`FSL-1.1-MIT`, `MIT-advertising` beside MIT), a licence
 behind its copyright notice, or one text under two ids the rules must not
-drop (a GPL text scores `-only` and `-or-later` alike). Each file in `expected.json` is the
+drop (a GPL text scores `-only` and `-or-later` alike). Four verbatim MIT
+texts (six, setuptools, pyparsing, pydantic_core) guard the tie rule: a
+LicenseID that also scores `JSON` or `FSL-1.1-MIT` 1.0 beside them (0.10.0
+does) makes each a tie, with no licence. Each file in `expected.json` is the
 package's own licence, kept with its notice; the two files of several
 licence texts at the end are not in it. `.gitattributes` marks
 the `*-LICENSE` files `-text`, so a Windows checkout keeps the bytes, and

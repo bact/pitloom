@@ -58,20 +58,30 @@ def test_a_reason_is_given_exactly_when_there_is_no_expression(value: str) -> No
     assert (found["reason"] is None) is (found["expression"] is not None)
 
 
-def test_every_list_name_reads_as_an_id() -> None:
+#: Deprecated ids whose List name is also their ``-only`` successor's: the
+#: name reads as the successor, which Pitloom keeps apart from the bare id.
+_NAME_OF_ONLY = frozenset(
+    {"GPL-1.0", "GPL-2.0", "GPL-3.0", "LGPL-2.0", "LGPL-2.1", "LGPL-3.0"}
+)
+
+
+def test_every_list_name_reads_as_its_id() -> None:
     """Pitloom compares two classified licence values as strings: every
     name of the packaged SPDX License List, a deprecated id's too
     (``GNU Free Documentation License v1.3`` is ``GFDL-1.3``), must read as
-    an id."""
+    its id reads, but for :data:`_NAME_OF_ONLY`."""
     bundle = files("licenseid") / "data" / "spdx-bundle.json.gz"
     licences = json.loads(gzip.decompress(bundle.read_bytes()))["licenses"]
-    unread = [
-        licence["licenseId"]
-        for licence in licences
-        if resolve(licence["name"], source="packaged")["expression"] is None
-    ]
+    names = {licence["licenseId"]: licence["name"] for licence in licences}
+    differ = {
+        licence_id: resolve(name, source="packaged")["expression"]
+        for licence_id, name in names.items()
+        if resolve(name, source="packaged")["expression"]
+        != resolve(licence_id, source="packaged")["expression"]
+    }
     assert len(licences) > 700
-    assert not unread
+    assert differ == {i: f"{i}-only" for i in _NAME_OF_ONLY}
+    assert all(names[i] == names[f"{i}-only"] for i in _NAME_OF_ONLY)
     found = resolve("GNU Free Documentation License v1.3", source="packaged")
     assert (found["expression"], found["category"]) == ("GFDL-1.3", "assumed_only")
 

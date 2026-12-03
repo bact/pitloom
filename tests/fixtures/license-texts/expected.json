@@ -55,6 +55,13 @@
     "stated": "MIT",
     "unstated": "MIT"
   },
+  "pydantic_core-2.50.5-LICENSE": {
+    "license": "MIT",
+    "note": "MIT alone, 1.0; a LicenseID also scoring JSON 1.0 (0.10.0) makes it a tie",
+    "source": "pydantic_core==2.50.5: pydantic_core-2.50.5.dist-info/licenses/LICENSE",
+    "stated": "MIT",
+    "unstated": "MIT"
+  },
   "pylint-4.1.1-LICENSE": {
     "license": "GPL-2.0-or-later",
     "note": "verbatim GPL 2: -only and -or-later both 1.0, each the other's same_text; the text cannot tell them apart",
@@ -62,10 +69,31 @@
     "stated": "GPL-2.0-or-later",
     "unstated": "GPL-2.0-only"
   },
+  "pyparsing-3.3.3-LICENSE": {
+    "license": "MIT",
+    "note": "MIT alone, 1.0; a LicenseID also scoring JSON 1.0 (0.10.0) makes it a tie",
+    "source": "pyparsing==3.3.3: pyparsing-3.3.3.dist-info/licenses/LICENSE",
+    "stated": "MIT",
+    "unstated": "MIT"
+  },
   "pytest-9.1.1-LICENSE": {
     "license": "MIT",
     "note": "MIT alone, 1.0, behind its notice",
     "source": "pytest==9.1.1: pytest-9.1.1.dist-info/licenses/LICENSE",
+    "stated": "MIT",
+    "unstated": "MIT"
+  },
+  "setuptools-84.2.1-LICENSE": {
+    "license": "MIT",
+    "note": "MIT alone, 1.0; a LicenseID also scoring FSL-1.1-MIT 1.0 (0.10.0) makes it a tie",
+    "source": "setuptools==84.2.1: setuptools-84.2.1.dist-info/licenses/LICENSE",
+    "stated": "MIT",
+    "unstated": "MIT"
+  },
+  "six-1.17.0-LICENSE": {
+    "license": "MIT",
+    "note": "MIT alone, 1.0; a LicenseID also scoring JSON 1.0 (0.10.0) makes it a tie",
+    "source": "six==1.17.0: six-1.17.0.dist-info/LICENSE",
     "stated": "MIT",
     "unstated": "MIT"
   },

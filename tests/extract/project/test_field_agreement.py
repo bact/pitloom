@@ -73,6 +73,20 @@ def test_a_deprecated_id_agrees_with_its_list_name(name: str, license_id: str) -
     assert not values_agree("license_name", name, "MIT")
 
 
+@pytest.mark.parametrize("version", ["GPL-2.0", "LGPL-2.1"])
+def test_an_only_list_name_is_the_only_id_not_the_bare_one(version: str) -> None:
+    """A deprecated bare id shares its List name with its ``-only``
+    successor (``GNU General Public License v2.0 only``): the name is the
+    ``-only`` id, which differs from the bare id as the two ids differ."""
+    name = {
+        "GPL-2.0": "GNU General Public License v2.0 only",
+        "LGPL-2.1": "GNU Lesser General Public License v2.1 only",
+    }[version]
+    assert values_agree("license_name", name, f"{version}-only")
+    assert not values_agree("license_name", name, version)
+    assert not values_agree("license_name", f"{version}-only", version)
+
+
 def _candidate(value: str, source: str) -> ConflictCandidate:
     return {"value": value, "role": "declared", "source": source}
 
