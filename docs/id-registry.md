@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,10 +61,15 @@ not index it. Details: [Keys and content gates](id-registry-keys.md).
 
 Exceptions:
 
-- A wheel whose name did not come from its `METADATA` (called `unknown`) is
-  neither looked up nor recorded; its package gets a per-document id, with
-  one `INFO:` when a registry is declared. Its ids depend on its file name, so
-  a renamed copy gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
+- A wheel whose name did not come from its `METADATA`, or an sdist that
+  states no name (called `unknown`, with no PURL), is neither looked up nor
+  recorded; its package gets a per-document id, with one `INFO:` when a
+  registry is declared. Its ids depend on its file name, so a renamed copy
+  gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
+  `id import` leaves out, with one `INFO:`, an SBOM's root package that has
+  no PURL and no name or the name `unknown` (any SBOM's, not only
+  Pitloom's); a package that names itself `unknown` is imported when it
+  states a version (it then has a PURL).
 - A `src/`- or `lib/`-layout project's files are found by `wheel` and sdist
   targets through a [layout alias](id-registry-keys.md#layout-alias); other
   layouts get their own ids from a wheel-only run. With the registry's root

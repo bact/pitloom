@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from typing import Any, Final
 
+from pitloom.core.spdx_type import compact_type
+
 __all__ = ["BASE_MODEL_REF_COMMENT", "is_base_model_stub"]
 
 #: The ``comment`` of the external reference every base-model stub carries
@@ -35,8 +37,7 @@ def is_base_model_stub(obj: Any) -> bool:
     model's own, whatever its references say (the mark alone must not take
     a described model out of the registry). What else it states (a licence
     a later enrichment added) does not make it the model's own package."""
-    get_compact_type = getattr(obj, "get_compact_type", None)
-    if get_compact_type is None or get_compact_type() != _AI_PACKAGE_TYPE:
+    if compact_type(obj) != _AI_PACKAGE_TYPE:
         return False
     if getattr(obj, "verifiedUsing", None):
         return False

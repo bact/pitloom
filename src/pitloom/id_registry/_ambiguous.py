@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from typing import Any, NamedTuple
 
+from pitloom.core.spdx_type import compact_type
 from pitloom.export.hashes import sha256_of
 from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
@@ -40,10 +41,10 @@ __all__ = [
     "TWIN_DEBUG",
     "WrittenKey",
     "_ambiguous_keys",
-    "_compact_type_of",
     "_element_key_of",
     "_stale",
     "_written_key",
+    "compact_type_of",
     "harvest_sha256",
     "pointer_twins",
     "say_ambiguous_keys",
@@ -102,11 +103,11 @@ class WrittenKey(NamedTuple):
     recorded: bool
 
 
-def _compact_type_of(obj: Any) -> str:
-    """The SPDX 3 compact type name of *obj* (its class name as fallback)."""
-    get_compact_type = getattr(obj, "get_compact_type", None)
-    compact_type = get_compact_type() if get_compact_type is not None else None
-    return compact_type or type(obj).__name__
+def compact_type_of(obj: Any) -> str:
+    """The SPDX 3 compact type name of *obj*
+    (:func:`~pitloom.core.spdx_type.compact_type`; its class name as
+    fallback)."""
+    return compact_type(obj) or type(obj).__name__
 
 
 def _element_key_of(obj: Any) -> tuple[str, str] | None:
@@ -121,15 +122,15 @@ def _element_key_of(obj: Any) -> tuple[str, str] | None:
     name = getattr(obj, "name", None)
     if not name or not getattr(obj, "spdxId", None):
         return None
-    compact_type = _compact_type_of(obj)
-    if compact_type == "object":
+    type_name = compact_type_of(obj)
+    if type_name == "object":
         return None
-    if compact_type == PACKAGE_TYPE:
+    if type_name == PACKAGE_TYPE:
         version = getattr(obj, "software_packageVersion", None)
         name = package_key(name, version if isinstance(version, str) else None)
-    elif compact_type == AI_PACKAGE_TYPE:
+    elif type_name == AI_PACKAGE_TYPE:
         name = model_name_key(name)
-    return _element_key(type_name=compact_type, name=name)
+    return _element_key(type_name=type_name, name=name)
 
 
 def _written_key(obj: Any, keys: RecordedKeys | None) -> WrittenKey | None:
@@ -155,7 +156,7 @@ def harvest_sha256(obj: Any, hashes: RecordedHashes | None) -> str | None:
     *hashes* (its run recorded one: a Git LFS pointer's ``oid``), else the
     one *obj* states (:func:`~pitloom.export.hashes.sha256_of`). Every
     harvest reader of an element's hash goes through here, so they agree."""
-    if hashes and _compact_type_of(obj) == FILE_TYPE:
+    if hashes and compact_type_of(obj) == FILE_TYPE:
         recorded = hashes.get(str(getattr(obj, "spdxId", None)))
         if recorded is not None:
             return recorded
@@ -207,7 +208,7 @@ def pointer_twins(
     files = [
         (obj, written)
         for obj in objects
-        if _compact_type_of(obj) == FILE_TYPE
+        if compact_type_of(obj) == FILE_TYPE
         and (written := _written_key(obj, keys)) is not None
     ]
     pointers: dict[tuple[tuple[str, str], str | None], str] = {}
@@ -237,7 +238,7 @@ def unique_file_keys(
     files = [
         (sha, _written_key(obj, keys))
         for obj in objects
-        if _compact_type_of(obj) == FILE_TYPE
+        if compact_type_of(obj) == FILE_TYPE
         and str(obj.spdxId) not in twins
         and (sha := harvest_sha256(obj, hashes)) is not None
     ]

@@ -124,9 +124,11 @@ def build_main_package(
             )
         )
 
-    # packageUrl -- PyPI PURL (pkg:pypi/<name>@<version>), only when a real
-    # version is known.  Mirrors the dependency PURL logic in deps.py.
-    if metadata.version and metadata.version != "unknown":
+    # packageUrl -- PyPI PURL (pkg:pypi/<name>@<version>), only when the
+    # name was read and a real version is known: a placeholder name is no
+    # PyPI project (core.document.placeholder_identity reads its absence).
+    # Mirrors the dependency PURL logic in deps.py.
+    if doc.identity_known and metadata.version and metadata.version != "unknown":
         main_package.software_packageUrl = build_pypi_purl(
             metadata.name, metadata.version
         )

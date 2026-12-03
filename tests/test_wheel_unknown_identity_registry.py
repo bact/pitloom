@@ -117,6 +117,8 @@ def test_placeholder_name_skips_registry(
     ]
     ids = [main["spdxId"] for main in mains]
     assert [main["name"] for main in mains] == ["unknown", "unknown"]
+    # A placeholder is no PyPI project: no PURL claims one.
+    assert not [main for main in mains if "software_packageUrl" in main]
     assert _PINNED not in ids
     assert ids[0] != ids[1]
     if declared:
@@ -147,7 +149,8 @@ def test_real_name_still_uses_registry(tmp_path: Path) -> None:
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr("a-1.0.dist-info/METADATA", "Name: a\nVersion: 1.0\n")
         zf.writestr("a/__init__.py", "")
-    assert _main_id(generate_wheel_sbom(path, id_registry=reg)) == _PINNED
+    main = _main(generate_wheel_sbom(path, id_registry=reg))
+    assert (main["spdxId"], main["software_packageUrl"]) == (_PINNED, "pkg:pypi/a@1.0")
     assert entries_of(make_registry(path=None)) == {}
 
 
