@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -66,7 +66,9 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    their UTF-16 surrogate pair, `\udb40\udc41`, as JSON spells them). A
    licence text (`simplelicensing_licenseText`, and the `name` taken from
    its first line) keeps U+000C FORM FEED, the page break of a licence as
-   published: JSON writes it as `\f`, with no warning. A URL
+   published: JSON writes it as `\f`, with no warning; so does a
+   `--describe-relationship` description, which quotes a licence or file
+   name as written. A URL
    is percent-encoded instead (`%E2%80%AE`), and an `spdxId` is minted
    from the text before this step, with the same code points
    percent-encoded. The escaped properties: a model's `name`, `summary`,
