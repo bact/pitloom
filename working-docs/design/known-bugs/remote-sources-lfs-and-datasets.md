@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-03
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -163,6 +163,12 @@ entries stay in the last section for history.
   `_find_or_create_base_pkg` (`assemble/spdx3/_ai_base_model.py`) sees only
   packages added before it.
   *Found 2026-12-02, round-2 review of #604.*
+
+- [ ] **A Hub URL ending in `.whl` is taken for a wheel (S).** Found in the
+  0.25.2 pre-release review. `_classify_target` (`assemble/__init__.py`)
+  checks `looks_like_wheel_path` before `is_huggingface_source`, so
+  `generate` says the wheel file is not found, `model` reads it as a Hub
+  model and `project` gives a wrong-format error. Check the Hub first.
 
 ## Fixed
 

@@ -126,6 +126,13 @@ entries stay in the last section for history.
   the physical one, so it needs the build's rename map).
   *Found 2026-12-02, review of #613.*
 
+- [ ] **A held id is renumbered for a name with an invisible control (S).**
+  Found in the 0.25.2 pre-release review. `model_dataset_keys()` and
+  `_unlooked_keys` (`assemble/spdx3/_reserved_ids.py`) build the
+  reservation-exempt keys from the raw name, while `id import` stores the
+  escaped spelling, so the element's own id is reserved against it and the
+  rebuild renumbers it and later ids. Build both from one key helper.
+
 ### Leads to verify
 
 Seen in a review, not reproduced on current `main`:

@@ -28,12 +28,14 @@ lines plus a link; detail lives in the linked doc.
 ## Done
 
 [roadmap-completed.md](../implementation/roadmap-completed.md): everything
-shipped up to 0.24.0 (0.20.0 #226-#286 on 2026-10-05, 0.20.1 on 2026-10-07,
+shipped up to 0.25.2 (0.20.0 #226-#286 on 2026-10-05, 0.20.1 on 2026-10-07,
 0.20.2 on 2026-10-09, 0.21.0 #300-#361 and 0.21.1 #364-#366 on 2026-10-28,
 0.22.0 #374-#408 on 2026-10-30, 0.22.1 #413-#433 on 2026-11-03, 0.23.0
 #434-#449 on 2026-11-05, 0.23.1 #450-#456 and 0.23.2 #457-#459 on 2026-11-07,
 0.23.3 #461 and 0.23.4 #462, #464 and #465 on 2026-11-09, 0.24.0 #468, #469
-and #471 on 2026-11-11), with each release's highlights and requirements.
+and #471 on 2026-11-11, 0.25.0 on 2026-11-27, 0.25.1 #566-#576 on 2026-11-28,
+0.25.2 #577-#654 on 2026-12-03), with each release's highlights and
+requirements.
 User-facing documentation is in `docs/` ([index](../../docs/index.md)).
 
 ## Next: release plan
@@ -41,13 +43,14 @@ User-facing documentation is in `docs/` ([index](../../docs/index.md)).
 Order (2026-11-04): 0.21.0 -> 0.21.1 -> 0.22.0 -> 0.22.1 -> 0.23.0 -> 0.24.0 ->
 1.0; 0.25.0 was added for the catalogue work. Every release up to 0.24.0
 (2026-11-11) has shipped, 0.25.0 too (2026-11-27), 0.25.1 (2026-11-28:
-#566 to #576, a hardening release, with LicenseID 0.10.0), and 0.25.2 is cut
+#566 to #576, a hardening release, with LicenseID 0.10.0) and 0.25.2
 (2026-12-03: #577 to #654, a fix release, with LicenseID 0.10.1); what each
 built, and what it requires, is in
 [roadmap-completed.md](../implementation/roadmap-completed.md), the procedure
 in [release-checklist.md](../implementation/release-checklist.md). What is
-left of the catalogue and licence provenance work is under "After 0.24.0"
-below. No date for 1.0.
+next is under "After 0.25.2" (in order: the provenance taxonomy, then the
+mutation backfill); what is left of the catalogue and licence provenance work
+is under "After 0.24.0" below. No date for 1.0.
 
 **Process (decided 2026-10-30):** two test gates per PR and a pre-release
 review before each release tag. See
@@ -55,8 +58,16 @@ review before each release tag. See
 
 ### After 0.25.2
 
+- [ ] **Provenance taxonomy, first** (design agreed; no code yet; resumes
+  now): start from
+  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (the licence
+  `Rule`s 0.25.2 built, the 2026-12-03 rulings, "To reconcile"). Groundwork
+  with no change of output first, then the code stage, which seeds the
+  document id from typed facts only (ids change once, then). See
+  [README.md](provenance-taxonomy/README.md) and hazard 1 of
+  [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md).
 - [ ] **A file of several texts gives the licence its own name declares**
-  (ruled), when a text in it matches; LicenseID 0.10.1 is adopted (0.25.2).
+  (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
   merging matches datasets only by spdxId or hash, and each document numbers
@@ -76,6 +87,10 @@ review before each release tag. See
   default is to be decided then, with the rulings it meets (2026-11-19,
   option G); see
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
+- [ ] **Pre-existing bugs from the 0.25.2 review**: a held id renumbered
+  for a name with a control, a Hub `.whl` URL taken for a wheel, a `.pyw`
+  coding cookie, `loom enrich a/..` quoting an absolute path; in
+  [known-bugs.md](known-bugs.md) ("Found in review rounds").
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed
   since `v0.24.0` with no pass; tests only. Starts after the provenance
@@ -120,8 +135,7 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. See
   [model-metadata-readers.md](model-metadata-readers.md).
-- [x] **#514: ONNX tool-default graph names, GGUF Gemma-4 tokeniser headers**
-  (GGUF header reader, partial read on a cap). Built in #517; open items in
+- [ ] **#514 leftovers** (built in #517): the open items of
   [model-reader-onnx-defaults-gguf-tokeniser.md](../implementation/model-reader-onnx-defaults-gguf-tokeniser.md),
   "Still open".
 
@@ -157,9 +171,9 @@ and counts are in
   [pre-release-review-0.25.0.md](../implementation/pre-release-review-0.25.0.md#next-release).
 - [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): the submitted
   paper reports Pitloom 0.24.0; keep its structure, update only the data.
-  Once 0.25.0 is out and LicenseID is 0.9.x, re-run its observations (Hub
-  probe, embedded models, test files), then update its versions, counts and
-  the reader gaps fixed since (#483, #509, and #514 fixed by #517: ONNX
+  Re-run its observations on the current release (0.25.2, LicenseID
+  0.10.1: Hub probe, embedded models, test files), then update its
+  versions, counts and the reader gaps fixed since (#483, #509, and #514 fixed by #517: ONNX
   default graph names, GGUF tokeniser header budget). If SBOM-MinBench 0.2 is
   released by then, take the Hub sample from it (not poolable with 0.1: 711
   entries, up to 20 files per repository).
@@ -192,18 +206,14 @@ and counts are in
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace
   them with `fetch_json` through `HubFiles`. See
   [remote-fetch-policy.md](../implementation/remote-fetch-policy.md).
-- [ ] **Provenance taxonomy** (design agreed; no code yet): groundwork
-  with no change of output first, then the code stage, which seeds the
-  document id from typed facts only (ids change once, then). See
-  [README.md](provenance-taxonomy/README.md) and hazard 1 of
-  [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md).
 - [ ] **Licence provenance mapping** (T14), after PR 18: per-operand
   `Resolution-<n>`, `License-List` and `Reason`, behind `--provenance`; waits
   for the flags item below and the provenance taxonomy. See
   [licence-resolution-provenance.md](licence-resolution-provenance.md).
 - [ ] **Licence variants** (`-only` / `-or-later`; option G ruled 2026-11-19):
-  declared as read, a variant concluded only on evidence, now that LicenseID
-  0.9 is required (#502, #551); later, an opt-in scan of grant text in
+  declared as read, a variant concluded only on evidence (#502, #551); 0.25.2
+  keeps LicenseID's guess as rule `variant-default` (see "A setting not to
+  guess" above); later, an opt-in scan of grant text in
   repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
 - [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
@@ -250,7 +260,9 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
   needs its own before/after, and leaves the project no concluded licence
   unless its creator states one (#570, item above). The empty-source rule
   is a ledger entry
-  ([licences-and-licenseid.md](known-bugs/licences-and-licenseid.md)).
+  ([licences-and-licenseid.md](known-bugs/licences-and-licenseid.md)). In
+  the taxonomy's "To reconcile" list
+  ([handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md)).
 - [ ] **A shared licence element names one package** (seen in the 0.25.1
   verification): the `MIT` element serves 13 dependencies, but its
   provenance comment says only `Package: auditwheel`, the first. Name every

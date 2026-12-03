@@ -290,6 +290,12 @@ the one list.
   lines in that encoding.
   *Found 2026-12-03, review of #645.*
 
+- [ ] **A coding cookie is honoured only in `.py` files (S).** Found in the
+  0.25.2 pre-release review: `read_file_header()` (`extract/_file_headers.py`)
+  applies PEP 263 only to a name ending `.py`, so a `.pyw` (also `.pyi`,
+  `.pyx`) with a latin-1 cookie loses its SPDX tags to a false
+  `file-unreadable/not-utf8` warning. Follow-up of #645.
+
 ## Fixed
 
 Kept for history, with the PR. A fixed entry moves to
