@@ -39,6 +39,15 @@ HUB_MODEL_NOT_GIT_LINE: Final = Line(
     "cloned; use generate_model_sbom()",
     since="0.25.2",
 )
+_NOT_LOCAL: Final = "URL=%(url)s: a Hugging Face model, not a local model file; use "
+#: A Hugging Face model given as the local model file to enrich (``loom
+#: enrich``, ``enrich_model()``; the hook enriches no model).
+HUB_MODEL_NOT_LOCAL_LINES: Final = Twins.no_hook(
+    cli=Line(level="ERROR", template=f"{_NOT_LOCAL}'loom model'", since="0.25.2"),
+    library=Line(
+        level="ERROR", template=f"{_NOT_LOCAL}generate_model_sbom()", since="0.25.2"
+    ),
+)
 #: A file given as a wheel that is not named ``.whl``.
 NOT_A_WHEEL_LINE: Final = Line(level="ERROR", template="FILE=%(file)s: not a .whl file")
 
@@ -48,16 +57,18 @@ TARGET_WRONG_FORMAT: Final = Message(
     lines=(
         *HUB_MODEL_NOT_PROJECT_LINES.members,
         HUB_MODEL_NOT_GIT_LINE,
+        *HUB_MODEL_NOT_LOCAL_LINES.members,
         NOT_A_WHEEL_LINE,
     ),
     summary="The target given is not of the kind the command reads: a Hugging "
-    "Face model given to 'loom project' or to a Git URL entry point, or a "
+    "Face model given to 'loom project', to a Git URL entry point or as the "
+    "model file to enrich ('loom enrich', enrich_model), or a "
     "file not named .whl given as a wheel ('loom wheel', 'embed-wheel', "
     "'verify-wheel', 'validate-wheel').",
     did="Read nothing of it: the command exits 1; the library raises "
     "ValueError carrying the code (generate_project_sbom, "
-    "generate_git_project_sbom, generate_git_sbom and fetch_git_project for "
-    "a Hugging Face model URL, generate_wheel_sbom for a file not named "
+    "generate_git_project_sbom, generate_git_sbom, fetch_git_project and "
+    "enrich_model for a Hugging Face model, generate_wheel_sbom for a file not named "
     ".whl).",
     effect="not-written",
     actor="caller",

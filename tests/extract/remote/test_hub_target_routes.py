@@ -233,15 +233,20 @@ def test_a_dataset_owner_named_like_a_page_reaches_the_fetch(
 
 
 @pytest.mark.parametrize("kind", ["auto", "model", "project"])
-def test_no_git_entry_point_clones_a_hub_model(kind: str, asked: list[str]) -> None:
-    """One refusal in the fetch every Git entry point shares."""
+def test_no_git_entry_point_clones_a_hub_model(
+    kind: str, asked: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One refusal in the fetch every Git entry point shares, made by the
+    library entry points before a build flag warns of no effect."""
     url = "https://huggingface.co/o/m"
     said = (
         f"target-wrong-format URL={url}: a Hugging Face model, read from the "
         "Hub, not cloned; use generate_model_sbom()"
     )
-    assert _raised(generate_git_sbom, url, sbom_kind=kind) == said
-    assert _raised(generate_git_project_sbom, url) == said
+    allow = BuildOptions(allow=True)
+    assert _raised(generate_git_sbom, url, sbom_kind=kind, build_options=allow) == said
+    assert _raised(generate_git_project_sbom, url, build_options=allow) == said
+    assert "WARNING" not in capsys.readouterr().err
     assert _raised(_fetch, url) == said
     assert not asked
 
@@ -332,7 +337,32 @@ def test_enrich_model_reads_a_reserved_bare_id_as_a_missing_path(
     assert _raised(enrich_model, target) == (
         f"input-not-found model file not found: '{target}'"
     )
-    assert _raised(enrich_model, "o/m").startswith("option-invalid ")
+    assert _raised(enrich_model, "o/m").startswith("target-wrong-format ")
+
+
+@pytest.mark.parametrize(
+    ("source", "shown"),
+    [("o/m", "o/m"), ("https://hf.co/o/m?token=s3cret", "https://hf.co/o/m?token=***")],
+    ids=["id", "url"],
+)
+def test_enrich_names_what_reads_a_hub_model_on_each_surface(
+    source: str,
+    shown: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``loom enrich`` names ``loom model``, ``enrich_model()`` names
+    ``generate_model_sbom()``; neither names the parameter ``source``."""
+    monkeypatch.chdir(tmp_path)
+    said = f"URL={shown}: a Hugging Face model, not a local model file; use "
+    assert _cli(["enrich", source], monkeypatch, capsys) == (
+        1,
+        [f"ERROR: loom enrich: {said}'loom model' [target-wrong-format]"],
+    )
+    assert _raised(enrich_model, source) == (
+        f"target-wrong-format {said}generate_model_sbom()"
+    )
 
 
 def test_a_dotted_base_model_link_keeps_its_model() -> None:

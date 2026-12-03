@@ -25,6 +25,7 @@ from urllib.parse import unquote
 from pitloom.core.hub_areas import (
     HUB_GIT_AREAS,
     HUB_HOST_PATTERN,
+    HUB_ONE_PART_URL_RE,
     first_part_reserved,
     hub_url_dot_segment,
     is_hub_git_area,
@@ -36,7 +37,6 @@ from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.remote._http_errors import shown_url
 from pitloom.extract.remote.git_url import is_hub_model_url
 from pitloom.messages import CodedValueError, Line, Twins, emit
-from pitloom.messages.config import Parameter, invalid_value
 from pitloom.messages.network import HUB_REVISION_UNPINNED_URL
 from pitloom.messages.targets import (
     HF_ID_RESERVED_LINE,
@@ -46,6 +46,7 @@ from pitloom.messages.targets import (
     HF_URL_LINE,
     HF_URL_ONE_PART_LINE,
     HF_URL_SITE_PAGE_LINE,
+    HUB_MODEL_NOT_LOCAL_LINES,
     HUB_MODEL_NOT_PROJECT_LINES,
     TARGET_AMBIGUOUS_HF_URL,
     TARGET_WRONG_FORMAT,
@@ -78,11 +79,6 @@ _HF_URL_RE = re.compile(
     re.IGNORECASE,
 )
 CANONICAL_PREFIX = "https://huggingface.co/"
-#: A Hub URL of one path part (a trailing ``/``, a query or a fragment
-#: aside): ``/gpt2``, a target that names no owner (:func:`_one_part_target`).
-_ONE_PART_URL_RE: Final = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE
-)
 #: The first path part of a Hub URL, whatever follows it.
 _HUB_PATH_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]*)", re.IGNORECASE
@@ -274,11 +270,16 @@ def refuse_hub_enrich_source(source: str) -> None:
     Raises:
         pitloom.messages.CodedValueError: It names no model
             (``hf-url-invalid``, :func:`require_hf_model_id`), else it is a
-            model, not a local file (``option-invalid``).
+            model, not a local file (``target-wrong-format``, naming ``loom
+            model`` on the CLI and ``generate_model_sbom()`` from the library).
     """
     if names_hub_model(source):
         require_hf_model_id(source)
-        raise invalid_value(Parameter("source"), "local-model", got=source)
+        raise CodedValueError(
+            TARGET_WRONG_FORMAT,
+            line=HUB_MODEL_NOT_LOCAL_LINES,
+            url=sanitize_url(source.strip()),
+        )
 
 
 def is_hub_model_target(text: str) -> bool:
@@ -369,7 +370,7 @@ def _one_part_target(text: str, model_id: str | None) -> bool:
     owner (``openai-community/gpt2``)."""
     if model_id is not None:
         return "/" not in model_id
-    match = _ONE_PART_URL_RE.match(text)
+    match = HUB_ONE_PART_URL_RE.fullmatch(text)
     return match is not None and is_hub_model_id(match.group(1))
 
 

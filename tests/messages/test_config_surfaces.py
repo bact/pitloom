@@ -240,7 +240,6 @@ def test_every_expected_id_has_a_case() -> None:
         "config-source",
         "sbom-content",
         "local-file",
-        "local-model",
     }
     # A loom SDK argument's type or value (tests/core/test_loom_args.py).
     library_only |= {

@@ -411,6 +411,8 @@ def enrich_model(
             that is not one): ``option-invalid``, before anything is read.
         pitloom.messages.CodedFileNotFoundError: *source* is given as empty
             (``input-not-found``).
+        pitloom.messages.CodedValueError: *source* is a Hub target
+            (``target-wrong-format``; ``hf-url-invalid`` naming no model).
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the fragment at *output_path* (as
             given).

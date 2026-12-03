@@ -244,6 +244,43 @@ def test_a_relative_id_registry_means_the_callers_directory(
     assert given["id_registry"] is registry
 
 
+@pytest.mark.parametrize("failure", ["offline", "not-found"])
+@pytest.mark.parametrize(
+    "route", ["generate", "generate_git_sbom", "generate_git_project_sbom"]
+)
+def test_a_build_flag_warns_first_when_the_fetch_fails(
+    route: str,
+    failure: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The no-effect ``WARNING:`` is settled before the fetch, so a fetch
+    that fails (offline, or no such repository) still says it, first."""
+
+    def not_found(*_args: Any, **_kwargs: Any) -> Any:
+        raise RemoteSourceError("git.clone-failed", "repository not found")
+
+    monkeypatch.setattr("pitloom.extract.remote.git._resolve", not_found)
+    routes: dict[str, Callable[..., str]] = {
+        "generate": generate,
+        "generate_git_sbom": generate_git_sbom,
+        "generate_git_project_sbom": generate_git_project_sbom,
+    }
+    call = routes[route]
+    with pytest.raises(RemoteSourceError):
+        call(
+            "https://github.com/o/r",
+            build_options=BuildOptions(allow=True),
+            offline=failure == "offline",
+        )
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == (
+        "WARNING: Build: https://github.com/o/r: BuildOptions.allow has no "
+        "effect for a remote repository (it is untrusted: its build backend "
+        "is never run) [option-no-effect]"
+    )
+
+
 def test_a_refused_url_is_raised_with_its_code() -> None:
     """The library surface raises ``RemoteSourceError``; nothing is written."""
     with pytest.raises(RemoteSourceError) as excinfo:

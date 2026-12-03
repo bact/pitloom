@@ -33,7 +33,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`target-ambiguous`](#target-ambiguous) | INFO | The path named for an SBOM is a directory, or a file in it whose name no AI model file has and that is not one, or is missing (a Git URL of README.md), so it does not say by itself what the SBOM describes; Pitloom decided by the rule: a project config makes it a project's, else the directory's one AI model file is read. | 0.23.4 |
 | [`target-ambiguous/git-page`](#target-ambiguousgit-page) | INFO | A Git URL names more than a repository, or names it in another spelling: a web page of a repository (with a branch, tag or commit, a directory or a file), a URL that is not itself a repository's, or a page of a file that is a directory (or of a directory that is a file). Pitloom decided by its rule what the URL names. | 0.25.0 |
 | [`target-ambiguous/hf-url`](#target-ambiguoushf-url) | INFO | A Hugging Face model URL spelt otherwise than https://huggingface.co/<owner>/<name> (hf.co, www.huggingface.co, http://, a scheme or host in another case). Pitloom decided by its rule which model it names. | 0.25.0 |
-| [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project' or to a Git URL entry point, or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
+| [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project', to a Git URL entry point or as the model file to enrich ('loom enrich', enrich_model), or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
 
 ### `config-unsafe`
 
@@ -402,14 +402,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: The target given is not of the kind the command reads: a Hugging
-  Face model given to 'loom project' or to a Git URL entry point, or a file not
-  named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel',
-  'validate-wheel').
+  Face model given to 'loom project', to a Git URL entry point or as the model
+  file to enrich ('loom enrich', enrich_model), or a file not named .whl given
+  as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel').
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the command exits 1; the library raises
   ValueError carrying the code (generate_project_sbom,
-  generate_git_project_sbom, generate_git_sbom and fetch_git_project for a
-  Hugging Face model URL, generate_wheel_sbom for a file not named .whl).
+  generate_git_project_sbom, generate_git_sbom, fetch_git_project and
+  enrich_model for a Hugging Face model, generate_wheel_sbom for a file not
+  named .whl).
 - **The caller may fix**: The caller may run the command the line names, or give
   a wheel file (a built .whl), and run again.
 - **Lines**:
@@ -418,7 +419,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: URL=<url>: a Hugging Face model, not a project; use 'loom model' [target-wrong-format]
   ERROR: URL=<url>: a Hugging Face model, not a project; use generate_model_sbom() [target-wrong-format]
   ERROR: URL=<url>: a Hugging Face model, read from the Hub, not cloned; use generate_model_sbom() [target-wrong-format]
+  ERROR: URL=<url>: a Hugging Face model, not a local model file; use 'loom model' [target-wrong-format]
+  ERROR: URL=<url>: a Hugging Face model, not a local model file; use generate_model_sbom() [target-wrong-format]
   ERROR: FILE=<file>: not a .whl file [target-wrong-format]
   ```
 
-- **Since**: 0.25.0; line 3: 0.25.2
+- **Since**: 0.25.0; lines 3-5: 0.25.2

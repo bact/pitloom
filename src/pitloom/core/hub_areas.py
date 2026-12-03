@@ -23,6 +23,7 @@ __all__ = [
     "HUB_GIT_AREAS",
     "HUB_HOST_PATTERN",
     "HUB_NOT_OWNERS",
+    "HUB_ONE_PART_URL_RE",
     "HUB_SITE_PAGES",
     "first_part_reserved",
     "hub_area_url_short",
@@ -35,6 +36,11 @@ __all__ = [
 #: short name), as a pattern to match in any case.
 HUB_HOST_PATTERN: Final = r"(?:www\.)?(?:huggingface|hf)\.co"
 _HUB_HOST: Final = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
+#: A Hub URL of one path part (a trailing ``/``, a query or a fragment
+#: aside), the part its group: ``/gpt2``. Use it with ``fullmatch``.
+HUB_ONE_PART_URL_RE: Final = re.compile(
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
+)
 
 #: The areas whose repositories are Git repositories, not models: a Space,
 #: a dataset, a kernel (``/spaces/<id>``, ``/datasets/<id>``, ``/kernels/<id>``).
