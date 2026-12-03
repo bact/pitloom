@@ -99,7 +99,8 @@ def license_from_candidates(
     """``(id, provenance)`` from the first of *candidates* (see
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`)
     that states an id or expression, or whose text LicenseID identifies
-    (the manifest's *stated* licence winning a tie, see
+    (the manifest's *stated* licence winning among the licences ranked
+    first, see
     :func:`read_license_text`); ``None`` when none does, or when a licence
     file holding the texts of several licences comes first: a later file
     names one licence of several, not the project's."""
@@ -121,8 +122,9 @@ def license_from_candidates(
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
     """Whether LicenseID reads the whole stated licence *text* (a ``License``
     header holding a licence body) as the licence *detected* from a file,
-    *hint* (the licence the ``License ::`` classifiers name) winning a
-    tie as for the file (:func:`read_license_text`). A name too short
+    *hint* (the licence the ``License ::`` classifiers name) winning
+    among the licences ranked first, as for the file
+    (:func:`read_license_text`). A name too short
     to be a licence body (``Apache Software License``) is read as nothing:
     ``False``. The caller passes text only: an id or expression is a claim
     of its own, never read as a body."""

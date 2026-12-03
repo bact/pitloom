@@ -116,10 +116,10 @@ def license_from_dist_files(
     files are read by :func:`dist_license_files`, the rule by
     :func:`~pitloom.extract._license.license_from_candidates`: the first
     file LicenseID identifies, none after a file holding the texts of
-    several licences; the licence its ``License ::`` classifiers name wins a
-    tie (a verbatim LGPL-3.0 text scores ``-only`` and ``-or-later``
-    alike; ``LGPLv3+`` says which). Each provenance is *source* with the
-    file's ``RECORD`` entry as ``File``.
+    several licences; the licence its ``License ::`` classifiers name wins
+    among the licences ranked first (a verbatim LGPL-3.0 text scores
+    ``-only`` and ``-or-later`` alike; ``LGPLv3+`` says which). Each
+    provenance is *source* with the file's ``RECORD`` entry as ``File``.
 
     ``None`` too when the ``License ::`` classifiers name several licences
     (python-dateutil's ``BSD License`` and ``Apache Software License``): a
@@ -156,7 +156,8 @@ def with_dist_license_files(
     declaration: an absent or blank licence, or ``UNKNOWN``/``NOASSERTION``
     (a placeholder, no claim), gives way to the files' licence; stated text
     LicenseID reads as the files' licence (a ``License`` header holding the
-    licence body, the classifiers' licence winning a tie:
+    licence body, the classifiers' licence winning among the licences
+    ranked first:
     :func:`~pitloom.extract._license.stated_text_agrees`) is that licence,
     its provenance keeping the text as ``Normalized-From``; other stated
     text (``Apache Software License``) stays, the files' licence a second

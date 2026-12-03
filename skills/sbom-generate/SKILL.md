@@ -68,7 +68,7 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 ## Requirements
 
-- Python >= 3.10 and **pitloom >= 0.25.1** (with LicenseID 0.10.1; the
+- Python >= 3.10 and **pitloom >= 0.25.1** (with the LicenseID it requires; the
   licence readings, codes and preflight below are 0.25.1's):
   `pip install "pitloom>=0.25.1"`, or run ephemeral via `uvx`/`pipx`. Extras
   take the floor after the extra: `"pitloom[ai]>=0.25.1"`.

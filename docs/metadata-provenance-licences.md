@@ -246,13 +246,14 @@ file would narrow). The rule that reads them is the one for a project's
 own licence files: the first file LicenseID identifies gives the licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`); a file
 holding the texts of several licences ends the search with none, and the
-licence its `License ::` classifiers name wins a tie (`LGPLv3+` makes
+licence its `License ::` classifiers name wins among the licences ranked
+first (`LGPLv3+` makes
 a verbatim LGPL 3 text `LGPL-3.0-or-later`). The files are the
 dependency's own statement, as its metadata is, so what they give is
 declared. In place of an absent value or `NOASSERTION`/`UNKNOWN`, it is
 the licence. A stated text LicenseID reads as the same licence (a
 `License` header holding the licence body, the classifiers' licence
-winning a tie) gives one declared licence, its provenance keeping
+winning among the licences ranked first) gives one declared licence, its provenance keeping
 the text as `Normalized-From`. Other stated text stays declared beside
 the files' licence, with a conflict annotation: a short name LicenseID
 reads as nothing (`Apache Software License` is no SPDX List name, so it
