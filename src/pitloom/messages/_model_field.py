@@ -201,7 +201,9 @@ _FRAGMENT_FILL: Final = (
 #: fragment cannot carry, ended by what records it on each surface (the
 #: hook makes no fragment).
 FRAGMENT_DATASET_FILL_LINES: Final = Twins.no_hook(
-    cli=Line(level="WARNING", template=_FRAGMENT_FILL + "use --enrich to record it"),
+    cli=Line(
+        level="WARNING", template=_FRAGMENT_FILL + "loom model --enrich records it"
+    ),
     library=Line(
         level="WARNING",
         template=_FRAGMENT_FILL + "generate_model_sbom(enrich=True) records it",
@@ -218,7 +220,8 @@ FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
     "into that dataset, so it cannot carry the location. Said once per "
     "dataset.",
     did="Wrote the fragment without the location; the model's SBOM made "
-    "with enrichment (--enrich, generate_model_sbom(enrich=True)) records it.",
+    "with enrichment (loom model --enrich, generate_model_sbom(enrich=True)) "
+    "records it.",
     effect="thinner",
     actor="user",
     advice="Tell the user the merged SBOM lacks the dataset's location from "

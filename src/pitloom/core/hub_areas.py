@@ -25,21 +25,27 @@ __all__ = [
     "HUB_NOT_OWNERS",
     "HUB_ONE_PART_URL_RE",
     "HUB_SITE_PAGES",
+    "HUB_URL_FLAGS",
     "first_part_reserved",
     "hub_area_url_short",
     "hub_url_dot_segment",
     "is_hub_git_area",
+    "is_hub_host",
     "is_hub_model_id",
 ]
 
 #: The Hub's hosts (``huggingface.co``, its ``www.`` form and the ``hf.co``
-#: short name), as a pattern to match in any case.
-HUB_HOST_PATTERN: Final = r"(?:www\.)?(?:huggingface|hf)\.co"
-_HUB_HOST: Final = re.compile(HUB_HOST_PATTERN, re.IGNORECASE)
+#: short name), as a pattern that matches them in any ASCII case, its flags
+#: inline: a Unicode lookalike (``huggıngface.co``, with U+0131) is none.
+HUB_HOST_PATTERN: Final = r"(?ai:(?:www\.)?(?:huggingface|hf)\.co)"
+#: The flags of every pattern matching a Hub URL: any case, ASCII only (with
+#: Unicode case folding, ``ı`` matches ``i`` and ``ſ`` matches ``s``).
+HUB_URL_FLAGS: Final = re.IGNORECASE | re.ASCII
+_HUB_HOST: Final = re.compile(HUB_HOST_PATTERN)
 #: A Hub URL of one path part (a trailing ``/``, a query or a fragment
 #: aside), the part its group: ``/gpt2``. Use it with ``fullmatch``.
 HUB_ONE_PART_URL_RE: Final = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", re.IGNORECASE
+    rf"https?://{HUB_HOST_PATTERN}/([^/?#]+)/?(?:[?#].*)?", HUB_URL_FLAGS
 )
 
 #: The areas whose repositories are Git repositories, not models: a Space,
@@ -61,6 +67,13 @@ HUB_NOT_OWNERS: Final = HUB_GIT_AREAS | frozenset(
 
 #: The site's own pages (``/docs``, ``/learn``, ``/models``): no repository.
 HUB_SITE_PAGES: Final = HUB_NOT_OWNERS - HUB_GIT_AREAS
+
+
+def is_hub_host(host: str) -> bool:
+    """Whether *host* is one of the Hub's hosts (:data:`HUB_HOST_PATTERN`),
+    in any ASCII case. *host* is a URL's whole ``netloc`` or its ``hostname``: a
+    netloc with a port or credentials is no Hub host."""
+    return _HUB_HOST.fullmatch(host) is not None
 
 
 def _ascii_folded(part: str) -> str:
@@ -123,7 +136,7 @@ def hub_area_url_short(url: str) -> bool:
     short. *url* is one ``urlsplit`` parses."""
     parts = urlsplit(url.strip())
     segments = [part for part in parts.path.split("/") if part]
-    if _HUB_HOST.fullmatch(parts.hostname or "") is None or not segments:
+    if not is_hub_host(parts.hostname or "") or not segments:
         return False
     if not is_hub_git_area(segments[0]):
         return False
@@ -138,6 +151,6 @@ def hub_url_dot_segment(url: str) -> bool:
     ``/spaces/./o`` the short ``/spaces/o``). Every Hub route refuses one
     before reading its parts. *url* is one ``urlsplit`` parses."""
     parts = urlsplit(url.strip())
-    if _HUB_HOST.fullmatch(parts.hostname or "") is None:
+    if not is_hub_host(parts.hostname or ""):
         return False
     return any(unquote(part) in (".", "..") for part in parts.path.split("/"))

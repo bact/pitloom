@@ -116,6 +116,7 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         ("https://huggingface.co/", False),
         ("https://github.com/kernels/org", False),
         ("https://huggingface.co.evil/spaces/o", False),
+        ("https://hugg\u0131ngface.co/spaces/o", False),  # dotless i: not ASCII
     ],
     ids=[
         "kernel-org",
@@ -143,6 +144,7 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         "host-only",
         "other-host",
         "lookalike-host",
+        "dotless-i-host",
     ],
 )
 def test_hub_area_url_short_names_no_repository(url: str, short: bool) -> None:

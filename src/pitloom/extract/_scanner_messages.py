@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -65,13 +66,21 @@ def scrub(text: str, path: Path | None, stable_path: str) -> str:
     is written (escaped, in quotes, when it holds a control character).
     Replaced after *text* is made one line: the stable path keeps its own
     white space, and a control character in it cannot turn the whole text
-    into one escaped literal that is no longer the reader's line."""
+    into one escaped literal that is no longer the reader's line. A path
+    the reader already wrote as a ``FILE=`` value is replaced with its
+    quotes, so it is not quoted twice."""
     text = one_line(text)
-    if path is not None:
-        stable = FIELDS["file"].write(stable_path)
-        for form in _path_forms(path):
-            text = text.replace(form, stable)
-    return text
+    if path is None:
+        return text
+    stable = FIELDS["file"].write(stable_path)
+    forms = _path_forms(path)
+    # A value the reader wrote as a field (quoted) is replaced whole, and in
+    # one pass, so neither it nor the stable path is quoted again.
+    spellings = {FIELDS["file"].write(form) for form in forms} | set(forms)
+    found = re.compile(
+        "|".join(map(re.escape, sorted(spellings, key=len, reverse=True)))
+    )
+    return found.sub(lambda _: stable, text)
 
 
 def detail(exc: BaseException, path: Path | None, stable_path: str) -> str:

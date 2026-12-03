@@ -25,8 +25,9 @@ loom model https://huggingface.co/mistralai/Mistral-7B-v0.1
 loom model Qwen/Qwen3-235B-A22B
 ```
 
-The `www.huggingface.co` and `hf.co` forms, `http://` and any case of the host
-are read as `https://huggingface.co/...`, with one `INFO:` line saying so
+The `www.huggingface.co` and `hf.co` forms, `http://` and any ASCII case of
+the host are read as `https://huggingface.co/...` (a Unicode lookalike such
+as `huggıngface.co` is no Hub host), with one `INFO:` line saying so
 ([`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url)):
 `INFO: URL=<url>: read as Hugging Face model <target> [target-ambiguous/hf-url]`.
 A page URL of a model (`https://hf.co/owner/name/tree/main`, or another
@@ -196,9 +197,10 @@ which Pitloom does not do. To get a model file's fields, download it and run
 
 Each dataset the model card lists (`datasets:`, else the Hub's
 `dataset:*` tags) that is a Hub dataset id is located at its page,
-`https://huggingface.co/datasets/<id>`; one listed as that page is named by
-its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id whose
-owner is a reserved Hub name (see
+`https://huggingface.co/datasets/<id>`; one listed as that page (on any
+Hub host, in any ASCII case: `hf.co`, `www.huggingface.co`) is named by
+its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id
+whose owner is a reserved Hub name (see
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds)),
 another URL) keeps its text as the name and gets no download location. A
 local model card's `datasets:` (`--enrich`, `loom enrich`) names a dataset

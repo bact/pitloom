@@ -114,6 +114,9 @@ _GIT_AREAS = [
         "https://example.com/model",
         "https://github.com/owner/hf.co",
         "https://huggingface.co.evil.example/owner/name",
+        "https://hugg\u0131ngface.co/owner/name",  # Unicode folds U+0131 to i
+        "https://HUGG\u0130NGFACE.CO/owner/name",
+        "http\u017f://hf.co/owner/name",  # and U+017F to s
         "https://huggingface.co/owner",
         "",
     ],

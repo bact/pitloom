@@ -35,6 +35,7 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.unrecordable import notice_unrecordable
+from pitloom.logging_config import loggable
 from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.text import warn_lone_surrogates
 
@@ -209,7 +210,12 @@ def settle_read_text(meta: AiModelMetadata, fmt: str, where: str) -> None:
     (:func:`~pitloom.extract.ai_model.unrecordable.notice_unrecordable`).
     Called once per model, before anything is derived from its text (an
     id, a name): by :func:`cap_and_warn` for a model file, by
-    ``read_huggingface`` for a Hugging Face model."""
+    ``read_huggingface`` for a Hugging Face model. A model file's path is
+    kept as read for its later warnings first
+    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`)."""
+    shown = meta.format_info.shown_path
+    if shown is not None:
+        meta.format_info.logged_path = loggable(shown)
     if escape_lone_surrogates_in(meta)[1]:
         warn_lone_surrogates(log, file=where, model_format=fmt)
     warn_name_cut(meta, fmt, where)
