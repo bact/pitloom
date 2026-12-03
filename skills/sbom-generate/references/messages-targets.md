@@ -21,7 +21,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`config-unsafe`](#config-unsafe) | INFO | The [tool.pitloom] settings of a project fetched from a Git URL, or of an sdist downloaded from a PyPI URL, if it has any, are not applied: they could point Pitloom at files, a registry or the network as the project chooses, and the project is untrusted. | 0.23.4 |
 | [`config-unsafe/build-code`](#config-unsafebuild-code) | WARNING | The build configuration of a project fetched from a Git URL names Python code of the repository that listing the wheel's files would run: a Hatchling metadata hook, a setuptools cmdclass or attr version, a PDM build hook (pdm_build.py or custom-hook) or run-setuptools; or a setup.cfg [global] section, which sets setuptools' own options (where it reads files from, which command code it loads). The repository is untrusted, so that code is not run and those options are not set. The line names the file that holds the settings and the settings ignored. | 0.23.4 |
-| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists. | 0.25.0 |
+| [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names no owner (/gpt2, /gpt2/tree/main). A model card's base_model link of those shapes is still read. | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
@@ -33,7 +33,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`target-ambiguous`](#target-ambiguous) | INFO | The path named for an SBOM is a directory, or a file in it whose name no AI model file has and that is not one, or is missing (a Git URL of README.md), so it does not say by itself what the SBOM describes; Pitloom decided by the rule: a project config makes it a project's, else the directory's one AI model file is read. | 0.23.4 |
 | [`target-ambiguous/git-page`](#target-ambiguousgit-page) | INFO | A Git URL names more than a repository, or names it in another spelling: a web page of a repository (with a branch, tag or commit, a directory or a file), a URL that is not itself a repository's, or a page of a file that is a directory (or of a directory that is a file). Pitloom decided by its rule what the URL names. | 0.25.0 |
 | [`target-ambiguous/hf-url`](#target-ambiguoushf-url) | INFO | A Hugging Face model URL spelt otherwise than https://huggingface.co/<owner>/<name> (hf.co, www.huggingface.co, http://, a scheme or host in another case). Pitloom decided by its rule which model it names. | 0.25.0 |
-| [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project', or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
+| [`target-wrong-format`](#target-wrong-format) | ERROR | The target given is not of the kind the command reads: a Hugging Face model given to 'loom project', to a Git URL entry point or as the model file to enrich ('loom enrich', enrich_model), or a file not named .whl given as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel'). | 0.25.0 |
 
 ### `config-unsafe`
 
@@ -93,14 +93,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a
   Hub URL of an id no repository can have (/a/b--c), or one of the site's own
   pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub
-  reserves (docs/hub, kernels/gemm) where no local path of that name exists.
+  reserves (docs/hub, kernels/gemm) where no local path of that name exists, or
+  a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names
+  no owner (/gpt2, /gpt2/tree/main). A model card's base_model link of those
+  shapes is still read.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing and sent no request: 'loom model', 'loom
   project' and 'loom generate' exit 1; generate, generate_model_sbom,
-  generate_project_sbom, generate_git_project_sbom and read_huggingface raise
-  ValueError carrying the code. An http(s) URL on huggingface.co or hf.co that
-  is no Space, dataset or kernel is taken as a model URL, so a malformed one
-  says this, not that a model file is not found.
+  generate_project_sbom, generate_git_project_sbom, generate_git_sbom,
+  fetch_git_project and read_huggingface raise ValueError carrying the code,
+  before huggingface_hub is imported or any option is settled. An http(s) URL on
+  huggingface.co or hf.co that is no Space, dataset or kernel is taken as a
+  model URL, so a malformed one says this, not that a model file is not found.
 - **Tell the user**: the URL or id was not read, as the line gives it. They
   check it (a local path may be mistyped) and run again; a Space, dataset or
   kernel is given by its full https://huggingface.co/<area>/<owner>/<name> URL.
@@ -113,9 +117,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: URL=<url>: a Hugging Face site page, not a model repository [hf-url-invalid]
   ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a dataset as huggingface.co/datasets/<name> or longer [hf-url-invalid]
   ERROR: URL=<url>: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path [hf-url-invalid]
+  ERROR: URL=<url>: a path part decodes to . or ..; give the URL without it [hf-url-invalid]
+  ERROR: URL=<url>: names no owner; give huggingface.co/<owner>/<name> (the Hub moved one-part models under an owner, e.g. openai-community/gpt2) [hf-url-invalid]
   ```
 
-- **Since**: 0.25.0; lines 2-4: 0.25.2
+- **Since**: 0.25.0; lines 2-6: 0.25.2
 
 ### `input-not-found`
 
@@ -396,13 +402,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
   nothing for it (exit 1).
 - **Means**: The target given is not of the kind the command reads: a Hugging
-  Face model given to 'loom project', or a file not named .whl given as a wheel
-  ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel').
+  Face model given to 'loom project', to a Git URL entry point or as the model
+  file to enrich ('loom enrich', enrich_model), or a file not named .whl given
+  as a wheel ('loom wheel', 'embed-wheel', 'verify-wheel', 'validate-wheel').
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the command exits 1; the library raises
-  ValueError carrying the code (generate_project_sbom and
-  generate_git_project_sbom for a Hugging Face model URL, generate_wheel_sbom
-  for a file not named .whl).
+  ValueError carrying the code (generate_project_sbom,
+  generate_git_project_sbom, generate_git_sbom, fetch_git_project and
+  enrich_model for a Hugging Face model, generate_wheel_sbom for a file not
+  named .whl).
 - **The caller may fix**: The caller may run the command the line names, or give
   a wheel file (a built .whl), and run again.
 - **Lines**:
@@ -410,5 +418,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   ERROR: URL=<url>: a Hugging Face model, not a project; use 'loom model' [target-wrong-format]
   ERROR: URL=<url>: a Hugging Face model, not a project; use generate_model_sbom() [target-wrong-format]
+  ERROR: URL=<url>: a Hugging Face model, read from the Hub, not cloned; use generate_model_sbom() [target-wrong-format]
+  ERROR: URL=<url>: a Hugging Face model, not a local model file; use 'loom model' [target-wrong-format]
+  ERROR: URL=<url>: a Hugging Face model, not a local model file; use generate_model_sbom() [target-wrong-format]
   ERROR: FILE=<file>: not a .whl file [target-wrong-format]
   ```
+
+- **Since**: 0.25.0; lines 3-5: 0.25.2

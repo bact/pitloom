@@ -118,12 +118,10 @@ def test_enrich_model_rejects_huggingface_source() -> None:
     """A Hugging Face source has no local enrichment to run -- HF model
     cards are already parsed natively -- so enrich_model() must reject it
     with a clear error rather than silently doing nothing."""
-    with pytest.raises(
-        ValueError, match="^source: must be a local model file"
-    ) as raised:
+    with pytest.raises(ValueError, match="^URL=org/model-id: ") as raised:
         enrich_model("org/model-id")
-    assert code_of(raised.value) == "option-invalid"
-    assert str(raised.value).endswith("got a string 'org/model-id'")
+    assert code_of(raised.value) == "target-wrong-format"
+    assert str(raised.value).endswith("use generate_model_sbom()")
 
 
 def test_enrich_model_and_generate_model_sbom_reference_matching_ai_package_id() -> (

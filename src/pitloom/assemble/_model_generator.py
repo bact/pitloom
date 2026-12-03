@@ -45,7 +45,12 @@ from pitloom.enrich import run_enrichers
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.model_target import model_path_of, read_model_file
 from pitloom.extract.project import resolve_project_with_lockfile
-from pitloom.extract.remote import is_huggingface_source, read_huggingface
+from pitloom.extract.remote import (
+    is_huggingface_source,
+    read_huggingface,
+    refuse_hub_enrich_source,
+    require_hf_model_id,
+)
 from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.id_registry import (
     Alias,
@@ -59,17 +64,10 @@ from pitloom.id_registry import (
 from pitloom.id_registry.import_keys import name_key_reason
 from pitloom.logging_config import configure_logging
 from pitloom.messages import CodedValueError, url_text
-from pitloom.messages.config import (
-    Parameter,
-    invalid_value,
-    require_path_argument,
-)
+from pitloom.messages.config import require_path_argument
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import info_name_key
-from pitloom.messages.pypi import (
-    MODEL_URL_LINES,
-    PYPI_URL_UNUSABLE,
-)
+from pitloom.messages.pypi import MODEL_URL_LINES, PYPI_URL_UNUSABLE
 from pitloom.messages.targets import MODEL_FILE_KIND, refuse_empty_input
 
 log = logging.getLogger(__name__)
@@ -304,6 +302,7 @@ def generate_model_sbom(
     is_hf = is_huggingface_source(source_str)
     if is_hf:
         source_str = source_str.strip()
+        require_hf_model_id(source_str)  # refused before any option settles
     settle_inert(
         HF if is_hf else MODEL_FILE,
         source_str,
@@ -412,6 +411,8 @@ def enrich_model(
             that is not one): ``option-invalid``, before anything is read.
         pitloom.messages.CodedFileNotFoundError: *source* is given as empty
             (``input-not-found``).
+        pitloom.messages.CodedValueError: *source* is a Hub target
+            (``target-wrong-format``; ``hf-url-invalid`` naming no model).
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the fragment at *output_path* (as
             given).
@@ -423,8 +424,7 @@ def enrich_model(
         require_path_argument(project_target, "project_target")
     refuse_empty_input(source, MODEL_FILE_KIND)
     source_str = str(source)
-    if is_huggingface_source(source_str):
-        raise invalid_value(Parameter("source"), "local-model", got=source_str)
+    refuse_hub_enrich_source(source_str)
     # The CLI passes use_lockfile through, so this is the one layer that
     # settles it, before any work (an sdist project target as a project).
     if project_target is None:
@@ -472,7 +472,7 @@ def enrich_model(
             project_dir, base_metadata, resolved_registry
         )
 
-    model = _read_local_model(model_path)
+    model = _read_local_model(model_path, source_str)  # named as typed
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
     enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)

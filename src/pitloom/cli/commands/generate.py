@@ -13,6 +13,7 @@ from typing import Any
 
 from pitloom.assemble import (
     generate,
+    refuse_malformed_hf_target,
     target_is_git_url,
     target_is_pypi_url,
     target_resolves_to_project,
@@ -120,6 +121,8 @@ def _run_generate_command(args: argparse.Namespace) -> int:
     # explicitly named config applies, and generate() settles every option
     # the target cannot use.
     target = str(args.target).strip()
+    # A Hub target that names no model is refused before any option warns.
+    refuse_malformed_hf_target(target)
     build_options = build_options_from_args(args).settle_not_applicable(
         target, NON_PROJECT_TARGET_REASON
     )

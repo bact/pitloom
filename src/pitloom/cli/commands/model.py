@@ -111,7 +111,7 @@ def _run_hf_model(args: argparse.Namespace, target: str) -> int:
     if args.verbose:
         log_verbose(HF_MODEL=model_id, OUTPUT_PATH=output_path)
     # Given as typed, as loom generate gives it: a URL is read as one (a
-    # model with a one-part id, a refusal naming no local path), and its
+    # refusal naming no local path), and its
     # rewrite is said by read_huggingface. The same subject
     # generate_model_sbom() settles its own options under.
     source = target.strip()

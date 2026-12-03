@@ -62,7 +62,7 @@ The SBOM's `name` is not the key: `loom model` names a Hub model by the ID
 given, as the Hub spells it
 ([Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)),
 and a loom fragment by the name declared. A model the Hub has moved
-(`gpt2`, now `openai-community/gpt2`) keeps the ID given, so its key does not
+(`org-a/llama`, now `org-b/llama`) keeps the ID given, so its key does not
 depend on whether the Hub answered; to key it by the new ID, give that ID in
 every run that names the model. `IdRegistry.register()` stores the key it is
 given: pass `pitloom.id_registry.model_name_key(name)` for a model's name. An

@@ -156,8 +156,10 @@ uvx --from "pitloom[huggingface_hub]>=0.25.1" loom model mistralai/Mistral-7B-v0
   -o mistral.spdx3.json --pretty
 ```
 
-A model page URL works too (`https://huggingface.co/gpt2/tree/main` is read as
-`gpt2`). An id or URL the Hub knows no model for (a private model read without
+A model page URL works too (`https://huggingface.co/owner/name/tree/main` is
+read as `owner/name`); a one-part id's URL (`https://huggingface.co/gpt2`) names
+no owner and is refused (`hf-url-invalid`): relay its advice to give
+`owner/name`. An id or URL the Hub knows no model for (a private model read without
 a token answers the same) is one `ERROR: ... [input-not-found/hub]`, no SBOM,
 exit 1: relay its `HF_TOKEN`/`hf auth login` advice; never sign in for the
 user. A gated model is read; a file it holds without access, a timeout or a

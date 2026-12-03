@@ -37,9 +37,9 @@ from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.model_target import AUTO, MODEL, PROJECT
+from pitloom.extract.remote import refuse_hub_model_target
 from pitloom.extract.remote.git import fetch_git_project
 from pitloom.extract.remote.git_target import resolve_git_target
-from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import configure_logging
 from pitloom.messages import GIT_FRAME, emit
@@ -47,6 +47,7 @@ from pitloom.messages.config import require_choice_argument, require_text_argume
 from pitloom.messages.targets import (
     CONFIG_UNSAFE,
     CONFIG_UNSAFE_REMOTE_LINE,
+    HUB_MODEL_NOT_GIT_LINE,
 )
 
 log = logging.getLogger(__name__)
@@ -137,7 +138,11 @@ def generate_git_sbom(
             not be fetched, the named file is not in it
             (``git.path-not-found``), or ``git.no-project``.
         pitloom.messages.CodedValueError: *url* is empty or white space
-            only, or *sbom_kind* is none of the three (``option-invalid``); no
+            only, or *sbom_kind* is none of the three (``option-invalid``); a
+            Hugging Face model URL (``target-wrong-format``, naming
+            :func:`~pitloom.assemble.generate_model_sbom`) or a malformed
+            one (``hf-url-invalid``), before any request or option warning
+            (:func:`~pitloom.extract.remote.refuse_hub_model_target`); no
             model file to read
             (``model-wrong-format``, ``project-or-model-not-found``), several
             (``model-ambiguous``), or a Git LFS pointer (``lfs-pointer``).
@@ -146,6 +151,9 @@ def generate_git_sbom(
     refuse_empty_output(output_path)
     require_text_argument(url, "url")
     require_choice_argument(sbom_kind, "sbom_kind", GIT_SBOM_KINDS, "one-of-sbom-kind")
+    # A Hub model is refused before any option warns; the fetch checks it
+    # again for a direct fetch_git_project() call.
+    refuse_hub_model_target(url, line=HUB_MODEL_NOT_GIT_LINE)
     policy = resolve_fetch_policy(
         pitloom_config,
         offline=offline,
@@ -292,11 +300,9 @@ def generate_git_project_sbom(
         ValueError: *url* is empty or white space only (``option-invalid``,
             from :func:`generate_git_sbom`), a Hugging Face model URL
             (``target-wrong-format``), or a malformed one
-            (``hf-url-invalid``):
-            :func:`~pitloom.extract.remote.huggingface.refuse_hub_model_target`.
+            (``hf-url-invalid``), from :func:`generate_git_sbom`.
     """
     configure_logging()
-    refuse_hub_model_target(url)
     return generate_git_sbom(
         url,
         sbom_kind=PROJECT,

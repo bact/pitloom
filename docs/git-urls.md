@@ -93,7 +93,9 @@ from the server's own branches and tags, longest match first.
   `.../kernels/...`) is a Git
   repository and is fetched like any other (Git LFS files stay pointers; see
   below). A Space or kernel URL names `<area>/<owner>/<name>`, a dataset URL
-  at least `datasets/<name>` (a legacy one-part id, `datasets/squad`). A
+  at least `datasets/<name>` (a legacy one-part id, `datasets/squad`); an
+  owner named like a page (`datasets/raw/<name>`) is an owner. A Hub URL with
+  a `.` or `..` path part is refused before any request, whatever its area. A
   shorter one (`huggingface.co/kernels/<org>`, which the Hub answers with the
   organisation's page, or `huggingface.co/spaces` alone) is refused before
   any request

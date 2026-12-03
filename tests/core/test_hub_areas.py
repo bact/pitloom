@@ -27,6 +27,7 @@ from pitloom.core.hub_areas import (
     HUB_SITE_PAGES,
     first_part_reserved,
     hub_area_url_short,
+    hub_url_dot_segment,
     is_hub_git_area,
     is_hub_model_id,
 )
@@ -100,8 +101,14 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         ("https://huggingface.co/kernels/o/tree/main", True),
         ("https://huggingface.co/spaces/o/blob/main/app.py", True),
         ("https://huggingface.co/spaces/o/resolve/main/a.bin", True),
-        ("https://huggingface.co/datasets/tree/main", True),
+        # A dataset's page kind is looked for from its name position too:
+        # datasets/tree/main is datasets/tree (the clone then says).
+        ("https://huggingface.co/datasets/tree/main", False),
         ("https://huggingface.co/datasets/squad/tree/main", False),
+        ("https://huggingface.co/datasets/raw/mydata", False),
+        ("https://huggingface.co/datasets/edit/mydata/tree/main", False),
+        ("https://huggingface.co/datasets/tree/mydata.git", False),
+        ("https://huggingface.co/datasets/commits/d/blob/main/x", False),
         ("https://huggingface.co/spaces/o/tree", False),  # a Space named tree
         ("https://huggingface.co/spaces/raw/foo", False),  # owner named raw
         ("https://huggingface.co/kernels/commit/gemm", False),
@@ -123,8 +130,12 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
         "kernel-org-page",
         "space-owner-file",
         "space-owner-resolve",
-        "dataset-area-page",
+        "dataset-owner-named-tree-short",
         "dataset-one-part-page",
+        "dataset-owner-named-raw",
+        "dataset-owner-named-edit-page",
+        "dataset-owner-named-tree-git",
+        "dataset-owner-named-commits-file",
         "space-named-tree",
         "space-owner-named-raw",
         "kernel-owner-named-commit",
@@ -137,6 +148,25 @@ def test_is_hub_git_area_folds_ascii_only(part: str, area: bool) -> None:
 def test_hub_area_url_short_names_no_repository(url: str, short: bool) -> None:
     """A Space or kernel needs three parts, a dataset two (``squad``)."""
     assert hub_area_url_short(url) is short
+
+
+@pytest.mark.parametrize(
+    ("url", "dotted"),
+    [
+        ("https://huggingface.co/spaces/./o", True),
+        ("https://huggingface.co/kernels/acme/gemm/../..", True),
+        ("https://hf.co/spaces/%2e%2E/o/m", True),
+        ("https://huggingface.co/o/m/.%2e?x=1", True),
+        ("https://huggingface.co/o/m/...", False),
+        ("https://huggingface.co/o/m.", False),
+        ("https://huggingface.co/o/m?x=/../", False),
+        ("https://github.com/o/../m", False),
+    ],
+    ids=["dot", "dot-dot", "encoded", "mixed", "three", "suffix", "query", "other"],
+)
+def test_hub_url_dot_segment(url: str, dotted: bool) -> None:
+    """A ``.`` or ``..`` part of a Hub URL's path, decoded; not its query."""
+    assert hub_url_dot_segment(url) is dotted
 
 
 @pytest.mark.parametrize("first", _READERS)

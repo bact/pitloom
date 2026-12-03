@@ -189,15 +189,15 @@ def test_the_library_names_a_relative_registry_as_given_where_it_looks(
 @pytest.mark.parametrize(
     "url",
     [
-        "https://huggingface.co/only-one-segment",
+        "https://huggingface.co/a/b--c",
         "https://huggingface.co",
         "https://huggingface.co/",
         "HTTP://WWW.HF.CO/",
         "https://huggingface.co:8080/o/m",
         "https://u:SECRET@huggingface.co/o/m",
-        " https://huggingface.co/owner\t",
+        " https://huggingface.co/o/m.git\t",
     ],
-    ids=["one-segment", "no-path", "root", "upper-case", "port", "userinfo", "pad"],
+    ids=["no-repo-id", "no-path", "root", "upper-case", "port", "userinfo", "pad"],
 )
 def test_a_malformed_hub_url_is_hf_url_invalid_on_every_surface(
     url: str,

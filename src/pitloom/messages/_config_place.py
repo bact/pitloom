@@ -267,7 +267,6 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "url-credentials-mode": '"warn" or "refuse"',
         "sbom-content": "an SBOM, not empty or white space only",
         "local-file": "a local file, not a URL",
-        "local-model": "a local model file, not a Hugging Face model",
         "path": "a path (a str or an os.PathLike)",
         "list-of-strings": "a list or tuple of strings",
         "list-of-paths": "a list or tuple of paths",
