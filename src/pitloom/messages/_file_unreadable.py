@@ -161,9 +161,10 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     "Python file read for the model usage scan whose coding cookie names "
     "no other encoding, or names no usable codec (a cookie that names no "
     "codec Pitloom can use is ignored without a message, though Python "
-    "would refuse the file; the file is read as UTF-8), a file whose first "
-    "4096 bytes hold an SPDX- tag or the word copyright, read for its file "
-    "header (for file scanning; a Python file as for the usage scan) "
+    "would refuse the file; the file is read as UTF-8), a file read for its "
+    "file header whose line opening (after a comment marker) with an SPDX- "
+    "tag or the word copyright, in its first 30 non-blank lines, is not "
+    "UTF-8 (a Python file read as for the usage scan) "
     "(a WARNING:), or an SBOM "
     "given to embed or to import into an ID registry, an ID registry file "
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
@@ -196,7 +197,7 @@ FILE_UNREADABLE_NOT_DECLARED_ENCODING: Final = Message(
         ),
     ),
     summary="A Python file read for the model usage scan, or for its file "
-    "header (for file scanning), is not text of the "
+    "header (for its file header), is not text of the "
     "encoding its coding cookie (a '# coding: <name>' comment in its first "
     "two lines) names, so Python could not run it either. The failure names "
     "the decoder that failed, which may be a family name such as charmap "

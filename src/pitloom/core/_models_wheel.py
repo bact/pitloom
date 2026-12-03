@@ -70,11 +70,12 @@ def _resolve_file_header_extras(
     lfs_pointer: bool = False,
 ) -> FileHeaderExtras:
     """The header/content-type fields of *raw_bytes*, read from *file* (its
-    ``physical_path``, as a warning names it). An *lfs_pointer*'s text is
-    not the content: no header is parsed and no content type detected,
-    though a config override still applies (it names the path)."""
+    ``physical_path``; a warning names it project-relative). An
+    *lfs_pointer*'s text is not the content: no header is parsed and no
+    content type detected, though a config override still applies."""
+    named = project_relative_or_fallback(file, distribution_path)
     header = (
-        scan_config.parse_header(raw_bytes, distribution_path, file)
+        scan_config.parse_header(raw_bytes, distribution_path, named)
         if scan_config.parse_header and not lfs_pointer
         else None
     )

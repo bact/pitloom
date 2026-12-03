@@ -54,9 +54,8 @@ class Limits:
             ``maxn``; real models cost about a million (``lid.176.ftz``)
             to, by estimate, two billion units (two million words or more,
             ``maxn`` 6). The bound is on work, not memory: the loader keeps
-            each n-gram's id, about 16 bytes per dictionary byte with
-            ``maxn`` 3 (more for a larger ``maxn``), so a file near the
-            bound can need over 10 GB.
+            each n-gram's id, up to about 1.7 bytes per unit (``maxn`` 1,
+            measured), so a file near the bound can need about 17 GB.
     """
 
     max_pickle_opcodes: int = 250_000

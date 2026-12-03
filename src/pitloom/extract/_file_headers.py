@@ -43,7 +43,7 @@ import fnmatch
 import logging
 import mimetypes
 import re
-from codecs import getincrementaldecoder
+from codecs import BOM_UTF8
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -52,7 +52,7 @@ from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import MAGIKA, import_failed, not_installed
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._usage_parse import decode_python
+from pitloom.extract._usage_parse import decode_text, python_encoding
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
@@ -87,9 +87,14 @@ _SPDX_LICENSE_TAG_RE = re.compile(r"^SPDX-License-Identifier:\s*(.+?)\s*$")
 # Not copyright_notices.COPYRIGHT_NOTICE_LINE_RE: that one reads a whole
 # licence file, this one a source file's leading comments.
 _BARE_COPYRIGHT_RE = re.compile(r"^Copyright\s+(?:\(c\)|©)?\s*\S.*$", re.IGNORECASE)
-#: What marks a head as stating a header line the scan reads, in ASCII: an
-#: undecodable head with one is a header lost, one without states none.
-_HEADER_MARK_RE = re.compile(rb"SPDX-|(?i:copyright)")
+#: What marks a line as one the scan reads a header from, in ASCII: after
+#: what _COMMENT_PREFIX_RE strips, an ``SPDX-`` tag or a copyright line. An
+#: undecodable line with one is a header lost, one without states none.
+_HEADER_MARK_RE = re.compile(
+    rb"\s*(?:#!|#|//|/\*+|\*/?|<!--)?\s*(?:SPDX-|(?i:copyright))"
+)
+#: One line of a head, without what ends it (``\r\n``, ``\r`` or ``\n``).
+_LINE_RE = re.compile(rb"[^\r\n]+")
 
 # magika labels that mean "no real determination", worth falling back to
 # mimetypes rather than trusting -- an empty file's "inode/x-empty" and a
@@ -190,43 +195,59 @@ def _parse_header_line(
         meta.file_contributors.append(match.group(1))
 
 
-def _decode_head(head: bytes, *, python: bool, cut: bool) -> str:
-    """*head* as text: a *python* script as Python reads it (its coding
-    cookie or byte-order mark, else UTF-8), any other file as UTF-8, a
-    byte-order mark dropped. *cut*: *head* ends inside a longer file, so a
-    character its last bytes only begin is left out.
+def _header_lines(head: bytes, *, python: bool, cut: bool) -> list[str]:
+    """The first :data:`_HEADER_SCAN_MAX_LINES` non-blank lines of *head*,
+    each decoded alone: a *python* script's in :func:`python_encoding` (its
+    coding cookie applies to the whole file), any other file's as UTF-8; a
+    leading UTF-8 byte-order mark dropped. A line that is not text of the
+    encoding is left out. *cut*: *head* ends inside a longer file, so a
+    character the last line's bytes only begin is left out.
 
     Raises:
-        UnicodeDecodeError: *head* is not text of its encoding.
+        UnicodeDecodeError: One of those lines starts, after a comment
+            marker, with ``SPDX-`` or ``copyright`` (any letter case) and is
+            not text of the encoding:
+            a header the file states could not be read (its position in
+            *head*).
     """
-    if python:
-        return decode_python(head, final=not cut).removeprefix("\ufeff")
-    return getincrementaldecoder("utf-8-sig")().decode(head, final=not cut)
+    encoding = python_encoding(head) if python else "utf-8"
+    start = len(BOM_UTF8) if encoding == "utf-8" and head.startswith(BOM_UTF8) else 0
+    lines: list[str] = []
+    for match in _LINE_RE.finditer(head, start):
+        if len(lines) >= _HEADER_SCAN_MAX_LINES:
+            break
+        raw = match[0]
+        if not raw.strip():
+            continue
+        final = not (cut and match.end() == len(head))
+        try:
+            text = decode_text(raw, encoding, final=final)
+        except UnicodeDecodeError as exc:
+            if _HEADER_MARK_RE.match(raw):
+                # Where in *head*, not in the line.
+                exc.object = head
+                exc.start += match.start()
+                exc.end += match.start()
+                raise
+            lines.append("")  # one of the lines read, though unreadable
+            continue
+        lines.extend(part for part in text.splitlines() if part.strip())
+    return [line for line in lines[:_HEADER_SCAN_MAX_LINES] if line]
 
 
 def parse_file_header(data: bytes, python: bool = False) -> FileHeaderMetadata | None:
     """Parse SPDX-File* tags (and a bare copyright fallback) from *data*,
-    the bytes of a file, decoded by :func:`_decode_head` (*python*: the
+    the bytes of a file, line by line (:func:`_header_lines`; *python*: the
     file is a Python script). A binary head (a null byte) has no header.
 
     Raises:
-        UnicodeDecodeError: The head is not text of its encoding and holds
-            a header mark (an ``SPDX-`` tag or the word ``copyright``):
-            a header the file states could not be read. Without a mark the
-            head states none, and ``None`` is returned.
+        UnicodeDecodeError: A line read that holds a header mark is not
+            text of its encoding: no header is recorded.
     """
     head = data[:_HEADER_SCAN_MAX_BYTES]
     if b"\x00" in head:
         return None
-    try:
-        text = _decode_head(head, python=python, cut=len(data) > len(head))
-    except UnicodeDecodeError:
-        if _HEADER_MARK_RE.search(head):
-            raise
-        return None
-
-    non_blank_lines = [raw_line for raw_line in text.splitlines() if raw_line.strip()]
-    lines = non_blank_lines[:_HEADER_SCAN_MAX_LINES]
+    lines = _header_lines(head, python=python, cut=len(data) > len(head))
 
     meta = _HeaderBuilder()
     for raw_line in lines:
@@ -256,7 +277,7 @@ def read_file_header(
         return parse_file_header(data, python)
     except UnicodeDecodeError as exc:
         warn_file_unreadable(
-            log, exc, file=file, use="for file scanning", by_cookie=python
+            log, exc, file=file, use="for its file header", by_cookie=python
         )
         return None
 

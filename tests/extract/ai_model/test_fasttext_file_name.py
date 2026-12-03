@@ -48,19 +48,35 @@ def test_a_name_that_is_not_utf8_is_loaded(tmp_path: Path) -> None:
     assert meta.type_of_model == "supervised"
 
 
-def test_an_argument_the_binding_refuses_is_not_relayed(tmp_path: Path) -> None:
-    model = tmp_path / "model.bin"
+_MISMATCH = TypeError(
+    "loadModel(): incompatible function arguments. Invoked with: "
+    "<fasttext_pybind.fasttext object at 0x7f42b0421270>"
+)
+
+
+def _load_refused(model: Path) -> tuple[str, MagicMock]:
     model.write_bytes(fasttext_file())
-    binding = MagicMock()
-    binding.load_model.side_effect = TypeError(
-        "loadModel(): incompatible function arguments. Invoked with: "
-        "<fasttext_pybind.fasttext object at 0x7f42b0421270>"
-    )
+    binding = MagicMock(spec=["load_model"])
+    binding.load_model.side_effect = _MISMATCH
     with patch.dict("sys.modules", {"fasttext": binding}):
         with pytest.raises(ValueError) as caught:
             read_fasttext(model)
-    assert str(caught.value).endswith(
-        ": the fastText binding cannot open this file name"
-    )
-    assert "0x" not in str(caught.value)
+    return str(caught.value), binding
+
+
+@pytest.mark.skipif(not _BYTES_NAMES, reason="no file name that is not UTF-8")
+def test_a_bytes_name_the_binding_refuses_is_not_relayed(tmp_path: Path) -> None:
+    model = tmp_path / os.fsdecode(b"surr\xff.bin")
+    text, binding = _load_refused(model)
+    assert text.endswith(": the fastText binding cannot open this file name")
+    assert "0x" not in text
     binding.load_model.assert_called_once_with(os.fsencode(model))
+
+
+def test_a_utf8_name_is_passed_as_text(tmp_path: Path) -> None:
+    """Only a name a str cannot carry goes as bytes; any other failure of a
+    text name is the binding's own, not blamed on the name."""
+    model = tmp_path / "mod\u00e8le.bin"
+    text, binding = _load_refused(model)
+    binding.load_model.assert_called_once_with(str(model))
+    assert "cannot open this file name" not in text

@@ -78,8 +78,8 @@ and this project adheres to
   area URL with no repository (`hf.co/spaces`) is refused unfetched ([#636])
 - A wheel or sdist that states no name gets no `pkg:pypi/unknown` PURL, and
   `id import` leaves its package out of the ID registry ([#639])
-- A file header is read in its script's coding cookie encoding; one not text of
-  its encoding records nothing, with a `WARNING:`, not mangled text ([#645])
+- A file header is read in a script's cookie encoding, and on a first line after
+  a UTF-8 BOM; a tag line not text of it records none, with a `WARNING:` ([#645])
 - A fastText model whose file name is not UTF-8 is read, not refused with the
   binding's raw argument error ([#645])
 

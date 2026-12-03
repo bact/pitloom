@@ -3,27 +3,35 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for how parse_file_header() decodes a file's head: a Python script
-by its coding cookie or byte-order mark, any other file as strict UTF-8.
+"""Tests for how parse_file_header() decodes a file's head, line by line: a
+Python script by its coding cookie or byte-order mark, any other file as
+strict UTF-8; only a header line that cannot be decoded is a failure.
 
-See also: tests/extract/test_file_headers.py (the tag rules) and
-tests/core/models_wheel/test_models_wheel_files.py (the warning a header
-that cannot be decoded gets).
+See also: tests/extract/test_file_headers.py (the tag rules),
+tests/core/models_wheel/test_models_wheel_header_encoding.py and
+tests/assemble/test_message_surfaces_file_header.py (the warning).
 """
+
+import logging
 
 import pytest
 
-from pitloom.extract._file_headers import _HEADER_SCAN_MAX_BYTES, parse_file_header
+from pitloom.extract._file_headers import (
+    _HEADER_SCAN_MAX_BYTES,
+    parse_file_header,
+    read_file_header,
+)
 
 _NAME = "José García"
 _TAG = b"# SPDX-FileCopyrightText: 2020 "
 _LATIN_1 = _TAG + _NAME.encode("latin-1") + b"\n"
+_COOKIE = b"# -*- coding: latin-1 -*-\n"
 
 
 @pytest.mark.parametrize(
     ("data", "python"),
     [
-        (b"# -*- coding: latin-1 -*-\n" + _LATIN_1, True),
+        (_COOKIE + _LATIN_1, True),
         (b"#!/usr/bin/env python\n# coding: cp1252\n" + _LATIN_1, True),
         (_TAG + _NAME.encode() + b"\n", True),
         (_TAG + _NAME.encode() + b"\n", False),
@@ -46,22 +54,52 @@ def test_header_decoded_as_its_encoding(data: bytes, python: bool) -> None:
         (_LATIN_1, True),
         (_LATIN_1, False),
         # A cookie applies to a script only.
-        (b"# -*- coding: latin-1 -*-\n" + _LATIN_1, False),
+        (_COOKIE + _LATIN_1, False),
         (b"# Copyright 2020 " + _NAME.encode("latin-1") + b"\n", False),
+        (b"# COPYRIGHT 2020 " + _NAME.encode("latin-1") + b"\n", False),
     ],
-    ids=["no-cookie-py", "not-py", "cookie-not-py", "bare-copyright"],
+    ids=["no-cookie-py", "not-py", "cookie-not-py", "bare-copyright", "in-caps"],
 )
-def test_undecodable_header_raises(data: bytes, python: bool) -> None:
-    """A head that states a header but is not text of its encoding is a read
-    failure: no mangled value (``Jos Garca``), the caller warns."""
-    with pytest.raises(UnicodeDecodeError):
+def test_undecodable_header_line_raises(data: bytes, python: bool) -> None:
+    """A header line that is not text of its encoding is a read failure: no
+    mangled value (``Jos Garca``), the caller warns."""
+    with pytest.raises(UnicodeDecodeError) as caught:
         parse_file_header(data, python)
+    assert caught.value.object[caught.value.start] == 0xE9  # in the head
 
 
+def test_readable_header_lines_are_kept_beside_one_that_is_not() -> None:
+    """A latin-1 C file whose header lines are ASCII keeps them; its other
+    line, unreadable and holding no mark, is left out quietly."""
+    data = (
+        b"/* SPDX-FileCopyrightText: 2020 Jo\n"
+        b" \t\n"
+        b" * SPDX-License-Identifier: MIT */\n"
+        b'const char *s = "caf\xe9";\n'
+    )
+    result = parse_file_header(data, False)
+    assert result is not None
+    assert (result.copyright_text, result.spdx_license_identifier) == ("2020 Jo", "MIT")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"value = '\xe9'\n",
+        # a mark only past the 30 non-blank lines read
+        b"a,caf\xe9\n" * 60 + b"copyright \xe9\n",
+        b"\x80\x81\n" * 40 + b"\xffCopyright",
+        # a mark that does not start the line: no header line
+        b"\x01\x02\n\x80\x81 \xffCopyright",
+    ],
+    ids=["no-mark", "csv", "binary", "binary-short"],
+)
 @pytest.mark.parametrize("python", [True, False], ids=["py", "other"])
-def test_undecodable_head_without_mark_is_absent(python: bool) -> None:
-    """A head with no header mark states no header: nothing lost, quiet."""
-    assert parse_file_header(b"value = '\xe9'\n", python) is None
+def test_undecodable_lines_without_a_read_mark_are_absent(
+    data: bytes, python: bool
+) -> None:
+    """No header line is unreadable: nothing lost, quiet."""
+    assert parse_file_header(data, python) is None
 
 
 @pytest.mark.parametrize("python", [True, False], ids=["py", "other"])
@@ -71,11 +109,11 @@ def test_character_cut_at_scan_bound_is_left_out(python: bool, cut: int) -> None
     failure; the same bytes ending the whole file are one."""
     tagged = b"# SPDX-License-Identifier: MIT\n"
     char = "€".encode()  # three bytes
-    pad = b"#" * (_HEADER_SCAN_MAX_BYTES - len(tagged) - cut) + char
-    result = parse_file_header(tagged + pad + b"\n", python)
+    pad = b"# Copyright " + b"x" * (_HEADER_SCAN_MAX_BYTES - len(tagged) - 12 - cut)
+    result = parse_file_header(tagged + pad + char + b"\n", python)
     assert result is not None
     assert result.spdx_license_identifier == "MIT"
-    whole = tagged + pad[: len(pad) - len(char) + cut]
+    whole = tagged + pad + char[:cut]
     assert len(whole) == _HEADER_SCAN_MAX_BYTES
     with pytest.raises(UnicodeDecodeError):
         parse_file_header(whole, python)
@@ -89,3 +127,33 @@ def test_cookie_character_cut_at_scan_bound_is_left_out() -> None:
     result = parse_file_header(head + pad + b"\n", True)
     assert result is not None
     assert result.spdx_license_identifier == "MIT"
+
+
+@pytest.mark.parametrize(
+    ("name", "copyright_text", "code"),
+    [
+        ("pkg/a.py", f"2020 {_NAME}", None),
+        # a cookie in a file that is no script is a comment, not a codec
+        ("pkg/notes.txt", None, "file-unreadable/not-utf8"),
+    ],
+    ids=["py", "txt"],
+)
+def test_read_file_header_uses_a_cookie_for_a_script_only(
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    copyright_text: str | None,
+    code: str | None,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        result = read_file_header(_COOKIE + _LATIN_1, name, "src/" + name)
+    assert (result.copyright_text if result else None) == copyright_text
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert codes == ([code] if code else [])
+    if code:
+        assert (
+            caplog.records[0]
+            .getMessage()
+            .startswith(
+                f"FILE=src/{name}: could not read for its file header; not UTF-8: "
+            )
+        )
