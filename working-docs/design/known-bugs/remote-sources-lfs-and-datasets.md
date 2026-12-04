@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,12 @@ entries stay in the last section for history.
   checks `looks_like_wheel_path` before `is_huggingface_source`, so
   `generate` says the wheel file is not found, `model` reads it as a Hub
   model and `project` gives a wrong-format error. Check the Hub first.
+- [ ] **A Hub URL without its scheme is read as a model id (S).** Found in
+  the 0.25.0 pre-release review (Hub follow-up). `loom model
+  huggingface.co/gpt2` is named `https://huggingface.co/huggingface.co/gpt2`
+  with no hint, and `parse_hf_model_id("https://huggingface.co/gpt2/discussions")`
+  returns `gpt2/discussions`. Refuse a host-shaped owner with a hint to
+  add `https://`.
 
 ## Fixed
 

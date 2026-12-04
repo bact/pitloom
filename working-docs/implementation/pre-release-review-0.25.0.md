@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,13 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [testing-and-review-policy.md](testing-and-review-policy.md#pre-release-review)
 (the procedure), [release-checklist.md](release-checklist.md),
-[findings, code surfaces](pre-release-review-0.25.0/findings-code.md),
-[findings, docs, skills, Action](pre-release-review-0.25.0/findings-docs.md),
-[docs batch done](pre-release-review-0.25.0/docs-batch-done.md).
-
-Split for size: the fix status (the catalogue batch #559), the rulings of
-2026-11-27, the PR A, E, C and D records and the spdx3-validate handoff
-prompt are in [fix-status.md](pre-release-review-0.25.0/fix-status.md).
+[pre-release-review-0.25.2.md](pre-release-review-0.25.2.md) (the next
+review), [known-bugs.md](../design/known-bugs.md) (the findings still open).
 
 The first pre-release review, over `v0.24.0..ff3960a1` (76 merged PRs,
 numbered #481 to #557; 449 files under `src/`). Release candidate: `ff3960a1` (main
@@ -31,15 +26,11 @@ item.
 - Every stderr, exit-code and SBOM change against v0.24.0 on 75 fixture
   commands traces to a CHANGELOG entry.
 - Nine read-only reviews (CLI, library, hook, catalogue, Action, registry,
-  skills, docs, a downstream trial) reported 76 findings, 71 after merging
-  duplicates. None was dropped: each reproduced in a re-run or was confirmed
-  at the cited line (CLI-7 by reading only, to stay offline). Triage: 5
-  release blockers (6 ids), 39 fixes for 0.25.0, 30 for the next release
-  (four ids are split between buckets), after an Opus second opinion
-  whose amendments were all taken (LIB-2 and the TRY-1 caveat up to
-  blockers, SKL-1 down to cheap, LIB-10 and the empty `--creator-email` up
-  to cheap, the batch fences below) and the user's rulings of 2026-11-27
-  (TRY-2 and CLI-7 become 0.25.0 code fixes).
+  skills, docs, a downstream trial) reported 71 findings after merging
+  duplicates. The release blockers and the cheap fixes shipped in 0.25.0
+  (#559 to #562 and the bump). The findings deferred to a later release
+  are in the known-bugs files, each marked "Found in the 0.25.0
+  pre-release review (<id>)"; TRY-1 and TRY-7 were already recorded there.
 
 ## Gate results (ff3960a1)
 
@@ -90,149 +81,3 @@ every difference traces to the CHANGELOG:
 `tests/fixtures/aimodels/hostile/hdf5-hang.h5` times out (120 s) on both
 trees: a local model file is trusted and h5py is native, as designed
 (model-sbom-from-git.md D1); not a finding.
-
-## Findings and triage
-
-Full entries, with reproducers: [findings-code.md](pre-release-review-0.25.0/findings-code.md)
-(CLI, LIB, REG, HOOK) and [findings-docs.md](pre-release-review-0.25.0/findings-docs.md)
-(SKL, MSG, DOC, ACT, TRY). Duplicates: DOC-1 = LIB-3; DOC-6 = TRY-4 = SKL-2;
-TRY-3 = CLI-5; TRY-10 and MSG-5 are parts of CLI-10; CLI-6 and HOOK-1 share
-one cause.
-
-### Release blockers
-
-| Id | What | Why it blocks | PR |
-| --- | --- | --- | --- |
-| LIB-1 | Library `project_dir=""` reads the cwd; the embedded SBOM carries another project's creators | wrong SBOM content; this release's CHANGELOG says `""` never reads the cwd | A |
-| LIB-2 | `loom.add_dataset("")` hashes the cwd as a dataset named `''`, silently | same class and same CHANGELOG claim, on the SDK's main call | A |
-| CLI-1 | `--creator-name ''` ends in a traceback on every generating command | a traceback on a user input (in v0.24.0 too) | A |
-| TRY-1 (+ TRY-6) | `loom fragment validate A B`, as documented, fails every pair of valid Pitloom SBOMs whose `created` differ (spdx3-validate shares blank nodes) | a documented command fails on the normal case: a caveat (or `--no-merge` by default) before tagging; the fix is upstream | C |
-| SKL-2 | 37 skill and doc lines require `pitloom >= 0.24.1`, a version that does not exist | a documented install command cannot resolve | D |
-
-### Cheap fixes for 0.25.0
-
-| PR | Ids |
-| --- | --- |
-| A, argument checks | LIB-4, LIB-5, LIB-8, LIB-10, REG-3, CLI-2, CLI-9 (`''` only), LIB-9 (CHANGELOG wording only), TRY-2 (code, ruled) |
-| B, catalogue | LIB-6, MSG-1, MSG-2, MSG-6, LIB-7, CLI-3, HOOK-4 (catalogue text) |
-| E, Hub "repository not found" | CLI-7 (ruled) |
-| C, docs and skills | DOC-1, REG-1, MSG-3, MSG-4, TRY-2, DOC-2, DOC-3, TRY-9a, DOC-4, DOC-5, DOC-7, TRY-11, REG-2, SKL-3, SKL-4, SKL-5, SKL-6, ACT-3, ACT-4, ACT-5, HOOK-4 (page quote), CLI-6 (soften the `docs/cli.md` line) |
-| D, the bump | SKL-1, HOOK-6, the bump cautions (findings-docs.md, "Version text") |
-
-### Next release
-
-CLI-4, CLI-5, CLI-6 and HOOK-1 (code), CLI-8, CLI-9 (format check),
-CLI-10 with MSG-5, CLI-11, CLI-12, LIB-9 (code), LIB-11, LIB-12, LIB-13,
-LIB-14, REG-4, REG-5, REG-6, REG-7, HOOK-2, HOOK-3, HOOK-5, MSG-7, ACT-1,
-ACT-2, TRY-1 (the spdx3-validate fix, by the handoff below), TRY-5, TRY-7
-and TRY-8 (ruled: next release), TRY-12. The roadmap points here ([roadmap.md](../design/roadmap.md),
-"Pre-release review 0.25.0").
-
-Also for the next release (user, 2026-11-27; moved from the roadmap):
-
-- [x] **A malformed Hub repo id gets "not found" advice.** `_HF_ID_RE` accepts
-  `a/b--c`, `a/b..c`, `a/b.git`, `a/b-`, `a/b.` and names over 96
-  characters, which `huggingface_hub.validate_repo_id` rejects before any
-  request. Before #561 this was said as `hub-response-invalid`; since #561
-  it is `input-not-found/hub` (exit 1), whose advice ("if it is private,
-  set HF_TOKEN ...") does not fit an id no repository can have. Refuse
-  these ids in `parse_hf_model_id` with `hf-url-invalid`, reusing the
-  dataset rule (`core/dataset_names.is_hub_dataset_id`), and test it.
-  Done for 0.25.1: one rule, `core/dataset_names.is_hub_repo_id`, for both
-  (tested against `validate_repo_id`); a bare id breaking it is read as a
-  local path.
-- [x] **A revision URL is read at the default branch with no message.**
-  `https://huggingface.co/o/m/tree/<sha>` parses to `o/m` and the revision
-  is dropped (checked on #562's tree): a silent deviation from the URL as
-  given. Say it (`INFO:`) or honour the revision.
-  Done for 0.25.1 (user: warn now, honour later): `WARNING:`
-  `hub-revision-unpinned/url`, `main` excepted; honouring it is on the
-  roadmap.
-
-Shared root causes to fix as one change each:
-
-- CLI values checked by library dataclasses after parsing (exit 1 or a
-  traceback instead of exit 2): CLI-1, CLI-2, CLI-9, CLI-12's
-  `--sbom-basename a/b`; validate at parse time in one place (A covers the
-  first three).
-- Empty or wrong-type path arguments: LIB-1, LIB-2, LIB-4, LIB-5, REG-3;
-  one non-empty path helper (`require_path_argument`, `_loom_args._is_named`
-  exist; no third copy).
-- Inert-option coverage: CLI-6, HOOK-1, TRY-5 (`--content-type-method`
-  without `--content-type`).
-- Paths as typed versus absolute: CLI-10, MSG-5, TRY-9b, TRY-10, SKL-5's
-  `Build:` line, REG-5's `FILE=`; one helper.
-
-## Proposed fix plan
-
-In the policy's order: output-changing fixes first, docs and skills last,
-so one docs pass describes the final output. One owner per file.
-`CHANGELOG.md` is the one file every code PR touches (CI's "Changelog entry
-required" needs it): each PR adds its own lines and the later one rebases.
-
-0. **This review** (`working-docs/` only: the review doc, its two findings
-   files, `roadmap.md`): its own small PR, first. Docs-only, so the
-   CHANGELOG check and the code CI skip it; the fix PRs can then link it,
-   and their diffs stay code-only.
-1. **PR A, argument checks and the SDK relationship** (exit codes, error
-   lines, fragment bytes). Fence: `src/pitloom/embed.py`,
-   `assemble/_generators_shared.py` and the wheel generators' `project_dir`
-   check, `src/pitloom/_loom_args.py`, `src/pitloom/_loom_active_run.py`,
-   `src/pitloom/id_registry/` (`_registry.py`, `_format.py`),
-   `src/pitloom/_sbom_io.py`, `extract/remote/git.py`, the
-   `fetch_git_project`/`find_embedded_sbom` modules (LIB-8),
-   `cli/parser.py`, `cli/options_resolve.py`, their tests. LIB-1, LIB-2,
-   LIB-4 (one non-empty path helper), LIB-5 and REG-3, LIB-8, LIB-10, CLI-1,
-   CLI-2 and CLI-9 `''` (an `argparse` error at parse), TRY-2 (in
-   `_emit_model_dataset_relationships()`, `_loom_active_run.py:364-373`:
-   `self.datasets` relate as `testedOn` when `self._model_generated` is
-   false, i.e. a `use_model()` run). Existing codes only: no
-   `src/pitloom/messages/`, no generated page. CHANGELOG: fold into the
-   #545/#557 bullet and narrow it (LIB-9); TRY-2 a "Changed" line. Gate A
-   area: registry, config, options and `loom.run` rows of
-   [manual-cli-checks.md](manual-cli-checks.md#when-to-run) (`O1/*/fresh-loom`,
-   `O3/*` for TRY-2).
-2. **PR B, catalogue** (stderr wording), at the same time as A. Fence:
-   `src/pitloom/messages/`, the generated `docs/message-codes*.md` and
-   `skills/*/references/messages-*.md`, `assemble/_generators_git.py`,
-   `assemble/_generators_pypi.py`. LIB-6 (with its `one-of-*` entries in
-   `messages/_config_place.py`), MSG-1 (ruled: library-specific wording on
-   the embed route naming the `ConfigOverrides` fields; no API change),
-   MSG-6, LIB-7, MSG-2 (the `did` text: `TypeError` for a wrong type),
-   HOOK-4 (the generated "exit 1" text), CLI-3 (escape the line break, as
-   for ESC). Regenerate the reference; `since` stays 0.25.0.
-3. **PR E, Hub "repository not found"** (CLI-7, ruled), after B: it needs
-   a catalogue line and a regenerated reference, B's fence. Fence:
-   `src/pitloom/extract/remote/huggingface*.py`, `_hub_api.py`,
-   `assemble/__init__.py` (the `hf` route), `src/pitloom/messages/` and the
-   generated pages, their tests. A target that is neither a local path nor
-   a repository the Hub knows is an error naming the local path as not found
-   too (`input-not-found`, or a variant of it): no SBOM, exit 1, on
-   `generate` and `model`, CLI and library. Other Hub failures (timeouts,
-   gated repositories, 5xx) keep today's `download-network-failed`
-   behaviour; decide 401 (anonymous "not found or private") with the user's
-   gated-repository cases in mind. Gate A: `M/model/*`, `M/*/target/*`
-   with `--network`, and `pytest -m network` for the Hub tests.
-4. **PR C, docs and skills**, after A, B and E (it quotes their final
-   text), merged with the planned docs/working-docs/skills sweep. Fence:
-   `docs/` (not the generated pages), `skills/` (not
-   `references/messages-*.md`), `action.yml` comments, MSG-4's docstring.
-   TRY-1 and TRY-6 first (ruled: the caveat in `docs/fragments.md` and
-   `skills/sbom-validate/SKILL.md`, suggesting `--no-merge` for several
-   files, saying an enrichment fragment fails on its own, and that no
-   `FILE=... STATUS=valid` line is printed when only the merged check
-   fails, `docs/cli.md:364`), TRY-2's example
-   (`add_validation_dataset()`, and the new `use_model()` rule), CLI-7's
-   page text, then the docs batch above. DOC-5 (splitting
-   `docs/python-api.md`) last, since DOC-1, REG-1, TRY-2, TRY-11 and DOC-7
-   edit that page; the split breaks `docs/id-registry-keys.md:13`
-   (`python-api.md#tracking-decorator`). Budgets: `sbom-enrich` body 12
-   bytes spare, `sbom-generate` body 16,188 of 16,384 bytes and description
-   3 characters.
-5. **PR D, the 0.25.0 bump** (the user tags): SKL-2, SKL-1, HOOK-6, the
-   bump cautions; extend `tests/test_licenseid_floor_docs.py` to the prose
-   form "LicenseID 0.x.y".
-
-Order: the review PR; A and B in parallel; E after B; C after A, B and E;
-D last. Then Gate A and Gate B on the release commit and the release
-checklist (policy step 7).
