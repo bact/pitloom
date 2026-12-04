@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,7 +35,7 @@ The tool and its version go in `Tool`, never in either name.
 
 Today's 31 `Method` values (29 at the base 257b7260; 31 on `main`
 dfa11c14, by grep, each with a row in the tables below;
-[renames-and-migration.md](renames-and-migration.md), the sweep) are
+[renames-and-migration-sweeps.md](renames-and-migration-sweeps.md)) are
 flat and mix four things: how a value was
 read, what it is (`repository_owner`), how sure it is (`lfs_pointer`) and
 which candidate was picked (`latest-release`). Only the first is a method.
@@ -94,19 +94,19 @@ rule):
 - The rule: an address field (`Author-email`) is split on `,` and
   `;`; a name field (`Author`) is one author, cut only next to the
   complete mailboxes it holds (`field_parts`,
-  `extract/_author_parts.py:213-224`; `_field_entries`,
-  `extract/authors.py:256-275`, which notes each split field).
+  `extract/_author_parts.py`; `_field_entries`,
+  `extract/authors.py`, which notes each split field).
 - The warning: `author-ambiguous`, whose summary calls the read "a
-  guess" (`messages/_authors.py:73-101`), said through
-  `warn_author_splits` (`extract/_author_warnings.py:80-98`), called from
-  `extract/authors.py:381`, `_embed_build_sbom.py:419` and
-  `_embed_generate.py:342`. Stderr only: nothing in the SBOM says a
+  guess" (`messages/_authors.py`, `AUTHOR_AMBIGUOUS`), said through
+  `warn_author_splits` (`extract/_author_warnings.py`), called from
+  `extract/authors.py`, `_embed_build_sbom.py` and
+  `_embed_generate.py`. Stderr only: nothing in the SBOM says a
   project's authors were split; a wheel's `authors` entry is its plain
-  `Source` (`extract/wheel.py:150`).
+  `Source` (`extract/wheel.py`, `_populate_metadata_from_email`).
 - A dependency's originators, when its fields name more than one, get
-  `Method: parsed_author_list` (`assemble/spdx3/deps_originator.py:304-308`);
+  `Method: parsed_author_list` (`assemble/spdx3/deps_originator.py`, `_emit_originator_provenance`);
   an ONNX `model_author` split on commas gets `comma_list`
-  (`core/model_originators.py:31`). Both become `list-split` (the
+  (`core/model_originators.py`, `COMMA_LIST_METHOD`). Both become `list-split` (the
   mapping of 2026-11-14 to 2026-11-23; the technique names are open
   again under C4).
 
@@ -184,14 +184,14 @@ today):
 
 | Stand-in | Where | What the code does |
 | --- | --- | --- |
-| the root of an environment | `extract/env.py:125-133` | name `deployed-environment`, version `0.0.0`, provenance `Source: Pitloom generator \| Method: synthetic environment root`: today's `placeholder-root` |
-| the name `unknown` of a wheel | `extract/wheel.py:254` | `ProjectMetadata(name="unknown")` before the `.dist-info` is chosen; it stays when there is no own `.dist-info` or `METADATA` (`dist-info-missing`, `dist-info-ambiguous`, as a `WARNING:`: the `did` text, `messages/_wheels.py:180-186`; that the name survives into the SBOM was taken from that text, not traced) |
-| the name `unknown` of an sdist | `extract/project/sdist.py:383`; `extract/project/_sdist_pyproject.py:106` | no `PKG-INFO` and no `pyproject.toml`; or a `pyproject.toml` with no `name`. The `config-malformed` `did` text says an sdist whose `pyproject.toml` does not parse and that has no `PKG-INFO` "is named unknown" (`messages/_config.py:192-215`) |
-| the version `unknown` | `assemble/spdx3/_document_main_package.py:90` | `metadata.version or "unknown"` (and the same at other call sites, grep) |
-| a creation time of 1970 | `assemble/spdx3/_fragments_envelope.py:45,118-119` | `_NO_CREATED`, the start of 1970, when neither `SOURCE_DATE_EPOCH` nor a fragment gives one, with the `WARNING:` `datetime-missing` |
+| the root of an environment | `extract/env.py` (`read_environment`) | name `deployed-environment`, version `0.0.0`, provenance `Source: Pitloom generator \| Method: synthetic environment root`: today's `placeholder-root` |
+| the name `unknown` of a wheel | `extract/wheel.py` (`read_wheel`) | `ProjectMetadata(name="unknown")` before the `.dist-info` is chosen; it stays when there is no own `.dist-info` or `METADATA` (`dist-info-missing`, `dist-info-ambiguous`, as a `WARNING:`: the `did` text, `messages/_wheels.py`, `_DIST_INFO_DID`; that the name survives into the SBOM was taken from that text, not traced) |
+| the name `unknown` of an sdist | `extract/project/sdist.py` (`read_sdist`); `extract/project/_sdist_pyproject.py` (`metadata_from_pyproject`) | no `PKG-INFO` and no `pyproject.toml`; or a `pyproject.toml` with no `name`. The `config-malformed` `did` text says an sdist whose `pyproject.toml` does not parse and that has no `PKG-INFO` "is named unknown" (`messages/_config.py`, `CONFIG_MALFORMED`) |
+| the version `unknown` | `assemble/spdx3/_document_main_package.py` (`build_main_package`) | `metadata.version or "unknown"` (and the same at other call sites, grep) |
+| a creation time of 1970 | `assemble/spdx3/_fragments_envelope.py` (`_NO_CREATED`, `finish_merge_document`) | `_NO_CREATED`, the start of 1970, when neither `SOURCE_DATE_EPOCH` nor a fragment gives one, with the `WARNING:` `datetime-missing` |
 
 Not a stand-in: `Source: unknown | Method: inspect_caller (tool:
-pitloom.loom)` (`_loom_caller.py:138`, read), written when the call stack
+pitloom.loom)` (`_loom_caller.py`, `_get_caller_info`, read), written when the call stack
 cannot be read (`caller-info-unreadable`). The value is real (a caller
 exists); its source label is a default, so rule 5 of
 [source.md](source.md) applies.

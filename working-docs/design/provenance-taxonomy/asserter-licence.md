@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,15 +52,17 @@ questions 13 and 14; replaces `is_license_concluded` and
 `hasConcludedLicense` (read):
 
 - a project's licence file matched beside a licence its manifest states
-  (the "second opinion"): `extract/_license.py:173-175`, then the
-  two-candidate mode of `assemble/spdx3/deps_license.py:247-319`, on
+  (the "second opinion"): `extract/_license.py`
+  (`apply_in_package_license`), then the two-candidate mode of
+  `assemble/spdx3/deps_license.py` (`build_license_elements`), on
   every project route (CLI, Hatchling hook, sdist, setuptools, Poetry);
   pinned by `test_an_sdist_concludes_its_own_licence`
   (`tests/assemble/test_license_detection_corpus.py`);
-- `embed-wheel --project-dir`: `_embed_overlay.py:71-88`;
+- `embed-wheel --project-dir`: `_embed_overlay.py`
+  (`add_concluded_license`);
 - a value whose provenance has no `Source:` segment
-  (`assemble/spdx3/_provenance_encoders.py:70-79`, used at
-  `deps_license.py:216`): reached only from library input (PIT-9).
+  (`assemble/spdx3/_provenance_encoders.py`, `is_license_concluded`,
+  used in `deps_license.py`, `build_license_elements`): reached only from library input (PIT-9).
 
 A fragment's own `hasConcludedLicense` passes `loom merge` unchanged; the
 merge decides no relationship type (read in part:
@@ -76,7 +78,7 @@ example has an AI agent write one
 | manifest licence, an id or expression | read | `originator` | declared | no |
 | manifest licence as a name, classifier or URL, read as its one id | read, with a change | `originator` | declared | no |
 | manifest licence as a text (`project.license.text`, `file`), matched to an id | matched | `originator` | declared | no |
-| `CITATION.cff` or `codemeta.json` licence | read | `originator` | declared; when it differs from the manifest's, both are declared and a conflict is recorded | yes: today concluded when the manifest states a licence, declared when it is silent; the first of the project's licence sources that gives an id ends the search, so the others are not compared (`extract/_license.py:100-122`, `:168-178`) |
+| `CITATION.cff` or `codemeta.json` licence | read | `originator` | declared; when it differs from the manifest's, both are declared and a conflict is recorded | yes: today concluded when the manifest states a licence, declared when it is silent; the first of the project's licence sources that gives an id ends the search, so the others are not compared (`extract/_license.py`: `license_from_candidates`, `apply_in_package_license`) |
 | `LICENSE` text matched, manifest states a licence | matched | `originator` | declared; equal to the manifest's: one declared licence; different: both declared and a conflict recorded | yes: today concluded, with a conflict Annotation when different |
 | `LICENSE` text matched, manifest silent | matched | `originator` | declared | no |
 | `embed-wheel --project-dir`: the directory's match beside the wheel's licence | matched | `originator` (ruled 2026-11-23: the directory is the wheel's project, by the user's word) | declared; when it differs from the wheel's, both are declared and a conflict is recorded | yes: today concluded |
@@ -279,7 +281,7 @@ are ruled (2026-11-20).
 
    **Today:** a file that does not pass gives nothing and is not
    recorded, and the search goes on to the next licence file
-   (`extract/_license.py:118-122`; known bug "a near-tie in the first
+   (`extract/_license.py`, `license_from_candidates`; known bug "a near-tie in the first
    licence file lets a later file decide alone"). A matcher that could
    not run gives the same nothing; only the run's message tells them
    apart (`license-db-missing`, `license-db-unusable`), and a lookup
@@ -419,7 +421,8 @@ none is decided here.
 6. **No answer moves on.** A near-tie, a score under 0.85 and a short
    text are all "nothing here", and the next file may decide alone.
    Which of them end the search, now that only "several texts" does?
-7. **The stated licence breaks the tie** through `_stated_among`;
+7. **The stated licence breaks the tie** through `_stated_of`
+   (`_stated_among` before #651);
    LicenseID has a `hint` option for the same. Which, and does the Hub
    or a manifest text get a stated licence for it (none today)?
 8. **The project's second opinion.** Declared with a conflict (the
@@ -441,4 +444,4 @@ none is decided here.
 - `PKG-INFO` against an archived `pyproject.toml`; the Hub card
   against a model file's own licence; the whole fragment merge (read in
   part); whether `embed-wheel --project-dir` compares the version.
-- Whether LicenseID's `hint` gives the answers `_stated_among` gives.
+- Whether LicenseID's `hint` gives the answers `_stated_of` gives.

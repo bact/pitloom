@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,10 +28,13 @@ ODRL for licence claims),
 [vocabularies-considered.md](vocabularies-considered.md) and
 [vocabularies-considered-sbom.md](vocabularies-considered-sbom.md) (every
 external vocabulary weighed, and how each is used or not),
-[renames-and-migration.md](renames-and-migration.md),
+[renames-and-migration.md](renames-and-migration.md) (its sweeps:
+[renames-and-migration-sweeps.md](renames-and-migration-sweeps.md)),
 [findings-to-fix-first.md](findings-to-fix-first.md) (what to fix in
 LicenseID and Pitloom before the code stage; its hand-over prompts in
-[findings-to-fix-first-prompts.md](findings-to-fix-first-prompts.md)),
+[findings-to-fix-first-prompts.md](findings-to-fix-first-prompts.md),
+its earlier looks in
+[findings-to-fix-first-looks.md](findings-to-fix-first-looks.md)),
 [examples/](examples/README.md) (the Asserter and Basis matrix on real
 inputs),
 [mappings/](mappings/pitloom-provenance.sssom.tsv) (SSSOM), and what this

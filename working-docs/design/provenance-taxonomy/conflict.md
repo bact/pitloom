@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -40,11 +40,11 @@ which stood or why. The count is of the base and was not redone. Added
 on `main` since (read at dfa11c14): the two-declared mode of a
 dependency's licence, its licence file beside its stated licence text,
 both declared, with a conflict Annotation when they differ
-(`assemble/spdx3/deps_license.py:164-202`); a placeholder or blank
+(`assemble/spdx3/deps_license.py`, `build_license_elements`); a placeholder or blank
 stated licence giving way to the licence files
-(`assemble/spdx3/_deps_license_files.py:146-183`); and the stop when a
+(`assemble/spdx3/_deps_license_files.py`, `with_dist_license_files`); and the stop when a
 licence file holding the texts of several licences comes first
-(`extract/_license.py:115-117`, no licence from the files).
+(`extract/_license.py`, `license_from_candidates`, no licence from the files).
 
 ## Before a selection: eligibility
 
@@ -143,8 +143,8 @@ For a licence the grade is `compatible` unless the test for
 | an explicit "no licence" (`NONE`) against a licence | `incompatible` | the first excludes any licence |
 | `LGPL-2.1-or-later` against the classifier "LGPLv2+" (OC-1 in the examples) | `compatible` | the classifier's vocabulary cannot say 2.1: coarse, not contrary |
 | the retired id `GPL-3.0` against `GPL-3.0-or-later` | no conflict (ruled 2026-11-19) | the SPDX licence list reads the retired id as "v3.0 only" and names `GPL-3.0-only` its successor; LicenseID treats that reading as an assumption (`assumed_only`, [change.md](change.md)) and, from 0.9.0, keeps the id as written with `variant_stated` false. The rule of the next row holds here too: the bare id agrees with the stated variant, and the declared slot holds one id, `GPL-3.0-or-later` |
-| `GPL-3.0-or-later` in the manifest; `LICENSE` holds the bare GPL text | no conflict (ruled 2026-11-19) | the text states neither, and a variant that is not stated conflicts with neither variant. The file agrees with the manifest: one declared id, `GPL-3.0-or-later`, with the file listed as a source of it ("What is recorded", item 5). With no statement of the variant, Pitloom records LicenseID's answer, `GPL-3.0-only`, marked as a guess ([asserter-licence-points.md](asserter-licence-points.md)). Not built: today (read at dfa11c14) the manifest's id is declared and the file's reading concluded, both relationships to one licence element (`assemble/spdx3/deps_license.py:174-179`), and no mark of a guess is written (below) |
-| a licence named in the manifest; a licence file whose text does not pass the gate | no conflict (ruled 2026-11-20) | the file names no id, so nothing stands against the manifest. It is to be recorded as a licence file with no id ([asserter-licence.md](asserter-licence.md), "The gate for a text match"). Not built: today such a file is not recorded at all ("Nothing changes when no candidate gives a licence", `extract/_license.py:159-176`, read at dfa11c14) |
+| `GPL-3.0-or-later` in the manifest; `LICENSE` holds the bare GPL text | no conflict (ruled 2026-11-19) | the text states neither, and a variant that is not stated conflicts with neither variant. The file agrees with the manifest: one declared id, `GPL-3.0-or-later`, with the file listed as a source of it ("What is recorded", item 5). With no statement of the variant, Pitloom records LicenseID's answer, `GPL-3.0-only`, marked as a guess ([asserter-licence-points.md](asserter-licence-points.md)). Not built: today (read at dfa11c14) the manifest's id is declared and the file's reading concluded, both relationships to one licence element (`assemble/spdx3/deps_license.py`, `build_license_elements`), and no mark of a guess is written (below) |
+| a licence named in the manifest; a licence file whose text does not pass the gate | no conflict (ruled 2026-11-20) | the file names no id, so nothing stands against the manifest. It is to be recorded as a licence file with no id ([asserter-licence.md](asserter-licence.md), "The gate for a text match"). Not built: today such a file is not recorded at all ("Nothing changes when no candidate gives a licence", `extract/_license.py`, `apply_in_package_license`; read at dfa11c14) |
 
 The GPL text leaves the choice to a notice. Version 3, section 14: where
 "the Program specifies" a numbered version "or any later version", the
@@ -159,7 +159,7 @@ for a bare licence text sets it against a manifest's `-or-later`
 Pitloom keeps the mark and makes no conflict of it. Not built: today
 the `-only` id is written unmarked, and the mark reaches only a relayed
 `INFO:` line, `variant not stated`, read at dfa11c14 in
-`extract/_licenseid_relay.py:68-74`); a wrong
+`extract/_licenseid_relay.py`, `_LEVELS`); a wrong
 match sets a licence against a manifest that agrees with the file (OL-5
 in the examples). The candidate's `method` and `tool` are in the record
 for that reason, and LicenseID's `exact` and `score` are quoted beside
@@ -216,21 +216,21 @@ work for the code stage under "What is recorded", item 1.
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
-| `dataset-conflict`: `core/dataset_merge.py:89-112` | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | no: one `WARNING:`, the other value dropped |
-| `fragment-conflict`: `assemble/spdx3/_fragments_props.py:103-138`, `:186-213` | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/fragments.py:348-356`) | `source-order` for the base over a fragment (rule 5); `tie-break` between two fragments of `loom merge`; configured fragments in the configured order: not decided | no: one `WARNING:` naming kept and dropped |
-| `installed-metadata-ambiguous`: `extract/project/installed.py:145-150`, `:236-248` | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
-| `file-discovery-conflict`: `core/_models_wheel_setuptools.py:254-282` | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |
-| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py:173-180`, `:185-197` | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | not decided: the format's own reading (`source-order` on one source) or `tie-break` | no: one `WARNING:` naming the keys |
-| `lock-entry-conflict`: `extract/lock/_pins.py:147-166`, `assemble/spdx3/_document_locked_deps.py:108-121` | one package at several versions in a lock, or in the locked dependencies of a document: no pin is written (a `requirements.txt` is dropped whole) | `no-rule` | no: the versions are on the `WARNING:` line only |
-| `dist-info-ambiguous`, `WARNING:` route: `core/wheel_dist_info.py:384-412`, `extract/wheel.py:254-273` | several top-level `.dist-info` that the file name does not pick: none is read; the package is named `unknown` | `no-rule` (the name is a candidate stand-in; the members are open under C7) | no |
+| `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | no: one `WARNING:`, the other value dropped |
+| `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/fragments.py`, `fragment_files`) | `source-order` for the base over a fragment (rule 5); `tie-break` between two fragments of `loom merge`; configured fragments in the configured order: not decided | no: one `WARNING:` naming kept and dropped |
+| `installed-metadata-ambiguous`: `extract/project/installed.py` (`_sort_key`, `_discover_candidate`) | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
+| `file-discovery-conflict`: `core/_models_wheel_setuptools.py` (`_dedupe_by_distribution_path`) | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |
+| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | not decided: the format's own reading (`source-order` on one source) or `tie-break` | no: one `WARNING:` naming the keys |
+| `lock-entry-conflict`: `extract/lock/_pins.py` (`resolve_pinned_dependencies`), `assemble/spdx3/_document_locked_deps.py` (`_dedup_and_locked_versions`) | one package at several versions in a lock, or in the locked dependencies of a document: no pin is written (a `requirements.txt` is dropped whole) | `no-rule` | no: the versions are on the `WARNING:` line only |
+| `dist-info-ambiguous`, `WARNING:` route: `core/wheel_dist_info.py` (`resolve_own_dist_info`), `extract/wheel.py` (`read_wheel`) | several top-level `.dist-info` that the file name does not pick: none is read; the package is named `unknown` | `no-rule` (the name is a candidate stand-in; the members are open under C7) | no |
 
 Not a site of this list: `registry-key-ambiguous`
-(`id_registry/_session.py:69-79`, `id_registry/_generate.py:87-100`,
-`id_registry/_ambiguous.py:280-309`), where several things share one ID
+(`id_registry/_session.py` (`_info_alias_tie`), `id_registry/_generate.py`
+(`_one_file_per_key`), `id_registry/_ambiguous.py` (`say_ambiguous_keys`)), where several things share one ID
 registry key and none is used for it. That is an identifier, not a
 claim for a field (this page's reading, not ruled; see "Open points").
 The GGUF line of `model-field-conflict`
-(`extract/ai_model/_gguf_fields.py:130-143`) is read here as a clash
+(`extract/ai_model/_gguf_fields.py`, `read_fields`) is read here as a clash
 of names, so no selection: the file states a scalar under the name
 Pitloom gives a derived array length (`<key>.length`), and the stated
 scalar is kept. Open under ruling C9
@@ -265,7 +265,7 @@ them the same way.
    claim that states it (ruled 2026-11-19).
 6. **A conflict also warns** (`WARNING:`), with a catalogue code. Today the
    licence conflict of the main package writes an Annotation and no warning
-   (read at dfa11c14: `assemble/spdx3/deps_license.py:287-317` builds the
+   (read at dfa11c14: `assemble/spdx3/deps_license.py`, `build_license_elements`, builds the
    Annotation and says nothing).
 7. **Differing declared licences are all written, and the record says they
    conflict** (ruled 2026-11-16). Pitloom may pick one, or combine them

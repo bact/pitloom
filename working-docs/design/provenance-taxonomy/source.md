@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,10 +39,10 @@ A source has four parts:
 | container | `Container` | the archive, repository or directory that holds the source, when the label alone does not find it | `pkg-1.0-py3-none-any.whl`, `pkg.egg-info` |
 
 Today the label does the kind's work: the code lower-cases it and looks it
-up in one set, `TRANSPARENT_SOURCES` (`_provenance_encoders.py:22-32`,
+up in one set, `TRANSPARENT_SOURCES` (`assemble/spdx3/_provenance_encoders.py`,
 read at dfa11c14); the second set, `THIRD_PARTY_SOURCES`, was removed by
 bdf35a29, and `is_license_concluded` now asks only whether a source is
-named (`:70-79`, read). A file name cannot be looked up, so every dynamic
+named (`assemble/spdx3/_provenance_encoders.py`, read). A file name cannot be looked up, so every dynamic
 label has no kind. The kind is now carried with the value from the reader that
 produced it.
 
@@ -63,7 +63,7 @@ produced it.
 | `repository` | The hosting repository: a file of it that is not part of the described artefact, or its refs (a branch or tag that names a commit; widened 2026-11-23, rule C). | Hub repository config files, `AUTHORS` |
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
-| `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`_deps_license_files.py:136-141`, read at dfa11c14); its kind is open (below, "Open points") |
+| `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is open (below, "Open points") |
 | `config` | Pitloom's own configuration: `[tool.pitloom]`, a CLI flag, an Action input. | (none today; the file is named) |
 | `caller` | Code that calls Pitloom's library or SDK. | a caller script path |
 | `session` | The SBOM author's answer in an interactive session. | `SBOM author` |
