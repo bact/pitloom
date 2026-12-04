@@ -92,25 +92,64 @@ A relation between two statements about one element, after each is read
 to its canonical form. It decides whether there is a conflict and
 whether Pitloom may conclude.
 
-| Relation | Meaning | Example (stated, then the other source) | Conflict record | Pitloom concludes |
-| --- | --- | --- | --- | --- |
-| `same` | equal after normalisation | `MIT`, the MIT text | no: agreement, recorded once | that licence |
-| `narrowing` | the same family; one says more than the other, and nothing against it | `GPL-2.0`, a text with an "or later" notice; `BSD License`, the BSD-3-Clause text; `LGPL-3.0-or-later`, the bare LGPL 3 text | no; the relation is recorded | the more specific one |
-| `widening` | the same family; each spells out a detail and they differ | `LGPL-3.0-only`, a text with an "or later" notice | yes, `incompatible` | nothing (ruled 2026-11-23) |
-| `exception` | the same core licence; they differ in a `WITH` amendment | `GPL-2.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0` | yes | nothing (D4) |
-| `disagree` | another licence | `Apache Software License`, the MIT text | yes | nothing |
-| `unknown` | the family of one is not known | - | yes, as `disagree` | nothing |
+The hand-off's words `narrowing` and `widening` each held two senses
+(owner, 2026-12-04): a family against its member, where one side says
+less, and `-only` against `-or-later`, where both sides are specific
+and say different things. **Proposed instead:** a licence statement has
+four levels, family, member (the version), variant and exception; the
+relation names the first level at which two statements part, and how.
 
-The first five words are those of the hand-off to LicenseID, which adds
-`exception` here; they are LicenseID's to define, and Pitloom keeps no
-table of families (the hand-off's rule). What Pitloom can tell today
-without it: `same`; the twins of one text (`same_text`); a text that
-states its variant (`variant_stated`); a bare deprecated id against its
-variants (`assumed_only`, `deprecated_ambiguous`); a `WITH` operand, from
-the expression. A classifier's family (`BSD License`) waits for
-LicenseID. The key that carries the word (`Relation`, as the hand-off
-suggests) and whether it sits on the second source or on the conflict
-record are the plan's (D3).
+- **`silent`:** one side says nothing at that level; the other adds a
+  detail and nothing against it.
+- **`differs`:** both sides say something at that level, and not the
+  same.
+
+| First level that parts | `silent` | `differs` |
+| --- | --- | --- |
+| family | - | `Apache Software License`, the MIT text |
+| member | `BSD License`, the BSD-3-Clause text | `BSD-2-Clause`, the BSD-3-Clause text |
+| variant | `GPL-2.0`, a text with an "or later" notice; `LGPL-3.0-or-later`, the bare LGPL 3 text | `LGPL-3.0-only`, a text with an "or later" notice |
+| exception | `BSD License`, a text with an exception | `GPL-2.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0` |
+| none | `same`: equal after normalisation (`MIT`, the MIT text) | |
+
+`unknown` stands apart: the family of one side is not known.
+
+Two rules follow, one line each:
+
+- **Conflict:** `differs` at any level is a conflict record, which names
+  the level; `unknown` is one too. `silent` and `same` are none: `same`
+  is agreement, recorded once; `silent` is recorded as the relation.
+- **Conclusion:** from `same`, that licence; from `silent`, the more
+  specific side; from `differs` or `unknown`, nothing (for the variant
+  level this is the ruling of 2026-11-23).
+
+A full SPDX id with no `WITH` states that there is no exception, so
+against the same id `WITH` one it `differs` (D4); only a name that is
+not an SPDX id (a classifier, a free text) can be `silent` there. An
+expression of several terms is compared term by term (D6).
+
+**Mapping to SKOS (loose).** With the stated value as subject: `same`
+is `skos:exactMatch`; `silent` is `skos:narrowMatch` when the subject is
+the silent side and `skos:broadMatch` when the object is; `differs` has
+no mapping property (`skos:relatedMatch` at most, where the family
+agrees), since SKOS relates concepts and does not say that two
+statements conflict. `skos:closeMatch` has no use here: the twins of
+one text are not close in meaning. By SKOS's convention the mapping
+properties link concepts of two schemes (a classifier and an SPDX id);
+within the SPDX list the like terms are `skos:broader` and
+`skos:narrower`. The record of a relation (subject, predicate, object,
+how it was found) has the shape of an SSSOM mapping.
+
+The family and member levels are LicenseID's to define, and Pitloom
+keeps no table of families (the hand-off's rule). What Pitloom can tell
+today without it: `same`; the variant level, from the twins of one text
+(`same_text`), a text that states its variant (`variant_stated`) and a
+bare deprecated id (`assumed_only`, `deprecated_ambiguous`); the
+exception level, from the `WITH` operand of the expression. The form of
+the value (one word such as `variant-differs`, or a level and a kind
+in two keys), the key's name (`Relation`, as the hand-off suggests) and
+whether it sits on the second source or on the conflict record are the
+plan's (D3).
 
 ## When Pitloom concludes
 
@@ -128,11 +167,11 @@ is `sbom-author` and wins.
 | `statements-agree` | several sources, relation `same` | that licence |
 | `stated-twin`, `stated-agrees`, `stated-tie` | a stated id narrows what the file alone supports | the stated id |
 | `text-variant` | the text's own words narrow a bare stated id, or a bare text | the text's variant |
-| `narrowed` (with LicenseID's families) | a file's id narrows a family the metadata names | the file's id |
+| `narrowed` (with LicenseID's families) | the metadata names a family and is `silent` on the member; a file gives it | the file's id |
 | `variant-default` | a convention, by a setting: nothing states the variant | the bare id with the variant of the setting (D1) |
 
 No conclusion, said once per element at `INFO:` with the reason:
-relation `widening`, `exception`, `disagree` or `unknown`; a file of
+a relation that `differs` at any level, or `unknown`; a file of
 several texts; a notice no stated id agrees with; a tie nothing breaks.
 A setting switches every conclusion off, for an author who wants only
 what the sources say.
@@ -160,11 +199,11 @@ conflict Annotation is written when the two values differ.
 | 8 | S | one whole text of S | declared S, concluded S | S, two sources | S, `statements-agree` |
 | 9 | S, with its variant | twins, a notice or a tie that S settles | declared S, concluded S with the rule | S, two sources | S, with that rule |
 | 10 | `GPL-2.0` (written `GPLv2`) | the bare GPL 2 text | declared `GPL-2.0`, concluded `GPL-2.0-only` (not run) | `GPL-2.0`, two sources | by the setting: `GPL-2.0-only`, `variant-default` |
-| 11 | `GPL-2.0` | the text with an "or later" notice | declared `GPL-2.0`, concluded `GPL-2.0-or-later`, `text-variant` (not run) | `GPL-2.0` and `GPL-2.0-or-later`, relation `narrowing`, no conflict | `GPL-2.0-or-later`, `text-variant` |
-| 12 | S | one whole text, or an id line, of another licence | declared S, concluded F, a conflict Annotation | S and F, a conflict record, `disagree` | none |
-| 13 | S | twins of another licence | declared S, concluded F (`-only`), a conflict Annotation | S and the bare id of F, a conflict record | none |
-| 14 | S (`-only`, spelled out) | the text states `-or-later` | declared S, concluded F (`text-variant`), a conflict Annotation | S and F, `widening`, `incompatible` | none |
-| 15 | S | the text of S with an exception, or S `WITH` an exception against the plain text | not read for this page | both, a conflict record, `exception` | none (D4) |
+| 11 | `GPL-2.0` | the text with an "or later" notice | declared `GPL-2.0`, concluded `GPL-2.0-or-later`, `text-variant` (not run) | `GPL-2.0` and `GPL-2.0-or-later`, variant `silent`, no conflict | `GPL-2.0-or-later`, `text-variant` |
+| 12 | S | one whole text, or an id line, of another licence | declared S, concluded F, a conflict Annotation | S and F, a conflict record, family or member `differs` | none |
+| 13 | S | twins of another licence | declared S, concluded F (`-only`), a conflict Annotation | S and the bare id of F, a conflict record, family or member `differs` | none |
+| 14 | S (`-only`, spelled out) | the text states `-or-later` | declared S, concluded F (`text-variant`), a conflict Annotation | S and F, variant `differs`, `incompatible` | none |
+| 15 | S | the text of S with an exception, or S `WITH` an exception against the plain text | not read for this page | both, a conflict record, exception `differs` | none (D4) |
 | 16 | S, an expression (`MIT OR Apache-2.0`) | one whole text of one of its ids | declared S, concluded F, a conflict Annotation (the values differ) | S; the file corroborates one term (D6) | S, `statements-agree`, when each file corroborates a term |
 
 Rows 10 and 11 are the owner's example. What changes against today:
@@ -188,7 +227,7 @@ there, and most dependencies conclude by `sole-statement`.
   built it, for now") and the line of option G "a dependency's licence
   is never concluded" (D5).
 - **A family name beside a file** (`License: Apache Software License`,
-  an Apache notice or text in the files): `narrowing`, once LicenseID
+  an Apache notice or text in the files): member `silent`, once LicenseID
   has families; until then as today (two declared, or the files'
   licence).
 - **An agreeing `License` header folded into the file's id (D7).**
@@ -199,7 +238,7 @@ there, and most dependencies conclude by `sole-statement`.
   headers that read as the file's licence only with the classifiers as
   a hint.
 - **Reading files beside a stated id** on these two routes, to find a
-  `narrowing` or a conflict as the project route does, costs one read
+  `silent` relation or a conflict as the project route does, costs one read
   per dependency: the plan's question (D11).
 
 ## The other points of the hand-over
@@ -257,8 +296,8 @@ variant; a conclusion may differ from the declaration.
 | --- | --- | --- | --- |
 | D1 | The convention for a variant nothing states | the setting has `only` (the default, as 0.25.2 behaves), `or-later` and `none`; it changes the concluded licence only | 2026-11-19 (`-only` in the declared licence, marked `expanded`); ruling 7 of 2026-12-03 in part |
 | D2 | The seven ids | none on a declared claim; five are rules of a conclusion, two give way to `sole-statement` and `statements-agree` | the `Rule` of 0.25.2 |
-| D3 | The relation between two statements | the six words of the table, recorded with a key of its own; LicenseID defines the family ones | - |
-| D4 | A difference in an exception | a conflict record, no conclusion | - |
+| D3 | The relation between two statements | the first level that parts (family, member, variant, exception) and how (`silent`, `differs`), beside `same` and `unknown`; `differs` at the member level is a conflict that names its level; a loose mapping to SKOS; the value's form (one word, or two keys) is the plan's; LicenseID defines the family and member levels | the hand-off's `narrowing` and `widening` |
+| D4 | A difference in an exception | a full SPDX id with no `WITH` states no exception: `differs`, a conflict record, no conclusion | - |
 | D5 | A concluded licence for a dependency, by the same rules | yes | ruling 6 of 2026-12-03; option G, its last bullet |
 | D6 | A file whose id is one term of a stated expression | it corroborates that term; no conflict | today's conflict Annotation |
 | D7 | An agreeing `License` header | read on its own; no folding | item 2 of 2026-11-16, read loosely |
@@ -287,7 +326,8 @@ relationship that moves, before any of it is merged. The user-facing
 pages that follow: `docs/licence-decision-rules.md`,
 `docs/metadata-provenance-licences.md`, the licence message pages and
 the skills that quote them. To hand to LicenseID with the families:
-`exception` as a relation, and the variants in hand-off question 5.
+the levels in place of `narrowing` and `widening`, with the exception
+level, and the variants in hand-off question 5.
 
 ## Not read for this page
 
@@ -298,4 +338,7 @@ the skills that quote them. To hand to LicenseID with the families:
 - The fragment merge of licence relationships; `embed-wheel
   --project-dir` beyond `add_concluded_license`; `_is_noted`.
 - No sweep was run; no test that pins a row was opened.
+- The SKOS Reference (W3C, 2009): the mapping rests on its sections 8
+  and 10 as an agent summarised them on 2026-12-04; no wording was
+  checked word for word.
 - BSI TR-03183-2 itself: its requirements are taken from the hand-over.

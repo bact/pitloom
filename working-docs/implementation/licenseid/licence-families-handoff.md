@@ -163,6 +163,20 @@ are `unresolved`).
 - **Variants are question 5 in practice:** a bare `GPL-2.0` (what
   `GPLv2` resolves to, `assumed_only`) against `GPL-2.0-or-later` is
   narrowing; `-only` against `-or-later`, each spelled out, is widening.
+- **Two senses in `narrowing` and `widening`** (owner, 2026-12-04): a
+  family against its member (one side says less), and `-only` against
+  `-or-later` (both sides are specific and differ). Pitloom's proposal
+  names instead the first level at which two statements part (family,
+  member, variant, exception) and how: `silent` (one side says nothing
+  there) or `differs`; beside `same` and `unknown`. So the first bullet's
+  case is "exception, `differs`", and the table's rows read: narrowing
+  is "member, `silent`", widening is "variant, `differs`", disagree is
+  "family, `differs`". Could `relation()` answer in these terms, or
+  give the level and leave the rest to the caller? Two members of one
+  family (`BSD-2-Clause`, `BSD-3-Clause`) are "member, `differs`".
+- **A loose mapping to SKOS** follows: `same` is `skos:exactMatch`,
+  `silent` is `skos:narrowMatch` or `skos:broadMatch` by its direction,
+  `differs` has none.
 - **Use in Pitloom** (a proposal, not ruled): the relation decides
   whether two licence statements conflict and whether Pitloom may
   conclude a licence from them;
