@@ -301,8 +301,8 @@ the one list.
   `.pyx`) with a latin-1 cookie loses its SPDX tags to a false
   `file-unreadable/not-utf8` warning. Follow-up of #645.
 - [ ] **`Homepage` becomes the download location (S).** Found in the
-  0.25.0 pre-release review (TRY-8). With no `Source` in `[project.urls]`,
-  `Homepage` is written as `software_downloadLocation` too
+  0.25.0 pre-release review (TRY-8; ruled 2026-11-27: next release). With
+  no `Source` in `[project.urls]`, `Homepage` is written as `software_downloadLocation` too
   (`assemble/spdx3/_document_main_package.py:83`). A home page is no
   download location: leave it unset (or `NOASSERTION`) without `Source`
   or a `Download` URL.

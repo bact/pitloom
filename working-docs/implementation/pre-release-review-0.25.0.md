@@ -81,3 +81,96 @@ every difference traces to the CHANGELOG:
 `tests/fixtures/aimodels/hostile/hdf5-hang.h5` times out (120 s) on both
 trees: a local model file is trusted and h5py is native, as designed
 (model-sbom-from-git.md D1); not a finding.
+
+## Rulings (user, 2026-11-27)
+
+Not decisions: LIB-1, LIB-2, CLI-1 and the TRY-1 caveat block the release
+by the review's definition; SKL-2 is the tracked cut sweep.
+
+1. **TRY-1**: caveat plus handoff. Keep the merged check; the caveat goes
+   in PR C; spdx3-validate gets a hand-off (now in the known-bugs
+   entry); it is not edited here.
+2. **MSG-1**: library-specific wording naming the `ConfigOverrides`
+   fields; no API change (PR B).
+3. **TRY-2**: `loom.add_dataset()` inside a `use_model()` run records the
+   dataset as `testedOn`, not `trainedOn`: a 0.25.0 code fix (PR A), the
+   example in PR C.
+4. **CLI-7**: a target that is neither a local path nor a Hub repository
+   the Hub knows is an error, no SBOM, exit 1, naming the local path as
+   not found too: a 0.25.0 fix (PR E).
+5. **TRY-7, TRY-8**: next release.
+6. **CLI-7, 401**: always refuse. A target that is no local path and that
+   the Hub answers "not found" (an anonymous 401 included, which a private
+   model asked for without a token also gets) is an error; the line names
+   the local path as not found, says the Hub knows no such model, and adds
+   that a private one needs `HF_TOKEN` or `hf auth login`. A bare id and a
+   URL alike (the URL line names no local path: a URL is none).
+7. **CLI-7, legacy page URL**: fixed in the same PR:
+   `https://huggingface.co/gpt2/tree/main` reads as the model `gpt2`, so the
+   new error cannot fire on a real model with a one-part id.
+
+## Hub "repository not found" (CLI-7, #561)
+
+
+Branch `hub-repository-not-found`. The Hub's answers, measured on
+2026-11-27 with `huggingface_hub` 2.2.0, anonymous (no token was at hand;
+the private rows are huggingface_hub's own comment in `hf_raise_for_status`
+and the Hub's documentation; an Opus second opinion measured the case and
+rename rows):
+
+| Repository | `model_info()` | Files (`resolve`) |
+|---|---|---|
+| missing (`h/nope`, an owner with no account) | `RepositoryNotFoundError`, 401 "Invalid username or password." | 401 |
+| public (`gpt2`, `mistralai/Mistral-7B-v0.1`) | 200 | 200 |
+| gated (`meta-llama/Llama-2-7b-hf`, `google/gemma-2b`) | 200, `gated=manual` | card 200; `config.json` 401 `X-Error-Code: GatedRepo` |
+| missing, an invalid token sent | as anonymous (the Hub ignores the token) | - |
+| public or gated, an invalid token sent | 200 | - |
+| another case or a moved name (`GPT2`, `gpt2`) | 200 after a 307 to the current id | - |
+| private, no token (or an expired one) | believed: as missing (401) | - |
+| private, a token without / with access | believed: 404 `RepoNotFound` / 200 | - |
+
+`GatedRepoError` is a subclass of `RepositoryNotFoundError` (1.x and 2.x)
+and is sent for files only; `DisabledRepoError` is not one.
+
+The rule (ruling 6): only `model_info()` decides, the first request. A
+`RepositoryNotFoundError` that is no `GatedRepoError`
+(`_hub_api.is_repository_not_found`) raises `RemoteSourceError`
+`huggingface.repository-not-found`, catalogue `input-not-found/hub`, before
+any file is fetched: no SBOM, exit 1, on `loom generate`, `loom model`,
+`generate()` and `generate_model_sbom()`. Two lines: an id (`target not
+found: 'h/nope' is no local path, and the Hugging Face Hub knows no model
+<page>; if it is private, set HF_TOKEN ...`) and a URL (`URL=<page>: the
+Hugging Face Hub knows no such model; ...`); the page is the Hub asked
+(`HF_ENDPOINT`). Every other failure keeps its `WARNING:`. A dataset a card
+lists is not the target: `dataset_info()` not found still warns. An id
+`huggingface_hub` refuses before any request (`HFValidationError`:
+`a/b--c`, `h/no pe`) is refused the same way: no model can have it. A
+mirror (`HF_ENDPOINT`) that answers a bare 404 without the Hub's
+`X-Error-Code: RepoNotFound` is no "not found" answer: it still warns
+(an http mirror is refused before any request).
+
+Also: `loom model <url>` now gives the library the URL as typed, as
+`loom generate` does (it gave the id, so a URL's refusal would have named
+a local path, and `gpt2/tree/main` was read as a local file `gpt2`); the
+URL-rewrite `INFO:` is said by `read_huggingface` alone, before the offline
+check. A page URL `<id>/<page>/<part>` with a page kind (`tree`, `blob`,
+`resolve`, `commit`, `commits`, `discussions`, `edit`, `raw`, `blame`) and
+a part that is none names the one-part id (ruling 7); `org/tree/tree/main`
+stays the model `org/tree` (`settings` is a page kind too, measured). A
+page kind with nothing after it is read as the two parts
+(`https://huggingface.co/gpt2/settings` is refused naming
+`gpt2/settings`): nothing tells it from a model of that name. Measured on
+the Hub: bare `gpt2/tree` and `gpt2/commits` are 401 there too (no page),
+`gpt2/settings` is a page that needs a login, `gpt2/discussions` is read
+as before (no refusal). A retry as the one-part id was tried and dropped:
+it named the output file and the rewrite `INFO:` after an id the run then
+did not read. An id-shaped target that is a dangling symbolic
+link is a local path (`os.path.lexists`), so "is no local path" stays true.
+
+## The full record
+
+The findings with reproducers, the fix records of PRs A to E and the
+docs batch were removed once the open findings moved to known-bugs; they
+are in Git: `git show 814b534c:working-docs/implementation/pre-release-review-0.25.0/`
+(then `findings-code.md`, `findings-docs.md`, `fix-status.md`,
+`docs-batch-done.md`).

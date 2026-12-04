@@ -172,9 +172,10 @@ entries stay in the last section for history.
 - [ ] **A Hub URL without its scheme is read as a model id (S).** Found in
   the 0.25.0 pre-release review (Hub follow-up). `loom model
   huggingface.co/gpt2` is named `https://huggingface.co/huggingface.co/gpt2`
-  with no hint, and `parse_hf_model_id("https://huggingface.co/gpt2/discussions")`
-  returns `gpt2/discussions`. Refuse a host-shaped owner with a hint to
-  add `https://`.
+  with no hint. Refuse a host-shaped owner with a hint to add `https://`.
+  Related, left as ruled with #561: `https://huggingface.co/gpt2/discussions`
+  reads as the model `gpt2/discussions` (`hub-response-invalid`, an SBOM,
+  exit 0), since a page kind with nothing after it is a valid model name.
 
 ## Fixed
 
