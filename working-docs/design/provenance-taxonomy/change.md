@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -129,6 +129,30 @@ weakest of its steps.
 | `deprecated_ambiguous` | `list_data` | none; `Superseded` |
 | `assumed_only` | `none` | none; `Superseded`; the id stays as written |
 | `malformed`, `unresolved` | `none` | none |
+
+**LicenseID 0.10.1 (run 2026-12-04, the floor since #651).** Two things
+the table does not show:
+
+- **`trust` is no longer one word per category.** The trust of a value
+  is the weakest of its category's, its steps' and its operands'
+  (LicenseID's reply of 2026-12-03). Run: `eCos2` is `eCos-2.0`,
+  category `deprecated_ambiguous`, steps `separator` and
+  `version_spelling`, trust `resolver_rule` (the table's row says
+  `list_data`); `eCos2 OR MIT` the same. So the `trust` column holds for
+  a value read in one step only. Pitloom reads no `trust`
+  (`extract/_license_resolve.py` reads `category` and `steps`), and the
+  step kinds are mapped from the category and the steps, so no row of
+  the last column moves.
+- **A step kind `whitespace`.** `GPL-2.0` + U+00A0 + `or later` is
+  `GPL-2.0-or-later`, category `stated_qualifier`, with one applied step
+  `whitespace`. Pitloom writes the applied step kinds as they come
+  (`_kinds`), so `whitespace` can now stand in a `Resolution-<n>`. It
+  is a matter of form: step kind `form`, to confirm with the code stage.
+
+Also run: `GNU Free Documentation License v1.3` is `GFDL-1.3`,
+`assumed_only`, step `listed_name` (a List name of a deprecated id is
+read since 0.10.1); `MIT` + U+000A + `OR ISC` is refused, reason
+`line break: U+000A`.
 
 The step kind does not part a reading from list data and one by a rule
 of the tool (ruled 2026-11-23): `MIT License` (`listed_name`) and

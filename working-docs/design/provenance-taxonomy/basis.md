@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -358,7 +358,7 @@ The cut of the list is open: a cut by six classes (fault, limit, policy,
 denied, reference, not able) is put forward in [reason.md](reason.md)
 and not agreed. Until it is, the codes below are the ones written
 today: a closed set in `pitloom.core.evidence.REASON_CODES`
-(`core/evidence.py:81-90`, read at dfa11c14), checked by
+(`core/evidence.py`, `REASON_CODES`; read at dfa11c14), checked by
 `evidence_segment`.
 
 | Code written today | Why the fact is `not-measured` |
@@ -372,7 +372,7 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
-`pitloom.core.evidence` (`core/evidence.py:68-69`) have no writer;
+`pitloom.core.evidence` (`core/evidence.py`) have no writer;
 names of the same spelling in `pitloom.messages.network` are used
 widely). Whether a gated or private repository gets
 `denied` is open ([reason.md](reason.md)); the Hub API answers 404 for
@@ -460,4 +460,4 @@ page of their own: [basis-mappings.md](basis-mappings.md).
    scalar `<key>.length` beside an array `<key>` holds one fact or two
    names that clash. Read at dfa11c14: the name `<key>.length` is the
    one Pitloom gives the derived array length, and the stated scalar
-   is kept (`extract/ai_model/_gguf_fields.py:130-143`).
+   is kept (`extract/ai_model/_gguf_fields.py`, `read_fields`).

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,6 +11,16 @@ SPDX-License-Identifier: CC0-1.0
 See also: [findings-to-fix-first.md](findings-to-fix-first.md) (the
 findings, LID-1 to LID-9 and PIT-1 to PIT-21, and the rulings on the
 Pitloom fixes).
+
+**State, 2026-12-04 (`main` d60a1473, release 0.25.2).** These prompts
+are kept as written. The LicenseID prompt is answered through LicenseID
+0.10.1; the groundwork part of the Pitloom prompt (PIT-1 to PIT-3) is
+built (pull requests 582, 583, 585, 588, 635). Every file and line in
+them is of the tree named beside it and has moved since: the state of
+each finding today is the fourth look of
+[findings-to-fix-first.md](findings-to-fix-first.md#fourth-look-on-main-2026-12-04-d60a1473-release-0252).
+A prompt for a fix not yet built (PIT-4 to PIT-14, PIT-21) is to be
+read again against `main` before it is handed over.
 
 ## Prompt for LicenseID (written 2026-11-23)
 
