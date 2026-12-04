@@ -14,7 +14,7 @@ failure of ``model_info()``, keep their ``WARNING:``.
 
 The answers are ``huggingface_hub``'s own exceptions, raised by its
 ``hf_raise_for_status`` from the responses the Hub was measured to send
-(working-docs/implementation/pre-release-review-0.25.0.md, "CLI-7").
+(working-docs/implementation/remote-fetch-policy.md, "Measured"; #561).
 
 See also: tests/extract/remote/test_hub_api.py (the other failures),
 tests/extract/remote/test_hub_repository_not_found_live.py (the real Hub)

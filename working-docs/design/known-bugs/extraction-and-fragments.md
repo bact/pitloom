@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,8 +88,9 @@ the one list.
   space stays (as
   0.19.0). Stripping a writer's whole fold width needs telling it from the
   text's own indent.
-- [ ] **`loom fragment validate A B` fails on two `loom.run` fragments (S).**
-  Both fragments name their creation info `_:CreationInfo0`, so the
+- [ ] **`loom fragment validate A B` fails on two Pitloom documents whose
+  `created` differ (S).** Two `loom.run` fragments, or two `loom model` SBOMs,
+  each name their creation info `_:CreationInfo0`, so the
   merged-graph check sees one `CreationInfo` with several `created` values
   (14 `ERROR:` lines); each fragment alone, and `--no-merge`, is valid.
   `loom merge` of the same three fragments succeeds. The validator is at
@@ -101,7 +102,11 @@ the one list.
   nodes (a fresh `BNode()` per label) before the union, then bump the pin.
   rdflib 7.6 offers no shortcut: `skolemize=True` gives both documents one
   IRI, and a `Dataset` with a named graph per document still yields one
-  `BNode('CreationInfo0')`.
+  `BNode('CreationInfo0')`. Upstream: `src/spdx3_validate/core.py:719-722`
+  at the pinned `0e2e3562`; add a test with two such documents, check that
+  a blank node referenced twice within one document stays one node, and
+  leave single-document validation unchanged. Ruled 2026-11-27: the merged
+  check stays, with the caveat in `docs/fragments.md` (`--no-merge`).
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or
@@ -295,6 +300,12 @@ the one list.
   applies PEP 263 only to a name ending `.py`, so a `.pyw` (also `.pyi`,
   `.pyx`) with a latin-1 cookie loses its SPDX tags to a false
   `file-unreadable/not-utf8` warning. Follow-up of #645.
+- [ ] **`Homepage` becomes the download location (S).** Found in the
+  0.25.0 pre-release review (TRY-8; ruled 2026-11-27: next release). With
+  no `Source` in `[project.urls]`, `Homepage` is written as `software_downloadLocation` too
+  (`assemble/spdx3/_document_main_package.py:83`). A home page is no
+  download location: leave it unset (or `NOASSERTION`) without `Source`
+  or a `Download` URL.
 
 ## Fixed
 

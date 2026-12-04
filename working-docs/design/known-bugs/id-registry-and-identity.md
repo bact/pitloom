@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -132,6 +132,36 @@ entries stay in the last section for history.
   reservation-exempt keys from the raw name, while `id import` stores the
   escaped spelling, so the element's own id is reserved against it and the
   rebuild renumbers it and later ids. Build both from one key helper.
+- [ ] **`id generate` refuses a path in another letter case on macOS (S).**
+  Found in the 0.25.0 pre-release review (REG-4). `loom id generate
+  <dir>/PTH/src --project-dir <dir>/pth` is `outside --project-dir
+  [option-invalid]`: `_resolve_id_generate_path` (`cli/id.py:105-136`) uses
+  `relative_to` then `realpath`, neither folds case. Fall back to an
+  `(st_dev, st_ino)` ancestor match, as `path_key` does.
+- [ ] **An over-cap dataset pin is an `INFO:` with an absolute path (S).**
+  Found in the 0.25.0 pre-release review (REG-5). `loom id generate .
+  --max-dataset-hash-bytes 3 -e data/train.csv:dataset_DatasetPackage` says
+  `INFO: ... FILE=<absolute>: larger than the 3-byte max-dataset-hash-bytes
+  cap ... [registry-hash-missing]` (`cli/_id_entity.py:138-158`): the
+  run's `over-cap` `WARNING:` is lost, and it names the key, not the flag.
+- [ ] **`registry-wrong-format` shows a Python repr and no action (S).**
+  Found in the 0.25.0 pre-release review (REG-6, TRY-9a). A registry with
+  `"version": null` or `true` gives `version None` / `version True, expected
+  4 (no migration support)` (`id_registry/_format.py:183`,
+  `messages/_registry_file.py:191`). Show the JSON value; add the remedy the
+  docs give (delete, then `loom id import` the last SBOM).
+- [ ] **A UTF-16 BOM registry is "not valid JSON" (S).** Found in the
+  0.25.0 pre-release review (CLI-11). A registry starting `FF FE` gives
+  `json-malformed` (`'utf-16-le' codec can't decode ...`):
+  `json.loads(bytes)` (`id_registry/_format.py:144`) detects UTF-16;
+  `--config` says `file-unreadable/not-utf8`. Check UTF-8 first, as the
+  config reader does.
+- [ ] **`IdRegistry` takes a wrong-type argument with a bare error (S).**
+  Found in the 0.25.0 pre-release review (deferred).
+  `IdRegistry.new(1)` and `IdRegistry(1)` raise an uncoded `TypeError`;
+  `lookup`, `get`, `has_name`, `reserve_id`, `promote_alias` and
+  `require_project_root` check no type. Check each public entry with the
+  shared argument helper.
 
 ### Leads to verify
 
