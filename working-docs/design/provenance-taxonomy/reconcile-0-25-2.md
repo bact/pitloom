@@ -16,190 +16,198 @@ the rulings of 2026-11-16 to 2026-11-23),
 [conflict.md](conflict.md) (the selection rules), [change.md](change.md),
 [method.md](method.md), [basis.md](basis.md),
 [licence-variant-evidence.md](../licence-variant-evidence.md) (option G),
+[licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md)
+(the relation between two licences, asked of LicenseID),
 [licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md).
 
-**Status:** proposal, 2026-12-04, second version after one independent
-review the same day (ten findings, all taken in). Nothing here is ruled
-and nothing is built. It reads the code of `main` d60a1473 (release
-0.25.2, LicenseID 0.10.1) against the claim model and proposes one answer
-per point of the hand-over, with the decisions the owner has to take (D1
-to D11, at the end). Where a proposal goes against an earlier ruling the
-decision says which. The code stage starts only after those and a plan of
-its own.
+**Status:** proposal, 2026-12-04, third version. The second took in an
+independent review (ten findings); this one takes in the owner's
+direction of the same day (next section). Nothing is built. It reads the
+code of `main` d60a1473 (release 0.25.2, LicenseID 0.10.1) against the
+claim model. The decisions left for the owner are D1 to D11, at the end;
+where a proposal goes against an earlier ruling the decision says which.
+The code stage starts only after those and a plan of its own.
 
 Evidence words: "read" (the function was opened on d60a1473), "hand-over"
 (said by [handover-0-25-2.md](handover-0-25-2.md), not read again), "run"
 (with what).
 
+## The owner's direction (2026-12-04)
+
+1. **When Pitloom can conclude a licence confidently, it concludes it and
+   records it in the SBOM.** By default, not on request.
+2. **Declared is what was stated, in its canonical spelling, and nothing
+   more.** A package that states `GPLv2` declares `GPL-2.0`, with no
+   `-only` and no `-or-later`.
+3. **Concluded may differ from declared.** A strong signal from another
+   supporting source, or a conservative convention chosen by a setting,
+   turns it into `GPL-2.0-or-later` or `GPL-2.0-only`. This is option G
+   of 2026-11-19 ("declared as read, concluded only on evidence").
+4. **Two licences can agree at several levels**: exactly; in the family
+   but not in the details; in the core licence but not in an exception
+   (`WITH`). The provenance design is to carry that, with the licence
+   families asked of LicenseID.
+
+Run for item 2 (LicenseID 0.10.1, 2026-12-04): `resolve("GPLv2")` and
+`resolve("GPL-2.0")` both give `GPL-2.0`, category `assumed_only`;
+`GPLv2 or later` gives `GPL-2.0-or-later`. LicenseID 0.10.1 has no
+`in_family`, `family_of` or `relation`; `BSD License` and `Apache
+Software License` are `unresolved`.
+
 ## The clash in one sentence
 
 0.25.2 answers "why is this the licence?" with one key, `Rule`, on every
-licence read from a file. The claim model answers it with five facets and
-keeps `Rule` for a selection: why a claim stands when others were passed
-over ([README.md](README.md), "Keys"; [conflict.md](conflict.md),
-"Rules"), and it says that agreement writes no rule (conflict.md, "What
-is recorded", items 3 and 5). None of the seven ids is such a selection.
+licence read from a file, declared or concluded. The claim model keeps
+`Rule` for a selection and says that agreement writes no rule
+([conflict.md](conflict.md), "What is recorded", items 3 and 5); ruling 2
+of 2026-12-03 puts a `Rule` on a concluded licence. So the rule ids move
+from the declared claim to the conclusion, where one is made.
 
 ## The seven rule ids on the facets
 
-`Asserter: originator` and `Basis: declared` hold for all seven: the file
-is the originator's (ruled 2026-11-16, form A of 2026-11-21).
+On the declared side `Asserter: originator` and `Basis: declared` hold
+for all seven: the file is the originator's (ruled 2026-11-16, form A of
+2026-11-21).
 
-| 0.25.2 `Rule` | What decided (read: `_license_text_match._one_text`, `_decide`; `_license.license_from_candidates`) | In the claim model |
-| --- | --- | --- |
-| `stated-in-file` | the file's whole text is one id or expression; a `CITATION.cff` or `codemeta.json` `license` | `Method: read` (the default, not written): the source states the value |
-| `single-text` | one whole text, no twin | `Method: matched`, `Technique: license-text`, `Tool` |
-| `variant-default` | twins share the text, nothing picks: LicenseID's default | `matched`, with `Change: expanded` and LicenseID's `variant_stated` quoted (ruled 2026-11-19) |
-| `text-variant` | the text states its own variant | `matched`; the variant is the originator's words, so no change |
-| `stated-twin` | twins share the text; the stated id is one of them | the file agrees with the stated claim: a second source of it |
-| `stated-agrees` | only a notice or fragment; a stated id agrees | the same |
-| `stated-tie` | two texts ranked first; the stated id is one of them | the same |
+| 0.25.2 `Rule` | What decided (read: `_license_text_match._one_text`, `_decide`; `_license.license_from_candidates`) | The declared claim | As the rule of a conclusion |
+| --- | --- | --- | --- |
+| `stated-in-file` | the file's whole text is one id or expression; a `CITATION.cff` or `codemeta.json` `license` | `Method: read` (the default) | no: `sole-statement` |
+| `single-text` | one whole text, no twin | `Method: matched`, `Technique: license-text`, `Tool` | no: `sole-statement` or `statements-agree` |
+| `variant-default` | twins share the text, nothing picks: LicenseID's default | `matched`; the bare id, no variant (option G) | yes: the convention picked the variant |
+| `text-variant` | the text states its own variant | `matched`; the variant is the originator's words | yes, when it narrows a bare stated id |
+| `stated-twin` | twins share the text; the stated id is one of them | the file supports both twins | yes: the stated id narrows the text |
+| `stated-agrees` | only a notice or fragment; a stated id agrees | the file is a notice, with its coverage | yes |
+| `stated-tie` | two texts ranked first; the stated id is one of them | the file holds both texts | yes |
 
-What the last three ids say is not lost: it is what the file alone
-supports (both twins; a notice of so much coverage; one of two texts),
+What the file alone supports (both twins, a notice, one of two texts) is
 recorded with the match on the file's source, where the quality of a
-match is to be quoted anyway (ruled 2026-11-20). As rule words they come
-back only for a concluded licence (below), which is where ruling 2 of
-2026-12-03 puts a `Rule`.
+match is quoted anyway (ruled 2026-11-20). The user-facing page
+(`docs/licence-decision-rules.md`) keeps its rows. Rule 10 of the README
+(a released term is never renamed) starts with the first release that
+writes the new vocabulary, so 0.25.2's ids may still move once (D2).
 
-The user-facing page (`docs/licence-decision-rules.md`) keeps its rows as
-the description of the reading. Rule 10 of the README (a released term is
-never renamed) starts with the first release that writes the new
-vocabulary, so 0.25.2's ids may still change once (D2).
+## How two licence statements relate
 
-## Declared and concluded: the proposal
+A relation between two statements about one element, after each is read
+to its canonical form. It decides whether there is a conflict and
+whether Pitloom may conclude.
 
-The rulings to hold together:
+| Relation | Meaning | Example (stated, then the other source) | Conflict record | Pitloom concludes |
+| --- | --- | --- | --- | --- |
+| `same` | equal after normalisation | `MIT`, the MIT text | no: agreement, recorded once | that licence |
+| `narrowing` | the same family; one says more than the other, and nothing against it | `GPL-2.0`, a text with an "or later" notice; `BSD License`, the BSD-3-Clause text; `LGPL-3.0-or-later`, the bare LGPL 3 text | no; the relation is recorded | the more specific one |
+| `widening` | the same family; each spells out a detail and they differ | `LGPL-3.0-only`, a text with an "or later" notice | yes, `incompatible` | nothing (ruled 2026-11-23) |
+| `exception` | the same core licence; they differ in a `WITH` amendment | `GPL-2.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0` | yes | nothing (D4) |
+| `disagree` | another licence | `Apache Software License`, the MIT text | yes | nothing |
+| `unknown` | the family of one is not known | - | yes, as `disagree` | nothing |
 
-- 2026-11-16: a licence file is the originator's declaration; differing
-  statements are all declared, with a conflict; Pitloom may then pick or
-  combine, as `sbom-tool`, with a rationale.
-- 2026-11-23: no rule picks or combines for now, so Pitloom alone writes
-  no `hasConcludedLicense`; of `-only` against "or later", each spelled
-  out, "Pitloom concludes neither reading"
-  ([asserter-licence-points.md](asserter-licence-points.md)).
-- 2026-12-03, rulings 1, 2 and 4: declared is what the source says;
-  concluded is Pitloom's judgement, with its `Rule`; the text's own
-  variant wins over a stated twin.
+The first five words are those of the hand-off to LicenseID, which adds
+`exception` here; they are LicenseID's to define, and Pitloom keeps no
+table of families (the hand-off's rule). What Pitloom can tell today
+without it: `same`; the twins of one text (`same_text`); a text that
+states its variant (`variant_stated`); a bare deprecated id against its
+variants (`assumed_only`, `deprecated_ambiguous`); a `WITH` operand, from
+the expression. A classifier's family (`BSD License`) waits for
+LicenseID. The key that carries the word (`Relation`, as the hand-off
+suggests) and whether it sits on the second source or on the conflict
+record are the plan's (D3).
 
-**Proposed reading.** Agreement is not a pick, and by default Pitloom
-picks nothing. A file's reading that equals the stated licence, by any
-road (the same id, a twin the stated id names, a notice the stated id
-agrees with, a tie the stated id breaks), gives one declared licence with
-the file as a second source. Readings that differ are both declared, with
-a conflict record. Ruling 4 of 2026-12-03 is read as a rule about the
-file's reading (a stated `-only` does not turn an "or later" text into
-`-only`), which holds beside the ruling of 2026-11-23 (D3).
+## When Pitloom concludes
 
-Project route. S is the licence the manifest states, one id unless the
-row says otherwise; F is the file's reading. "Today" is read from
-`apply_in_package_license` and `build_license_elements`: with S stated,
-the file's reading is the concluded licence, and a conflict Annotation
-is written when the two values differ.
+**Proposed.** Pitloom writes `hasConcludedLicense` by default, for the
+main package and for a dependency alike, when one of these rules gives
+one licence; the rule is the `Rule` of the conclusion. The claim is
+`Asserter: sbom-tool`, `Method: synthesized` (composed from the
+originator's statements), `Basis: inferred` ([basis.md](basis.md),
+rule 5). A value the SBOM author supplies (`license_concluded=`, #570)
+is `sbom-author` and wins.
 
-| # | Stated | File | Today | Proposed declared | Concluded by default |
-| --- | --- | --- | --- | --- | --- |
-| 1 | none | one whole text | declared F, `Rule: single-text` | F, `matched` | none |
-| 2 | none | twins, no variant in the text | declared F (`-only`), `Rule: variant-default` | F with `Change: expanded` (D1) | none |
-| 3 | none | the text states its variant | declared F, `Rule: text-variant` | F, `matched` | none |
-| 4 | none | an id line, `CITATION.cff`, `codemeta.json` | declared, `Rule: stated-in-file` | the value, `read` | none |
-| 5 | none or S | a notice no stated id agrees with | no licence from it, one `INFO:`; the next file is read | D8 | none |
-| 6 | none or S | a tie nothing breaks; a first row under the gate | no licence from it, nothing said; the next file is read | D8 | none |
-| 7 | any | several texts | none, one `INFO:`; the search ends | none, until the file-name rule (ruling 8 of 2026-12-03) | none |
-| 8 | S | one whole text of S | declared S, concluded S | S, two sources | none |
-| 9 | S | a twin, notice or tie that S settles | declared S, concluded S with the rule | S, two sources; what the file alone supports on its source | none |
-| 10 | S | one whole text, or an id line, of another licence | declared S, concluded F, a conflict Annotation | S and F, `coexisting`, a conflict record | none: no rule picks |
-| 11 | S | twins of another licence | declared S, concluded F (`-only`, `variant-default`), a conflict Annotation | S and F (F with `Change: expanded`), a conflict record | none |
-| 12 | S (`-only`) | the text states `-or-later` | declared S, concluded F (`text-variant`), a conflict Annotation | S and F, a conflict record, grade `incompatible` | none (D3) |
-| 13 | S, an expression (`MIT OR Apache-2.0`) | one whole text of one of its ids | declared S, concluded F, a conflict Annotation (the values differ) | D6 | none |
-
-Rows 8 to 13 change today's output: with a stated licence, a project
-SBOM no longer has a `hasConcludedLicense` from its files. That was
-foreseen (note 5 of 2026-11-28 in
-[asserter-licence.md](asserter-licence.md); FG-17 of the ledger), and the
-next section answers it.
-
-Not proposed (the hand-over's other reading): the four `stated-*` and
-`text-variant` rules each make an `sbom-tool` conclusion by default. It
-keeps `hasConcludedLicense` for a twin, a notice and a tie but not for
-row 8, the plainest agreement; it calls a comparison a judgement; and for
-row 12 it is the first rule that picks, against 2026-11-23.
-
-## A concluded licence on request
-
-BSI TR-03183-2 requires a distribution licence (`hasConcludedLicense`)
-for every component (hand-over); no dependency has one today unless the
-SBOM author supplies it, and under the table above the main package has
-none either. SPDX leaves the field to the SBOM creator: a tool that
-copies every declared licence into it by itself adds no information.
-
-**Proposed (D5).** A setting (CLI flag and `[tool.pitloom]`, off by
-default; the name is the plan's) by which the SBOM author asks Pitloom
-to conclude where the originator's statements leave one answer, for the
-main package and every dependency alike:
-
-| Situation of the element | Concluded | `Rule` on the conclusion |
+| `Rule` | Confident because | Concluded |
 | --- | --- | --- |
-| one declared licence, one source | that licence | `sole-statement` |
-| one declared licence, several sources that name the same id (row 8) | that licence | `statements-agree` |
-| one declared licence, a file that agrees by a twin, a notice or a tie (row 9) | that licence | `stated-twin`, `stated-agrees`, `stated-tie` |
-| statements that differ (rows 10 to 12); several texts; a licence that rests on the variant guess (rows 2, 11) | none, said once at `INFO:` | - |
+| `sole-statement` | one declared licence, one source, with its variant where it has one | that licence |
+| `statements-agree` | several sources, relation `same` | that licence |
+| `stated-twin`, `stated-agrees`, `stated-tie` | a stated id narrows what the file alone supports | the stated id |
+| `text-variant` | the text's own words narrow a bare stated id, or a bare text | the text's variant |
+| `narrowed` (with LicenseID's families) | a file's id narrows a family the metadata names | the file's id |
+| `variant-default` | a convention, by a setting: nothing states the variant | the bare id with the variant of the setting (D1) |
 
-The claim is `Asserter: sbom-tool`, `Method: synthesized` (composed from
-the originator's statements, not read from the thing), so `Basis:
-inferred` ([basis.md](basis.md), rule 5). A value the author supplies
-(`license_concluded=`, #570) stays `sbom-author` and wins.
+No conclusion, said once per element at `INFO:` with the reason:
+relation `widening`, `exception`, `disagree` or `unknown`; a file of
+several texts; a notice no stated id agrees with; a tie nothing breaks.
+A setting switches every conclusion off, for an author who wants only
+what the sources say.
 
-Two things this reopens, to be ruled with D5:
+`variant-default` is the one rule that rests on no evidence. It is kept
+apart by its name, and its conclusion is the only place a guessed
+variant appears: never in a declared licence.
 
-- Ruling 6 of 2026-12-03 set aside a concluded side for dependencies
-  "fed by their files", and option G says a dependency's licence is
-  never concluded. Here the conclusion is fed by the declared licence,
-  on the author's request; the hand-over invites reopening it.
-- `Rule` then holds two closed lists: the selection rules of
-  conflict.md, and these conclusion rules, which select nothing (one
-  candidate, or equal ones). Ruling 2 of 2026-12-03 already puts a
-  `Rule` on a conclusion; README "Keys" has to say so.
+## The project route, case by case
+
+S is the licence the manifest states; F is the file's reading. "Today"
+is read from `apply_in_package_license` and `build_license_elements`:
+with S stated, the file's reading is the concluded licence, and a
+conflict Annotation is written when the two values differ.
+
+| # | Stated | File | Today | Proposed declared | Proposed concluded |
+| --- | --- | --- | --- | --- | --- |
+| 1 | none | one whole text | declared F, `Rule: single-text` | F | F, `sole-statement` |
+| 2 | none | twins, no variant in the text | declared F (`-only`), `Rule: variant-default` | the bare id (`GPL-2.0`) | by the setting: `GPL-2.0-only`, `variant-default` |
+| 3 | none | the text states its variant | declared F, `Rule: text-variant` | F, with its variant | F, `sole-statement` |
+| 4 | none | an id line, `CITATION.cff`, `codemeta.json` | declared, `Rule: stated-in-file` | the value | the value, `sole-statement` |
+| 5 | none or S | a notice no stated id agrees with | no licence from it, one `INFO:`; the next file is read | D8 | none from it |
+| 6 | none or S | a tie nothing breaks; a first row under the gate | no licence from it, nothing said; the next file is read | D8 | none from it |
+| 7 | any | several texts | none, one `INFO:`; the search ends | none, until the file-name rule (ruling 8 of 2026-12-03) | none |
+| 8 | S | one whole text of S | declared S, concluded S | S, two sources | S, `statements-agree` |
+| 9 | S, with its variant | twins, a notice or a tie that S settles | declared S, concluded S with the rule | S, two sources | S, with that rule |
+| 10 | `GPL-2.0` (written `GPLv2`) | the bare GPL 2 text | declared `GPL-2.0`, concluded `GPL-2.0-only` (not run) | `GPL-2.0`, two sources | by the setting: `GPL-2.0-only`, `variant-default` |
+| 11 | `GPL-2.0` | the text with an "or later" notice | declared `GPL-2.0`, concluded `GPL-2.0-or-later`, `text-variant` (not run) | `GPL-2.0` and `GPL-2.0-or-later`, relation `narrowing`, no conflict | `GPL-2.0-or-later`, `text-variant` |
+| 12 | S | one whole text, or an id line, of another licence | declared S, concluded F, a conflict Annotation | S and F, a conflict record, `disagree` | none |
+| 13 | S | twins of another licence | declared S, concluded F (`-only`), a conflict Annotation | S and the bare id of F, a conflict record | none |
+| 14 | S (`-only`, spelled out) | the text states `-or-later` | declared S, concluded F (`text-variant`), a conflict Annotation | S and F, `widening`, `incompatible` | none |
+| 15 | S | the text of S with an exception, or S `WITH` an exception against the plain text | not read for this page | both, a conflict record, `exception` | none (D4) |
+| 16 | S, an expression (`MIT OR Apache-2.0`) | one whole text of one of its ids | declared S, concluded F, a conflict Annotation (the values differ) | S; the file corroborates one term (D6) | S, `statements-agree`, when each file corroborates a term |
+
+Rows 10 and 11 are the owner's example. What changes against today:
+the declared licence loses a guessed variant (rows 2, 10, 13); rows 12
+to 16 lose a concluded licence that was only the other statement; rows
+1, 3 and 4 gain one; every conclusion names its rule.
+
+## Dependencies and the Hub
+
+Read: the dependency route reads a distribution's licence files only
+when its Core Metadata names no SPDX licence
+(`_deps_license_files.license_from_dist_files`), with the classifiers'
+expression as stated; the Hub route reads them only when the card's
+`license` is absent or vague (`huggingface_fetch._resolve_license`),
+with nothing stated. So a stated id and a file are never compared
+there, and most dependencies conclude by `sole-statement`.
+
+- **A concluded licence for a dependency** follows from the direction,
+  and gives BSI TR-03183-2 its distribution licence (hand-over). It
+  reverses ruling 6 of 2026-12-03 ("the dependency route stays as #569
+  built it, for now") and the line of option G "a dependency's licence
+  is never concluded" (D5).
+- **A family name beside a file** (`License: Apache Software License`,
+  an Apache notice or text in the files): `narrowing`, once LicenseID
+  has families; until then as today (two declared, or the files'
+  licence).
+- **An agreeing `License` header folded into the file's id (D7).**
+  Proposed: ruling 1 of 2026-12-03 read strictly. A header that holds a
+  licence body is read on its own; when its id equals the file's, there
+  is one declared licence with two sources (`same`), and nothing is
+  folded. `Normalized-From` on that route goes. To measure first:
+  headers that read as the file's licence only with the classifiers as
+  a hint.
+- **Reading files beside a stated id** on these two routes, to find a
+  `narrowing` or a conflict as the project route does, costs one read
+  per dependency: the plan's question (D11).
 
 ## The other points of the hand-over
-
-**The variant guess (D1).** Three rulings meet: 2026-11-19 (write
-`-only`, marked as a guess), option G (write the retired id), 2026-12-03
-(keep the guess now, add a setting not to guess). They fit as one
-switch: with the guess, `GPL-2.0-only` with `Change: expanded`; without
-it, the retired `GPL-2.0`, which is option G. Open inside it: the mark of
-the retired id. `Superseded` is defined for an id the source used
-(change.md, "Keys"), and a bare text used none.
-
-**Which routes read licence files, and what is stated there (D11).**
-Read: the project route reads its files always, with the manifest's
-licence as stated. The dependency route reads them only when the Core
-Metadata licence names no SPDX licence
-(`_deps_license_files.license_from_dist_files`), with the classifiers'
-expression as stated. The Hub route reads them only when the card's
-`license` is absent or vague (`huggingface_fetch._resolve_license`),
-with nothing stated. `embed-wheel --project-dir` passes the wheel's
-licence. So on the last two routes a stated id and a file are never
-compared, and item 2 of 2026-11-16 cannot apply there. The hand-over's
-example (an Apache notice beside `License: Apache Software License`
-gives no licence) is not a gap of "stated": that name states no version,
-and what would settle it is a licence family, which LicenseID has not
-built. Proposed: no change now. Reading every dependency's files beside
-a stated id is a cost question for the plan; ruling 6 of 2026-12-03
-keeps the dependency route as it is for now.
-
-**An agreeing `License` header folded into the file's id (D7).**
-Proposed: ruling 1 of 2026-12-03 read strictly. A header that holds a
-licence body is read on its own, as any text; when its id equals the
-file's, there is one declared licence with two sources, and nothing is
-folded. `Normalized-From` on that route goes. To measure first: headers
-that read as the file's licence only with the classifiers as a hint.
-PIT-2's `_is_noted` reads that key (not read again for this page).
 
 **`{file = ...}` in `project.license`.** Proposed: the claim is the
 manifest's, `Location: project.license.file`, `Method: matched`,
 `Basis: declared`; the same file found again as a licence file is a
-second source of it, not a second claim. A choice of the plan.
+second source of it. A choice of the plan.
 
 **Outcomes that give no licence (D8).** Two rulings meet. 2026-11-20
 (the gate, item 3): a file that does not pass, where no other statement
@@ -209,13 +217,12 @@ statement it is recorded as a licence file with no id. 2026-12-03,
 rulings 4 and 5: a notice no stated id agrees with gives nothing and is
 said at `INFO:`. Neither half of 2026-11-20 is built. Proposed: the file
 is always recorded as a licence file with no id; no custom text for a
-notice, a tie or a file under the gate (a notice is not a custom
-licence); the custom text stays for what LicenseID does not read as any
-listed text at all. Said once per file and text at `INFO:`: a tie
-(`license-ambiguous/tie`, the ids sorted) and a first row under the gate
-(ruled 2026-11-23 to be said; not built). A file of under 100 characters
-that is only an `SPDX-License-Identifier` line (hand-over) is a statement
-missed: read the tag before the length test.
+notice, a tie or a file under the gate; the custom text stays for what
+LicenseID reads as no listed text at all. Said once per file and text at
+`INFO:`: a tie (`license-ambiguous/tie`, the ids sorted) and a first row
+under the gate (ruled 2026-11-23 to be said; not built). A file of under
+100 characters that is only an `SPDX-License-Identifier` line (hand-over)
+is a statement missed: read the tag before the length test.
 
 **An `SPDX-License-Identifier` tag in a licence file (D9).** Today
 (hand-over, not read): LicenseID returns only the tag's row, and Pitloom
@@ -233,49 +240,62 @@ entry until then.
   `score` ranks and is 1.0 for a first text held whole whatever follows
   it; closeness is `similarity` and `exact` (LicenseID's reply of
   2026-12-03). Pitloom reads neither today (read).
-- **`Tool` on the Hub route** (PIT-11): the reading names no LicenseID
-  version there; one builder for every route.
+- **The bare id for a text.** Option G takes it from `resolve(<family>)`,
+  or from a `variant` option of `detect()` (said for 0.9.0; not run on
+  0.10.1). The six GFDL families have no bare id: open in option G.
+- **`Tool` on the Hub route** (PIT-11): one builder for every route.
 - **Step kinds**: `whitespace` is a step of form; `trust` is per value
   and Pitloom does not read it ([change.md](change.md), run 2026-12-04).
 
 ## Decisions for the owner
 
+Given by the direction above, and so not asked again: Pitloom concludes
+by default when confident; a declared licence never carries a guessed
+variant; a conclusion may differ from the declaration.
+
 | # | Decision | Proposed | Goes against |
 | --- | --- | --- | --- |
-| D1 | The default for a bare text two ids share; the mark of the retired id | keep the guess (`-only`, `Change: expanded`); the setting gives the retired id | - |
-| D2 | The seven ids as `Rule` values | none stays on a declared claim; `Method` and the match facts say it | the `Rule` of 0.25.2 |
-| D3 | A text's own variant against a stated twin | two declared, `incompatible`; conclude neither | one reading of ruling 4, 2026-12-03 |
-| D4 | A file that agrees with the stated licence | one declared licence, two sources; no `Rule`, no conclusion | today's concluded licence |
-| D5 | A concluded licence for the main package and dependencies | on request only, by the rules of the table; never from a guess or a conflict | ruling 6 of 2026-12-03; option G; README "Keys" |
-| D6 | A file whose id is one term of a stated expression | it corroborates that term: one declared licence (the expression), no conflict | today's conflict Annotation |
+| D1 | The convention for a variant nothing states | the setting has `only` (the default, as 0.25.2 behaves), `or-later` and `none`; it changes the concluded licence only | 2026-11-19 (`-only` in the declared licence, marked `expanded`); ruling 7 of 2026-12-03 in part |
+| D2 | The seven ids | none on a declared claim; five are rules of a conclusion, two give way to `sole-statement` and `statements-agree` | the `Rule` of 0.25.2 |
+| D3 | The relation between two statements | the six words of the table, recorded with a key of its own; LicenseID defines the family ones | - |
+| D4 | A difference in an exception | a conflict record, no conclusion | - |
+| D5 | A concluded licence for a dependency, by the same rules | yes | ruling 6 of 2026-12-03; option G, its last bullet |
+| D6 | A file whose id is one term of a stated expression | it corroborates that term; no conflict | today's conflict Annotation |
 | D7 | An agreeing `License` header | read on its own; no folding | item 2 of 2026-11-16, read loosely |
 | D8 | A notice alone, a tie, a file under the gate | a licence file with no id, said at `INFO:`; no custom text for these | 2026-11-20, item 3, in part |
 | D9 | A tag in a licence file | `read`; the text beside it waits for LicenseID | - |
 | D10 | The quality quoted with a match | `exact` and `similarity` | 2026-11-20 (`exact` and `score`) |
 | D11 | Files read beside a stated licence on the dependency and Hub routes | not now | - |
 
-D6 follows the ruling of 2026-12-03 on file names (a stated expression
-whose files each corroborate one term,
-[licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md)).
+Two earlier rulings the direction itself sets aside, to be noted where
+they stand once this is ruled: 2026-11-23, "no rule picks or combines
+for now, so Pitloom alone writes no `hasConcludedLicense`"
+([asserter-licence.md](asserter-licence.md), the `sbom-tool` row), and
+option G's "no default `-only` conclusion" (the convention of D1 is one,
+named and switchable). "Pitloom concludes neither reading" of
+`-only` against "or later" (2026-11-23) stands: row 14.
 
 ## What this costs
 
-Every proposal but the `INFO:` lines changes output: relationships (rows
-8 to 13), provenance keys (no `Rule` on a declared claim, `Change` on
-the guess, the match facts) and one new setting. By the rule for a
+Every proposal but the `INFO:` lines changes output: declared licences
+that lose a guessed variant, concluded licences on most elements,
+provenance keys (`Rule` on conclusions only, the relation, the match
+facts) and two settings (the convention, the switch). By the rule for a
 reversed reading, the plan runs the 301 licence files of the adoption
 sweep and the fixture SBOMs through `main` and the tree and lists every
 relationship that moves, before any of it is merged. The user-facing
 pages that follow: `docs/licence-decision-rules.md`,
 `docs/metadata-provenance-licences.md`, the licence message pages and
-the skills that quote them.
+the skills that quote them. To hand to LicenseID with the families:
+`exception` as a relation, and the variants in hand-off question 5.
 
 ## Not read for this page
 
+- Rows 10, 11 and 15 "today": written from the functions read, not run.
 - What LicenseID returns for a tag in a licence file, and the file of
-  under 100 characters (both from the hand-over).
+  under 100 characters (both from the hand-over); `detect()`'s `variant`
+  option on 0.10.1.
 - The fragment merge of licence relationships; `embed-wheel
   --project-dir` beyond `add_concluded_license`; `_is_noted`.
-- No sweep was run: every "today" cell is from reading the functions
-  named, checked once by the review; no test that pins a row was opened.
+- No sweep was run; no test that pins a row was opened.
 - BSI TR-03183-2 itself: its requirements are taken from the hand-over.
