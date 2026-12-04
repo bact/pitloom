@@ -111,6 +111,9 @@ by the review's definition; SKL-2 is the tracked cut sweep.
 
 ## Hub "repository not found" (CLI-7, #561)
 
+As built in 0.25.0; later Hub id rules (#598, #632, #641) refine the
+page-URL reading below.
+
 
 Branch `hub-repository-not-found`. The Hub's answers, measured on
 2026-11-27 with `huggingface_hub` 2.2.0, anonymous (no token was at hand;
