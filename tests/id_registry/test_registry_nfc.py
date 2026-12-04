@@ -27,8 +27,8 @@ from pitloom.id_registry import (
 )
 from tests.id_registry.shared import REGISTRY_NS as _NS
 
-_NFD = "café"
-_NFC = "café"
+_NFD = "cafe\u0301"
+_NFC = "caf\u00e9"
 _TYPES = [FILE_TYPE, PACKAGE_TYPE, AI_PACKAGE_TYPE]
 _ID_SUFFIX = {FILE_TYPE: "File", PACKAGE_TYPE: "Package", AI_PACKAGE_TYPE: "AIPackage"}
 
