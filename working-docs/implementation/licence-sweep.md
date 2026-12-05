@@ -15,8 +15,8 @@ earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 `tests/scripts/test_licence_sweep.py` and `test_licence_sweep_records.py`.
 
 **Status:** the harness is built and changes no behaviour of Pitloom. The
-three threshold values below are proposals for the owner; none is applied
-anywhere. Baseline: `main` ba3e4075 (0.25.2), LicenseID 0.10.1 (list
+three threshold values below were accepted by the owner on 2026-12-05,
+with the `coverage` test beside D8a; no code applies them yet. Baseline: `main` ba3e4075 (0.25.2), LicenseID 0.10.1 (list
 3.29.0), Python 3.13, Linux, 2026-12-05.
 
 ## Running it
@@ -267,7 +267,12 @@ readings to correct in `reconcile-0-25-2.md` (not edited here):
    with a whole text.
 3. Row 15, now run: the stated exception is dropped from the conclusion.
 
-## Proposed thresholds (for the owner; applied nowhere)
+## The thresholds (accepted by the owner, 2026-12-05; not yet in code)
+
+Accepted as proposed: D8a at `similarity` 0.90 with `coverage` under
+0.2 beside it, the D8b near miss from 0.80, "matches nothing" under
+0.80 or with no row, and the gate kept on `score`. They go into the
+code stage of the claim model, not into this change.
 
 All three read the `similarity` of the row LicenseID ranks first by
 `score`, never the row with the highest `similarity`: that is what keeps
@@ -292,9 +297,9 @@ of one text.
   for the MIT grant), and no value admits the plain Apache notice
   (0.9247 in the rulings' table) while refusing the truncated
   BSD-3-Clause (0.9345). `coverage` separates them: 0.0144 to 0.069 for
-  every real notice, 0.3687 or more for a truncated text. Proposed
-  beside the value: a notice also has `coverage` under 0.2. D8a names
-  `similarity` only, so this second test is the owner's to accept.
+  every real notice, 0.3687 or more for a truncated text. Beside
+  the value: a notice also has `coverage` under 0.2. D8a names
+  `similarity` only; the owner accepted this second test with it.
 - The margin is small: 0.024 between the nearest restriction tried and
   the lowest real notice taken. A shorter addition was not tried.
 
