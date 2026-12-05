@@ -376,7 +376,7 @@ the wheel row also run through `read_wheel`):
 | a Hub model | only when the card's `license` is absent or vague (`huggingface_fetch._resolve_license`) | no | always read |
 | a local model file or folder | none: `extract/model_target.py` has no licence reading; the licence is what the model file's own metadata states | no | a folder: read its licence files; a single file: none (ruled 2026-12-05) |
 | a Git URL | as the target it resolves to (`git_target.resolve_git_target`): a project, always; a model, none | as that target | as that target |
-| a PyPI URL | not traced past the download; expected as a wheel or an sdist | - | as that target |
+| a PyPI URL | as the file downloaded (`_generators_pypi.py`, read 2026-12-05): a wheel goes to `generate_wheel_sbom_with_metadata`, never; an sdist to `generate_project_sbom`, always | as that target | as that target |
 | an installed environment | its packages are dependencies (`deps_installed`, `with_dist_license_files`) | no | the dependency setting |
 
 So "always for the root" is new work for three targets (a wheel, a Hub
