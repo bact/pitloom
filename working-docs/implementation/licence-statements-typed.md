@@ -65,8 +65,12 @@ that of the lines it replaces.
    convention of D1 only). A stated twin concludes by `stated-twin`.
 4. **Thresholds (D8)** are fields of `ReadingThresholds`, taken by the
    reader, since the outcome is the reader's; `conclude()` takes none.
-   Provisional values: the gate 0.85 on `score` (as 0.25.2), a notice
-   declares from `similarity` 0.9, a near miss from 0.7 (not measured).
+   The gate is 0.85 on `score` (as 0.25.2) and a near miss is from
+   `similarity` 0.80, both the owner's values after the sweep
+   (`licence-sweep.md`). A notice declares from `similarity` 0.9,
+   provisional: the sweep showed no value of `similarity` alone serves,
+   and the rule proposed there (take out the copyright lines first) is
+   not ruled, so it is not built.
    The third threshold of D8, "matches nothing", is not a parameter: it
    decides a custom text, which nothing here writes.
 5. **A notice** always names its licence (`candidates`). At or over the
@@ -137,9 +141,9 @@ tested as that:
 
 ## Not checked
 
-- No sweep: which declared or concluded licences would move is the
-  sweep's to say. The three provisional thresholds are not measured
-  against the 301 files.
+- These modules were not run over the sweep's corpus: which declared
+  or concluded licences would move is not measured. The notice
+  threshold is the one value still provisional.
 - Twins of one text that are no `-only`/`-or-later` pair are known as
   twins only through an open matched statement: two read ids `MPL-2.0`
   and `MPL-2.0-no-copyleft-exception` differ at "family or member".

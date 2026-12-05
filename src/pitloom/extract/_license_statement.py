@@ -75,12 +75,13 @@ NOT_READ: Final = "not-read"
 #: whether the gate reads ``similarity`` instead is not ruled (D10).
 PROVISIONAL_SCORE_GATE: Final = 0.85
 #: The ``similarity`` from which a notice is the whole file and declares
-#: its id (D8a). Provisional: between the two measured kinds (a notice
-#: alone 0.92, a notice beside other text 0.79 at most); the sweep decides.
+#: its id (D8a). Provisional: the sweep showed that no value of
+#: ``similarity`` alone parts a notice from one with a restriction added;
+#: the rule that replaces it is not ruled.
 PROVISIONAL_NOTICE_SIMILARITY: Final = 0.9
 #: The ``similarity`` from which a match under the gate is a near miss
-#: (D8b). Provisional and not measured; the sweep decides.
-PROVISIONAL_NEAR_MISS_SIMILARITY: Final = 0.7
+#: (D8b), under which it matches nothing. The owner's value, from the sweep.
+NEAR_MISS_SIMILARITY: Final = 0.8
 
 _ONLY: Final = "-only"
 _OR_LATER: Final = "-or-later"
@@ -92,14 +93,14 @@ _TAG_RE: Final = re.compile(r"SPDX-License-Identifier\s*:", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class ReadingThresholds:
-    """The numbers a reading is judged by, none of them ruled: *gate*, the
-    score a first-ranked match must meet; *notice_similarity*, from which a
-    notice declares its id; *near_miss_similarity*, from which a match
-    under the gate is a near miss."""
+    """The numbers a reading is judged by: *gate*, the score a first-ranked
+    match must meet; *notice_similarity*, from which a notice declares its
+    id (not ruled); *near_miss_similarity*, from which a match under the
+    gate is a near miss."""
 
     gate: float = PROVISIONAL_SCORE_GATE
     notice_similarity: float = PROVISIONAL_NOTICE_SIMILARITY
-    near_miss_similarity: float = PROVISIONAL_NEAR_MISS_SIMILARITY
+    near_miss_similarity: float = NEAR_MISS_SIMILARITY
 
 
 #: The provisional thresholds, the default of :func:`read_statement`.
@@ -431,7 +432,7 @@ __all__ = [
     "NOTICE",
     "NOT_READ",
     "NO_MATCH",
-    "PROVISIONAL_NEAR_MISS_SIMILARITY",
+    "NEAR_MISS_SIMILARITY",
     "PROVISIONAL_NOTICE_SIMILARITY",
     "PROVISIONAL_SCORE_GATE",
     "PROVISIONAL_THRESHOLDS",
