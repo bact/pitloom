@@ -1,0 +1,450 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""One licence statement, read alone.
+
+A statement is what one source says of a licence (a manifest's value, a
+licence file, a header): :class:`LicenseStatement`.
+:func:`read_statement` reads one with LicenseID and no hint from any
+other statement, so what it gives is a *declared* licence: an id the
+originator wrote (``read``) or a text LicenseID matched (``matched``).
+A text that states no variant gives the bare id (``GPL-2.0``), never a
+guessed ``-only``. What the statement alone cannot settle is an outcome,
+not a guess: a notice, a tie, a near miss, several texts.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.extract._license_relation` (how two statements
+relate), :mod:`pitloom.extract._license_conclude` (the licence concluded
+from the statements of one element) and
+:mod:`pitloom.extract._license_text_match` (the reading of 0.25.2, whose
+helpers this one shares).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from typing import Final, Literal, NamedTuple
+
+from licenseid import Detection, LicenseDetector
+
+from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_resolve import resolve_declared_value
+from pitloom.extract._license_text_match import (
+    _MIN_LICENSE_TEXT_LENGTH,
+    _ask_detector,
+    _first_ranked,
+    _fragment,
+    _same_text,
+    _several_licences,
+)
+from pitloom.extract._licenseid_relay import relay_licenseid_warnings
+
+#: How a statement was read.
+Method = Literal["read", "matched"]
+#: An id, an expression or a tag the originator wrote.
+READ: Final = "read"
+#: A text LicenseID matched.
+MATCHED: Final = "matched"
+
+#: What reading a statement alone gave: a closed set.
+Outcome = Literal[
+    "id", "notice", "tie", "near-miss", "several-texts", "no-match", "not-read"
+]
+#: One licence id or expression (:attr:`LicenseStatement.expression`).
+ID: Final = "id"
+#: Only a notice or fragment of the licence ranked first.
+NOTICE: Final = "notice"
+#: Several licences ranked first alike, of texts the input cannot tell apart.
+TIE: Final = "tie"
+#: A match under the gate, close to the licence it names.
+NEAR_MISS: Final = "near-miss"
+#: The texts of several licences.
+SEVERAL_TEXTS: Final = "several-texts"
+#: LicenseID names no licence in it.
+NO_MATCH: Final = "no-match"
+#: Nothing was read: blank, a placeholder, too short for a licence text, or
+#: the database could not be used.
+NOT_READ: Final = "not-read"
+
+#: The score a first-ranked match must meet, as 0.25.2 gates it. Provisional:
+#: whether the gate reads ``similarity`` instead is not ruled (D10).
+PROVISIONAL_SCORE_GATE: Final = 0.85
+#: The ``similarity`` from which a notice is the whole file and declares
+#: its id (D8a). Provisional: between the two measured kinds (a notice
+#: alone 0.92, a notice beside other text 0.79 at most); the sweep decides.
+PROVISIONAL_NOTICE_SIMILARITY: Final = 0.9
+#: The ``similarity`` from which a match under the gate is a near miss
+#: (D8b). Provisional and not measured; the sweep decides.
+PROVISIONAL_NEAR_MISS_SIMILARITY: Final = 0.7
+
+_ONLY: Final = "-only"
+_OR_LATER: Final = "-or-later"
+#: LicenseID's methods for what the originator wrote as an id.
+_WRITTEN_METHODS: Final = frozenset({"tag", "field", "id"})
+#: A tag is a statement however short the text around it (D8).
+_TAG_RE: Final = re.compile(r"SPDX-License-Identifier\s*:", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class ReadingThresholds:
+    """The numbers a reading is judged by, none of them ruled: *gate*, the
+    score a first-ranked match must meet; *notice_similarity*, from which a
+    notice declares its id; *near_miss_similarity*, from which a match
+    under the gate is a near miss."""
+
+    gate: float = PROVISIONAL_SCORE_GATE
+    notice_similarity: float = PROVISIONAL_NOTICE_SIMILARITY
+    near_miss_similarity: float = PROVISIONAL_NEAR_MISS_SIMILARITY
+
+
+#: The provisional thresholds, the default of :func:`read_statement`.
+PROVISIONAL_THRESHOLDS: Final = ReadingThresholds()
+
+
+class StatementSource(NamedTuple):
+    """Where a statement comes from: *label*, the name of the source
+    (``project.license``, ``LICENSE``, a header), and, for a file, its
+    *path* as given."""
+
+    label: str
+    path: str | None = None
+
+
+@dataclass(frozen=True)
+# pylint: disable-next=too-many-instance-attributes
+class LicenseStatement:
+    """One licence statement, read alone.
+
+    *label* and *path*: :class:`StatementSource`. *method*: how it was read
+    (:data:`READ`, :data:`MATCHED`). *outcome*: what the reading gave
+    (:data:`Outcome`). *expression*: the declared licence, canonical, or
+    ``None`` when the statement alone declares none. *written*: a read
+    value as written, stripped. *candidates*: the ids an outcome names
+    without declaring them (a notice's licence, the ids of a tie, the
+    nearest of a near miss, the texts of several), sorted; *fragments*:
+    those of a tie the input is only a fragment of. *exact*, *similarity*,
+    *coverage*, *variant_stated*, *same_text* and *texts* are LicenseID's
+    (:class:`licenseid.Detection`) for the match ranked first: ``None``
+    where it measured nothing; *same_text*, the other ids of the text,
+    counts both variants beside a bare id and is empty when no other id
+    shares the text. For a read value *variant_stated* is derived the same way
+    (:func:`_value_variant_stated`)."""
+
+    label: str
+    method: Method
+    outcome: Outcome
+    path: str | None = None
+    expression: str | None = None
+    written: str | None = None
+    candidates: tuple[str, ...] = ()
+    fragments: tuple[str, ...] = ()
+    exact: bool | None = None
+    similarity: float | None = None
+    coverage: float | None = None
+    variant_stated: bool | None = None
+    same_text: tuple[str, ...] = ()
+    texts: tuple[str, ...] | None = None
+
+    @property
+    def open_ids(self) -> tuple[str, ...]:
+        """The other ids this statement supports as well as its own: the
+        ids sharing a matched text whose words pick none of them (the MPL
+        2.0 text is ``MPL-2.0-no-copyleft-exception`` too); none for a
+        read id and for a text that states its variant."""
+        if self.method != MATCHED or self.variant_stated is True:
+            return ()
+        return self.same_text
+
+
+def variant_twins(licence_id: str) -> tuple[str, ...]:
+    """The ``-only`` and ``-or-later`` forms *licence_id* is one of, by its
+    suffix; none when it has neither suffix."""
+    for suffix in (_ONLY, _OR_LATER):
+        if licence_id.endswith(suffix):
+            stem = licence_id[: -len(suffix)]
+            return (stem + _ONLY, stem + _OR_LATER)
+    return ()
+
+
+def variant_candidates(expression: str) -> dict[str, tuple[str, ...]]:
+    """Each bare id of *expression* (``GPL-2.0``: no ``-only``, no
+    ``-or-later``) and the ids LicenseID says it may be, an addition
+    (``WITH``) left out; empty when it has none or cannot be read."""
+    found = resolve_declared_value(expression)
+    if found is None or found["expression"] is None:
+        return {}
+    bare: dict[str, tuple[str, ...]] = {}
+    for operand in found["operands"]:
+        if operand["candidates"] and operand["expression"]:
+            licence = operand["expression"].split(" WITH ", 1)[0]
+            bare[licence] = tuple(
+                c.split(" WITH ", 1)[0] for c in operand["candidates"]
+            )
+    return bare
+
+
+def bare_id(licence_id: str) -> str | None:
+    """The id that names *licence_id* without its variant
+    (``GPL-2.0-only`` -> ``GPL-2.0``), when LicenseID reads that id as one
+    *licence_id* may be; ``None`` when there is none
+    (``GFDL-1.3-invariants-only``, ``MIT``)."""
+    twins = variant_twins(licence_id)
+    if not twins:
+        return None
+    stem = twins[0][: -len(_ONLY)]
+    return stem if licence_id in variant_candidates(stem).get(stem, ()) else None
+
+
+def _value_variant_stated(expression: str) -> bool | None:
+    """LicenseID's ``variant_stated`` for a read *expression*: ``False``
+    when an id of it is bare, ``True`` when one states ``-only`` or
+    ``-or-later`` and none is bare, ``None`` when none has a variant."""
+    if variant_candidates(expression):
+        return False
+    found = resolve_declared_value(expression)
+    operands = found["operands"] if found is not None else []
+    stated = any(
+        variant_twins((operand["expression"] or "").split(" WITH ", 1)[0])
+        for operand in operands
+    )
+    return True if stated else None
+
+
+def _number(value: object) -> float | None:
+    """*value* as a float when it is a number (a bool is none)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _ids(value: object) -> tuple[str, ...] | None:
+    """*value* as a tuple of ids when it is a list; else ``None``."""
+    return tuple(str(i) for i in value) if isinstance(value, list) else None
+
+
+def _matched(
+    source: StatementSource, row: Detection, outcome: Outcome
+) -> LicenseStatement:
+    """A statement of *outcome* with what LicenseID measured for *row*."""
+    exact = row.get("exact")
+    stated = row.get("variant_stated")
+    return LicenseStatement(
+        source.label,
+        READ if row.get("method") in _WRITTEN_METHODS else MATCHED,
+        outcome,
+        path=source.path,
+        exact=exact if isinstance(exact, bool) else None,
+        similarity=_number(row.get("similarity")),
+        coverage=_number(row.get("coverage")),
+        variant_stated=stated if isinstance(stated, bool) else None,
+        same_text=tuple(sorted(_same_text(row) - {str(row["expression"])})),
+        texts=_ids(row.get("texts")),
+    )
+
+
+def _declared_id(lead: Detection) -> str | None:
+    """The id the match *lead* declares: its own, or, when LicenseID guessed
+    its variant (``variant_stated`` false), the bare id (:func:`bare_id`);
+    ``None`` when the variant is a guess and no bare id names the licence
+    (the GFDL families). An addition (``WITH``) is kept."""
+    own = str(lead["expression"])
+    if lead.get("variant_stated") is not False:
+        return own
+    licence, with_, addition = own.partition(" WITH ")
+    bare = bare_id(licence)
+    if bare is not None:
+        return bare + with_ + addition
+    return None if variant_twins(licence) or len(_same_text(lead)) > 1 else own
+
+
+def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement:
+    """The tie of *rows*, the matches ranked first: every id of theirs, of
+    the texts they share and of their other variant, sorted, and those the
+    input is only a fragment of."""
+    ids: set[str] = set()
+    fragments: set[str] = set()
+    for row in rows:
+        named = _same_text(row) | set(variant_twins(str(row["expression"])))
+        ids |= named
+        if _fragment(row):
+            fragments |= named
+    return replace(
+        _matched(source, rows[0], TIE),
+        candidates=tuple(sorted(ids)),
+        fragments=tuple(sorted(fragments)),
+    )
+
+
+def _one_text(
+    source: StatementSource, lead: Detection, thresholds: ReadingThresholds
+) -> LicenseStatement:
+    """The statement of matches ranked first that all have *lead*'s text:
+    its declared id (:func:`_declared_id`), a tie of the ids sharing the
+    text when none names them, or a notice when the input is only a
+    fragment of the text, which declares its id from
+    ``notice_similarity``."""
+    declared = _declared_id(lead)
+    if declared is None:
+        return _tie(source, [lead])
+    shared = _same_text(lead)
+    # a text no other id shares has no other id, whatever is declared
+    others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
+    if not _fragment(lead):
+        found = _matched(source, lead, ID)
+        return replace(found, expression=declared, same_text=others)
+    notice = _matched(source, lead, NOTICE)
+    whole = (
+        notice.similarity is not None
+        and notice.similarity >= thresholds.notice_similarity
+    )
+    return replace(
+        notice,
+        candidates=(declared,),
+        expression=declared if whole else None,
+        same_text=others,
+    )
+
+
+def _under_gate(
+    source: StatementSource,
+    results: Sequence[Detection],
+    thresholds: ReadingThresholds,
+) -> LicenseStatement:
+    """The statement when no match of *results* meets the gate: a near miss
+    naming the nearest, when its similarity reaches
+    ``near_miss_similarity``; else no match."""
+    nearest = max(results, key=lambda row: float(row["score"]), default=None)
+    if nearest is not None:
+        similarity = _number(nearest.get("similarity"))
+        if similarity is not None and similarity >= thresholds.near_miss_similarity:
+            near = _matched(source, nearest, NEAR_MISS)
+            return replace(near, candidates=(str(nearest["expression"]),))
+    return LicenseStatement(source.label, MATCHED, NO_MATCH, path=source.path)
+
+
+def _from_results(
+    source: StatementSource,
+    results: Sequence[Detection],
+    several: tuple[str, ...],
+    thresholds: ReadingThresholds,
+) -> LicenseStatement:
+    """The statement LicenseID's *results* for one text give; *several*:
+    the licences it holds when they are several."""
+    if several:
+        texts = _ids(results[0].get("texts")) if results else None
+        return LicenseStatement(
+            source.label,
+            MATCHED,
+            SEVERAL_TEXTS,
+            path=source.path,
+            candidates=several,
+            texts=texts,
+        )
+    first = _first_ranked(results, thresholds.gate)
+    if not first:
+        return _under_gate(source, results, thresholds)
+    lead = first[0]
+    twins = _same_text(lead)
+    if any(str(row["expression"]) not in twins for row in first[1:]):
+        return _tie(source, first)
+    return _one_text(source, lead, thresholds)
+
+
+def _read_text(
+    text: str,
+    source: StatementSource,
+    thresholds: ReadingThresholds,
+    declared: bool,
+) -> LicenseStatement:
+    """The statement of the licence text *text*, matched by LicenseID with
+    no hint; not read when the database cannot be used."""
+
+    def read(detector: LicenseDetector) -> LicenseStatement:
+        with relay_licenseid_warnings():
+            results = detector.detect(text)
+        several = _several_licences(detector, text, results, thresholds.gate)
+        return _from_results(source, results, several, thresholds)
+
+    found = _ask_detector(read, declared=declared)
+    if found is None:
+        return LicenseStatement(source.label, MATCHED, NOT_READ, path=source.path)
+    return found
+
+
+def read_statement(
+    text: str | None,
+    source: StatementSource,
+    *,
+    thresholds: ReadingThresholds = PROVISIONAL_THRESHOLDS,
+    beside_stated: bool = False,
+) -> LicenseStatement | None:
+    """Read *text*, what *source* says of a licence, alone: no other
+    statement steers the reading.
+
+    ``None`` when there is no statement (*text* is ``None``). A blank
+    value, a placeholder (``UNKNOWN``, ``NOASSERTION``) and a file's text
+    too short for a licence body with no ``SPDX-License-Identifier`` tag
+    are not read. A value LicenseID reads as an id or expression is that,
+    canonical and as written (``GPLv2`` is ``GPL-2.0``, with no variant);
+    ``NONE`` is itself. A short value that names no licence (``BSD
+    License``) is a statement with no match, when it is no file's text.
+    Any other text is matched (:func:`_from_results`) under *thresholds*.
+
+    *beside_stated* changes no reading: it says that another statement
+    names a licence, so a missing database is an ``INFO:`` line, as for
+    0.25.2's second opinion."""
+    if text is None:
+        return None
+    classified = classify_license(text, warn=False)
+    stripped = text.strip()
+    if classified is None or classified.kind == "noassertion":
+        return LicenseStatement(
+            source.label, READ, NOT_READ, path=source.path, written=stripped
+        )
+    if classified.kind in ("expression", "none"):
+        return LicenseStatement(
+            source.label,
+            READ,
+            ID,
+            path=source.path,
+            expression=classified.value,
+            written=stripped,
+            variant_stated=_value_variant_stated(classified.value),
+        )
+    if len(stripped) < _MIN_LICENSE_TEXT_LENGTH and not _TAG_RE.search(stripped):
+        outcome: Outcome = NO_MATCH if source.path is None else NOT_READ
+        return LicenseStatement(
+            source.label, READ, outcome, path=source.path, written=stripped
+        )
+    return _read_text(text, source, thresholds, beside_stated)
+
+
+__all__ = [
+    "ID",
+    "MATCHED",
+    "NEAR_MISS",
+    "NOTICE",
+    "NOT_READ",
+    "NO_MATCH",
+    "PROVISIONAL_NEAR_MISS_SIMILARITY",
+    "PROVISIONAL_NOTICE_SIMILARITY",
+    "PROVISIONAL_SCORE_GATE",
+    "PROVISIONAL_THRESHOLDS",
+    "READ",
+    "SEVERAL_TEXTS",
+    "TIE",
+    "LicenseStatement",
+    "Method",
+    "Outcome",
+    "ReadingThresholds",
+    "StatementSource",
+    "bare_id",
+    "read_statement",
+    "variant_candidates",
+    "variant_twins",
+]
