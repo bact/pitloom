@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -53,17 +53,20 @@ C3 one by one and took the recommendations for C4 to C10.
 
 ## Open under these rulings
 
-- C1: where the record sits (the fields Annotation, or one of its
-  own), and whether one failed source gives one record or one per
-  element it would have fed.
-- C2: the cut of the reason list, whether the class is recorded, and
-  `denied` ([reason.md](reason.md)).
+- C1: answered 2026-12-05 ([basis.md](basis.md#open-points), point 3):
+  a record of its own, by source, once on the element the source
+  belongs to. The carrier is the plan's.
+- C2: answered 2026-12-05 ([reason.md](reason.md)): the six classes;
+  the reason alone is recorded; `denied` is kept. Some reasons have no
+  name yet.
 - C3: which sites are `tie-break` and which become `no-rule`. A site
   that moves to `no-rule` loses a value that is written today, so it
   needs a sweep of output before and after.
 - C4: the technique names, and whether the step is a new kind of
   `Change` or an existing one.
-- C7: the members of the list.
+- C7: the marking is answered 2026-12-05 (four `placeholder-`
+  techniques, [method.md](method.md), "Stand-ins"); the members wait
+  for a trace in the plan.
 - C9: whether the GGUF case (a key kept "as the file states it, not
   the length Pitloom would derive") is one fact with two candidates
   or a clash of names.

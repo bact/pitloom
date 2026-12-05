@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,6 +33,30 @@ re-base), **today** (the code), or **open**. Evidence: "read" (file and
 line at dfa11c14, paths under `src/pitloom/`), "run" (what, when, which
 version), "not checked". A LicenseID match is tool output, not the truth
 about a licence file.
+
+**Changed by the rulings of 2026-12-04**
+([reconcile-0-25-2.md](reconcile-0-25-2.md#the-rulings-owner-2026-12-04),
+D1 to D11); the text below is kept as it was ruled, and these win where
+they meet:
+
+- The `sbom-tool` row, "no rule picks or combines yet, so Pitloom alone
+  writes no `hasConcludedLicense`" (2026-11-23): set aside. Pitloom
+  concludes by default when a rule is confident, for a dependency too
+  (D5), and each conclusion names its `Rule` (D2).
+- The unmarked `-only` in the declared licence, marked `Change:
+  expanded` (2026-11-19; the form of a text match, item 2; open decision
+  4): reversed. A declared licence carries no guessed variant (the bare
+  id); the guess is a conclusion by `variant-default`, by a setting (D1).
+- The gate, item 1, "`exact` and `score` are quoted" (2026-11-20): it is
+  `exact` and `similarity` (D10).
+- The gate, item 3, the custom text (2026-11-20): kept only for a file
+  that matches nothing; a notice beside other text, a tie and a near
+  miss give no id and no custom text, and a notice that is the whole
+  file declares its id (D8a, D8b).
+- A stated id read against a file: the relation is a level and a kind
+  (D3, D4); an expression is compared term by term (D6).
+- Open decisions 4, 7 and 8 below are answered by D1, by "declared is
+  the reading of one statement alone", and by D3 with D11.
 
 ## Licence relationships
 

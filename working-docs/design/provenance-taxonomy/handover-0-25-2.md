@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,6 +22,16 @@ was released. Built in #651 and #652; ruled by the owner on 2026-12-03.
 Nothing here changes a ruling of this folder; where a 2026-12-03 ruling
 and an older one meet, the point is listed under "To reconcile" and is
 the code stage's to decide.
+
+**Since ruled (owner, 2026-12-04):** every point of "To reconcile" has
+a ruling in
+[reconcile-0-25-2.md](reconcile-0-25-2.md#the-rulings-owner-2026-12-04)
+(D1 to D11). Of the rulings of 2026-12-03 below: 2 is narrowed (`Rule`
+sits on a conclusion only, D2); 4 holds until a notice that is the whole
+file declares its id by itself (D8a); 6 is reversed (a dependency gets a
+concluded licence by default, D5); 7 is extended (the guess is never in
+the declared licence, and the setting has `only`, `or-later` and `none`,
+D1). Rulings 1, 3, 5 and 8 stand.
 
 ## What 0.25.2 built
 

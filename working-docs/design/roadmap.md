@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,7 +61,9 @@ review before each release tag. See
 - [ ] **Provenance taxonomy, first** (design agreed; no code yet; resumes
   now): start from
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (the licence
-  `Rule`s 0.25.2 built, the 2026-12-03 rulings, "To reconcile"). Groundwork
+  `Rule`s 0.25.2 built, the 2026-12-03 rulings) and
+  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md) (its
+  points ruled 2026-12-04; next: a plan for the code stage). Groundwork
   with no change of output first, then the code stage, which seeds the
   document id from typed facts only (ids change once, then). See
   [README.md](provenance-taxonomy/README.md) and hazard 1 of
@@ -76,17 +78,22 @@ review before each release tag. See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
 - [ ] **A concluded licence for dependencies**: BSI TR-03183-2 v2.1.0
   requires distribution licences (`hasConcludedLicense`) for every
-  component, and no dependency gets one today unless the SBOM author
-  supplies it. Give a way (by default or on request, to decide), with the
-  taxonomy's rulings and #570; see
-  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md).
-- [ ] **A setting not to guess a licence variant** (CLI flag and
-  `pyproject.toml`): the concluded licence stays as declared (`GPL-2.0`)
-  unless a notice, a classifier or a stated variant supports one, instead
-  of LicenseID's default (rule `variant-default`). Whether it is the
-  default is to be decided then, with the rulings it meets (2026-11-19,
-  option G); see
-  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (#652).
+  component. Ruled 2026-12-04: by default, by the same rules as the main
+  package (D5); built in the taxonomy's code stage, with #570. See
+  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
+- [ ] **A setting for a licence variant nothing states** (CLI flag and
+  `pyproject.toml`). Ruled 2026-12-04 (D1): `only` (the default, rule
+  `variant-default`), `or-later` or `none`; it changes the concluded
+  licence only, and the declared one keeps the bare id (`GPL-2.0`).
+  Built in the taxonomy's code stage (#652). See
+  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
+- [ ] **Licence files read beside a stated licence** (ruled 2026-12-04,
+  D11): always for the root of every target, a Hub model included; for
+  dependencies by a flag or a setting, off by default, from files on
+  disk. Later, not now: a local cache of the stated id and the licence
+  files by package and version, so that network access for dependencies
+  can be managed. See
+  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
 - [ ] **Pre-existing bugs from the 0.25.2 review**: a held id renumbered
   for a name with a control, a Hub `.whl` URL taken for a wheel, a `.pyw`
   coding cookie, `loom enrich a/..` quoting an absolute path; in
