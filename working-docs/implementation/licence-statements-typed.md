@@ -11,6 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also:
 [reconcile-0-25-2.md](../design/provenance-taxonomy/reconcile-0-25-2.md)
 (the rulings D1 to D11 this builds),
+[licence-statements-typed-sweep.md](licence-statements-typed-sweep.md)
+(these modules run over the sweep corpus, and the mutation run repeated),
 `licence-sweep.md` in this folder (the before/after sweep, built
 beside this in another branch), [recurring-bug-patterns.md](recurring-bug-patterns.md).
 
@@ -141,9 +143,10 @@ tested as that:
 
 ## Not checked
 
-- These modules were not run over the sweep's corpus: which declared
-  or concluded licences would move is not measured. The notice
-  threshold is the one value still provisional.
+- Real targets were not rebuilt from typed statements; files and built
+  cases were ([licence-statements-typed-sweep.md](licence-statements-typed-sweep.md)).
+  The notice threshold is the one value still provisional, and that
+  page shows what it lets through.
 - Twins of one text that are no `-only`/`-or-later` pair are known as
   twins only through an open matched statement: two read ids `MPL-2.0`
   and `MPL-2.0-no-copyleft-exception` differ at "family or member".
