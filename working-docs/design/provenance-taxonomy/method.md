@@ -201,6 +201,31 @@ confirmed by a trace in the plan before the list is closed: every
 default of the table above, each run once to see that it reaches the
 SBOM, and a search for a site the table does not have.
 
+**Trace of the members (2026-12-05, d60a1473; read, not run end to
+end).** Each default of the table is still there, and the main package's
+name and version are written as held (`_document_main_package.py`,
+`build_main_package`: `name=metadata.name`, `metadata.version or
+"unknown"`), so each reaches the SBOM.
+
+| Technique | Sites found |
+| --- | --- |
+| `placeholder-root` | `extract/env.py` (name `deployed-environment`, version `0.0.0`) |
+| `placeholder-name` | the constant `core.document.UNKNOWN_NAME`: `extract/wheel.py`, `extract/project/sdist.py` (two sites), `extract/project/_sdist_pyproject.py`. The code knows it already: `core.document.name_known` is false for it, and no PURL is written then |
+| `placeholder-version` | `"unknown"` written at six sites: the main package (`_document_main_package.py`, `core/document.py`), the environment document (`_document_deployed.py`), a model's package (`_document_model.py`, two sites) and **a dependency no lock or environment gives a version** (`deps_phantom.py`); read back as "no version" at six more (`deps.py`, `deps_pypi.py`, `deps_installed.py`, `core/models.py`) |
+| `placeholder-created` | `_fragments_envelope.py` (`_NO_CREATED`), with `datetime-missing` |
+
+New against the table above: the version of a model's package and of a
+dependency. The version has no shared constant and no helper, as the
+name has: twelve spellings of one literal to bring to one place first.
+Looked at and not members: `COPYRIGHT_NOASSERTION` (the format's own
+word for no statement, not Pitloom's); the `UNKNOWN` legacy setuptools
+writes (the source's placeholder, read as not stated:
+[value-strength.md](value-strength.md)); the scope `unknown` inside an
+originator's id (`deps_originator.py`: part of an id, not a field).
+Not traced: whether `AiModelFormat.UNKNOWN` and `UsageAccess.UNKNOWN`
+reach the SBOM as values, and whether each is a stand-in or a finding
+("the format was not recognised").
+
 Not a stand-in: `Source: unknown | Method: inspect_caller (tool:
 pitloom.loom)` (`_loom_caller.py`, `_get_caller_info`, read), written when the call stack
 cannot be read (`caller-info-unreadable`). The value is real (a caller
