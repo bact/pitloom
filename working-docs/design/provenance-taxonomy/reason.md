@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,8 +14,8 @@ source), [resweep-rulings.md](resweep-rulings.md) (the other rulings of
 the same day), [conflict.md](conflict.md),
 [findings-to-fix-first.md](findings-to-fix-first.md).
 
-**Status:** a ruling and its open questions, written 2026-11-28. Not
-built; the list itself is not yet agreed.
+**Status:** a ruling of 2026-11-28 and the answers of 2026-12-05 to
+its three questions. Not built; some reasons have no name yet.
 
 ## Ruled 2026-11-28: the reason list is the taxonomy's own
 
@@ -65,9 +65,25 @@ said "A `Reason` code is a message catalogue code". Still to restate:
 rule 8 of `working-docs/design/evidence-levels.md` ("The same code in
 both places").
 
-**Not ruled.** Asked on 2026-11-28, no answer yet:
+**Ruled 2026-12-05 (owner), the three questions of 2026-11-28 below:**
 
-- The cut of the list. Put forward, not agreed: six classes by what
+- **The cut:** the six classes of the table, as put.
+- **The class is not recorded.** A record carries the reason alone; the
+  class is a documented grouping, one table from reason to class. The
+  reasons written today (`over-cap`, `lfs-pointer`, `download-timeout`,
+  `download-network-failed`, `file-unreadable`, `dir-unlistable`) keep
+  their spelling, so nothing is renamed.
+- **`denied` is kept,** only where it can be told (HTTP 401 and 403); a
+  404 stays a fault.
+
+Left: a reason name for each case that has none today (a reader not
+run, a file outside the project, a missing library or licence
+database, access denied), each checked against rule 2 of
+[README.md](README.md); and the class names, provisional as said below.
+
+The questions as asked on 2026-11-28:
+
+- The cut of the list. Put forward: six classes by what
   the reader must tell apart.
 
   | Class | Meaning | Reasons and codes of today that fall in it |

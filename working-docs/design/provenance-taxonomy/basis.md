@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -447,15 +447,21 @@ page of their own: [basis-mappings.md](basis-mappings.md).
    `Method: matched` and its `Tool` ([asserter-licence.md](asserter-licence.md), "The
    form of a text match"). `Basis: detected` there would say the
    originator detected it.
-3. Under C1 (ruled 2026-11-28): where the record of a source's
-   outcome sits on the element (an Annotation of its own, or a key in
-   an existing one); and whether it is one record per source, or one
-   per source and per element that source fed.
-4. Under C2 (ruled 2026-11-28, [reason.md](reason.md)): the cut of
-   the reason list; whether its class is recorded with the reason;
-   whether `denied` is kept for HTTP 401 and 403.
+3. Closed 2026-12-05 (C1, ruled 2026-11-28): the record of a source's
+   outcome is a record of its own on the element, beside its claims,
+   keyed by the source and not by a field; and it is written once, on
+   the element the source belongs to, not on each element the source
+   would have fed (a source that failed cannot say which). A licence
+   file of a Hub model that times out is one record on the model:
+   the source, `failed`, `download-timeout`. Left to the plan: the
+   carrier (which Annotation holds it).
+4. Closed 2026-12-05 (C2, [reason.md](reason.md)): the six classes as
+   put; the class is not recorded, the reason alone is; `denied` is
+   kept for HTTP 401 and 403.
 5. Under C7 (ruled 2026-11-28): the members of the list of stand-ins
-   beside `placeholder-root` (rule 5).
+   beside `placeholder-root` (rule 5). The marking is answered
+   2026-12-05 ([method.md](method.md), "Stand-ins"); the members wait
+   for a trace in the plan.
 6. Under C9 (ruled 2026-11-28): whether a GGUF file that states a
    scalar `<key>.length` beside an array `<key>` holds one fact or two
    names that clash. Read at dfa11c14: the name `<key>.length` is the

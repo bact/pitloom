@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -190,6 +190,17 @@ today):
 | the version `unknown` | `assemble/spdx3/_document_main_package.py` (`build_main_package`) | `metadata.version or "unknown"` (and the same at other call sites, grep) |
 | a creation time of 1970 | `assemble/spdx3/_fragments_envelope.py` (`_NO_CREATED`, `finish_merge_document`) | `_NO_CREATED`, the start of 1970, when neither `SOURCE_DATE_EPOCH` nor a fragment gives one, with the `WARNING:` `datetime-missing` |
 
+**Ruled 2026-12-05 (owner), the marking.** A stand-in is marked by a
+technique of the family `placeholder-`, one name for each kind of
+value, a closed list of four: `placeholder-root` (the root of an
+environment), `placeholder-name` (the name `unknown`, of a wheel and of
+an sdist alike), `placeholder-version` (the version `unknown`) and
+`placeholder-created` (the creation time of 1970). Not taken: one name
+`placeholder` for all, with the field to tell which. The members are
+confirmed by a trace in the plan before the list is closed: every
+default of the table above, each run once to see that it reaches the
+SBOM, and a search for a site the table does not have.
+
 Not a stand-in: `Source: unknown | Method: inspect_caller (tool:
 pitloom.loom)` (`_loom_caller.py`, `_get_caller_info`, read), written when the call stack
 cannot be read (`caller-info-unreadable`). The value is real (a caller
@@ -215,9 +226,9 @@ a technique.
 1. Ruling C4: the technique name of a split by a rule that can be
    wrong (`list-split` for every one, or one per rule), and whether its
    step is a new kind of [Change](change.md) or an existing one.
-2. Ruling C7: the members of the list of stand-ins, and how a stand-in
-   is marked (a technique of its own beside `placeholder-root`, or one
-   name for all).
+2. Ruling C7: the marking is answered (2026-12-05, "Stand-ins": four
+   `placeholder-` techniques). Left: the members, confirmed by a trace
+   in the plan.
 
 ## Mappings (loose)
 
