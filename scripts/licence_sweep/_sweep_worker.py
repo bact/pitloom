@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The process one tree is swept in: started by ``_sweep_run.py`` with
+``PYTHONPATH`` pinned to that tree's ``src``, so the ``pitloom`` imported
+here is the tree's. Two jobs:
+
+- ``files``: the file-level records of one shard of the corpus;
+- ``target``: the SBOM of one target, through the library API, and its
+  element-level records. What the run writes to stderr is the caller's
+  to capture.
+
+The network is blocked before this module runs, by the guard on the
+worker's ``PYTHONPATH`` (``_netguard/sitecustomize.py``); a worker
+started without it stops at once.
+
+See also: ``_sweep_files.py``, ``_sweep_sbom.py`` (the records).
+"""
+
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import socket
+import sys
+from pathlib import Path
+from typing import Any
+
+from _sweep_corpus import collect
+from _sweep_files import STATED, Readers, file_record
+from _sweep_probes import PROBES
+from _sweep_sbom import element_records
+
+
+def _pitloom_file() -> str:
+    # pylint: disable-next=import-outside-toplevel
+    import pitloom
+
+    return str(Path(pitloom.__file__).resolve())
+
+
+def _write(path: Path, records: list[dict[str, Any]]) -> None:
+    lines = [json.dumps(r, sort_keys=True, ensure_ascii=True) for r in records]
+    path.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
+
+
+def _meta() -> dict[str, Any]:
+    # pylint: disable-next=import-outside-toplevel
+    import importlib.metadata
+
+    # pylint: disable-next=import-outside-toplevel
+    import pitloom
+
+    return {
+        "record": "meta",
+        "id": "tree",
+        "pitloom_file": _pitloom_file(),
+        "pitloom_version": pitloom.__version__,
+        "licenseid": importlib.metadata.version("licenseid"),
+        "python": ".".join(str(n) for n in sys.version_info[:2]),
+        "stated": list(STATED),
+    }
+
+
+def _files(args: argparse.Namespace) -> list[dict[str, Any]]:
+    # pylint: disable-next=import-outside-toplevel
+    from licenseid import LicenseDetector
+
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract._license_text_match import read_license_text
+
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.copyright_notices import find_copyright_notices
+
+    readers = Readers(read_license_text, LicenseDetector(), find_copyright_notices)
+    index, count = (int(n) for n in args.shard.split("/"))
+    corpus = collect(Path(args.corpus_root), PROBES)
+    done: dict[str, dict[str, Any]] = {}
+    records = [_meta()]
+    for position, (entry, raw) in enumerate(corpus):
+        mine = position % count == index and not entry.skipped
+        if not mine or not fnmatch.fnmatchcase(entry.shown, args.match):
+            continue
+        if entry.sha256 not in done:
+            done[entry.sha256] = file_record(entry, raw, readers)
+        same = done[entry.sha256]
+        records.append(
+            {
+                **same,
+                "id": entry.shown,
+                "kind": entry.kind,
+                "dist": entry.dist,
+                "version": entry.version,
+            }
+        )
+    return records
+
+
+def _target(args: argparse.Namespace) -> list[dict[str, Any]]:
+    # pylint: disable-next=import-outside-toplevel
+    import pitloom
+
+    outcome: dict[str, Any] = {"record": "outcome", "pitloom_file": _pitloom_file()}
+    try:
+        if args.kind == "env":
+            sbom = pitloom.generate_env_sbom(offline=True)
+        elif args.kind == "model":
+            # ``offline`` has no effect on a local model file, and saying
+            # so costs a WARNING line: nothing there uses the network.
+            sbom = pitloom.generate(args.path)
+        else:
+            sbom = pitloom.generate(args.path, offline=True)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        first = (str(exc).splitlines() or [""])[0]
+        return [{**outcome, "error": f"{type(exc).__name__}: {first}"}]
+    records: list[dict[str, Any]] = [{**outcome, "error": None}]
+    records.extend(element_records(args.label, json.loads(sbom)))
+    return records
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one job and write its records as JSON lines to ``--out``."""
+    parser = argparse.ArgumentParser(prog="_sweep_worker")
+    parser.add_argument("job", choices=("files", "target"))
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--corpus-root", default="")
+    parser.add_argument("--shard", default="0/1")
+    parser.add_argument("--match", default="*")
+    parser.add_argument("--kind", default="")
+    parser.add_argument("--label", default="")
+    parser.add_argument("--path", default="")
+    args = parser.parse_args(argv)
+    if not getattr(socket, "licence_sweep_netguard", False):
+        parser.error("the network guard is not installed (see _sweep_run.child_env)")
+    _write(args.out, _files(args) if args.job == "files" else _target(args))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

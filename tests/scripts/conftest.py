@@ -77,3 +77,29 @@ def mcc_fixture(scripts_dir: Path, tmp_path: Path) -> Iterator[dict[str, ModuleT
             restore = previous[name]
             if restore is not None:
                 sys.modules[name] = restore
+
+
+_SWEEP_MODULES = (
+    "_sweep_corpus",
+    "_sweep_cases",
+    "_sweep_targets",
+    "_sweep_sbom",
+    "_sweep_diff",
+    "_sweep_run",
+    "_sweep_trials",
+    "_sweep_counters",
+)
+
+
+@pytest.fixture(name="sweep")
+def sweep_fixture(scripts_dir: Path) -> Iterator[dict[str, ModuleType]]:
+    """The harness modules, loaded as its runner loads them (their
+    directory first on ``sys.path``)."""
+    folder = str(scripts_dir / "licence_sweep")
+    sys.path.insert(0, folder)
+    try:
+        yield {name: importlib.import_module(name) for name in _SWEEP_MODULES}
+    finally:
+        sys.path.remove(folder)
+        for name in [n for n in sys.modules if n.startswith("_sweep_")]:
+            del sys.modules[name]
