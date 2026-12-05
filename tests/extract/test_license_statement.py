@@ -230,10 +230,29 @@ def test_a_text_is_matched_with_no_hint(monkeypatch: pytest.MonkeyPatch) -> None
             ("MPL-2.0-no-copyleft-exception",),
             ("MPL-2.0-no-copyleft-exception",),
         ),
-        ([row("LicenseRef-x-only", variant_stated=False)], "LicenseRef-x-only", (), ()),
+        (
+            [
+                row(
+                    "GPL-2.0-only WITH Classpath-exception-2.0",
+                    method="name",
+                    variant_stated=False,
+                )
+            ],
+            "GPL-2.0 WITH Classpath-exception-2.0",
+            (),
+            (),
+        ),
+        ([row("Foo-1.0", variant_stated=False)], "Foo-1.0", (), ()),
         ([row("GPL-2.0", method="tag", variant_stated=False)], "GPL-2.0", (), ()),
     ],
-    ids=["twins-bare", "states-variant", "one-text-two-ids", "no-bare-id", "bare-tag"],
+    ids=[
+        "twins-bare",
+        "states-variant",
+        "one-text-two-ids",
+        "with",
+        "no-variant-form",
+        "bare-tag",
+    ],
 )
 def test_a_text_declares_no_guessed_variant(
     rows: Sequence[Detection],
@@ -249,6 +268,22 @@ def test_a_text_declares_no_guessed_variant(
     assert (found.outcome, found.expression) == (ID, expression)
     assert found.same_text == same_text
     assert found.open_ids == open_ids
+
+
+def test_a_guessed_variant_with_no_twin_data_is_a_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A name match carries no ``same_text``: a guessed ``-only`` with no
+    bare id is still not declared (D1); both forms are the candidates."""
+    guess = row(
+        "GFDL-1.1-invariants-only", method="name", variant_stated=False, coverage=None
+    )
+    found = read_rows(monkeypatch, [guess])
+    assert (found.outcome, found.expression) == (TIE, None)
+    assert found.candidates == (
+        "GFDL-1.1-invariants-only",
+        "GFDL-1.1-invariants-or-later",
+    )
 
 
 def test_twins_with_no_bare_id_are_a_tie(monkeypatch: pytest.MonkeyPatch) -> None:

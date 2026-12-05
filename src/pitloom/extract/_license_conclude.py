@@ -37,6 +37,7 @@ from pitloom.extract._license_relation import (
     LEFT,
     RIGHT,
     SAME,
+    UNKNOWN,
     VARIANT,
     Relation,
     relate,
@@ -126,12 +127,13 @@ class _Pair(NamedTuple):
 
 
 def _names_nothing(statement: LicenseStatement) -> bool:
-    """Whether *statement* is a value that names no licence LicenseID
-    reads (``BSD License``): a claim whose relation to any other is
-    unknown."""
+    """Whether *statement* is a value, short or long, that names no
+    licence LicenseID reads (``BSD License``, the terms of a proprietary
+    licence): a claim whose relation to any other is unknown. A file's
+    text that matches nothing is no such claim."""
     return (
         statement.expression is None
-        and statement.method == READ
+        and statement.path is None
         and statement.outcome == NO_MATCH
     )
 
@@ -252,14 +254,16 @@ def _join_notices(
     claims: Sequence[LicenseStatement], statements: Sequence[LicenseStatement]
 ) -> _Joined:
     """*claims* and each notice of *statements* that declares nothing
-    alone and agrees with every claim (``same`` or ``silent``). A notice
-    that differs from a claim in the variant or the exception blocks; one
-    of another licence, or of an unknown relation, gives nothing. A notice
-    of one term of a stated expression is not compared with the claims of
-    its other terms (:func:`_counted`)."""
+    alone and agrees with a claim (``same`` or ``silent``): it is then a
+    claim, and what it says against another claim counts. A notice that
+    differs from a claim in the variant or the exception blocks; one that
+    agrees with none (another licence, an unknown relation) gives
+    nothing. A notice of one term of a stated expression is not compared
+    with the claims of its other terms (:func:`_counted`)."""
     joined = list(claims)
     for statement in statements:
-        if statement.outcome != NOTICE or statement.expression is not None:
+        weak = statement.outcome == NOTICE and statement.expression is None
+        if not (weak and statement.candidates):
             continue
         notice = _as_claim(statement)
         pairs = _counted(_pairs([*claims, notice]))
@@ -267,7 +271,7 @@ def _join_notices(
         for relation in relations:
             if relation.kind == DIFFERS and relation.levels[0] in _NOTICE_BLOCKS:
                 return _Joined(joined, relation)
-        if not any(relation.conflict for relation in relations):
+        if not all(relation.conflict for relation in relations):
             joined.append(notice)
     return _Joined(joined)
 
@@ -284,9 +288,10 @@ def _decide(
     a term of a third are not compared with each other."""
     pairs = _counted(_pairs(claims))
     relations = [pair.relation for pair in pairs]
-    conflict = next((r for r in relations if r.conflict), None)
-    if conflict is not None:
-        reason = STATEMENTS_DIFFER if conflict.kind == DIFFERS else RELATION_UNKNOWN
+    kinds = {relation.kind for relation in relations}
+    if kinds & {DIFFERS, UNKNOWN}:
+        # whatever the order of the statements: a differs before an unknown
+        reason = STATEMENTS_DIFFER if DIFFERS in kinds else RELATION_UNKNOWN
         return Conclusion(None, None, tuple(relations), reason)
     index = _winner(len(claims), pairs)
     if index is None:

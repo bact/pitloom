@@ -250,27 +250,29 @@ def _matched(
 def _declared_id(lead: Detection) -> str | None:
     """The id the match *lead* declares: its own, or, when LicenseID guessed
     its variant (``variant_stated`` false), the bare id (:func:`bare_id`);
-    ``None`` when the variant is a guess and no bare id names the ids that
-    share the text (the GFDL families)."""
+    ``None`` when the variant is a guess and no bare id names the licence
+    (the GFDL families). An addition (``WITH``) is kept."""
     own = str(lead["expression"])
     if lead.get("variant_stated") is not False:
         return own
-    bare = bare_id(own)
+    licence, with_, addition = own.partition(" WITH ")
+    bare = bare_id(licence)
     if bare is not None:
-        return bare
-    return None if len(_same_text(lead)) > 1 else own
+        return bare + with_ + addition
+    return None if variant_twins(licence) or len(_same_text(lead)) > 1 else own
 
 
 def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement:
-    """The tie of *rows*, the matches ranked first: every id of theirs and
-    of the texts they share, sorted, and those the input is only a
-    fragment of."""
+    """The tie of *rows*, the matches ranked first: every id of theirs, of
+    the texts they share and of their other variant, sorted, and those the
+    input is only a fragment of."""
     ids: set[str] = set()
     fragments: set[str] = set()
     for row in rows:
-        ids |= _same_text(row)
+        named = _same_text(row) | set(variant_twins(str(row["expression"])))
+        ids |= named
         if _fragment(row):
-            fragments |= _same_text(row)
+            fragments |= named
     return replace(
         _matched(source, rows[0], TIE),
         candidates=tuple(sorted(ids)),
@@ -289,7 +291,9 @@ def _one_text(
     declared = _declared_id(lead)
     if declared is None:
         return _tie(source, [lead])
-    others = tuple(sorted(_same_text(lead) - {declared}))
+    shared = _same_text(lead)
+    # a text no other id shares has no other id, whatever is declared
+    others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
     if not _fragment(lead):
         found = _matched(source, lead, ID)
         return replace(found, expression=declared, same_text=others)

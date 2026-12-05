@@ -222,6 +222,47 @@ def test_a_notice_that_declares_nothing_alone(
         )
 
 
+def test_a_notice_that_narrows_a_term_is_not_dropped_beside_a_third(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: the notice agrees with the expression (it narrows one
+    term), so the file of the other term does not make it nothing: the
+    convention never guesses against words that state the variant."""
+    both = stated("MIT OR GPL-2.0")
+    notice = read_rows(monkeypatch, GPL2_LATER_NOTICE, thresholds=_NEVER)
+    assert conclude([both, notice]).reason == NOT_COMBINED
+    for statements in ([both, stated("MIT"), notice], [notice, stated("MIT"), both]):
+        found = conclude(statements)
+        assert found.expression is None
+        assert found.reason in (NOT_COMBINED, STATEMENTS_DIFFER)
+
+
+def test_a_long_value_that_names_nothing_is_a_claim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: the terms of a proprietary licence, stated at length,
+    are an unknown relation like a short name; a file that matches
+    nothing is not."""
+    text = read_rows(monkeypatch, MIT_TEXT)
+    terms = read_rows(monkeypatch, [], source=MANIFEST)
+    unmatched = read_rows(monkeypatch, [])
+    assert (terms.outcome, terms.path) == (unmatched.outcome, None)
+    assert conclude([terms, text]).reason == RELATION_UNKNOWN
+    assert conclude([unmatched, text]) == Conclusion("MIT", SOLE_STATEMENT)
+
+
+def test_the_reason_does_not_follow_the_order() -> None:
+    """A ``differs`` is the reason before an ``unknown``, in any order."""
+    three = [stated("MIT"), stated("Apache-2.0"), stated("LicenseRef-a")]
+    for statements in (three, three[::-1], [three[2], three[0], three[1]]):
+        assert conclude(statements).reason == STATEMENTS_DIFFER
+
+
+def test_a_notice_that_names_nothing_is_passed_over() -> None:
+    empty = LicenseStatement("NOTICE", MATCHED, NOTICE, path="NOTICE")
+    assert conclude([stated("MIT"), empty]) == Conclusion("MIT", SOLE_STATEMENT)
+
+
 def test_two_notices_are_not_a_statement(monkeypatch: pytest.MonkeyPatch) -> None:
     """Notices that declare nothing conclude nothing, however many; two
     that join a statement and differ from each other conclude nothing."""

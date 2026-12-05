@@ -40,7 +40,8 @@ that of the lines it replaces.
   `GPL-2.0-or-later`, `variant_stated` true, `coverage` 0.0275. The same
   notice before or after the whole GPL 2 text: `variant_stated` false.
   So with 0.10.1 a text states its variant only as a notice.
-- A "version 2 only" notice alone scores 0.8395: under the gate.
+- A "version 2 only" notice alone scored 0.8395 in one wording (under
+  the gate) and 0.9054 in another: the gate decides by the wording.
 - The GFDL 1.3 text: six ids share it, `variant_stated` false, and
   `resolve("GFDL-1.3-invariants")` names nothing.
 - The MPL 2.0 text: `MPL-2.0` first, `variant_stated` `None`.
@@ -51,10 +52,13 @@ that of the lines it replaces.
 
 1. **The bare id of a text** is the first id with its `-only` or
    `-or-later` cut, when `variant_stated` is false and `resolve()` of
-   the cut id lists the first id among its candidates.
+   the cut id lists the first id among its candidates. An addition
+   (`WITH`) is kept beside the bare id.
 2. **Twins with no bare id** (the GFDL families) are a tie of the ids
    that share the text: the statement declares none. A stated id among
-   them concludes by `stated-tie`.
+   them concludes by `stated-tie`. The same holds when LicenseID gives
+   no twin (a `name` match): a guessed `-only` with no bare id is a tie
+   of its two forms, never declared.
 3. **A text of two ids that are no variants** (the MPL 2.0 text) declares
    LicenseID's first, `MPL-2.0`, and alone concludes it by
    `sole-statement` (0.25.2 says `variant-default`, which is now the
@@ -68,16 +72,20 @@ that of the lines it replaces.
 5. **A notice** always names its licence (`candidates`). At or over the
    notice threshold it declares it and is a claim like any other, so it
    concludes alone by `sole-statement` (D8a against row 5, which is then
-   the notice under the threshold). Under it, it joins the statements it
-   agrees with (`stated-agrees`; `text-variant` when its words narrow a
-   bare id); it blocks when it differs from one in the variant or the
-   exception (row 14); of another licence it gives nothing and the other
-   statements decide.
+   the notice under the threshold). Under it, it is a claim once it
+   agrees with one statement (`stated-agrees`; `text-variant` when its
+   words narrow a bare id), and what it says against a third then
+   counts; it blocks when it differs from one in the variant or the
+   exception (row 14); when it agrees with none (another licence) it
+   gives nothing and the other statements decide.
 6. **A tie, a near miss, no match, not read** give nothing; the other
    statements decide (rows 5 and 6 read as "none from it").
-7. **A short value that names no licence** (`BSD License`) is a claim
-   with no match, and its relation to any other statement is `unknown`:
-   no conclusion. The same text in a file is not read, as in 0.25.2.
+7. **A value that names no licence**, short (`BSD License`) or long
+   (the terms of a proprietary licence), is a claim with no match, and
+   its relation to any other statement is `unknown`: no conclusion.
+   Alone it concludes nothing, reason `no-statement`. A file whose text
+   matches nothing is no claim. An unknown short name in a file is not
+   read, as in 0.25.2.
    A placeholder (`UNKNOWN`, `NOASSERTION`) and a blank value are not
    read and change nothing; `NONE` is read as itself.
 8. **A file's short text** is read by LicenseID before its length is
@@ -105,10 +113,12 @@ that of the lines it replaces.
 17. **One rule is named** when several apply, the first of
     `CONCLUSION_RULES`: a rule that changes the licence before one that
     confirms it.
-18. **`variant_stated` of a read value** is derived as LicenseID defines
+18. **The reason of no conclusion** is `differs` when any two
+    statements differ, else `unknown`, whatever their order.
+19. **`variant_stated` of a read value** is derived as LicenseID defines
     it for a detection; `exact` is `None` for it (`resolve()` has a
     category, not `exact`).
-19. **A one-sentence pointer** read by LicenseID's `name` method has no
+20. **A one-sentence pointer** read by LicenseID's `name` method has no
     coverage, so it is an id, as in 0.25.2.
 
 ## Rows and cells that cannot be built
@@ -133,10 +143,14 @@ tested as that:
 - Twins of one text that are no `-only`/`-or-later` pair are known as
   twins only through an open matched statement: two read ids `MPL-2.0`
   and `MPL-2.0-no-copyleft-exception` differ at "family or member".
-- Deprecated ids that hold an exception in their name
-  (`GPL-2.0-with-classpath-exception`) against the `WITH` form.
+- Deprecated ids that hold an exception in their name: measured,
+  `GPL-2.0-with-classpath-exception` beside `GPL-2.0-only WITH
+  Classpath-exception-2.0` `differs` (family or member), so nothing is
+  concluded; they are not mapped to the `WITH` form.
+- `conclude()` takes expressions as `read_statement()` writes them; a
+  hand-built statement with a non-canonical expression is not checked.
 - An `AND`/`OR` structure: a term is corroborated whatever the operator.
 - Windows and macOS: not run here; the test of the real LicenseID is
   marked `platform`.
-- Mutation testing was a home-made textual run (176 mutants of 22
+- Mutation testing was a home-made textual run (177 mutants of 22
   operators), not a tool's.
