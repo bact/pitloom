@@ -7,7 +7,7 @@ what it reads off an SBOM, the diff of two trees' records and the
 counters.
 
 See also: ``test_licence_sweep.py`` (the corpus, the manifest and a real
-run).
+run), ``test_licence_sweep_trials.py`` (the trials and file counters).
 """
 
 import json
@@ -15,6 +15,10 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+
+from tests.licence_sweep_shared import file_record as _file
+from tests.licence_sweep_shared import read as _read
+from tests.licence_sweep_shared import row as _row
 
 pytestmark = pytest.mark.platform
 
@@ -184,26 +188,6 @@ def test_concluded_and_conflict_moves_both_ways(sweep: dict[str, ModuleType]) ->
     assert moves["conflict gained"][0]["after"] == ["c"]
 
 
-def _file(**changes: Any) -> dict[str, Any]:
-    record = {
-        "record": "file",
-        "id": "f",
-        "kind": "fixture",
-        "dist": "",
-        "version": "",
-        "sha256": "0" * 64,
-        "readings": {"": {"expression": "MIT"}, "MIT": {"expression": "MIT"}},
-        "rows": [],
-        "row_count": 0,
-        "best_similarity": None,
-        "held": None,
-        "tag": None,
-        "warnings": [],
-        "chars": 5,
-    }
-    return {**record, **changes}
-
-
 def _target(**changes: Any) -> dict[str, Any]:
     record = {
         "record": "target",
@@ -291,145 +275,6 @@ def test_paths_of_the_machine_are_masked(sweep: dict[str, ModuleType]) -> None:
     assert deep == {"C:\\w": ["<work>\\x", 3, None]}
     stderr = "INFO: a\nTraceback\n  INFO: b\nERROR: c\r\nWARNING: d"
     assert run.tagged_lines(stderr) == ["INFO: a", "ERROR: c", "WARNING: d"]
-
-
-def _row(
-    expression: str, score: float, similarity: float, **more: Any
-) -> dict[str, Any]:
-    row = {"expression": expression, "score": score, "similarity": similarity}
-    return {
-        "coverage": 1.0,
-        "same_text": None,
-        "texts": None,
-        "method": "text",
-        **row,
-        **more,
-    }
-
-
-def _read(name: str, rows: list[dict[str, Any]], **reading: Any) -> dict[str, Any]:
-    similar = [r["similarity"] for r in rows]
-    more = {"dist": "", "version": "", "kind": "fixture"}
-    return _file(
-        id=name,
-        sha256=name * 64,
-        rows=rows,
-        chars=500,
-        best_similarity=max(similar, default=None),
-        readings={"": reading},
-        **more,
-    )
-
-
-def test_file_counters(sweep: dict[str, ModuleType]) -> None:
-    counters = sweep["_sweep_counters"]
-    notice = _row("Apache-2.0", 1.0, 0.92, coverage=0.06)
-    files = [
-        _read("a", [notice, _row("FSL-1.1-ALv2", 0.9, 0.96)], notice="Apache-2.0"),
-        # Under 0.8 coverage, but LicenseID holds the text whole: no fragment.
-        _read(
-            "b", [_row("MIT", 1.0, 0.5, coverage=0.5, texts=["MIT"])], expression="MIT"
-        ),
-        _read("c", [_row("MIT", 1.0, 1.0), _row("ISC", 1.0, 0.9)]),
-        # Twins at the top are one text, no tie.
-        _read(
-            "d",
-            [
-                _row("GPL-2.0-only", 1.0, 1.0, same_text=["GPL-2.0-or-later"]),
-                _row("GPL-2.0-or-later", 1.0, 1.0),
-            ],
-            expression="GPL-2.0-only",
-        ),
-        _read("e", [_row("RPL-1.1", 0.74, 0.74, coverage=0.9)]),
-        _read("f", []),
-        _file(
-            id="g",
-            tag={"ids": ["MIT"], "beside_chars": 0, "beside_first": None},
-            readings={"": {}},
-        ),
-    ]
-    found = counters.counters(files)
-    ids = {name: [row["id"] for row in rows] for name, rows in found["lists"].items()}
-    assert ids["fragment ranks first"] == ["a"]
-    assert found["lists"]["fragment ranks first"][0]["second"] == "FSL-1.1-ALv2"
-    assert ids["tie at the top"] == ["c"]
-    assert ids["first row under the gate"] == ["e"]
-    assert ids["no row from LicenseID"] == ["f"]
-    assert ids["holds an SPDX-License-Identifier tag"] == ["g"]
-    assert ids["under 100 characters"] == ["g"]
-    assert ids["an id although similarity is under the gate"] == ["b"]
-    trial = found["trials"][
-        "a whole-file notice, by similarity (D8a as first proposed)"
-    ]
-    assert trial["0.92"] == ["Apache-2.0 0.92 a"] and trial["0.94"] == []
-    near = found["trials"]["a near miss under the gate, by similarity (D8b)"]
-    assert near["0.7"] == ["RPL-1.1 0.74 e"] and near["0.75"] == []
-    assert found["readings"][""] == {"answer": 2, "none": 4, "notice": 1}
-
-
-def test_rule_x_and_the_route_of_a_file_that_matches_nothing(
-    sweep: dict[str, ModuleType],
-) -> None:
-    trials = sweep["_sweep_trials"]
-
-    def stripped(name: str, *rows: dict[str, Any], **more: Any) -> dict[str, Any]:
-        strip = {"removed": 1, "chars": 400, "row_count": len(rows), "rows": list(rows)}
-        before = _row("Apache-2.0", 1.0, 0.92, coverage=0.06)
-        return {**_read(name, [before], notice="Apache-2.0"), "strip": strip, **more}
-
-    exact = _row("Apache-2.0", 1.0, 1.0, coverage=0.05)
-    files = [
-        stripped("a", exact, _row("FSL-1.1-ALv2", 1.0, 1.0, coverage=0.15)),
-        stripped("b", _row("Apache-2.0", 1.0, 0.93, coverage=0.05)),
-        # Each fails one test only: too much of the text, a whole text,
-        # under the gate, several texts, no fragment first before the strip.
-        stripped("c", _row("MIT", 1.0, 1.0, coverage=0.2)),
-        stripped("d", _row("MIT", 1.0, 1.0, coverage=0.05, texts=["MIT"])),
-        stripped("e", _row("MIT", 0.84, 1.0, coverage=0.05)),
-        stripped("f", exact, readings={"": {"several": ["MIT", "ISC"]}}),
-        {**_read("g", [exact]), "strip": None},
-    ]
-    alone = trials.strip_trial(files, alone=True)
-    assert alone["0.93"] == [
-        "Apache-2.0 0.93 before=0.92 coverage=0.05 removed=1 tied=- b"
-    ]
-    assert alone["0.95"] == alone["1.0"] == []
-    tied = trials.strip_trial(files, alone=False)
-    assert tied["1.0"] == [
-        "Apache-2.0 1.0 before=0.92 coverage=0.05 removed=1 tied=FSL-1.1-ALv2 a"
-    ]
-    assert len(tied["0.9"]) == 2
-
-    def named(name: str, rows: list[dict[str, Any]], **more: Any) -> dict[str, Any]:
-        return {**_read(name, rows), "id": name, **more}
-
-    far, near = _row("RPL-1.1", 0.74, 0.74), _row("MIT", 0.84, 0.8)
-    routes = trials.nothing_by_route(
-        [
-            named("x/LICENSE.md", []),
-            named("x/licenses/AUTHORS", []),
-            named("x/NOTICE", [far]),
-            named("s.tar.gz!s-1/COPYING", [far], kind="sdist"),
-            named("s.tar.gz!s-1/vendor/COPYING", [far], kind="sdist"),
-            # Not "nothing": a near miss, an answer, several texts, too
-            # short, a probe.
-            named("n/LICENSE", [near]),
-            named("o/LICENSE", [_row("MIT", 1.0, 0.5)]),
-            named("p/LICENSE", [], readings={"": {"several": ["MIT", "ISC"]}}),
-            named("q/LICENSE", [], chars=99),
-            named("probe/LICENSE", [], kind="probe"),
-        ]
-    )
-    project, dependency = (
-        [line.split(" ", 3)[3] for line in lines] for lines in routes.values()
-    )
-    assert project == ["x/LICENSE.md", "s.tar.gz!s-1/COPYING"]
-    assert dependency == [
-        "x/licenses/AUTHORS",
-        "s.tar.gz!s-1/vendor/COPYING",
-        "x/NOTICE",
-    ]
-    assert routes[next(iter(routes))][0].startswith("- - ")
 
 
 def test_element_counters(sweep: dict[str, ModuleType]) -> None:

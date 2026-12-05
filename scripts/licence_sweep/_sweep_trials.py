@@ -126,22 +126,46 @@ def under_gate_trial(files: Iterable[Record]) -> dict[str, list[str]]:
 STRIP_VALUES = (0.9, 0.93, 0.95, 0.97, 0.98, 0.99, 1.0)
 
 
-def strip_trial(files: Iterable[Record], alone: bool) -> dict[str, list[str]]:
+#: The ways rule X is tried with a tie at the top: no id; the row with
+#: the lowest ``coverage``; the row whose licence the text names.
+TIE_RULES = ("alone", "lowest coverage", "named in the text")
+
+
+def pick_at_top(rows: list[dict[str, Any]], tie: str) -> dict[str, Any] | None:
+    """The row of *rows* that the tie rule *tie* (:data:`TIE_RULES`)
+    takes among the texts sharing the top score (a twin of an earlier
+    row is the same text); ``None`` where the rule cannot tell them
+    apart. Never by the order of *rows*."""
+    texts: list[dict[str, Any]] = []
+    for row in top_rows({"rows": rows}):
+        if not any(
+            row["expression"] in (kept.get("same_text") or []) for kept in texts
+        ):
+            texts.append(row)
+    if len(texts) > 1 and tie == "lowest coverage":
+        lowest = min(row["coverage"] for row in texts)
+        texts = [row for row in texts if row["coverage"] == lowest]
+    elif len(texts) > 1 and tie == "named in the text":
+        texts = [row for row in texts if row.get("named")]
+    return texts[0] if len(texts) == 1 else None
+
+
+def strip_trial(files: Iterable[Record], tie: str) -> dict[str, list[str]]:
     """Rule X of D8a tried at each value: the files whose text, without
-    its copyright notice lines, is a fragment ranked first at or over
+    its copyright notice lines, is a fragment at the top, at or over
     the gate, with ``coverage`` under :data:`NOTICE_COVERAGE` and a
-    ``similarity`` at or over the value. With *alone*, only where no
-    other text shares the top score. One line a distinct file: the id,
-    the ``similarity`` after and before the strip, the ``coverage``,
-    the lines taken out and the ids tied at the top."""
+    ``similarity`` at or over the value; a tie at the top is broken by
+    the rule *tie* (:func:`pick_at_top`). One line a distinct file: the
+    id taken, the ``similarity`` after and before the strip, the
+    ``coverage``, the lines taken out and the ids tied at the top."""
     seen: dict[str, tuple[float, str]] = {}
     for record in files:
         strip = record.get("strip")
         if not strip or not strip["rows"] or record["readings"][""].get("several"):
             continue
-        first = strip["rows"][0]
+        first = pick_at_top(strip["rows"], tie)
         tied = tied_with(strip["rows"])
-        if not is_fragment(first) or first["score"] < GATE or (alone and tied):
+        if first is None or not is_fragment(first) or first["score"] < GATE:
             continue
         if first["coverage"] >= NOTICE_COVERAGE:
             continue
@@ -206,10 +230,7 @@ def trials(files: Iterable[Record]) -> dict[str, dict[str, list[str]]]:
         "a whole-file notice, by similarity (D8a as first proposed)": notice_trial(
             files
         ),
-        "rule X: notice lines out, fragment first alone (D8a)": strip_trial(
-            files, alone=True
-        ),
-        "rule X, a tie at the top let through (D8a)": strip_trial(files, alone=False),
+        **{f"rule X, a tie: {tie} (D8a)": strip_trial(files, tie) for tie in TIE_RULES},
         "a near miss under the gate, by similarity (D8b)": under_gate_trial(files),
         "matches nothing, by route (D8b)": nothing_by_route(files),
     }
