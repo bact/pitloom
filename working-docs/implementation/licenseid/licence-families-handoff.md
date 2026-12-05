@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,7 +177,14 @@ are `unresolved`).
 - **A loose mapping to SKOS** follows: `same` is `skos:exactMatch`,
   `silent` is `skos:narrowMatch` or `skos:broadMatch` by its direction,
   `differs` has none.
-- **Use in Pitloom** (a proposal, not ruled): the relation decides
+- **A tag over a text** (a separate ask; run on 0.10.1): for a licence
+  file that holds an `SPDX-License-Identifier` line and a licence text,
+  `detect()` returns the tag's row only (`method` `tag`, `exact` true,
+  `texts` None), also when the tag says `Apache-2.0` and the text is
+  MIT's. Could a tag row carry `texts` (or the text's own row follow
+  it), so that a caller can see that the two disagree? Pitloom does not
+  cut the tag line out and read the rest itself (ruled 2026-12-04).
+- **Use in Pitloom** (ruled 2026-12-04, D3 and D4): the relation decides
   whether two licence statements conflict and whether Pitloom may
   conclude a licence from them;
   [reconcile-0-25-2.md](../../design/provenance-taxonomy/reconcile-0-25-2.md#how-two-licence-statements-relate).

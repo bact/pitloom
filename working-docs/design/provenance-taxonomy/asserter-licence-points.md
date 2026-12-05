@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,17 @@ ruling; **Today** marks the state of the code, read at dfa11c14 (paths
 under `src/pitloom/`). "Rule n" is a rule of [asserter.md](asserter.md);
 "item n" of the 2026-11-16 ruling is one of
 [asserter-licence.md](asserter-licence.md#ruled-2026-11-16-a-licence-file-is-the-originators-declaration).
+
+**Changed by the rulings of 2026-12-04**
+([reconcile-0-25-2.md](reconcile-0-25-2.md#the-rulings-owner-2026-12-04));
+each point below keeps its text, and these win where they meet: a
+declared licence carries no guessed variant, so the `-only` marked
+`Change: expanded` (2026-11-19) becomes a conclusion by
+`variant-default` (D1); "for now Pitloom does not conclude"
+(2026-11-23) is set aside, for a dependency too (D5); the quoted
+numbers are `exact` and `similarity`, not `score` (D10); the custom text
+is only for a file that matches nothing (D8b). "Pitloom concludes
+neither" of `-only` against "or later" (2026-11-23) stands.
 
 ## The licence work and what LicenseID gives
 

@@ -1,12 +1,12 @@
 ---
 Created: 2026-12-04
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Reconciling 0.25.2 with the claim model: a proposal
+# Reconciling 0.25.2 with the claim model: the rulings of 2026-12-04
 
 See also: [handover-0-25-2.md](handover-0-25-2.md) (the nine points this
 page answers), [README.md](README.md) (the claim model and the keys),
@@ -20,13 +20,14 @@ the rulings of 2026-11-16 to 2026-11-23),
 (the relation between two licences, asked of LicenseID),
 [licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md).
 
-**Status:** proposal, 2026-12-04, third version. The second took in an
-independent review (ten findings); this one takes in the owner's
-direction of the same day (next section). Nothing is built. It reads the
-code of `main` d60a1473 (release 0.25.2, LicenseID 0.10.1) against the
-claim model. The decisions left for the owner are D1 to D11, at the end;
-where a proposal goes against an earlier ruling the decision says which.
-The code stage starts only after those and a plan of its own.
+**Status:** ruled by the owner on 2026-12-04, D1 to D11, one by one
+("The rulings", near the end); where a section above that one says
+"proposed", the ruling took it unless the table says otherwise (D8, D9
+and D11 differ). Nothing is built. The page reads the code of `main`
+d60a1473 (release 0.25.2, LicenseID 0.10.1) against the claim model; its
+second version took in an independent review (ten findings), its third
+the owner's direction (next section). The code stage starts only after a
+plan of its own and the owner's go.
 
 Evidence words: "read" (the function was opened on d60a1473), "hand-over"
 (said by [handover-0-25-2.md](handover-0-25-2.md), not read again), "run"
@@ -237,9 +238,10 @@ there, and most dependencies conclude by `sole-statement`.
   folded. `Normalized-From` on that route goes. To measure first:
   headers that read as the file's licence only with the classifiers as
   a hint.
-- **Reading files beside a stated id** on these two routes, to find a
-  `silent` relation or a conflict as the project route does, costs one read
-  per dependency: the plan's question (D11).
+- **Reading files beside a stated id** finds a `silent` relation or a
+  conflict, as the project route does. Ruled (D11): always for the
+  element the SBOM is about, a Hub model included; for a dependency
+  only when a setting asks.
 
 ## The other points of the hand-over
 
@@ -254,23 +256,24 @@ names a licence, is declared as a custom text
 (`LicenseRef-loom-text-...`), a notice or a pointer included; beside a
 statement it is recorded as a licence file with no id. 2026-12-03,
 rulings 4 and 5: a notice no stated id agrees with gives nothing and is
-said at `INFO:`. Neither half of 2026-11-20 is built. Proposed: the file
-is always recorded as a licence file with no id; no custom text for a
-notice, a tie or a file under the gate; the custom text stays for what
-LicenseID reads as no listed text at all. Said once per file and text at
-`INFO:`: a tie (`license-ambiguous/tie`, the ids sorted) and a first row
-under the gate (ruled 2026-11-23 to be said; not built). A file of under
-100 characters that is only an `SPDX-License-Identifier` line (hand-over)
-is a statement missed: read the tag before the length test.
+said at `INFO:`. Neither half of 2026-11-20 is built. Ruled (D8a, D8b):
+the file is always recorded as a licence file; a notice that is the
+whole file declares its id; a notice beside other text, a tie and a near
+miss give no id and no custom text, each said once per file at `INFO:`
+(a tie as `license-ambiguous/tie`, the ids sorted; a near miss with the
+nearest id); the custom text stays for a file that matches nothing. A
+file of under 100 characters that is only an `SPDX-License-Identifier`
+line (hand-over) is a statement missed: read the tag before the length
+test.
 
-**An `SPDX-License-Identifier` tag in a licence file (D9).** Today
-(hand-over, not read): LicenseID returns only the tag's row, and Pitloom
-records its id as `single-text`; an MIT tag over the BSD-3-Clause text
-gives `MIT`. Proposed: the tag is the originator's own statement,
-`Method: read`, `Location` the tag. The text beside it is a second
-statement and should be read; LicenseID gives no `texts` on a tag row,
-so that half waits for an answer from LicenseID and gets a known-bug
-entry until then.
+**An `SPDX-License-Identifier` tag in a licence file (D9).** Run
+2026-12-04: LicenseID returns only the tag's row (`method` `tag`,
+`exact` true, no `texts`), also for an `Apache-2.0` tag over the MIT
+text; Pitloom records its id as `single-text` (hand-over). Ruled: the
+tag is the originator's own statement, `Method: read`, `Location` the
+tag. The text beside it is a second statement; Pitloom does not read it
+itself, LicenseID is asked to report `texts` on a tag row, and the case
+gets a known-bug entry until then.
 
 ## What LicenseID 0.10.1 adds to the plan
 
@@ -286,33 +289,131 @@ entry until then.
 - **Step kinds**: `whitespace` is a step of form; `trust` is per value
   and Pitloom does not read it ([change.md](change.md), run 2026-12-04).
 
-## Decisions for the owner
+## Measured for the rulings (LicenseID 0.10.1, 2026-12-04)
 
-Given by the direction above, and so not asked again: Pitloom concludes
-by default when confident; a declared licence never carries a guessed
-variant; a conclusion may differ from the declaration.
+`coverage` is the input's words over the words of the licence text
+compared (`licenseid/similarity.py`, `calculate_base_similarity`; capped
+at 1 in the public result): a size, under 0.8 for a fragment, and no
+measure of fit. `similarity` is the fit; `score` "ranks, and is no
+measure of fit" (`licenseid/types.py`).
 
-| # | Decision | Proposed | Goes against |
+| Input | `coverage` | `similarity` | `score` |
 | --- | --- | --- | --- |
-| D1 | The convention for a variant nothing states | the setting has `only` (the default, as 0.25.2 behaves), `or-later` and `none`; it changes the concluded licence only | 2026-11-19 (`-only` in the declared licence, marked `expanded`); ruling 7 of 2026-12-03 in part |
-| D2 | The seven ids | none on a declared claim; five are rules of a conclusion, two give way to `sole-statement` and `statements-agree` | the `Rule` of 0.25.2 |
-| D3 | The relation between two statements | the first level that parts (family, member, variant, exception) and how (`silent`, `differs`), beside `same` and `unknown`; `differs` at the member level is a conflict that names its level; a loose mapping to SKOS; the value's form (one word, or two keys) is the plan's; LicenseID defines the family and member levels | the hand-off's `narrowing` and `widening` |
-| D4 | A difference in an exception | a full SPDX id with no `WITH` states no exception: `differs`, a conflict record, no conclusion | - |
-| D5 | A concluded licence for a dependency, by the same rules | yes | ruling 6 of 2026-12-03; option G, its last bullet |
-| D6 | A file whose id is one term of a stated expression | it corroborates that term; no conflict | today's conflict Annotation |
-| D7 | An agreeing `License` header | read on its own; no folding | item 2 of 2026-11-16, read loosely |
-| D8 | A notice alone, a tie, a file under the gate | a licence file with no id, said at `INFO:`; no custom text for these | 2026-11-20, item 3, in part |
-| D9 | A tag in a licence file | `read`; the text beside it waits for LicenseID | - |
-| D10 | The quality quoted with a match | `exact` and `similarity` | 2026-11-20 (`exact` and `score`) |
-| D11 | Files read beside a stated licence on the dependency and Hub routes | not now | - |
+| the 12-line Apache header alone (82 words) | 0.0564 | 0.9247 | 1.0 |
+| the header, then a Commons Clause condition | 0.0922 | 0.7440 | 0.9187 |
+| the header, then "the remainder is proprietary" | 0.0809 | 0.7947 | 0.9187 |
+| the header, then both | 0.1166 | 0.6333 | 0.9187 |
+| the MIT text with a copyright line | 1.0 | 0.9787 | 1.0 |
 
-Two earlier rulings the direction itself sets aside, to be noted where
-they stand once this is ruled: 2026-11-23, "no rule picks or combines
-for now, so Pitloom alone writes no `hasConcludedLicense`"
-([asserter-licence.md](asserter-licence.md), the `sbom-tool` row), and
-option G's "no default `-only` conclusion" (the convention of D1 is one,
-named and switchable). "Pitloom concludes neither reading" of
-`-only` against "or later" (2026-11-23) stands: row 14.
+Other text after a notice raises `coverage`, lowers `similarity` and
+leaves `score` above Pitloom's gate of 0.85. For the header alone the
+second row is `FSL-1.1-ALv2`, whose `similarity` (0.9663) is above
+Apache-2.0's. One sentence ("Licensed under the Apache License, Version
+2.0. See ...", 9 words) is read by `method` `name`, with no `coverage`.
+
+## The rulings (owner, 2026-12-04)
+
+Given by the direction, and not asked again: Pitloom concludes by
+default when confident; a declared licence never carries a guessed
+variant; a conclusion may differ from the declaration. Agreed with it:
+**declared** is LicenseID's reading of one statement taken alone (no
+hint from another statement; Pitloom only gates it); **concluded** is
+Pitloom's decision over every declared value, their relations and the
+convention, with its `Rule`. So a stated id passed to the reading of a
+file moves to the concluded side.
+
+| # | Decision | Ruled | Goes against |
+| --- | --- | --- | --- |
+| D1 | The convention for a variant nothing states | a setting: `only` (the default, as 0.25.2 behaves), `or-later`, `none`; it changes the concluded licence only, by `variant-default` | 2026-11-19 (`-only` in the declared licence, marked `expanded`); ruling 7 of 2026-12-03 in part |
+| D2 | The seven ids | none on a declared claim; five are rules of a conclusion; `single-text` and `stated-in-file` give way to `Method` on the claim and to `sole-statement` and `statements-agree` | the `Rule` of 0.25.2 |
+| D3 | The relation between two statements | the first level that parts (family, member, variant, exception) and how (`silent`, `differs`), beside `same` and `unknown`; `differs` and `unknown` are a conflict that names the level, with no conclusion; a loose mapping to SKOS | the hand-off's `narrowing` and `widening` |
+| D4 | A difference in an exception | a full SPDX id with no `WITH` states no exception: `differs`; only a name that is not an SPDX id is `silent` there | - |
+| D5 | A concluded licence for a dependency | yes, by default, by the same rules | ruling 6 of 2026-12-03; option G, its last bullet |
+| D6 | A file whose id is one term of a stated expression | it corroborates that term, compared term by term; no conflict; the conclusion is the stated expression, also when a term has no file | today's conflict Annotation |
+| D7 | An agreeing `License` header | read on its own; two sources, `same`; no folding, no `Normalized-From` there; the sweep is its check before merge | item 2 of 2026-11-16, read loosely |
+| D8a | A notice in a licence file | a notice that is the whole file declares its id (`matched`), judged by `similarity`, the threshold from the sweep, which must keep the `FSL-1.1-ALv2` kind out; a notice beside other text gives no id, said at `INFO:`. Until built, ruling 4 of 2026-12-03 holds | ruling 4 of 2026-12-03, in part |
+| D8b | A tie; a file under the gate | a tie: no id, `INFO:` with the candidates. Under the gate: a custom text only for a file that matches nothing; a near miss gives no id, `INFO:` with the nearest. Both thresholds from the sweep | 2026-11-20, item 3, in part |
+| D9 | A tag in a licence file | `read`; Pitloom does not read the text beside it; LicenseID is asked to report `texts` on a tag row | - |
+| D10 | The quality quoted with a match | `exact` and `similarity`, one key for each number, so that another (`coverage`) can be added later | 2026-11-20 (`exact` and `score`) |
+| D11 | Files read beside a stated licence | always for the element the SBOM is about: the main package, and a Hub model (new); for a dependency only by a flag or a setting, off by default. Later, not now: a local cache of stated id and licence files by package and version | - |
+
+Two earlier rulings the direction sets aside, to be noted where they
+stand: 2026-11-23, "no rule picks or combines for now, so Pitloom alone
+writes no `hasConcludedLicense`" ([asserter-licence.md](asserter-licence.md),
+the `sbom-tool` row), and option G's "no default `-only` conclusion"
+(the convention of D1 is one, named and switchable). "Pitloom concludes
+neither reading" of `-only` against "or later" (2026-11-23) stands:
+row 14.
+
+### Left to the plan
+
+- D3: the form of the value (one word, or a level and a kind in two
+  keys), the key's name and where it sits.
+- D8: the three thresholds, each from the sweep: `similarity` for a
+  whole-file notice, for a near miss, and for "matches nothing".
+- D10 beside: whether Pitloom's gate reads `similarity` in place of
+  `score` (the Commons Clause row above passes it at 0.9187).
+- D11, confirmed by the owner (2026-12-05): "the element the SBOM is
+  about" is the root of every target (a wheel, an sdist, a Git or PyPI
+  URL too); the dependency setting reads files already on disk and
+  fetches none; a licence file of a Hub model that cannot be fetched is
+  a source outcome (C1) with a `WARNING:`, and the card's licence
+  stands. Accepted with it: more Hub models end with a conflict and no
+  concluded licence, where the card and the file differ. What each
+  route does today is in the table below.
+- Which outcomes end the search for the next file
+  ([asserter-licence.md](asserter-licence.md), open decision 6).
+
+**D11: the root's licence files today** (read on d60a1473, 2026-12-05;
+the wheel row also run through `read_wheel`):
+
+| Target | Licence files read to an id | Stated and file compared | Work for D11 |
+| --- | --- | --- | --- |
+| a project directory (`pyproject.toml`, Poetry, setuptools), the Hatchling hook | always (`apply_in_package_license_files`) | yes | none |
+| an sdist | always (the same call, `extract/project/sdist.py`) | yes | none |
+| a wheel | never: the files of its `.dist-info` are opened for the copyright notice only (`extract/wheel.py`, `apply_in_package_copyright`). Run: a wheel with the MIT text and a silent `METADATA` has no licence; one that states `Apache-2.0` has no conflict | no | read them to an id |
+| `embed-wheel --project-dir` | the directory's files, as a second opinion (`_embed_overlay.add_concluded_license`); the wheel's own are not | the directory against the wheel's `METADATA` | the wheel's own files |
+| a Hub model | only when the card's `license` is absent or vague (`huggingface_fetch._resolve_license`) | no | always read |
+| a local model file or folder | none: `extract/model_target.py` has no licence reading; the licence is what the model file's own metadata states | no | a folder: read its licence files; a single file: none (ruled 2026-12-05) |
+| a Git URL | as the target it resolves to (`git_target.resolve_git_target`): a project, always; a model, none | as that target | as that target |
+| a PyPI URL | not traced past the download; expected as a wheel or an sdist | - | as that target |
+| an installed environment | its packages are dependencies (`deps_installed`, `with_dist_license_files`) | no | the dependency setting |
+
+So "always for the root" is new work for three targets (a wheel, a Hub
+model, a model folder), and the wheel is the largest gap: today its
+own licence file never gives it a licence.
+
+**Ruled 2026-12-05, a local model.** A folder given as the target is
+the root, and the licence files right in it are its own. A single model
+file given as the target has none: a `LICENSE` beside it may belong to
+something else (a folder of downloads), so it is not read. The same for
+a Git URL that resolves to a model: the folder, not a file's siblings.
+
+**Asked 2026-12-05, to say which licence file is read.** Proposed for
+the plan: one `INFO:` line for each licence file read for the root,
+with its path (through `quote_source`) and what it gave (an id, or no
+id and why), said once per file; D8's lines for a notice, a tie and a
+near miss are then cases of it and not lines beside it. For a
+dependency, under the setting, the same line only with `-v`: an
+environment of 150 packages would else write 150 lines or more (agreed
+by the owner). The skills that quote licence lines follow.
+
+A first look at the catalogue (`src/pitloom/messages/`, d60a1473; the
+plan reads it again): ten licence codes. Three are about a file or its
+reading: `license-ambiguous/notice` and `license-ambiguous/several-texts`
+(`INFO:`, subject `FILE`, said once per file and text) and
+`license-detection` (a file over the size cap). The others are
+`license-ambiguous` (several classifiers), `license-conflict`
+(`project.license` beside classifiers), `license-expression-malformed`,
+`license-expression-invalid` with `/resolved`, `license-db-missing`,
+`license-db-unusable` and `license-relationship-invalid`. None says
+that a licence file was read and what it gave, and the two `INFO:`
+lines are of the condition `ambiguous`, which a file read to one id is
+not: so the line needs a code of its own, with the same subject key,
+and the wording of the notice line ("not concluded without a stated
+licence that agrees") changes with D8a. None of the ten names the
+conflict of a stated licence with a file (PIT-18; codes of other
+families were not looked at).
 
 ## What this costs
 
@@ -332,9 +433,11 @@ level, and the variants in hand-off question 5.
 ## Not read for this page
 
 - Rows 10, 11 and 15 "today": written from the functions read, not run.
-- What LicenseID returns for a tag in a licence file, and the file of
-  under 100 characters (both from the hand-over); `detect()`'s `variant`
-  option on 0.10.1.
+- The file of under 100 characters (from the hand-over; the constant
+  `_MIN_LICENSE_TEXT_LENGTH` was read, its path was not); `detect()`'s
+  `variant` option on 0.10.1.
+- How many of the 301 swept files hold a notice alone, a tag, or an
+  exception that only one side states: none was counted.
 - The fragment merge of licence relationships; `embed-wheel
   --project-dir` beyond `add_concluded_license`; `_is_noted`.
 - No sweep was run; no test that pins a row was opened.

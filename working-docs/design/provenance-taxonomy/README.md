@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,8 +23,8 @@ its measurement in
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
 built, the rulings of 2026-12-03 and what they leave to reconcile),
-[reconcile-0-25-2.md](reconcile-0-25-2.md) (a proposal for those
-points, not ruled),
+[reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
+2026-12-04: D1 to D11),
 [alignment.md](alignment.md) (the model in PROV-O, SOSA, SSN and SIO;
 ODRL for licence claims),
 [vocabularies-considered.md](vocabularies-considered.md) and
