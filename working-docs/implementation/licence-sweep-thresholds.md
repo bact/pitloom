@@ -149,6 +149,41 @@ name ends is cut at the first number, which was checked on the names
 in the table only. No real file ties at the top, so both rules were
 told apart on built texts alone.
 
+*More headers.* Each built from the licence's own words for the head
+of a file, and read alone (`_sweep_probe_headers.py`):
+
+| Header | First row, `similarity` | Today | Rule X at 0.99 |
+| --- | --- | --- | --- |
+| ECL 2.0 (the Apache header with the name changed) | `ECL-2.0` 1.0, alone; `FSL-1.1-ALv2` 0.9466, `Apache-2.0` 0.8993 | notice | `ECL-2.0` |
+| GPL 2, "or (at your option) any later version" | `GPL-2.0-or-later` 1.0, its twin only | notice | `GPL-2.0-or-later` |
+| GPL 2, "version 2 as published by" (no licence text holds it) | `GPL-2.0-only` 0.8242 (`score` 0.8682) | notice | no id |
+| LGPL 3 (the GPL 3 notice with "Lesser"; the LGPL 3 gives none) | `LGPL-3.0-or-later` 0.8279 (`score` 0.874) | notice | no id |
+| MPL 1.1 | `MPL-1.1` 1.0 tied with `NPL-1.1` 1.0 | nothing; under a copyright line a notice of `MPL-1.0` | lowest `coverage`: `NPL-1.1`, wrong; named: `MPL-1.1` |
+| EPL 2.0 | `SPL-1.0` 0.5325 | nothing | no id |
+| EPL 2.0 with a Secondary License | `GPL-2.0-only` 0.4807 (`score` 0.836); `EPL-2.0` second at 0.6471 | nothing | no id |
+| EPL 1.0 | `RPSL-1.0` 0.5546 | nothing | no id |
+| CDDL 1.0 | `ImageMagick` 0.5674 | nothing | no id |
+| "Licensed under either of Apache 2.0 or MIT, at your option" | `Apache-2.0` 0.6595 | nothing | no id |
+| "Distributed under the Boost Software License, Version 1.0." | `BSL-1.0` by `method` `name` | `BSL-1.0`, `single-text` | (no fragment) |
+
+What this adds:
+
+- A third tie where lowest `coverage` is wrong and naming is right
+  (`NPL-1.1` is the shorter text that holds the MPL 1.1 header).
+- The ECL 2.0 header differs from the Apache one by its name and URL
+  only, and the two are told apart without a tie rule, both ways.
+- Rule X at 0.99 admits a header only where a licence text in
+  LicenseID's list holds it word for word. The EPL and CDDL texts do
+  not hold their headers, so these read far under the gate with a
+  wrong nearest id, and by D8b as accepted they "match nothing". Each
+  names its licence: reading them needs a rule on the name, not a
+  value of `similarity`.
+- A reworded notice (GPL 2 only, LGPL 3) is a notice today and gives
+  no id under rule X: 0.99 costs these two.
+- Today's reading of the MPL 1.1 header under a copyright line names
+  the wrong version, and the Boost sentence, one line that points to
+  a file, reads as the licence text itself (`single-text`).
+
 *Beside it.* `coverage` under 0.2 keeps the truncated texts out after
 the strip too (BSD-3-Clause without its disclaimer 0.4495, MIT without
 its warranty 0.5118), the MIT grant alone only just (0.2168, and it
@@ -177,6 +212,45 @@ nothing" reaches a project's own SBOM through three pointer or notice
 files, and a dependency's through every `AUTHORS` a wheel lists as a
 `License-File`, wherever nothing else states a licence. The
 notice-then-MIT probe (0.7811) is in the set too.
+
+*A second condition, measured.* The set holds licence-like files
+(pointers, a notice, a dedication) and files that are no licence, and
+the real corpus has no licence text in a project's own words, so nine
+texts were built (`_sweep_probe_texts.py`): six `custom-*` (terms of
+use, "all rights reserved", a permissive text and a dedication in
+plain words, a pointer to a file, a text in German) and three
+`prose-*` (authors, a change log and a README, the last two with
+licence words), beside the older `prose` probe. Each candidate says "a licence text all the same";
+kept wrongly or lost wrongly is counted against that
+(`second_condition`):
+
+| Second condition | Real: 5 licence-like kept | Real: 14 prose kept | Built: 6 custom kept | Built: 4 prose kept |
+| --- | ---: | ---: | ---: | ---: |
+| LicenseID gives a row (any `similarity`) | 5 | 0 | 4 | 1 |
+| Holds a licence word | 5 | 4 | 2 | 3 |
+| Holds two licence words | 1 | 2 | 2 | 3 |
+| Named as a licence file, at any depth | 5 | 0 | (no name) | (no name) |
+| Read on the project route | 4 | 0 | (no name) | (no name) |
+
+- *LicenseID gives a row* parts the real files exactly, but not by
+  design: it loses the permissive text in plain words and the German
+  one (no row), and keeps the README (20 rows, nearest `AFL-2.1` at
+  0.5208).
+- *Licence words* (`copyright`, `liable`, `licence`, `permission`,
+  `rights`, `warranty`; `_sweep_files.LICENCE_WORDS`) fail both ways:
+  two `CHANGELOG`s, an `AUTHORS` and a code of conduct hold them, and
+  four of the six custom texts do not. No file that LicenseID reads
+  at the gate lacks every word.
+- *The name* (`LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT`, `NOTICE`,
+  alone or set off by `-`, `_`, `.`) parts the real files exactly and
+  does not read the text, so no wording defeats it. It is the same
+  test that picked the sdist files and most fixture files of this
+  corpus; the files under an installed `licenses/` folder are the
+  ones that could fail it, and the 14 prose files are all there.
+- The project route alone drops cyclonedx-python-lib's `NOTICE`.
+
+The five built headers that match nothing (EPL, CDDL, the dual
+pointer) are kept by the row and by one word, and have no name here.
 
 **Beside (D10): keep the gate on `score`.** A gate on `similarity` at
 0.85 would lose the nine answers listed above, seven of them a licence

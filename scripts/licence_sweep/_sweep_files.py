@@ -141,6 +141,24 @@ def tag_facts(text: str, detect: Callable[[str], list[Any]]) -> dict[str, Any] |
 
 
 _WORDS = re.compile(r"[a-z0-9]+")
+#: The words of a licence, by a label: one candidate for the second
+#: condition of "matches nothing" (D8b). English only.
+LICENCE_WORDS: dict[str, re.Pattern[str]] = {
+    "copyright": re.compile(r"copyright"),
+    "liable": re.compile(r"liab(?:le|ility)"),
+    "licence": re.compile(r"licen[cs]"),
+    "permission": re.compile(r"permi(?:ssion|t)"),
+    "rights": re.compile(r"\bright(?:s)?\b"),
+    "warranty": re.compile(r"warrant"),
+}
+
+
+def licence_words(text: str) -> list[str]:
+    """The labels of :data:`LICENCE_WORDS` that stand in *text*."""
+    lowered = text.lower()
+    return [label for label, word in LICENCE_WORDS.items() if word.search(lowered)]
+
+
 _VERSION = re.compile(r"\s(?:v|version)?\s?\d")
 
 
@@ -217,6 +235,7 @@ def file_record(entry: CorpusFile, raw: bytes, readers: Readers) -> dict[str, An
             "held": plain(held),
             "tag": tag_facts(text, detector.detect),
             "strip": strip_facts(text, rows, readers),
+            "words": licence_words(text),
         }
         record["warnings"] = sorted({str(w.message) for w in caught})
     return record

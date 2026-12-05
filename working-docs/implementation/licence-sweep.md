@@ -93,14 +93,14 @@ provenance keys, 1 provenance value, 3 stderr lines).
 
 ## The corpus of this run
 
-443 licence files, 267 distinct by sha256; none skipped. Digest of the
-whole manifest: `28c4fcdc60f0...`.
+465 licence files, 289 distinct by sha256; none skipped. Digest of the
+whole manifest: `e5417e04080e...`.
 
 | Kind | Files | Digest (first 12) | Follows |
 | --- | ---: | --- | --- |
 | `fixture`: licence-named files under `tests/fixtures/`, all of `license-texts/` | 44 | `af07bbcf6532` | the repository |
 | `sdist`: licence-named members of the 21 `.tar.gz` fixtures, at any depth | 127 | `72289af1a855` | the repository |
-| `probe`: 43 texts built from fixtures and fixed lines (`_sweep_probes.py`) | 43 | `4406b4f5a797` | the repository |
+| `probe`: 65 texts built from fixtures and fixed lines (`_sweep_probes.py`, `_sweep_probe_headers.py`, `_sweep_probe_texts.py`) | 65 | `03be9e21a761` | the repository |
 | `dist`: all of `.dist-info/licenses/`, and licence-named files of `.dist-info/`, of 164 installed distributions | 229 | `02407bd72b77` | the environment |
 
 This is not the corpus of the 301-file sweep: that environment is gone,
@@ -196,12 +196,15 @@ differ). Probe: an `Apache-2.0` tag over the MIT text reads as
 file (28 characters) gives nothing today: LicenseID has the row
 (`method` `tag`), Pitloom's length test comes first.
 
-**Ties.** None in the 400 real files as they are. Two probes, the
-clean Apache header alone and with a trailing blank, tie `Apache-2.0`
-with `FSL-1.1-ALv2` (both `score` 1.0, `similarity` 1.0) and give
-nothing, stated or not. A third: the MIT warranty
-paragraph alone scores 1.0 for `ECL-1.0`, `FSL-1.1-MIT`, `Linux-OpenIB`,
-`MIT` and `MIT-0`, each `similarity` 1.0, and gives nothing.
+**Ties.** None in the 400 real files as they are. Five probes, each
+`score` 1.0 and `similarity` 1.0 for every text tied, and each gives
+nothing: the clean Apache header alone and with a trailing blank
+(`Apache-2.0`, `FSL-1.1-ALv2`), the GPL 3 notice (`GPL-3.0-or-later`,
+`LGPL-3.0-or-later`), the MPL 1.1 header (`MPL-1.1`, `NPL-1.1`) and the
+MIT warranty paragraph alone (`ECL-1.0`, `FSL-1.1-MIT`, `Linux-OpenIB`,
+`MIT`, `MIT-0`). Under a copyright line the MPL 1.1 header no longer
+ties and reads as a notice of `MPL-1.0`, the wrong version (`score`
+0.9432, `similarity` 0.9016).
 
 **Under the gate.** Six real files: the five "none" rows of the first
 table (0.4854 to 0.7441) and numpy `highway/LICENSE` (Apache-2.0, 0.7008,
@@ -297,7 +300,8 @@ plan-inputs page):
 
 Split out: [licence-sweep-thresholds.md](licence-sweep-thresholds.md)
 holds rule X of D8a with its measurement and the tie-break trial, the
-D8b near miss and "matches nothing" by route, and the gate (D10).
+D8b near miss, "matches nothing" by route and by a second condition,
+and the gate (D10).
 
 ## Not checked
 
@@ -315,13 +319,18 @@ D8b near miss and "matches nothing" by route, and the gate (D10).
 - Hugging Face, Git and PyPI URL targets, `embed-wheel --project-dir`,
   the Hatchling hook and the CLI: not swept (library API, local targets).
 - The stated values are 11; the adoption sweep used 13 to 16 others.
-  The LGPL 2.1 "any later version" notice and the one-line MPL header of
-  that page are not among the probes.
-- Thresholds: tried on six real notices, all Apache 2.0, and on 43
-  built texts. No real notice of another licence, no real near miss and
-  no real tie is in the corpus. Rule X and its tie-break were tried on
-  built headers of Apache 2.0, MPL 2.0, GPL 3, AGPL 3, LGPL 2.1 and one
-  GPL 2 notice. No BSD, EPL or CDDL header was built.
+- Thresholds: tried on six real notices, all Apache 2.0, and on 65
+  built texts. No real notice of another licence, no real near miss, no
+  real tie and no real licence text in a project's own words is in the
+  corpus. Rule X and its tie-break were tried on built headers of
+  Apache 2.0, ECL 2.0, MPL 1.1 and 2.0, GPL 2 and 3, AGPL 3, LGPL 2.1
+  and 3, EPL 1.0 and 2.0 and CDDL 1.0. The BSD and MIT licences give no
+  header: a file says them with the text or a tag. The headers were
+  typed from the licences' own words, not fetched, and no real file was
+  found to check them against.
+- The second condition of "matches nothing": the licence words are
+  English, the built texts are nine, and the two conditions on a file's
+  name cannot be tried on a built text.
 - Rule X drops a line by its text: a line the notice finder leaves out
   by its place (the FSF's own notice heading a GNU licence) and that is
   spelt like a notice elsewhere in the file would go too. None is in

@@ -16,9 +16,10 @@ See also: ``_sweep_counters.py`` (the counters these stand beside).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import PurePosixPath
 from typing import Any
 
-from _sweep_corpus import on_project_route
+from _sweep_corpus import is_licence_name, on_project_route
 
 Record = dict[str, Any]
 
@@ -223,6 +224,67 @@ def nothing_by_route(files: Iterable[Record]) -> dict[str, list[str]]:
     return {route: sorted(lines) for route, lines in routes.items()}
 
 
+#: The second conditions tried for "matches nothing": each a way to say
+#: "this is a licence text all the same". The first three read the
+#: text, the last two the file's name (a probe has none).
+SECOND_CONDITIONS = (
+    "LicenseID gives a row",
+    "holds a licence word",
+    "holds two licence words",
+    "named as a licence file, at any depth",
+    "read on the project route (by its name)",
+)
+
+
+def _second(record: Record) -> dict[str, bool]:
+    """Which of :data:`SECOND_CONDITIONS` *record* meets; a probe is
+    left out of the two that read a name."""
+    words = record.get("words") or []
+    met = {
+        SECOND_CONDITIONS[0]: bool(record["rows"]),
+        SECOND_CONDITIONS[1]: len(words) >= 1,
+        SECOND_CONDITIONS[2]: len(words) >= 2,
+    }
+    if record["kind"] != "probe":
+        name = PurePosixPath(record["id"].rpartition("!")[2]).name
+        met[SECOND_CONDITIONS[3]] = is_licence_name(name)
+        met[SECOND_CONDITIONS[4]] = on_project_route(record["id"], record["kind"])
+    return met
+
+
+def second_condition(files: Iterable[Record]) -> dict[str, list[str]]:
+    """The files that match nothing (:func:`matches_nothing`), probes
+    too, under each second condition: those that meet it, and under
+    ``not: ...`` those that do not. One line a distinct file: how many
+    rows LicenseID gives, the licence words it holds
+    (``_sweep_files.LICENCE_WORDS``) and one path. The last key is the
+    other side of the words: the files long enough to be a text that
+    LicenseID reads at the gate and that hold no licence word."""
+    out: dict[str, dict[str, str]] = {
+        key: {} for name in SECOND_CONDITIONS for key in (name, f"not: {name}")
+    }
+    wordless: dict[str, str] = {}
+    for record in files:
+        words = record.get("words") or []
+        if matches_nothing(record):
+            line = (
+                f"rows={record['row_count']} words={'+'.join(words) or '-'}"
+                f" {record['id']}"
+            )
+            for name, met in _second(record).items():
+                out[name if met else f"not: {name}"].setdefault(record["sha256"], line)
+        elif (
+            record["chars"] >= MIN_CHARS
+            and record["rows"]
+            and record["rows"][0]["score"] >= GATE
+            and not words
+        ):
+            wordless.setdefault(record["sha256"], record["id"])
+    lists = {key: sorted(lines.values()) for key, lines in out.items()}
+    lists["at the gate, with no licence word"] = sorted(wordless.values())
+    return lists
+
+
 def trials(files: Iterable[Record]) -> dict[str, dict[str, list[str]]]:
     """Every trial of *files*, by name."""
     files = list(files)
@@ -233,4 +295,5 @@ def trials(files: Iterable[Record]) -> dict[str, dict[str, list[str]]]:
         **{f"rule X, a tie: {tie} (D8a)": strip_trial(files, tie) for tie in TIE_RULES},
         "a near miss under the gate, by similarity (D8b)": under_gate_trial(files),
         "matches nothing, by route (D8b)": nothing_by_route(files),
+        "matches nothing, a second condition (D8b)": second_condition(files),
     }

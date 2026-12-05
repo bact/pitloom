@@ -53,6 +53,7 @@ def read(name: str, rows: list[dict[str, Any]], **reading: Any) -> dict[str, Any
         id=name,
         sha256=name * 64,
         rows=rows,
+        row_count=len(rows),
         chars=500,
         best_similarity=max(similar, default=None),
         readings={"": reading},
