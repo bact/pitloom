@@ -399,9 +399,17 @@ def test_a_match_under_the_gate(
 def test_the_gate_is_a_parameter(monkeypatch: pytest.MonkeyPatch) -> None:
     """The same match is an id over the gate and a near miss under it."""
     over = read_rows(monkeypatch, NEAR_MIT, thresholds=ReadingThresholds(gate=0.8))
-    under = read_rows(monkeypatch, NEAR_MIT)
+    under = read_rows(monkeypatch, [row("MIT", 0.8267, similarity=0.8, texts=None)])
     assert (over.outcome, over.expression) == (ID, "MIT")
     assert (under.outcome, under.expression) == (NEAR_MISS, None)
+
+
+def test_under_the_near_miss_value_nothing_matches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """By default a match under the gate is a near miss from 0.80 (D8b)."""
+    found = read_rows(monkeypatch, NEAR_MIT)
+    assert (found.outcome, found.candidates) == (NO_MATCH, ())
 
 
 @pytest.mark.parametrize(
