@@ -18,7 +18,9 @@ the rulings of 2026-11-16 to 2026-11-23),
 [licence-variant-evidence.md](../licence-variant-evidence.md) (option G),
 [licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md)
 (the relation between two licences, asked of LicenseID),
-[licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md).
+[licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md),
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md) (what
+goes to the plan; the thresholds and rule X, ruled 2026-12-05).
 
 **Status:** ruled by the owner on 2026-12-04, D1 to D11, one by one
 ("The rulings", near the end); where a section above that one says
@@ -207,7 +209,10 @@ conflict Annotation is written when the two values differ.
 | 15 | S | the text of S with an exception, or S `WITH` an exception against the plain text | not read for this page | both, a conflict record, exception `differs` | none (D4) |
 | 16 | S, an expression (`MIT OR Apache-2.0`) | one whole text of one of its ids | declared S, concluded F, a conflict Annotation (the values differ) | S; the file corroborates one term (D6) | S, `statements-agree`, when each file corroborates a term |
 
-Rows 10 and 11 are the owner's example. What changes against today:
+Rows 10 and 11 are the owner's example. The sweep of 2026-12-05 ran the
+table: "today" of rows 3, 10, 11, 14 and 15 is corrected in
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md#corrections-to-the-case-table-of-the-rulings-page).
+What changes against today:
 the declared licence loses a guessed variant (rows 2, 10, 13); rows 12
 to 16 lose a concluded licence that was only the other statement; rows
 1, 3 and 4 gain one; every conclusion names its rule.
@@ -345,75 +350,19 @@ the `sbom-tool` row), and option G's "no default `-only` conclusion"
 neither reading" of `-only` against "or later" (2026-11-23) stands:
 row 14.
 
+Ruled after the sweep (2026-12-05), in
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md#the-thresholds-owner-2026-12-05):
+D8a by rule X (copyright lines out, then `similarity` at or over 0.99
+and `coverage` under 0.2; the tie with `FSL-1.1-ALv2` let through); D8b
+at 0.80 for both; the gate stays on `score`.
+
 ### Left to the plan
 
-- D3: the form of the value (one word, or a level and a kind in two
-  keys), the key's name and where it sits.
-- D8: the three thresholds, each from the sweep: `similarity` for a
-  whole-file notice, for a near miss, and for "matches nothing".
-- D10 beside: whether Pitloom's gate reads `similarity` in place of
-  `score` (the Commons Clause row above passes it at 0.9187).
-- D11, confirmed by the owner (2026-12-05): "the element the SBOM is
-  about" is the root of every target (a wheel, an sdist, a Git or PyPI
-  URL too); the dependency setting reads files already on disk and
-  fetches none; a licence file of a Hub model that cannot be fetched is
-  a source outcome (C1) with a `WARNING:`, and the card's licence
-  stands. Accepted with it: more Hub models end with a conflict and no
-  concluded licence, where the card and the file differ. What each
-  route does today is in the table below.
-- Which outcomes end the search for the next file
-  ([asserter-licence.md](asserter-licence.md), open decision 6).
-
-**D11: the root's licence files today** (read on d60a1473, 2026-12-05;
-the wheel row also run through `read_wheel`):
-
-| Target | Licence files read to an id | Stated and file compared | Work for D11 |
-| --- | --- | --- | --- |
-| a project directory (`pyproject.toml`, Poetry, setuptools), the Hatchling hook | always (`apply_in_package_license_files`) | yes | none |
-| an sdist | always (the same call, `extract/project/sdist.py`) | yes | none |
-| a wheel | never: the files of its `.dist-info` are opened for the copyright notice only (`extract/wheel.py`, `apply_in_package_copyright`). Run: a wheel with the MIT text and a silent `METADATA` has no licence; one that states `Apache-2.0` has no conflict | no | read them to an id |
-| `embed-wheel --project-dir` | the directory's files, as a second opinion (`_embed_overlay.add_concluded_license`); the wheel's own are not | the directory against the wheel's `METADATA` | the wheel's own files |
-| a Hub model | only when the card's `license` is absent or vague (`huggingface_fetch._resolve_license`) | no | always read |
-| a local model file or folder | none: `extract/model_target.py` has no licence reading; the licence is what the model file's own metadata states | no | a folder: read its licence files; a single file: none (ruled 2026-12-05) |
-| a Git URL | as the target it resolves to (`git_target.resolve_git_target`): a project, always; a model, none | as that target | as that target |
-| a PyPI URL | as the file downloaded (`_generators_pypi.py`, read 2026-12-05): a wheel goes to `generate_wheel_sbom_with_metadata`, never; an sdist to `generate_project_sbom`, always | as that target | as that target |
-| an installed environment | its packages are dependencies (`deps_installed`, `with_dist_license_files`) | no | the dependency setting |
-
-So "always for the root" is new work for three targets (a wheel, a Hub
-model, a model folder), and the wheel is the largest gap: today its
-own licence file never gives it a licence.
-
-**Ruled 2026-12-05, a local model.** A folder given as the target is
-the root, and the licence files right in it are its own. A single model
-file given as the target has none: a `LICENSE` beside it may belong to
-something else (a folder of downloads), so it is not read. The same for
-a Git URL that resolves to a model: the folder, not a file's siblings.
-
-**Asked 2026-12-05, to say which licence file is read.** Proposed for
-the plan: one `INFO:` line for each licence file read for the root,
-with its path (through `quote_source`) and what it gave (an id, or no
-id and why), said once per file; D8's lines for a notice, a tie and a
-near miss are then cases of it and not lines beside it. For a
-dependency, under the setting, the same line only with `-v`: an
-environment of 150 packages would else write 150 lines or more (agreed
-by the owner). The skills that quote licence lines follow.
-
-A first look at the catalogue (`src/pitloom/messages/`, d60a1473; the
-plan reads it again): ten licence codes. Three are about a file or its
-reading: `license-ambiguous/notice` and `license-ambiguous/several-texts`
-(`INFO:`, subject `FILE`, said once per file and text) and
-`license-detection` (a file over the size cap). The others are
-`license-ambiguous` (several classifiers), `license-conflict`
-(`project.license` beside classifiers), `license-expression-malformed`,
-`license-expression-invalid` with `/resolved`, `license-db-missing`,
-`license-db-unusable` and `license-relationship-invalid`. None says
-that a licence file was read and what it gave, and the two `INFO:`
-lines are of the condition `ambiguous`, which a file read to one id is
-not: so the line needs a code of its own, with the same subject key,
-and the wording of the notice line ("not concluded without a stated
-licence that agrees") changes with D8a. None of the ten names the
-conflict of a stated licence with a file (PIT-18; codes of other
-families were not looked at).
+Moved on 2026-12-05 to
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md), with
+what was ruled after the sweep: the three thresholds of D8, rule X for
+D8a and its tie, what each route reads for D11, and three corrections to
+the case table above (rows 10, 3/11/14 and 15 "today").
 
 ## What this costs
 
@@ -440,7 +389,10 @@ level, and the variants in hand-off question 5.
   exception that only one side states: none was counted.
 - The fragment merge of licence relationships; `embed-wheel
   --project-dir` beyond `add_concluded_license`; `_is_noted`.
-- No sweep was run; no test that pins a row was opened.
+- No sweep was run for this page; no test that pins a row was opened.
+  Since run (2026-12-05, 434 files): the rows and the counts are in
+  [licence-sweep.md](../../implementation/licence-sweep.md), the
+  corrections on the plan-inputs page.
 - The SKOS Reference (W3C, 2009): the mapping rests on its sections 8
   and 10 as an agent summarised them on 2026-12-04; no wording was
   checked word for word.

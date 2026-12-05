@@ -25,6 +25,9 @@ C1 to C10),
 built, the rulings of 2026-12-03 and what they leave to reconcile),
 [reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
 2026-12-04: D1 to D11),
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md) (what
+those rulings leave to the plan; the thresholds and rule X, ruled
+2026-12-05 after the sweep),
 [talk-outline.md](talk-outline.md) (material for slides, each part
 marked stable, ruled or open),
 [alignment.md](alignment.md) (the model in PROV-O, SOSA, SSN and SIO;

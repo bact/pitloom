@@ -9,8 +9,10 @@ SPDX-License-Identifier: CC0-1.0
 # The licence sweep harness, and a baseline on `main`
 
 See also: [reconcile-0-25-2.md](../design/provenance-taxonomy/reconcile-0-25-2.md)
-(the rulings D1 to D11 this measures for; "Left to the plan" asks for the
-three thresholds), [adoption-0-10-1.md](licenseid/adoption-0-10-1.md) (the
+(the rulings D1 to D11 this measures for),
+[reconcile-0-25-2-plan-inputs.md](../design/provenance-taxonomy/reconcile-0-25-2-plan-inputs.md)
+(its "Left to the plan" asks for the three thresholds; what the owner
+ruled from this page), [adoption-0-10-1.md](licenseid/adoption-0-10-1.md) (the
 earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 `tests/scripts/test_licence_sweep.py` and `test_licence_sweep_records.py`.
 
@@ -18,6 +20,9 @@ earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 owner accepted three values on 2026-12-05 (near miss, "matches
 nothing", the gate on `score`); the D8a value was accepted and withdrawn
 the same day, and rule X, measured below, takes its place as a proposal.
+Since ruled (2026-12-05): rule X at 0.99, its tie let through with a
+tie-break of Pitloom's own; where this page says "proposed" or "still
+has to rule", the plan-inputs page holds the ruling.
 No code applies any of them yet. Baseline: `main` ba3e4075 (0.25.2), LicenseID 0.10.1 (list
 3.29.0), Python 3.13, Linux, 2026-12-05.
 
@@ -252,7 +257,8 @@ So a dependency setting that compares every file would raise 15
 conflicts here that are no disagreement about the package's own licence.
 
 **The case table, run.** Project route as the table says, with three
-readings to correct in `reconcile-0-25-2.md` (not edited here):
+readings to correct in `reconcile-0-25-2.md` (since noted on the
+plan-inputs page):
 
 | Row | Case | Project today | Wheel today |
 | --- | --- | --- | --- |
