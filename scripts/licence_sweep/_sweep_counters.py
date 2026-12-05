@@ -21,12 +21,11 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from _sweep_trials import GATE, is_fragment, top_rows, trials
+from _sweep_trials import GATE, MIN_CHARS, is_fragment, top_rows, trials
 
 Record = dict[str, Any]
 Rows = list[dict[str, Any]]
 
-MIN_CHARS = 100
 _WITH = re.compile(r"\sWITH\s", re.IGNORECASE)
 _TERM = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+:-]*")
 _OPERATORS = frozenset({"and", "or", "with"})

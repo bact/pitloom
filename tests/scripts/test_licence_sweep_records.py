@@ -244,15 +244,49 @@ def test_file_target_and_record_moves(sweep: dict[str, ModuleType]) -> None:
     assert "     1  reading changed" in text and "     0  declared changed" in text
     assert "     6  moves in all" in text
     assert module.diff_records(base, base) == {}
-    with pytest.raises(ValueError, match="share the id"):
+    with pytest.raises(sweep["_sweep_corpus"].SweepError, match="share the id"):
         module.diff_records([_file(), _file()], [])
+    stripped = _file(strip={"removed": 1, "chars": 9, "row_count": 0, "rows": []})
+    assert list(module.diff_records([_file()], [stripped])) == ["detection changed"]
+
+
+def test_repeated_names_are_numbered_by_what_they_state(
+    sweep: dict[str, ModuleType],
+) -> None:
+    """Two trees that mint other ids for two packages of one name give
+    each the same number: the licence decides, not the id."""
+
+    def document(first: str, second: str) -> dict[str, Any]:
+        graph: list[dict[str, Any]] = []
+        for spdx_id, licence in ((first, "MIT"), (second, "ISC")):
+            graph.append({"type": "software_Package", "spdxId": spdx_id, "name": "p"})
+            graph.append(
+                {
+                    "type": "Relationship",
+                    "spdxId": f"{spdx_id}-rel",
+                    "relationshipType": "hasDeclaredLicense",
+                    "from": spdx_id,
+                    "to": [NS + licence],
+                }
+            )
+        return {"@graph": graph}
+
+    records = sweep["_sweep_sbom"].element_records
+    one, other = records("t", document("a", "b")), records("t", document("b", "a"))
+    assert one == other
+    assert [(r["id"], r["declared"]) for r in one] == [
+        ("t :: software_Package p #1", ["ISC"]),
+        ("t :: software_Package p #2", ["MIT"]),
+    ]
 
 
 def test_paths_of_the_machine_are_masked(sweep: dict[str, ModuleType]) -> None:
     run = sweep["_sweep_run"]
     masks = [("C:\\w", "<work>"), ("C:\\w\\src", "<tree>/src"), ("", "<never>")]
-    text = "WARNING: DIR=C:\\w\\src\\a and C:/w/b"
-    assert run.mask(text, masks) == "WARNING: DIR=<tree>/src\\a and <work>/b"
+    # A home that is only a root (a container's) would replace every separator.
+    masks += [("/", "<home>"), ("D:\\", "<home>"), ("b", "<one>")]
+    text = "WARNING: DIR=C:\\w\\src\\a and C:/w/b D:\\z"
+    assert run.mask(text, masks) == "WARNING: DIR=<tree>/src\\a and <work>/b D:\\z"
     deep = run.mask_deep({"C:\\w": ["C:\\w\\x", 3, None]}, masks)
     assert deep == {"C:\\w": ["<work>\\x", 3, None]}
     stderr = "INFO: a\nTraceback\n  INFO: b\nERROR: c\r\nWARNING: d"
@@ -324,11 +358,78 @@ def test_file_counters(sweep: dict[str, ModuleType]) -> None:
     assert ids["holds an SPDX-License-Identifier tag"] == ["g"]
     assert ids["under 100 characters"] == ["g"]
     assert ids["an id although similarity is under the gate"] == ["b"]
-    trial = found["trials"]["a whole-file notice, by similarity (D8a)"]
+    trial = found["trials"][
+        "a whole-file notice, by similarity (D8a as first proposed)"
+    ]
     assert trial["0.92"] == ["Apache-2.0 0.92 a"] and trial["0.94"] == []
     near = found["trials"]["a near miss under the gate, by similarity (D8b)"]
     assert near["0.7"] == ["RPL-1.1 0.74 e"] and near["0.75"] == []
     assert found["readings"][""] == {"answer": 2, "none": 4, "notice": 1}
+
+
+def test_rule_x_and_the_route_of_a_file_that_matches_nothing(
+    sweep: dict[str, ModuleType],
+) -> None:
+    trials = sweep["_sweep_trials"]
+
+    def stripped(name: str, *rows: dict[str, Any], **more: Any) -> dict[str, Any]:
+        strip = {"removed": 1, "chars": 400, "row_count": len(rows), "rows": list(rows)}
+        before = _row("Apache-2.0", 1.0, 0.92, coverage=0.06)
+        return {**_read(name, [before], notice="Apache-2.0"), "strip": strip, **more}
+
+    exact = _row("Apache-2.0", 1.0, 1.0, coverage=0.05)
+    files = [
+        stripped("a", exact, _row("FSL-1.1-ALv2", 1.0, 1.0, coverage=0.15)),
+        stripped("b", _row("Apache-2.0", 1.0, 0.93, coverage=0.05)),
+        # Each fails one test only: too much of the text, a whole text,
+        # under the gate, several texts, no fragment first before the strip.
+        stripped("c", _row("MIT", 1.0, 1.0, coverage=0.2)),
+        stripped("d", _row("MIT", 1.0, 1.0, coverage=0.05, texts=["MIT"])),
+        stripped("e", _row("MIT", 0.84, 1.0, coverage=0.05)),
+        stripped("f", exact, readings={"": {"several": ["MIT", "ISC"]}}),
+        {**_read("g", [exact]), "strip": None},
+    ]
+    alone = trials.strip_trial(files, alone=True)
+    assert alone["0.93"] == [
+        "Apache-2.0 0.93 before=0.92 coverage=0.05 removed=1 tied=- b"
+    ]
+    assert alone["0.95"] == alone["1.0"] == []
+    tied = trials.strip_trial(files, alone=False)
+    assert tied["1.0"] == [
+        "Apache-2.0 1.0 before=0.92 coverage=0.05 removed=1 tied=FSL-1.1-ALv2 a"
+    ]
+    assert len(tied["0.9"]) == 2
+
+    def named(name: str, rows: list[dict[str, Any]], **more: Any) -> dict[str, Any]:
+        return {**_read(name, rows), "id": name, **more}
+
+    far, near = _row("RPL-1.1", 0.74, 0.74), _row("MIT", 0.84, 0.8)
+    routes = trials.nothing_by_route(
+        [
+            named("x/LICENSE.md", []),
+            named("x/licenses/AUTHORS", []),
+            named("x/NOTICE", [far]),
+            named("s.tar.gz!s-1/COPYING", [far], kind="sdist"),
+            named("s.tar.gz!s-1/vendor/COPYING", [far], kind="sdist"),
+            # Not "nothing": a near miss, an answer, several texts, too
+            # short, a probe.
+            named("n/LICENSE", [near]),
+            named("o/LICENSE", [_row("MIT", 1.0, 0.5)]),
+            named("p/LICENSE", [], readings={"": {"several": ["MIT", "ISC"]}}),
+            named("q/LICENSE", [], chars=99),
+            named("probe/LICENSE", [], kind="probe"),
+        ]
+    )
+    project, dependency = (
+        [line.split(" ", 3)[3] for line in lines] for lines in routes.values()
+    )
+    assert project == ["x/LICENSE.md", "s.tar.gz!s-1/COPYING"]
+    assert dependency == [
+        "x/licenses/AUTHORS",
+        "s.tar.gz!s-1/vendor/COPYING",
+        "x/NOTICE",
+    ]
+    assert routes[next(iter(routes))][0].startswith("- - ")
 
 
 def test_element_counters(sweep: dict[str, ModuleType]) -> None:

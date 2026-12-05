@@ -25,10 +25,13 @@ import sys
 import sysconfig
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
+from _sweep_corpus import SweepError
 from _sweep_targets import Target, prepare
+
+__all__ = ["Plan", "SweepError", "Tree", "sweep_tree", "write_records"]
 
 HERE = Path(__file__).resolve().parent
 #: 2026-01-01T00:00:00Z, the creation time of every SBOM of a sweep.
@@ -36,10 +39,6 @@ EPOCH = "1767225600"
 TAGS = ("ERROR: ", "WARNING: ", "INFO: ")
 _SCRUBBED = ("PITLOOM_DEBUG", "PYTHONWARNINGS", "PYTHONSTARTUP", "PYTHONHOME")
 _TIMEOUT = 900
-
-
-class SweepError(RuntimeError):
-    """The sweep itself failed (a worker died, the wrong ``pitloom`` ran)."""
 
 
 @dataclass(frozen=True)
@@ -66,10 +65,14 @@ class Plan:
 
 def mask(text: str, replacements: list[tuple[str, str]]) -> str:
     """*text* with every machine path of *replacements* (path, word)
-    replaced, longest first, in its native and its POSIX spelling."""
+    replaced, longest first, in its native and its POSIX spelling. A
+    path of one character or that is only a root (``/``, ``C:\\``: the
+    home of a container's root user) is left alone: it would replace
+    every separator."""
     spelt = {}
     for path, word in replacements:
-        if path:
+        roots = (PurePosixPath(path).anchor, PureWindowsPath(path).anchor)
+        if len(path) > 1 and path not in roots:
             spelt[path] = word
             spelt[path.replace("\\", "/")] = word
     for path in sorted(spelt, key=len, reverse=True):
@@ -94,12 +97,14 @@ def tagged_lines(stderr: str) -> list[str]:
     return [line for line in stderr.splitlines() if line.startswith(TAGS)]
 
 
-def child_env(tree: Tree) -> dict[str, str]:
-    """The environment of a worker: the tree's ``src`` alone on
-    ``PYTHONPATH``, the creation time pinned, nothing fetched."""
+def child_env(tree: Tree, netlog: Path) -> dict[str, str]:
+    """The environment of a worker: the tree's ``src`` and then the
+    network guard on ``PYTHONPATH``, the creation time pinned, nothing
+    fetched. *netlog*: the file the guard notes each attempt in."""
     env = {k: v for k, v in os.environ.items() if k not in _SCRUBBED}
     env.update(
-        PYTHONPATH=str(tree.root / "src"),
+        PYTHONPATH=os.pathsep.join([str(tree.root / "src"), str(HERE / "_netguard")]),
+        LICENCE_SWEEP_NETGUARD=str(netlog),
         SOURCE_DATE_EPOCH=EPOCH,
         PYTHONIOENCODING="utf-8",
         PYTHONHASHSEED="0",
@@ -113,7 +118,7 @@ def _worker(tree: Tree, cwd: Path, out: Path, *args: str) -> tuple[list[Any], st
     command = [sys.executable, str(HERE / "_sweep_worker.py"), *args, "--out", str(out)]
     done = subprocess.run(  # nosec B603
         command,
-        env=child_env(tree),
+        env=child_env(tree, out.with_suffix(".net")),
         cwd=cwd,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -140,14 +145,25 @@ def _replacements(tree: Tree, corpus_root: Path, work: Path) -> list[tuple[str, 
     ]
 
 
-def _check_meta(tree: Tree, meta: dict[str, Any]) -> dict[str, Any]:
-    """Fail unless the worker imported the tree's own ``pitloom``; the
-    path is then dropped from the record."""
-    imported = Path(str(meta.pop("pitloom_file")))
+def check_tree(tree: Tree, record: dict[str, Any]) -> dict[str, Any]:
+    """Fail unless the worker that wrote *record* imported the tree's own
+    ``pitloom``; the path is then dropped from the record.
+
+    Raises:
+        SweepError: another ``pitloom`` ran.
+    """
+    imported = Path(str(record.pop("pitloom_file", "")))
     src = (tree.root / "src").resolve()
     if src not in imported.parents:
         raise SweepError(f"{tree.label}: pitloom came from {imported}, not {src}")
-    return meta
+    return record
+
+
+def _attempts(out: Path) -> int:
+    """How many connections the guard blocked for the worker of *out*,
+    in it and in the Python processes it started."""
+    log = out.with_suffix(".net")
+    return len(log.read_bytes().splitlines()) if log.is_file() else 0
 
 
 def _sweep_files(tree: Tree, plan: Plan, work: Path) -> list[Any]:
@@ -160,18 +176,21 @@ def _sweep_files(tree: Tree, plan: Plan, work: Path) -> list[Any]:
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         shards = list(pool.map(shard, range(jobs)))
-    records = [_check_meta(tree, shards[0][0])]
+    metas = [check_tree(tree, part[0]) for part in shards]
+    records = [metas[0]]
     records.extend(r for part in shards for r in part if r["record"] == "file")
     return records
 
 
 def _sweep_target(
-    tree: Tree, target: Target, work: Path, masks: list[tuple[str, str]]
+    tree: Tree, numbered: tuple[int, Target], work: Path, masks: list[tuple[str, str]]
 ) -> list[Any]:
-    out = work / "out" / (target.label.replace(":", "__") + ".jsonl")
+    # Named by number: a label holds ``:`` and ``/``, no file name's.
+    out = work / "out" / f"target-{numbered[0]:04d}.jsonl"
+    target = numbered[1]
     args = ("target", "--kind", target.kind, "--label", target.label)
     records, stderr = _worker(tree, work / "cwd", out, *args, "--path", target.path)
-    outcome = records[0]
+    outcome = check_tree(tree, records[0])
     error = outcome["error"]
     summary = {
         "record": "target",
@@ -180,7 +199,7 @@ def _sweep_target(
         "error": None if error is None else mask(error, masks),
         "licence_files": list(target.licence_files),
         "stderr": [mask(line, masks) for line in tagged_lines(stderr)],
-        "network_attempts": stderr.count("NETGUARD: blocked"),
+        "network_attempts": _attempts(out),
     }
     return [summary, *(mask_deep(r, masks) for r in records[1:])]
 
@@ -199,7 +218,9 @@ def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
     masks = _replacements(tree, plan.corpus_root, work)
     records = _sweep_files(tree, plan, work)
     with ThreadPoolExecutor(max_workers=max(1, plan.jobs)) as pool:
-        for part in pool.map(lambda t: _sweep_target(tree, t, work, masks), targets):
+        for part in pool.map(
+            lambda t: _sweep_target(tree, t, work, masks), enumerate(targets)
+        ):
             records.extend(part)
     return sorted(records, key=lambda r: (r["record"] != "meta", r["record"], r["id"]))
 

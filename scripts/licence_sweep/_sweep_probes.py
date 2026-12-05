@@ -48,6 +48,59 @@ _OR_LATER = (
     "License, or\n(at your option) any later version.\n"
 )
 _PROSE = "tests/fixtures/license-texts/README.md"
+#: The header the Apache License 2.0 gives in its appendix, with no
+#: copyright line: the cleanest whole-file notice there is.
+_HEADER = (
+    'Licensed under the Apache License, Version 2.0 (the "License");\n'
+    "you may not use this file except in compliance with the License.\n"
+    "You may obtain a copy of the License at\n\n"
+    "    http://www.apache.org/licenses/LICENSE-2.0\n\n"
+    "Unless required by applicable law or agreed to in writing, software\n"
+    'distributed under the License is distributed on an "AS IS" BASIS,\n'
+    "WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or "
+    "implied.\nSee the License for the specific language governing "
+    "permissions and\nlimitations under the License.\n"
+)
+_COPYRIGHT = "Copyright 2024 Example Authors\n"
+_TWO_COPYRIGHTS = "Copyright 2020 Jane Doe\n" + _COPYRIGHT
+
+
+def _header(before: str = "", after: str = "") -> tuple[str, ...]:
+    return (f"literal:{before}{_HEADER}{after}",)
+
+
+#: Rule X of D8a, on the clean header: what a copyright line, a benign
+#: line and a restriction each cost.
+_HEADER_PROBES: dict[str, tuple[str, ...]] = {
+    "header": _header(),
+    "header+copyright": _header(_COPYRIGHT + "\n"),
+    "header+two-copyrights+title": _header(
+        "Example Project\n\n" + _TWO_COPYRIGHTS + "\n"
+    ),
+    "header+copyright-crlf": (
+        "literal:" + (_COPYRIGHT + "\n" + _HEADER).replace("\n", "\r\n"),
+    ),
+    "header+trailing-blank": _header(after="\n\n   \n"),
+    "header+title": _header("Example Project\n\n"),
+    "header+project-name": _header(
+        "This product includes software developed by the Example project.\n\n"
+    ),
+    "header+url": _header("https://example.org/project\n\n"),
+    "header+all-rights-reserved": _header("All rights reserved.\n\n"),
+    "header+copyright-all-rights-reserved": _header(
+        _COPYRIGHT + "All rights reserved.\n\n"
+    ),
+    "header+ban-no-commercial-use": _header(after="\nNo commercial use.\n"),
+    "header+ban-not-for-military-use": _header(after="\nNot for military use.\n"),
+    "header+ban-commercial-use-is-prohibited": _header(
+        after="\nCommercial use is prohibited.\n"
+    ),
+    "header+ban-one-word": _header(after="\nNon-commercial.\n"),
+    "header+ban-two-letters": _header(after="\nNC\n"),
+    "header+copyright+ban-no-commercial-use": _header(
+        _COPYRIGHT + "\n", "\nNo commercial use.\n"
+    ),
+}
 
 #: Name to the parts of its text.
 PROBES: dict[str, tuple[str, ...]] = {
@@ -78,4 +131,5 @@ PROBES: dict[str, tuple[str, ...]] = {
     "tag-over-other-text": ("literal:SPDX-License-Identifier: Apache-2.0\n\n", *MIT),
     # No licence at all.
     "prose": (f"lines:8:60:{_PROSE}",),
+    **_HEADER_PROBES,
 }

@@ -21,11 +21,18 @@ from __future__ import annotations
 import shutil
 import tarfile
 import zipfile
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from _sweep_cases import CASES, MIT, Case, case_text, write_project, write_wheel
-from _sweep_corpus import FIXTURES, is_licence_name, refuse_hostile
+from _sweep_corpus import (
+    FIXTURES,
+    SweepError,
+    is_licence_name,
+    refuse_hostile,
+    sdist_paths,
+)
 
 _MODEL = "aimodels/safetensors/phi-tiny-random.safetensors"
 
@@ -83,7 +90,7 @@ def _fixture_projects(corpus_root: Path, work: Path) -> list[Target]:
     for folder in sorted(p for p in source.iterdir() if p.is_dir()):
         refuse_hostile(folder)
         copy = work / "projects" / folder.name
-        shutil.copytree(folder, copy)
+        shutil.copytree(folder, copy, symlinks=True)
         targets.append(
             Target(f"project:{folder.name}", "project", str(copy), _root_licences(copy))
         )
@@ -91,13 +98,18 @@ def _fixture_projects(corpus_root: Path, work: Path) -> list[Target]:
 
 
 def _sdists(corpus_root: Path) -> list[Target]:
-    found = sorted((corpus_root / FIXTURES).rglob("*.tar.gz"))
+    """One target for each sdist fixture, labelled by its path under the
+    fixtures (two files of one name stay apart)."""
     targets = []
-    for path in found:
-        refuse_hostile(path)
-        targets.append(
-            Target(f"sdist:{path.name}", "sdist", str(path), _sdist_licences(path))
-        )
+    for path in sdist_paths(corpus_root):
+        relative = path.relative_to(corpus_root / FIXTURES).as_posix()
+        try:
+            licences = _sdist_licences(path)
+        except (tarfile.TarError, OSError, EOFError) as exc:
+            raise SweepError(
+                f"cannot read the sdist {relative}: {type(exc).__name__}"
+            ) from exc
+        targets.append(Target(f"sdist:{relative}", "sdist", str(path), licences))
     return targets
 
 
@@ -128,14 +140,20 @@ def _model_folder(corpus_root: Path, work: Path) -> Target:
     return Target("model-folder:one-text", "model", str(folder), ("LICENSE",))
 
 
-def prepare(corpus_root: Path, work: Path) -> list[Target]:
+def prepare(
+    corpus_root: Path, work: Path, cases: Iterable[Case] = CASES
+) -> list[Target]:
     """Write every working copy under *work* (which must not exist yet
-    or be empty) and return the targets, sorted by label."""
+    or be empty) and return the targets, sorted by label.
+
+    Raises:
+        SweepError: a fixture cannot be read.
+    """
     work.mkdir(parents=True, exist_ok=True)
     targets = [
         *_fixture_projects(corpus_root, work),
         *_sdists(corpus_root),
-        *(t for case in CASES for t in _case_targets(corpus_root, work, case)),
+        *(t for case in cases for t in _case_targets(corpus_root, work, case)),
         _model_folder(corpus_root, work),
         Target("env:installed", "env", ""),
     ]

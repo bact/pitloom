@@ -4,12 +4,17 @@
 
 """File-level records: what one licence file reads as, taken alone.
 
-For each file of the corpus, Pitloom's reading
-(``pitloom.extract._license_text_match.read_license_text``) with nothing
-stated and with each of :data:`STATED`, and beside it LicenseID's own
-first rows (``LicenseDetector().detect()``). ``coverage`` is the input's
-words over the licence's words (a size), ``similarity`` the fit, and
-``score`` only ranks.
+For each file of the corpus, Pitloom's reading with nothing stated and
+with each of :data:`STATED`, and beside it LicenseID's own first rows
+(``LicenseDetector().detect()``). ``coverage`` is the input's words over
+the licence's words (a size), ``similarity`` the fit, and ``score`` only
+ranks. Where a fragment ranks first, the rows are taken once more for
+the text without its copyright notice lines (``strip``: rule X of D8a).
+
+The reader is ``read_license_text`` of the private module
+``pitloom.extract._license_text_match``, the one private name the
+harness imports (``_sweep_worker.py``); the notice lines are those of
+the public ``pitloom.extract.copyright_notices.find_copyright_notices``.
 
 Runs in the swept tree's process (``_sweep_worker.py``): the ``pitloom``
 imported here is that tree's.
@@ -23,9 +28,11 @@ from __future__ import annotations
 import re
 import warnings
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from _sweep_corpus import CorpusFile
+from _sweep_trials import MIN_CHARS, is_fragment
 
 #: The stated values each file is read beside, after "nothing stated"
 #: (``""``): the ids the corpus holds most, a bare deprecated id (D1),
@@ -58,9 +65,18 @@ ROW_KEYS = (
     "variant_stated",
 )
 _TAG = re.compile(r"SPDX-License-Identifier:[ \t]*([^\r\n]*)", re.IGNORECASE)
-#: Under this many characters Pitloom reads no licence text (its
-#: ``_MIN_LICENSE_TEXT_LENGTH``; copied, not imported).
-MIN_CHARS = 100
+
+
+@dataclass(frozen=True)
+class Readers:
+    """What reads a file in the swept tree's process: *read* is
+    Pitloom's ``read_license_text``, *detector* a
+    ``licenseid.LicenseDetector``, *notices* Pitloom's
+    ``find_copyright_notices``."""
+
+    read: Callable[..., object]
+    detector: Any
+    notices: Callable[[str], list[str]]
 
 
 def plain(value: object) -> Any:
@@ -124,14 +140,33 @@ def tag_facts(text: str, detect: Callable[[str], list[Any]]) -> dict[str, Any] |
     return {"ids": ids, "beside_chars": len(beside), "beside_first": first}
 
 
-def file_record(
-    entry: CorpusFile,
-    raw: bytes,
-    read: Callable[..., object],
-    detector: Any,
-) -> dict[str, Any]:
-    """The file-level record of *entry* (bytes *raw*), read with *read*
-    (Pitloom's reader) and *detector* (a ``licenseid.LicenseDetector``)."""
+def strip_facts(text: str, rows: list[Any], readers: Readers) -> dict[str, Any] | None:
+    """Rule X of D8a, measured: where a fragment ranks first in *text*
+    (*rows*), LicenseID's first rows for the text without the lines
+    Pitloom finds to be copyright notices, the notices taken out
+    (``removed``, how many lines) and the characters left. ``None``
+    where no fragment ranks first."""
+    if not rows or not is_fragment(row_facts(rows[0])):
+        return None
+    notices = set(readers.notices(text))
+    lines = text.splitlines()
+    kept = [
+        line for line in lines if line.strip().lstrip("\ufeff").strip() not in notices
+    ]
+    rest = "\n".join(kept) + "\n"
+    again = readers.detector.detect(rest) if len(kept) < len(lines) else rows
+    return {
+        "removed": len(lines) - len(kept),
+        "chars": len(rest.strip()),
+        "row_count": len(again),
+        "rows": [row_facts(row) for row in again[:ROWS_KEPT]],
+    }
+
+
+def file_record(entry: CorpusFile, raw: bytes, readers: Readers) -> dict[str, Any]:
+    """The file-level record of *entry* (bytes *raw*), read with
+    *readers*."""
+    read, detector = readers.read, readers.detector
     text = raw.decode("utf-8", "replace")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -156,6 +191,7 @@ def file_record(
             "best_similarity": plain(max(similarities)) if similarities else None,
             "held": plain(held),
             "tag": tag_facts(text, detector.detect),
+            "strip": strip_facts(text, rows, readers),
         }
         record["warnings"] = sorted({str(w.message) for w in caught})
     return record

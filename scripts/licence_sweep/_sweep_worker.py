@@ -11,7 +11,9 @@ here is the tree's. Two jobs:
   element-level records. What the run writes to stderr is the caller's
   to capture.
 
-Every socket is blocked first: a sweep reads nothing from the network.
+The network is blocked before this module runs, by the guard on the
+worker's ``PYTHONPATH`` (``_netguard/sitecustomize.py``); a worker
+started without it stops at once.
 
 See also: ``_sweep_files.py``, ``_sweep_sbom.py`` (the records).
 """
@@ -27,24 +29,16 @@ from pathlib import Path
 from typing import Any
 
 from _sweep_corpus import collect
-from _sweep_files import STATED, file_record
+from _sweep_files import STATED, Readers, file_record
 from _sweep_probes import PROBES
 from _sweep_sbom import element_records
 
-NETGUARD_MARK = "NETGUARD: blocked"
 
+def _pitloom_file() -> str:
+    # pylint: disable-next=import-outside-toplevel
+    import pitloom
 
-def _block_network() -> None:
-    def blocked(name: str) -> Any:
-        def guard(*_args: object, **_kwargs: object) -> None:
-            sys.stderr.write(f"{NETGUARD_MARK} {name}\n")
-            raise OSError("NETGUARD: network access blocked")
-
-        return guard
-
-    socket.socket.connect = blocked("connect")  # type: ignore[method-assign]
-    socket.create_connection = blocked("create_connection")
-    socket.getaddrinfo = blocked("getaddrinfo")
+    return str(Path(pitloom.__file__).resolve())
 
 
 def _write(path: Path, records: list[dict[str, Any]]) -> None:
@@ -62,7 +56,7 @@ def _meta() -> dict[str, Any]:
     return {
         "record": "meta",
         "id": "tree",
-        "pitloom_file": str(Path(pitloom.__file__).resolve()),
+        "pitloom_file": _pitloom_file(),
         "pitloom_version": pitloom.__version__,
         "licenseid": importlib.metadata.version("licenseid"),
         "python": ".".join(str(n) for n in sys.version_info[:2]),
@@ -77,18 +71,20 @@ def _files(args: argparse.Namespace) -> list[dict[str, Any]]:
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract._license_text_match import read_license_text
 
-    detector = LicenseDetector()
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.copyright_notices import find_copyright_notices
+
+    readers = Readers(read_license_text, LicenseDetector(), find_copyright_notices)
     index, count = (int(n) for n in args.shard.split("/"))
     corpus = collect(Path(args.corpus_root), PROBES)
     done: dict[str, dict[str, Any]] = {}
     records = [_meta()]
     for position, (entry, raw) in enumerate(corpus):
-        if position % count != index or not fnmatch.fnmatchcase(
-            entry.shown, args.match
-        ):
+        mine = position % count == index and not entry.skipped
+        if not mine or not fnmatch.fnmatchcase(entry.shown, args.match):
             continue
         if entry.sha256 not in done:
-            done[entry.sha256] = file_record(entry, raw, read_license_text, detector)
+            done[entry.sha256] = file_record(entry, raw, readers)
         same = done[entry.sha256]
         records.append(
             {
@@ -106,18 +102,21 @@ def _target(args: argparse.Namespace) -> list[dict[str, Any]]:
     # pylint: disable-next=import-outside-toplevel
     import pitloom
 
+    outcome: dict[str, Any] = {"record": "outcome", "pitloom_file": _pitloom_file()}
     try:
         if args.kind == "env":
             sbom = pitloom.generate_env_sbom(offline=True)
         elif args.kind == "model":
+            # ``offline`` has no effect on a local model file, and saying
+            # so costs a WARNING line: nothing there uses the network.
             sbom = pitloom.generate(args.path)
         else:
             sbom = pitloom.generate(args.path, offline=True)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         first = (str(exc).splitlines() or [""])[0]
-        return [{"record": "outcome", "error": f"{type(exc).__name__}: {first}"}]
-    records: list[dict[str, Any]] = [{"record": "outcome", "error": None}]
+        return [{**outcome, "error": f"{type(exc).__name__}: {first}"}]
+    records: list[dict[str, Any]] = [{**outcome, "error": None}]
     records.extend(element_records(args.label, json.loads(sbom)))
     return records
 
@@ -134,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--label", default="")
     parser.add_argument("--path", default="")
     args = parser.parse_args(argv)
-    _block_network()
+    if not getattr(socket, "licence_sweep_netguard", False):
+        parser.error("the network guard is not installed (see _sweep_run.child_env)")
     _write(args.out, _files(args) if args.job == "files" else _target(args))
     return 0
 

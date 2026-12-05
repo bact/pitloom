@@ -15,8 +15,10 @@ earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 `tests/scripts/test_licence_sweep.py` and `test_licence_sweep_records.py`.
 
 **Status:** the harness is built and changes no behaviour of Pitloom. The
-three threshold values below were accepted by the owner on 2026-12-05,
-with the `coverage` test beside D8a; no code applies them yet. Baseline: `main` ba3e4075 (0.25.2), LicenseID 0.10.1 (list
+owner accepted three values on 2026-12-05 (near miss, "matches
+nothing", the gate on `score`); the D8a value was accepted and withdrawn
+the same day, and rule X, measured below, takes its place as a proposal.
+No code applies any of them yet. Baseline: `main` ba3e4075 (0.25.2), LicenseID 0.10.1 (list
 3.29.0), Python 3.13, Linux, 2026-12-05.
 
 ## Running it
@@ -35,8 +37,21 @@ its own processes with `PYTHONPATH` set to its `src`; a run fails if the
 interpreter that runs the harness, so its environment (LicenseID, the
 installed distributions) is the same for both. The corpus always comes
 from one checkout (`--corpus-root`, default: the one holding the
-harness). Sockets are blocked in every worker; `SOURCE_DATE_EPOCH` is
-pinned. A full run of two trees takes about two minutes with `-j 6`.
+harness). `SOURCE_DATE_EPOCH` is pinned. A full run of two trees takes
+about two minutes with `-j 6`.
+
+The network is blocked by `_netguard/sitecustomize.py`, on the
+`PYTHONPATH` of every worker after the tree's `src`: Python imports it
+at start-up in the worker and in each Python process the worker starts
+with that environment. `connect`, `connect_ex`, `create_connection` and
+`getaddrinfo` fail there, and each attempt is written to a file the
+run counts (`network_attempts`). A worker without the guard stops.
+
+A file over Pitloom's cap of 256 KiB, or one that cannot be read, is not
+dropped: the manifest lists it as `skipped` with the reason and no
+digest, stdout counts it (`CORPUS_SKIPPED`) and stderr names it. A
+fixture that is no readable archive, a duplicate record id or a path
+into the hostile fixtures ends the run with one `ERROR:` line.
 
 Written to `OUT`:
 
@@ -50,7 +65,8 @@ Written to `OUT`:
 Records: `file` (one licence file read alone: `read_license_text` with
 nothing stated and with 11 stated values, LicenseID's first five rows,
 the best `similarity` over all rows, an `SPDX-License-Identifier` tag
-and what stands beside it), `target` (one SBOM: its outcome and its
+and what stands beside it, and where a fragment ranks first the rows of
+the text without its copyright notice lines), `target` (one SBOM: its outcome and its
 `INFO:`, `WARNING:` and `ERROR:` lines) and `element` (declared and
 concluded licences, licence conflicts, and the provenance keys on the
 element, the relationship and the licence element).
@@ -65,20 +81,20 @@ under several.
 
 Checked: `main` against this branch gives 0 moves and byte-identical
 record files (the branch changes nothing under `src/`); a scratch copy
-of `main` with `_FRAGMENT_COVERAGE` set to 0.05 gives 33 moves (22
+of `main` with `_FRAGMENT_COVERAGE` set to 0.05 gives 49 moves (38
 readings, 2 declared, 1 concluded gained, 1 conflict gained, 3
 provenance keys, 1 provenance value, 3 stderr lines).
 
 ## The corpus of this run
 
-418 licence files, 242 distinct by sha256. Digest of the whole manifest:
-`c2d267588c82...`.
+434 licence files, 258 distinct by sha256; none skipped. Digest of the
+whole manifest: `b00afe594aca...`.
 
 | Kind | Files | Digest (first 12) | Follows |
 | --- | ---: | --- | --- |
 | `fixture`: licence-named files under `tests/fixtures/`, all of `license-texts/` | 44 | `af07bbcf6532` | the repository |
 | `sdist`: licence-named members of the 21 `.tar.gz` fixtures, at any depth | 127 | `72289af1a855` | the repository |
-| `probe`: 18 texts built from fixtures (`_sweep_probes.py`) | 18 | `972db40d7b00` | the repository |
+| `probe`: 34 texts built from fixtures and fixed lines (`_sweep_probes.py`) | 34 | `bbddad179164` | the repository |
 | `dist`: all of `.dist-info/licenses/`, and licence-named files of `.dist-info/`, of 164 installed distributions | 229 | `02407bd72b77` | the environment |
 
 This is not the corpus of the 301-file sweep: that environment is gone,
@@ -111,9 +127,9 @@ no licence at all, 40 tagged stderr lines, 0 network attempts.
 
 | Counter | Files | Distinct | Real, distinct |
 | --- | ---: | ---: | ---: |
-| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 35 | 22 | 12 |
+| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 51 | 38 | 12 |
 | Holds an `SPDX-License-Identifier` tag | 6 | 6 | 4 |
-| A tie at the top (two texts, at or over the gate) | 1 | 1 | 0 |
+| A tie at the top (two texts, at or over the gate) | 3 | 3 | 0 |
 | First row under the gate of 0.85 | 14 | 7 | 6 |
 | No row from LicenseID (100 characters or more) | 20 | 20 | 19 |
 | Best `similarity` under 0.85 | 30 | 21 | 18 |
@@ -174,7 +190,10 @@ differ). Probe: an `Apache-2.0` tag over the MIT text reads as
 file (28 characters) gives nothing today: LicenseID has the row
 (`method` `tag`), Pitloom's length test comes first.
 
-**Ties.** None in the 400 real files. One probe: the MIT warranty
+**Ties.** None in the 400 real files as they are. Two probes, the
+clean Apache header alone and with a trailing blank, tie `Apache-2.0`
+with `FSL-1.1-ALv2` (both `score` 1.0, `similarity` 1.0) and give
+nothing, stated or not. A third: the MIT warranty
 paragraph alone scores 1.0 for `ECL-1.0`, `FSL-1.1-MIT`, `Linux-OpenIB`,
 `MIT` and `MIT-0`, each `similarity` 1.0, and gives nothing.
 
@@ -267,41 +286,107 @@ readings to correct in `reconcile-0-25-2.md` (not edited here):
    with a whole text.
 3. Row 15, now run: the stated exception is dropped from the conclusion.
 
-## The thresholds (accepted by the owner, 2026-12-05; not yet in code)
+## The thresholds
 
-Accepted as proposed: D8a at `similarity` 0.90 with `coverage` under
-0.2 beside it, the D8b near miss from 0.80, "matches nothing" under
-0.80 or with no row, and the gate kept on `score`. They go into the
-code stage of the claim model, not into this change.
+Accepted by the owner on 2026-12-05, not yet in code: the D8b near miss
+from 0.80, "matches nothing" under 0.80 or with no row, and the gate
+kept on `score`. They go into the code stage of the claim model, not
+into this change. All read the `similarity` of the row LicenseID ranks
+first by `score`, never the row with the highest `similarity`.
 
-All three read the `similarity` of the row LicenseID ranks first by
-`score`, never the row with the highest `similarity`: that is what keeps
-the `FSL-1.1-ALv2` kind out (it outdoes Apache-2.0 on four of the six
-real notices).
+**1. D8a, a notice that is the whole file: rule X (proposed).**
 
-**1. D8a, a notice that is the whole file: `similarity` at or over
-0.90**, for a fragment ranked first alone, at or over the gate, in a file
-of one text.
+*What was withdrawn.* "`similarity` at or over 0.90, `coverage` under
+0.2" was accepted and withdrawn by the owner the same day. The first
+probes added their restrictions to msgpack's notice, which starts at
+0.9023, so every addition fell under 0.90. On the clean header of the
+licence's appendix (no copyright line; verified here on LicenseID
+0.10.1, six of the taxonomy session's seven numbers to the digit) the
+order is another:
 
-- Moves, notice to a declared id: msgpack `COPYING`, cachecontrol
-  `LICENSE.txt`, sortedcontainers `LICENSE` (3 distinct, 8 files of the
-  400), all `Apache-2.0`.
-- Stays a notice with no id: coverage `NOTICE.txt` (0.8647), tzdata
-  (0.8638), watchdog (0.8488). Each is a whole-file notice with a second
-  copyright or title line; they are the cost of the value.
-- Kept out: all five "notice, then a restriction" probes (highest
-  0.8786, a four-word ban). At 0.85 or 0.86, which would take tzdata and
-  coverage in, three of the five pass too.
-- **`similarity` alone is not enough.** At 0.90 the three truncated
-  texts pass (0.9041 to 0.9345), one as the wrong id (`MIT-advertising`
-  for the MIT grant), and no value admits the plain Apache notice
-  (0.9247 in the rulings' table) while refusing the truncated
-  BSD-3-Clause (0.9345). `coverage` separates them: 0.0144 to 0.069 for
-  every real notice, 0.3687 or more for a truncated text. Beside
-  the value: a notice also has `coverage` under 0.2. D8a names
-  `similarity` only; the owner accepted this second test with it.
-- The margin is small: 0.024 between the nearest restriction tried and
-  the lowest real notice taken. A shorter addition was not tried.
+| Text | `similarity` |
+| --- | ---: |
+| the header alone | 1.0 |
+| header, then `NC` | 0.9472 |
+| header, then "Non-commercial." | 0.9369 |
+| header, then "No commercial use." | 0.9332 |
+| "All rights reserved.", then the header | 0.9307 |
+| a title line, then the header; header, then "Not for military use." | 0.9305 |
+| one copyright line, then the header | 0.9247 |
+| a URL line, then the header | 0.9234 |
+| header, then "Commercial use is prohibited." | 0.9233 |
+| copyright line, header, "No commercial use." | 0.9091 |
+| a title, two copyright lines, then the header | 0.8904 |
+| "This product includes software developed by...", then the header | 0.8847 |
+
+A two-letter restriction passes 0.90 and a title with two copyright
+lines fails: `similarity` falls with the number of words added, not
+with what they say. (The seventh number, 0.8749 there, depends on the
+title's wording.)
+
+*Rule X.* Take out the lines Pitloom finds to be copyright notices,
+then read the rest: the notice is the whole file when what is left is
+a fragment ranked first alone, with `coverage` under 0.2 and a
+near-exact `similarity`. Measured as a trial only (`_sweep_trials.py`,
+on the `strip` rows of each file record), with the public
+`pitloom.extract.copyright_notices.find_copyright_notices`: the harness
+drops each line that equals one of the notices it returns. Pitloom has
+no public "text without its notice lines"; the code stage needs one.
+
+The 12 real files where a fragment ranks first, after the strip:
+
+| File | Before | After | Lines out | What is left beside the header |
+| --- | ---: | ---: | ---: | --- |
+| cachecontrol `LICENSE.txt` (3 copies) | 0.9238 | 1.0 | 1 | nothing |
+| msgpack `COPYING` (4 copies) | 0.9023 | 1.0 | 1 | nothing |
+| sortedcontainers `LICENSE` | 0.9274 | 1.0 | 1 | nothing |
+| watchdog `COPYING` | 0.8488 | 1.0 | 4 | nothing |
+| tzdata `LICENSE` | 0.8638 | 0.9179 | 2 | a title, "Apache Software License 2.0" |
+| coverage `NOTICE.txt` | 0.8647 | 0.8934 | 2 | the header reworded ("Except where noted otherwise, this software is licensed under...") |
+| cyclonedx-python-lib `NOTICE` | 0.6103 | 0.6168 (XFree86-1.1) | 1 | no licence notice at all |
+| certifi, packaging, sniffio, numpy `splitmix64` | 0.4854 to 0.7441 | the same | 0 | (under the gate before and after) |
+| python-dateutil `LICENSE` | 0.4738 | several texts | 7 | (not a notice) |
+
+The probes after the strip: the header with a copyright line, with
+CRLF line ends or with a trailing blank reads 1.0. Benign lines that
+still cost: a title (0.9305), "All rights reserved." on a line of its
+own, which is no notice line (0.9307), a URL (0.9234), a "This product
+includes" sentence (0.8847). No restriction passes: the highest is
+`NC` at 0.9472; on msgpack's notice the five additions read 0.691 to
+0.9233.
+
+*The value: 0.99.* Nothing in the corpus lies between 0.9472 and 1.0, so
+the data cannot tell 0.95 from 0.99; under 0.9472 benign lines and
+restrictions are interleaved and no value parts them. 0.99 is the
+strictest value that keeps everything that passes at all. In effect
+the rule admits the licence's own header, copyright lines and white
+space, and nothing else: tzdata and coverage stay notices with no id.
+
+*What the owner still has to rule: the tie.* Every text that reaches
+1.0 ties with `FSL-1.1-ALv2`, whose text holds the same header (`score`
+1.0 and `similarity` 1.0 for both; `coverage` 0.0539 against 0.149).
+"Ranked first alone" as worded therefore admits no Apache notice at
+all:
+
+| Rule X at 0.99 | Real files | Probes |
+| --- | --- | --- |
+| first alone | 0 | the GPL "or later" notice (its tie is its twin) |
+| a tie at the top let through | 9 (4 distinct: the first four rows above) | also the header alone, with a copyright line, with CRLF, with a trailing blank |
+
+The same tie is why the header with no copyright line reads as nothing
+today, even with `Apache-2.0` stated, while one copyright line in front
+makes it a notice: taking the notice lines out first, with today's
+rule unchanged, would lose the four real notices. `Apache-2.0` was the
+first of the tied rows in all eight texts; how LicenseID orders a tie
+was not looked up. Recommended: let this tie through and take the
+first row, since a file that is only the header names the Apache
+License in its own words; it needs the owner's word, as it reads one of
+two equal rows.
+
+*Beside it.* `coverage` under 0.2 keeps the truncated texts out after
+the strip too (BSD-3-Clause without its disclaimer 0.4495, MIT without
+its warranty 0.5118), the MIT grant alone only just (0.2168, and it
+ties five ways); every notice is at 0.0596 or under.
 
 **2. D8b, a near miss: `similarity` at or over 0.80**, first row under
 the gate. Moves nothing in this corpus: no file lies between 0.80 and
@@ -310,14 +395,22 @@ the gate. It keeps out the pointer files whose nearest id is wrong
 so the value rests on what it keeps out, not on a case it names.
 
 **3. D8b, "matches nothing": `similarity` under 0.80, or no row** (the
-same value: no band between the two). The cases: the five real "none"
-files of the first table, the notice-then-MIT probe (0.7811) and the 14
-prose files with no row. No lower value is supported: under the gate
-`similarity` does not order right from wrong (certifi's MPL notice,
-right, is the lowest at 0.4854; packaging's pointer, wrong, the highest
-at 0.7441). Consequence to weigh: a wheel that lists `AUTHORS` as a
-`License-File` gets a custom text for it wherever nothing else states a
-licence.
+same value: no band between the two). 26 real files, 19 distinct. No
+lower value is supported: under the gate `similarity` does not order
+right from wrong (certifi's MPL notice, right, is the lowest at 0.4854;
+packaging's pointer, wrong, the highest at 0.7441). By the route that
+would read the file:
+
+| Route | Files | Distinct | Which |
+| --- | ---: | ---: | --- |
+| The project route reads it (`LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT`, with no suffix or `.txt`, `.rst`, `.md`) | 6 | 4 | certifi, packaging and sniffio `LICENSE` at their own root; the same two names inside pip's vendored copies and numpy's `splitmix64/LICENSE.md`, which the route reaches only where that part is itself the project |
+| The dependency route only (any `License-File`) | 20 | 17 | 14 prose files (`AUTHORS`, `CONTRIBUTORS`, `CHANGELOG`, `CODE_OF_CONDUCT`), cyclonedx-python-lib `NOTICE`, and vendored copies of the packaging and certifi files deeper in three sdists |
+
+(Two digests are on both routes.) So a custom text for "matches
+nothing" reaches a project's own SBOM through three pointer or notice
+files, and a dependency's through every `AUTHORS` a wheel lists as a
+`License-File`, wherever nothing else states a licence. The
+notice-then-MIT probe (0.7811) is in the set too.
 
 **Beside (D10): keep the gate on `score`.** A gate on `similarity` at
 0.85 would lose the nine answers listed above, seven of them a licence
@@ -343,16 +436,28 @@ text followed by a no-commerce sentence reads as `MIT`, `single-text`
 - The stated values are 11; the adoption sweep used 13 to 16 others.
   The LGPL 2.1 "any later version" notice and the one-line MPL header of
   that page are not among the probes.
-- Thresholds: tried on six real notices, all Apache 2.0, and on 18
+- Thresholds: tried on six real notices, all Apache 2.0, and on 34
   built texts. No real notice of another licence, no real near miss and
-  no real tie is in the corpus.
+  no real tie is in the corpus. Rule X was tried on the Apache header
+  only; the header of no other licence (MPL, GPL beyond one notice) was
+  built, and how LicenseID orders two rows of one score was not read.
+- Rule X drops a line by its text: a line the notice finder leaves out
+  by its place (the FSF's own notice heading a GNU licence) and that is
+  spelt like a notice elsewhere in the file would go too. None is in
+  the corpus.
+- The network guard does not cover a program that is not Python, nor a
+  Python started without the environment or with `-I`, `-E` or `-S`.
+  The model folder is generated without `offline`: for a local model
+  file Pitloom answers that option with a `WARNING:` that it has no
+  effect.
 - Provenance is read from the `fields` Annotations; the `comment` text
   of an element is not compared. A licence element shared by several
   packages carries the provenance of one (`shared` in the record).
-- The harness copies three constants it may not import (the 256 KiB cap,
-  the 100-character floor, the 0.85 gate) and reads LicenseID's rows
-  itself; `pitloom.extract._license_detect.pick_license_names` (which
-  file names Pitloom picks) is private and was not used, so the corpus's
-  name rule is wider than Pitloom's (`NOTICE`, `LICENSE.APACHE`).
+- The harness imports one private name, `read_license_text` of
+  `pitloom.extract._license_text_match`, and keeps copies of five
+  private values (the 256 KiB cap, the 100-character floor, the 0.85
+  gate, the 0.8 fragment bound, the project route's file names); a test
+  compares each with its source. The corpus's name rule is wider than
+  Pitloom's (`NOTICE`, `LICENSE.APACHE`).
 - Mutation testing of the harness, the manual CLI checks and coverage
   of the new files were not run (no change under `src/`).

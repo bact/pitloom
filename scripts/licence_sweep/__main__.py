@@ -52,6 +52,7 @@ from _sweep_corpus import (
     kind_digests,
     manifest_lines,
     read_manifest,
+    skipped_lines,
 )
 from _sweep_counters import counters
 from _sweep_diff import diff_records, render_diff
@@ -113,7 +114,14 @@ def _corpus(args: argparse.Namespace) -> None:
     found = collect(args.corpus_root.resolve(), PROBES)
     lines = manifest_lines(entry for entry, _ in found)
     _write_text(args.out / "manifest.jsonl", "\n".join(lines) + "\n")
-    _say(corpus_files=len(lines), corpus_digest=corpus_digest(lines))
+    skipped = skipped_lines(lines)
+    _say(
+        corpus_files=len(lines),
+        corpus_skipped=len(skipped),
+        corpus_digest=corpus_digest(lines),
+    )
+    for line in skipped:
+        print(f"WARNING: not read, {line}", file=sys.stderr)
     for kind, (count, digest) in kind_digests(lines).items():
         _say(corpus_kind=kind, files=count, digest=digest)
     if args.manifest is not None:

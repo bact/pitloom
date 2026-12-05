@@ -71,15 +71,18 @@ def element_name(node: Node) -> str:
     return " ".join(str(p) for p in (node.get("type"), node.get("name"), version) if p)
 
 
-def _unique_names(nodes: Iterable[Node]) -> dict[str, str]:
+def _unique_names(nodes: Iterable[Node], content: Mapping[str, str]) -> dict[str, str]:
     """``spdxId`` to :func:`element_name`, a repeated name told apart by
-    its package URL, then by a counter in ``spdxId`` order."""
+    its package URL, then by a counter in the order of *content* (what
+    each element states for a licence), so that two trees that mint
+    other ids number the same elements alike; elements that also state
+    the same fall back on ``spdxId`` order."""
     names = {str(n["spdxId"]): element_name(n) for n in nodes if "spdxId" in n}
     purls = {str(n.get("spdxId")): str(n.get("software_packageUrl", "")) for n in nodes}
     for _ in range(2):
         counts = Counter(names.values())
         seen: Counter[str] = Counter()
-        for spdx_id in sorted(names):
+        for spdx_id in sorted(names, key=lambda i: (content.get(i, ""), i)):
             name = names[spdx_id]
             if counts[name] < 2:
                 continue
@@ -203,9 +206,21 @@ def _graph(document: Mapping[str, Any]) -> _Graph:
         for root in node.get("rootElement", [])
     }
     conflicts, provenance = _annotations(nodes)
+    by_id = {str(n["spdxId"]): n for n in nodes if "spdxId" in n}
+    stated: dict[str, list[str]] = defaultdict(list)
+    for relation in relations:
+        role = ROLES[str(relation["relationshipType"])]
+        stated[str(relation.get("from"))].extend(
+            f"{role}={licence_value(by_id.get(str(to)), str(to))}"
+            for to in relation.get("to", [])
+        )
+    content = {
+        spdx_id: " ".join(sorted(stated[spdx_id]) + sorted(conflicts.get(spdx_id, [])))
+        for spdx_id in set(stated) | set(conflicts)
+    }
     return _Graph(
-        by_id={str(n["spdxId"]): n for n in nodes if "spdxId" in n},
-        names=_unique_names(nodes),
+        by_id=by_id,
+        names=_unique_names(nodes, content),
         roots=roots,
         relations=relations,
         users=Counter(str(t) for r in relations for t in r.get("to", [])),

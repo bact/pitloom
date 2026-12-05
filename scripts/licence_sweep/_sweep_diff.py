@@ -21,6 +21,8 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
+from _sweep_corpus import SweepError
+
 Record = dict[str, Any]
 #: (kind of move, what it was, what it is)
 Move = tuple[str, Any, Any]
@@ -52,6 +54,7 @@ _DETECTION = (
     "tag",
     "warnings",
     "chars",
+    "strip",
 )
 
 
@@ -161,7 +164,7 @@ def _keyed(records: Iterable[Record]) -> dict[tuple[str, str], Record]:
             continue
         key = (str(record["record"]), str(record["id"]))
         if key in keyed:
-            raise ValueError(f"two records share the id {key}")
+            raise SweepError(f"two records share the id {key}")
         keyed[key] = record
     return keyed
 

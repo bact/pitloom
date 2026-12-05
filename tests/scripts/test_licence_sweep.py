@@ -10,8 +10,10 @@ See also: ``test_licence_sweep_records.py`` (the records, the diff and
 the counters).
 """
 
+import inspect
 import io
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -20,6 +22,16 @@ from types import ModuleType
 
 import pytest
 
+from pitloom.extract._license_detect import (
+    _LICENSE_STEMS,
+    _LICENSE_SUFFIXES,
+    LICENSE_FILE_MAX_BYTES,
+)
+from pitloom.extract._license_text_match import (
+    _FRAGMENT_COVERAGE,
+    _MIN_LICENSE_TEXT_LENGTH,
+    read_license_text,
+)
 from tests.build_and_read_shared import pitloom_subprocess_env
 
 pytestmark = pytest.mark.platform
@@ -56,15 +68,42 @@ def _sdist(path: Path, members: dict[str, bytes]) -> None:
 
 
 def _corpus_root(tmp_path: Path) -> Path:
+    """A small corpus. Its hostile folder holds a licence file and an
+    ``.tar.gz`` that is no archive: opening either fails the test."""
     fixtures = tmp_path / "tests" / "fixtures"
     hostile = fixtures / "aimodels" / "hostile"
     hostile.mkdir(parents=True)
     (hostile / "LICENSE").write_bytes(b"never read")
+    (hostile / "h-1.tar.gz").write_bytes(b"never opened")
     (fixtures / "a").mkdir()
     (fixtures / "a" / "LICENSE").write_bytes(b"one\n")
     (fixtures / "a" / "setup.py").write_bytes(b"")
-    _sdist(fixtures / "a" / "p-1.tar.gz", {"p-1/COPYING": b"two\n", "p-1/x.py": b""})
+    (fixtures / "a" / "COPYING").write_bytes(b"x" * (256 * 1024 + 1))
+    _sdist(
+        fixtures / "a" / "p-1.tar.gz",
+        {"p-1/COPYING": b"two\n", "p-1/x.py": b"", "p-1/NOTICE": b"y" * 300_000},
+    )
+    _sdist(fixtures / "p-1.tar.gz", {"p-1/LICENSE": b"three\n"})
     return tmp_path
+
+
+def test_the_copied_constants_are_pitlooms(sweep: dict[str, ModuleType]) -> None:
+    corpus, trials = sweep["_sweep_corpus"], sweep["_sweep_trials"]
+    read = inspect.signature(read_license_text)
+    assert corpus.MAX_BYTES == LICENSE_FILE_MAX_BYTES
+    assert trials.MIN_CHARS == _MIN_LICENSE_TEXT_LENGTH
+    assert trials.GATE == read.parameters["threshold"].default
+    assert trials.FRAGMENT == _FRAGMENT_COVERAGE
+    assert corpus.PROJECT_STEMS == _LICENSE_STEMS
+    assert corpus.PROJECT_SUFFIXES == _LICENSE_SUFFIXES
+    for name, kind, expected in [
+        ("site-packages/p.dist-info/licenses/licence.MD", "dist", True),
+        ("site-packages/p.dist-info/licenses/AUTHORS", "dist", False),
+        ("site-packages/p.dist-info/NOTICE", "dist", False),
+        ("a/p.tar.gz!p-1/COPYING.rst", "sdist", True),
+        ("a/p.tar.gz!p-1/vendor/COPYING", "sdist", False),
+    ]:
+        assert corpus.on_project_route(name, kind) is expected, name
 
 
 def test_corpus_lists_fixtures_sdists_and_probes_never_the_hostile_folder(
@@ -83,10 +122,26 @@ def test_corpus_lists_fixtures_sdists_and_probes_never_the_hostile_folder(
     ours = {k: v for k, v in found.items() if v[0].kind != "dist"}
     assert sorted(ours) == [
         "probe/twice",
+        "tests/fixtures/a/COPYING",
         "tests/fixtures/a/LICENSE",
         "tests/fixtures/a/p-1.tar.gz!p-1/COPYING",
+        "tests/fixtures/a/p-1.tar.gz!p-1/NOTICE",
+        "tests/fixtures/p-1.tar.gz!p-1/LICENSE",
     ]
     assert ours["probe/twice"][1] == b"one\nx\none\n"
+    # Over the cap: listed with its size and the reason, never read.
+    for name, size in (("COPYING", 262_145), ("p-1.tar.gz!p-1/NOTICE", 300_000)):
+        entry, raw = ours[f"tests/fixtures/a/{name}"]
+        assert (entry.sha256, entry.size, raw) == ("", size, b"")
+        assert entry.skipped == "over the cap of 262144 bytes"
+    lines = corpus.manifest_lines(e for e, _ in ours.values())
+    assert corpus.skipped_lines(lines) == [
+        "tests/fixtures/a/COPYING: over the cap of 262144 bytes",
+        "tests/fixtures/a/p-1.tar.gz!p-1/NOTICE: over the cap of 262144 bytes",
+    ]
+    assert "skipped" not in json.loads(lines[2])
+    with pytest.raises(corpus.SweepError, match="over the cap"):
+        corpus.build_text(root, ("tests/fixtures/a/COPYING",))
     entry = ours["tests/fixtures/a/LICENSE"][0]
     assert (entry.kind, entry.size, len(entry.sha256)) == ("fixture", 4, 64)
     # The environment's own files are there too, each with its distribution.
@@ -102,15 +157,110 @@ def test_corpus_lists_fixtures_sdists_and_probes_never_the_hostile_folder(
         "/abs/tests/fixtures/aimodels/hostile",
         "tests/fixtures/AIMODELS/Hostile/x",
         "tests/fixtures/aimodels/hostile/a.tar.gz!a/LICENSE",
+        "tests/fixtures/aimodels/gguf/../hostile/x",
+        "tests/fixtures/aimodels/hostile/../gguf/x",
     ],
 )
 def test_hostile_fixtures_are_refused(sweep: dict[str, ModuleType], path: str) -> None:
     corpus = sweep["_sweep_corpus"]
     with pytest.raises(ValueError, match="hostile"):
         corpus.refuse_hostile(path)
-    with pytest.raises(ValueError, match="hostile"):
+    with pytest.raises(corpus.SweepError, match="hostile"):
         corpus.build_text(Path("."), (path,))
     corpus.refuse_hostile("tests/fixtures/aimodels/gguf/hostile.gguf")
+
+
+def test_targets_skip_the_hostile_folder_and_keep_two_sdists_apart(
+    sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    targets = sweep["_sweep_targets"]
+    root = _corpus_root(tmp_path / "root")
+    fixtures = root / "tests" / "fixtures"
+    (fixtures / "projects" / "one").mkdir(parents=True)
+    (fixtures / "projects" / "one" / "LICENSE").write_bytes(b"one\n")
+    model = fixtures / "aimodels" / "safetensors" / "phi-tiny-random.safetensors"
+    model.parent.mkdir()
+    model.write_bytes(b"")
+    (fixtures / "license-texts").mkdir()
+    (fixtures / "license-texts" / "six-1.17.0-LICENSE").write_bytes(b"MIT\n")
+    found = targets.prepare(root, tmp_path / "work", cases=())
+    assert [t.label for t in found] == [
+        "env:installed",
+        "model-folder:one-text",
+        "project:one",
+        "sdist:a/p-1.tar.gz",
+        "sdist:p-1.tar.gz",
+    ]
+    assert found[3].licence_files == ("COPYING", "NOTICE")
+    # A fixture that is no archive stops the sweep with its own error.
+    (fixtures / "a" / "q-1.tar.gz").write_bytes(b"no archive")
+    error = sweep["_sweep_corpus"].SweepError
+    with pytest.raises(error, match="q-1.tar.gz"):
+        targets.prepare(root, tmp_path / "again", cases=())
+    with pytest.raises(error, match="q-1.tar.gz"):
+        sweep["_sweep_corpus"].collect(root)
+
+
+def test_a_worker_of_another_tree_fails_the_run(
+    sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    run = sweep["_sweep_run"]
+    tree = run.Tree("head", tmp_path / "tree")
+    inside = (tmp_path / "tree" / "src").resolve() / "pitloom" / "__init__.py"
+    assert run.check_tree(tree, {"pitloom_file": str(inside), "error": None}) == {
+        "error": None
+    }
+    for record in ({"pitloom_file": str(tmp_path / "other" / "x.py")}, {}):
+        with pytest.raises(run.SweepError, match="head: pitloom came from"):
+            run.check_tree(tree, record)
+
+
+_CONNECT = """
+import socket, subprocess, sys
+for attempt in (
+    lambda: socket.create_connection(("192.0.2.1", 9)),
+    lambda: socket.getaddrinfo("example.invalid", 80),
+    lambda: socket.socket().connect(("192.0.2.1", 9)),
+    lambda: socket.socket().connect_ex(("192.0.2.1", 9)),
+):
+    try:
+        attempt()
+    except OSError as exc:
+        assert "NETGUARD" in str(exc), exc
+    else:
+        raise SystemExit("not blocked")
+if len(sys.argv) > 1:
+    sys.exit(subprocess.run([sys.executable, "-c", sys.argv[1]]).returncode)
+"""
+
+
+def test_the_network_guard_covers_a_worker_and_the_python_it_starts(
+    sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    run = sweep["_sweep_run"]
+    log = tmp_path / "attempts.net"
+    env = run.child_env(run.Tree("base", tmp_path), log)
+    assert env["PYTHONPATH"].split(os.pathsep)[0] == str(tmp_path / "src")
+    done = subprocess.run(  # nosec B603
+        [sys.executable, "-c", _CONNECT, _CONNECT],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
+    assert (
+        log.read_bytes().split()
+        == [
+            b"create_connection",
+            b"getaddrinfo",
+            b"connect",
+            b"connect_ex",
+        ]
+        * 2
+    )
+    assert done.stderr.count(b"NETGUARD: blocked") == 8
 
 
 def test_manifest_is_sorted_and_tells_two_corpora_apart(
@@ -139,8 +289,9 @@ def test_manifest_is_sorted_and_tells_two_corpora_apart(
     }
     assert kinds["dist"][1] == corpus.corpus_digest(lines[:1]) != kinds["fixture"][1]
     new = [file("b", "fixture", "3" * 64, 1), file("c", "sdist", "4" * 64, 4)]
+    new.append(file("d", "sdist", "", 9, skipped="over the cap"))
     moved = corpus.compare_manifests(lines, corpus.manifest_lines(new))
-    assert moved == {"added": ["c"], "removed": ["a"], "changed": ["b"]}
+    assert moved == {"added": ["c", "d"], "removed": ["a"], "changed": ["b"]}
     assert corpus.corpus_digest(lines) != corpus.corpus_digest(
         corpus.manifest_lines(new)
     )

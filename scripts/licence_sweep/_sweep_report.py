@@ -45,7 +45,7 @@ def render_counters(found: dict[str, Any], meta: dict[str, Any]) -> str:
     for name, trial in found["trials"].items():
         lines.extend(["", f"## Trial: {name}", ""])
         for value, passing in trial.items():
-            lines.append(f"- at {value}: {len(passing)} distinct")
+            lines.append(f"- {value}: {len(passing)}")
             lines.extend(f"    {line}" for line in passing)
     for name, rows in lists.items():
         lines.extend(["", f"## {name} ({len(rows)})", ""])

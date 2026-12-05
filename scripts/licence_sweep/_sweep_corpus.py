@@ -11,11 +11,13 @@ of the installed distributions (``dist``: everything under
 itself), those inside the sdist fixtures (``sdist``) and texts built
 from them (``probe``, ``_sweep_probes.py``). Nothing under
 ``tests/fixtures/aimodels/hostile/`` is listed, opened or looked at
-(:func:`refuse_hostile`).
+(:func:`refuse_hostile`, :func:`walk`).
 
 The manifest (one JSON line per file: shown path, kind, distribution
 name and version, sha256, size) tells a later run whether its corpus is
-the same (:func:`compare_manifests`, :func:`corpus_digest`).
+the same (:func:`compare_manifests`, :func:`corpus_digest`). A file that
+is over the cap or cannot be read is listed too, as skipped with its
+reason and no digest: the cap bounds reading, never reporting.
 
 See also: ``__main__.py`` (the runner), ``_sweep_files.py`` (what is
 recorded for each file).
@@ -26,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import json
+import posixpath
 import re
 import tarfile
 from collections.abc import Iterable, Iterator, Mapping
@@ -33,9 +36,15 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
 #: Largest licence file read, as Pitloom's own readers cap it
-#: (``pitloom.extract._license_detect.LICENSE_FILE_MAX_BYTES``; copied,
-#: not imported: the harness reaches into nothing private).
+#: (``pitloom.extract._license_detect.LICENSE_FILE_MAX_BYTES``; a copy,
+#: so that listing the corpus imports no ``pitloom``; a test compares
+#: the two).
 MAX_BYTES = 256 * 1024
+#: The names Pitloom's project route reads at a project's root
+#: (``pitloom.extract._license_detect.pick_license_names``; a copy, a
+#: test compares the two), any case.
+PROJECT_STEMS = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT")
+PROJECT_SUFFIXES = ("", ".txt", ".rst", ".md")
 FIXTURES = PurePosixPath("tests/fixtures")
 _HOSTILE = ("tests", "fixtures", "aimodels", "hostile")
 _LICENCE_NAME = re.compile(
@@ -53,11 +62,22 @@ _TEXTS_DIR = "license-texts"
 _TEXTS_DIR_OTHER = frozenset({"README.md", "expected.json"})
 
 
+class SweepError(RuntimeError):
+    """The sweep itself failed (a worker died, the wrong ``pitloom`` ran,
+    a fixture cannot be read)."""
+
+
+class HostilePath(SweepError, ValueError):
+    """A path under the hostile model fixtures was asked for."""
+
+
 @dataclass(frozen=True)
 class CorpusFile:
     """One licence file of the corpus. *shown* is its path as written in
     the manifest and in every record; *dist* and *version* name the
-    installed distribution (``dist``) or are empty."""
+    installed distribution (``dist``) or are empty. *skipped*: why the
+    file was not read (then *sha256* is empty and *size* is what the
+    file system or the archive states, ``-1`` when unknown)."""
 
     shown: str
     kind: str
@@ -65,19 +85,33 @@ class CorpusFile:
     size: int
     dist: str = ""
     version: str = ""
+    skipped: str = ""
 
 
 def refuse_hostile(path: Path | PurePosixPath | str) -> None:
-    """Raise :class:`ValueError` for a path under the hostile model
-    fixtures, however it is spelt (``..`` is not collapsed: a path that
-    names the folder at all is refused)."""
-    parts = tuple(
-        part.casefold() for part in PurePosixPath(Path(path).as_posix()).parts
-    )
+    """Raise :class:`HostilePath` for a path under the hostile model
+    fixtures, however it is spelt: as written (a path that names the
+    folder at all is refused) and with its ``..`` collapsed."""
+    shown = Path(path).as_posix()
     width = len(_HOSTILE)
-    for start in range(len(parts) - width + 1):
-        if parts[start : start + width] == _HOSTILE:
-            raise ValueError(f"refused, a hostile fixture: {Path(path).as_posix()}")
+    for spelling in (shown, posixpath.normpath(shown)):
+        parts = tuple(part.casefold() for part in PurePosixPath(spelling).parts)
+        for start in range(len(parts) - width + 1):
+            if parts[start : start + width] == _HOSTILE:
+                raise HostilePath(f"refused, a hostile fixture: {shown}")
+
+
+def on_project_route(shown: str, kind: str) -> bool:
+    """Whether Pitloom's project route would read the corpus file
+    *shown* by its name (:data:`PROJECT_STEMS` with
+    :data:`PROJECT_SUFFIXES`); for a member of an sdist also only at the
+    root of the sdist's one folder. Any other file is read on the
+    dependency route alone, as a ``License-File``."""
+    member = shown.rpartition("!")[2]
+    name = PurePosixPath(member).name.casefold()
+    names = {(s + x).casefold() for s in PROJECT_STEMS for x in PROJECT_SUFFIXES}
+    at_root = kind != "sdist" or len(PurePosixPath(member).parts) == 2
+    return name in names and at_root
 
 
 def is_licence_name(name: str) -> bool:
@@ -89,23 +123,38 @@ def is_licence_name(name: str) -> bool:
     return suffix not in _NOT_TEXT and bool(_LICENCE_NAME.match(name))
 
 
-def _entry(shown: str, kind: str, raw: bytes, **more: str) -> CorpusFile:
-    return CorpusFile(shown, kind, hashlib.sha256(raw).hexdigest(), len(raw), **more)
+Found = tuple[CorpusFile, bytes]
 
 
-def _read_capped(path: Path) -> bytes | None:
-    """The bytes of *path*, or ``None`` when it is no regular file, is
-    over :data:`MAX_BYTES` or cannot be read."""
+def _entry(shown: str, kind: str, raw: bytes, **more: str) -> Found:
+    digest = hashlib.sha256(raw).hexdigest()
+    return CorpusFile(shown, kind, digest, len(raw), **more), raw
+
+
+def _over_cap(size: int) -> str:
+    return f"over the cap of {MAX_BYTES} bytes" if size > MAX_BYTES else ""
+
+
+def _read_capped(shown: str, kind: str, path: Path, **more: str) -> Found | None:
+    """The corpus file at *path* with its bytes; with no bytes and a
+    reason when it is over :data:`MAX_BYTES` or cannot be read; ``None``
+    when it is no regular file."""
     refuse_hostile(path)
     try:
-        if not path.is_file() or path.stat().st_size > MAX_BYTES:
+        if not path.is_file():
             return None
-        return path.read_bytes()
-    except OSError:
-        return None
+        size = path.stat().st_size
+        if _over_cap(size):
+            return CorpusFile(
+                shown, kind, "", size, skipped=_over_cap(size), **more
+            ), b""
+        return _entry(shown, kind, path.read_bytes(), **more)
+    except OSError as exc:
+        reason = f"cannot be read: {type(exc).__name__}"
+        return CorpusFile(shown, kind, "", -1, skipped=reason, **more), b""
 
 
-def _walk(folder: Path) -> Iterator[Path]:
+def walk(folder: Path) -> Iterator[Path]:
     """Every file under *folder*, sorted, never entering the hostile
     fixtures (the folder is not listed)."""
     for child in sorted(folder.iterdir(), key=lambda p: p.name):
@@ -116,48 +165,65 @@ def _walk(folder: Path) -> Iterator[Path]:
         if child.is_symlink():
             continue
         if child.is_dir():
-            yield from _walk(child)
+            yield from walk(child)
         elif child.is_file():
             yield child
 
 
-def fixture_files(corpus_root: Path) -> Iterator[tuple[CorpusFile, bytes]]:
+def fixture_files(corpus_root: Path) -> Iterator[Found]:
     """The licence files among the fixtures of *corpus_root*."""
     base = corpus_root / FIXTURES
-    for path in _walk(base):
+    for path in walk(base):
         relative = path.relative_to(corpus_root).as_posix()
         in_texts = path.parent.name == _TEXTS_DIR
         if in_texts and path.name in _TEXTS_DIR_OTHER:
             continue
         if not (in_texts or is_licence_name(path.name)):
             continue
-        raw = _read_capped(path)
-        if raw is not None:
-            yield _entry(relative, "fixture", raw), raw
+        found = _read_capped(relative, "fixture", path)
+        if found is not None:
+            yield found
 
 
-def sdist_files(corpus_root: Path) -> Iterator[tuple[CorpusFile, bytes]]:
+def sdist_paths(corpus_root: Path) -> list[Path]:
+    """The ``.tar.gz`` fixtures of *corpus_root*, sorted; none from the
+    hostile fixtures, whose folder is not listed (:func:`walk`)."""
+    return [p for p in walk(corpus_root / FIXTURES) if p.name.endswith(".tar.gz")]
+
+
+def _sdist_members(path: Path, relative: str) -> Iterator[Found]:
+    with tarfile.open(path, "r:gz") as archive:
+        members = sorted(
+            (m for m in archive.getmembers() if m.isfile()), key=lambda m: m.name
+        )
+        for member in members:
+            if not is_licence_name(PurePosixPath(member.name).name):
+                continue
+            shown = f"{relative}!{member.name}"
+            handle = None if _over_cap(member.size) else archive.extractfile(member)
+            if handle is None:
+                reason = _over_cap(member.size) or "cannot be read: no data"
+                yield CorpusFile(shown, "sdist", "", member.size, skipped=reason), b""
+                continue
+            with handle:
+                yield _entry(shown, "sdist", handle.read(MAX_BYTES + 1))
+
+
+def sdist_files(corpus_root: Path) -> Iterator[Found]:
     """The licence files inside the ``.tar.gz`` fixtures of *corpus_root*,
-    read from the archive in memory (nothing is extracted to disk)."""
-    for path in _walk(corpus_root / FIXTURES):
-        if not path.name.endswith(".tar.gz"):
-            continue
+    read from the archive in memory (nothing is extracted to disk).
+
+    Raises:
+        SweepError: a fixture is no readable archive.
+    """
+    for path in sdist_paths(corpus_root):
         relative = path.relative_to(corpus_root).as_posix()
-        with tarfile.open(path, "r:gz") as archive:
-            members = sorted(
-                (m for m in archive.getmembers() if m.isfile()),
-                key=lambda m: m.name,
-            )
-            for member in members:
-                name = PurePosixPath(member.name).name
-                if not is_licence_name(name) or member.size > MAX_BYTES:
-                    continue
-                handle = archive.extractfile(member)
-                if handle is None:
-                    continue
-                with handle:
-                    raw = handle.read(MAX_BYTES + 1)
-                yield _entry(f"{relative}!{member.name}", "sdist", raw), raw
+        try:
+            yield from _sdist_members(path, relative)
+        except (tarfile.TarError, OSError, EOFError) as exc:
+            raise SweepError(
+                f"cannot read the sdist {relative}: {type(exc).__name__}"
+            ) from exc
 
 
 def _dist_licence_paths(files: Iterable[PurePosixPath]) -> list[PurePosixPath]:
@@ -176,7 +242,7 @@ def _dist_licence_paths(files: Iterable[PurePosixPath]) -> list[PurePosixPath]:
     return sorted(found)
 
 
-def dist_files() -> Iterator[tuple[CorpusFile, bytes]]:
+def dist_files() -> Iterator[Found]:
     """The licence files of every installed distribution, shown as
     ``site-packages/<x>.dist-info/...`` wherever the environment is."""
     seen: set[tuple[str, str]] = set()
@@ -191,11 +257,30 @@ def dist_files() -> Iterator[tuple[CorpusFile, bytes]]:
         seen.add((name, dist.version))
         recorded = [PurePosixPath(str(f)) for f in dist.files or ()]
         for file in _dist_licence_paths(recorded):
-            raw = _read_capped(Path(str(dist.locate_file(file))))
-            if raw is None:
-                continue
-            shown = f"site-packages/{file.as_posix()}"
-            yield _entry(shown, "dist", raw, dist=name, version=dist.version), raw
+            found = _read_capped(
+                f"site-packages/{file.as_posix()}",
+                "dist",
+                Path(str(dist.locate_file(file))),
+                dist=name,
+                version=dist.version,
+            )
+            if found is not None:
+                yield found
+
+
+def _fixture_part(corpus_root: Path, part: str) -> bytes:
+    """At most :data:`MAX_BYTES` + 1 bytes of a fixture file or of a
+    member of an sdist fixture."""
+    archive, _, member = part.partition("!")
+    if not member:
+        with (corpus_root / archive).open("rb") as file:
+            return file.read(MAX_BYTES + 1)
+    with tarfile.open(corpus_root / archive, "r:gz") as tar:
+        handle = tar.extractfile(member)
+        if handle is None:
+            raise FileNotFoundError(part)
+        with handle:
+            return handle.read(MAX_BYTES + 1)
 
 
 def _part(corpus_root: Path, part: str) -> bytes:
@@ -207,38 +292,40 @@ def _part(corpus_root: Path, part: str) -> bytes:
         lines = _part(corpus_root, path).splitlines(keepends=True)
         return b"".join(lines[int(first) - 1 : int(last)])
     refuse_hostile(part)
-    archive, _, member = part.partition("!")
-    if not member:
-        return (corpus_root / archive).read_bytes()
-    with tarfile.open(corpus_root / archive, "r:gz") as tar:
-        handle = tar.extractfile(member)
-        if handle is None:
-            raise FileNotFoundError(part)
-        with handle:
-            return handle.read()
+    try:
+        raw = _fixture_part(corpus_root, part)
+    except (tarfile.TarError, OSError, EOFError, KeyError) as exc:
+        raise SweepError(f"cannot read {part}: {type(exc).__name__}") from exc
+    if len(raw) > MAX_BYTES:
+        raise SweepError(f"cannot build a text from {part}: {_over_cap(len(raw))}")
+    return raw
 
 
 def build_text(corpus_root: Path, parts: Iterable[str]) -> bytes:
     """A text put together from *parts*, joined as they are: a fixture
     path under *corpus_root*, ``<sdist>!<member>``, ``literal:<text>``,
     or ``lines:<first>:<last>:<path or member>`` (those lines of it,
-    counted from 1)."""
+    counted from 1).
+
+    Raises:
+        HostilePath: a part names the hostile fixtures.
+        SweepError: a part cannot be read or is over :data:`MAX_BYTES`.
+    """
     return b"".join(_part(corpus_root, part) for part in parts)
 
 
 def probe_files(
     corpus_root: Path, probes: Mapping[str, tuple[str, ...]]
-) -> Iterator[tuple[CorpusFile, bytes]]:
+) -> Iterator[Found]:
     """The built texts *probes* (name to parts, :func:`build_text`), shown
     as ``probe/<name>``."""
     for name in sorted(probes):
-        raw = build_text(corpus_root, probes[name])
-        yield _entry(f"probe/{name}", "probe", raw), raw
+        yield _entry(f"probe/{name}", "probe", build_text(corpus_root, probes[name]))
 
 
 def collect(
     corpus_root: Path, probes: Mapping[str, tuple[str, ...]] | None = None
-) -> list[tuple[CorpusFile, bytes]]:
+) -> list[Found]:
     """The whole corpus, sorted by shown path: the fixtures' files, the
     sdists', the installed distributions' and the built *probes*."""
     found = [
@@ -252,9 +339,22 @@ def collect(
 
 def manifest_lines(files: Iterable[CorpusFile]) -> list[str]:
     """The manifest of *files*: one JSON line each, keys sorted, in the
-    order of the shown paths."""
+    order of the shown paths; ``skipped`` only on a file that was not
+    read."""
     ordered = sorted(files, key=lambda f: f.shown)
-    return [json.dumps(asdict(f), sort_keys=True) for f in ordered]
+    return [
+        json.dumps(
+            {k: v for k, v in asdict(f).items() if k != "skipped" or v}, sort_keys=True
+        )
+        for f in ordered
+    ]
+
+
+def skipped_lines(lines: Iterable[str]) -> list[str]:
+    """``<shown>: <reason>`` for each file of the manifest *lines* that
+    was not read."""
+    entries = (json.loads(line) for line in lines)
+    return [f"{e['shown']}: {e['skipped']}" for e in entries if e.get("skipped")]
 
 
 def corpus_digest(lines: Iterable[str]) -> str:
