@@ -85,6 +85,7 @@ _SWEEP_MODULES = (
     "_sweep_targets",
     "_sweep_sbom",
     "_sweep_diff",
+    "_sweep_files",
     "_sweep_run",
     "_sweep_trials",
     "_sweep_counters",

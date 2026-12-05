@@ -140,12 +140,31 @@ def tag_facts(text: str, detect: Callable[[str], list[Any]]) -> dict[str, Any] |
     return {"ids": ids, "beside_chars": len(beside), "beside_first": first}
 
 
+_WORDS = re.compile(r"[a-z0-9]+")
+_VERSION = re.compile(r"\s(?:v|version)?\s?\d")
+
+
+def names_licence(detector: Any, expression: str, text: str) -> bool:
+    """Whether *text* names the licence *expression*: the words of its
+    name in the licence list, up to its version (``apache license``,
+    ``gnu lesser general public license``), stand in *text* in that
+    order. A name of one word, or an id the list does not know, names
+    nothing."""
+    details = detector.db.get_license_details(expression)
+    name = str((details or {}).get("norm_name") or "")
+    stem = _VERSION.split(name, maxsplit=1)[0].strip()
+    words = " ".join(_WORDS.findall(text.lower()))
+    return " " in stem and f" {stem} " in f" {words} "
+
+
 def strip_facts(text: str, rows: list[Any], readers: Readers) -> dict[str, Any] | None:
     """Rule X of D8a, measured: where a fragment ranks first in *text*
     (*rows*), LicenseID's first rows for the text without the lines
     Pitloom finds to be copyright notices, the notices taken out
-    (``removed``, how many lines) and the characters left. ``None``
-    where no fragment ranks first."""
+    (``removed``, how many lines) and the characters left. Each row
+    says whether the text names its licence (``named``,
+    :func:`names_licence`): one way to break a tie. ``None`` where no
+    fragment ranks first."""
     if not rows or not is_fragment(row_facts(rows[0])):
         return None
     notices = set(readers.notices(text))
@@ -159,7 +178,13 @@ def strip_facts(text: str, rows: list[Any], readers: Readers) -> dict[str, Any] 
         "removed": len(lines) - len(kept),
         "chars": len(rest.strip()),
         "row_count": len(again),
-        "rows": [row_facts(row) for row in again[:ROWS_KEPT]],
+        "rows": [
+            {
+                **row_facts(row),
+                "named": names_licence(readers.detector, row["expression"], rest),
+            }
+            for row in again[:ROWS_KEPT]
+        ],
     }
 
 

@@ -102,6 +102,82 @@ _HEADER_PROBES: dict[str, tuple[str, ...]] = {
     ),
 }
 
+_FSL_GRANT = (
+    "Grant of Future License\n\nWe hereby irrevocably grant you an additional "
+    "license to use the Software under the Apache License, Version 2.0 that "
+    "is effective on the second anniversary of the date we make the Software "
+    "available. On or after that date, you may use the Software under the "
+    "Apache License, Version 2.0, in which case the following will apply:\n\n"
+)
+_FSL_OPENING = (
+    "literal:# Functional Source License, Version 1.1, ALv2 Future License\n\n"
+    "## Abbreviation\n\nFSL-1.1-ALv2\n\n## Notice\n\nCopyright 2024 Example "
+    'Inc.\n\n## Terms and Conditions\n\n### Licensor ("We")\n\nThe party '
+    "offering the Software under these Terms and Conditions.\n\n### The "
+    'Software\n\nThe "Software" is each version of the software that we make '
+    "available under these Terms and Conditions, as indicated by our "
+    "inclusion of these Terms and Conditions with the Software.\n"
+)
+_FSL_POINTER = (
+    "literal:This software is licensed under the Functional Source License, "
+    "Version 1.1, ALv2 Future License. See LICENSE.md for the full terms and "
+    "conditions.\n"
+)
+_MPL_HEADER = (
+    "This Source Code Form is subject to the terms of the Mozilla Public\n"
+    "License, v. 2.0. If a copy of the MPL was not distributed with this\n"
+    "file, You can obtain one at http://mozilla.org/MPL/2.0/.\n"
+)
+
+
+def _gnu_header(name: str) -> str:
+    """The notice the GPL 3 and the AGPL 3 give in "How to Apply These
+    Terms", for the licence *name*."""
+    return (
+        "This program is free software: you can redistribute it and/or modify\n"
+        f"it under the terms of the GNU {name} as published by\n"
+        "the Free Software Foundation, either version 3 of the License, or\n"
+        "(at your option) any later version.\n\n"
+        "This program is distributed in the hope that it will be useful,\n"
+        "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+        "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+        f"GNU {name} for more details.\n\n"
+        f"You should have received a copy of the GNU {name}\n"
+        "along with this program.  If not, see <https://www.gnu.org/licenses/>.\n"
+    )
+
+
+_LGPL_HEADER = (
+    "This library is free software; you can redistribute it and/or\n"
+    "modify it under the terms of the GNU Lesser General Public\n"
+    "License as published by the Free Software Foundation; either\n"
+    "version 2.1 of the License, or (at your option) any later version.\n\n"
+    "This library is distributed in the hope that it will be useful,\n"
+    "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+    "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n"
+    "Lesser General Public License for more details.\n\n"
+    "You should have received a copy of the GNU Lesser General Public\n"
+    "License along with this library; if not, write to the Free Software\n"
+    "Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  "
+    "02110-1301  USA\n"
+)
+_GPL3 = _gnu_header("General Public License")
+
+#: The tie-break of rule X: fragments of the text that holds the Apache
+#: header (``FSL-1.1-ALv2``), which must not read as ``Apache-2.0``, and
+#: the headers of other licences, some of which tie too.
+_TIE_PROBES: dict[str, tuple[str, ...]] = {
+    "fsl-grant+header": (f"literal:{_FSL_GRANT}{_HEADER}",),
+    "fsl-opening": (_FSL_OPENING,),
+    "fsl-pointer": (_FSL_POINTER,),
+    "mpl-header": (f"literal:{_MPL_HEADER}",),
+    "mpl-header+copyright": (f"literal:{_COPYRIGHT}\n{_MPL_HEADER}",),
+    "gpl-3-header": (f"literal:{_GPL3}",),
+    "gpl-3-header+copyright": (f"literal:{_COPYRIGHT}\n{_GPL3}",),
+    "agpl-3-header": (f"literal:{_gnu_header('Affero General Public License')}",),
+    "lgpl-2.1-header": (f"literal:{_LGPL_HEADER}",),
+}
+
 #: Name to the parts of its text.
 PROBES: dict[str, tuple[str, ...]] = {
     # A notice with something added: must not declare the notice's id.
@@ -132,4 +208,5 @@ PROBES: dict[str, tuple[str, ...]] = {
     # No licence at all.
     "prose": (f"lines:8:60:{_PROSE}",),
     **_HEADER_PROBES,
+    **_TIE_PROBES,
 }
