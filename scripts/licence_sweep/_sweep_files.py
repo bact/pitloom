@@ -175,6 +175,21 @@ def names_licence(detector: Any, expression: str, text: str) -> bool:
     return " " in stem and f" {stem} " in f" {words} "
 
 
+#: The longest one-line file Pitloom may take as a statement (its
+#: test for an expression; for a bare id it is under :data:`MIN_CHARS`).
+ONE_LINE_MAX = 200
+
+
+def one_line(text: str) -> str | None:
+    """*text* without its outer white space when that is one line of at
+    most :data:`ONE_LINE_MAX` characters, else ``None``: Pitloom takes
+    such a file as a statement, an id or an expression, before it reads
+    any text (``_sweep_search.states_an_id``)."""
+    stripped = text.strip()
+    short = stripped and len(stripped) <= ONE_LINE_MAX and "\n" not in stripped
+    return stripped if short else None
+
+
 def strip_facts(text: str, rows: list[Any], readers: Readers) -> dict[str, Any] | None:
     """Rule X of D8a, measured: where a fragment ranks first in *text*
     (*rows*), LicenseID's first rows for the text without the lines
@@ -236,6 +251,8 @@ def file_record(entry: CorpusFile, raw: bytes, readers: Readers) -> dict[str, An
             "tag": tag_facts(text, detector.detect),
             "strip": strip_facts(text, rows, readers),
             "words": licence_words(text),
+            "listed": entry.listed,
+            "line": one_line(text),
         }
         record["warnings"] = sorted({str(w.message) for w in caught})
     return record

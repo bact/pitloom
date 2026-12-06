@@ -8,7 +8,15 @@ a file, with what rule X of D8a has to tell apart.
 The header of the Apache License 2.0 with a benign line or a restriction
 added (what each costs), fragments of the text that holds the same
 header (``FSL-1.1-ALv2``), and the headers of other licences, some of
-which tie at the top and some of which LicenseID does not know.
+which tie at the top and some of which no licence text holds.
+
+Where a licence gives a notice for the head of a file, that is the
+text (Apache 2.0, ECL 2.0, MPL 1.1 and 2.0, the GNU "How to Apply"
+notices, Exhibit A of the EPL 2.0). The others are the header a
+steward recommends or a common wording, not the licence's own: the
+Eclipse Foundation's EPL headers, the OpenSolaris CDDL header, the
+Linux kernel's "version 2 as published by", the Boost sentence and the
+"either of" pointer. All were typed here, none fetched.
 
 See also: ``_sweep_probes.py`` (every probe, by name),
 ``_sweep_probe_texts.py`` (texts that match nothing).
@@ -186,9 +194,17 @@ _EPL2_HEADER = (
 _EPL2_SECONDARY = (
     "\nThis Source Code may also be made available under the following "
     "Secondary\nLicenses when the conditions for such availability set forth "
-    "in the Eclipse\nPublic License 2.0 are satisfied: GNU General Public "
+    "in the Eclipse\nPublic License, v. 2.0 are satisfied: GNU General Public "
     "License, version 2\nwith the GNU Classpath Exception which is available "
     "at\nhttps://www.gnu.org/software/classpath/license.html.\n"
+)
+#: The notice of Exhibit A of the EPL 2.0, word for word, its
+#: placeholder not filled in: the one form the licence text holds.
+_EPL2_EXHIBIT_A = (
+    "This Source Code may also be made available under the following "
+    "Secondary Licenses when the conditions for such availability set forth "
+    "in the Eclipse Public License, v. 2.0 are satisfied: {name license(s), "
+    "version(s), and exceptions or additional permissions here}.\n"
 )
 _EPL1_HEADER = (
     "All rights reserved. This program and the accompanying materials\n"
@@ -246,6 +262,7 @@ TIE_PROBES: dict[str, tuple[str, ...]] = {
     "ecl-2-header+copyright": (f"literal:{_COPYRIGHT}\n{_ECL_HEADER}",),
     "epl-2-header": (f"literal:{_EPL2_HEADER}",),
     "epl-2-header+secondary": (f"literal:{_EPL2_HEADER}{_EPL2_SECONDARY}",),
+    "epl-2-exhibit-a": (f"literal:{_EPL2_EXHIBIT_A}",),
     "epl-1-header": (f"literal:{_EPL1_HEADER}",),
     "cddl-1.0-header": (f"literal:{_CDDL_HEADER}",),
     "bsl-1-pointer": (f"literal:{_BSL_POINTER}",),

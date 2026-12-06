@@ -34,6 +34,7 @@ import tarfile
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 #: Largest licence file read, as Pitloom's own readers cap it
 #: (``pitloom.extract._license_detect.LICENSE_FILE_MAX_BYTES``; a copy,
@@ -77,7 +78,12 @@ class CorpusFile:
     the manifest and in every record; *dist* and *version* name the
     installed distribution (``dist``) or are empty. *skipped*: why the
     file was not read (then *sha256* is empty and *size* is what the
-    file system or the archive states, ``-1`` when unknown)."""
+    file system or the archive states, ``-1`` when unknown). *listed*:
+    the place of an installed file among its distribution's
+    ``License-File`` fields, from 0 (the order the dependency route
+    reads them in); ``-2`` for a file no field names where the
+    distribution has such fields (the route then reads the named files
+    alone); ``-1`` where it has none, and for any other kind."""
 
     shown: str
     kind: str
@@ -86,6 +92,7 @@ class CorpusFile:
     dist: str = ""
     version: str = ""
     skipped: str = ""
+    listed: int = -1
 
 
 def refuse_hostile(path: Path | PurePosixPath | str) -> None:
@@ -104,14 +111,28 @@ def refuse_hostile(path: Path | PurePosixPath | str) -> None:
 def on_project_route(shown: str, kind: str) -> bool:
     """Whether Pitloom's project route would read the corpus file
     *shown* by its name (:data:`PROJECT_STEMS` with
-    :data:`PROJECT_SUFFIXES`); for a member of an sdist also only at the
-    root of the sdist's one folder. Any other file is read on the
-    dependency route alone, as a ``License-File``."""
+    :data:`PROJECT_SUFFIXES`) and only at a root: of the sdist's one
+    folder for a member of an sdist; right in ``.dist-info`` or its
+    ``licenses/`` for an installed file (where the project's own root
+    files land). Any other file is read on the dependency route alone,
+    as a ``License-File``."""
     member = shown.rpartition("!")[2]
     name = PurePosixPath(member).name.casefold()
     names = {(s + x).casefold() for s in PROJECT_STEMS for x in PROJECT_SUFFIXES}
-    at_root = kind != "sdist" or len(PurePosixPath(member).parts) == 2
+    at_root = True
+    if kind == "sdist":
+        at_root = len(PurePosixPath(member).parts) == 2
+    elif kind == "dist":
+        at_root = at_dist_top(shown)
     return name in names and at_root
+
+
+def at_dist_top(shown: str) -> bool:
+    """Whether the installed file *shown* is right in its ``.dist-info``
+    or right in that folder's ``licenses/``: not a bundled part's file
+    deeper down."""
+    under = shown.partition(".dist-info/")[2]
+    return bool(under) and "/" not in under.removeprefix("licenses/")
 
 
 def is_licence_name(name: str) -> bool:
@@ -126,7 +147,7 @@ def is_licence_name(name: str) -> bool:
 Found = tuple[CorpusFile, bytes]
 
 
-def _entry(shown: str, kind: str, raw: bytes, **more: str) -> Found:
+def _entry(shown: str, kind: str, raw: bytes, **more: Any) -> Found:
     digest = hashlib.sha256(raw).hexdigest()
     return CorpusFile(shown, kind, digest, len(raw), **more), raw
 
@@ -135,7 +156,7 @@ def _over_cap(size: int) -> str:
     return f"over the cap of {MAX_BYTES} bytes" if size > MAX_BYTES else ""
 
 
-def _read_capped(shown: str, kind: str, path: Path, **more: str) -> Found | None:
+def _read_capped(shown: str, kind: str, path: Path, **more: Any) -> Found | None:
     """The corpus file at *path* with its bytes; with no bytes and a
     reason when it is over :data:`MAX_BYTES` or cannot be read; ``None``
     when it is no regular file."""
@@ -226,11 +247,36 @@ def sdist_files(corpus_root: Path) -> Iterator[Found]:
             ) from exc
 
 
-def _dist_licence_paths(files: Iterable[PurePosixPath]) -> list[PurePosixPath]:
+def listed_paths(
+    files: Iterable[PurePosixPath], license_files: Iterable[str]
+) -> dict[PurePosixPath, int]:
+    """The recorded *files* the ``License-File`` values *license_files*
+    name, each to the place of its first value: for a value,
+    ``<x>.dist-info/licenses/<value>``, else ``<x>.dist-info/<value>``
+    (as Pitloom's ``dist_license_files`` looks them up; a test compares
+    the two)."""
+    recorded = {file.as_posix() for file in files}
+    heads = {f.split("/", 1)[0] for f in recorded if "/" in f}
+    tops = sorted(head for head in heads if head.endswith(".dist-info"))
+    found: dict[PurePosixPath, int] = {}
+    for place, value in enumerate(license_files):
+        for path in (
+            (f"{tops[0]}/licenses/{value}", f"{tops[0]}/{value}") if tops else ()
+        ):
+            if path in recorded and "\x00" not in value:
+                found.setdefault(PurePosixPath(path), place)
+                break
+    return found
+
+
+def dist_licence_paths(
+    files: Iterable[PurePosixPath], listed: Iterable[PurePosixPath] = ()
+) -> list[PurePosixPath]:
     """The licence files among a distribution's recorded *files*: all of
-    ``<x>.dist-info/licenses/``, and the licence-named files right in
-    ``<x>.dist-info/``."""
-    found = []
+    ``<x>.dist-info/licenses/``, the licence-named files right in
+    ``<x>.dist-info/``, and those of *listed* (named by a
+    ``License-File`` field, whatever their name)."""
+    found = set(listed)
     for file in files:
         parts = file.parts
         if len(parts) < 2 or not parts[0].endswith(".dist-info"):
@@ -238,7 +284,7 @@ def _dist_licence_paths(files: Iterable[PurePosixPath]) -> list[PurePosixPath]:
         under_licenses = len(parts) > 2 and parts[1] == "licenses"
         at_root = len(parts) == 2 and is_licence_name(parts[1])
         if under_licenses or at_root:
-            found.append(file)
+            found.add(file)
     return sorted(found)
 
 
@@ -255,14 +301,19 @@ def dist_files() -> Iterator[Found]:
         if not name or (name, dist.version) in seen:
             continue
         seen.add((name, dist.version))
-        recorded = [PurePosixPath(str(f)) for f in dist.files or ()]
-        for file in _dist_licence_paths(recorded):
+        recorded = [
+            PurePosixPath(PurePosixPath(f).as_posix()) for f in dist.files or ()
+        ]
+        fields = dist.metadata.get_all("License-File") or []
+        listed = listed_paths(recorded, fields)
+        for file in dist_licence_paths(recorded, listed):
             found = _read_capped(
                 f"site-packages/{file.as_posix()}",
                 "dist",
                 Path(str(dist.locate_file(file))),
                 dist=name,
                 version=dist.version,
+                listed=listed.get(file, -2 if fields else -1),
             )
             if found is not None:
                 yield found
@@ -337,15 +388,19 @@ def collect(
     return sorted(found, key=lambda item: item[0].shown)
 
 
+def _kept(key: str, value: object) -> bool:
+    """Whether a manifest line holds *key*: ``skipped`` and ``listed``
+    only where they say something."""
+    return {"skipped": bool(value), "listed": value != -1}.get(key, True)
+
+
 def manifest_lines(files: Iterable[CorpusFile]) -> list[str]:
     """The manifest of *files*: one JSON line each, keys sorted, in the
     order of the shown paths; ``skipped`` only on a file that was not
     read."""
     ordered = sorted(files, key=lambda f: f.shown)
     return [
-        json.dumps(
-            {k: v for k, v in asdict(f).items() if k != "skipped" or v}, sort_keys=True
-        )
+        json.dumps({k: v for k, v in asdict(f).items() if _kept(k, v)}, sort_keys=True)
         for f in ordered
     ]
 

@@ -5,6 +5,11 @@
 """D11 tried on one tree's records: what a wheel's root would gain were
 its own licence files read to an id, as a project's are.
 
+Each file is read alone, with nothing stated. The real search passes
+the stated licence to the reading, and a stated variant settles a twin
+(``stated-twin``): so "its other variant alone" is no conflict under
+the real call, and is kept apart from "another".
+
 Two views, neither a reading by Pitloom's wheel route (which reads no
 licence file to an id today):
 
@@ -25,19 +30,24 @@ from collections.abc import Callable, Iterable
 from pathlib import PurePosixPath
 from typing import Any
 
-from _sweep_corpus import is_licence_name
+from _sweep_corpus import at_dist_top, is_licence_name
 from _sweep_counters import from_metadata, pep503, terms
 
 Record = dict[str, Any]
 
-#: Which licence files speak for the root: every file listed, those
-#: right in ``.dist-info`` or its ``licenses/`` (not a bundled part's
-#: deeper down), and of those the ones named as a licence file.
-FILE_RULES: dict[str, Callable[[str], bool]] = {
-    "every licence file": lambda shown: True,
-    "the files at the top": lambda shown: shown.count("/") <= 3,
-    "the files at the top named as a licence": lambda shown: (
-        shown.count("/") <= 3 and is_licence_name(PurePosixPath(shown).name)
+#: Which licence files speak for the root: every file listed in the
+#: corpus; those a ``License-File`` field names (what the dependency
+#: route reads); those right in ``.dist-info`` or its ``licenses/``
+#: (not a bundled part's deeper down); and of those the ones named as a
+#: licence file.
+FILE_RULES: dict[str, Callable[[Record], bool]] = {
+    "every licence file": lambda record: True,
+    "the files a License-File field names": lambda record: (
+        record.get("listed", -1) >= 0
+    ),
+    "the files at the top": lambda record: at_dist_top(record["id"]),
+    "the files at the top named as a licence": lambda record: (
+        at_dist_top(record["id"]) and is_licence_name(PurePosixPath(record["id"]).name)
     ),
 }
 
@@ -45,7 +55,7 @@ FILE_RULES: dict[str, Callable[[str], bool]] = {
 OUTCOMES = (
     "states an id, a file reads as another: a conflict",
     "states an id, a file reads as one term of it",
-    "states an id, a file reads as its other variant",
+    "states an id, a file reads as its other variant alone",
     "states an id, every id read agrees",
     "states an id, no file gives an id",
     "states no id, the files give one id: gains a licence",
@@ -169,7 +179,7 @@ def distributions_trial(
     for record in records:
         if record["record"] == "file" and record["kind"] == "dist":
             key = (pep503(record["dist"]), record["version"])
-            if keep(record["id"]):
+            if keep(record):
                 files.setdefault(key, []).append(record)
     out: dict[str, list[str]] = {name: [] for name in OUTCOMES}
     for element in records:

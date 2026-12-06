@@ -7,17 +7,29 @@ records: which outcome of a file ends it (open decision 6 of the
 asserter page).
 
 Pitloom reads a root's licence files in order and takes the first id; a
-file of several texts ends the search with none, and every other file
-that gives no id is passed over. The trial puts each root's files in
-that order, each with what it reads as alone, and lists the roots where
-the rule decides: an id found after a file of each kind (lost, were
-that kind to end the search), an id behind a file of several texts
-(lost today), and the roots whose files give more than one id.
+file of one line that looks like an id or an expression is taken as
+stated, a file of several texts ends the search with none, and every
+other file that gives no id is passed over. The trial puts each root's
+files in that order, each with what it reads as alone, and lists the
+roots where the rule decides: an id found after a file of each kind
+(lost, were that kind to end the search), an id behind a file of
+several texts (lost today), and the roots whose files give more than
+one id.
 
-A root is an installed distribution (every licence file of its
-``.dist-info``, in path order: the order of its ``License-File``
-fields is not recorded), the root of an sdist, or a fixture folder (the
-files the project route reads by name, in its order of names).
+A root and its order (:func:`roots`):
+
+- an installed distribution: the files its ``License-File`` fields
+  name and no other, in the order of the fields; with no field, the files right in
+  its ``.dist-info`` that the project route's names pick, in that
+  order (Pitloom's ``dist_license_files``);
+- the root of an sdist, or a fixture folder: the files the project
+  route reads by name, in its order of names.
+
+Not modelled: ``CITATION.cff`` and ``codemeta.json``, which the project
+route reads before any licence file, and the stated licence, which the
+real search passes to each reading (here each file is read with
+nothing stated). Tests compare :func:`states_an_id`, the order and the
+search with Pitloom's own.
 
 See also: ``_sweep_wheels.py`` (D11, each file read alone),
 ``_sweep_trials.py`` (the trials of D8).
@@ -25,6 +37,7 @@ See also: ``_sweep_wheels.py`` (D11, each file read alone),
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 from typing import Any
@@ -48,12 +61,31 @@ PASSED_OVER = (
 _NAMES: list[str] = [
     (stem + suffix).casefold() for stem in PROJECT_STEMS for suffix in PROJECT_SUFFIXES
 ]
+# Copies of Pitloom's two tests for a one-line statement
+# (``pitloom.extract._license_detect``).
+_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-+]*$")
+_OPERATOR = re.compile(r"\s+(OR|AND|WITH)\s+", re.IGNORECASE)
+
+
+def states_an_id(line: str | None) -> bool:
+    """Whether Pitloom takes the one-line file *line*
+    (``_sweep_files.one_line``) as a stated id or expression, with no
+    text reading: one word of an id's characters under
+    :data:`MIN_CHARS`, or any line with ``OR``, ``AND`` or ``WITH``
+    between spaces."""
+    if not line:
+        return False
+    bare = len(line) < MIN_CHARS and _ID.match(line) is not None
+    return bare or _OPERATOR.search(line) is not None
 
 
 def outcome(record: Record) -> str:
     """What the file of *record* gives, read alone with nothing stated:
-    its id, ``several texts`` or one of :data:`PASSED_OVER`."""
+    its id (stated in one line, or read from its text), ``several
+    texts`` or one of :data:`PASSED_OVER`."""
     reading = record["readings"][""]
+    if states_an_id(record.get("line")):
+        return str(record["line"])
     if reading.get("expression"):
         return str(reading["expression"])
     if reading.get("several"):
@@ -76,31 +108,47 @@ def _no_id(record: Record) -> str:
     return "a near miss" if near else "under the gate"
 
 
-def _root(record: Record) -> tuple[str, tuple[int, str]] | None:
-    """The root *record*'s file is read for and its place in the order
-    of that root's files; ``None`` for a file no root's search reads."""
-    shown = str(record["id"])
-    if record["kind"] == "dist":
-        return f"{record['dist']} {record['version']}", (0, shown)
-    if record["kind"] == "probe" or not on_project_route(shown, record["kind"]):
-        return None
-    path = PurePosixPath(shown.rpartition("!")[2])
-    folder = shown.rpartition("!")[0] or str(PurePosixPath(shown).parent)
-    return folder, (_NAMES.index(path.name.casefold()), path.name)
+def place(name: str) -> int | None:
+    """The place of the file name *name* in the project route's order
+    of names; ``None`` for a name it does not read."""
+    folded = name.casefold()
+    return _NAMES.index(folded) if folded in _NAMES else None
+
+
+def dist_route(files: list[Record]) -> list[Record]:
+    """Of one installed distribution's file records *files*, those the
+    dependency route reads, in its order."""
+    if any(f.get("listed", -1) != -1 for f in files):
+        listed = [f for f in files if f["listed"] >= 0]
+        return sorted(listed, key=lambda f: (f["listed"], f["id"]))
+    placed = []
+    for record in files:
+        under = PurePosixPath(str(record["id"]).partition(".dist-info/")[2])
+        at = place(under.name) if len(under.parts) == 1 else None
+        if at is not None:
+            placed.append((at, str(record["id"]), record))
+    return [record for _, _, record in sorted(placed, key=lambda item: item[:2])]
 
 
 def roots(files: Iterable[Record]) -> dict[str, list[Record]]:
     """The file records of *files* by root, each root's in the order
-    its search reads them."""
-    found: dict[str, list[tuple[tuple[int, str], Record]]] = {}
+    its search reads them; a file no search reads is left out."""
+    dists: dict[str, list[Record]] = {}
+    found: dict[str, list[tuple[int, Record]]] = {}
     for record in files:
-        placed = _root(record)
-        if placed is not None:
-            found.setdefault(placed[0], []).append((placed[1], record))
-    return {
-        root: [record for _, record in sorted(found[root], key=lambda item: item[0])]
-        for root in sorted(found)
+        shown = str(record["id"])
+        if record["kind"] == "dist":
+            dists.setdefault(f"{record['dist']} {record['version']}", []).append(record)
+        elif record["kind"] != "probe" and on_project_route(shown, record["kind"]):
+            path = PurePosixPath(shown.rpartition("!")[2])
+            folder = shown.rpartition("!")[0] or str(PurePosixPath(shown).parent)
+            found.setdefault(folder, []).append((place(path.name) or 0, record))
+    out = {
+        root: [record for _, record in sorted(placed, key=lambda item: item[0])]
+        for root, placed in found.items()
     }
+    out.update({root: dist_route(records) for root, records in dists.items()})
+    return {root: out[root] for root in sorted(out) if out[root]}
 
 
 def file_name(record: Record) -> str:
@@ -111,7 +159,7 @@ def file_name(record: Record) -> str:
     return under or PurePosixPath(shown.rpartition("!")[2]).name
 
 
-def _today(gives: list[str]) -> tuple[str, list[str]]:
+def today(gives: list[str]) -> tuple[str, list[str]]:
     """What today's search ends with over the outcomes *gives* (the
     first id, ``-`` at a file of several texts or at the end) and the
     outcomes it passed over before."""
@@ -139,13 +187,13 @@ def search_trial(files: Iterable[Record]) -> dict[str, list[str]]:
             continue
         gives = [outcome(record) for record in records]
         ids = [g for g in gives if g != "several texts" and g not in PASSED_OVER]
-        today, before = _today(gives)
+        ends, before = today(gives)
         shown = " ".join(
             f"{file_name(r)}={g}" for r, g in zip(records, gives, strict=True)
         )
-        line = f"{root}: {shown} -> {today}"
+        line = f"{root}: {shown} -> {ends}"
         out["two files or more"].append(line)
-        if today != "-":
+        if ends != "-":
             for kind in dict.fromkeys(before):
                 out[f"an id is found after: {kind}"].append(line)
         elif "several texts" in gives and ids:

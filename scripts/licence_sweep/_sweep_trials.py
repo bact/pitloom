@@ -255,9 +255,12 @@ def _second(record: Record) -> dict[str, bool]:
 def second_condition(files: Iterable[Record]) -> dict[str, list[str]]:
     """The files that match nothing (:func:`matches_nothing`), probes
     too, under each second condition: those that meet it, and under
-    ``not: ...`` those that do not. One line a distinct file: how many
-    rows LicenseID gives, the licence words it holds
-    (``_sweep_files.LICENCE_WORDS``) and one path. The last key is the
+    ``not: ...`` those that do not. One line a distinct file under the
+    three conditions that read the text, one line a path under the two
+    that read the name (the same bytes can stand at a root and deep in
+    another tree): how many rows LicenseID gives, the licence words it
+    holds (``_sweep_files.LICENCE_WORDS``) and the path, in the order
+    of the paths. The last key is the
     other side of the words: the files long enough to be a text that
     LicenseID reads at the gate and that hold no licence word."""
     out: dict[str, dict[str, str]] = {
@@ -272,7 +275,9 @@ def second_condition(files: Iterable[Record]) -> dict[str, list[str]]:
                 f" {record['id']}"
             )
             for name, met in _second(record).items():
-                out[name if met else f"not: {name}"].setdefault(record["sha256"], line)
+                by_path = name in SECOND_CONDITIONS[3:]
+                key = record["id"] if by_path else record["sha256"]
+                out[name if met else f"not: {name}"].setdefault(key, line)
         elif (
             record["chars"] >= MIN_CHARS
             and record["rows"]
@@ -280,7 +285,10 @@ def second_condition(files: Iterable[Record]) -> dict[str, list[str]]:
             and not words
         ):
             wordless.setdefault(record["sha256"], record["id"])
-    lists = {key: sorted(lines.values()) for key, lines in out.items()}
+    lists = {
+        key: sorted(lines.values(), key=lambda line: line.rsplit(" ", 1)[1])
+        for key, lines in out.items()
+    }
     lists["at the gate, with no licence word"] = sorted(wordless.values())
     return lists
 

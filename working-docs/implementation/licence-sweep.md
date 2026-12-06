@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-06
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ See also: [reconcile-0-25-2.md](../design/provenance-taxonomy/reconcile-0-25-2.m
 ruled from this page), [adoption-0-10-1.md](licenseid/adoption-0-10-1.md) (the
 earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 [licence-sweep-thresholds.md](licence-sweep-thresholds.md) (the thresholds,
-measured), `tests/scripts/test_licence_sweep*.py`.
+measured), [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
+(a root's own licence files), `tests/scripts/test_licence_sweep*.py`.
 
 **Status:** the harness is built and changes no behaviour of Pitloom. The
 owner accepted three values on 2026-12-05 (near miss, "matches
@@ -93,20 +94,22 @@ provenance keys, 1 provenance value, 3 stderr lines).
 
 ## The corpus of this run
 
-465 licence files, 289 distinct by sha256; none skipped. Digest of the
-whole manifest: `e5417e04080e...`.
+470 licence files, 294 distinct by sha256; none skipped. Digest of the
+whole manifest: `41eac42a369f...`.
 
 | Kind | Files | Digest (first 12) | Follows |
 | --- | ---: | --- | --- |
 | `fixture`: licence-named files under `tests/fixtures/`, all of `license-texts/` | 44 | `af07bbcf6532` | the repository |
 | `sdist`: licence-named members of the 21 `.tar.gz` fixtures, at any depth | 127 | `72289af1a855` | the repository |
-| `probe`: 65 texts built from fixtures and fixed lines (`_sweep_probes.py`, `_sweep_probe_headers.py`, `_sweep_probe_texts.py`) | 65 | `03be9e21a761` | the repository |
-| `dist`: all of `.dist-info/licenses/`, and licence-named files of `.dist-info/`, of 164 installed distributions | 229 | `02407bd72b77` | the environment |
+| `probe`: 66 texts built from fixtures and fixed lines (`_sweep_probes.py`, `_sweep_probe_headers.py`, `_sweep_probe_texts.py`) | 66 | `e6776dc3fbde` | the repository |
+| `dist`: all of `.dist-info/licenses/`, the licence-named files of `.dist-info/` and any file a `License-File` field names, of 164 installed distributions | 233 | `4d4250937948` | the environment |
 
 This is not the corpus of the 301-file sweep: that environment is gone,
 sympy is not installed here, and this one counts every member of an
 sdist and every file under `licenses/` (so `AUTHORS` and `CHANGELOG`
-files too). The first three digests are the same on any machine at this
+files too). Each `dist` file carries its place among its distribution's
+`License-File` fields (`listed`), the order the dependency route reads
+them in. The first three digests are the same on any machine at this
 commit; the `dist` one changes with every upgrade. Nothing under
 `tests/fixtures/aimodels/hostile/` is listed or opened (the walk does
 not enter it, and a path naming it is refused).
@@ -119,9 +122,9 @@ environment. One target fails on every tree
 
 ## Baseline on `main`
 
-File level, the 400 real files (probes apart), nothing stated: 304 give
-an id (295 `single-text`, 8 `variant-default`, 1 `text-variant`), 17 hold
-several texts, 11 are a notice, 68 give nothing (42 are under 100
+File level, the 404 real files (probes apart), nothing stated: 305 give
+an id (296 `single-text`, 8 `variant-default`, 1 `text-variant`), 17 hold
+several texts, 11 are a notice, 71 give nothing (43 are under 100
 characters). With `Apache-2.0` stated the 11 notices give `Apache-2.0`
 (`stated-agrees`); no other stated value moves more than 3 answers.
 
@@ -133,19 +136,25 @@ no licence at all, 40 tagged stderr lines, 0 network attempts.
 
 | Counter | Files | Distinct | Real, distinct |
 | --- | ---: | ---: | ---: |
-| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 59 | 46 | 12 |
-| Holds an `SPDX-License-Identifier` tag | 6 | 6 | 4 |
-| A tie at the top (two texts, at or over the gate) | 4 | 4 | 0 |
-| First row under the gate of 0.85 | 14 | 7 | 6 |
-| No row from LicenseID (100 characters or more) | 20 | 20 | 19 |
-| Best `similarity` under 0.85 | 32 | 23 | 18 |
-| Under 100 characters | 44 | 10 | 8 |
+| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 78 | 65 | 13 |
+| Holds an `SPDX-License-Identifier` tag | 7 | 7 | 5 |
+| A tie at the top (two texts, at or over the gate) | 5 | 5 | 0 |
+| First row under the gate of 0.85 | 25 | 18 | 7 |
+| No row from LicenseID (100 characters or more) | 26 | 26 | 21 |
+| Best `similarity` under 0.85 | 44 | 35 | 18 |
+| Under 100 characters | 45 | 11 | 9 |
 | An id although the first row's `similarity` is under 0.85 | 9 | 8 | 8 |
 | Only one side has a `WITH` (elements) | 1 | | 0 |
 | Wheel root with a licence file and no licence | 10 | | built cases |
 | Metadata states an SPDX licence, a file read alone gives another | 32 | | 11 packages |
 
 ## The lists
+
+Written before the corpus took in the files a `License-File` field
+names whatever their name. Those add four real files, none in a list
+below: html5rdf `AUTHORS.rst` and pip-requirements-parser
+`CHANGELOG.rst` (no row), its `AUTHORS.rst` (76 characters; a fragment
+of `CC-BY-SA-2.0-UK`, 0.5556) and its `README.rst` (an `MIT` tag).
 
 **A fragment ranks first.** The 12 real files, with the first row's
 `similarity`:
@@ -196,7 +205,7 @@ differ). Probe: an `Apache-2.0` tag over the MIT text reads as
 file (28 characters) gives nothing today: LicenseID has the row
 (`method` `tag`), Pitloom's length test comes first.
 
-**Ties.** None in the 400 real files as they are. Five probes, each
+**Ties.** None in the real files as they are. Five probes, each
 `score` 1.0 and `similarity` 1.0 for every text tied, and each gives
 nothing: the clean Apache header alone and with a trailing blank
 (`Apache-2.0`, `FSL-1.1-ALv2`), the GPL 3 notice (`GPL-3.0-or-later`,
@@ -296,121 +305,12 @@ plan-inputs page):
    with a whole text.
 3. Row 15, now run: the stated exception is dropped from the conclusion.
 
-## D11: a wheel root, were its licence files read
+## A root's own licence files (D11, open decision 6)
 
-A wheel's own licence files give it no licence today. Two trials
-(`_sweep_wheels.py`) say what reading them would move; neither is a
-reading by Pitloom's wheel route.
-
-**The 23 built cases**, each as a wheel beside the same files as a
-project, whose root the project route reads:
-
-| The wheel, read as its project is | Cases |
-| --- | ---: |
-| gains a licence (it has none today) | 6 |
-| gains a concluded licence that agrees with the stated one | 4 |
-| gains a concluded licence and a conflict with the stated one | 7 |
-| the same (a notice or several texts with nothing stated that agrees, a tag line, no file) | 6 |
-
-The seven conflicts are those the project route gives today, the ones
-D1, D4 and D6 are about among them (a bare deprecated id, a stated
-exception, one term of a stated expression).
-
-**The 163 installed distributions**, each taken as a wheel root: what
-its Core Metadata states itself beside what each licence file of its
-`.dist-info` reads as alone, by which files speak for it:
-
-| Outcome | Every licence file | Only the files at the top |
-| --- | ---: | ---: |
-| States an id, every id read agrees | 132 | 134 |
-| States an id, a file reads as its other variant | 3 | 3 |
-| States an id, a file reads as one term of it | 2 | 2 |
-| States an id, a file reads as another | 6 | 2 |
-| States an id, no file gives an id | 11 | 13 |
-| States no id, the files give one id | 3 | 3 |
-| No licence file | 6 | 6 |
-
-- 3 gain a licence (html5rdf, pip-api, pyshacl); as dependencies they
-  have it from the file already, by the dependency route.
-- "Every licence file" makes 6 conflicts, 4 of them by a bundled
-  part's file deeper down (flit-core, h5py, numpy, pip). At the top 2
-  are left, each a second file beside the licence: ml-dtypes
-  `LICENSE.eigen` (`MPL-2.0`) and onnx `NOTICE` (`BSD-3-Clause`).
-- The other variant (astroid, fickling, pylint: "or later" stated, the
-  text reads `-only`) and one term (packaging, tqdm) are a conflict or
-  not by D1 and D6, not by D11: 5 more or none.
-- No file gives an id, at the top: 4 are a notice of the stated id
-  (cachecontrol, msgpack, sortedcontainers, tzdata; rule X of D8a), 8
-  hold several texts, and certifi's reads as nothing.
-- A third rule, the files at the top named as a licence file, gives
-  the same counts: it only leaves `AUTHORS` and `CONTRIBUTORS` out.
-
-So for 134 of 163 the root would get a concluded licence equal to the
-stated one; what D11 costs is between 2 and 11 conflicts, by the file
-rule and by D1 and D6. Limits: installed distributions stand in for
-wheels (no real wheel is in the corpus), and each file is read alone,
-so no rule that joins a root's files was tried.
-
-## The search for the next licence file (open decision 6)
-
-Today the search takes the first file that gives an id; a file of
-several texts ends it with none, and any other file with no id is
-passed over. The trial (`_sweep_search.py`) puts each root's files in
-order, each with what it reads as alone. Of 200 roots, 25 have two
-files or more, all of them installed distributions (no sdist or
-fixture root has two files the project route reads). Where the rule
-decides:
-
-| A file of this kind comes before the id | Roots | Were it to end the search |
-| --- | ---: | --- |
-| no row from LicenseID (`AUTHORS`, `CONTRIBUTORS`, `CHANGELOG`) | 11 | all 11 lose their id; path order puts these names first |
-| a notice | 2 | tzdata and watchdog lose `Apache-2.0`, the id of the notice itself |
-| under the gate | 1 | packaging loses `Apache-2.0` (its `LICENSE` points to the two texts) |
-| a tie, a near miss, a short text | 0 | nothing in this corpus decides |
-
-- A file of several texts stands before an id in 2 roots: ml-dtypes
-  (`LICENSE.eigen`, `MPL-2.0`, a bundled part's) and numpy (bundled
-  parts' files). Ending the search there loses no id of the root's
-  own.
-- The first id is not the whole answer in 6 roots, whose files give
-  more than one: packaging is the one dual licence (`Apache-2.0`
-  taken, `BSD-2-Clause` left, `Apache-2.0 OR BSD-2-Clause` stated);
-  onnx's `NOTICE` reads `BSD-3-Clause`; flit-core, h5py, numpy and pip
-  hold bundled parts' files.
-
-So no outcome but "several texts" can end the search without losing a
-right id here, and "no row" must not: it is how prose files are
-skipped. The three kinds the question names beside it (a near-tie, a
-score under the gate, a short text) decide one root between them.
-Limits: an installed distribution's files are in path order, the
-order of its `License-File` fields is not recorded; the dependency
-route runs this search only where the metadata states no id; each
-file is read with nothing stated.
-
-## The line for each licence file read, counted (D11)
-
-The plan proposes one `INFO:` line for each licence file read for the
-root, and for a dependency only with `-v`. Counted, not written
-(`_sweep_lines.py`):
-
-- **Roots.** Of the 89 targets that are not the environment, 62 have
-  one licence file, one has two, one has three and 25 have none: a
-  line or none for all but two, three at most. Today 63 of the 90
-  targets write no `INFO:` or `WARNING:` line at all and the most is
-  five, so the line is the only one for most runs.
-- **Dependencies with `-v`**, the 163 of the installed environment:
-
-| Files read | Lines |
-| --- | ---: |
-| every licence file | 229 |
-| up to the end of today's search (the first id, or several texts) | 174 |
-| the same, only where the metadata states no id (today's route) | 3 |
-
-Of the 229: 187 give an id, 14 have no row (prose), 13 hold several
-texts, 8 are a notice, 6 are under the gate and one is short. So 28
-would be a D8 case (several texts, a notice, under the gate, short),
-and the estimate of "150 lines or more" holds for either rule that
-reads the files of every dependency.
+Split out: [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
+holds what a wheel root would gain were its licence files read, the
+search for the next licence file, and the count of the line proposed
+for each file read.
 
 ## The thresholds
 
@@ -431,19 +331,20 @@ and the gate (D10).
   with that sweep's.
 - Real wheels: every wheel target is built by the harness. Real
   wheels' `METADATA` and licence files are covered at file level only
-  (the installed distributions; "D11: a wheel root" above).
+  (the installed distributions; the licence-files page).
 - Hugging Face, Git and PyPI URL targets, `embed-wheel --project-dir`,
   the Hatchling hook and the CLI: not swept (library API, local targets).
 - The stated values are 11; the adoption sweep used 13 to 16 others.
-- Thresholds: tried on six real notices, all Apache 2.0, and on 65
+- Thresholds: tried on six real notices, all Apache 2.0, and on 66
   built texts. No real notice of another licence, no real near miss, no
   real tie and no real licence text in a project's own words is in the
   corpus. Rule X and its tie-break were tried on built headers of
   Apache 2.0, ECL 2.0, MPL 1.1 and 2.0, GPL 2 and 3, AGPL 3, LGPL 2.1
   and 3, EPL 1.0 and 2.0 and CDDL 1.0. The BSD and MIT licences give no
   header: a file says them with the text or a tag. The headers were
-  typed from the licences' own words, not fetched, and no real file was
-  found to check them against.
+  typed, not fetched (some are the licence's own, some its steward's
+  or a project's wording: the thresholds page says which), and no real
+  file was found to check them against.
 - The second condition of "matches nothing": the licence words are
   English, the built texts are nine, and the two conditions on a file's
   name cannot be tried on a built text.
@@ -462,8 +363,9 @@ and the gate (D10).
 - The harness imports one private name, `read_license_text` of
   `pitloom.extract._license_text_match`, and keeps copies of five
   private values (the 256 KiB cap, the 100-character floor, the 0.85
-  gate, the 0.8 fragment bound, the project route's file names); a test
-  compares each with its source. The corpus's name rule is wider than
+  gate, the 0.8 fragment bound, the project route's file names) and of
+  three private rules (the one-line statement, the `License-File`
+  lookup, the search); a test compares each with its source. The corpus's name rule is wider than
   Pitloom's (`NOTICE`, `LICENSE.APACHE`).
 - Mutation testing of the harness, the manual CLI checks and coverage
   of the new files were not run (no change under `src/`).

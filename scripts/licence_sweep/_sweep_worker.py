@@ -93,6 +93,7 @@ def _files(args: argparse.Namespace) -> list[dict[str, Any]]:
                 "kind": entry.kind,
                 "dist": entry.dist,
                 "version": entry.version,
+                "listed": entry.listed,
             }
         )
     return records

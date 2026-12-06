@@ -18,17 +18,19 @@ each gives), ``_sweep_wheels.py`` (D11, each file read alone).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import PurePosixPath
 from typing import Any
 
 from _sweep_counters import from_metadata, pep503
-from _sweep_search import PASSED_OVER, file_name, outcome, roots
+from _sweep_search import PASSED_OVER, file_name, outcome, place, roots
 
 Record = dict[str, Any]
 
 #: Which licence files of a dependency are read, so a line each: all of
-#: them; up to the file that ends today's search (the first id, or a
-#: file of several texts); and that only where the metadata states no
-#: id itself, which is when the dependency route reads them today.
+#: the corpus's; of those the dependency route reads, up to the file
+#: that ends today's search (the first id, or a file of several
+#: texts); and that only where the metadata states no id itself, which
+#: is when the dependency route reads them today.
 DEPENDENCY_RULES = (
     "every licence file",
     "up to the end of the search",
@@ -65,17 +67,25 @@ def _silent(records: list[Record], target: str) -> set[tuple[str, str]]:
 
 
 def root_lines(records: Iterable[Record]) -> dict[str, list[str]]:
-    """The targets but the environment, by how many licence files their
-    root has: a line each under the proposal. One line a target, with
-    the ``INFO:`` and ``WARNING:`` lines it writes today."""
+    """The targets but the environment, by how many of their root's
+    licence-named files the project route's names pick (``LICENSE``,
+    ``COPYING``...): the most lines a root would write, a line a file
+    read. One line a target: its kind (a wheel's files are not read to
+    an id today), its licence-named files, and the ``INFO:`` and
+    ``WARNING:`` lines it writes today. The environment target is
+    last, under a key of its own."""
     out: dict[str, list[str]] = {}
     for record in records:
-        if record["record"] != "target" or record["kind"] == "env":
+        if record["record"] != "target":
             continue
         today = sum(line.startswith(("INFO:", "WARNING:")) for line in record["stderr"])
-        files = len(record["licence_files"])
-        out.setdefault(f"a root with {files} licence file(s)", []).append(
-            f"{record['id']}: today={today}"
+        named = record["licence_files"]
+        read = sum(place(PurePosixPath(name).name) is not None for name in named)
+        key = f"a root with {read} file(s) the project route's names pick"
+        if record["kind"] == "env":
+            key = "the environment target"
+        out.setdefault(key, []).append(
+            f"{record['id']}: kind={record['kind']} named={len(named)} today={today}"
         )
     return {key: sorted(out[key]) for key in sorted(out)}
 
@@ -86,26 +96,27 @@ def dependency_lines(
     """The lines ``-v`` would add for the dependencies of *target*,
     under each of :data:`DEPENDENCY_RULES`, and under the first rule by
     what the file gives. One line a file: its distribution, its name
-    and what it gives alone."""
+    and what it gives alone. The search reads the files the dependency
+    route reads, in its order (``_sweep_search.roots``)."""
     records = list(records)
     silent = _silent(records, target)
     out: dict[str, list[str]] = {rule: [] for rule in DEPENDENCY_RULES}
     kinds: dict[str, list[str]] = {}
-    dists = (r for r in records if r["record"] == "file" and r["kind"] == "dist")
+    dists = [r for r in records if r["record"] == "file" and r["kind"] == "dist"]
+    for record in sorted(dists, key=lambda r: r["id"]):
+        given = outcome(record)
+        line = f"{record['dist']} {record['version']}: {file_name(record)}={given}"
+        out[DEPENDENCY_RULES[0]].append(line)
+        kinds.setdefault(f"every licence file, gives: {_kind(given)}", []).append(line)
     for root, files in roots(dists).items():
         gives = [outcome(record) for record in files]
         lines = [
             f"{root}: {file_name(r)}={g}" for r, g in zip(files, gives, strict=True)
         ]
-        key = (pep503(files[0]["dist"]), files[0]["version"])
         searched = lines[: _searched(gives)]
-        out[DEPENDENCY_RULES[0]].extend(lines)
+        key = (pep503(files[0]["dist"]), files[0]["version"])
         out[DEPENDENCY_RULES[1]].extend(searched)
         out[DEPENDENCY_RULES[2]].extend(searched if key in silent else [])
-        for line, given in zip(lines, gives, strict=True):
-            kinds.setdefault(f"every licence file, gives: {_kind(given)}", []).append(
-                line
-            )
     return {**out, **{key: kinds[key] for key in sorted(kinds)}}
 
 

@@ -1,0 +1,162 @@
+---
+Created: 2026-12-06
+Last-Modified: 2026-12-06
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# The licence sweep: a root's own licence files, measured
+
+See also: [licence-sweep.md](licence-sweep.md) (the harness, the corpus
+and the baseline every number here is read from; "Not checked" there
+covers this page too),
+[licence-sweep-thresholds.md](licence-sweep-thresholds.md) (the
+thresholds of D8), `scripts/licence_sweep/_sweep_wheels.py`,
+`_sweep_search.py` and `_sweep_lines.py` (the trials).
+
+Three trials on the records of one tree; none changes or runs a
+reading by Pitloom's wheel route.
+
+## D11: a wheel root, were its licence files read
+
+A wheel's own licence files give it no licence today. Two trials
+(`_sweep_wheels.py`) say what reading them would move; neither is a
+reading by Pitloom's wheel route.
+
+**The 23 built cases**, each as a wheel beside the same files as a
+project, whose root the project route reads:
+
+| The wheel, read as its project is | Cases |
+| --- | ---: |
+| gains a licence (it has none today) | 6 |
+| gains a concluded licence that agrees with the stated one | 4 |
+| gains a concluded licence and a conflict with the stated one | 7 |
+| the same (a notice or several texts with nothing stated that agrees, a tag line, no file) | 6 |
+
+The seven conflicts are those the project route gives today, the ones
+D1, D4 and D6 are about among them (a bare deprecated id, a stated
+exception, one term of a stated expression).
+
+**The 163 installed distributions**, each taken as a wheel root: what
+its Core Metadata states itself beside what each licence file of its
+`.dist-info` reads as alone, with nothing stated, by which files speak
+for it:
+
+| Outcome | Every licence file | The files a `License-File` field names | The files at the top |
+| --- | ---: | ---: | ---: |
+| States an id, every id read agrees | 132 | 119 | 134 |
+| States an id, a file reads as its other variant alone | 3 | 3 | 3 |
+| States an id, a file reads as one term of it | 2 | 2 | 2 |
+| States an id, a file reads as another | 6 | 5 | 2 |
+| States an id, no file gives an id | 11 | 10 | 13 |
+| States no id, the files give one id | 3 | 3 | 3 |
+| No licence file under the rule | 6 | 21 | 6 |
+
+- The middle column is what the dependency route reads today, where it
+  reads at all: 15 distributions have licence files and no
+  `License-File` field (RapidFuzz, onnx and wheel-filename among them),
+  so it reads none of theirs.
+- 3 gain a licence (html5rdf, pip-api, pyshacl); as dependencies they
+  have it from the file already, by the dependency route.
+- "Every licence file" makes 6 conflicts, 4 of them by a bundled
+  part's file deeper down (flit-core, h5py, numpy, pip). At the top 2
+  are left, each a second file beside the licence: ml-dtypes
+  `LICENSE.eigen` (`MPL-2.0`) and onnx `NOTICE` (`BSD-3-Clause`). By
+  the fields 5: the four, and ml-dtypes; onnx has no field.
+- The other variant (astroid, fickling, pylint: "or later" stated, the
+  text alone reads `-only`) is no conflict under the real call: the
+  search passes the stated licence to the reading, and a stated
+  variant settles a twin (`stated-twin`, as the built case of that
+  name shows). These three agree. One term (packaging, tqdm) is a
+  conflict or not by D6: 2 more or none.
+- No file gives an id, at the top: 4 are a notice of the stated id
+  (cachecontrol, msgpack, sortedcontainers, tzdata; rule X of D8a), 8
+  hold several texts, and certifi's reads as nothing.
+- A fourth rule, the files at the top named as a licence file, gives
+  the same counts as "at the top": it only leaves `AUTHORS` and
+  `CONTRIBUTORS` out.
+
+So in 137 of 163 (135 with every file, 122 by the fields) no file read
+alone speaks against the stated id; what D11 costs is between 2 and 8
+conflicts, by the file rule and by D6. That is not a concluded licence
+for each of them: "every id read agrees" also holds a root whose first
+file is several texts or a notice beside an agreeing one, and no
+search or join of a root's files was run here. Limits: installed
+distributions stand in for wheels (no real wheel is in the corpus),
+and each file is read alone with nothing stated.
+
+## The search for the next licence file (open decision 6)
+
+Today the search takes the first file that gives an id (a file of one
+line that looks like an id or an expression states it, before any
+reading); a file of several texts ends it with none, and any other
+file with no id is passed over. The trial (`_sweep_search.py`) puts
+each root's files in the order its search reads them, each with what
+it gives alone: for an installed distribution the files its
+`License-File` fields name, in the order of the fields (with no
+field, the root files the project route's names pick). Of 197 roots,
+26 have two files or more, all of them installed distributions (no
+sdist or fixture root has two files the project route reads). Where
+the rule decides:
+
+| A file of this kind comes before the id | Roots | Were it to end the search |
+| --- | ---: | --- |
+| no row from LicenseID (`AUTHORS`) | 4 | Pygments, beautifulsoup4, pip and pytest-cov lose their id |
+| a notice | 1 | tzdata loses `Apache-2.0`, the id of the notice itself |
+| under the gate | 1 | packaging loses `Apache-2.0` (its `LICENSE` points to the two texts) |
+| a tie, a near miss, a short text | 0 | nothing in this corpus decides |
+
+- Most distributions list `LICENSE` first and `AUTHORS`,
+  `CONTRIBUTORS` or `CHANGELOG` after (astroid, pylint, nodeenv,
+  stevedore): by path the prose would come first, by the fields it
+  does in the four above only.
+- A file of several texts stands before an id in 2 roots: ml-dtypes
+  (`LICENSE.eigen`, `MPL-2.0`, a bundled part's) and numpy (bundled
+  parts' files). Ending the search there loses no id of the root's
+  own.
+- The first id is not the whole answer in 5 roots, whose files give
+  more than one: packaging is the one dual licence (`Apache-2.0`
+  taken, `BSD-2-Clause` left, `Apache-2.0 OR BSD-2-Clause` stated);
+  flit-core, h5py, numpy and pip list bundled parts' files.
+
+So no outcome but "several texts" can end the search without losing a
+right id here, and "no row" must not: it is how prose files are
+skipped, in 4 roots. The three kinds the question names beside it (a
+near-tie, a score under the gate, a short text) decide one root
+between them. Limits: `CITATION.cff` and `codemeta.json`, which the
+project route reads first, are not modelled; the dependency route
+runs this search only where the metadata states no id; each file is
+read with nothing stated. Tests compare the one-line test, the order
+of a distribution's files and the end of the search with Pitloom's
+own (`tests/scripts/test_licence_sweep_search.py`).
+
+## The line for each licence file read, counted (D11)
+
+The plan proposes one `INFO:` line for each licence file read for the
+root, and for a dependency only with `-v`. Counted, not written
+(`_sweep_lines.py`):
+
+- **Roots.** By the names the project route reads today, no root
+  would write more than one line: of the 89 targets that are not the
+  environment, 63 have one such file and 26 have none (requests'
+  `NOTICE`, sniffio's `LICENSE.APACHE2` and `LICENSE.MIT` and
+  pydocstyle's `LICENSE-MIT` are named as licence files and read by
+  no route). 22 of the 63 are the built case wheels, whose file is not
+  read today; it would be under D11. Today 63 of the 89 write no
+  `INFO:` or `WARNING:` line at all (19 write one, 6 two, one four),
+  so the line is the only one for most runs. The environment target
+  is apart: it writes five today, by what is installed.
+- **Dependencies with `-v`**, the 163 of the installed environment:
+
+| Files read | Lines |
+| --- | ---: |
+| every licence file | 233 |
+| the files the dependency route reads, up to the end of today's search (the first id, or several texts) | 161 |
+| the same, only where the metadata states no id (today's route) | 3 |
+
+Of the 233: 188 give an id, 16 have no row (prose), 13 hold several
+texts, 8 are a notice, 6 are under the gate and 2 are short. So 29
+would be a D8 case (several texts, a notice, under the gate, short),
+and the estimate of "150 lines or more" holds for either rule that
+reads the files of every dependency.
