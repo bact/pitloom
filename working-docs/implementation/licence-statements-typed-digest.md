@@ -44,8 +44,8 @@ what-if or a built case showed, not a proposal.
 
 | # | Question | What was measured | Page |
 | ---: | --- | --- | --- |
-| 1 | A statement that names no licence (a vague classifier or `License` value) stands beside one that does. Its relation is `unknown` (D3, decision 7), so nothing is concluded. | 41 of 164 real distributions conclude nothing, for any reason (`unknown` 28, `several-texts` 8, `differs` 4, `no-statement` 1); 28 are freed by leaving such values out (19 installed and 4 sdist by the classifier alone, 1 by the value alone, 4 by both). For 12 of those, one statement is left and nothing agrees with it (httpx by the `License-File` list). After every what-if, ply and ml_dtypes still conclude nothing. | elements |
-| 2 | A file that holds several texts ends the conclusion (row 7), also where the metadata states one licence. | 8 installed; 6 for that reason only; mypy has two such files | elements |
+| 1 | A statement that names no licence (a vague classifier or `License` value) stands beside one that does. Its relation is `unknown` (D3, decision 7), so nothing is concluded. | 41 of 164 real distributions conclude nothing, for any reason (`unknown` 28, `several-texts` 8, `differs` 4, `no-statement` 1, by the `License-File` gathering of the sdist files); 28 are freed by leaving such values out (19 installed and 4 sdist by the classifier alone, 1 by the value alone, 4 by both). For 12 of those, one statement is left and nothing agrees with it (httpx by the `License-File` list). After every what-if, ply and ml_dtypes still conclude nothing, and sniffio (sdist) through how its classifiers were fed, not as a finding. | elements |
+| 2 | A file that holds several texts ends the conclusion (row 7), also where the metadata states one licence. | 8 installed; 6 for that reason only; mypy's one file not at the root is such a file too | elements |
 | 3 | Bundled parts: which licence files speak for the package (D11). | 6 installed list a file not at the root; for 3 those files are the only cause. A rule on the path is not enough: numpy and ml_dtypes | elements |
 | 4 | A stated value alone concludes (`sole-statement`); 0.25.2 writes only a declared licence there. | 325 file-and-value pairs; 9 installed and 3 or 4 sdist roots have no licence file | sweep, elements |
 | 5 | Which files are a distribution's statements. 0.25.2 reads a different set by route. | sdist: the `License-File` list and the root names 0.25.2 reads differ for 5 of 21 roots, no conclusion changes | elements |
@@ -67,7 +67,7 @@ several rows a rule of Pitloom's is needed either way:
 
 | What LicenseID 0.10.1 gives | Effect here | Page |
 | --- | --- | --- |
-| No family data: `BSD License` names nothing | the BSD-3-Clause case of the sweep: "with no family data this is D3 as ruled; it is a visible loss". It is part of question 1, not all of it: other vague values are `Public Domain`, `PSFL`, `Expat license`, and 12 of the 28 need a rule for one statement left alone | sweep, elements |
+| No family data: `BSD License` names nothing | the BSD-3-Clause case of the sweep: "With no family data this is D3 as ruled; it is a visible loss". It is part of question 1, not all of it: other vague values are `Public Domain`, `PSFL`, `Expat license`, and 12 of the 28 need a rule for one statement left alone | sweep, elements |
 | `variant_stated` is false for a whole GPL text, whether an "or later" notice is above, below or absent; `texts()` does not report the notice | rows 3, 11 and 14 | sweep, notice |
 | An "only" notice in prose is not read as stating the variant (four wordings, 0.8084 to 0.8231, or no match) | a file cannot say `-only` in prose; the mirror of row 14 concludes against the file's words | notice |
 | The GPL 3 header alone ties four ways; with a copyright line it is a notice at 0.8242 with no id | an input to rule X, which is a rule of Pitloom's | notice |
