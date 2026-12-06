@@ -30,7 +30,7 @@ Pitloom is changed: the three modules are wired into nothing.
 | Fact | Count | Page |
 | --- | --- | --- |
 | A file alone, convention `only`: the typed side loses or changes no id that 0.25.2 reads | of 238 distinct files: 167 the same, 49 both none, 22 gained, 0 lost | sweep |
-| The case table: rows as proposed | all but rows 3, 11 and 14, with row 5 open on rule X; of the cases with no row, the classifier beside the BSD-3-Clause text concludes nothing where 0.25.2 concludes | sweep |
+| The case table: rows as proposed, of the rows the 23 built cases cover | all but rows 3, 11 and 14; row 5 concludes from a notice through the provisional value, where the table says none. Row 6 has no built case (the three files of the corpus that tie conclude nothing), and row 15 only with the exception in the stated value. Beside the rows, the classifier with the BSD-3-Clause text concludes nothing where 0.25.2 concludes | sweep |
 | Real distributions: the typed side concludes another licence than 0.25.2 states | 0 of 164 (143 installed, 21 sdist roots) | elements |
 | Real distributions: the typed side concludes what 0.25.2 declares or concludes | 123 of 164 (107 installed, 16 sdist, by either gathering of the sdist files) | elements |
 | The three conventions give the same result for every real distribution | 164 of 164: none states a bare id or holds a bare GNU text without a stated variant | elements |
@@ -38,9 +38,10 @@ Pitloom is changed: the three modules are wired into nothing.
 
 ## What is open, with its count
 
-Each is a question for the plan of the code stage, roughly from the
-most real distributions touched to the fewest. The counts are what a
-what-if or a built case showed, not a proposal.
+Each is a question for the plan of the code stage. The first five
+touch real distributions; the last four were seen in built cases or
+probes only. The counts are what a what-if or a built case showed, not
+a proposal.
 
 | # | Question | What was measured | Page |
 | ---: | --- | --- | --- |
@@ -50,8 +51,8 @@ what-if or a built case showed, not a proposal.
 | 4 | A stated value alone concludes (`sole-statement`); 0.25.2 writes only a declared licence there. | 325 file-and-value pairs; 9 installed and 3 or 4 sdist roots have no licence file | sweep, elements |
 | 5 | Which files are a distribution's statements. 0.25.2 reads a different set by route. | sdist: the `License-File` list and the root names 0.25.2 reads differ for 5 of 21 roots, no conclusion changes | elements |
 | 6 | Rule X is not in the modules; the notice value is the withdrawn plain 0.90. | six restriction probes and three truncated texts declare an id; for a file alone, three real Apache notices declare an id only through it; with all statements of a real distribution, no conclusion and no rule changes at 0.0, 0.95 or above 1 (6 notices; the 3 that conclude do so because the metadata agrees) | sweep, elements |
-| 7 | The words over a GNU text (rows 3, 11 and 14). | on one built case (GPL 2), read apart at the title line, the three rows give the proposed licence (row 3 by `text-variant`, not the table's `sole-statement`); it needs a rule of Pitloom's for where the text starts and does not cover a notice after the text; no real file has the GNU notice there; one real file (dulwich) has a tag and a whole Apache text there | notice |
-| 8 | A one-line licence file is read by LicenseID (decision 8); 0.25.2 does not read it. | 16 demo projects in the corpus; no one-line file in 164 real distributions (3 files there hold a tag in prose and read by it) | sweep, elements |
+| 7 | The words over a GNU text (rows 3, 11 and 14). | on one built case (GPL 2), read apart at the title line, the three rows give the proposed licence (row 3 by `text-variant`, not the table's `sole-statement`); it needs a rule of Pitloom's for where the text starts (the pattern tried finds no title in a copy with CRLF line ends) and does not cover a notice after the text; no real file has the GNU notice there; one real file (dulwich) has a tag and a whole Apache text there | notice |
+| 8 | A one-line licence file is read by LicenseID (decision 8); 0.25.2 does not read it. | 16 demo projects in the corpus, none the root of a target; no one-line file in 164 real distributions (3 files there hold a tag in prose and read by it) | sweep, elements |
 | 9 | The convention on a stated bare id with no file (`GPL-2.0`). | 37 built pairs; none in 164 real distributions | sweep, elements |
 
 Two more that the pages name and did not count: one statement per
@@ -62,8 +63,10 @@ out.
 ## What depends on LicenseID 0.10.1
 
 Where an answer of LicenseID 0.10.1 limits what the modules can say.
-The pages do not measure what a better answer would give, and for
-several rows a rule of Pitloom's is needed either way:
+The pages do not measure what a better answer would give. For rows 3,
+11 and 14 either LicenseID says the variant or Pitloom reads the
+notice apart; rule X and a rule for one statement left alone are
+Pitloom's in any case:
 
 | What LicenseID 0.10.1 gives | Effect here | Page |
 | --- | --- | --- |
@@ -81,4 +84,12 @@ several rows a rule of Pitloom's is needed either way:
 - The statements were gathered by scratch scripts kept out of the
   repository. The files of an installed distribution came from
   Pitloom's own functions; the metadata was read by hand.
-- The baseline `base.jsonl` was taken as the harness wrote it.
+- Those scripts have no tests, and each count is from one run.
+- The sdist roots were not read through the project route itself.
+- Over a GNU text: only GPL 2 was built; not LGPL, AGPL or GFDL texts,
+  other titles, or a head with a second notice.
+- Row 6 of the case table as a built case, and row 15 with the
+  exception in the text.
+- watchdog and tzdata, absent from the corpus of the sweep page.
+- The baseline `base.jsonl` was taken as the harness wrote it, on
+  454d0e8; the licence code is the same on the trees measured.
