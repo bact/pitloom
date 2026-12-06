@@ -136,7 +136,7 @@ types-setuptools, typing_extensions; for numpy the files not at the
 root as well); or the `License` value only,
 with no licence file at all (flatbuffers, magika). httpx is the same
 among the sdists by the `License-File` list; by the files 0.25.2 reads
-it has `LICENSE.md` and, after the row, concludes by
+it has `LICENSE.md` and, with the classifier left out, concludes by
 `statements-agree`. For these
 nothing agrees with the one statement.
 
@@ -204,7 +204,7 @@ Counted for "Open for the plan" of the sweep page and for D11:
    make the classifier's relation `unknown`; a rule for a statement
    that is only `unknown` would decide these, and must say whether one
    remaining statement is enough.
-2. **Bundled parts** (D11, "the dependency setting needs a rule"): 6
+2. **Bundled parts** (D11 "needs a rule for which files speak for the package"): 6
    installed distributions list a licence file not at the root. For 3
    (pip, 20 such files of 22; h5py, 6 of 7; flit_core, 1 of 2) those
    files are the only cause. A rule on the path is not enough alone:
