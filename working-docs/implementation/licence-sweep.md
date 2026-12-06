@@ -296,6 +296,61 @@ plan-inputs page):
    with a whole text.
 3. Row 15, now run: the stated exception is dropped from the conclusion.
 
+## D11: a wheel root, were its licence files read
+
+A wheel's own licence files give it no licence today. Two trials
+(`_sweep_wheels.py`) say what reading them would move; neither is a
+reading by Pitloom's wheel route.
+
+**The 23 built cases**, each as a wheel beside the same files as a
+project, whose root the project route reads:
+
+| The wheel, read as its project is | Cases |
+| --- | ---: |
+| gains a licence (it has none today) | 6 |
+| gains a concluded licence that agrees with the stated one | 4 |
+| gains a concluded licence and a conflict with the stated one | 7 |
+| the same (a notice or several texts with nothing stated that agrees, a tag line, no file) | 6 |
+
+The seven conflicts are those the project route gives today, the ones
+D1, D4 and D6 are about among them (a bare deprecated id, a stated
+exception, one term of a stated expression).
+
+**The 163 installed distributions**, each taken as a wheel root: what
+its Core Metadata states itself beside what each licence file of its
+`.dist-info` reads as alone, by which files speak for it:
+
+| Outcome | Every licence file | Only the files at the top |
+| --- | ---: | ---: |
+| States an id, every id read agrees | 132 | 134 |
+| States an id, a file reads as its other variant | 3 | 3 |
+| States an id, a file reads as one term of it | 2 | 2 |
+| States an id, a file reads as another | 6 | 2 |
+| States an id, no file gives an id | 11 | 13 |
+| States no id, the files give one id | 3 | 3 |
+| No licence file | 6 | 6 |
+
+- 3 gain a licence (html5rdf, pip-api, pyshacl); as dependencies they
+  have it from the file already, by the dependency route.
+- "Every licence file" makes 6 conflicts, 4 of them by a bundled
+  part's file deeper down (flit-core, h5py, numpy, pip). At the top 2
+  are left, each a second file beside the licence: ml-dtypes
+  `LICENSE.eigen` (`MPL-2.0`) and onnx `NOTICE` (`BSD-3-Clause`).
+- The other variant (astroid, fickling, pylint: "or later" stated, the
+  text reads `-only`) and one term (packaging, tqdm) are a conflict or
+  not by D1 and D6, not by D11: 5 more or none.
+- No file gives an id, at the top: 4 are a notice of the stated id
+  (cachecontrol, msgpack, sortedcontainers, tzdata; rule X of D8a), 8
+  hold several texts, and certifi's reads as nothing.
+- A third rule, the files at the top named as a licence file, gives
+  the same counts: it only leaves `AUTHORS` and `CONTRIBUTORS` out.
+
+So for 134 of 163 the root would get a concluded licence equal to the
+stated one; what D11 costs is between 2 and 11 conflicts, by the file
+rule and by D1 and D6. Limits: installed distributions stand in for
+wheels (no real wheel is in the corpus), and each file is read alone,
+so no rule that joins a root's files was tried.
+
 ## The thresholds
 
 Split out: [licence-sweep-thresholds.md](licence-sweep-thresholds.md)
@@ -315,7 +370,7 @@ and the gate (D10).
   with that sweep's.
 - Real wheels: every wheel target is built by the harness. Real
   wheels' `METADATA` and licence files are covered at file level only
-  (the installed distributions).
+  (the installed distributions; "D11: a wheel root" above).
 - Hugging Face, Git and PyPI URL targets, `embed-wheel --project-dir`,
   the Hatchling hook and the CLI: not swept (library API, local targets).
 - The stated values are 11; the adoption sweep used 13 to 16 others.

@@ -234,11 +234,11 @@ def wheel_roots_without_licence(records: Iterable[Record]) -> Rows:
     return found
 
 
-def _pep503(name: str) -> str:
+def pep503(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _from_metadata(element: Record) -> list[str]:
+def from_metadata(element: Record) -> list[str]:
     """The declared SPDX expressions the metadata states itself: not a
     text element, not a custom ``LicenseRef-``, not read from a file."""
     from_file = {
@@ -261,7 +261,7 @@ def _dist_readings(records: Iterable[Record]) -> dict[tuple[str, str], Rows]:
         expression = record["readings"][""].get("expression")
         if record["kind"] != "dist" or not expression:
             continue
-        key = (_pep503(record["dist"]), record["version"])
+        key = (pep503(record["dist"]), record["version"])
         twins = sorted(str(t) for t in record["rows"][0].get("same_text") or [])
         file = {"file": record["id"], "read": expression, "twins": twins}
         readings.setdefault(key, []).append(file)
@@ -299,10 +299,10 @@ def metadata_against_file(
         if element["record"] != "element" or element["target"] != target:
             continue
         name = element["id"].split(" :: ", 1)[1].split(" ")
-        files = readings.get((_pep503(name[1]), name[2]), []) if len(name) == 3 else []
+        files = readings.get((pep503(name[1]), name[2]), []) if len(name) == 3 else []
         found.extend(
             _against(element, stated, file)
-            for stated in _from_metadata(element)
+            for stated in from_metadata(element)
             for file in files
             if str(file["read"]).casefold() != stated.casefold()
         )

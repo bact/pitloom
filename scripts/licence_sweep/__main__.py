@@ -59,6 +59,7 @@ from _sweep_diff import diff_records, render_diff
 from _sweep_probes import PROBES
 from _sweep_report import render_counters
 from _sweep_run import Plan, SweepError, Tree, sweep_tree, write_records
+from _sweep_wheels import wheel_trials
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -151,6 +152,7 @@ def _sweep(args: argparse.Namespace, work: Path) -> None:
         )
     base = swept["base"]
     found = counters(base)
+    found["trials"].update(wheel_trials(base))
     _write_json(args.out / "counters.json", found)
     _write_text(args.out / "counters.txt", render_counters(found, base[0]))
     for name, rows in found["lists"].items():
