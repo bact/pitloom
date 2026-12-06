@@ -30,12 +30,18 @@ what 0.25.2 writes for the same package.
   `PKG-INFO` (the root of an sdist target).
 - Statements of one element, each read alone by `read_statement()`:
   `License-Expression`; `License`; the classifiers, as one value, the
-  one `license_from_classifiers()` gives today; each `License-File`
-  the metadata lists, read from the distribution (under 256 KiB).
+  one `license_from_classifiers()` gives today; each licence file of
+  the distribution. For an installed distribution the files are those
+  Pitloom reads today, through its own `dist_license_files()` and
+  `read_dist_info_text()`: the `License-File` values in their order,
+  else the licence-named files at the `.dist-info` root (11
+  distributions list none and have one). For an sdist root, the
+  `License-File` values of `PKG-INFO`.
 - 0.25.2 takes the first of the three metadata values that states a
-  licence and reads no licence file of an installed distribution; the
-  typed side takes all of them as statements that must agree. That
-  difference is what this page measures.
+  licence, and reads a dependency's licence files only when that value
+  names no SPDX licence (`license_from_dist_files()`); the typed side
+  takes every one as a statement, and they must agree. That difference
+  is what this page measures.
 - A scratch script, kept out of the repository. The three conventions
   give the same result for all 164 elements: no element has a bare GNU
   text without a stated variant, and none states a bare id.
@@ -44,11 +50,11 @@ what 0.25.2 writes for the same package.
 
 | | Installed (143) | sdist roots (21) |
 | --- | ---: | ---: |
-| One statement | 11 | 1 |
-| Two | 85 | 13 |
-| Three or more | 47 | 7 |
-| No licence file listed | 20 | 4 |
-| One file | 100 | 14 |
+| One statement | 4 | 1 |
+| Two | 88 | 13 |
+| Three or more | 51 | 7 |
+| No licence file | 9 | 4 |
+| One file | 111 | 14 |
 | Two or more (at most 22: pip) | 23 | 3 |
 
 By source and outcome, installed distributions:
@@ -58,7 +64,7 @@ By source and outcome, installed distributions:
 | `License-Expression` | 81 | 0 | |
 | `License` | 42 (4 of them a whole text, matched) | 6 | |
 | Classifiers | 30 | 23 | |
-| A licence file | 155 | 20 | `several-texts` 12, `notice` 5, `not-read` 2 |
+| A licence file | 165 | 20 | `several-texts` 12, `notice` 6, `not-read` 2 |
 
 The values that name no licence LicenseID reads: the classifiers
 `Apache Software License` (14), `BSD License` (7), `Python Software
@@ -72,12 +78,12 @@ Foundation License`, `Public Domain`; the `License` values `BSD` (3),
 | Typed concludes what 0.25.2 concludes | 0 (0.25.2 concludes none here) | 13 |
 | Typed concludes what 0.25.2 declares | 107 | 3 |
 | Typed concludes another licence | 0 | 0 |
-| Typed concludes nothing: `unknown` | 21 | 4 |
+| Typed concludes nothing: `unknown` | 24 | 4 |
 | Typed concludes nothing: `several-texts` | 8 | 0 |
 | Typed concludes nothing: `differs` | 3 | 1 |
-| Typed concludes nothing: `no-statement` | 4 | 0 |
+| Typed concludes nothing: `no-statement` | 1 | 0 |
 
-The rules of the 107: `statements-agree` 91, `sole-statement` 9,
+The rules of the 107: `statements-agree` 97, `sole-statement` 3,
 `stated-twin` 4 (astroid and fickling `-or-later`, pylint
 `GPL-2.0-or-later`, pathspec `MPL-2.0`), `stated-agrees` 3
 (CacheControl, coverage, msgpack: an Apache notice the metadata agrees
@@ -94,17 +100,21 @@ rows are cumulative. They are what-ifs for the plan, not proposals.
 | Left out | Installed concluded | sdist concluded | Elements it frees |
 | --- | ---: | ---: | --- |
 | nothing (as built) | 107 | 16 | |
-| a classifier that names no SPDX id | 125 | 20 | 18 and 4: the classifier is `unknown` beside statements that agree (requests, huggingface_hub, httpx, dill, ...) |
-| a `License` value that names no SPDX id | 128 | 20 | mccabe (`Expat license`), nodeenv (`BSD`), pyelftools (`Public domain`) |
-| a file that holds several texts | 134 | 20 | auditwheel, librt, mypy, types-PyYAML, types-setuptools, typing_extensions |
-| a licence file not at the root (a path with `/`) | 138 | 20 | flit_core, h5py, pip, numpy: the files of bundled parts |
+| a classifier that names no SPDX id | 126 | 20 | 19 and 4: the classifier is `unknown` beside statements that agree (requests, huggingface_hub, httpx, dill, ...) |
+| a `License` value that names no SPDX id | 131 | 20 | defusedxml (`PSFL`), mccabe (`Expat license`), nodeenv and semantic-version (`BSD`), pyelftools (`Public domain`) |
+| a file that holds several texts | 137 | 20 | auditwheel, librt, mypy, types-PyYAML, types-setuptools, typing_extensions |
+| a licence file not at the root (a path with `/`) | 141 | 20 | flit_core, h5py, pip, numpy: the files of bundled parts |
+
+For defusedxml, rfc8785 and semantic-version the metadata holds only
+vague values; the id 0.25.2 declares for them comes from their licence
+file, which it reads because the metadata names no SPDX licence. The
+typed side reads the same file and concludes nothing while the vague
+value stands beside it.
 
 Still nothing after all four:
 
-- defusedxml, ply, rfc8785, semantic-version: every statement is a
-  value that names no SPDX id (`PSFL`, `BSD`, the classifier alone) and
-  there is no licence file. 0.25.2 declares a `LicenseRef-` for them,
-  and an id beside it where LicenseID resolved one.
+- ply: its one statement is `License: BSD`, and it has no licence
+  file. 0.25.2 declares a `LicenseRef-` for it.
 - ml_dtypes: `LICENSE.eigen` at the root is the MPL 2.0 text of a
   bundled part, beside `Apache-2.0` stated.
 - sniffio (sdist): two classifiers, which 0.25.2 joins with `AND`
@@ -115,7 +125,7 @@ Still nothing after all four:
 
 Counted for "Open for the plan" of the sweep page and for D11:
 
-1. **A vague classifier is the largest single cause** (22 of 41). It
+1. **A vague classifier is the largest single cause** (23 of 41). It
    is redundant in every case here: another statement of the same
    element names the licence. D2 makes its relation `unknown`; a rule
    for a statement that is only `unknown`, beside statements that
@@ -129,25 +139,27 @@ Counted for "Open for the plan" of the sweep page and for D11:
    metadata states one licence (8 installed; 6 of them only for that
    reason). Row 7 of the case table says "none"; these are packages
    whose `LICENSE` appends the texts of what they bundle.
-4. **A stated value with no licence file**: 20 installed elements have
-   no file statement: 9 conclude by `sole-statement`, 3 by
-   `statements-agree` (two metadata values), 8 conclude nothing (a
+4. **A stated value with no licence file**: 9 installed elements have
+   no file statement: 3 conclude by `sole-statement`, 3 by
+   `statements-agree` (two metadata values), 3 conclude nothing (a
    vague value). Of 4 sdist roots: 1, 2 and 1.
 5. **A stated bare id** (`GPL-2.0`): none in 164 elements.
 6. **A one-line licence file**: none. Three files hold an
    `SPDX-License-Identifier` tag in prose and read as that id: two
    `README.rst` and a `NOTICE` listed as `License-File` (boolean.py,
    pip-requirements-parser, license-expression).
-7. **Classifiers alone**: 3 installed distributions state nothing
-   else; 11 more have classifiers and files only.
-8. **The provisional notice value**: 5 notice statements in real
+7. **Classifiers alone**: no installed distribution states nothing
+   else; 14 have classifiers and files only.
+8. **The provisional notice value**: 6 notice statements in real
    distributions; the 3 that conclude do so because the metadata
    agrees (`stated-agrees`), not through the 0.90 value alone.
 
 ## Not checked
 
-- The statements were gathered by a scratch script, not by Pitloom:
-  how the code stage will order, label and scope them may differ. A
+- The statements were gathered by a scratch script. The files of an
+  installed distribution come from Pitloom's own functions; the
+  metadata fields and the sdist roots were read by hand, and how the
+  code stage will order, label and scope statements may differ. A
   classifier set is one statement here; one statement per classifier
   was not run.
 - The sdist roots were read from `PKG-INFO` and its `License-File`
