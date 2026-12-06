@@ -163,7 +163,7 @@ licence there, as the sweep found).
 | 14 | `GPL-2.0-only`, the text under an "or later" notice | `GPL-2.0-only`, `stated-twin` | the same | **not as proposed** (none) |
 | 15 | an exception stated | none, `differs` | stated / `GPL-2.0-only` | as proposed |
 | 16 | an expression, one term's text | the expression, `statements-agree` | expression / `MIT` | as proposed |
-| | a classifier (`BSD License`), the BSD-3-Clause text | none, `unknown` | a `LicenseRef-` / `BSD-3-Clause` | no family data (D2) |
+| | a classifier (`BSD License`), the BSD-3-Clause text | none, `unknown` | a `LicenseRef-` / `BSD-3-Clause` | no family data (D3) |
 | | a tag over another text | `Apache-2.0`, `sole-statement` | `Apache-2.0` / none | the tag wins, as today |
 | | stated, no file | `MIT`, `sole-statement` | `MIT` / none | see below |
 
@@ -194,7 +194,7 @@ not settle in so many words.
 4. **A classifier** is passed to the modules as its last segment (`BSD
    License`), which names nothing, so beside the BSD-3-Clause text
    nothing is concluded where 0.25.2 concludes `BSD-3-Clause`. With no
-   family data this is D2 as ruled; it is a visible loss.
+   family data this is D3 as ruled; it is a visible loss.
 5. **Rule X is not in the modules** (above): the notice value is the
    one thing in them known to be wrong against a ruling.
 

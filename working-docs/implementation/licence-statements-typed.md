@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-06
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,10 @@ See also:
 (the rulings D1 to D11 this builds),
 [licence-statements-typed-sweep.md](licence-statements-typed-sweep.md)
 (these modules run over the sweep corpus, and the mutation run repeated),
+[licence-statements-typed-elements.md](licence-statements-typed-elements.md)
+(every statement of each real distribution),
+[licence-statements-typed-notice-over-text.md](licence-statements-typed-notice-over-text.md)
+(rows 3, 11 and 14),
 `licence-sweep.md` in this folder (the before/after sweep, built
 beside this in another branch), [recurring-bug-patterns.md](recurring-bug-patterns.md).
 
