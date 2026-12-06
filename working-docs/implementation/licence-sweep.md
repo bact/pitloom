@@ -351,6 +351,42 @@ rule and by D1 and D6. Limits: installed distributions stand in for
 wheels (no real wheel is in the corpus), and each file is read alone,
 so no rule that joins a root's files was tried.
 
+## The search for the next licence file (open decision 6)
+
+Today the search takes the first file that gives an id; a file of
+several texts ends it with none, and any other file with no id is
+passed over. The trial (`_sweep_search.py`) puts each root's files in
+order, each with what it reads as alone. Of 200 roots, 25 have two
+files or more, all of them installed distributions (no sdist or
+fixture root has two files the project route reads). Where the rule
+decides:
+
+| A file of this kind comes before the id | Roots | Were it to end the search |
+| --- | ---: | --- |
+| no row from LicenseID (`AUTHORS`, `CONTRIBUTORS`, `CHANGELOG`) | 11 | all 11 lose their id; path order puts these names first |
+| a notice | 2 | tzdata and watchdog lose `Apache-2.0`, the id of the notice itself |
+| under the gate | 1 | packaging loses `Apache-2.0` (its `LICENSE` points to the two texts) |
+| a tie, a near miss, a short text | 0 | nothing in this corpus decides |
+
+- A file of several texts stands before an id in 2 roots: ml-dtypes
+  (`LICENSE.eigen`, `MPL-2.0`, a bundled part's) and numpy (bundled
+  parts' files). Ending the search there loses no id of the root's
+  own.
+- The first id is not the whole answer in 6 roots, whose files give
+  more than one: packaging is the one dual licence (`Apache-2.0`
+  taken, `BSD-2-Clause` left, `Apache-2.0 OR BSD-2-Clause` stated);
+  onnx's `NOTICE` reads `BSD-3-Clause`; flit-core, h5py, numpy and pip
+  hold bundled parts' files.
+
+So no outcome but "several texts" can end the search without losing a
+right id here, and "no row" must not: it is how prose files are
+skipped. The three kinds the question names beside it (a near-tie, a
+score under the gate, a short text) decide one root between them.
+Limits: an installed distribution's files are in path order, the
+order of its `License-File` fields is not recorded; the dependency
+route runs this search only where the metadata states no id; each
+file is read with nothing stated.
+
 ## The thresholds
 
 Split out: [licence-sweep-thresholds.md](licence-sweep-thresholds.md)

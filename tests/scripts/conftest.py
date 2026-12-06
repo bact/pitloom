@@ -93,6 +93,7 @@ _SWEEP_MODULES = (
     "_sweep_probe_headers",
     "_sweep_probe_texts",
     "_sweep_wheels",
+    "_sweep_search",
 )
 
 

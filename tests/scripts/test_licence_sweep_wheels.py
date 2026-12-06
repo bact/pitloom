@@ -4,7 +4,8 @@
 
 """The trials of D11 in the licence sweep harness
 (``scripts/licence_sweep/_sweep_wheels.py``): a wheel root beside its
-project, and an installed distribution taken as a wheel root.
+project, and an installed distribution taken as a wheel root; and the
+search for the next licence file (``_sweep_search.py``).
 
 See also: ``test_licence_sweep_trials.py`` (the trials of D8),
 ``test_licence_sweep_records.py`` (the element records).
@@ -158,3 +159,74 @@ def test_an_installed_distribution_as_a_wheel_root(
     assert list(wheels.wheel_trials(records))[0] == (
         "a wheel root read as its project is (D11)"
     )
+
+
+def test_the_search_for_the_next_licence_file(sweep: dict[str, ModuleType]) -> None:
+    search = sweep["_sweep_search"]
+    far, near = _row("RPL-1.1", 0.74, 0.74), _row("MIT", 0.84, 0.8)
+    tie = [_row("MIT", 1.0, 1.0), _row("ISC", 1.0, 1.0)]
+
+    def sdist(path: str, rows: list[dict[str, Any]], **reading: Any) -> dict[str, Any]:
+        return {**_read(f"s.tar.gz!s-1/{path}", rows, **reading), "kind": "sdist"}
+
+    def given(dist: str, path: str, **changes: Any) -> dict[str, Any]:
+        return {**_dist(dist, f"licenses/{path}"), **changes}
+
+    files = [
+        # In path order: prose, a notice, then the id.
+        _dist("a", "licenses/AUTHORS"),
+        given(
+            "a",
+            "COPYING",
+            rows=[_row("MIT", 1.0, 1.0)],
+            readings={"": {"notice": "MIT"}},
+        ),
+        _dist("a", "licenses/LICENSE", "MIT"),
+        # Several texts end the search; the id behind is lost today.
+        given("b", "LICENSE", readings={"": {"several": ["MIT", "ISC"]}}),
+        _dist("b", "licenses/LICENSE.x", "ISC"),
+        # Every kind passed over, then two ids.
+        given("c", "A", rows=tie),
+        given("c", "B", rows=[near]),
+        given("c", "C", rows=[far]),
+        given("c", "D", chars=99),
+        given("c", "E", rows=[_row("MIT", 1.0, 0.9)]),
+        _dist("c", "licenses/F", "mit"),
+        _dist("c", "licenses/G", "ISC"),
+        # One file: no search. No id at all: nothing to lose.
+        _dist("d", "licenses/LICENSE", "MIT"),
+        _dist("e", "licenses/AUTHORS"),
+        _dist("e", "licenses/NOTICE"),
+        # The project route: by its order of names, root files only.
+        sdist("LICENSE.txt", [_row("ISC", 1.0, 1.0)], expression="ISC"),
+        sdist("COPYING", [_row("MIT", 1.0, 1.0)], expression="MIT"),
+        sdist("LICENSE", [far]),
+        sdist("vendor/LICENSE", [_row("X11", 1.0, 1.0)], expression="X11"),
+        sdist("NOTICE", [_row("X11", 1.0, 1.0)], expression="X11"),
+        {**_dist("p", "licenses/LICENSE", "MIT"), "kind": "probe"},
+    ]
+    found = search.search_trial(files)
+    assert found["two files or more"] == [
+        "a 1.0: AUTHORS=no row COPYING=a notice LICENSE=MIT -> MIT",
+        "b 1.0: LICENSE=several texts LICENSE.x=ISC -> -",
+        "c 1.0: A=a tie B=a near miss C=under the gate D=short E=nothing"
+        " F=mit G=ISC -> mit",
+        "e 1.0: AUTHORS=no row NOTICE=no row -> -",
+        "s.tar.gz: LICENSE=under the gate LICENSE.txt=ISC COPYING=MIT -> ISC",
+    ]
+    roots = {
+        key: [line.split(":")[0] for line in lines]
+        for key, lines in found.items()
+        if key != "two files or more"
+    }
+    assert roots == {
+        "an id is found after: a notice": ["a 1.0"],
+        "an id is found after: a tie": ["c 1.0"],
+        "an id is found after: a near miss": ["c 1.0"],
+        "an id is found after: under the gate": ["c 1.0", "s.tar.gz"],
+        "an id is found after: no row": ["a 1.0"],
+        "an id is found after: short": ["c 1.0"],
+        "an id is found after: nothing": ["c 1.0"],
+        "an id stands behind a file of several texts": ["b 1.0"],
+        "the files give more than one id": ["c 1.0", "s.tar.gz"],
+    }
