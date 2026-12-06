@@ -5,7 +5,8 @@
 """The trials of D11 in the licence sweep harness
 (``scripts/licence_sweep/_sweep_wheels.py``): a wheel root beside its
 project, and an installed distribution taken as a wheel root; and the
-search for the next licence file (``_sweep_search.py``).
+search for the next licence file (``_sweep_search.py``) and the lines
+proposed for each file read (``_sweep_lines.py``).
 
 See also: ``test_licence_sweep_trials.py`` (the trials of D8),
 ``test_licence_sweep_records.py`` (the element records).
@@ -229,4 +230,59 @@ def test_the_search_for_the_next_licence_file(sweep: dict[str, ModuleType]) -> N
         "an id is found after: nothing": ["c 1.0"],
         "an id stands behind a file of several texts": ["b 1.0"],
         "the files give more than one id": ["c 1.0", "s.tar.gz"],
+    }
+
+
+def test_the_lines_proposed_for_each_licence_file_read(
+    sweep: dict[str, ModuleType],
+) -> None:
+    lines = sweep["_sweep_lines"]
+
+    def target(name: str, kind: str, files: int, *stderr: str) -> dict[str, Any]:
+        return {
+            "record": "target",
+            "id": name,
+            "kind": kind,
+            "licence_files": ["LICENSE", "COPYING", "NOTICE"][:files],
+            "stderr": list(stderr),
+        }
+
+    from_file = {"role": "declared", "value": "MIT", "on": "rel", "keys": {"file": "x"}}
+    records = [
+        target("p", "project", 1, "INFO: a", "WARNING: b", "ERROR: c", "detail"),
+        target("w", "wheel", 0),
+        target("s", "sdist", 3),
+        target("env:installed", "env", 0, "INFO: a"),
+        # States an id itself: the dependency route reads no file today.
+        _element("env:installed", "a 1.0", declared=["MIT"]),
+        _dist("a", "licenses/AUTHORS"),
+        _dist("a", "licenses/LICENSE", "MIT"),
+        _dist("a", "licenses/vendor/LICENSE", "ISC"),
+        # States none: read today, up to the file of several texts.
+        _element("env:installed", "My.B 1.0", declared=["MIT"], provenance=[from_file]),
+        {**_dist("my_b", "LICENSE"), "readings": {"": {"several": ["MIT", "ISC"]}}},
+        _dist("my_b", "NOTICE", "MIT"),
+        _element("env:installed", "root 1.0", root=True),
+        _element("fixture:x", "a 1.0"),
+    ]
+    roots, dependencies = lines.line_trials(records).values()
+    assert roots == {
+        "a root with 0 licence file(s)": ["w: today=0"],
+        "a root with 1 licence file(s)": ["p: today=2"],
+        "a root with 3 licence file(s)": ["s: today=0"],
+    }
+    every, searched, today = lines.DEPENDENCY_RULES
+    assert dependencies[every] == [
+        "a 1.0: AUTHORS=no row",
+        "a 1.0: LICENSE=MIT",
+        "a 1.0: vendor/LICENSE=ISC",
+        "my_b 1.0: LICENSE=several texts",
+        "my_b 1.0: NOTICE=MIT",
+    ]
+    assert dependencies[searched] == [*dependencies[every][:2], dependencies[every][3]]
+    assert dependencies[today] == ["my_b 1.0: LICENSE=several texts"]
+    assert {k: len(v) for k, v in dependencies.items() if "gives" in k} == {
+        "every licence file, gives: an id": 3,
+        "every licence file, gives: no row": 1,
+        "every licence file, gives: several texts": 1,
     }

@@ -387,6 +387,31 @@ order of its `License-File` fields is not recorded; the dependency
 route runs this search only where the metadata states no id; each
 file is read with nothing stated.
 
+## The line for each licence file read, counted (D11)
+
+The plan proposes one `INFO:` line for each licence file read for the
+root, and for a dependency only with `-v`. Counted, not written
+(`_sweep_lines.py`):
+
+- **Roots.** Of the 89 targets that are not the environment, 62 have
+  one licence file, one has two, one has three and 25 have none: a
+  line or none for all but two, three at most. Today 63 of the 90
+  targets write no `INFO:` or `WARNING:` line at all and the most is
+  five, so the line is the only one for most runs.
+- **Dependencies with `-v`**, the 163 of the installed environment:
+
+| Files read | Lines |
+| --- | ---: |
+| every licence file | 229 |
+| up to the end of today's search (the first id, or several texts) | 174 |
+| the same, only where the metadata states no id (today's route) | 3 |
+
+Of the 229: 187 give an id, 14 have no row (prose), 13 hold several
+texts, 8 are a notice, 6 are under the gate and one is short. So 28
+would be a D8 case (several texts, a notice, under the gate, short),
+and the estimate of "150 lines or more" holds for either rule that
+reads the files of every dependency.
+
 ## The thresholds
 
 Split out: [licence-sweep-thresholds.md](licence-sweep-thresholds.md)

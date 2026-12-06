@@ -103,7 +103,9 @@ def roots(files: Iterable[Record]) -> dict[str, list[Record]]:
     }
 
 
-def _name(record: Record) -> str:
+def file_name(record: Record) -> str:
+    """The file of *record* as a line shows it: its path under its
+    ``.dist-info`` (and ``licenses/``), else its name."""
     shown = str(record["id"])
     under = shown.partition(".dist-info/")[2].removeprefix("licenses/")
     return under or PurePosixPath(shown.rpartition("!")[2]).name
@@ -138,7 +140,9 @@ def search_trial(files: Iterable[Record]) -> dict[str, list[str]]:
         gives = [outcome(record) for record in records]
         ids = [g for g in gives if g != "several texts" and g not in PASSED_OVER]
         today, before = _today(gives)
-        shown = " ".join(f"{_name(r)}={g}" for r, g in zip(records, gives, strict=True))
+        shown = " ".join(
+            f"{file_name(r)}={g}" for r, g in zip(records, gives, strict=True)
+        )
         line = f"{root}: {shown} -> {today}"
         out["two files or more"].append(line)
         if today != "-":
