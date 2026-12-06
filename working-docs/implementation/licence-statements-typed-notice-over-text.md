@@ -81,7 +81,7 @@ below), 12 read as a GNU licence or hold one:
 | pylint (GPL 2), astroid (LGPL 2.1), fickling (LGPL 3) | the whole text | none |
 | numpy `LICENSE.txt` and its fixture copy | several texts, the GPL 3 text among them | the texts of other licences |
 | dulwich `COPYING` (a fixture) | a dual-licence file: the Apache 2.0 text, then the GPL 2 text | prose ("version 2.0 or later"), an `SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later` tag and the whole Apache text |
-| 5 probes | a notice alone | no title |
+| 5 probes | a notice or header alone (one reads as a tie) | no title |
 | 1 probe | the built case of rows 3, 11 and 14 | the "or later" notice |
 
 **No real file in this corpus has the GNU notice over a GNU text; one
@@ -124,7 +124,8 @@ astroid, fickling and pylint state their variant in the metadata
 ## Not checked
 
 - Real files with the notice wording: none was at hand. The corpus
-  holds three whole GNU texts alone, and dulwich's dual-licence file.
+  holds three whole GNU texts alone, dulwich's dual-licence file and
+  numpy's file of several texts.
 - Titles other than the four GNU ones; a head that holds a second
   notice. Tried once each, by a reviewer's scratch script: a copyright
   line, or a project name and a copyright line, before the notice

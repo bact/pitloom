@@ -110,7 +110,7 @@ count of a row is not, so the causes are given apart below the table.
 | Left out | Installed concluded | sdist concluded | Elements it frees |
 | --- | ---: | ---: | --- |
 | nothing (as built) | 107 | 16 | |
-| a classifier that names no SPDX id | 126 | 20 | 19 and 4: the classifier is `unknown` beside statements that agree (requests, huggingface_hub, httpx, dill, ...) |
+| a classifier that names no SPDX id | 126 | 20 | 19 and 4: the classifier is `unknown` beside the other statements, which agree or are one alone (requests, huggingface_hub, httpx, dill, ...) |
 | a `License` value that names no SPDX id | 131 | 20 | defusedxml (`PSFL`), mccabe (`Expat license`), nodeenv and semantic-version (`BSD`), pyelftools (`Public domain`); only mccabe by this row alone |
 | a file that holds several texts | 137 | 20 | auditwheel, librt, mypy, types-PyYAML, types-setuptools, typing_extensions |
 | a licence file not at the root (a path with `/`) | 141 | 20 | flit_core, h5py, pip: the files of bundled parts; numpy, which needs the row above as well |
@@ -132,10 +132,12 @@ with one statement that names a licence: a file only (colorama,
 pip_audit, rfc8785, safetensors, trove-classifiers, defusedxml,
 nodeenv, pyelftools, semantic-version); the metadata only, the file
 of several texts left out (librt, mypy, numpy, types-PyYAML,
-types-setuptools, typing_extensions); or the `License` value only,
+types-setuptools, typing_extensions; for numpy the files not at the
+root as well); or the `License` value only,
 with no licence file at all (flatbuffers, magika). httpx is the same
 among the sdists by the `License-File` list; by the files 0.25.2 reads
-it has `LICENSE.md` and concludes by `statements-agree`. For these
+it has `LICENSE.md` and, after the row, concludes by
+`statements-agree`. For these
 nothing agrees with the one statement.
 
 For ten installed elements 0.25.2 declares two licences: a
@@ -150,14 +152,16 @@ names a licence.
 
 Still nothing after all four:
 
-- ply: its one statement is `License: BSD`, and it has no licence
-  file. 0.25.2 declares a `LicenseRef-` for it.
+- ply: its one statement is `License: BSD`, which names no licence
+  (so the reason is `no-statement`), and it has no licence file.
+  0.25.2 declares a `LicenseRef-` for it.
 - ml_dtypes: `LICENSE.eigen` at the root is the MPL 2.0 text of a
   bundled part, beside `Apache-2.0` stated.
 - sniffio (sdist): an effect of how the classifiers were fed, not a
   finding. Its two classifiers were given as the one value
   `license_from_classifiers()` joins with `AND`
-  (`MIT AND LicenseRef-loom-classifier-Apache-Software-License`). That
+  (read as
+  `MIT AND LicenseRef-loom-classifier-Apache-Software-License`). That
   reads as an `id`, so the first row does not leave it out, though it
   holds the vague `Apache Software License`. 0.25.2 never writes that
   value for sniffio: it stops at `License`. Without the classifier
@@ -196,8 +200,8 @@ Counted for "Open for the plan" of the sweep page and for D11:
    out with a vague `License` value. Another statement of the same
    element names the licence in each case, but in 8 of the 23 it is
    the only one (7 installed, and httpx by the `License-File` list),
-   so nothing agrees with it. D2
-   makes the classifier's relation `unknown`; a rule for a statement
+   so nothing agrees with it. D3 and decision 7 of the modules' note
+   make the classifier's relation `unknown`; a rule for a statement
    that is only `unknown` would decide these, and must say whether one
    remaining statement is enough.
 2. **Bundled parts** (D11, "the dependency setting needs a rule"): 6
