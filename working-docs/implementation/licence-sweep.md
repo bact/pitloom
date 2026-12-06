@@ -309,8 +309,9 @@ plan-inputs page):
 
 Split out: [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
 holds what a wheel root would gain were its licence files read, the
-search for the next licence file, and the count of the line proposed
-for each file read.
+search for the next licence file, the same search with the stated
+licence, rules that join a root's files, and the count of the line
+proposed for each file read.
 
 ## The thresholds
 

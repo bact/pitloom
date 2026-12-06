@@ -29,6 +29,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from _sweep_corpus import SweepError
+from _sweep_stated import stated_of
 from _sweep_targets import Target, prepare
 
 __all__ = ["Plan", "SweepError", "Tree", "sweep_tree", "write_records"]
@@ -204,6 +205,24 @@ def _sweep_target(
     return [summary, *(mask_deep(r, masks) for r in records[1:])]
 
 
+def read_stated(
+    tree: Tree, plan: Plan, work: Path, wanted: dict[str, str]
+) -> dict[str, dict[str, Any]]:
+    """Each corpus file of *wanted* (shown path to a stated licence)
+    read by *tree* with that licence stated: by shown path, the stated
+    value and the reading. One worker; ``{}`` for nothing wanted."""
+    if not wanted:
+        return {}
+    asked = work / "stated.json"
+    asked.write_bytes(json.dumps(wanted, sort_keys=True).encode("ascii"))
+    args = ("stated", "--corpus-root", str(plan.corpus_root), "--stated", str(asked))
+    found = _worker(tree, work, work / "stated.jsonl", *args)[0]
+    check_tree(tree, found[0])
+    return {
+        r["id"]: {"stated": r["stated"], "reading": r["reading"]} for r in found[1:]
+    }
+
+
 def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
     """Every record of *tree*, sorted by kind of record and id. *work*
     is this tree's own scratch folder: its working copies are made anew,
@@ -222,6 +241,10 @@ def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
             lambda t: _sweep_target(tree, t, work, masks), enumerate(targets)
         ):
             records.extend(part)
+    own = read_stated(tree, plan, work, stated_of(records))
+    for record in records:
+        if record["record"] == "file" and record["id"] in own:
+            record["own"] = own[record["id"]]
     return sorted(records, key=lambda r: (r["record"] != "meta", r["record"], r["id"]))
 
 

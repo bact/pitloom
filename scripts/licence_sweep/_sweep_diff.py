@@ -131,7 +131,10 @@ def _target(before: Record, after: Record) -> Iterator[Move]:
 def _file(before: Record, after: Record) -> Iterator[Move]:
     if before["sha256"] != after["sha256"]:
         yield "corpus file changed", before["sha256"], after["sha256"]
-    old, new = before["readings"], after["readings"]
+    # The reading with the distribution's own stated licence, where
+    # one was made, moves as one more reading.
+    old = {**before["readings"], "(own)": before.get("own")}
+    new = {**after["readings"], "(own)": after.get("own")}
     moved = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
     if moved:
         yield (

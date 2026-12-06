@@ -109,7 +109,7 @@ def reading_facts(reading: object) -> dict[str, Any]:
     return {k: plain(v) for k, v in sorted(fields.items()) if v not in (None, (), [])}
 
 
-def _read(read: Callable[..., object], text: str, stated: str) -> dict[str, Any]:
+def reading_of(read: Callable[..., object], text: str, stated: str) -> dict[str, Any]:
     """One reading of *text*; an exception is recorded, not raised, so a
     tree whose reader takes no ``stated`` still gives every other record."""
     try:
@@ -243,7 +243,7 @@ def file_record(entry: CorpusFile, raw: bytes, readers: Readers) -> dict[str, An
             "version": entry.version,
             "sha256": entry.sha256,
             "chars": len(text.strip()),
-            "readings": {s: _read(read, text, s) for s in ("", *STATED)},
+            "readings": {s: reading_of(read, text, s) for s in ("", *STATED)},
             "rows": [row_facts(row) for row in rows[:ROWS_KEPT]],
             "row_count": len(rows),
             "best_similarity": plain(max(similarities)) if similarities else None,

@@ -79,11 +79,20 @@ def states_an_id(line: str | None) -> bool:
     return bare or _OPERATOR.search(line) is not None
 
 
-def outcome(record: Record) -> str:
-    """What the file of *record* gives, read alone with nothing stated:
-    its id (stated in one line, or read from its text), ``several
-    texts`` or one of :data:`PASSED_OVER`."""
-    reading = record["readings"][""]
+def reading_of(record: Record, own: bool = False) -> Record:
+    """The reading of *record* with nothing stated; with *own*, the one
+    with its distribution's stated licence (``own``), where it has one."""
+    if own and record.get("own"):
+        return dict(record["own"]["reading"])
+    return dict(record["readings"][""])
+
+
+def outcome(record: Record, own: bool = False) -> str:
+    """What the file of *record* gives, read alone with nothing stated
+    (with *own*: with its distribution's stated licence, where it has
+    one): its id (stated in one line, or read from its text),
+    ``several texts`` or one of :data:`PASSED_OVER`."""
+    reading = reading_of(record, own)
     if states_an_id(record.get("line")):
         return str(record["line"])
     if reading.get("expression"):

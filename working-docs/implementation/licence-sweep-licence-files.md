@@ -13,9 +13,10 @@ and the baseline every number here is read from; "Not checked" there
 covers this page too),
 [licence-sweep-thresholds.md](licence-sweep-thresholds.md) (the
 thresholds of D8), `scripts/licence_sweep/_sweep_wheels.py`,
-`_sweep_search.py` and `_sweep_lines.py` (the trials).
+`_sweep_search.py`, `_sweep_lines.py` and `_sweep_stated.py` (the
+trials).
 
-Three trials on the records of one tree; none changes or runs a
+Five trials on the records of one tree; none changes or runs a
 reading by Pitloom's wheel route.
 
 ## D11: a wheel root, were its licence files read
@@ -130,6 +131,80 @@ runs this search only where the metadata states no id; each file is
 read with nothing stated. Tests compare the one-line test, the order
 of a distribution's files and the end of the search with Pitloom's
 own (`tests/scripts/test_licence_sweep_search.py`).
+
+## The search with the stated licence (D11)
+
+The trials above read each file alone with nothing stated. Pitloom
+passes the stated licence to each reading, so each file of an
+installed distribution is read once more with the one SPDX expression
+its Core Metadata states (229 of the 233 files; `own` in the file
+record), and the search is run over the files the dependency route
+reads, in its order (`_sweep_stated.py`). The 163 distributions, each
+taken as a root read as a project is:
+
+| The search, beside what is stated | Roots |
+| --- | ---: |
+| ends with the stated id | 139 |
+| ends with one term of the stated expression (packaging, tqdm) | 2 |
+| ends with another id: a conflict | 0 |
+| ends at a file of several texts, with none | 9 |
+| no file read gives an id (certifi, under the gate) | 1 |
+| states an id, the route reads no file | 8 |
+| states no id, ends with an id (html5rdf, pip-api, pyshacl) | 3 |
+| states no id, the route reads no file (ply) | 1 |
+
+- The stated licence moves 6 roots: three notices give the stated id
+  (cachecontrol, msgpack, sortedcontainers: `stated-agrees`) and three
+  twins are settled (astroid, fickling, pylint: `stated-twin`).
+- No root ends with an id its metadata does not name. The conflicts of
+  "each file read alone" above come from a second file or a bundled
+  part's, which the search does not reach: it stops at the first id
+  or at a file of several texts (and onnx, with no `License-File`
+  field, has no file on the route).
+- The 9 at several texts would get no concluded licence: auditwheel,
+  librt, ml-dtypes, mypy, numpy, python-dateutil, types-PyYAML,
+  types-setuptools and typing-extensions, each with a `LICENSE` that
+  holds its bundled parts' texts.
+- So D11 by today's search, on these 163: 139 concluded licences equal
+  to the stated one, 2 that D6 decides, and no new conflict.
+
+Limits: one stated expression a distribution (none states two here);
+the dependency route itself runs the search only where the metadata
+states no id, and passes the licence the classifiers name, not this
+one; installed distributions stand in for wheels.
+
+## Rules that join a root's files (D11)
+
+Today's rule is the first id. Where the files a root's route reads
+give more than one id, three wider rules were tried beside it, each
+compared with the terms of the stated expression (`join_trial`). 13
+roots have more than one id under the widest rule:
+
+| Rule | The stated expression, term for term | Some of its terms | An id it does not name | No id |
+| --- | ---: | ---: | ---: | ---: |
+| the first id (today) | 3 | 1 | 0 | 9 |
+| every id of a file at the top | 4 | 0 | 1 | 8 |
+| every id of a file the route reads | 1 | 0 | 5 | 7 |
+| the same, with the ids LicenseID names in a file of several texts | 1 | 0 | 12 | 0 |
+
+- packaging is the one dual licence: the first id gives `Apache-2.0`
+  alone, every wider rule gives both terms of `Apache-2.0 OR
+  BSD-2-Clause`. A join says which ids, not the operator.
+- "At the top" is right for flit-core, h5py and pip too (their other
+  ids are bundled parts' files deeper down) and wrong once: ml-dtypes
+  `LICENSE.eigen` (`MPL-2.0`) sits beside a `LICENSE` of several
+  texts.
+- Every file the route reads brings in an id the metadata does not
+  name in 5 roots, and with the ids of a file of several texts in 12
+  of the 13: numpy's
+  stated five-term expression is not what its files join to
+  (`BSD-3-Clause-Open-MPI`, `GPL-3.0-only` and `Apache-2.0` come in).
+- So a join at the top would complete one root (packaging) and add
+  one wrong id (ml-dtypes); no wider join is safe here. The 9 roots
+  with no first id are those of several texts above.
+
+Limits: 13 roots, one dual licence; the ids are compared as sets of
+terms, so `AND` and `OR` are not told apart.
 
 ## The line for each licence file read, counted (D11)
 
