@@ -17,6 +17,8 @@ See also:
 (every statement of each real distribution),
 [licence-statements-typed-notice-over-text.md](licence-statements-typed-notice-over-text.md)
 (rows 3, 11 and 14),
+[licence-statements-typed-digest.md](licence-statements-typed-digest.md)
+(what the three pages measured, for the plan),
 `licence-sweep.md` in this folder (the before/after sweep, built
 beside this in another branch), [recurring-bug-patterns.md](recurring-bug-patterns.md).
 
