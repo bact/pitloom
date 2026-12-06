@@ -36,12 +36,17 @@ what 0.25.2 writes for the same package.
   `read_dist_info_text()`: the `License-File` values in their order,
   else the licence-named files at the `.dist-info` root (11
   distributions list none and have one). For an sdist root, the
-  `License-File` values of `PKG-INFO`.
+  `License-File` values of `PKG-INFO`. That is not the set 0.25.2
+  reads for an sdist; see "The sdist roots through the files 0.25.2
+  reads" below.
 - 0.25.2 takes the first of the three metadata values that states a
-  licence, and reads a dependency's licence files only when that value
-  names no SPDX licence (`license_from_dist_files()`); the typed side
-  takes every one as a statement, and they must agree. That difference
-  is what this page measures.
+  licence (a placeholder such as `UNKNOWN` gives way to a later one),
+  and reads a dependency's licence files only when that value names no
+  SPDX licence and the classifiers do not name more than one
+  (`license_from_dist_files()`); it then takes the first file
+  LicenseID identifies and stops at a file of several texts. The typed
+  side takes every value and every file as a statement, and they must
+  agree. That difference is what this page measures.
 - A scratch script, kept out of the repository. The three conventions
   give the same result for all 164 elements: no element has a bare GNU
   text without a stated variant, and none states a bare id.
@@ -95,21 +100,45 @@ concludes. The cost is the 41 elements with no conclusion.
 ## Why 41 elements conclude nothing
 
 Each row leaves one more kind of statement out and counts again; the
-rows are cumulative. They are what-ifs for the plan, not proposals.
+rows are cumulative, in this order. They are what-ifs for the plan, not
+proposals. The totals (141 and 20) are the same in every order; the
+count of a row is not, so the causes are given apart below the table.
 
 | Left out | Installed concluded | sdist concluded | Elements it frees |
 | --- | ---: | ---: | --- |
 | nothing (as built) | 107 | 16 | |
 | a classifier that names no SPDX id | 126 | 20 | 19 and 4: the classifier is `unknown` beside statements that agree (requests, huggingface_hub, httpx, dill, ...) |
-| a `License` value that names no SPDX id | 131 | 20 | defusedxml (`PSFL`), mccabe (`Expat license`), nodeenv and semantic-version (`BSD`), pyelftools (`Public domain`) |
+| a `License` value that names no SPDX id | 131 | 20 | defusedxml (`PSFL`), mccabe (`Expat license`), nodeenv and semantic-version (`BSD`), pyelftools (`Public domain`); only mccabe by this row alone |
 | a file that holds several texts | 137 | 20 | auditwheel, librt, mypy, types-PyYAML, types-setuptools, typing_extensions |
-| a licence file not at the root (a path with `/`) | 141 | 20 | flit_core, h5py, pip, numpy: the files of bundled parts |
+| a licence file not at the root (a path with `/`) | 141 | 20 | flit_core, h5py, pip: the files of bundled parts; numpy, which needs the row above as well |
 
-For defusedxml, rfc8785 and semantic-version the metadata holds only
-vague values; the id 0.25.2 declares for them comes from their licence
-file, which it reads because the metadata names no SPDX licence. The
-typed side reads the same file and concludes nothing while the vague
-value stands beside it.
+What each of the 34 installed elements needs, at the least:
+
+| Left out | Elements |
+| --- | ---: |
+| the vague classifier | 19 |
+| the file of several texts | 6 |
+| the vague classifier and the vague `License` value | 4 (defusedxml, nodeenv, pyelftools, semantic-version) |
+| the files not at the root | 3 (flit_core, h5py, pip) |
+| the vague `License` value | 1 (mccabe) |
+| the file of several texts and the files not at the root | 1 (numpy) |
+
+**The what-if conclusions rest on fewer statements.** Of the 141, 20
+conclude by `sole-statement` (3 as built). The 17 new ones are left
+with one statement that names a licence: a file only (colorama,
+flatbuffers, magika, pip_audit, rfc8785, safetensors,
+trove-classifiers, defusedxml, nodeenv, pyelftools, semantic-version)
+or the metadata only, the file left out (librt, mypy, numpy,
+types-PyYAML, types-setuptools, typing_extensions). httpx is the same
+among the sdists. For these nothing agrees with the one statement; the
+row drops the only other witness.
+
+Ten installed elements have only vague metadata values (colorama,
+defusedxml, mccabe, nodeenv, pip_audit, pyelftools, rfc8785,
+safetensors, semantic-version, trove-classifiers). The id 0.25.2
+declares for them comes from their licence file, which it reads because
+the metadata names no SPDX licence. The typed side reads the same file
+and concludes nothing while the vague value stands beside it.
 
 Still nothing after all four:
 
@@ -117,24 +146,57 @@ Still nothing after all four:
   file. 0.25.2 declares a `LicenseRef-` for it.
 - ml_dtypes: `LICENSE.eigen` at the root is the MPL 2.0 text of a
   bundled part, beside `Apache-2.0` stated.
-- sniffio (sdist): two classifiers, which 0.25.2 joins with `AND`
-  (`MIT AND LicenseRef-loom-classifier-Apache-Software-License`),
-  beside `MIT OR Apache-2.0` stated and one file per term.
+- sniffio (sdist): an effect of how the classifiers were fed, not a
+  finding. Its two classifiers were given as the one value
+  `license_from_classifiers()` joins with `AND`
+  (`MIT AND LicenseRef-loom-classifier-Apache-Software-License`). That
+  reads as an `id`, so the first row does not leave it out, though it
+  holds the vague `Apache Software License`. 0.25.2 never writes that
+  value for sniffio: it stops at `License`. Without the classifier
+  statement sniffio concludes `Apache-2.0 OR MIT` by
+  `statements-agree`, and the sdist column ends at 21.
+
+## The sdist roots through the files 0.25.2 reads
+
+The sdist column above takes the `License-File` list of `PKG-INFO`.
+0.25.2 reads something else for an sdist (`read_sdist()`): the
+licence-named files at the root, with `CITATION.cff` and
+`codemeta.json`, and never that list. Gathered that way:
+
+| | `License-File` list | Files 0.25.2 reads |
+| --- | ---: | ---: |
+| No licence file | 4 | 3 |
+| One file | 14 | 17 |
+| Two or more | 3 | 1 (black: `CITATION.cff` and `LICENSE`) |
+| One, two, three or more statements | 1, 13, 7 | 1, 11, 9 |
+| Concluded | 16 | 16 |
+| Nothing: `unknown`, `differs` | 4, 1 | 5, 0 |
+
+Five elements differ: httpx lists no file and has `LICENSE.md` at the
+root; sniffio is read through `LICENSE` only, not its three listed
+files; requests and pipenv lose `NOTICE` and `NOTICES`; black gains
+`CITATION.cff`, whose bytes were fed as a file text. No conclusion
+changes; sniffio's reason moves from `differs` to `unknown`.
 
 ## What this says to the open questions
 
 Counted for "Open for the plan" of the sweep page and for D11:
 
-1. **A vague classifier is the largest single cause** (23 of 41). It
-   is redundant in every case here: another statement of the same
-   element names the licence. D2 makes its relation `unknown`; a rule
-   for a statement that is only `unknown`, beside statements that
-   agree, would decide these.
-2. **Bundled parts** (D11, "the dependency setting needs a rule"): 4
-   installed distributions list the licence files of vendored code
-   (pip 22 files, numpy 17, h5py 7, flit_core 2) and differ from their
-   own stated licence only through those. A rule on the path is not
-   enough alone: ml_dtypes keeps its bundled text at the root.
+1. **A vague classifier is the largest single cause**: 23 of 41 are
+   freed by leaving it out alone (19 and 4), and 4 more need it left
+   out with a vague `License` value. Another statement of the same
+   element names the licence in each case, but in 8 of the 23 it is
+   the only one (7 installed and httpx), so nothing agrees with it. D2
+   makes the classifier's relation `unknown`; a rule for a statement
+   that is only `unknown` would decide these, and must say whether one
+   remaining statement is enough.
+2. **Bundled parts** (D11, "the dependency setting needs a rule"): 6
+   installed distributions list a licence file not at the root. For 3
+   (pip, 20 such files of 22; h5py, 6 of 7; flit_core, 1 of 2) those
+   files are the only cause. A rule on the path is not enough alone:
+   numpy (16 of 17) also has a root `LICENSE.txt` of several texts,
+   and ml_dtypes keeps its bundled text at the root. mypy and
+   ast_serialize list one such file each and it is not their cause.
 3. **A file of several texts ends the conclusion** even where the
    metadata states one licence (8 installed; 6 of them only for that
    reason). Row 7 of the case table says "none"; these are packages
@@ -142,7 +204,9 @@ Counted for "Open for the plan" of the sweep page and for D11:
 4. **A stated value with no licence file**: 9 installed elements have
    no file statement: 3 conclude by `sole-statement`, 3 by
    `statements-agree` (two metadata values), 3 conclude nothing (a
-   vague value). Of 4 sdist roots: 1, 2 and 1.
+   vague value). Of the sdist roots, by the `License-File` list: 4,
+   with 1, 2 and 1; by the files 0.25.2 reads: 3, with 1, 2 and 0
+   (httpx has a file).
 5. **A stated bare id** (`GPL-2.0`): none in 164 elements.
 6. **A one-line licence file**: none. Three files hold an
    `SPDX-License-Identifier` tag in prose and read as that id: two
@@ -152,7 +216,9 @@ Counted for "Open for the plan" of the sweep page and for D11:
    else; 14 have classifiers and files only.
 8. **The provisional notice value**: 6 notice statements in real
    distributions; the 3 that conclude do so because the metadata
-   agrees (`stated-agrees`), not through the 0.90 value alone.
+   agrees (`stated-agrees`), not through the 0.90 value alone. With
+   the value at 0.0, 0.95 or above 1, no conclusion and no rule
+   changes in the 164 elements.
 
 ## Not checked
 
@@ -162,12 +228,13 @@ Counted for "Open for the plan" of the sweep page and for D11:
   code stage will order, label and scope statements may differ. A
   classifier set is one statement here; one statement per classifier
   was not run.
-- The sdist roots were read from `PKG-INFO` and its `License-File`
-  list, not through the project route, which looks for 16 file names
-  at the root.
+- The sdist roots were not read through the project route itself;
+  the second gathering uses its file set (`scan_archive()`,
+  `license_source_names()`) and reads the metadata by hand.
 - The wheel route, the project route from source, Hub models.
-- Rule X is not in the modules; the five notice statements are read
-  with the provisional value.
+- Rule X is not in the modules; the six notice statements are read
+  with the provisional value (five declare an id through it; the
+  `NOTICE.txt` of coverage, at 0.8647, does not).
 - The what-if rows drop statements before `conclude()`; a real rule
   would also say what it writes (an `INFO:`, a conflict record) for
   what it drops.

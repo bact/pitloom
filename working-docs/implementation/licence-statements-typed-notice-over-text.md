@@ -52,9 +52,11 @@ times itself, in its terms and its appendix.
 | the "version 2 only" notice | a notice, candidate `GPL-2.0`, `variant_stated` false, `similarity` 0.8134: no id |
 
 With the head and the text as two statements of one file, `conclude()`
-gives the proposed cell of each row, under every convention:
+gives the proposed cell of each row. The "Head apart" column is the
+same under every convention; the "One statement" column is convention
+`only`:
 
-| Row | Stated | One statement (as built) | Head apart | Proposed |
+| Row | Stated | One statement (as built, `only`) | Head apart | Proposed |
 | --- | --- | --- | --- | --- |
 | 3 | nothing | `GPL-2.0-only`, `variant-default` | `GPL-2.0-or-later`, `text-variant` | `GPL-2.0-or-later` |
 | 11 | `GPLv2` | `GPL-2.0-only`, `variant-default` | `GPL-2.0-or-later`, `text-variant` | `GPL-2.0-or-later`, `text-variant` |
@@ -63,12 +65,16 @@ gives the proposed cell of each row, under every convention:
 | | `MIT` | none, `differs` | none, `differs` | |
 
 The rule named for row 3 is `text-variant`, where the table says
-`sole-statement`: the file is two statements once it is split.
+`sole-statement`: the file is two statements once it is split. As one
+statement, rows 3 and 11 give `GPL-2.0-or-later` by `variant-default`
+under convention `or-later`, and `GPL-2.0` under `none` (by
+`sole-statement` and `statements-agree`).
 
 ## How often the shape occurs
 
-Of the 238 distinct files of the corpus, 11 read as a GNU licence or
-hold one:
+Of the 247 distinct files of the corpus (419 files; four of the
+probes below were added after the sweep page's 238), 11 read as a GNU
+licence or hold one:
 
 | Files | What they are | Words over the title |
 | --- | --- | --- |
@@ -90,11 +96,16 @@ astroid, fickling and pylint state their variant in the metadata
   (GPL 2, GPL 3, LGPL 2.1, LGPL 3).
 - It does not cover a notice placed after the text, and the appendix
   of the GPL is itself such a notice, as a template.
-- An "only" notice is not read as stating the variant, in the one
-  wording tried. So a file cannot say `-only` in words that the modules
-  take: the mirror of row 14 (`GPL-2.0-or-later` stated, the "only"
-  notice over the text, head apart) concludes `GPL-2.0-or-later` by
-  `stated-twin`, as run, where the words differ from the stated value.
+- An "only" notice in prose is not read as stating the variant, in
+  the four wordings tried (one `no-match`, three a notice with
+  candidate `GPL-2.0`, at 0.8084 to 0.8231). So the mirror of row 14
+  (`GPL-2.0-or-later` stated, the "only" notice over the text, head
+  apart) concludes `GPL-2.0-or-later` by `stated-twin`, as run, where
+  the words differ from the stated value. With nothing stated,
+  convention `or-later` concludes `GPL-2.0-or-later` by
+  `variant-default`, against the file's own words. A head of
+  `SPDX-License-Identifier: GPL-2.0-only` is read as that id, and
+  gives none, `differs`, beside `GPL-2.0-or-later` stated.
 - The alternative is the request to LicenseID: say the variant, and
   where it is said, for a whole text with a notice beside it.
 - Two more facts from the probes, for rule X: the GPL 3 header alone
@@ -106,8 +117,12 @@ astroid, fickling and pylint state their variant in the metadata
 
 - Real files with the shape: none was at hand. The corpus holds three
   whole GNU texts.
-- Titles other than the four GNU ones; a head that holds a copyright
-  line, a project name or a second notice; a file with CRLF line ends.
+- Titles other than the four GNU ones; a head that holds a second
+  notice. Tried once each, by a reviewer's scratch script: a copyright
+  line, or a project name and a copyright line, before the notice
+  makes the head a notice with no id (0.888, 0.789), and the built
+  case still concludes `GPL-2.0-or-later` by `text-variant`; in a copy
+  with CRLF line ends the scratch pattern finds no title, so no head.
 - The LGPL, AGPL and GFDL texts under a notice: only GPL 2 was built.
 - `conclude()` was given the head as a statement with the file's path;
   how the code stage labels two statements of one file is not designed.
