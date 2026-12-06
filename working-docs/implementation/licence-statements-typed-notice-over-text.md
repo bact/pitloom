@@ -72,19 +72,27 @@ under convention `or-later`, and `GPL-2.0` under `none` (by
 
 ## How often the shape occurs
 
-Of the 247 distinct files of the corpus (419 files; four of the
-probes below were added after the sweep page's 238), 11 read as a GNU
-licence or hold one:
+Of the 247 distinct files of the corpus (419 files; nine probes were
+added after the sweep page's 238, four of them among the probes
+below), 12 read as a GNU licence or hold one:
 
 | Files | What they are | Words over the title |
 | --- | --- | --- |
 | pylint (GPL 2), astroid (LGPL 2.1), fickling (LGPL 3) | the whole text | none |
 | numpy `LICENSE.txt` and its fixture copy | several texts, the GPL 3 text among them | the texts of other licences |
+| dulwich `COPYING` (a fixture) | a dual-licence file: the Apache 2.0 text, then the GPL 2 text | prose ("version 2.0 or later"), an `SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later` tag and the whole Apache text |
 | 5 probes | a notice alone | no title |
 | 1 probe | the built case of rows 3, 11 and 14 | the "or later" notice |
 
-**No real file in this corpus has a notice over a GNU text.** The three
-rows are measured on a built case only. In the installed environment,
+**No real file in this corpus has the GNU notice over a GNU text; one
+states "or later" over it in another way.** dulwich's `COPYING` reads
+as `Apache-2.0 OR GPL-2.0-or-later` from its tag, `variant_stated`
+true, whole or split at the title; the part from the title reads as
+`GPL-2.0`, and `texts()` gives `Apache-2.0` and `GPL-2.0-only`. Its
+head by the title rule is a whole other licence text, not a notice. An
+earlier count missed it: the scratch filter matched an id only at the
+start of the expression. The three rows are measured on a built case
+only. In the installed environment,
 astroid, fickling and pylint state their variant in the metadata
 (`-or-later`), and the conclusion comes from there (`stated-twin`).
 
@@ -115,8 +123,8 @@ astroid, fickling and pylint state their variant in the metadata
 
 ## Not checked
 
-- Real files with the shape: none was at hand. The corpus holds three
-  whole GNU texts.
+- Real files with the notice wording: none was at hand. The corpus
+  holds three whole GNU texts alone, and dulwich's dual-licence file.
 - Titles other than the four GNU ones; a head that holds a second
   notice. Tried once each, by a reviewer's scratch script: a copyright
   line, or a project name and a copyright line, before the notice

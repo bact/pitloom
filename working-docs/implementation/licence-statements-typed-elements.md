@@ -43,10 +43,13 @@ what 0.25.2 writes for the same package.
   licence (a placeholder such as `UNKNOWN` gives way to a later one),
   and reads a dependency's licence files only when that value names no
   SPDX licence and the classifiers do not name more than one
-  (`license_from_dist_files()`); it then takes the first file
-  LicenseID identifies and stops at a file of several texts. The typed
-  side takes every value and every file as a statement, and they must
-  agree. That difference is what this page measures.
+  (`license_from_dist_files()`); it then takes the first file that
+  is a bare SPDX id or that LicenseID identifies, and stops at a file
+  of several texts. The file's id replaces a stated value that is
+  absent, a placeholder or a text that agrees; beside any other value
+  it is a second declared licence. The typed side takes every value
+  and every file as a statement, and they must agree. That difference
+  is what this page measures.
 - A scratch script, kept out of the repository. The three conventions
   give the same result for all 164 elements: no element has a bare GNU
   text without a stated variant, and none states a bare id.
@@ -126,19 +129,24 @@ What each of the 34 installed elements needs, at the least:
 **The what-if conclusions rest on fewer statements.** Of the 141, 20
 conclude by `sole-statement` (3 as built). The 17 new ones are left
 with one statement that names a licence: a file only (colorama,
-flatbuffers, magika, pip_audit, rfc8785, safetensors,
-trove-classifiers, defusedxml, nodeenv, pyelftools, semantic-version)
-or the metadata only, the file left out (librt, mypy, numpy,
-types-PyYAML, types-setuptools, typing_extensions). httpx is the same
-among the sdists. For these nothing agrees with the one statement; the
-row drops the only other witness.
+pip_audit, rfc8785, safetensors, trove-classifiers, defusedxml,
+nodeenv, pyelftools, semantic-version); the metadata only, the file
+of several texts left out (librt, mypy, numpy, types-PyYAML,
+types-setuptools, typing_extensions); or the `License` value only,
+with no licence file at all (flatbuffers, magika). httpx is the same
+among the sdists by the `License-File` list; by the files 0.25.2 reads
+it has `LICENSE.md` and concludes by `statements-agree`. For these
+nothing agrees with the one statement.
 
-Ten installed elements have only vague metadata values (colorama,
-defusedxml, mccabe, nodeenv, pip_audit, pyelftools, rfc8785,
-safetensors, semantic-version, trove-classifiers). The id 0.25.2
-declares for them comes from their licence file, which it reads because
-the metadata names no SPDX licence. The typed side reads the same file
-and concludes nothing while the vague value stands beside it.
+For ten installed elements 0.25.2 declares two licences: a
+`LicenseRef-loom-text-` for a vague metadata value and the id of the
+licence file (colorama, defusedxml, mccabe, nodeenv, pip_audit,
+pyelftools, rfc8785, safetensors, semantic-version,
+trove-classifiers). The typed side reads the same file and concludes
+nothing while the vague value stands beside it; the what-if conclusion
+for them is one of the two declared values, the file's id. All but
+mccabe, whose classifier names `MIT`, have no metadata value that
+names a licence.
 
 Still nothing after all four:
 
@@ -153,8 +161,9 @@ Still nothing after all four:
   reads as an `id`, so the first row does not leave it out, though it
   holds the vague `Apache Software License`. 0.25.2 never writes that
   value for sniffio: it stops at `License`. Without the classifier
-  statement sniffio concludes `Apache-2.0 OR MIT` by
-  `statements-agree`, and the sdist column ends at 21.
+  statement sniffio concludes `Apache-2.0 OR MIT`, by
+  `statements-agree` with its listed files, and the sdist column ends
+  at 21.
 
 ## The sdist roots through the files 0.25.2 reads
 
@@ -186,7 +195,8 @@ Counted for "Open for the plan" of the sweep page and for D11:
    freed by leaving it out alone (19 and 4), and 4 more need it left
    out with a vague `License` value. Another statement of the same
    element names the licence in each case, but in 8 of the 23 it is
-   the only one (7 installed and httpx), so nothing agrees with it. D2
+   the only one (7 installed, and httpx by the `License-File` list),
+   so nothing agrees with it. D2
    makes the classifier's relation `unknown`; a rule for a statement
    that is only `unknown` would decide these, and must say whether one
    remaining statement is enough.
@@ -196,7 +206,9 @@ Counted for "Open for the plan" of the sweep page and for D11:
    files are the only cause. A rule on the path is not enough alone:
    numpy (16 of 17) also has a root `LICENSE.txt` of several texts,
    and ml_dtypes keeps its bundled text at the root. mypy and
-   ast_serialize list one such file each and it is not their cause.
+   ast_serialize list one such file each: ast_serialize concludes as
+   built, and mypy's (`mypy/typeshed/LICENSE`) is itself a file of
+   several texts, counted under item 3.
 3. **A file of several texts ends the conclusion** even where the
    metadata states one licence (8 installed; 6 of them only for that
    reason). Row 7 of the case table says "none"; these are packages
