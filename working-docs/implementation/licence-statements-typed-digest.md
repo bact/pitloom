@@ -38,11 +38,9 @@ Pitloom is changed: the three modules are wired into nothing.
 
 ## What is open, with its count
 
-Each is a question for the plan of the code stage. Rows 1 to 5
-are counted over real distributions; rows 6 to 9 rest mostly on built
-cases or probes, with the few real files named in their cells. The
-counts are what a what-if or a built case showed, not
-a proposal.
+Each is a question for the plan of the code stage. Each cell says
+whether its count is of real distributions, of built cases or of
+probes. The counts are what a run showed, not a proposal.
 
 | # | Question | What was measured | Page |
 | ---: | --- | --- | --- |
