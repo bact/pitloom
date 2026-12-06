@@ -17,7 +17,7 @@ licence file to an id today):
   root the project route does read (:func:`cases_trial`);
 - each installed distribution taken as a wheel root: what its Core
   Metadata states beside what each of its licence files reads as alone,
-  under three rules for which files speak for it
+  under four rules for which files speak for it
   (:func:`distributions_trial`).
 
 See also: ``_sweep_trials.py`` (the trials of D8), ``_sweep_counters.py``
