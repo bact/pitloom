@@ -30,7 +30,7 @@ Pitloom is changed: the three modules are wired into nothing.
 | Fact | Count | Page |
 | --- | --- | --- |
 | A file alone, convention `only`: the typed side loses or changes no id that 0.25.2 reads | of 238 distinct files: 167 the same, 49 both none, 22 gained, 0 lost | sweep |
-| The case table: rows as proposed, of the rows the 23 built cases cover | all but rows 3, 11 and 14; row 5 concludes from a notice through the provisional value, where the table says none. Row 6 has no built case (the three files of the corpus that tie conclude nothing), and row 15 only with the exception in the stated value. Beside the rows, the classifier with the BSD-3-Clause text concludes nothing where 0.25.2 concludes | sweep |
+| The case table: rows as proposed, of the rows the 23 built cases cover | all but rows 3, 11 and 14; row 5 concludes from a notice through the provisional value, where the table says none. Row 6 has no built case (the three probe files that tie conclude nothing), and row 15 only with the exception in the stated value. Beside the rows, the classifier with the BSD-3-Clause text concludes nothing where 0.25.2 concludes | sweep |
 | Real distributions: the typed side concludes another licence than 0.25.2 states | 0 of 164 (143 installed, 21 sdist roots) | elements |
 | Real distributions: the typed side concludes what 0.25.2 declares or concludes | 123 of 164 (107 installed, 16 sdist, by either gathering of the sdist files) | elements |
 | The three conventions give the same result for every real distribution | 164 of 164: none states a bare id or holds a bare GNU text without a stated variant | elements |
@@ -38,9 +38,10 @@ Pitloom is changed: the three modules are wired into nothing.
 
 ## What is open, with its count
 
-Each is a question for the plan of the code stage. The first five
-touch real distributions; the last four were seen in built cases or
-probes only. The counts are what a what-if or a built case showed, not
+Each is a question for the plan of the code stage. Rows 1 to 5
+are counted over real distributions; rows 6 to 9 rest mostly on built
+cases or probes, with the few real files named in their cells. The
+counts are what a what-if or a built case showed, not
 a proposal.
 
 | # | Question | What was measured | Page |
