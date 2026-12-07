@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -107,6 +107,50 @@ The questions as asked on 2026-11-28:
 The list has to serve more than content facts: by another ruling of
 the same day the outcome of a source is recorded for any field, per
 source ([basis.md](basis.md#outcome-of-a-source)).
+
+## Found and ruled 2026-12-08: a reading that gives no claim
+
+Every class above is a source that gave nothing because the read did
+not happen or did not end. The licence rulings of 2026-12-05 to
+2026-12-08
+([reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md))
+name cases of another kind: the file was read whole, and Pitloom makes
+no claim from it, by a rule.
+
+| Read, and no claim because | Seen (the sweep reports on `main` 9215ede0, read and not run again) |
+| --- | --- |
+| the file holds the texts of several licences | 13 of 233 licence files; 8 of 164 distributions conclude nothing by it |
+| a notice that is not the whole file (rule X) | 8 of 233 |
+| the nearest licence is under the gate (a near miss, or lower) | 6 of 233 |
+| a tie at the top that the name does not break | built texts only |
+| it matches nothing and is not named as a licence file | 16 of 233 (prose) |
+| the value names no licence (`BSD License`) | 28 of 164 distributions |
+
+None is a fault, a limit, a policy, a denial, a reference or a missing
+means, and by the block ruling of 2026-12-07 some of them still act: a
+file that gives no id can stop a conclusion. A reader of the SBOM has
+to tell "not read" from "read, and it did not say", so the taxonomy
+needs a place for it.
+
+**Ruled (owner, 2026-12-08).** It is not a seventh class of reason,
+and not `refused` (the file was read). It is a fifth outcome of a
+source ([basis.md](basis.md#outcome-of-a-source)): the source was read
+and gave no claim. Its record has the shape of a `refused` or `failed`
+one (the source, the outcome, a reason), and its reason comes from a
+second short closed list, of which the rows above are the first
+members, so the six classes stay as they are. The `INFO:` line per
+licence file read (asked 2026-12-05) is its message.
+
+Where it is recorded: always for a file of the root; for a file of a
+dependency only when the file acted, that is, when it stopped a
+conclusion. That is the default. An option that records it for every
+file read, of dependencies too, may come later (CLI flag and
+`pyproject.toml`, by the cascade); it is not part of the first build.
+
+For the plan: the outcome's name and the reasons' names, each against
+rule 2 of [README.md](README.md); the row in the table of
+[basis.md](basis.md#outcome-of-a-source), written when the names are
+agreed.
 
 The class names are provisional. Two were renamed on 2026-11-28
 because their first names are taken in this draft: "stand-in" by

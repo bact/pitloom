@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,8 +48,9 @@ licence file holding the texts of several licences comes first
 
 ## Before a selection: eligibility
 
-Two checks run before any rule. A claim that fails the first is not a
-candidate; the second fixes which slot a candidate may fill.
+Three checks run before any rule. A claim that fails the first is not a
+candidate; the second fixes which slot a candidate may fill; the third,
+whether it takes part in a comparison.
 
 - **Version match.** A record about another version of the element is not
   about this element: a dependency's installed copy or a lock hash is used
@@ -58,6 +59,10 @@ candidate; the second fixes which slot a candidate may fill.
   ([asserter-licence.md](asserter-licence.md)). An `other-party` or `ai-agent` licence
   claim has no slot: it is a candidate in the record, as `passed-over`,
   and no rule compares it.
+- **The value can be compared** (ruled 2026-12-08; open point 4). A
+  `real` value that names no member of the field's reference set (the
+  classifier `BSD License`) is written as stated and is `passed-over`
+  for a selection: it neither agrees nor conflicts.
 
 ## Candidate status
 
@@ -412,3 +417,19 @@ action.
 3. Whether a clash of identifiers (`registry-key-ambiguous`) is in the
    scope of the conflict rules. This page leaves it out, as an
    identifier and not a claim for a field.
+4. Found 2026-12-08: a value that is real and says less than an id. The
+   classifier `BSD License` is `real` by
+   [value-strength.md](value-strength.md) (it is no placeholder word),
+   so beside `BSD-3-Clause` it is a conflict by the definition above,
+   and 28 of 164 real distributions concluded nothing by it. Ruled for
+   the licence (2026-12-08,
+   [reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md)):
+   such a value is no claim in a relation. Open: where that sits in
+   general. Put forward, then ruled: not a fifth class of value strength (the value
+   is kept and written as declared), but an eligibility check before a
+   selection, "the value can be compared", which a value that names no
+   member of the reference set fails; it is then `passed-over` with
+   that as its rule. With family data from LicenseID the check passes
+   and the value is a claim at the family level. **Ruled (owner,
+   2026-12-08): as put forward**, the third check of "Before a
+   selection". Left to the plan: the rule's name.

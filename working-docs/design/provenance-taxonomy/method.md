@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -254,6 +254,30 @@ a technique.
 2. Ruling C7: the marking is answered (2026-12-05, "Stand-ins": four
    `placeholder-` techniques). Left: the members, confirmed by a trace
    in the plan.
+3. Found 2026-12-08: a licence named in prose. A licence file that is
+   a sentence ("licensed under the Apache License, Version 2.0; see
+   `LICENSE.APACHE`") states the licence by its name. Read as a text it
+   is `matched` and wrong (packaging's pointer file: `similarity`
+   0.7441 to another licence; sweep). The tie-break ruled 2026-12-08
+   ([reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md))
+   already reads the name a notice holds. By "Choosing the class" it
+   falls between two steps: step 1 says a matcher on a reference set,
+   "by similarity", and a name looked up is not similarity; step 2
+   says a value inside free text, `parsed`, but the id is not a part of
+   the text, it is what the name stands for in LicenseID's list. Put
+   forward, then ruled: `parsed`, with a technique of its own (name open) and a
+   [Change](change.md) step from the name to the id, and `Tool`
+   carried as for `matched`, since the answer hangs on the list's
+   version. Then a pointer file is a statement of the originator
+   ([asserter-licence.md](asserter-licence.md)), `declared`, and not a
+   text match. **Ruled (owner, 2026-12-08): as put forward.** As
+   with C4, a rule that can be wrong keeps the class; the doubt is in
+   the technique and the step. Bounds for the plan: only a file named
+   as a licence file, only when its text matches no licence text; a
+   negation, or several names with no "either" or "or", gives no id
+   (the outcome "read, no claim" of [reason.md](reason.md)); the
+   technique's name; how the names of an "either ... or" sentence
+   become one expression.
 
 ## Mappings (loose)
 
