@@ -10,6 +10,7 @@ See also: ``test_licence_sweep_search.py`` (the search, nothing
 stated), ``test_licence_sweep_wheels.py`` (each file read alone).
 """
 
+import email
 import importlib.metadata
 import json
 from pathlib import Path
@@ -88,6 +89,10 @@ def test_the_stated_licence_of_each_installed_file(
         _dist("unknown", "LICENSE"),
         _states("custom", "LicenseRef-Proprietary"),
         _dist("custom", "LICENSE"),
+        # No licence in its metadata: the id is its file's, though no
+        # provenance says so (another package states the same id).
+        _states("Bare.One", "MIT"),
+        _dist("bare_one", "LICENSE", claims=False),
         {**_dist("my_one", "licenses/COPYING"), "kind": "sdist"},
     ]
     assert sweep["_sweep_stated"].stated_of(records) == {
@@ -351,21 +356,65 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
     Core Metadata names no SPDX licence."""
     if not Path(get_default_db_path()).is_file():
         pytest.skip("licenseid database not built -- run 'licenseid update'")
-    counters = sweep["_sweep_counters"]
+    counters, corpus = sweep["_sweep_counters"], sweep["_sweep_corpus"]
+    silent = frozenset(
+        (counters.pep503(file.dist), file.version)
+        for file, _ in corpus.dist_files()
+        if not file.claims
+    )
     sbom = json.loads(pitloom.generate_env_sbom(offline=True))
     ours = {}
     for record in sweep["_sweep_sbom"].element_records("env:installed", sbom):
         words = record["id"].split(" :: ", 1)[1].split(" ")
         if len(words) == 3 and not record["root"]:
             key = (counters.pep503(words[1]), words[2])
-            ours[key] = bool(counters.from_metadata(record))
+            ours[key] = bool(counters.from_metadata(record, silent))
     theirs = {}
     for found in importlib.metadata.distributions():
         if "Name" not in found.metadata:
             continue
         stated = core_metadata_license_with_source(found.metadata, "s")[0]
         kind = classify_license(stated, warn=False)
-        key = (counters.pep503(found.metadata["Name"]), found.version)
+        version = corpus.header(found.metadata, "Version")
+        key = (counters.pep503(found.metadata["Name"]), version)
         theirs[key] = kind is not None and kind.kind not in _UNNAMED_KINDS
     assert len(ours) > 20 and False in ours.values() and True in ours.values()
     assert ours == {key: theirs[key] for key in ours}
+
+
+@pytest.mark.parametrize(
+    ("headers", "claims"),
+    [
+        ("", False),
+        ("License: UNKNOWN\n", False),
+        ("License:  \nLicense-Expression: noassertion\n", False),
+        ("License-File: LICENSE\n", False),
+        ("License: BSD\n", True),
+        ("License-Expression: MIT\n", True),
+        ("License: UNKNOWN\nClassifier: License :: Public Domain\n", True),
+        ("License: UNKNOWN\nClassifier: License :: OSI Approved\n", False),
+        ("Classifier: License :: OSI Approved :: MIT License\n", True),
+        ("Classifier: License :: \n", False),
+        ("Classifier: Topic :: License :: x\n", False),
+        ("Classifier: Licenses :: x\n", False),
+    ],
+    ids=[
+        "none",
+        "unknown",
+        "blank",
+        "file",
+        "words",
+        "expression",
+        "classifier",
+        "category",
+        "approved",
+        "empty",
+        "topic",
+        "prefix",
+    ],
+)
+def test_whether_the_metadata_names_a_licence(
+    sweep: dict[str, ModuleType], headers: str, claims: bool
+) -> None:
+    metadata = email.message_from_string(f"Name: x\n{headers}")
+    assert sweep["_sweep_corpus"].claims_licence(metadata) is claims

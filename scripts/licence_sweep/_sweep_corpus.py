@@ -83,7 +83,9 @@ class CorpusFile:
     ``License-File`` fields, from 0 (the order the dependency route
     reads them in); ``-2`` for a file no field names where the
     distribution has such fields (the route then reads the named files
-    alone); ``-1`` where it has none, and for any other kind."""
+    alone); ``-1`` where it has none, and for any other kind.
+    *claims*: whether the Core Metadata of an installed file's
+    distribution names a licence at all (:func:`claims_licence`)."""
 
     shown: str
     kind: str
@@ -93,6 +95,7 @@ class CorpusFile:
     version: str = ""
     skipped: str = ""
     listed: int = -1
+    claims: bool = True
 
 
 def refuse_hostile(path: Path | PurePosixPath | str) -> None:
@@ -288,19 +291,49 @@ def dist_licence_paths(
     return sorted(found)
 
 
+def claims_licence(metadata: Any) -> bool:
+    """Whether the Core Metadata *metadata* names a licence at all: a
+    ``License-Expression`` or ``License`` value that is not blank,
+    ``UNKNOWN`` or ``NOASSERTION``, or a ``License ::`` classifier
+    with a name after it (``License :: OSI Approved`` alone is a
+    category).
+    Where it names none, an id Pitloom declares is its file's, and the
+    SBOM does not say so."""
+    fields = ("License-Expression", "License")
+    values = [metadata[name] for name in fields if name in metadata]
+    weak = ("", "UNKNOWN", "NOASSERTION")
+    return any(
+        isinstance(v, str) and v.strip().upper() not in weak for v in values
+    ) or any(
+        parts[0] == "License" and parts[-1] not in ("", "License", "OSI Approved")
+        for parts in (
+            [part.strip() for part in str(c).split("::")]
+            for c in metadata.get_all("Classifier") or ()
+        )
+    )
+
+
+def header(metadata: importlib.metadata.PackageMetadata, name: str) -> str:
+    """The first *name* header of *metadata*, empty when it has none
+    (the subscript of a missing one is deprecated)."""
+    return str(metadata[name]) if name in metadata else ""
+
+
 def dist_files() -> Iterator[Found]:
     """The licence files of every installed distribution, shown as
     ``site-packages/<x>.dist-info/...`` wherever the environment is."""
     seen: set[tuple[str, str]] = set()
-    dists = sorted(
-        importlib.metadata.distributions(),
-        key=lambda d: (d.metadata["Name"] or "", d.version),
+    named = sorted(
+        (
+            (header(d.metadata, "Name"), header(d.metadata, "Version"), d)
+            for d in importlib.metadata.distributions()
+        ),
+        key=lambda found: found[:2],
     )
-    for dist in dists:
-        name = dist.metadata["Name"] or ""
-        if not name or (name, dist.version) in seen:
+    for name, version, dist in named:
+        if not name or (name, version) in seen:
             continue
-        seen.add((name, dist.version))
+        seen.add((name, version))
         recorded = [
             PurePosixPath(PurePosixPath(f).as_posix()) for f in dist.files or ()
         ]
@@ -312,8 +345,9 @@ def dist_files() -> Iterator[Found]:
                 "dist",
                 Path(str(dist.locate_file(file))),
                 dist=name,
-                version=dist.version,
+                version=version,
                 listed=listed.get(file, -2 if fields else -1),
+                claims=claims_licence(dist.metadata),
             )
             if found is not None:
                 yield found
@@ -389,9 +423,10 @@ def collect(
 
 
 def _kept(key: str, value: object) -> bool:
-    """Whether a manifest line holds *key*: ``skipped`` and ``listed``
-    only where they say something."""
-    return {"skipped": bool(value), "listed": value != -1}.get(key, True)
+    """Whether a manifest line holds *key*: ``skipped``, ``listed`` and
+    ``claims`` only where they say something."""
+    said = {"skipped": bool(value), "listed": value != -1, "claims": not value}
+    return said.get(key, True)
 
 
 def manifest_lines(files: Iterable[CorpusFile]) -> list[str]:
@@ -441,7 +476,8 @@ def read_manifest(path: Path) -> list[str]:
 
 def compare_manifests(old: Iterable[str], new: Iterable[str]) -> dict[str, list[str]]:
     """How the corpus of *new* differs from *old*: the shown paths
-    ``added``, ``removed`` and ``changed`` (same path, other bytes), each
+    ``added``, ``removed`` and ``changed`` (same path, another line:
+    other bytes, or another place or claim of its distribution), each
     sorted; all empty for the same corpus."""
     before = {json.loads(line)["shown"]: line for line in old}
     after = {json.loads(line)["shown"]: line for line in new}

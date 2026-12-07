@@ -241,7 +241,20 @@ def pep503(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def from_metadata(element: Record) -> list[str]:
+def unclaimed(records: Iterable[Record]) -> frozenset[tuple[str, str]]:
+    """The installed distributions (PEP 503 name, version) with a
+    licence file whose Core Metadata names no licence (``claims`` of
+    the file record)."""
+    return frozenset(
+        (pep503(r["dist"]), r["version"])
+        for r in records
+        if r["record"] == "file" and r["kind"] == "dist" and not r.get("claims", True)
+    )
+
+
+def from_metadata(
+    element: Record, silent: frozenset[tuple[str, str]] = frozenset()
+) -> list[str]:
     """The declared SPDX expressions the metadata states itself (a
     custom ``LicenseRef-`` of its own among them): not "no assertion"
     (``UNKNOWN``), not a text element, not read from a file. An id is
@@ -253,14 +266,22 @@ def from_metadata(element: Record) -> list[str]:
       another's file does not count);
     - the element declares a text beside it
       (``LicenseRef-loom-text-``): the metadata states words (``BSD
-      License``), which Pitloom keeps, and the id is its file's.
+      License``), which Pitloom keeps, and the id is its file's;
+    - the distribution is in *silent* (:func:`unclaimed`): its metadata
+      names no licence, and such an id carries no provenance of a file
+      where another package states the same one.
 
     A test compares this with Pitloom's own test of whether it reads
-    the files of an installed distribution."""
+    the files of an installed distribution. Two stated values are
+    taken as not stated: one with a ``:`` (``DocumentRef-x:...``) and a
+    ``LicenseRef-loom-text-`` written in the metadata itself; a
+    ``License`` value that is a Git LFS pointer is taken as stated."""
     if any(d.startswith("LicenseRef-loom-text-") for d in element["declared"]):
         return []
     words = element["id"].split(" :: ", 1)[-1].split(" ")
     own = pep503(words[1]) if len(words) > 1 else ""
+    if len(words) == 3 and (own, words[2]) in silent:
+        return []
     from_file = {
         p["value"]
         for p in element["provenance"]
@@ -316,6 +337,7 @@ def metadata_against_file(
     not a bundled part's deeper down."""
     records = list(records)
     readings = _dist_readings(r for r in records if r["record"] == "file")
+    silent = unclaimed(records)
     found: Rows = []
     for element in records:
         if element["record"] != "element" or element["target"] != target:
@@ -324,7 +346,7 @@ def metadata_against_file(
         files = readings.get((pep503(name[1]), name[2]), []) if len(name) == 3 else []
         found.extend(
             _against(element, stated, file)
-            for stated in from_metadata(element)
+            for stated in from_metadata(element, silent)
             for file in files
             if str(file["read"]).casefold() != stated.casefold()
         )

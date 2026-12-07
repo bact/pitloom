@@ -96,6 +96,7 @@ def _files(args: argparse.Namespace) -> list[dict[str, Any]]:
                 "dist": entry.dist,
                 "version": entry.version,
                 "listed": entry.listed,
+                **({} if entry.claims else {"claims": False}),
             }
         )
     return records

@@ -31,7 +31,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from _sweep_corpus import at_dist_top, is_licence_name
-from _sweep_counters import from_metadata, pep503, terms
+from _sweep_counters import from_metadata, pep503, terms, unclaimed
 
 Record = dict[str, Any]
 
@@ -182,13 +182,14 @@ def distributions_trial(
             if keep(record):
                 files.setdefault(key, []).append(record)
     out: dict[str, list[str]] = {name: [] for name in OUTCOMES}
+    silent = unclaimed(records)
     for element in records:
         if element["record"] != "element" or element["target"] != target:
             continue
         name = element["id"].split(" :: ", 1)[1].split(" ")
         if len(name) != 3 or element["root"]:
             continue
-        stated = from_metadata(element)
+        stated = from_metadata(element, silent)
         own = files.get((pep503(name[1]), name[2]), [])
         shown = " ".join(
             f"{_under(f['id'])}={_reading(f)}"

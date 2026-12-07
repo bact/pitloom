@@ -39,7 +39,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from _sweep_corpus import at_dist_top
-from _sweep_counters import from_metadata, pep503, terms
+from _sweep_counters import from_metadata, pep503, terms, unclaimed
 from _sweep_search import PASSED_OVER, file_name, file_reading, outcome, roots, today
 
 Record = dict[str, Any]
@@ -81,14 +81,16 @@ JOIN_OUTCOMES = (
 
 def _stated(records: list[Record], target: str) -> dict[Key, list[str]]:
     """The dependencies of *target* (PEP 503 name, version) with the
-    SPDX expressions their metadata states itself."""
+    SPDX expressions their metadata states itself. One with no licence
+    fact at all has no element record, and is in no trial."""
     found: dict[Key, list[str]] = {}
+    silent = unclaimed(records)
     for element in records:
         if element["record"] != "element" or element["target"] != target:
             continue
         name = element["id"].split(" :: ", 1)[1].split(" ")
         if len(name) == 3 and not element["root"]:
-            found[(pep503(name[1]), name[2])] = from_metadata(element)
+            found[(pep503(name[1]), name[2])] = from_metadata(element, silent)
     return found
 
 

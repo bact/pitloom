@@ -21,7 +21,7 @@ from collections.abc import Iterable
 from pathlib import PurePosixPath
 from typing import Any
 
-from _sweep_counters import from_metadata, pep503
+from _sweep_counters import from_metadata, pep503, unclaimed
 from _sweep_search import PASSED_OVER, file_name, outcome, place, roots
 
 Record = dict[str, Any]
@@ -57,11 +57,14 @@ def _silent(records: list[Record], target: str) -> set[tuple[str, str]]:
     """The dependencies of *target* whose metadata states no id itself,
     by PEP 503 name and version."""
     found = set()
+    without = unclaimed(records)
     for element in records:
         if element["record"] != "element" or element["target"] != target:
             continue
         name = element["id"].split(" :: ", 1)[1].split(" ")
-        if len(name) == 3 and not element["root"] and not from_metadata(element):
+        if len(name) != 3 or element["root"]:
+            continue
+        if not from_metadata(element, without):
             found.add((pep503(name[1]), name[2]))
     return found
 

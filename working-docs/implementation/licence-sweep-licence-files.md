@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-06
-Last-Modified: 2026-12-06
+Last-Modified: 2026-12-07
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -197,6 +197,11 @@ as a project is:
   to the stated one, 2 that D6 decides, and no new conflict.
 
 Limits: one stated expression a distribution (none states two here);
+a dependency with no licence fact at all has no element record and is
+in no trial (none here); where the metadata names no licence and the
+file's id is one another package states, Pitloom's SBOM does not say
+the id came from the file, so the harness reads the metadata's
+licence fields itself (`claims`; none here);
 the dependency route itself runs the search only where the metadata
 states no id, and passes the licence the classifiers name, not this
 one; installed distributions stand in for wheels.
