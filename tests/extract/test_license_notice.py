@@ -1,0 +1,248 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A licence file by its name, a notice by its words, and rule X: a
+notice that is the whole file declares its id (rulings of 2026-12-05 to
+2026-12-08), on rows written by hand.
+
+See also: test_license_statement_licenseid.py (the same rule with the
+real LicenseID), license_statement_rows.py (the rows).
+"""
+
+from __future__ import annotations
+
+from typing import cast
+
+# pylint: disable-next=unused-import
+from unittest.mock import Mock  # the target of two casts
+
+import pytest
+from licenseid import Detection
+
+from pitloom.extract._license_conclude import (
+    SOLE_STATEMENT,
+    STATEMENT_BLOCKS,
+    Conclusion,
+    conclude,
+)
+from pitloom.extract._license_notice import (
+    is_licence_file_name,
+    named_among,
+    names_licence,
+    without_copyright_lines,
+)
+from pitloom.extract._license_rules import STATED_TIE
+from pitloom.extract._license_statement import (
+    MATCHED,
+    NEAR_MISS,
+    NOTICE,
+    TIE,
+    LicenseStatement,
+    read_statement,
+)
+from tests.extract.license_statement_rows import (
+    APACHE_TIED,
+    APACHE_WHOLE,
+    FILE,
+    GRANT,
+    TEXT,
+    detector_of,
+    read_rows,
+    row,
+    stated,
+)
+
+_NAMES_APACHE = TEXT + "Licensed under the Apache License, Version 2.0\n"
+_NAMES_BOTH = _NAMES_APACHE + "and the Functional Source License, Version 1.1\n"
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("LICENSE", True),
+        ("licence.txt", True),
+        ("COPYING", True),
+        ("COPYRIGHT.md", True),
+        ("LICENSE-MIT", True),
+        ("LICENSES.rst", True),
+        ("pkg-1.0.dist-info/licenses/vendor/LICENSE.APACHE", True),
+        ("vendor\\sub\\LICENSE", True),
+        ("NOTICE", False),
+        ("NOTICE.txt", False),
+        ("AUTHORS", False),
+        ("CHANGELOG.md", False),
+        ("UNLICENSED", False),
+        ("licenses.json", False),
+        ("license.py", False),
+        ("LICENSE/README", False),
+        ("", False),
+    ],
+)
+def test_a_licence_file_by_its_name(path: str, expected: bool) -> None:
+    """``NOTICE`` is none (ruled 2026-12-08); only the last part counts."""
+    assert is_licence_file_name(path) is expected
+
+
+def test_the_copyright_lines_are_taken_out() -> None:
+    text = "Copyright 2020 Jane Doe\n\nTerms.\n  \ufeffCopyright (c) 2021 Acme\nEnd."
+    assert without_copyright_lines(text) == "\nTerms.\nEnd.\n"
+    assert "Copyright" in text
+    unchanged = "The terms.\nNo notice here.\n"
+    assert without_copyright_lines(unchanged) is unchanged
+
+
+@pytest.mark.parametrize(
+    ("licence_id", "text", "expected"),
+    [
+        ("Apache-2.0", "under the Apache License, Version 2.0 (the", True),
+        ("Apache-2.0", "under the APACHE\n  LICENSE", True),
+        ("Apache-2.0", "the license of Apache", False),
+        ("Apache-2.0", "the Apache Software License", False),
+        ("Apache-2.0", "", False),
+        ("MIT", "the MIT License", True),
+        ("MIT-0", "MIT No Attribution", True),
+        ("Nope-1.0", "the Nope License", False),
+    ],
+)
+def test_a_text_names_a_licence(licence_id: str, text: str, expected: bool) -> None:
+    """The words of the name up to its version, in that order; an id the
+    list does not know names nothing."""
+    assert names_licence(detector_of([]), licence_id, text) is expected
+
+
+def test_a_name_of_one_word_or_of_another_type_names_nothing() -> None:
+    detector = detector_of([])
+    details = cast("Mock", detector.db.get_license_details)
+    details.side_effect = None
+    for name in ("zlib", 3, None):
+        details.return_value = {"norm_name": name}
+        assert names_licence(detector, "Zlib", "the zlib licence") is False
+    details.return_value = "zlib license"
+    assert names_licence(detector, "Zlib", "the zlib license") is False
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [(_NAMES_APACHE, "Apache-2.0"), (TEXT, None), (_NAMES_BOTH, None)],
+    ids=["one", "none", "several"],
+)
+def test_the_one_licence_named_among_those_tied(
+    text: str, expected: str | None
+) -> None:
+    """Never by the order of the rows (ruled 2026-12-08)."""
+    for rows in (APACHE_TIED, APACHE_TIED[::-1]):
+        found = named_among(detector_of([]), rows, text)
+        assert (found and found["expression"]) == expected
+
+
+def _notice(similarity: float, coverage: float) -> list[Detection]:
+    return [row("Apache-2.0", similarity=similarity, coverage=coverage, texts=None)]
+
+
+@pytest.mark.parametrize(
+    ("similarity", "coverage", "declared"),
+    [
+        (1.0, 0.0539, "Apache-2.0"),
+        (0.99, 0.1999, "Apache-2.0"),
+        (0.9899, 0.0539, None),
+        (0.9332, 0.0558, None),
+        (1.0, 0.2, None),
+        (1.0, 0.5118, None),
+    ],
+    ids=[
+        "whole",
+        "at-both-bounds",
+        "similarity-under",
+        "restriction",
+        "coverage-at",
+        "truncated-text",
+    ],
+)
+def test_rule_x_a_notice_that_is_the_whole_file(
+    similarity: float,
+    coverage: float,
+    declared: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``similarity`` at or over 0.99 and ``coverage`` under 0.2: each
+    bound fails alone. Under either it names its licence and declares
+    none."""
+    found = read_rows(monkeypatch, _notice(similarity, coverage))
+    assert (found.outcome, found.method) == (NOTICE, MATCHED)
+    assert (found.expression, found.candidates) == (declared, ("Apache-2.0",))
+
+
+def test_rule_x_reads_the_text_without_its_copyright_lines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The second reading is of the rest; a text with no notice line is
+    read once."""
+    detector = detector_of(APACHE_WHOLE)
+    detect = cast("Mock", detector.detect)
+    monkeypatch.setattr(
+        "pitloom.extract._license_text_match._detector",
+        lambda *, declared=False: detector,
+    )
+    text = "Copyright 2020 Jane Doe\n" + TEXT
+    for given, asked in ((text, [text, TEXT]), (TEXT, [TEXT])):
+        detect.reset_mock()
+        found = read_statement(given, FILE)
+        assert found is not None and found.expression == "Apache-2.0"
+        assert [call.args[0] for call in detect.call_args_list] == asked
+
+
+@pytest.mark.parametrize(
+    ("text", "outcome", "declared"),
+    [
+        (_NAMES_APACHE, NOTICE, "Apache-2.0"),
+        (TEXT, TIE, None),
+        (_NAMES_BOTH, TIE, None),
+    ],
+    ids=["named", "none-named", "both-named"],
+)
+def test_rule_x_a_tie_is_broken_by_the_licence_the_text_names(
+    text: str, outcome: str, declared: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Apache 2.0 header ties with ``FSL-1.1-ALv2`` (ruled
+    2026-12-05, 2026-12-08): the text names one, whatever the order of
+    the rows; a tie the name does not break stays a tie of fragments."""
+    for rows in (APACHE_TIED, APACHE_TIED[::-1]):
+        found = read_rows(monkeypatch, rows, text=text)
+        assert (found.outcome, found.expression) == (outcome, declared)
+        if declared is None:
+            assert found.fragments == ("Apache-2.0", "FSL-1.1-ALv2")
+
+
+def test_a_statement_that_names_only_other_licences_blocks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ruled 2026-12-07: a notice that is not the whole file, a tie and a
+    near miss each block when no candidate agrees with what is stated,
+    and the conclusion names the file; one candidate that agrees does
+    not block; a statement with no candidate blocks nothing."""
+    near = LicenseStatement(
+        "LICENSE", MATCHED, NEAR_MISS, path="pkg/LICENSE", candidates=("MIT",)
+    )
+    tie = read_rows(monkeypatch, GRANT)
+    assert (tie.outcome, tie.candidates) == (TIE, ("MIT", "MIT-0"))
+    for weak, by in ((near, "pkg/LICENSE"), (tie, "LICENSE")):
+        for statements in ([stated("ISC"), weak], [weak, stated("ISC")]):
+            assert conclude(statements) == Conclusion(
+                None, reason=STATEMENT_BLOCKS, blocked_by=by
+            )
+        agreed = conclude([stated("MIT"), weak])
+        assert (agreed.expression, agreed.reason) == ("MIT", None)
+    assert conclude([stated("MIT"), tie]).rule == SOLE_STATEMENT
+    whole_tie = read_rows(monkeypatch, [row("MIT"), row("JSON", texts=["MIT"])])
+    assert conclude([stated("MIT"), whole_tie]).rule == STATED_TIE
+    silent = LicenseStatement("LICENSE", MATCHED, NEAR_MISS, path="LICENSE")
+    assert conclude([stated("ISC"), silent]) == Conclusion("ISC", SOLE_STATEMENT)
+
+
+def test_a_blocker_is_not_the_reason_when_the_claims_conflict() -> None:
+    """Two stated licences that differ are the reason, not the file."""
+    near = LicenseStatement("LICENSE", MATCHED, NEAR_MISS, candidates=("ISC",))
+    found = conclude([stated("MIT"), stated("Apache-2.0"), near])
+    assert (found.reason, found.blocked_by) == ("differs", None)

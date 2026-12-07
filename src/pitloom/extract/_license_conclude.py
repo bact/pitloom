@@ -11,8 +11,10 @@ pair relates (:func:`~pitloom.extract._license_relation.relate`) and a
 convention for a variant nothing states, and gives one licence with the
 rule that decided it, or none with the reason. A relation that
 ``differs`` or is ``unknown`` concludes nothing; from ``same`` the
-licence, from ``silent`` the side that says more. A guessed variant
-appears here only, by ``variant-default``, never in a declared licence.
+licence, from ``silent`` the side that says more. A value that names no
+licence is left out; a statement that declares none and names only
+licences the others conflict with blocks. A guessed variant appears
+here only, by ``variant-default``, never in a declared licence.
 
 Nothing Pitloom writes reads this module yet.
 
@@ -52,14 +54,15 @@ from pitloom.extract._license_rules import (
 from pitloom.extract._license_statement import (
     ID,
     MATCHED,
+    NEAR_MISS,
     NO_MATCH,
     NOTICE,
     READ,
     SEVERAL_TEXTS,
     TIE,
     LicenseStatement,
-    variant_candidates,
 )
+from pitloom.extract._license_variant import variant_candidates
 
 #: The convention for a variant nothing states (D1): which variant the
 #: conclusion takes, or ``none`` to keep the bare id.
@@ -99,6 +102,12 @@ RELATION_UNKNOWN: Final = "unknown"
 NOTICE_NOT_AGREED: Final = "notice-not-agreed"
 TIE_UNBROKEN: Final = "tie-unbroken"
 NOT_COMBINED: Final = "not-combined"
+#: A statement that declares no licence names only licences that conflict
+#: with the one the others conclude (:attr:`Conclusion.blocked_by`).
+STATEMENT_BLOCKS: Final = "statement-blocks"
+
+#: The outcomes that declare no licence and name candidates.
+_WEAK: Final = frozenset({NOTICE, TIE, NEAR_MISS})
 
 #: The levels at which a notice that agrees with no statement still says
 #: something against one: it is of that licence, with other details.
@@ -110,12 +119,16 @@ class Conclusion:
     """What the statements of one element conclude: the *expression*, or
     ``None``; the *rule* that decided it (:data:`CONCLUSION_RULES`); the
     *relations* found between the statements that took part; for ``None``
-    the *reason*."""
+    the *reason*, and for :data:`STATEMENT_BLOCKS` the statement
+    (*blocked_by*, its path, else its label). *left_out*: the labels of
+    the values that name no licence, which took no part."""
 
     expression: str | None
     rule: str | None = None
     relations: tuple[Relation, ...] = ()
     reason: str | None = None
+    blocked_by: str | None = None
+    left_out: tuple[str, ...] = ()
 
 
 class _Pair(NamedTuple):
@@ -129,8 +142,8 @@ class _Pair(NamedTuple):
 def _names_nothing(statement: LicenseStatement) -> bool:
     """Whether *statement* is a value, short or long, that names no
     licence LicenseID reads (``BSD License``, the terms of a proprietary
-    licence): a claim whose relation to any other is unknown. A file's
-    text that matches nothing is no such claim."""
+    licence): it cannot be compared, so it is left out of the relations.
+    A file's text that matches nothing is no such value."""
     return (
         statement.expression is None
         and statement.path is None
@@ -276,6 +289,29 @@ def _join_notices(
     return _Joined(joined)
 
 
+def _blocker(
+    claims: Sequence[LicenseStatement], statements: Sequence[LicenseStatement]
+) -> LicenseStatement | None:
+    """The first of *statements* that declares no licence, names
+    candidates (a notice that is not the whole file, a tie, a near miss)
+    and of whose candidates none agrees with any of *claims*; ``None``
+    when each has a candidate that agrees. A statement that names no
+    candidate blocks nothing."""
+    for statement in statements:
+        if statement.outcome not in _WEAK or statement.expression is not None:
+            continue
+        named = [
+            LicenseStatement(statement.label, READ, ID, expression=candidate)
+            for candidate in statement.candidates
+        ]
+        agrees = any(
+            not relate(claim, one).conflict for one in named for claim in claims
+        )
+        if named and not agrees:
+            return statement
+    return None
+
+
 def _decide(
     claims: Sequence[LicenseStatement],
     statements: Sequence[LicenseStatement],
@@ -323,15 +359,20 @@ def conclude(
     read alone, and the *convention* for a variant none states
     (:data:`CONVENTIONS`).
 
+    A value that names no licence LicenseID reads (``BSD License``)
+    takes no part: it neither agrees nor conflicts
+    (:attr:`Conclusion.left_out`).
+
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or
-    their relation is ``unknown`` (a value that names no licence
-    LicenseID reads is one side of such a relation); a notice differs
-    from a statement in the variant or the exception; none declares a
-    licence (a notice no statement agrees with, a tie nothing breaks);
-    or no statement holds all the others say. A notice or a tie that
-    declares nothing and agrees with nothing gives nothing, and the
-    other statements decide.
+    their relation is ``unknown``; a notice differs from a statement in
+    the variant or the exception; none declares a licence (a notice no
+    statement agrees with, a tie nothing breaks); no statement holds all
+    the others say; or a statement that declares none (a notice that is
+    not the whole file, a tie, a near miss) names only licences that
+    conflict with every statement that does
+    (:data:`STATEMENT_BLOCKS`). A statement that names no candidate (no
+    match, not read) gives nothing, and the others decide.
 
     Raises:
         pitloom.core.internal_error.InternalError: *convention* is none
@@ -339,15 +380,34 @@ def conclude(
     """
     if convention not in CONVENTIONS:
         raise InternalError(f"unknown licence variant convention: {convention!r}")
+    left_out = tuple(s.label for s in statements if _names_nothing(s))
+    return replace(_concluded(statements, convention), left_out=left_out)
+
+
+def _concluded(
+    statements: Sequence[LicenseStatement], convention: Convention
+) -> Conclusion:
+    """The conclusion of *statements* (:func:`conclude`), the values left
+    out not yet named."""
     if any(statement.outcome == SEVERAL_TEXTS for statement in statements):
         return Conclusion(None, reason=SEVERAL)
-    claims = [s for s in statements if s.expression is not None or _names_nothing(s)]
-    if all(claim.expression is None for claim in claims):
+    claims = [s for s in statements if s.expression is not None]
+    if not claims:
         return Conclusion(None, reason=_without_claims(statements))
     joined = _join_notices(claims, statements)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    return _decide(joined.claims, statements, convention)
+    decided = _decide(joined.claims, statements, convention)
+    blocker = None if decided.expression is None else _blocker(claims, statements)
+    if blocker is None:
+        return decided
+    return Conclusion(
+        None,
+        None,
+        decided.relations,
+        STATEMENT_BLOCKS,
+        blocked_by=blocker.path or blocker.label,
+    )
 
 
 __all__ = [
@@ -364,6 +424,7 @@ __all__ = [
     "RELATION_UNKNOWN",
     "SEVERAL",
     "SOLE_STATEMENT",
+    "STATEMENT_BLOCKS",
     "STATEMENTS_AGREE",
     "STATEMENTS_DIFFER",
     "TIE_UNBROKEN",

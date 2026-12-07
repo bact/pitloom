@@ -14,7 +14,8 @@ from __future__ import annotations
 import pytest
 
 from pitloom.extract import _license_statement as statement_module
-from pitloom.extract._license_statement import (
+from pitloom.extract import _license_variant as variant_module
+from pitloom.extract._license_variant import (
     bare_id,
     variant_candidates,
     variant_twins,
@@ -69,11 +70,10 @@ def test_the_ids_a_bare_id_may_be(
 
 def test_a_resolver_that_cannot_be_asked(monkeypatch: pytest.MonkeyPatch) -> None:
     """With no packaged list nothing is bare and nothing states a variant."""
-    monkeypatch.setattr(statement_module, "resolve_declared_value", lambda value: None)
+    monkeypatch.setattr(variant_module, "resolve_declared_value", lambda value: None)
     assert not variant_candidates("GPL-2.0")
     assert bare_id("GPL-2.0-only") is None
-    # pylint: disable-next=protected-access
-    assert statement_module._value_variant_stated("GPL-2.0-only") is None
+    assert variant_module.value_variant_stated("GPL-2.0-only") is None
 
 
 @pytest.mark.parametrize(

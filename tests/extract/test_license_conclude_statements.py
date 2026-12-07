@@ -26,8 +26,8 @@ from pitloom.extract._license_conclude import (
     NO_STATEMENT,
     NOT_COMBINED,
     NOTICE_NOT_AGREED,
-    RELATION_UNKNOWN,
     SOLE_STATEMENT,
+    STATEMENT_BLOCKS,
     STATEMENTS_AGREE,
     STATEMENTS_DIFFER,
     TIE_UNBROKEN,
@@ -41,7 +41,6 @@ from pitloom.extract._license_relation import (
     MEMBER,
     SAME,
     SILENT,
-    UNKNOWN,
     VARIANT,
     Relation,
 )
@@ -67,6 +66,7 @@ from pitloom.extract._license_statement import (
 )
 from tests.extract.license_statement_rows import (
     APACHE_NOTICE,
+    APACHE_WHOLE,
     BSD3_TEXT,
     GPL2_LATER_NOTICE,
     GPL2_LATER_TEXT,
@@ -81,8 +81,7 @@ from tests.extract.license_statement_rows import (
     stated,
 )
 
-#: No notice declares alone: ruling 4 of 2026-12-03, which holds until D8a
-#: is built.
+#: No notice is the whole file: the cases of a notice that declares none.
 _NEVER = ReadingThresholds(notice_similarity=2.0)
 _Rows = Sequence[Detection]
 
@@ -106,33 +105,40 @@ _Rows = Sequence[Detection]
 def test_nothing_declared_concludes_nothing(
     statements: list[LicenseStatement],
 ) -> None:
-    """Absent, empty and unread are each no conclusion, with one reason."""
-    assert conclude(statements) == Conclusion(None, reason=NO_STATEMENT)
+    """Absent, empty and unread are each no conclusion, with one reason;
+    a value that names no licence is said to be left out."""
+    names = tuple(s.label for s in statements if s.written == "BSD License")
+    assert conclude(statements) == Conclusion(None, reason=NO_STATEMENT, left_out=names)
     assert conclude(tuple(statements)) == conclude(statements)
 
 
-def test_a_name_that_is_no_id_is_an_unknown_relation(
+def test_a_name_that_is_no_id_is_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``BSD License`` beside the BSD-3-Clause text: the family is not
-    known, so nothing is concluded (the member ``silent`` cell needs
-    LicenseID's families); a placeholder is no claim and changes nothing."""
+    """``BSD License`` beside the BSD-3-Clause text (ruled 2026-12-08): the
+    family is not known, so the name cannot be compared and takes no
+    part; the text concludes, and the conclusion says what was left out,
+    whatever the others conclude. A placeholder is no claim and is not
+    named."""
     name = read_statement("BSD License", StatementSource("License"))
     placeholder = read_statement("UNKNOWN", StatementSource("License"))
     text = read_rows(monkeypatch, BSD3_TEXT)
     assert name is not None and placeholder is not None
     for statements in ([name, text], [text, name]):
-        found = conclude(statements)
-        assert (found.expression, found.reason) == (None, RELATION_UNKNOWN)
-        assert [r.kind for r in found.relations] == [UNKNOWN]
+        assert conclude(statements) == Conclusion(
+            "BSD-3-Clause", SOLE_STATEMENT, left_out=("License",)
+        )
+    differ = [stated("MIT"), stated("Apache-2.0")]
+    assert conclude([name, *differ]) == replace(conclude(differ), left_out=("License",))
+    assert conclude(differ).reason == STATEMENTS_DIFFER
     assert conclude([placeholder, text]) == Conclusion("BSD-3-Clause", SOLE_STATEMENT)
 
 
 @pytest.mark.parametrize(
     ("stated_value", "rows", "expression", "why"),
     [
-        ("Apache-2.0", APACHE_NOTICE, "Apache-2.0", STATED_AGREES),
-        ("MIT", APACHE_NOTICE, None, STATEMENTS_DIFFER),
+        ("Apache-2.0", APACHE_WHOLE, "Apache-2.0", STATED_AGREES),
+        ("MIT", APACHE_WHOLE, None, STATEMENTS_DIFFER),
         (
             "MPL-2.0-no-copyleft-exception",
             MPL_TEXT,
@@ -167,7 +173,7 @@ def test_a_stated_licence_beside_a_file(
     why: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """With the provisional thresholds: a notice that declares is a claim
+    """With the thresholds as ruled: a notice that declares is a claim
     like any other; a stated id picks among the ids of one text; a tie is
     settled only by an id the input is more than a fragment of."""
     statements = [read_statement(stated_value, MANIFEST), read_rows(monkeypatch, rows)]
@@ -180,8 +186,8 @@ def test_a_stated_licence_beside_a_file(
     ("stated_value", "rows", "expression", "why"),
     [
         ("Apache-2.0", APACHE_NOTICE, "Apache-2.0", STATED_AGREES),
-        ("MIT", APACHE_NOTICE, "MIT", SOLE_STATEMENT),
-        ("LicenseRef-a", APACHE_NOTICE, "LicenseRef-a", SOLE_STATEMENT),
+        ("MIT", APACHE_NOTICE, None, STATEMENT_BLOCKS),
+        ("LicenseRef-a", APACHE_NOTICE, None, STATEMENT_BLOCKS),
         ("GPL-2.0-or-later", GPL2_LATER_NOTICE, "GPL-2.0-or-later", STATED_AGREES),
         ("GPL-2.0-only", GPL2_LATER_NOTICE, None, STATEMENTS_DIFFER),
         (
@@ -190,7 +196,7 @@ def test_a_stated_licence_beside_a_file(
             None,
             STATEMENTS_DIFFER,
         ),
-        ("GPL-3.0-only", GPL2_LATER_NOTICE, "GPL-3.0-only", SOLE_STATEMENT),
+        ("GPL-3.0-only", GPL2_LATER_NOTICE, None, STATEMENT_BLOCKS),
     ],
     ids=[
         "agrees",
@@ -210,8 +216,9 @@ def test_a_notice_that_declares_nothing_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """It joins the statements it agrees with; of another licence, or of an
-    unknown relation, it gives nothing; of the stated licence with another
-    variant or exception, each spelled out, nothing is concluded."""
+    unknown relation, it blocks (ruled 2026-12-07); of the stated licence
+    with another variant or exception, each spelled out, nothing is
+    concluded."""
     notice = read_rows(monkeypatch, rows, thresholds=_NEVER)
     assert notice.expression is None
     for statements in ([stated(stated_value), notice], [notice, stated(stated_value)]):
@@ -237,17 +244,19 @@ def test_a_notice_that_narrows_a_term_is_not_dropped_beside_a_third(
         assert found.reason in (NOT_COMBINED, STATEMENTS_DIFFER)
 
 
-def test_a_long_value_that_names_nothing_is_a_claim(
+def test_a_long_value_that_names_nothing_is_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Regression: the terms of a proprietary licence, stated at length,
-    are an unknown relation like a short name; a file that matches
-    nothing is not."""
+    """The terms of a proprietary licence, stated at length, are left out
+    like a short name, and said; a file that matches nothing is not
+    named."""
     text = read_rows(monkeypatch, MIT_TEXT)
     terms = read_rows(monkeypatch, [], source=MANIFEST)
     unmatched = read_rows(monkeypatch, [])
     assert (terms.outcome, terms.path) == (unmatched.outcome, None)
-    assert conclude([terms, text]).reason == RELATION_UNKNOWN
+    assert conclude([terms, text]) == Conclusion(
+        "MIT", SOLE_STATEMENT, left_out=("project.license",)
+    )
     assert conclude([unmatched, text]) == Conclusion("MIT", SOLE_STATEMENT)
 
 
@@ -275,11 +284,13 @@ def test_two_notices_are_not_a_statement(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_a_tie_gives_nothing_unless_settled(monkeypatch: pytest.MonkeyPatch) -> None:
     """A tie beside a notice: the tie is the reason; a tie the stated id
-    is not one of leaves the statement alone, with no relation of it."""
+    is not one of blocks, and names its file."""
     tie = read_rows(monkeypatch, MIT_JSON_TIE)
     notice = read_rows(monkeypatch, APACHE_NOTICE, thresholds=_NEVER)
     assert conclude([notice, tie]) == Conclusion(None, reason=TIE_UNBROKEN)
-    assert conclude([stated("ISC"), tie]) == Conclusion("ISC", SOLE_STATEMENT)
+    assert conclude([stated("ISC"), tie]) == Conclusion(
+        None, reason=STATEMENT_BLOCKS, blocked_by="LICENSE"
+    )
     settled = conclude([tie, stated("JSON")])
     assert (settled.expression, settled.rule) == ("JSON", STATED_TIE)
     # a fragment among the candidates is passed over, not the end of them

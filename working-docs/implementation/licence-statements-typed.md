@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-06
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,10 @@ See also:
 `licence-sweep.md` in this folder (the before/after sweep, built
 beside this in another branch), [recurring-bug-patterns.md](recurring-bug-patterns.md).
 
-**Status:** built and tested, wired into nothing Pitloom writes. Three
+**Status:** built and tested, wired into nothing Pitloom writes. The
+rulings of 2026-12-05 to 2026-12-08
+([reconcile-0-25-2-plan-inputs.md](../design/provenance-taxonomy/reconcile-0-25-2-plan-inputs.md))
+are built since 2026-12-08; see "Built 2026-12-08" below. Five
 modules under `src/pitloom/extract/`:
 
 | Module | Gives |
@@ -30,6 +33,8 @@ modules under `src/pitloom/extract/`:
 | `_license_statement.py` | `LicenseStatement`: one statement read alone by `read_statement()`, with no stated hint |
 | `_license_relation.py` | `Relation`: `relate()` of two statements |
 | `_license_conclude.py` | `Conclusion`: `conclude()` of the statements of one element and a convention |
+| `_license_notice.py` | a text without its copyright lines, the licence a text names, a licence file by its name |
+| `_license_variant.py` | a bare id and its `-only` and `-or-later` forms (split out of the first for size) |
 
 The one change to existing code: `_license_text_match._ask_detector()`,
 the detector call with its two failure handlers, taken out of
@@ -75,10 +80,11 @@ that of the lines it replaces.
    reader, since the outcome is the reader's; `conclude()` takes none.
    The gate is 0.85 on `score` (as 0.25.2) and a near miss is from
    `similarity` 0.80, both the owner's values after the sweep
-   (`licence-sweep.md`). A notice declares from `similarity` 0.9,
-   provisional: the sweep showed no value of `similarity` alone serves,
-   and the rule proposed there (take out the copyright lines first) is
-   not ruled, so it is not built.
+   (`licence-sweep.md`). A notice declares by rule X (built
+   2026-12-08): the text without its copyright lines is a fragment
+   ranked first with `similarity` at or over 0.99 and `coverage` under
+   0.2; of several licence texts ranked first alike, the one the text
+   names, and none when it names none or several.
    The third threshold of D8, "matches nothing", is not a parameter: it
    decides a custom text, which nothing here writes.
 5. **A notice** always names its licence (`candidates`). At or over the
@@ -89,15 +95,20 @@ that of the lines it replaces.
    words narrow a bare id), and what it says against a third then
    counts; it blocks when it differs from one in the variant or the
    exception (row 14); when it agrees with none (another licence) it
-   gives nothing and the other statements decide.
-6. **A tie, a near miss, no match, not read** give nothing; the other
-   statements decide (rows 5 and 6 read as "none from it").
+   blocks (ruled 2026-12-07; decision 6).
+6. **A notice that is not the whole file, a tie, a near miss**: when
+   one of the licences it names agrees with a statement, it gives
+   nothing and the others decide (a tie the stated id is one of, the
+   input more than a fragment of it, by `stated-tie`); when none
+   agrees, nothing is concluded, reason `statement-blocks`, and
+   `Conclusion.blocked_by` names the file. **No match, not read** name
+   no licence and give nothing.
 7. **A value that names no licence**, short (`BSD License`) or long
-   (the terms of a proprietary licence), is a claim with no match, and
-   its relation to any other statement is `unknown`: no conclusion.
-   Alone it concludes nothing, reason `no-statement`. A file whose text
-   matches nothing is no claim. An unknown short name in a file is not
-   read, as in 0.25.2.
+   (the terms of a proprietary licence), is left out of the relations
+   (ruled 2026-12-08): it neither agrees nor conflicts, and
+   `Conclusion.left_out` names it. Alone it concludes nothing, reason
+   `no-statement`. A file whose text matches nothing is no claim. An
+   unknown short name in a file is not read, as in 0.25.2.
    A placeholder (`UNKNOWN`, `NOASSERTION`) and a blank value are not
    read and change nothing; `NONE` is read as itself.
 8. **A file's short text** is read by LicenseID before its length is
@@ -132,6 +143,53 @@ that of the lines it replaces.
     category, not `exact`).
 20. **A one-sentence pointer** read by LicenseID's `name` method has no
     coverage, so it is an id, as in 0.25.2.
+
+## Built 2026-12-08
+
+The four rulings of 2026-12-05 to 2026-12-08 that the modules can hold:
+rule X with its tie-break, the file that blocks, the value left out,
+and `is_licence_file_name()` (`NOTICE` is none). The last is a helper
+only: the custom text it gates is written by nothing here (decision 4).
+
+Run on the 174 distributions installed in the repository's `.venv`
+(Python 3.10, LicenseID 0.10.1, macOS, 2026-12-08), each statement read
+as in
+[licence-statements-typed-elements.md](licence-statements-typed-elements.md)
+(the three metadata values and the files of `dist_license_files()`), by
+a scratch script, before on `main` 45710c62 and after on this tree:
+
+| | Before | After |
+| --- | ---: | ---: |
+| Concluded | 129 | 160 |
+| Nothing: `unknown` | 31 | 0 |
+| Nothing: `several-texts` | 10 | 10 |
+| Nothing: `differs` | 3 | 3 |
+| Nothing: `no-statement` | 1 | 1 |
+
+- No distribution that concluded before concludes another licence or
+  nothing, and none changes its rule.
+- The 31 are all a classifier or a `License` value that names no SPDX
+  licence (`Apache Software License`, `BSD License`, `BSD`, `PSFL`,
+  `Expat license`): 15 conclude by `statements-agree`, 14 by
+  `sole-statement`, 2 by `stated-agrees` (sortedcontainers, watchdog: an
+  Apache notice). Read by eye, each value is of the family of the
+  licence concluded, so none would turn into a conflict with family
+  data.
+- Rule X: of the 8 notice files, 6 declare `Apache-2.0` (CacheControl,
+  msgpack, sortedcontainers, watchdog and two copies in pip), all at
+  1.0 once the copyright lines are out (0.8488 to 0.9274 before);
+  coverage's `NOTICE.txt` (0.8647) and tzdata's `LICENSE` (0.8638)
+  declare none and agree with what is stated. watchdog's `COPYING`
+  declared none under the provisional 0.9.
+- No file blocks in this environment: no notice, tie or near miss
+  names only licences the metadata conflicts with. The block is shown
+  on built texts only (`test_license_statement_licenseid.py`).
+- Still nothing: 10 by a file of several texts, flit_core, h5py and pip
+  by the files of bundled parts, ply (it states nothing).
+
+Not done here: the custom text and its second condition; the pointer
+file as a `parsed` statement; the record of a source read with no
+claim; the sdist roots (not run again).
 
 ## Rows and cells that cannot be built
 
