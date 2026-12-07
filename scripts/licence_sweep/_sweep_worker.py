@@ -4,12 +4,14 @@
 
 """The process one tree is swept in: started by ``_sweep_run.py`` with
 ``PYTHONPATH`` pinned to that tree's ``src``, so the ``pitloom`` imported
-here is the tree's. Two jobs:
+here is the tree's. Three jobs:
 
 - ``files``: the file-level records of one shard of the corpus;
 - ``target``: the SBOM of one target, through the library API, and its
   element-level records. What the run writes to stderr is the caller's
-  to capture.
+  to capture;
+- ``stated``: some files of the corpus, each read with a stated licence
+  of its own (``--stated``: a JSON file, shown path to expression).
 
 The network is blocked before this module runs, by the guard on the
 worker's ``PYTHONPATH`` (``_netguard/sitecustomize.py``); a worker
@@ -29,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from _sweep_corpus import collect
-from _sweep_files import STATED, Readers, file_record
+from _sweep_files import STATED, Readers, file_record, reading_of
 from _sweep_probes import PROBES
 from _sweep_sbom import element_records
 
@@ -93,8 +95,27 @@ def _files(args: argparse.Namespace) -> list[dict[str, Any]]:
                 "kind": entry.kind,
                 "dist": entry.dist,
                 "version": entry.version,
+                "listed": entry.listed,
+                **({} if entry.claims else {"claims": False}),
             }
         )
+    return records
+
+
+def _stated(args: argparse.Namespace) -> list[dict[str, Any]]:
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract._license_text_match import read_license_text
+
+    wanted = json.loads(Path(args.stated).read_bytes())
+    records: list[dict[str, Any]] = [
+        {"record": "outcome", "pitloom_file": _pitloom_file()}
+    ]
+    for entry, raw in collect(Path(args.corpus_root), PROBES):
+        stated = wanted.get(entry.shown)
+        if stated and not entry.skipped:
+            text = raw.decode("utf-8", "replace")
+            reading = reading_of(read_license_text, text, stated)
+            records.append({"id": entry.shown, "stated": stated, "reading": reading})
     return records
 
 
@@ -124,7 +145,7 @@ def _target(args: argparse.Namespace) -> list[dict[str, Any]]:
 def main(argv: list[str] | None = None) -> int:
     """Run one job and write its records as JSON lines to ``--out``."""
     parser = argparse.ArgumentParser(prog="_sweep_worker")
-    parser.add_argument("job", choices=("files", "target"))
+    parser.add_argument("job", choices=("files", "stated", "target"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--corpus-root", default="")
     parser.add_argument("--shard", default="0/1")
@@ -132,10 +153,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--kind", default="")
     parser.add_argument("--label", default="")
     parser.add_argument("--path", default="")
+    parser.add_argument("--stated", default="")
     args = parser.parse_args(argv)
     if not getattr(socket, "licence_sweep_netguard", False):
         parser.error("the network guard is not installed (see _sweep_run.child_env)")
-    _write(args.out, _files(args) if args.job == "files" else _target(args))
+    job = {"files": _files, "stated": _stated, "target": _target}[args.job]
+    _write(args.out, job(args))
     return 0
 
 

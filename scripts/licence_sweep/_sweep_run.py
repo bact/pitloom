@@ -7,10 +7,11 @@ the tree's ``src``, gather their records, and take every machine path out
 of them.
 
 A tree's records are: one ``meta`` (which ``pitloom`` ran), one ``file``
-for each licence file of the corpus, one ``target`` for each SBOM (its
-outcome and its ``INFO:``, ``WARNING:`` and ``ERROR:`` lines) and one
-``element`` for each element with a licence fact. Sorted, so the same
-tree and corpus write the same bytes.
+for each licence file of the corpus (an installed distribution's also
+with ``own``, the reading with its stated licence), one ``target`` for
+each SBOM (its outcome and its ``INFO:``, ``WARNING:`` and ``ERROR:``
+lines) and one ``element`` for each element with a licence fact.
+Sorted, so the same tree and corpus write the same bytes.
 
 See also: ``_sweep_worker.py`` (the process), ``_sweep_targets.py``.
 """
@@ -29,6 +30,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from _sweep_corpus import SweepError
+from _sweep_stated import stated_of
 from _sweep_targets import Target, prepare
 
 __all__ = ["Plan", "SweepError", "Tree", "sweep_tree", "write_records"]
@@ -204,6 +206,34 @@ def _sweep_target(
     return [summary, *(mask_deep(r, masks) for r in records[1:])]
 
 
+def read_stated(
+    tree: Tree, plan: Plan, work: Path, wanted: dict[str, str]
+) -> dict[str, dict[str, Any]]:
+    """Each corpus file of *wanted* (shown path to a stated licence)
+    read by *tree* with that licence stated: by shown path, the stated
+    value and the reading. One worker; ``{}`` for nothing wanted."""
+    if not wanted:
+        return {}
+    asked = work / "stated.json"
+    asked.write_bytes(json.dumps(wanted, sort_keys=True).encode("ascii"))
+    args = ("stated", "--corpus-root", str(plan.corpus_root), "--stated", str(asked))
+    found = _worker(tree, work, work / "stated.jsonl", *args)[0]
+    check_tree(tree, found[0])
+    return {
+        r["id"]: {"stated": r["stated"], "reading": r["reading"]} for r in found[1:]
+    }
+
+
+def attach_stated(tree: Tree, plan: Plan, work: Path, records: list[Any]) -> None:
+    """Give each file record of *records* that has a stated licence of
+    its own (``_sweep_stated.stated_of``) the reading *tree* makes with
+    it, as ``own``: the stated value and the reading."""
+    own = read_stated(tree, plan, work, stated_of(records))
+    for record in records:
+        if record["record"] == "file" and record["id"] in own:
+            record["own"] = own[record["id"]]
+
+
 def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
     """Every record of *tree*, sorted by kind of record and id. *work*
     is this tree's own scratch folder: its working copies are made anew,
@@ -222,6 +252,7 @@ def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
             lambda t: _sweep_target(tree, t, work, masks), enumerate(targets)
         ):
             records.extend(part)
+    attach_stated(tree, plan, work, records)
     return sorted(records, key=lambda r: (r["record"] != "meta", r["record"], r["id"]))
 
 

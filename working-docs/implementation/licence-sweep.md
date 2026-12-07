@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-07
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ See also: [reconcile-0-25-2.md](../design/provenance-taxonomy/reconcile-0-25-2.m
 ruled from this page), [adoption-0-10-1.md](licenseid/adoption-0-10-1.md) (the
 earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 [licence-sweep-thresholds.md](licence-sweep-thresholds.md) (the thresholds,
-measured), `tests/scripts/test_licence_sweep*.py`.
+measured), [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
+(a root's own licence files), `tests/scripts/test_licence_sweep*.py`.
 
 **Status:** the harness is built and changes no behaviour of Pitloom. The
 owner accepted three values on 2026-12-05 (near miss, "matches
@@ -71,9 +72,11 @@ Written to `OUT`:
 Records: `file` (one licence file read alone: `read_license_text` with
 nothing stated and with 11 stated values, LicenseID's first five rows,
 the best `similarity` over all rows, an `SPDX-License-Identifier` tag
-and what stands beside it, and where a fragment ranks first the rows of
-the text without its copyright notice lines), `target` (one SBOM: its outcome and its
-`INFO:`, `WARNING:` and `ERROR:` lines) and `element` (declared and
+and what stands beside it, where a fragment ranks first the rows of
+the text without its copyright notice lines, and for an installed
+distribution's file `own`, the reading with the licence its metadata
+states), `target` (one SBOM: its outcome and its `INFO:`, `WARNING:`
+and `ERROR:` lines) and `element` (declared and
 concluded licences, licence conflicts, and the provenance keys on the
 element, the relationship and the licence element).
 
@@ -82,7 +85,7 @@ gained, lost or changed; conflict gained or lost; provenance key
 changed (a key appears on, or leaves, a role's licences); provenance
 value changed (same keys and licences, another value); root changed;
 stderr line changed; outcome changed; reading changed (per stated
-value); detection changed (LicenseID's rows). A record can be listed
+value, `own` among them); detection changed (LicenseID's rows). A record can be listed
 under several.
 
 Checked: `main` against this branch gives 0 moves and byte-identical
@@ -93,20 +96,22 @@ provenance keys, 1 provenance value, 3 stderr lines).
 
 ## The corpus of this run
 
-443 licence files, 267 distinct by sha256; none skipped. Digest of the
-whole manifest: `28c4fcdc60f0...`.
+470 licence files, 294 distinct by sha256; none skipped. Digest of the
+whole manifest: `41eac42a369f...`.
 
 | Kind | Files | Digest (first 12) | Follows |
 | --- | ---: | --- | --- |
 | `fixture`: licence-named files under `tests/fixtures/`, all of `license-texts/` | 44 | `af07bbcf6532` | the repository |
 | `sdist`: licence-named members of the 21 `.tar.gz` fixtures, at any depth | 127 | `72289af1a855` | the repository |
-| `probe`: 43 texts built from fixtures and fixed lines (`_sweep_probes.py`) | 43 | `4406b4f5a797` | the repository |
-| `dist`: all of `.dist-info/licenses/`, and licence-named files of `.dist-info/`, of 164 installed distributions | 229 | `02407bd72b77` | the environment |
+| `probe`: 66 texts built from fixtures and fixed lines (`_sweep_probes.py`, `_sweep_probe_headers.py`, `_sweep_probe_texts.py`) | 66 | `e6776dc3fbde` | the repository |
+| `dist`: all of `.dist-info/licenses/`, the licence-named files of `.dist-info/` and any file a `License-File` field names, of 164 installed distributions | 233 | `4d4250937948` | the environment |
 
 This is not the corpus of the 301-file sweep: that environment is gone,
 sympy is not installed here, and this one counts every member of an
 sdist and every file under `licenses/` (so `AUTHORS` and `CHANGELOG`
-files too). The first three digests are the same on any machine at this
+files too). Each `dist` file carries its place among its distribution's
+`License-File` fields (`listed`), the order the dependency route reads
+them in. The first three digests are the same on any machine at this
 commit; the `dist` one changes with every upgrade. Nothing under
 `tests/fixtures/aimodels/hostile/` is listed or opened (the walk does
 not enter it, and a path naming it is refused).
@@ -119,9 +124,9 @@ environment. One target fails on every tree
 
 ## Baseline on `main`
 
-File level, the 400 real files (probes apart), nothing stated: 304 give
-an id (295 `single-text`, 8 `variant-default`, 1 `text-variant`), 17 hold
-several texts, 11 are a notice, 68 give nothing (42 are under 100
+File level, the 404 real files (probes apart), nothing stated: 305 give
+an id (296 `single-text`, 8 `variant-default`, 1 `text-variant`), 17 hold
+several texts, 11 are a notice, 71 give nothing (43 are under 100
 characters). With `Apache-2.0` stated the 11 notices give `Apache-2.0`
 (`stated-agrees`); no other stated value moves more than 3 answers.
 
@@ -133,19 +138,25 @@ no licence at all, 40 tagged stderr lines, 0 network attempts.
 
 | Counter | Files | Distinct | Real, distinct |
 | --- | ---: | ---: | ---: |
-| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 59 | 46 | 12 |
-| Holds an `SPDX-License-Identifier` tag | 6 | 6 | 4 |
-| A tie at the top (two texts, at or over the gate) | 4 | 4 | 0 |
-| First row under the gate of 0.85 | 14 | 7 | 6 |
-| No row from LicenseID (100 characters or more) | 20 | 20 | 19 |
-| Best `similarity` under 0.85 | 32 | 23 | 18 |
-| Under 100 characters | 44 | 10 | 8 |
+| A fragment ranks first (`coverage` under 0.8, not in `texts`) | 78 | 65 | 13 |
+| Holds an `SPDX-License-Identifier` tag | 7 | 7 | 5 |
+| A tie at the top (two texts, at or over the gate) | 5 | 5 | 0 |
+| First row under the gate of 0.85 | 25 | 18 | 7 |
+| No row from LicenseID (100 characters or more) | 26 | 26 | 21 |
+| Best `similarity` under 0.85 | 44 | 35 | 18 |
+| Under 100 characters | 45 | 11 | 9 |
 | An id although the first row's `similarity` is under 0.85 | 9 | 8 | 8 |
 | Only one side has a `WITH` (elements) | 1 | | 0 |
 | Wheel root with a licence file and no licence | 10 | | built cases |
-| Metadata states an SPDX licence, a file read alone gives another | 32 | | 11 packages |
+| Metadata states an SPDX licence, a file read alone gives another | 31 | | 10 packages |
 
 ## The lists
+
+Written before the corpus took in the files a `License-File` field
+names whatever their name. Those add four real files, none in a list
+below: html5rdf `AUTHORS.rst` and pip-requirements-parser
+`CHANGELOG.rst` (no row), its `AUTHORS.rst` (76 characters; a fragment
+of `CC-BY-SA-2.0-UK`, 0.5556) and its `README.rst` (an `MIT` tag).
 
 **A fragment ranks first.** The 12 real files, with the first row's
 `similarity`:
@@ -196,12 +207,15 @@ differ). Probe: an `Apache-2.0` tag over the MIT text reads as
 file (28 characters) gives nothing today: LicenseID has the row
 (`method` `tag`), Pitloom's length test comes first.
 
-**Ties.** None in the 400 real files as they are. Two probes, the
-clean Apache header alone and with a trailing blank, tie `Apache-2.0`
-with `FSL-1.1-ALv2` (both `score` 1.0, `similarity` 1.0) and give
-nothing, stated or not. A third: the MIT warranty
-paragraph alone scores 1.0 for `ECL-1.0`, `FSL-1.1-MIT`, `Linux-OpenIB`,
-`MIT` and `MIT-0`, each `similarity` 1.0, and gives nothing.
+**Ties.** None in the real files as they are. Five probes, each
+`score` 1.0 and `similarity` 1.0 for every text tied, and each gives
+nothing: the clean Apache header alone and with a trailing blank
+(`Apache-2.0`, `FSL-1.1-ALv2`), the GPL 3 notice (`GPL-3.0-or-later`,
+`LGPL-3.0-or-later`), the MPL 1.1 header (`MPL-1.1`, `NPL-1.1`) and the
+MIT warranty paragraph alone (`ECL-1.0`, `FSL-1.1-MIT`, `Linux-OpenIB`,
+`MIT`, `MIT-0`). Under a copyright line the MPL 1.1 header no longer
+ties and reads as a notice of `MPL-1.0`, the wrong version (`score`
+0.9432, `similarity` 0.9016).
 
 **Under the gate.** Six real files: the five "none" rows of the first
 table (0.4854 to 0.7441) and numpy `highway/LICENSE` (Apache-2.0, 0.7008,
@@ -239,13 +253,15 @@ texts). The 13 that state a licence keep it alone: no concluded licence,
 no conflict (`Apache-2.0` stated over the MIT text). The model folder's
 root has none either, with an MIT `LICENSE` beside the model.
 
-**Metadata against a file read alone**, 32 pairs in 11 packages of the
+**Metadata against a file read alone**, 31 pairs in 10 packages of the
 environment (today these files are not read, since the metadata states
 an SPDX licence):
 
-- 3, only the variant parts them (the stated id has the file's text):
-  astroid `LGPL-2.1-or-later` and fickling `LGPL-3.0-or-later` and pylint
-  `GPL-2.0-or-later`, each against the bare text read as `-only`.
+- 2, only the variant parts them (the stated id has the file's text):
+  astroid `LGPL-2.1-or-later` and pylint `GPL-2.0-or-later`, each
+  against the bare text read as `-only`. fickling is not among them:
+  its metadata states a licence text, and its `LGPL-3.0-or-later` is
+  today's reading of its own file with the classifier as a hint.
 - 14, the file's id is one term of the stated expression (D6): numpy
   (11), packaging (2), tqdm (1).
 - 2, a top-level file of another licence: ml-dtypes `LICENSE.eigen`
@@ -293,11 +309,20 @@ plan-inputs page):
    with a whole text.
 3. Row 15, now run: the stated exception is dropped from the conclusion.
 
+## A root's own licence files (D11, open decision 6)
+
+Split out: [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
+holds what a wheel root would gain were its licence files read, the
+search for the next licence file, the same search with the stated
+licence, rules that join a root's files, and the count of the line
+proposed for each file read.
+
 ## The thresholds
 
 Split out: [licence-sweep-thresholds.md](licence-sweep-thresholds.md)
 holds rule X of D8a with its measurement and the tie-break trial, the
-D8b near miss and "matches nothing" by route, and the gate (D10).
+D8b near miss, "matches nothing" by route and by a second condition,
+and the gate (D10).
 
 ## Not checked
 
@@ -311,17 +336,23 @@ D8b near miss and "matches nothing" by route, and the gate (D10).
   with that sweep's.
 - Real wheels: every wheel target is built by the harness. Real
   wheels' `METADATA` and licence files are covered at file level only
-  (the installed distributions).
+  (the installed distributions; the licence-files page).
 - Hugging Face, Git and PyPI URL targets, `embed-wheel --project-dir`,
   the Hatchling hook and the CLI: not swept (library API, local targets).
 - The stated values are 11; the adoption sweep used 13 to 16 others.
-  The LGPL 2.1 "any later version" notice and the one-line MPL header of
-  that page are not among the probes.
-- Thresholds: tried on six real notices, all Apache 2.0, and on 43
-  built texts. No real notice of another licence, no real near miss and
-  no real tie is in the corpus. Rule X and its tie-break were tried on
-  built headers of Apache 2.0, MPL 2.0, GPL 3, AGPL 3, LGPL 2.1 and one
-  GPL 2 notice. No BSD, EPL or CDDL header was built.
+- Thresholds: tried on six real notices, all Apache 2.0, and on 66
+  built texts. No real notice of another licence, no real near miss, no
+  real tie and no real licence text in a project's own words is in the
+  corpus. Rule X and its tie-break were tried on built headers of
+  Apache 2.0, ECL 2.0, MPL 1.1 and 2.0, GPL 2 and 3, AGPL 3, LGPL 2.1
+  and 3, EPL 1.0 and 2.0 and CDDL 1.0. The BSD and MIT licences give no
+  header: a file says them with the text or a tag. The headers were
+  typed, not fetched (some are the licence's own, some its steward's
+  or a project's wording: the thresholds page says which), and no real
+  file was found to check them against.
+- The second condition of "matches nothing": the licence words are
+  English, the built texts are nine, and the two conditions on a file's
+  name cannot be tried on a built text.
 - Rule X drops a line by its text: a line the notice finder leaves out
   by its place (the FSF's own notice heading a GNU licence) and that is
   spelt like a notice elsewhere in the file would go too. None is in
@@ -337,8 +368,9 @@ D8b near miss and "matches nothing" by route, and the gate (D10).
 - The harness imports one private name, `read_license_text` of
   `pitloom.extract._license_text_match`, and keeps copies of five
   private values (the 256 KiB cap, the 100-character floor, the 0.85
-  gate, the 0.8 fragment bound, the project route's file names); a test
-  compares each with its source. The corpus's name rule is wider than
+  gate, the 0.8 fragment bound, the project route's file names) and of
+  three private rules (the one-line statement, the `License-File`
+  lookup, the search); a test compares each with its source. The corpus's name rule is wider than
   Pitloom's (`NOTICE`, `LICENSE.APACHE`).
 - Mutation testing of the harness, the manual CLI checks and coverage
   of the new files were not run (no change under `src/`).

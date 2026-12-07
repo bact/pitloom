@@ -109,7 +109,7 @@ def reading_facts(reading: object) -> dict[str, Any]:
     return {k: plain(v) for k, v in sorted(fields.items()) if v not in (None, (), [])}
 
 
-def _read(read: Callable[..., object], text: str, stated: str) -> dict[str, Any]:
+def reading_of(read: Callable[..., object], text: str, stated: str) -> dict[str, Any]:
     """One reading of *text*; an exception is recorded, not raised, so a
     tree whose reader takes no ``stated`` still gives every other record."""
     try:
@@ -141,6 +141,24 @@ def tag_facts(text: str, detect: Callable[[str], list[Any]]) -> dict[str, Any] |
 
 
 _WORDS = re.compile(r"[a-z0-9]+")
+#: The words of a licence, by a label: one candidate for the second
+#: condition of "matches nothing" (D8b). English only.
+LICENCE_WORDS: dict[str, re.Pattern[str]] = {
+    "copyright": re.compile(r"copyright"),
+    "liable": re.compile(r"liab(?:le|ility)"),
+    "licence": re.compile(r"licen[cs]"),
+    "permission": re.compile(r"permi(?:ssion|t)"),
+    "rights": re.compile(r"\bright(?:s)?\b"),
+    "warranty": re.compile(r"warrant"),
+}
+
+
+def licence_words(text: str) -> list[str]:
+    """The labels of :data:`LICENCE_WORDS` that stand in *text*."""
+    lowered = text.lower()
+    return [label for label, word in LICENCE_WORDS.items() if word.search(lowered)]
+
+
 _VERSION = re.compile(r"\s(?:v|version)?\s?\d")
 
 
@@ -155,6 +173,21 @@ def names_licence(detector: Any, expression: str, text: str) -> bool:
     stem = _VERSION.split(name, maxsplit=1)[0].strip()
     words = " ".join(_WORDS.findall(text.lower()))
     return " " in stem and f" {stem} " in f" {words} "
+
+
+#: The longest one-line file Pitloom may take as a statement (its
+#: test for an expression; for a bare id it is under :data:`MIN_CHARS`).
+ONE_LINE_MAX = 200
+
+
+def one_line(text: str) -> str | None:
+    """*text* without its outer white space when that is one line of at
+    most :data:`ONE_LINE_MAX` characters, else ``None``: Pitloom takes
+    such a file as a statement, an id or an expression, before it reads
+    any text (``_sweep_search.states_an_id``)."""
+    stripped = text.strip()
+    short = stripped and len(stripped) <= ONE_LINE_MAX and "\n" not in stripped
+    return stripped if short else None
 
 
 def strip_facts(text: str, rows: list[Any], readers: Readers) -> dict[str, Any] | None:
@@ -210,13 +243,16 @@ def file_record(entry: CorpusFile, raw: bytes, readers: Readers) -> dict[str, An
             "version": entry.version,
             "sha256": entry.sha256,
             "chars": len(text.strip()),
-            "readings": {s: _read(read, text, s) for s in ("", *STATED)},
+            "readings": {s: reading_of(read, text, s) for s in ("", *STATED)},
             "rows": [row_facts(row) for row in rows[:ROWS_KEPT]],
             "row_count": len(rows),
             "best_similarity": plain(max(similarities)) if similarities else None,
             "held": plain(held),
             "tag": tag_facts(text, detector.detect),
             "strip": strip_facts(text, rows, readers),
+            "words": licence_words(text),
+            "listed": entry.listed,
+            "line": one_line(text),
         }
         record["warnings"] = sorted({str(w.message) for w in caught})
     return record

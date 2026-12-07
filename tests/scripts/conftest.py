@@ -89,6 +89,13 @@ _SWEEP_MODULES = (
     "_sweep_run",
     "_sweep_trials",
     "_sweep_counters",
+    "_sweep_probes",
+    "_sweep_probe_headers",
+    "_sweep_probe_texts",
+    "_sweep_wheels",
+    "_sweep_search",
+    "_sweep_lines",
+    "_sweep_stated",
 )
 
 

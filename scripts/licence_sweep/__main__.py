@@ -56,9 +56,13 @@ from _sweep_corpus import (
 )
 from _sweep_counters import counters
 from _sweep_diff import diff_records, render_diff
+from _sweep_lines import line_trials
 from _sweep_probes import PROBES
 from _sweep_report import render_counters
 from _sweep_run import Plan, SweepError, Tree, sweep_tree, write_records
+from _sweep_search import search_trial
+from _sweep_stated import stated_trials
+from _sweep_wheels import wheel_trials
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -151,6 +155,11 @@ def _sweep(args: argparse.Namespace, work: Path) -> None:
         )
     base = swept["base"]
     found = counters(base)
+    found["trials"].update(wheel_trials(base))
+    found["trials"].update(line_trials(base))
+    found["trials"].update(stated_trials(base))
+    name = "the search for the next licence file (open decision 6)"
+    found["trials"][name] = search_trial(r for r in base if r["record"] == "file")
     _write_json(args.out / "counters.json", found)
     _write_text(args.out / "counters.txt", render_counters(found, base[0]))
     for name, rows in found["lists"].items():
