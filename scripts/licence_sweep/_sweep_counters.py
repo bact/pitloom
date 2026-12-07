@@ -234,22 +234,44 @@ def wheel_roots_without_licence(records: Iterable[Record]) -> Rows:
     return found
 
 
+_NO_ASSERTION = "expandedlicensing_NoAssertionLicense"
+
+
 def pep503(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def from_metadata(element: Record) -> list[str]:
-    """The declared SPDX expressions the metadata states itself: not a
-    text element, not a custom ``LicenseRef-``, not read from a file."""
+    """The declared SPDX expressions the metadata states itself (a
+    custom ``LicenseRef-`` of its own among them): not "no assertion"
+    (``UNKNOWN``), not a text element, not read from a file. An id is
+    read from a file where:
+
+    - its provenance names one, on the element's own relationship or on
+      the licence element for this package (a licence element that
+      several packages share carries the provenance of one of them, so
+      another's file does not count);
+    - the element declares a text beside it
+      (``LicenseRef-loom-text-``): the metadata states words (``BSD
+      License``), which Pitloom keeps, and the id is its file's.
+
+    A test compares this with Pitloom's own test of whether it reads
+    the files of an installed distribution."""
+    if any(d.startswith("LicenseRef-loom-text-") for d in element["declared"]):
+        return []
+    words = element["id"].split(" :: ", 1)[-1].split(" ")
+    own = pep503(words[1]) if len(words) > 1 else ""
     from_file = {
         p["value"]
         for p in element["provenance"]
-        if p["role"] == "declared" and p["on"] == "rel" and "file" in p["keys"]
+        if p["role"] == "declared"
+        and "file" in p["keys"]
+        and (p["on"] == "rel" or pep503(str(p["keys"].get("package", ""))) == own)
     }
     return [
         d
         for d in element["declared"]
-        if d not in from_file and ":" not in d and not d.startswith("LicenseRef-")
+        if d not in from_file and ":" not in d and d != _NO_ASSERTION
     ]
 
 

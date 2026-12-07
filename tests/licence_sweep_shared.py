@@ -5,8 +5,9 @@
 """Records of the licence sweep harness, as its tests write them.
 
 See also: ``tests/scripts/test_licence_sweep_records.py`` and
-``test_licence_sweep_trials.py``, ``test_licence_sweep_wheels.py`` and
-``test_licence_sweep_search.py`` (the tests).
+``test_licence_sweep_trials.py``, ``test_licence_sweep_wheels.py``,
+``test_licence_sweep_search.py`` and ``test_licence_sweep_stated.py``
+(the tests).
 """
 
 from typing import Any

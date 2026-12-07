@@ -72,9 +72,11 @@ Written to `OUT`:
 Records: `file` (one licence file read alone: `read_license_text` with
 nothing stated and with 11 stated values, LicenseID's first five rows,
 the best `similarity` over all rows, an `SPDX-License-Identifier` tag
-and what stands beside it, and where a fragment ranks first the rows of
-the text without its copyright notice lines), `target` (one SBOM: its outcome and its
-`INFO:`, `WARNING:` and `ERROR:` lines) and `element` (declared and
+and what stands beside it, where a fragment ranks first the rows of
+the text without its copyright notice lines, and for an installed
+distribution's file `own`, the reading with the licence its metadata
+states), `target` (one SBOM: its outcome and its `INFO:`, `WARNING:`
+and `ERROR:` lines) and `element` (declared and
 concluded licences, licence conflicts, and the provenance keys on the
 element, the relationship and the licence element).
 
@@ -83,7 +85,7 @@ gained, lost or changed; conflict gained or lost; provenance key
 changed (a key appears on, or leaves, a role's licences); provenance
 value changed (same keys and licences, another value); root changed;
 stderr line changed; outcome changed; reading changed (per stated
-value); detection changed (LicenseID's rows). A record can be listed
+value, `own` among them); detection changed (LicenseID's rows). A record can be listed
 under several.
 
 Checked: `main` against this branch gives 0 moves and byte-identical
@@ -146,7 +148,7 @@ no licence at all, 40 tagged stderr lines, 0 network attempts.
 | An id although the first row's `similarity` is under 0.85 | 9 | 8 | 8 |
 | Only one side has a `WITH` (elements) | 1 | | 0 |
 | Wheel root with a licence file and no licence | 10 | | built cases |
-| Metadata states an SPDX licence, a file read alone gives another | 32 | | 11 packages |
+| Metadata states an SPDX licence, a file read alone gives another | 31 | | 10 packages |
 
 ## The lists
 
@@ -251,13 +253,15 @@ texts). The 13 that state a licence keep it alone: no concluded licence,
 no conflict (`Apache-2.0` stated over the MIT text). The model folder's
 root has none either, with an MIT `LICENSE` beside the model.
 
-**Metadata against a file read alone**, 32 pairs in 11 packages of the
+**Metadata against a file read alone**, 31 pairs in 10 packages of the
 environment (today these files are not read, since the metadata states
 an SPDX licence):
 
-- 3, only the variant parts them (the stated id has the file's text):
-  astroid `LGPL-2.1-or-later` and fickling `LGPL-3.0-or-later` and pylint
-  `GPL-2.0-or-later`, each against the bare text read as `-only`.
+- 2, only the variant parts them (the stated id has the file's text):
+  astroid `LGPL-2.1-or-later` and pylint `GPL-2.0-or-later`, each
+  against the bare text read as `-only`. fickling is not among them:
+  its metadata states a licence text, and its `LGPL-3.0-or-later` is
+  today's reading of its own file with the classifier as a hint.
 - 14, the file's id is one term of the stated expression (D6): numpy
   (11), packaging (2), tqdm (1).
 - 2, a top-level file of another licence: ml-dtypes `LICENSE.eigen`

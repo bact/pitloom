@@ -10,7 +10,11 @@ passes the stated licence to each reading: a notice of the stated
 licence then gives it, and a stated variant settles a twin. So each
 file of an installed distribution is read once more, with what its
 Core Metadata states (:func:`stated_of`, the ``own`` reading of a file
-record), and two trials use that reading:
+record), and two trials use that reading. "States" is as Pitloom
+declares it from the metadata: a ``License-Expression``, a ``License``
+value or a classifier, normalised (``Apache 2.0`` is ``Apache-2.0``);
+an id Pitloom read from the distribution's own file is not stated
+(``_sweep_counters.from_metadata``). The trials:
 
 - the search over the files the dependency route reads, in its order,
   beside what is stated (:func:`stated_search_trial`): what a root
@@ -20,7 +24,10 @@ record), and two trials use that reading:
 
 Neither is a reading by Pitloom's own routes: the dependency route
 runs the search only where the metadata states no id, and passes the
-licence its classifiers name.
+licence its classifiers name. A dependency with no licence file in
+the records (none installed, or left out by ``--files``) counts as one
+whose route reads no file, and with no element of the environment
+target (``--only``) both trials are empty.
 
 See also: ``_sweep_search.py`` (the order of a root's files, the
 search), ``_sweep_wheels.py`` (D11, each file read alone).
@@ -33,7 +40,7 @@ from typing import Any
 
 from _sweep_corpus import at_dist_top
 from _sweep_counters import from_metadata, pep503, terms
-from _sweep_search import PASSED_OVER, file_name, outcome, reading_of, roots, today
+from _sweep_search import PASSED_OVER, file_name, file_reading, outcome, roots, today
 
 Record = dict[str, Any]
 Key = tuple[str, str]
@@ -114,6 +121,12 @@ def _routes(records: list[Record]) -> dict[Key, list[Record]]:
     return {_key(files[0]): files for files in roots(dists).values()}
 
 
+def _words(expression: str) -> list[str]:
+    """The words of *expression*, case-folded and sorted: two spellings
+    of one expression with its terms in another order are alike."""
+    return sorted(expression.casefold().split())
+
+
 def _search_outcome(stated: list[str], gives: list[str]) -> tuple[int, str]:
     """The index in :data:`SEARCH_OUTCOMES` of a root that states
     *stated* and whose files give *gives*, and what the search ends
@@ -125,7 +138,7 @@ def _search_outcome(stated: list[str], gives: list[str]) -> tuple[int, str]:
         return 5, ends
     if ends == "-":
         return (3 if "several texts" in gives else 4), ends
-    if any(ends.casefold() == s.casefold() for s in stated):
+    if any(_words(ends) == _words(s) for s in stated):
         return 2, ends
     return (1 if any(terms(ends) <= terms(s) for s in stated) else 0), ends
 
@@ -161,7 +174,7 @@ def _joined(files: list[Record]) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {rule: [] for rule in JOIN_RULES}
     found[JOIN_RULES[0]] = [] if first == "-" else [first]
     for record, given in zip(files, gives, strict=True):
-        several = [str(i) for i in reading_of(record, own=True).get("several") or []]
+        several = [str(i) for i in file_reading(record, own=True).get("several") or []]
         ids = [] if given in (*PASSED_OVER, "several texts") else [given]
         for rule, more in (
             (JOIN_RULES[1], ids if at_dist_top(record["id"]) else []),

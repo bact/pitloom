@@ -26,13 +26,15 @@ A root and its order (:func:`roots`):
   route reads by name, in its order of names.
 
 Not modelled: ``CITATION.cff`` and ``codemeta.json``, which the project
-route reads before any licence file, and the stated licence, which the
-real search passes to each reading (here each file is read with
-nothing stated). Tests compare :func:`states_an_id`, the order and the
+route reads before any licence file. The real search passes the stated
+licence to each reading: this trial reads each file with nothing
+stated, and ``_sweep_stated.py`` runs the same search with the stated
+one (``own``). Tests compare :func:`states_an_id`, the order and the
 search with Pitloom's own.
 
-See also: ``_sweep_wheels.py`` (D11, each file read alone),
-``_sweep_trials.py`` (the trials of D8).
+See also: ``_sweep_stated.py`` (the search with the stated licence),
+``_sweep_wheels.py`` (D11, each file read alone), ``_sweep_trials.py``
+(the trials of D8).
 """
 
 from __future__ import annotations
@@ -79,7 +81,7 @@ def states_an_id(line: str | None) -> bool:
     return bare or _OPERATOR.search(line) is not None
 
 
-def reading_of(record: Record, own: bool = False) -> Record:
+def file_reading(record: Record, own: bool = False) -> Record:
     """The reading of *record* with nothing stated; with *own*, the one
     with its distribution's stated licence (``own``), where it has one."""
     if own and record.get("own"):
@@ -92,7 +94,7 @@ def outcome(record: Record, own: bool = False) -> str:
     (with *own*: with its distribution's stated licence, where it has
     one): its id (stated in one line, or read from its text),
     ``several texts`` or one of :data:`PASSED_OVER`."""
-    reading = reading_of(record, own)
+    reading = file_reading(record, own)
     if states_an_id(record.get("line")):
         return str(record["line"])
     if reading.get("expression"):

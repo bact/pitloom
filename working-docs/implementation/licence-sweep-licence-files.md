@@ -46,30 +46,46 @@ for it:
 
 | Outcome | Every licence file | The files a `License-File` field names | The files at the top |
 | --- | ---: | ---: | ---: |
-| States an id, every id read agrees | 132 | 119 | 134 |
-| States an id, a file reads as its other variant alone | 3 | 3 | 3 |
+| States an id, every id read agrees | 120 | 110 | 122 |
+| States an id, a file reads as its other variant alone | 2 | 2 | 2 |
 | States an id, a file reads as one term of it | 2 | 2 | 2 |
 | States an id, a file reads as another | 6 | 5 | 2 |
 | States an id, no file gives an id | 11 | 10 | 13 |
-| States no id, the files give one id | 3 | 3 | 3 |
+| States no id, the files give one id | 16 | 13 | 16 |
 | No licence file under the rule | 6 | 21 | 6 |
 
-- The middle column is what the dependency route reads today, where it
-  reads at all: 15 distributions have licence files and no
-  `License-File` field (RapidFuzz, onnx and wheel-filename among them),
-  so it reads none of theirs.
-- 3 gain a licence (html5rdf, pip-api, pyshacl); as dependencies they
-  have it from the file already, by the dependency route.
+- The middle column is not the dependency route: 15 distributions
+  have licence files and no `License-File` field, and for 12 of them
+  the route falls back to the root-level files with a licence name
+  (defusedxml, protobuf and rdflib among them); it finds none for
+  onnx, RapidFuzz and wheel-filename, whose files are under
+  `licenses/`: the fallback looks at the root of the `.dist-info`
+  only.
+- "States" is what Pitloom declares from the metadata itself (a
+  `License-Expression`, a `License` value or a classifier,
+  normalised): 146 of the 163. An id it read from the distribution's
+  own file is not stated, and neither is a `License` value it could
+  not name. That is the test by which the dependency route reads the
+  files, and a test compares the two.
+- 16 gain a licence; as dependencies they have it from the file
+  already, by the dependency route. 12 of them state a licence in
+  words (`PSFL`, `Public domain`, `BSD`), which Pitloom keeps as a
+  text beside the file's id: colorama, defusedxml, ghp-import, jinja2,
+  mccabe, nodeenv, pip-audit, pyelftools, rfc8785, safetensors,
+  semantic-version and trove-classifiers. The `License` value of the
+  other 4 is a licence body, which becomes the file's id (fickling,
+  html5rdf, pip-api, pyshacl). defusedxml, rfc8785 and
+  semantic-version have no `License-File` field.
 - "Every licence file" makes 6 conflicts, 4 of them by a bundled
   part's file deeper down (flit-core, h5py, numpy, pip). At the top 2
   are left, each a second file beside the licence: ml-dtypes
   `LICENSE.eigen` (`MPL-2.0`) and onnx `NOTICE` (`BSD-3-Clause`). By
   the fields 5: the four, and ml-dtypes; onnx has no field.
-- The other variant (astroid, fickling, pylint: "or later" stated, the
-  text alone reads `-only`) is no conflict under the real call: the
-  search passes the stated licence to the reading, and a stated
-  variant settles a twin (`stated-twin`, as the built case of that
-  name shows). These three agree. One term (packaging, tqdm) is a
+- The other variant (astroid, pylint: "or later" stated, the text
+  alone reads `-only`) is no conflict under the real call: the search
+  passes the stated licence to the reading, and a stated variant
+  settles a twin (`stated-twin`, as the built case of that name
+  shows). These two agree. One term (packaging, tqdm) is a
   conflict or not by D6: 2 more or none.
 - No file gives an id, at the top: 4 are a notice of the stated id
   (cachecontrol, msgpack, sortedcontainers, tzdata; rule X of D8a), 8
@@ -78,7 +94,7 @@ for it:
   the same counts as "at the top": it only leaves `AUTHORS` and
   `CONTRIBUTORS` out.
 
-So in 137 of 163 (135 with every file, 122 by the fields) no file read
+So in 124 of 163 (122 with every file, 112 by the fields) no file read
 alone speaks against the stated id; what D11 costs is between 2 and 8
 conflicts, by the file rule and by D6. That is not a concluded licence
 for each of them: "every id read agrees" also holds a root whose first
@@ -137,35 +153,47 @@ own (`tests/scripts/test_licence_sweep_search.py`).
 The trials above read each file alone with nothing stated. Pitloom
 passes the stated licence to each reading, so each file of an
 installed distribution is read once more with the one SPDX expression
-its Core Metadata states (229 of the 233 files; `own` in the file
-record), and the search is run over the files the dependency route
-reads, in its order (`_sweep_stated.py`). The 163 distributions, each
-taken as a root read as a project is:
+Pitloom declares from its Core Metadata (215 of the 233 files; `own`
+in the file record; 14 of the 146 expressions are normalised from a
+classifier or from a `License` value such as `Apache 2.0`), and the
+search is run over the files the dependency route reads, in its order
+(`_sweep_stated.py`). The 163 distributions, each taken as a root read
+as a project is:
 
 | The search, beside what is stated | Roots |
 | --- | ---: |
-| ends with the stated id | 139 |
+| ends with the stated id | 126 |
 | ends with one term of the stated expression (packaging, tqdm) | 2 |
 | ends with another id: a conflict | 0 |
 | ends at a file of several texts, with none | 9 |
 | no file read gives an id (certifi, under the gate) | 1 |
 | states an id, the route reads no file | 8 |
-| states no id, ends with an id (html5rdf, pip-api, pyshacl) | 3 |
+| states no id, ends with an id (the 16 above) | 16 |
 | states no id, the route reads no file (ply) | 1 |
 
-- The stated licence moves 6 roots: three notices give the stated id
-  (cachecontrol, msgpack, sortedcontainers: `stated-agrees`) and three
-  twins are settled (astroid, fickling, pylint: `stated-twin`).
-- No root ends with an id its metadata does not name. The conflicts of
-  "each file read alone" above come from a second file or a bundled
-  part's, which the search does not reach: it stops at the first id
-  or at a file of several texts (and onnx, with no `License-File`
-  field, has no file on the route).
+- The stated licence moves 5 roots: three notices give the stated id
+  (cachecontrol, msgpack, sortedcontainers: `stated-agrees`) and two
+  twins are settled (astroid, pylint: `stated-twin`).
+- No root that states an id ends with one its metadata does not
+  name. The conflicts of "each file read alone" above come from a
+  second file or a bundled part's, which the search does not reach:
+  it stops at the first id or at a file of several texts (and onnx
+  has no file on the route).
+- Of the 16 that state none, fickling ends with `LGPL-3.0-only` here
+  and with `LGPL-3.0-or-later` in Pitloom: the trial reads their
+  files with nothing stated, the route with the licence the
+  classifiers name.
 - The 9 at several texts would get no concluded licence: auditwheel,
   librt, ml-dtypes, mypy, numpy, python-dateutil, types-PyYAML,
-  types-setuptools and typing-extensions, each with a `LICENSE` that
-  holds its bundled parts' texts.
-- So D11 by today's search, on these 163: 139 concluded licences equal
+  types-setuptools and typing-extensions. Their first file holds more
+  than one text, and not only for bundled parts: python-dateutil's
+  `LICENSE` (after an `AUTHORS.md` with no row) is its own dual
+  licence by date of contribution, typing-extensions' the CPython
+  licence stack (`0BSD` and `Python-2.0.1` are read in it, not the
+  stated `PSF-2.0`), and the two typeshed packages' Apache 2.0 with
+  a note that parts are under other licences such as MIT. So the stop
+  at several texts loses the root's own licence there, not a part's.
+- So D11 by today's search, on these 163: 126 concluded licences equal
   to the stated one, 2 that D6 decides, and no new conflict.
 
 Limits: one stated expression a distribution (none states two here);
@@ -196,9 +224,9 @@ roots have more than one id under the widest rule:
   texts.
 - Every file the route reads brings in an id the metadata does not
   name in 5 roots, and with the ids of a file of several texts in 12
-  of the 13: numpy's
-  stated five-term expression is not what its files join to
-  (`BSD-3-Clause-Open-MPI`, `GPL-3.0-only` and `Apache-2.0` come in).
+  of the 13. numpy's stated five-term expression is not what its
+  files join to (`BSD-3-Clause-Open-MPI`, `GPL-3.0-only` and
+  `Apache-2.0` come in).
 - So a join at the top would complete one root (packaging) and add
   one wrong id (ml-dtypes); no wider join is safe here. The 9 roots
   with no first id are those of several texts above.
@@ -228,7 +256,7 @@ root, and for a dependency only with `-v`. Counted, not written
 | --- | ---: |
 | every licence file | 233 |
 | the files the dependency route reads, up to the end of today's search (the first id, or several texts) | 161 |
-| the same, only where the metadata states no id (today's route) | 3 |
+| the same, only where the metadata states no id (today's route) | 16 |
 
 Of the 233: 188 give an id, 16 have no row (prose), 13 hold several
 texts, 8 are a notice, 6 are under the gate and 2 are short. So 29
