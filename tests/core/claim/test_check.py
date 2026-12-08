@@ -246,6 +246,11 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         ("tool-differs",),
     ),
     "no-kind": (ORIG, {"source": SourceRef(label="pyproject.toml")}, ("kind-missing",)),
+    "location-one-key": (
+        ORIG,
+        {"source": SourceRef(label="m", kind="manifest", location=("k",))},
+        ("location-not-several",),
+    ),
     "no-source-orig": (ORIG, {"source": None}, ("source-missing",)),
     "no-source-derived": (HASH, {"source": None}, ("source-missing",)),
     "no-source-other": (

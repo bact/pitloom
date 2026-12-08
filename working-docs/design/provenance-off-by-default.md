@@ -1,12 +1,17 @@
 ---
 Created: 2026-11-11
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Provenance off by default
+
+**Withdrawn (owner, 2026-12-09):** provenance off by default no longer
+holds, so this plan is not to be built for provenance. Its
+source-metadata half (verbatim source metadata behind a flag) was not
+ruled again: [roadmap.md](roadmap.md). The text below is as written.
 
 Plan, not built; **deferred 2026-11-11** (too large for now, no release set).
 Implements the ruling of 2026-11-05 in [roadmap.md](roadmap.md)

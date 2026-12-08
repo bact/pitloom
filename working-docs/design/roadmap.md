@@ -24,6 +24,8 @@ recorded findings; [Medium-term](roadmap-backlog.md#medium-term) and
 [Open GitHub issues](#open-github-issues), each issue's status. Bugs with a
 target release: [known-bugs.md](known-bugs.md). Each bullet stays one or two
 lines plus a link; detail lives in the linked doc.
+Every open item was held against `main` on 2026-12-09:
+[roadmap-reassessment-2026-12.md](../implementation/roadmap-reassessment-2026-12.md).
 
 ## Done
 
@@ -58,20 +60,20 @@ review before each release tag. See
 
 ### After 0.25.2
 
-- [ ] **Provenance taxonomy, first** (design agreed; code stage step 2 in
-  progress, output unchanged so far): start from
-  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (the licence
-  `Rule`s 0.25.2 built, the 2026-12-03 rulings),
-  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md) (its
-  points ruled 2026-12-04) and the step-2 plan
-  [wiring-step-2/content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
-  with [wiring-step-2/typed-claims.md](provenance-taxonomy/wiring-step-2/typed-claims.md)
-  (PR 2.0 to 2.2 merged; the flip, PR 2.3a, 2.3b and 2.4, designed in
-  [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)). Groundwork
-  with no change of output first, then the code stage, which seeds the
-  document id from typed facts only (ids change once, then). See
-  [README.md](provenance-taxonomy/README.md) and hazard 1 of
-  [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md).
+- [ ] **Provenance taxonomy, first** (the claim model: design agreed, wired
+  area by area in steps 2 to 9, no release from `main` in between). On
+  `main`: step 2 PR 2.0 to 2.3b (#679 to #683, #694: content facts in the
+  claim form, a run record in every SBOM), step 4 PR 4.1 (#691) and step 5
+  PR 5.1 (#693), both with no change of output, tests for the run-record
+  paths (#697), and the plans and owner answers of steps 3 to 7 (docs PRs
+  among #684 to #696). Not on `main`: step 2 PR 2.4; any PR of steps 3, 6
+  and 7; step 4 PR 4.2; the output change of step 5; a plan for steps 8
+  and 9. Start from
+  [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
+  (the step table), then
+  [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
+  once (hazard 1 of
+  [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
 - [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; 12 questions open).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
@@ -86,24 +88,22 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
-- [ ] **A concluded licence for dependencies**: BSI TR-03183-2 v2.1.0
-  requires distribution licences (`hasConcludedLicense`) for every
-  component. Ruled 2026-12-04: by default, by the same rules as the main
-  package (D5); built in the taxonomy's code stage, with #570. See
+- [ ] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
+  one for every component; D5, ruled 2026-12-04: by default, by the main
+  package's rules): absorbed by wiring step 7, PR 7.2, not built. See
+  [licences.md](provenance-taxonomy/wiring-step-7/licences.md).
+- [ ] **A setting for a licence variant nothing states** (D1, ruled
+  2026-12-04: `only`, the default, `or-later` or `none`; the concluded
+  licence only). Partly built: `conclude(convention=)` of the typed
+  modules, which nothing calls; no CLI flag or `pyproject.toml` key, and
+  the step 7 plan names none. See
   [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
-- [ ] **A setting for a licence variant nothing states** (CLI flag and
-  `pyproject.toml`). Ruled 2026-12-04 (D1): `only` (the default, rule
-  `variant-default`), `or-later` or `none`; it changes the concluded
-  licence only, and the declared one keeps the bare id (`GPL-2.0`).
-  Built in the taxonomy's code stage (#652). See
-  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
-- [ ] **Licence files read beside a stated licence** (ruled 2026-12-04,
-  D11): always for the root of every target, a Hub model included; for
-  dependencies by a flag or a setting, off by default, from files on
-  disk. Later, not now: a local cache of the stated id and the licence
-  files by package and version, so that network access for dependencies
-  can be managed. See
-  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
+- [ ] **Licence files read beside a stated licence** (D11): absorbed by
+  wiring step 7, PR 7.2, not built
+  ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Left
+  here, for later: a local cache of the stated id and the licence files by
+  package and version, so that network access for dependencies can be
+  managed.
 - [ ] **Pre-existing bugs from the 0.25.2 review**: a held id renumbered
   for a name with a control, a Hub `.whl` URL taken for a wheel, a `.pyw`
   coding cookie, `loom enrich a/..` quoting an absolute path; in
@@ -139,15 +139,19 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **Registry layouts beyond `src/` and `lib/`** (`python/`, `packages/`):
   no alias today; add only on demand. See [id-registry-followups-path-keys.md](id-registry-followups-path-keys.md).
 - [ ] **Git URL ingestion, open follow-ups**: DNS rebinding, imperative
-  `setup.py` reader, CLI clone cap, commit and URL in the SBOM. See
+  `setup.py` reader, CLI clone cap. See
   [remote-git-ingestion.md](../implementation/remote-git-ingestion.md#not-built).
-- [ ] **A model file from a Git URL: recursive discovery, origin provenance, a
-  gated read of the native-library formats** (model SBOM built for 0.23.4: a
-  folder is read non-recursively; the commit and URL are not in the SBOM;
-  fastText, GGUF, HDF5, ONNX and PyTorch are listed unread). See
+  The commit and URL in the SBOM: wiring step 6, PR 6.3, not built
+  ([pull-requests.md](provenance-taxonomy/wiring-step-6/pull-requests.md)).
+- [ ] **A model file from a Git URL: recursive discovery, a gated read of the
+  native-library formats** (model SBOM built for 0.23.4: a folder is read
+  non-recursively; fastText, GGUF, HDF5, ONNX and PyTorch are listed
+  unread; the commit and URL go with step 6, PR 6.3, above). See
   [model-sbom-from-git.md](../implementation/model-sbom-from-git.md).
-- [ ] **`License-File:` selection** for wheels (the unknown-id warning in an
-  SPDX-only field is built, #357). See
+- [ ] **A wheel's own licence files give no licence** (they feed the
+  copyright text only): reading them is in wiring step 7, PR 7.2 (D11;
+  [licences.md](provenance-taxonomy/wiring-step-7/licences.md)); choosing
+  them by `License-File:` is in no plan. See
   [license-pr276-followups.md](license-pr276-followups.md#a-to-fix).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. See
@@ -163,15 +167,18 @@ Not built in 0.23.0:
 - [ ] **#7 `loom` SDK**: dataset provenance and training-properties capture.
   See the [`loom` SDK](#loom-sdk-code-model-dataset-annotation) section and
   [loom-sdk-expansion.md](loom-sdk-expansion.md).
-- [ ] **Record a Git URL target's commit as a `pkg:git` identifier** (decided
-  2026-10-23) and **one target resolver with Package-URL targets** (`pkg:git`,
-  `github`, `bitbucket`, `huggingface`, `pypi`; later `conda`, `mlflow`): see
-  [target-resolution-and-purl.md](target-resolution-and-purl.md).
+- [ ] **One target resolver with Package-URL targets** (`pkg:git`, `github`,
+  `bitbucket`, `huggingface`, `pypi`; later `conda`, `mlflow`): see
+  [target-resolution-and-purl.md](target-resolution-and-purl.md). A Git
+  target's commit as a `pkg:git` identifier (decided 2026-10-23) is not
+  built; step 6 writes the commit as an `swhid` and in the download
+  location (Q8, ruled 2026-12-09), and no page says the first still holds.
 - [ ] **Support-tier gaps past their target** (2026-10-19, missed): a Hub
   model's file hash, dataset provenance and statistics from the Hub, tier 2
   beyond keeping it working. See [support-tiers-and-demo-scope.md](support-tiers-and-demo-scope.md).
-- [ ] **A `contentIdentifier` (gitoid)** beside the PURLs of the identifiers
-  item below.
+- [ ] **A `contentIdentifier` (gitoid)** beside the PURLs (the identifiers
+  item, done: [roadmap-completed.md](../implementation/roadmap-completed.md);
+  nothing under `src/pitloom` sets a `contentIdentifier`).
 
 ### After 0.24.0: message catalogue and licence provenance
 
@@ -214,6 +221,8 @@ and counts are in
   read it at that revision instead (`model_info(revision=)` and the file
   downloads), then drop the warning. See
   [pre-release-review-0.25.0.md](../implementation/pre-release-review-0.25.0.md#next-release).
+  Step 6, PR 6.3, only records the revision asked for (the run record's
+  `asked`, Q9).
 - [ ] **The hook accepts an `sbom-basename` that cannot be a file on Windows**
   (found in PR 14c round 1): a `"` in `sbom-basename` passes
   `sbom_base_name`, then `write_text_lf` fails late with a bare `OSError` on
@@ -223,28 +232,29 @@ and counts are in
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace
   them with `fetch_json` through `HubFiles`. See
   [remote-fetch-policy.md](../implementation/remote-fetch-policy.md).
-- [ ] **Licence provenance mapping** (T14), after PR 18: per-operand
-  `Resolution-<n>`, `License-List` and `Reason`, behind `--provenance`; waits
-  for the flags item below and the provenance taxonomy. See
-  [licence-resolution-provenance.md](licence-resolution-provenance.md).
+- [ ] **Licence provenance mapping** (T14): no longer an item (owner,
+  2026-12-09), absorbed by wiring step 7
+  ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)), its
+  per-operand rules included. Left over: `licenseListVersion`, in the
+  [Backlog](roadmap-backlog.md#backlog-designed-not-scheduled).
 - [ ] **Licence variants** (`-only` / `-or-later`; option G ruled 2026-11-19):
   declared as read, a variant concluded only on evidence (#502, #551); 0.25.2
-  keeps LicenseID's guess as rule `variant-default` (see "A setting not to
-  guess" above); later, an opt-in scan of grant text in
-  repository files for more evidence. See
+  keeps LicenseID's guess as rule `variant-default` (see "A setting for a
+  licence variant nothing states" above); later, an opt-in scan of grant
+  text in repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
-- [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
-  provenance annotations and verbatim source metadata off by default, a
-  flag each. Plan written 2026-11-11, **deferred**: see
-  [provenance-off-by-default.md](provenance-off-by-default.md).
+- [ ] **Source-metadata flag** (decided 2026-11-05: verbatim source metadata
+  off by default, behind a flag; not ruled again). The provenance half is
+  withdrawn: provenance off by default no longer holds (owner, 2026-12-09).
+  See [provenance-off-by-default.md](provenance-off-by-default.md).
 - [ ] **Creator-supplied known values** ([#570](https://github.com/bact/pitloom/issues/570),
   to design): a way for the SBOM creator to state values it knows for a
   package (a data file or `pyproject.toml`, beside the creation info there
   today), such as a dependency's licence where its files do not decide it
   or its supplier.
   Related: a fragment value beating a read one (#349, above). A
-  creator-stated licence is `sbom-author`, so `hasConcludedLicense`, the
-  only way a project or dependency gets one: see
+  creator-stated licence is `sbom-author`, so `hasConcludedLicense`; since
+  D5 (2026-12-04) no longer the only way to one: see
   [asserter-licence.md](provenance-taxonomy/asserter-licence.md#notes-2026-11-28-declared-concluded-and-the-sbom-creator-570).
 - [ ] **Action builds the LicenseID database** (to decide): the Action
   installs only Pitloom, so a fresh runner matches no `LICENSE` text (a
@@ -267,24 +277,15 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
   ([licences-and-licenseid.md](known-bugs/licences-and-licenseid.md)). See
   [asserter-licence.md](provenance-taxonomy/asserter-licence.md).
 - [ ] **The project's own licence file is declared, not concluded** (follow-up
-  of #569, ruled separate 2026-11-28): per
-  [asserter-licence.md](provenance-taxonomy/asserter-licence.md) ("LICENSE
-  text matched, manifest states a licence": "today concluded"), the
-  project's licence-file detection beside its manifest licence is the
-  originator's declaration, so the main package's G2 pair (declared manifest
-  plus concluded detection) becomes declared plus declared (equal: one
-  declared; different: both declared and a conflict). It changes every project SBOM's main package, so it
-  needs its own before/after, and leaves the project no concluded licence
-  unless its creator states one (#570, item above). The empty-source rule
-  is a ledger entry
-  ([licences-and-licenseid.md](known-bugs/licences-and-licenseid.md)). In
-  the taxonomy's "To reconcile" list
-  ([handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md)).
-- [ ] **A shared licence element names one package** (seen in the 0.25.1
-  verification): the `MIT` element serves 13 dependencies, but its
-  provenance comment says only `Package: auditwheel`, the first. Name every
-  package, or move the package to the relationship. See
-  [wheel-sbom-verification.md](../implementation/wheel-sbom-verification.md).
+  of #569): absorbed by wiring step 7, PR 7.2, not built; the concluded
+  licence becomes Pitloom's conclusion (D5), so the project keeps one. See
+  [licences.md](provenance-taxonomy/wiring-step-7/licences.md),
+  [asserter-licence.md](provenance-taxonomy/asserter-licence.md).
+- [ ] **A shared licence element names one package** (the `MIT` element of
+  13 dependencies says `Package: auditwheel`): absorbed by wiring step 7,
+  PR 7.3, not built; a licence claim sits on the package only (Q1, ruled
+  2026-12-09). See
+  [questions.md](provenance-taxonomy/wiring-step-7/questions.md).
 - [ ] **A Hub model with every request refused still gets an SBOM** (seen
   in the 0.25.1 verification): `loom model https://huggingface.co/a/b` with
   no network gives six `[download-network-failed]` warnings and a
@@ -297,9 +298,10 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 - [ ] **Marker-conditional dependencies**: `tomli` (`python_version <
   "3.11"`) and `auditwheel` (Linux only) are recorded as plain `dependsOn`
   runtime dependencies; the environment marker is lost.
-- [ ] **Uninstalled optional dependencies**: an extra not installed in the
-  build environment gets version `unknown`, yet its licence and authors come
-  from the latest PyPI release, a mismatch of release and facts.
+- [ ] **Uninstalled optional dependencies** (version `unknown`, yet licence
+  and authors of the latest PyPI release): absorbed by wiring step 5, PR
+  5.2, not built; no version, each claim names its release. See
+  [versions.md](provenance-taxonomy/wiring-step-5/versions.md).
 
 ### 1.0
 

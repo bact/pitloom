@@ -13,7 +13,9 @@ See also: :mod:`pitloom.extract.ai_model.gguf` and
 from __future__ import annotations
 
 import logging
-from typing import Any, NamedTuple
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Any, Final, NamedTuple
 
 from pitloom.extract.ai_model.formats.gguf_header import (
     VALUE_TYPE_NAMES,
@@ -35,6 +37,16 @@ ARRAY_LENGTH_SUFFIX = ".length"
 FORMAT_VERSION_KEY = "GGUF.version"
 _TENSOR_COUNT_KEY = "GGUF.tensor_count"
 _KV_COUNT_KEY = "GGUF.kv_count"
+#: Where each of the header's counts is in the file: a field of the fixed
+#: header (``header/<field>``, proposed in the plan's ``locations.md``, not
+#: ruled), not a key; a pair's key is its own location.
+HEADER_LOCATIONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        FORMAT_VERSION_KEY: "header/version",
+        _TENSOR_COUNT_KEY: "header/tensor_count",
+        _KV_COUNT_KEY: "header/kv_count",
+    }
+)
 _FLOAT32 = 6
 
 

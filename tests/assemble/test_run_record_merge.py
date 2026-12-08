@@ -16,11 +16,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_model_sbom
+from pitloom.assemble.spdx3._run_record_merge import _scope_parts, element_hashes
 
 pytestmark = pytest.mark.platform  # fragment files on disk
 
@@ -156,3 +159,25 @@ def test_a_run_of_other_settings_keeps_its_own_record_and_scope(
     rest = next(ids for key, ids in reached.items() if "safe-only" not in key)
     two_ids = {str(e["spdxId"]) for e in two if e["type"] == "ai_AIPackage"}
     assert two_ids <= safe and not two_ids & rest
+
+
+def test_element_hashes_counts_only_hashes_that_hold_a_string_value() -> None:
+    """A ``Hash`` built in code may lack its value (the bindings allow it
+    unset): no pair. An empty string is a string: it is counted, as today."""
+    unset = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256)
+    empty = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha1, hashValue="")
+    full = spdx3.Hash(algorithm=spdx3.HashAlgorithm.md5, hashValue="ab")
+    element = spdx3.software_File(verifiedUsing=[unset, empty, full])
+    assert element_hashes(element) == {("sha1", ""), ("md5", "ab")}
+    assert element_hashes(spdx3.software_File()) == frozenset()
+    # The argument is any object: a digest naming no algorithm gives no pair.
+    nameless = SimpleNamespace(algorithm="", hashValue="ab")
+    assert element_hashes(SimpleNamespace(verifiedUsing=[nameless])) == frozenset()
+
+
+@pytest.mark.parametrize("scope", [["a"], 7, "packages", None])
+def test_a_scope_that_is_no_map_reaches_nothing(scope: Any) -> None:
+    """No public path feeds it: a record is checked before it is adopted and
+    Pitloom's own is written with a map, so the helper is tested as a unit."""
+    assert _scope_parts({"scope": scope}) == (None, set())
+    assert _scope_parts({}) == (None, set())

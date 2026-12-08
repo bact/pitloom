@@ -61,11 +61,17 @@ __all__ = [
 class SourceRef:
     """Where Pitloom read a value: *label* (key ``Source``), its *kind*
     (``Kind``), *location* inside it (``Location``) and the *container*
-    that holds it (``Container``: an archive, repository or directory)."""
+    that holds it (``Container``: an archive, repository or directory).
+
+    A value read from several keys of one file has the keys read, in the
+    order read, as a tuple *location* (``source.md``, rule 4): a list in
+    the record, joined by ``", "`` in the string
+    (:func:`~pitloom.core.claim._string.location_text`).
+    One key stays a string."""
 
     label: str
     kind: SourceKind | None = None
-    location: str | None = None
+    location: str | tuple[str, ...] | None = None
     container: str | None = None
 
 
