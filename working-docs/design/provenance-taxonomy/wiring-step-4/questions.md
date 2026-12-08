@@ -19,61 +19,66 @@ Eight questions. For each, the taxonomy pages were searched first
 `value-strength.md`, `reason.md`, `change.md`, and the measured page);
 "Searched" says what was found and why it does not settle the point.
 Points a page does settle are listed after the questions, with the
-ruling.
+ruling. A review (2026-12-08) found that pages already rule most of
+Q1, Q2, Q6 and Q8, and that the first recommendation of Q8 went
+against a ruling; those four now ask only what is left open, and each
+correction was checked against the page or the code it names.
 
-## Q1. One technique or two: `module-attribute` and `assignment-scan`
+## Q1. What becomes of the registered `assignment-scan`
 
-Searched: [method.md](../method.md), "Techniques", registers
-`assignment-scan` ("the string assigned to a named attribute, found in
-module source without running it"). The measured page, "Step 4", rules
-the name `module-attribute` for "a version from `__version__`".
-Neither names the other.
+Ruled already: the measured page, "Step 4", names `module-attribute`
+for a version from `__version__`, says "the same names then serve
+every backend", and lists "one general technique" and "a technique
+per backend" as not chosen. `attr:` (setuptools) and the scan of
+`tool.hatch.version.path` (Hatchling) are fields a backend computes
+too, so all five reads of [computed-fields.md](computed-fields.md)
+take `module-attribute`.
 
-Facts: five kinds of read end in the same operation
-([computed-fields.md](computed-fields.md)); in the runs, 2 Flit and 1
-PDM entry would take `module-attribute`, and every `attr_directive`
-and `dynamic_extraction` entry (scratch runs, the repository itself)
-would take `assignment-scan`. No entry written today carries either
-name.
-
-| Option | Example |
-| --- | --- |
-| A. One technique, named `module-attribute`; `assignment-scan` is renamed | Flit, PDM `file`, `attr:` and the line scan all write `Technique: module-attribute`; who read is `Tool` |
-| B. Two: `module-attribute` when a backend's library read it, `assignment-scan` when Pitloom did | `attr:` writes `assignment-scan`, Flit writes `module-attribute`, for the same line of the same file |
-| C. One technique, named `assignment-scan`; the ruled name is dropped | Flit writes `Technique: assignment-scan \| Tool: flit-core 4.2.0` |
-
-Recommendation: A. A technique is named for the operation and never
-for the tool, and the ruled name pairs with `module-docstring`. With
-it: the line scan either moves to the `attr:` reader before it may
-carry the name, or keeps a name of its own; moving it is recommended
-(it also ends finding 2).
-
-## Q2. `vcs-tag`: class, asserter, basis, source
-
-Searched: the measured page rules the name only.
-[basis.md](../basis.md), "Rules", rule 4 (allowed pairs), says of a
-repository tag that it "says nothing sure about the number beside it",
-in another context (an originator's `detected` cell).
-[source.md](../source.md), "Kinds", has `repository` (refs included).
-No page gives the class.
-
-Facts: pdm-backend runs Git and returns one string. On a tag it is the
-tag's version (scratch: tag `v1.2.3` gave `1.2.3`). Off a tag it is
-composed (`0.25.3.dev103+g2924fb07`). It may also be an environment
-variable's value or `fallback_version` (read). Pitloom cannot tell
-which. In the corpus 2 of 3 PDM versions came from a repository that
-is not the project's.
+Open: [method.md](../method.md), "Techniques", still registers
+`assignment-scan` with the same definition ("the string assigned to a
+named attribute, found in module source without running it") for the
+old words `attr_directive` and `dynamic_extraction`. No page says what
+becomes of it. No entry written today carries either name (counted on
+the runs).
 
 | Option | Example |
 | --- | --- |
-| A. The originator's statement, picked out of the tag | `Asserter: originator \| Method: parsed \| Technique: vcs-tag \| Basis: declared \| Kind: repository` |
-| B. A value the tool composes from a proxy | `Asserter: sbom-tool \| Method: synthesized \| Technique: vcs-tag \| Basis: inferred \| Kind: repository \| Tool: pdm-backend 2.5.0` |
-| C. By shape: A when the string has no `.dev` and no `+`, else B | two forms for one site; one technique in two classes, which the registry does not allow |
+| A. Renamed: `assignment-scan` becomes `module-attribute`; one constant, one row | `attr:` and Flit both write `Technique: module-attribute`; who read is `Tool` |
+| B. Kept for a read that is no backend's computed field: the scan of the eight conventional paths when no backend names a file | `generic_about/__version__.py` writes `assignment-scan`; `attr:` writes `module-attribute` |
+| C. Kept as a second name for the same reads | two names for one operation |
 
-Recommendation: B. The value is what a build at this checkout would
-get, not what the project states; another tool gives another string;
-and a fragment's value then replaces it (the rule for `synthesized`).
-The location stays empty: the tag's name is not returned.
+Recommendation: A. The eight-path scan does the same operation on the
+same kind of file, and two names would differ by who asked, which a
+technique never says. Beside it: the text line scan is not a parse (it
+ends a run on a computed version, finding 2); moving it to the `attr:`
+reader before it carries the name is recommended, as a fix of its own.
+
+## Q2. `vcs-tag`: one technique, two classes
+
+Mostly decided: [method.md](../method.md), "Choosing the class", gives
+`parsed` when the source states the value inside a larger text (a tag
+`v1.2.3` read as `1.2.3`) and `synthesized` when the value is composed
+(off a tag: `0.25.3.dev103+g2924fb07`). [source.md](../source.md),
+"Kinds", has `repository` for refs. [basis.md](../basis.md), "Rules",
+rule 4 (allowed pairs), says in another context that a repository tag
+"says nothing sure about the number beside it".
+
+Open: a technique belongs to one class (the registry, and
+`technique-wrong-class`), and the ruled name is one. Facts: pdm-backend
+returns one string and not which case it was; the value may also be an
+environment variable's or `fallback_version` (read); in the corpus 2
+of 3 PDM versions came from a repository that is not the project's.
+
+| Option | Example |
+| --- | --- |
+| A. Two techniques, told apart by the shape of the version (`.dev`, `+`) | on a tag: `Method: parsed \| Technique: vcs-tag`; off one: `Method: synthesized \| Technique: vcs-distance` (new name) |
+| B. One technique in one class, `synthesized`, for both | `Asserter: sbom-tool \| Method: synthesized \| Technique: vcs-tag \| Basis: inferred \| Kind: repository \| Tool: pdm-backend 2.5.0` |
+| C. One technique allowed in two classes | a change to the registry's rule |
+
+Recommendation: B. Pitloom cannot see which case it was, only guess it
+from the string; the value is what a build at this checkout would get,
+and a fragment's value then replaces it. The location stays empty: the
+tag's name is not returned.
 
 ## Q3. The written form of a stand-in mark
 
@@ -114,9 +119,12 @@ literal is written in several places with no shared constant
 | B. One PR for every site, after step 5 | until then: `"stand_ins": {"version": "stand-in-version"}` on 18 main packages |
 | C. Keep `unknown` and the mark through step 9 | the mark stays in the released form |
 
-Recommendation: A: each area changes its own output once. Not checked:
-that an SBOM with no package version validates (the validator could
-not reach its schema host here).
+Recommendation: A: each area changes its own output once. Excluded
+from every option: the `"unknown"` in `core/document.py` (line 168),
+which is an input to the document id; dropping it there would change
+every document id. That an SBOM with no package version is valid: read
+in the SPDX 3.0.1 Python bindings by a reviewer (no minimum count on
+`software_packageVersion`), not validated by a run.
 
 ## Q5. A copyright text of `NOASSERTION` that Pitloom writes
 
@@ -137,43 +145,40 @@ with an entry. The field belongs to step 7.
 | B. Not a stand-in, no mark: the format's word needs none | as today |
 | C. Leave the property absent, as for the version | no `software_copyrightText` when no notice was found |
 
-Recommendation: C if SPDX 3 lets the property be absent (not checked
-here), since silence then says the same; else B. Either way decided in
-step 7, and the measured page's sentence is corrected to match.
+Recommendation: C, since silence then says the same. The property is
+optional (read in the SPDX 3.0.1 Python bindings by a reviewer, no
+minimum count on `software_copyrightText`; not validated by a run).
+Either way decided in step 7, and the measured page's sentence is
+corrected to match.
 
-## Q6. Pairs that are "one statement": what a silent override records
+## Q6. An sdist's authors and name: which file stands
 
-Searched: [conflict.md](../conflict.md), "Rules": two sources "are one
-statement" where one is made from the other or the format's tool
-merges them (`setup.py` and `setup.cfg`, `PKG-INFO` and an archived
-`pyproject.toml`, static and installed metadata), settled by
-`source-order`. The same page, "What is recorded": 1, two real values
-that differ are always recorded as a conflict; 3, an ordinary
-`source-order` cascade "in which later sources agree or are absent"
-writes nothing. A differing pair inside one statement falls between
-the two.
+Ruled already, for the general point:
+[asserter-licence-points.md](../asserter-licence-points.md) (ruling of
+2026-11-23, cited by [conflict.md](../conflict.md), "Rules"): `setup.py`
+and `setup.cfg`, `PKG-INFO` and an archived `pyproject.toml`, static
+and installed metadata are each one statement, and "a difference
+inside one statement is still recorded, with a `WARNING:`". So the
+silent overrides S5, S7 and S9 of [joined-fields.md](joined-fields.md)
+get a conflict record; the comparisons the code lacks today are work
+for the code, each a change of behaviour.
 
-Facts: the code records a conflict for `setup.py` against `setup.cfg`
-on name, version, `python_requires` and licence, and for static
-against installed on version, `requires_python` and licence name (run:
-4 such records). It records nothing for description and URL
-(`setup.py` over `setup.cfg`: run, scratch), for description, keywords
-and URLs (static over installed: read), for `[project]` over
-`[tool.poetry]` (read), or for an sdist's authors and name, which come
-from the archived manifest (run: 18 entries), where the rule table
-names the order "`PKG-INFO` over archived `pyproject.toml`".
+Open: the order for an sdist. The rule table of
+[conflict.md](../conflict.md) (`source-order`) says "`PKG-INFO` over
+archived `pyproject.toml`"; asserter-licence-points.md has "not
+checked" for what the code does. The code takes authors and name from
+the archived manifest (`sdist.py`, `_apply_declared_authors`,
+`_apply_declared_name`; run: 18 `authors` entries name the manifest)
+and every other field from `PKG-INFO`.
 
 | Option | Example |
 | --- | --- |
-| A. Every differing pair is a conflict record, as the four fields are today | `description`: candidates `from py` (`setup.py`, selected) and `from cfg` (`setup.cfg`, passed-over), rule `source-order` |
-| B. One statement: no conflict record; the standing claim carries the rule | `description: Source: setup.py \| ... \| Rule: source-order`; today's seven compared fields keep their records |
-| C. One statement: nothing is recorded | as today |
+| A. The rule table is narrowed to what the code does | `authors: Source: pyproject.toml \| Container: flit-4.0.2.tar.gz`; `version: Source: PKG-INFO \| Container: flit-4.0.2.tar.gz` |
+| B. The code follows the table | authors from `PKG-INFO`, `Technique: list-split` when a field was split |
 
-Recommendation: A, as the form; the new comparisons it needs are
-changes of behaviour, each in its own PR after 4.2. And for the sdist:
-the rule table is corrected to say the archived manifest stands for
-authors and name, `PKG-INFO` for the rest, as the code does. Not
-measured: how often the two differ in the 21 sdists.
+Recommendation: A: the manifest holds authors as a list, `PKG-INFO` as
+free text that has to be split. Not measured: how often the two differ
+in the 21 sdists.
 
 ## Q7. A literal keyword of `setup.py`
 
@@ -193,29 +198,37 @@ Recommendation: B, for one rule on every value taken from Python
 source. Its cost: `minimal` must still drop these entries as it does
 today.
 
-## Q8. Entries and the properties they stand behind
+## Q8. Which entry stands behind a property; entries for unwritten values
 
-Searched: [conflict.md](../conflict.md), "What is recorded", 3 (an
-ordinary cascade writes nothing) is about sources of one field. The
-measured page rules per-part entries (`urls.Homepage`) and that "name,
-description, home page" get "an entry in its area's step". No page
-says how an entry keyed by the reader's field (`urls.Source`,
-`authors`) is tied to the property it fills (download location,
-originator), nor whether an entry stays for a value that is not in the
-SBOM (`readme`, `keywords`, `requires_python`, other URL labels: 102
-entries here, plus the labels).
+Ruled already: the measured page, "Ruled for steps 4 and 6": a table
+gets an entry per part, `urls.Homepage` with the location
+`project.urls.Homepage`. So the entries are keyed by the reader's
+field, not by the property (an earlier recommendation here, entries
+named `download_location`, went against this and is withdrawn).
+[conflict.md](../conflict.md), "What is recorded", 3: an ordinary
+cascade writes nothing.
+
+Open, two points no page rules:
+
+1. The download location is the URL labelled `Source`, else
+   `Homepage`; the home page is `Homepage`
+   ([joined-fields.md](joined-fields.md), S1, S2). With per-part
+   entries nothing says which entry stands behind the download
+   location: 40 packages have one, 26 of them equal to the home page.
+2. Entries exist for values that are not in the SBOM: `readme` (20),
+   `keywords` (21), `requires_python` (61), 102 in the run, and every
+   URL label but the two used.
 
 | Option | Example |
 | --- | --- |
-| A. Keep the reader's field names; the mapping to properties is fixed and documented; entries for unwritten values stay | `urls.Source` stands behind the download location by a table in the user page |
-| B. Key by what is on the element; drop entries for unwritten values | `download_location: Source: pyproject.toml \| Location: project.urls.Source`; no `readme` entry |
-| C. A, and the fallback is recorded | `urls.Homepage: ... \| Note: also the download location (no Source label)` |
+| A. A fixed mapping in the user page; entries for unwritten values stay | "download location: `urls.Source`, else `urls.Homepage`"; `readme` keeps its entry |
+| B. A, and the fallback is said on the entry | `urls.Homepage: ... \| Note: also the download location (no Source label)` |
+| C. A, and entries for unwritten values go | no `readme`, `keywords`, `requires_python` entry; `urls.<label>` only for the labels used |
 
-Recommendation: B for the two URL properties and A for the rest in
-this step: a reader asks of a property where it came from, and
-`download_location` with its location answers S1 and S2 of
-[joined-fields.md](joined-fields.md) with no rule. Dropping entries
-for unwritten values is the larger change and can wait.
+Recommendation: A. The mapping is two fixed lines of code, and a
+reader with the per-part entries can apply it; dropping entries is a
+loss a later step can still choose (the `requires_python` conflict
+record refers to one).
 
 ## Settled by a page: no question
 
@@ -228,18 +241,30 @@ for unwritten values is the larger change and can wait.
 | The Hatchling hook's version | `read`, `build-backend`, `Tool` ([method.md](../method.md), "Techniques") |
 | A backend's library that reads without running | `parsed`, the program in `Tool` (measured page, "Step 3") |
 | An author field that was split | `parsed`, `list-split`, change `split` ([method.md](../method.md), "Choosing the class") |
+| A differing pair inside one statement (`setup.py` and `setup.cfg`, static and installed) | recorded, with a `WARNING:` ([asserter-licence-points.md](../asserter-licence-points.md), ruling of 2026-11-23) |
+| The same technique names for every backend's computed field | measured page, "Step 4" |
+| A package's hash | no default; an entry in step 5 ([flip.md](../wiring-step-2/flip.md), O-13) |
 | Who converts licence entries of a manifest | step 7 (step table of [content-facts.md](../wiring-step-2/content-facts.md)) |
 | A key holding a dot or a comma in a location | "Not ruled" already, with a proposal (measured page); not asked again |
 
-## Reported by another session, not in the pages
+## Owner rulings of 2026-12-08, relayed, not yet on a page
 
-A sibling session reported owner rulings of 2026-12-08 that no page
-read here shows yet: record keys are snake_case (values stay
-kebab-case); field names in the run record's defaults are Pitloom's
-own; two new reasons, `source-malformed` and `format-unsupported`. The
-examples in [pull-requests.md](pull-requests.md) use snake_case for
-the new map (`stand_ins`); nothing else here depends on them. Not
-verified against a page.
+Given by the owner to a sibling session and relayed here; no page read
+for this plan shows them yet:
+
+- property names are snake_case and values kebab-case (this replaces
+  "a key of a JSON record is kebab-case" in the taxonomy README, design
+  rule 3);
+- field names in the run record's `defaults` are Pitloom's own, never
+  SPDX property names; `applies_to` uses neutral words (`file`,
+  `package`, `ai-model`, `dataset`);
+- two new reasons: `source-malformed` (class `fault`) and
+  `format-unsupported` (class `not-able`), usable for a project file
+  that does not parse.
+
+Every example in these pages follows the first (`stand_ins`,
+`copyright_text`). Older pages still show the key `applies-to`; they
+are not changed by this plan.
 
 ## Not checked
 
@@ -249,11 +274,15 @@ verified against a page.
 - **Schema validation of the SBOMs**: `loom fragment validate` could
   not fetch the SPDX schema (the host is not reachable from this
   environment). So "an absent version is valid" (Q4) and "an absent
-  copyright text is valid" (Q5) are unchecked.
+  copyright text is valid" (Q5) rest on a reviewer's reading of the
+  bindings, not on a run.
 - **One operating system, one Python** (Linux, 3.13.18), one version
   of each backend. Windows and macOS not run, not dry-run.
-- **Sites P3 and P12** were reached by no run; "unreached" rests on
-  reading their conditions.
+- **Site P12** was reached by no run; "unreached" rests on reading
+  its condition. P3 is unreachable code (read).
+- **The review's findings** were each checked here against the page
+  or code named; the reviewer's own re-run of 7 inputs was not
+  repeated.
 - **The assignment of entries to sites** reads written keys, not code
   paths; a site that writes another's exact string would be counted
   under the other.
@@ -275,8 +304,7 @@ verified against a page.
 - **Not looked at**: the `loom` library entry points other than the
   CLI and the one hook call; the GitHub Action; `embed-wheel`; the
   merge and fragment routes; how `minimal` treats each new label
-  (stated as a requirement, not tested); whether a Merkle root may
-  carry `content-hash`.
+  (stated as a requirement, not tested).
 - **The grep for old strings** covered named test folders, `docs/`,
   `skills/`, `scripts/` and `examples/`; not `tests/fixtures`, and not
   `.claude-plugin/`.

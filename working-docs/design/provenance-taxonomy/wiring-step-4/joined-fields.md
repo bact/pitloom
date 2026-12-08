@@ -10,7 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [inventory.md](inventory.md) (the sites),
 [claims.md](claims.md) (the facets), [questions.md](questions.md) (Q6,
-Q8), [../source.md](../source.md) ("Rules", 2 and 4),
+Q8), [../asserter-licence-points.md](../asserter-licence-points.md)
+(the ruling on pairs that are one statement),
+[../source.md](../source.md) ("Rules", 2 and 4),
 [../conflict.md](../conflict.md) ("Rules", "What is recorded"),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md)
 ("Ruled for steps 4 and 6: a field from several keys or sources").
@@ -91,13 +93,16 @@ Run on a scratch project where every option differs:
 | `url` | `setup.py` wins | none |
 | authors, dependencies, urls | built from both files | one entry with the joint label |
 
-[conflict.md](../conflict.md) says two things of this pair. "Rules":
-the two files "are one statement", settled by `source-order`. "What
-is recorded", 1: two real values that differ are always recorded as a
-conflict. The code follows the second for four options and neither
-for the rest. Which reading holds for the description and the URL is
-Q6. A field built from both files gets two claims (measured page,
-"Ruled for steps 4 and 6").
+[conflict.md](../conflict.md), "Rules": the two files "are one
+statement", settled by `source-order`; and the ruling it cites
+([asserter-licence-points.md](../asserter-licence-points.md),
+2026-11-23): "a difference inside one statement is still recorded,
+with a `WARNING:`". So the description and the URL get a conflict
+record, as the version does today; the code does not compare them
+yet, which is a change of behaviour and not of form
+([pull-requests.md](pull-requests.md), "Left out"). A field built from
+both files gets two claims (measured page, "Ruled for steps 4 and
+6").
 
 ## Static against installed metadata
 
@@ -112,10 +117,10 @@ Read in `_installed_reconcile.py`:
 When installed metadata fills a gap, its entry moves into the record
 with its own source (run: 1, a version from an `egg-info` folder), so
 the two sources never share one claim. The second row is a selection
-with no record; static and installed metadata are "one statement" too
-in [conflict.md](../conflict.md), so Q6 covers it. To start comparing
-these three fields is a change of behaviour, not of form, and is left
-out of this step whatever the answer
+with no record; static and installed metadata are "one statement" too,
+so a difference is to be recorded by the same ruling. To start
+comparing these three fields is a change of behaviour, not of form,
+and is left out of this step
 ([pull-requests.md](pull-requests.md), "Left out").
 
 ## Selections between differing values that leave no record
@@ -140,15 +145,18 @@ Every one found, by reading and, where marked, by a run.
 What the rulings give each:
 
 - S5, S8, S9: pairs that [conflict.md](../conflict.md) ("Rules")
-  calls one statement, settled by `source-order`. Whether a differing
-  pair is then a conflict record, a `Rule` on the standing claim, or
-  nothing: Q6. S8 also runs against the order in the rule table
-  (`PKG-INFO` over the archived manifest): Q6.
-- S7: two tables of one file; not named on that page. Treated as S5
-  in Q6.
+  calls one statement, settled by `source-order`; a difference is
+  recorded, with a `WARNING:` (asserter-licence-points.md, ruling of
+  2026-11-23). The code compares four options of S5, three fields of
+  S9 and nothing of S8. S8 also runs against the order in the rule
+  table (`PKG-INFO` over the archived manifest): Q6.
+- S7: two tables of one file; not named in that ruling. Read here as
+  the same case (one file, merged by the reader); said so, not ruled.
 - S4, S6, S10, S11, S12: a choice inside one source, or between files
   of one project that are not two statements of one field; the claim's
   location or source says which was taken, once the location is the
   key or file used. Nothing more is recorded.
-- S1, S2, S3: not a choice between sources but the mapping of a read
+- S1, S2: not a choice between sources but the mapping of a read
   field to a property of the element: Q8.
+- S3: the supplier comes from the SBOM author's own settings, not
+  from project metadata; not seen in a run and not taken further.

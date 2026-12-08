@@ -69,7 +69,10 @@ Notes on the rows:
   location can be written without a new read.
 - **P14.** [method.md](../method.md) ("Techniques", the table "Old
   values that need no technique") gives the pattern: `read` from
-  `Kind: build-backend`, with `Tool` naming the backend. The hook takes
+  `Kind: build-backend`, with `Tool` naming the backend. That row
+  names `flit_dynamic_metadata` and `pdm_dynamic_version`, for which
+  the ruling of 2026-12-08 supersedes it: the row is stale for those
+  two words and still the pattern for a backend's in-memory answer. The hook takes
   Hatchling's answer from memory, for a computed version as for a
   static one, and cannot tell the two apart: today's entry for a
   computed version is the plain `Field: project.version` (run, a
@@ -130,10 +133,14 @@ Source labels:
 
 Keys: `File` maps to `Container`, `Field` to `Location`.
 
-What follows for the conversion (PR 4.1): `claim_entry` raises when a
-claim disagrees with the legacy row of the form's method, so the two
-Flit and PDM rows must change in the same PR as their writers, and a
-label that is a path needs either a pattern lookup or a claim whose
-kind comes from the method row. `synthetic environment root` needs the
-row, or the writer the word `synthetic`; the first leaves the output
-as it is.
+What follows for the conversion (PR 4.1), corrected after review:
+`claim_entry` checks a claim against `claim_problems` and against the
+legacy rows of the form's method and evidence only (`_checked_source`,
+`core/legacy_entry.py`, read); a label is never looked up, so a label
+that is a path needs nothing. `claim_problems` refuses a technique
+that is not registered or sits in another class. So in 4.1 a Flit or
+PDM claim is built to fit today's row (`read`, `build-backend`, no
+technique); the rows, the two new techniques and the new source come
+in 4.2, once Q1 and Q2 are answered. `synthetic environment root` has
+no method row, and a stand-in is no claim: its writer prints today's
+string from a `StandIn` record, outside `claim_entry`.

@@ -62,7 +62,7 @@ entries on the 71 main packages of the corpus run.
 | --- | --- | --- | --- | --- | --- |
 | P1 | `_pyproject_fields.py`, `build_provenance`, table `FIELD_PROVENANCE` | name, version, description, urls, authors, keywords, readme (and `license`: step 7) | `Source: pyproject.toml \| Field: project.<key>` | `read_project`, static `[project]` | 158 |
 | P2 | `pyproject.py`, `read_pyproject` | requires_python | `Source: pyproject.toml \| Field: project.requires-python` | the same | 30 |
-| P3 | `pyproject.py`, `_read_pyproject_fallback` (line 97) | name | `Source: pyproject.toml \| Field: project.name` | the fallback when `pyproject-metadata` refuses the table | 0 |
+| P3 | `pyproject.py`, `_read_pyproject_fallback` (line 97) | name | `Source: pyproject.toml \| Field: project.name` | none: unreachable code (below) | 0 |
 | P4 | `pyproject_dynamic.py`, `prepare_dynamic_version`; `flit.py` | version, description | `Source: pyproject.toml \| Method: flit_dynamic_metadata` | Flit, field listed in `dynamic` | 2 |
 | P5 | `pyproject_dynamic.py`; `pdm.py`, `resolve_pdm_dynamic_version` | version | `Source: pyproject.toml \| Method: pdm_dynamic_version(<file or scm>)` | PDM, `[tool.pdm.version]` | 3 |
 | P6 | `_setup_cfg_directives.py`, `directive_source`; callers in `pyproject_dynamic.py`, `_setuptools_dynamic.py`, `setuptools_cfg.py` | version | `Source: <project-relative path> \| Method: <attr_directive, file_directive or dynamic_extraction>` | `attr:` and `file:` directives; `tool.hatch.version.path`; eight conventional file names | 0 |
@@ -75,12 +75,17 @@ entries on the 71 main packages of the corpus run.
 | P13 | `installed.py`, `_parse_installed_metadata`; label from `reader.py`, `_apply_installed_metadata` | name, version, description, requires_python, keywords, urls | `Source: <name>.egg-info \| File: PKG-INFO` (or `<name>.dist-info`, `METADATA`) | a project with installed metadata beside it | 1 |
 | P14 | `hatchling.py`, `metadata_from_hatchling` | name, version, description, readme, requires_python, authors, urls, dependencies, keywords | `Source: Hatchling build backend \| Field: project.<key>` | the Hatchling hook | 0 |
 | P15 | `extract/wheel.py`, `_populate_metadata_from_email` | name, version, dependencies, authors | `Source: wheel METADATA \| File: <wheel name>` | a wheel | 0 |
-| P16 | `extract/env.py`, `read_environment`; `_document_deployed.py` (line 169) | name, version, dependencies | `Source: Pitloom generator \| Method: synthetic environment root`; `Source: pipdeptree`; `Source: pipdeptree (deployed environment)` | `loom env` | 0 |
+| P16 | `extract/env.py`, `read_environment` | name, version, dependencies | `Source: Pitloom generator \| Method: synthetic environment root`; `Source: pipdeptree` | `loom env` | 0 |
 
 The same functions also write the licence entries (step 7): one row of
 `FIELD_PROVENANCE`, `_pyproject_license.py` (3 nodes), three
 assignments in `hatchling.py`, one each in `sdist.py`, `installed.py`,
 `extract/wheel.py` and `poetry.py`, and the licence option of P9.
+
+Not a site of this step: `assemble/spdx3/_document_deployed.py` (line
+169) writes `Source: pipdeptree (deployed environment)` as the
+`package` entry of each dependency package of an environment, not on
+the root. It belongs to step 5 (pointed out in review).
 
 Sites that copy an entry and write no text of their own:
 `core/project.py` `merge_project_metadata` (Poetry values into a
@@ -143,9 +148,9 @@ was left unassigned.
 
 The assignment reads the written keys, not the code path: two sites
 that write the same string cannot be told apart by it. That holds for
-P1 against P3 and P12 (the same `project.name` text); P3 and P12 are
-counted as unreached because no input of the corpus has their
-condition (below), which was read, not traced at run time.
+P1 against P3 and P12 (the same `project.name` text). P3 cannot run
+(below); P12 is counted as unreached because no input of the corpus
+has its condition, which was read, not traced at run time.
 
 ### The distinct strings of the project entries
 
@@ -168,7 +173,7 @@ Counted by the same script; `file` is the archive name.
 
 | Site | Why | Reached another way |
 | --- | --- | --- |
-| P3 | the fallback runs when `pyproject-metadata` refuses `[project]`; no fixture has such a table (read) | no |
+| P3 | unreachable: `read_pyproject` calls the fallback only when `[project]` is absent or its name is empty, and `_project_name` gives `""` for both, so the fallback's `if name:` never holds (read; pointed out in review). A clean-up candidate, not a site to convert | no |
 | P6 | the one fixture for it (`sampleproject-hatchling-dynver`) ends with an error | yes: scratch projects, the repository itself, `examples/sentimentdemo-aibom` |
 | P12 | no fixture sdist lacks `PKG-INFO` | no |
 | P14 | the hook runs inside a build, and no build was run | yes: a library call of `metadata_from_hatchling` on a scratch project, with Hatchling's `ProjectMetadata`, no build |

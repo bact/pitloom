@@ -92,7 +92,9 @@ take its string. They differ in who does it and how exactly:
 
 By the rule for a technique ("a noun phrase for the operation; no
 tool, format or product name"), who reads is `Tool`, not a second
-technique. So the choice is one of name, and it is the owner's: Q1 in
+technique; and the ruling of 2026-12-08 says the same names serve
+every backend, so all five take `module-attribute`. What is left open
+is what becomes of the registered `assignment-scan`: Q1 in
 [questions.md](questions.md). No entry in any run carried a
 `technique` key for either name (counted: the keys seen on main
 packages are `source`, `location`, `method`, `file`, `rule`, `tool`),
@@ -102,4 +104,4 @@ The line scan is the weakest of the four: it is not a parse, and on
 `__version__ = "1.0." + str(2 + 3)` it returns the text after `=`,
 which is then refused as a version and ends the run. Whether such a
 read may carry the same technique as a syntax-tree read, or the
-scan is first changed to the `attr:` reader, is part of Q1.
+scan is first changed to the `attr:` reader, is said beside Q1.

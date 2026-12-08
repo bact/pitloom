@@ -22,7 +22,7 @@ each becomes), [questions.md](questions.md) (what 4.2 waits for),
 | PR | Content | Output | Waits for |
 | --- | --- | --- | --- |
 | 4.0 | the sweep learns to read project metadata; corpus cases; a baseline note | none | nothing |
-| 4.1 | typed claims at P1 to P16 through `claim_entry`, printed as today's strings | none | nothing (Q1 only names a constant) |
+| 4.1 | typed claims at the sites through `claim_entry`, printed as today's strings; each claim fits today's legacy row | none | nothing, on that condition: a claim with `module-attribute` or `vcs-tag` cannot be built before Q1 and Q2 are answered and the names registered (`claim_problems` refuses an unregistered technique and one in the wrong class) |
 | 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | Q1 to Q8 |
 
 No release from `main` in between, as for every step.
@@ -36,13 +36,13 @@ since PR 2.2. Order, smallest risk first:
 
 | # | Sites | Why here |
 | --- | --- | --- |
-| 1 | the legacy mapping: rows for `flit_dynamic_metadata` and `pdm_dynamic_version`, a row or a spelling for `synthetic environment root`, a way to find the kind of a label that is a path | `claim_entry` raises when a claim disagrees with the legacy row of its method ([claims.md](claims.md), "The legacy lookup") |
-| 2 | `core/field_origin.py` (`field_provenance`, `FieldOrigin`) and `core/project.py` (`record_dependencies_origin`) | one helper that P1, P7, P9, P11, P12 all print through: converting it converts their form at once |
-| 3 | P1, P2, P3 (the `FIELD_PROVENANCE` table; its licence row keeps its string) | the largest site: 188 of 430 entries |
+| 1 | nothing in the legacy mapping: its rows stay, and the Flit and PDM claims are built to fit them (`read`, `build-backend`) | `claim_entry` checks the method and evidence rows only; a label is not looked up ([claims.md](claims.md), "The legacy lookup") |
+| 2 | `core/field_origin.py` (`field_provenance`, `FieldOrigin`) and `core/project.py` (`record_dependencies_origin`) | the helper behind P7 (every `dependencies` entry, 31 in the run, and the hook's) and P9 (`SetupOption`, 20). It does not reach P1 or P11: those are literal strings (`FIELD_PROVENANCE` apart from its `dependencies` row, `_PYPROJECT_AUTHORS_SOURCE`, `POETRY_AUTHORS_SOURCE`, `PYPROJECT_NAME_SOURCE`), converted one by one in 3, 4 and 6 |
+| 3 | P1, P2 (the `FIELD_PROVENANCE` table and the literals of `build_provenance`; its licence row keeps its string); P3 is removed as dead code or left alone | the largest site: 188 of 430 entries |
 | 4 | P8 (Poetry) | a dictionary literal, same shape as 3 |
 | 5 | P9 (the two setuptools tables, `_joint_source`) | the joint label stays one string here; the two claims come in 4.2 |
-| 6 | P10, P13, P15 (Core Metadata: sdist, installed, wheel) | one shape, three readers |
-| 7 | P4, P5, P6 (`directive_source`, Flit, PDM) | needs 1 |
+| 6 | P10, P13, P15 (Core Metadata: sdist, installed, wheel); P11, P12 (the three literal constants of the sdist route) | one shape, three readers |
+| 7 | P4, P5, P6 (`directive_source`, Flit, PDM) | P6 takes the registered `assignment-scan` and `file-directive`; P4 and P5 fit today's rows |
 | 8 | P14 (the Hatchling hook) | not reached by a CLI run: proved by the hook's own tests and a library call |
 | 9 | P16 (the environment root) | a stand-in is no claim: the writer holds a `StandIn` record and prints today's string from it; `claim_entry` cannot print it, so this needs a small sibling function |
 
@@ -157,7 +157,10 @@ and each changes values, not entries:
 - the PDM `scm` version taken from an enclosing repository;
 - the line scan that ends a run on a computed version;
 - lower-case URL labels not used for the home page;
-- comparing static and installed description, keywords and URLs;
+- the comparisons the ruling on one statement asks for and the code
+  lacks: `setup.py` against `setup.cfg` beyond its four options,
+  static against installed description, keywords and URLs, an sdist's
+  two files;
 - `[tool.poetry.urls]` not read.
 
 ## The proof
@@ -177,7 +180,8 @@ page, "What a sweep for these steps must read", made specific here):
 2. each property of the element with a value (name, version,
    description, originators, download location, home page, package
    URL, primary purpose, copyright text, hash), so that a value with no
-   entry, and an entry with no value, are both listed;
+   entry, and an entry with no value, are both listed; the package's
+   hash is expected to have neither entry nor default until step 5;
 3. the conflict records on the element, with every candidate;
 4. the stand-in values (`unknown`, `""`, `NOASSERTION`,
    `deployed-environment`, `0.0.0`);
@@ -203,7 +207,7 @@ needs a before/after sweep").
 | a wheel; a wheel with no `METADATA` | zipped by hand, as the sweep already does for one wheel |
 | the environment root | `loom env`, with the environment pinned |
 | the Hatchling hook | a library call of `metadata_from_hatchling`; a real build only where the sweep already runs one |
-| P3, P12 | a `[project]` table `pyproject-metadata` refuses; an sdist with no `PKG-INFO` (neither exists today) |
+| P12 | an sdist with no `PKG-INFO` (none exists today). P3 needs no input: it is unreachable code |
 
 Both detail levels and both formats, a pinned time, and a pinned
 environment ([project-metadata.md](project-metadata.md), "Two runs").
@@ -235,10 +239,10 @@ Most lines: `tests/extract/project/test_pdm.py` (28),
 `test_deps_enrichment_pypi_fallback.py` (8),
 `test_pyproject_dynamic.py` (7),
 `test_provenance_minimal_claims.py` (6; its `_DIVERGING_ROWS` pins
-`flit_dynamic_metadata` and `pdm_dynamic_version`, so step 1 of PR 4.1
-changes that test).
+`flit_dynamic_metadata` and `pdm_dynamic_version`, so PR 4.2 changes
+that test with the rows).
 
-4.1 must leave all of them green but that one; 4.2 changes them. No
+4.1 must leave all of them green; 4.2 changes them. No
 golden file was found for project metadata, as step 3 has one for
 models; whether one should be added in 4.0 is a choice for that PR.
 

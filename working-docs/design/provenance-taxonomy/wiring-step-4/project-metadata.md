@@ -77,10 +77,10 @@ All run on 2026-12-08, counted by a script from the SBOMs.
 | of these, project metadata (this step) | 430 |
 | of these, licence fields (step 7) | 133 |
 | of these, `locked_dependencies` (step 5) | 17 |
-| Entries assigned to a writing site | 580 of 580 |
+| Entries assigned | 580 of 580: 430 to 10 project sites of this step, 133 to the licence writers (step 7), 17 to the lock writers (step 5) |
 | Project entries with a method word | 5 of 430 (2 `flit_dynamic_metadata`, 3 `pdm_dynamic_version`) |
 | Conflict Annotations on main packages | 6 (3 version, 1 `requires_python`, 2 licence) |
-| Writing sites for project fields | 16, of which 10 reached by the corpus, 4 more by scratch inputs, 2 reached by no run |
+| Writing sites for project fields | 16, of which 10 reached by the corpus, 4 more by scratch inputs, 1 reached by no run (P12), 1 unreachable code (P3) |
 
 ### Two runs
 
@@ -114,6 +114,8 @@ That page does not list its 33 inputs, and no combination of the four
 fixture groups run here gives 33 SBOMs, so the two corpora cannot be
 compared input by input. What can be said:
 
+- The earlier page is not consistent in itself: "34 projects run; two
+  gave no SBOM" beside "33 project packages".
 - The earlier 215 holds licence entries (it counts the labels `LICENSE`,
   `LICENSE.md` and `LICENSE.txt`, 15 entries). The like figure here is
   580, not 430.
@@ -166,6 +168,8 @@ Each was seen in a run; none is fixed by this plan.
 
 ## What the step needs from the owner
 
-Eight questions, in [questions.md](questions.md). The conversion PR
-(4.1 in [pull-requests.md](pull-requests.md)) can start without an
-answer to any of them; the output change (4.2) needs all eight.
+Eight questions, in [questions.md](questions.md); five were narrowed
+after a review to what the pages leave open. The conversion PR (4.1 in
+[pull-requests.md](pull-requests.md)) needs none of them as long as
+its claims fit today's legacy rows, which is how it is planned; the
+output change (4.2) needs all eight.
