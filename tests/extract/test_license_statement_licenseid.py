@@ -183,12 +183,45 @@ _COPYRIGHT = "Copyright 2020 Jane Doe\n\n"
         (_APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
         (_COPYRIGHT + _APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
         (_COPYRIGHT.replace("\n", "\r\n") + _APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
+        (
+            "Copyright (c) 2010-2020, Acme Inc. All rights reserved.\n"
+            + _APACHE_HEADER,
+            "Apache-2.0",
+            "Apache-2.0",
+        ),
         (_APACHE_HEADER + "\nNo commercial use.\n", None, "Apache-2.0"),
+        (
+            "Copyright 2020 Jane Doe. Not for commercial use.\n\n" + _APACHE_HEADER,
+            None,
+            "Apache-2.0",
+        ),
+        (
+            _APACHE_HEADER + "\nCopyright (c) 2020 ACME Corp; no military use\n",
+            None,
+            "Apache-2.0",
+        ),
+        (
+            "Copyright 2020 ACME Inc. Released Under GPL-2.0\n" + _APACHE_HEADER,
+            None,
+            "Apache-2.0",
+        ),
         ("My Project\n\n" + _APACHE_HEADER, None, "Apache-2.0"),
         (_MPL_1_1_HEADER, "MPL-1.1", "MPL-1.1"),
         (_OR_LATER_NOTICE, "GPL-2.0-or-later", "GPL-2.0-or-later"),
     ],
-    ids=["header", "copyright", "crlf", "restriction", "title", "mpl-1.1", "gpl-2"],
+    ids=[
+        "header",
+        "copyright",
+        "crlf",
+        "reserved",
+        "restriction",
+        "restriction-on-notice-line",
+        "restriction-on-notice-line-after",
+        "licence-on-notice-line-in-capitals",
+        "title",
+        "mpl-1.1",
+        "gpl-2",
+    ],
 )
 def test_rule_x_with_the_real_reader(
     text: str, declared: str | None, named: str

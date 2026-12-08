@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,6 +19,8 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
+[handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-shadow-code)
+(the claim model built as shadow code, 2026-12-08),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
@@ -198,7 +200,7 @@ mapping targets; none is written into an SBOM.
 | `Basis`, `Reason` | how the asserter came to the value; why a source gave nothing ([reason.md](reason.md)) | `Evidence`; `Role` (`declared`, `detected`, `inferred`) |
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
-| `Rule` | selection rule, when a claim stands because others were passed over | `Method: latest-release`, `Note: supersedes ...` |
+| `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
 ## Worked examples

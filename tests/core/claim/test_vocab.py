@@ -1,0 +1,171 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the closed vocabularies of the claim model.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._vocab`, ``test_records.py``.
+"""
+
+from __future__ import annotations
+
+import re
+import typing
+
+import pytest
+
+import pitloom.core.claim as claim_pkg
+from pitloom.core.claim import _vocab
+from pitloom.extract._license_conclude import (
+    CONCLUSION_RULES as EXTRACT_CONCLUSION_RULES,
+)
+
+_KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+#: The provisional names, pinned: ruling one final is a visible change here.
+_PINNED_PROVISIONAL = frozenset(
+    {
+        "inconclusive",
+        "several-texts",
+        "partial-notice",
+        "near-miss",
+        "tie-unbroken",
+        "no-match",
+        "names-no-license",
+        "not-comparable",
+        "license-name",
+        "split",
+        "reader-not-run",
+        "outside-project",
+        "tool-missing",
+        "access-denied",
+        "no-statement",
+        "differs",
+        "relation-unknown",
+        "notice-not-agreed",
+        "not-combined",
+        "statement-blocks",
+    }
+)
+
+#: Where each provisional name lives: a vocabulary of
+#: :data:`~pitloom.core.claim._vocab.VOCABULARIES`, or a registry slot that
+#: is no closed vocabulary of this module.
+_SLOTS: dict[str, frozenset[str]] = {
+    "technique": frozenset(
+        {_vocab.TECHNIQUE_LICENSE_NAME, _vocab.TECHNIQUE_LICENSE_TEXT}
+    ),
+    "field": frozenset({_vocab.LICENSE_FIELD}),
+    "licence slot": frozenset(
+        {_vocab.DECLARED_LICENSE_SLOT, _vocab.CONCLUDED_LICENSE_SLOT}
+    ),
+    "conflict record kind and schema": frozenset(
+        {_vocab.CONFLICT_KIND, _vocab.CONFLICT_SCHEMA}
+    ),
+}
+
+#: Each vocabulary with its prefix of constant names and its Literal type
+#: (``None`` where values are checked against the tuple, not typed).
+_CONSTANTS: tuple[tuple[str, str, object], ...] = (
+    ("asserter", "", _vocab.Asserter),
+    ("basis", "", _vocab.Basis),
+    ("method-class", "", _vocab.MethodClass),
+    ("source-kind", "KIND_", _vocab.SourceKind),
+    ("change-kind", "CHANGE_", _vocab.ChangeKind),
+    ("value-strength", "STRENGTH_", _vocab.ValueStrength),
+    ("candidate-status", "", _vocab.CandidateStatus),
+    ("grade", "", _vocab.ConflictGrade),
+    ("selection-rule", "RULE_", None),
+    ("conclusion-rule", "CONCLUSION_", None),
+    ("outcome", "OUTCOME_", _vocab.Outcome),
+    ("reason", "REASON_", None),
+    ("no-claim-reason", "NO_CLAIM_", None),
+    ("no-conclusion-reason", "NO_CONCLUSION_", None),
+    ("stand-in-technique", "", _vocab.StandInTechnique),
+    ("basis-reserved", "", None),
+)
+
+
+def _constant_name(prefix: str, value: str) -> str:
+    return prefix + value.upper().replace("-", "_")
+
+
+@pytest.mark.parametrize("name", sorted(_vocab.VOCABULARIES), ids=str)
+def test_vocabulary_has_no_duplicate_and_is_kebab_case(name: str) -> None:
+    values = _vocab.VOCABULARIES[name]
+    assert values
+    assert len(set(values)) == len(values)
+    assert all(_KEBAB.fullmatch(v) for v in values), values
+
+
+@pytest.mark.parametrize(
+    ("name", "prefix", "literal"), _CONSTANTS, ids=[c[0] for c in _CONSTANTS]
+)
+def test_every_value_has_its_constant_and_literal(
+    name: str, prefix: str, literal: object
+) -> None:
+    values = _vocab.VOCABULARIES[name]
+    for value in values:
+        assert getattr(_vocab, _constant_name(prefix, value)) == value
+    if literal is not None:
+        assert typing.get_args(literal) == values
+
+
+def test_every_vocabulary_has_a_constant_row() -> None:
+    assert sorted(c[0] for c in _CONSTANTS) == sorted(_vocab.VOCABULARIES)
+
+
+def test_every_string_constant_is_in_a_vocabulary_or_slot() -> None:
+    known = {v for values in _vocab.VOCABULARIES.values() for v in values}
+    known |= {v for slot in _SLOTS.values() for v in slot}
+    strays = {
+        name
+        for name in dir(_vocab)
+        if name.isupper()
+        if isinstance(getattr(_vocab, name), str) and getattr(_vocab, name) not in known
+    }
+    assert not strays
+
+
+def test_provisional_is_pinned() -> None:
+    assert _vocab.PROVISIONAL == _PINNED_PROVISIONAL
+
+
+@pytest.mark.parametrize("value", sorted(_PINNED_PROVISIONAL), ids=str)
+def test_provisional_value_has_exactly_one_home(value: str) -> None:
+    homes = [n for n, values in _vocab.VOCABULARIES.items() if value in values]
+    homes += [n for n, slot in _SLOTS.items() if value in slot]
+    assert len(homes) == 1, homes
+
+
+def test_license_name_change_is_an_existing_kind() -> None:
+    assert _vocab.LICENSE_NAME_CHANGE == _vocab.CHANGE_RESPELLED
+    assert _vocab.LICENSE_NAME_CHANGE not in _vocab.PROVISIONAL
+
+
+def test_withheld_is_reserved_not_a_basis() -> None:
+    assert _vocab.WITHHELD not in _vocab.BASES
+    assert _vocab.WITHHELD not in typing.get_args(_vocab.Basis)
+
+
+def test_conclusion_rules_match_the_licence_module() -> None:
+    assert _vocab.CONCLUSION_RULES == EXTRACT_CONCLUSION_RULES
+
+
+def test_no_conclusion_reasons_are_the_no_claim_reasons_then_its_own() -> None:
+    assert _vocab.NO_CONCLUSION_REASONS == (
+        _vocab.NO_CLAIM_REASONS + _vocab.NO_CONCLUSION_OWN
+    )
+    assert not set(_vocab.NO_CONCLUSION_OWN) & set(_vocab.NO_CLAIM_REASONS)
+
+
+def test_package_reexports_every_vocab_name() -> None:
+    assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
+    imported = {"Final", "Literal", "Mapping", "MappingProxyType"}
+    public = {n for n in dir(_vocab) if n[0].isupper()} - imported
+    assert public <= set(claim_pkg.__all__)
+    for name in claim_pkg.__all__:
+        assert hasattr(claim_pkg, name)

@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [asserter.md](asserter.md), [value-strength.md](value-strength.md),
 [basis.md](basis.md), [alignment.md](alignment.md),
-[resweep-rulings.md](resweep-rulings.md) (C3, ruled 2026-11-28). Revises
+[resweep-rulings.md](resweep-rulings.md) (C3, ruled 2026-11-28),
+[conflict-mappings.md](conflict-mappings.md) (the loose mappings to
+other vocabularies). Revises
 [multi-source-conflict.md](../../implementation/provenance/multi-source-conflict.md)
 and answers
 [generic-multi-candidate-fields.md](../generic-multi-candidate-fields.md)
@@ -59,10 +61,13 @@ whether it takes part in a comparison.
   ([asserter-licence.md](asserter-licence.md)). An `other-party` or `ai-agent` licence
   claim has no slot: it is a candidate in the record, as `passed-over`,
   and no rule compares it.
-- **The value can be compared** (ruled 2026-12-08; open point 4). A
-  `real` value that names no member of the field's reference set (the
-  classifier `BSD License`) is written as stated and is `passed-over`
-  for a selection: it neither agrees nor conflicts.
+- **The value can be compared**, rule name `not-comparable` (ruled
+  2026-12-08). A `real` value that names no member of the field's
+  reference set (the classifier `BSD License`) is written as stated and
+  is `passed-over` for a selection: it neither agrees nor conflicts. It
+  is an eligibility rule, not a slot rule: no slot is filled by it. With
+  family data from LicenseID the check passes and the value is a claim
+  at the family level.
 
 ## Candidate status
 
@@ -73,6 +78,32 @@ whether it takes part in a comparison.
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.
+
+**Ruled (owner, 2026-12-08): a licence that a source names without
+declaring it** (a near miss, a tie, a partial notice, several texts) is
+kept as a candidate of the conflict record with asserter `sbom-tool`,
+basis `detected`, method `matched`, status `passed-over` and no slot:
+the detection is Pitloom's, never the originator's declaration. This
+holds whether or not a licence is concluded (ruled 2026-12-08): beside a
+concluded licence the record lists it too.
+
+**Ruled (owner, 2026-12-08): why a candidate was passed over** sits on
+the candidate, as `rule` (an eligibility rule such as `not-comparable`)
+or `reason` (the no-claim reason of the source that named it,
+[reason.md](reason.md)), never both. `note` is free text.
+
+**Ruled (owner, 2026-12-08): a value that names no licence**
+(`BSD License`) beside a licence file: the declared licence holds only
+the real licence from the file. The value is kept only in the conflict
+record, as written, `passed-over` with rule `not-comparable`. No
+`LicenseRef-` is made for it.
+
+**Ruled (owner, 2026-12-08): why nothing is concluded** is one value on
+the conflict record: the reason token of the source when the cause is
+that source's own reading (`several-texts`, `tie-unbroken`, ...), else
+one of `no-statement`, `differs`, `notice-not-agreed`, `not-combined`,
+`statement-blocks`, `relation-unknown` ([reason.md](reason.md)). No
+written key is fixed yet: the record has no string or JSON form built.
 
 ## Grade of a conflict
 
@@ -149,6 +180,7 @@ For a licence the grade is `compatible` unless the test for
 | `LGPL-2.1-or-later` against the classifier "LGPLv2+" (OC-1 in the examples) | `compatible` | the classifier's vocabulary cannot say 2.1: coarse, not contrary |
 | the retired id `GPL-3.0` against `GPL-3.0-or-later` | no conflict (ruled 2026-11-19) | the SPDX licence list reads the retired id as "v3.0 only" and names `GPL-3.0-only` its successor; LicenseID treats that reading as an assumption (`assumed_only`, [change.md](change.md)) and, from 0.9.0, keeps the id as written with `variant_stated` false. The rule of the next row holds here too: the bare id agrees with the stated variant, and the declared slot holds one id, `GPL-3.0-or-later` |
 | `GPL-3.0-or-later` in the manifest; `LICENSE` holds the bare GPL text | no conflict (ruled 2026-11-19) | the text states neither, and a variant that is not stated conflicts with neither variant. The file agrees with the manifest: one declared id, `GPL-3.0-or-later`, with the file listed as a source of it ("What is recorded", item 5). With no statement of the variant, Pitloom records LicenseID's answer, `GPL-3.0-only`, marked as a guess ([asserter-licence-points.md](asserter-licence-points.md)). Not built: today (read at dfa11c14) the manifest's id is declared and the file's reading concluded, both relationships to one licence element (`assemble/spdx3/deps_license.py`, `build_license_elements`), and no mark of a guess is written (below) |
+| a bare stated id (`GPL-2.0`) beside a text that is a near miss of the other variant | the variant convention, no block (ruled 2026-12-08) | the id concludes as `GPL-2.0-only`, rule `variant-default`; the near miss is passed over. Measured 2026-12-08 on 174 installed distributions (macOS, one environment): 0 cases, `variant-default` used 0 times |
 | a licence named in the manifest; a licence file whose text does not pass the gate | no conflict (ruled 2026-11-20) | the file names no id, so nothing stands against the manifest. It is to be recorded as a licence file with no id ([asserter-licence.md](asserter-licence.md), "The gate for a text match"). Not built: today such a file is not recorded at all ("Nothing changes when no candidate gives a licence", `extract/_license.py`, `apply_in_package_license`; read at dfa11c14) |
 
 The GPL text leaves the choice to a notice. Version 3, section 14: where
@@ -174,7 +206,10 @@ choice.
 
 ## Rules
 
-Closed list. The candidates for one slot that takes one value are compared
+Closed list of selection rules (the conclusion rules of a licence are
+another group of the one `Rule` key, [README.md](README.md); no value
+is in both; `not-comparable` is an eligibility rule and not one of
+these). The candidates for one slot that takes one value are compared
 by the first rule, in this order, that tells them apart. The record names
 that rule. In the declared licence slot, a manifest licence and a licence
 file that differ both stand, as `coexisting` (ruled 2026-11-16). The
@@ -343,66 +378,6 @@ stages are never compared. BSI's own mapping sends original to `hasDeclaredLicen
 distribution to `hasConcludedLicense`, so adding the stage will need the
 licence table in [asserter-licence.md](asserter-licence.md) read again.
 
-## Mappings (loose)
-
-| Term | Wikidata | SSSOM | BSI v2.1.0 | CycloneDX |
-| --- | --- | --- | --- | --- |
-| `selected` | `wikibase:PreferredRank` | - | - | `evidence.identity[].concludedValue` |
-| `coexisting` | `wikibase:NormalRank` | - | - | - |
-| `passed-over` | `wikibase:NormalRank` (not deprecated: the value is not called wrong) | `predicate_modifier: Not` (nearest) | - | - |
-| rule | P7452 reason for preferred rank | `curation_rule` | "the referenced BOM prevails" is a `source-order` | - |
-
-OpenVEX's closed `justification` codes are the pattern the rule list
-follows: a small closed set, plus free text in `Note`.
-
-SIO 1.62 is the one vocabulary read that grades disagreement. Its
-relations are sub-properties of `has evidence` and run from a proposition
-to anything that bears on it, so each row is a related match.
-
-| Term | SIO |
-| --- | --- |
-| agreement | `is supported by` (`SIO_000206`) |
-| `compatible` | `is disputed by` (`SIO_000207`) |
-| `incompatible` | `is refuted by` (`SIO_000774`) |
-| the candidates of one field | `is alternate of` (`SIO_001098`) |
-| a concluded licence | `conclusion` (`SIO_000262`) |
-| its rationale in `note` | `justification` (`SIO_000683`) |
-
-SIO's `disagreement` (`SIO_000967`) is a subclass of `agreement quality`,
-"the degree of consensus for some set of assertions". It is about
-consensus in a group, not about two propositions, and is a loose match
-for a conflict.
-
-PROV-O, SOSA and SSN have no term for two values that disagree. PROV-O's
-`prov:alternateOf` relates the candidates without grading them: two
-alternate entities "present aspects of the same thing", and the aspects
-"may be the same or different" ([alignment.md](alignment.md)).
-
-ODRL 2.2 names strategies, as the rule list does, for one case: a
-permission that meets a prohibition, in one policy or after a merge of
-policies. Its three core values may be extended by a profile.
-
-| Term | ODRL | Its text |
-| --- | --- | --- |
-| rule | `odrl:conflict` | "the conflict-resolution strategy for a Policy" |
-| - | `odrl:perm` | "Permissions take preference over prohibitions" |
-| - | `odrl:prohibit` | "Prohibitions take preference over permissions" |
-| `no-rule` | `odrl:invalid` | "The policy is void"; the default when no strategy is set |
-
-Two differences. ODRL's strategy is set by the author of the policy, where
-Pitloom's rule is Pitloom's own and is recorded. And ODRL's conflict is
-between rules about what may be done with an asset, not between claims
-about which licence applies. `perm` and `prohibit` are a pattern for the
-rule names of picking a concluded licence, should a rule come (none
-for now, ruled 2026-11-23;
-[asserter-licence-points.md](asserter-licence-points.md)), and no more.
-
-A permission against a prohibition, on one asset and for the same action
-or one that includes the other, would be a sufficient test for
-`incompatible` in some pairs, were each licence written as a policy. It
-is not one for `-only` against `-or-later`: a later version is not an
-action.
-
 ## Open points
 
 1. Under C3 (ruled 2026-11-28,
@@ -417,19 +392,3 @@ action.
 3. Whether a clash of identifiers (`registry-key-ambiguous`) is in the
    scope of the conflict rules. This page leaves it out, as an
    identifier and not a claim for a field.
-4. Found 2026-12-08: a value that is real and says less than an id. The
-   classifier `BSD License` is `real` by
-   [value-strength.md](value-strength.md) (it is no placeholder word),
-   so beside `BSD-3-Clause` it is a conflict by the definition above,
-   and 28 of 164 real distributions concluded nothing by it. Ruled for
-   the licence (2026-12-08,
-   [reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md)):
-   such a value is no claim in a relation. Open: where that sits in
-   general. Put forward, then ruled: not a fifth class of value strength (the value
-   is kept and written as declared), but an eligibility check before a
-   selection, "the value can be compared", which a value that names no
-   member of the reference set fails; it is then `passed-over` with
-   that as its rule. With family data from LicenseID the check passes
-   and the value is a claim at the family level. **Ruled (owner,
-   2026-12-08): as put forward**, the third check of "Before a
-   selection". Left to the plan: the rule's name.

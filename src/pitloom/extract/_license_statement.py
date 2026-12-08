@@ -238,6 +238,16 @@ def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement
     )
 
 
+def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
+    """The matches of *rows* ranked first (:func:`_first_ranked`), in an
+    order of Pitloom's own, never LicenseID's: a match whose variant the
+    text states before one it does not, then by id."""
+    return sorted(
+        _first_ranked(rows, gate),
+        key=lambda row: (row.get("variant_stated") is not True, str(row["expression"])),
+    )
+
+
 def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     """The statement of matches ranked first that all have *lead*'s text:
     its declared id (:func:`_declared_id`), a tie of the ids sharing the
@@ -271,7 +281,7 @@ def _whole_notice(
     within the thresholds of a notice."""
     source, thresholds = reading
     texts: list[Detection] = []
-    for row in _first_ranked(rows, thresholds.gate):
+    for row in _ranked_first(rows, thresholds.gate):
         if not any(str(row["expression"]) in _same_text(kept) for kept in texts):
             texts.append(row)
     lead = texts[0] if len(texts) == 1 else named_among(detector, texts, rest)
@@ -336,7 +346,7 @@ def _from_results(
             candidates=several,
             texts=texts,
         )
-    first = _first_ranked(results, thresholds.gate)
+    first = _ranked_first(results, thresholds.gate)
     if not first:
         return _under_gate(source, results, thresholds)
     lead = first[0]
@@ -355,26 +365,33 @@ def _read_text(
     """The statement of the licence text *text*, matched by LicenseID with
     no hint; not read when the database cannot be used. A notice, and a
     tie of fragments, is read again without its copyright lines
-    (:func:`_whole_notice`)."""
+    (:func:`_whole_notice`); a text of copyright lines only is not, and a
+    second reading that fails leaves the first as it is."""
+    first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
         with relay_licenseid_warnings():
             results = detector.detect(text)
+        first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
-        found = _from_results(source, results, several, thresholds)
-        if found.outcome != NOTICE and not found.fragments:
-            return found
+        return _from_results(source, results, several, thresholds)
+
+    def whole(detector: LicenseDetector) -> LicenseStatement | None:
         rest = without_copyright_lines(text)
-        if rest != text and rest.strip():
+        if not rest.strip():
+            return None
+        rows = first[0]
+        if rest != text:
             with relay_licenseid_warnings():
-                results = detector.detect(rest)
-        whole = _whole_notice(detector, rest, results, (source, thresholds))
-        return found if whole is None else whole
+                rows = detector.detect(rest)
+        return _whole_notice(detector, rest, rows, (source, thresholds))
 
     found = _ask_detector(read, declared=declared)
     if found is None:
         return LicenseStatement(source.label, MATCHED, NOT_READ, path=source.path)
-    return found
+    if found.outcome != NOTICE and not found.fragments:
+        return found
+    return _ask_detector(whole, declared=declared) or found
 
 
 def read_statement(

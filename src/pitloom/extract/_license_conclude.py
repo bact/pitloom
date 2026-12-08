@@ -290,13 +290,13 @@ def _join_notices(
 
 
 def _blocker(
-    claims: Sequence[LicenseStatement], statements: Sequence[LicenseStatement]
+    winner: LicenseStatement, statements: Sequence[LicenseStatement]
 ) -> LicenseStatement | None:
     """The first of *statements* that declares no licence, names
     candidates (a notice that is not the whole file, a tie, a near miss)
-    and of whose candidates none agrees with any of *claims*; ``None``
-    when each has a candidate that agrees. A statement that names no
-    candidate blocks nothing."""
+    and of whose candidates none agrees with *winner*, the statement
+    the others conclude by; ``None`` when each has a candidate that
+    agrees. A statement that names no candidate blocks nothing."""
     for statement in statements:
         if statement.outcome not in _WEAK or statement.expression is not None:
             continue
@@ -304,9 +304,7 @@ def _blocker(
             LicenseStatement(statement.label, READ, ID, expression=candidate)
             for candidate in statement.candidates
         ]
-        agrees = any(
-            not relate(claim, one).conflict for one in named for claim in claims
-        )
+        agrees = any(not relate(winner, one).conflict for one in named)
         if named and not agrees:
             return statement
     return None
@@ -316,8 +314,9 @@ def _decide(
     claims: Sequence[LicenseStatement],
     statements: Sequence[LicenseStatement],
     convention: Convention,
-) -> Conclusion:
-    """The conclusion of *claims* that agree, pair by pair: the one that
+) -> tuple[Conclusion, LicenseStatement | None]:
+    """The conclusion of *claims* that agree, pair by pair, and the claim
+    it takes (``None`` when nothing is concluded): the one that
     holds all the others say, the rule first in :data:`CONCLUSION_RULES`
     among those of its relations and of the ties it settles, then the
     convention for a variant none states. Two claims that each corroborate
@@ -328,10 +327,10 @@ def _decide(
     if kinds & {DIFFERS, UNKNOWN}:
         # whatever the order of the statements: a differs before an unknown
         reason = STATEMENTS_DIFFER if DIFFERS in kinds else RELATION_UNKNOWN
-        return Conclusion(None, None, tuple(relations), reason)
+        return Conclusion(None, None, tuple(relations), reason), None
     index = _winner(len(claims), pairs)
     if index is None:
-        return Conclusion(None, None, tuple(relations), NOT_COMBINED)
+        return Conclusion(None, None, tuple(relations), NOT_COMBINED), None
     winner = claims[index]
     rules = {SOLE_STATEMENT}
     for pair in pairs:
@@ -347,7 +346,7 @@ def _decide(
     if expression != winner.expression:
         rules.add(VARIANT_DEFAULT)
     rule = next(r for r in CONCLUSION_RULES if r in rules)
-    return Conclusion(expression, rule, tuple(relations))
+    return Conclusion(expression, rule, tuple(relations)), winner
 
 
 def conclude(
@@ -397,8 +396,8 @@ def _concluded(
     joined = _join_notices(claims, statements)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    decided = _decide(joined.claims, statements, convention)
-    blocker = None if decided.expression is None else _blocker(claims, statements)
+    decided, winner = _decide(joined.claims, statements, convention)
+    blocker = None if winner is None else _blocker(winner, statements)
     if blocker is None:
         return decided
     return Conclusion(

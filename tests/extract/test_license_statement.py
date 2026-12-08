@@ -364,9 +364,12 @@ def test_two_texts_ranked_first_are_a_tie(
     found = read_rows(monkeypatch, rows)
     assert (found.outcome, found.expression) == (TIE, None)
     assert (found.candidates, found.fragments) == (candidates, fragments)
-    # measured for the first of the rows; its own id is no other id of its text
-    assert found.coverage == rows[0]["coverage"]
-    assert str(rows[0]["expression"]) not in found.same_text
+    # measured for the first by id, never by LicenseID's order; its own id is
+    # no other id of its text
+    lead = min(rows, key=lambda match: str(match["expression"]))
+    assert found.coverage == lead["coverage"]
+    assert str(lead["expression"]) not in found.same_text
+    assert read_rows(monkeypatch, list(rows)[::-1]) == found
 
 
 @pytest.mark.parametrize(

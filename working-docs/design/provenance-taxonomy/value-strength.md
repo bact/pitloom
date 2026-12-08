@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,7 +62,7 @@ the list are open. Not built.
 | --- | --- | --- |
 | licence | `NOASSERTION`, `UNKNOWN` (any case) | `NONE` (any case) |
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
-| version | none read today (Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version) | - |
+| version | none read today (Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins") | - |
 | name of a model | an exporter's default graph name | - |
 | any text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
 

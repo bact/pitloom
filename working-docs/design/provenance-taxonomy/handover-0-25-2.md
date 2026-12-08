@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -197,3 +197,69 @@ Read from the PDF the repository cites
   `MIT`. A tag is the originator's `read` statement and probably belongs
   under `stated-in-file`; decide that, and whether the text beside it is
   read at all.
+
+## Built 2026-12-08: the claim model as shadow code
+
+The claim model of this folder exists as code, **wired into nothing**:
+no SBOM, message or option reads it. It is the reference for the
+spelling of every token; the owner's rulings of 2026-12-08 on names and
+structure are written into the pages.
+
+- `src/pitloom/core/claim/_vocab.py`: the closed vocabularies and the
+  constants every module shares (asserters, bases, method classes,
+  source kinds, change kinds, rules, outcomes, reasons).
+- `_records.py`: the frozen records (claim, source, change steps,
+  source outcome, conflict record, candidate, grade, stand-in).
+- `_techniques.py`: the technique registry, with the old `Method`
+  values each replaces.
+- `_reasons.py`: the reasons, their six classes and the catalogue-code
+  table.
+- `_defaults.py`: default asserter, basis, method and licence slot.
+- `_check.py`, `_check_conflict.py`: the rules code can check, as
+  problem lists (a claim and an outcome; a conflict record).
+- `_string.py`: the claim string, its parser and the JSON record of a
+  claim.
+- `_legacy.py`, `_legacy_labels.py`, `_legacy_methods.py`: today's
+  values mapped to the model. Result: 107 legacy values across eight
+  areas, 94 mapped and 13 unmapped, all 13 source labels.
+- `__init__.py`: the public names; import from here.
+- `src/pitloom/extract/_license_claims.py`: the typed licence results
+  (statement, conclusion) as claims, source outcomes and a conflict
+  record.
+
+Still open:
+
+- One shared problem record (the checks return strings today).
+- `Expansion-<n>` holds the category only, because the typed result does
+  not carry the operand.
+- No string or JSON form for the conflict record, the source outcome and
+  the stand-in; so no written key for why nothing is concluded.
+- The six reason class names (`fault`, `limit`, `policy`, `denied`,
+  `reference`, `not-able`) are provisional.
+- A rule for the wiring step: a `Source` label that is a path is written
+  project-relative in POSIX form, through
+  `pitloom.core.project.project_relative_or_fallback`, never absolute or
+  with backslashes, or the SBOM differs by operating system. Today
+  `_license_claims.statement_source` uses `statement.path` as given.
+- Not ruled: a licence a source names without declaring it, beside a
+  concluded compound expression that holds it (`MIT OR Apache-2.0`
+  stated, a tie of `MIT` and `JSON`). The adapter compares the candidate
+  with the whole concluded expression as spelt, so `MIT` is listed as
+  passed over though it is part of what is concluded; a deprecated id
+  beside its concluded variant is listed the same way. To settle before
+  the licence area is wired: compare with the members of the expression,
+  by canonical id.
+- Before wiring: the candidates passed over keep the order of the
+  statements given, so the caller sorts the statements by a stable key,
+  or the adapter sorts the candidates by source label and value; else
+  the record's order follows the listing order.
+- `_license_claims.py` is at the size limit: the next change moves the
+  conclusion and conflict part (from `_candidate` on) to
+  `_license_claims_conflict.py`, as `_check_conflict.py` does.
+- More in the step plan:
+  [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md).
+
+Ruled (owner, 2026-12-08): a licence a source names without declaring it
+is passed over also beside a concluded licence; a tie that a stated id
+breaks lists the tied licence that lost, with the file's reason
+`tie-unbroken`, and the one concluded is not listed as passed over.

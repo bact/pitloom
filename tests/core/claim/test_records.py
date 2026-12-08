@@ -1,0 +1,126 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the records of the claim model: frozen, hashable, and every
+default means "not written".
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._records`, ``test_vocab.py``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+
+import pytest
+
+from pitloom.core.claim import _records
+from pitloom.core.claim._defaults import FIELD_DEFAULTS
+from pitloom.core.claim._records import (
+    Candidate,
+    ChangeSteps,
+    Claim,
+    ConflictRecord,
+    Grade,
+    SourceOutcome,
+    SourceRef,
+    StandIn,
+)
+from pitloom.core.claim._string import PROBLEM_EMPTY, ParsedClaim, StringProblem
+
+_SOURCE = SourceRef(label="LICENSE", kind="package-file")
+
+#: One instance of each record, built with its required fields only.
+_MINIMAL: tuple[object, ...] = (
+    SourceRef(label="pyproject.toml"),
+    ChangeSteps(),
+    Claim(field="license"),
+    StandIn(field="name", technique="stand-in-name", value="unknown"),
+    SourceOutcome(source=_SOURCE, outcome="failed"),
+    Candidate(value="MIT", status="passed-over"),
+    Grade((0, 1), "compatible"),
+    ConflictRecord(field="license", candidates=()),
+)
+
+
+def test_every_record_has_a_minimal_instance() -> None:
+    assert sorted(type(r).__name__ for r in _MINIMAL) == sorted(_records.__all__)
+
+
+@pytest.mark.parametrize("record", _MINIMAL, ids=lambda r: type(r).__name__)
+def test_record_is_frozen_and_hashable(record: object) -> None:
+    field = dataclasses.fields(record)[0].name  # type: ignore[arg-type]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(record, field, "x")
+    assert hash(record) == hash(dataclasses.replace(record))  # type: ignore[type-var]
+
+
+@pytest.mark.parametrize("record", _MINIMAL, ids=lambda r: type(r).__name__)
+def test_defaults_mean_not_written(record: object) -> None:
+    for f in dataclasses.fields(record):  # type: ignore[arg-type]
+        if f.default is not dataclasses.MISSING:
+            assert f.default is None or f.default == (), f.name
+
+
+def test_method_none_differs_from_read() -> None:
+    assert Claim(field="license") != Claim(field="license", method="read")
+
+
+def test_candidate_carries_why_it_was_passed_over() -> None:
+    """A candidate's rule and reason are keyword fields of their own,
+    unset by default and apart from its free-text note."""
+    plain = Candidate(value="MIT", status="passed-over")
+    assert (plain.rule, plain.reason, plain.note) == (None, None, None)
+    ruled = Candidate(value="BSD License", status="passed-over", rule="not-comparable")
+    named = Candidate(value="MIT", status="passed-over", reason="near-miss")
+    assert (ruled.rule, ruled.reason, ruled.note) == ("not-comparable", None, None)
+    assert (named.rule, named.reason, named.note) == (None, "near-miss", None)
+    assert len({plain, ruled, named}) == 3
+
+
+def test_claim_kind_follows_its_source() -> None:
+    assert Claim(field="license").kind is None
+    assert Claim(field="license", source=SourceRef(label="LICENSE")).kind is None
+    assert Claim(field="license", source=_SOURCE).kind == "package-file"
+
+
+def test_claim_fields_cover_every_key() -> None:
+    keys = {
+        "source",
+        "package",
+        "asserter",
+        "method",
+        "technique",
+        "tool",
+        "basis",
+        "reason",
+        "budget",
+        "count",
+        "change",
+        "superseded",
+        "rule",
+        "value",
+        "note",
+        "resolutions",
+        "expansions",
+    }
+    names = {f.name for f in dataclasses.fields(Claim)}
+    assert names == keys | {"field", "element"}
+
+
+@pytest.mark.parametrize(
+    ("record", "field"),
+    [
+        (StringProblem(PROBLEM_EMPTY, 0), "segment"),
+        (ParsedClaim(claim=Claim(field="f")), "problems"),
+        (FIELD_DEFAULTS[0], "fixed"),
+    ],
+    ids=["string-problem", "parsed-claim", "field-default"],
+)
+def test_the_other_records_are_frozen(record: object, field: str) -> None:
+    """The records of the string and of the defaults are frozen too."""
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(record, field, None)
