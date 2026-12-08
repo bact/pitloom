@@ -19,10 +19,13 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
-[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (the rulings
-for wiring step 3, model readers),
+[wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the
+plan for wiring step 3, model readers) and
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (its rulings),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
+[wiring-step-5/dependencies.md](wiring-step-5/dependencies.md)
+(the plan for wiring step 5, dependencies and lock files),
 [wiring-step-6/remote-routes.md](wiring-step-6/remote-routes.md)
 (the plan for wiring step 6, the Hub, Git and PyPI address routes),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
@@ -31,6 +34,8 @@ for wiring step 3, model readers),
 stage, step 2; its flip in [wiring-step-2/flip.md](wiring-step-2/flip.md),
 the rulings on the flip as recorded in
 [wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
+[wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
+step 7, licences),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
