@@ -35,7 +35,7 @@ The three forms the rulings give:
 | `[project]` | the table `project.urls`, every key (read) | kept as a table, labels as written | one: `Field: project.urls` (run, 23) | per part: `urls.<label>`, location `project.urls.<label>` |
 | Poetry | three keys only: `homepage`, `repository`, `documentation`, under the labels `Homepage`, `Repository`, `Documentation`; `[tool.poetry.urls]` is not read (read) | a table of up to three | one: `Field: tool.poetry.homepage/repository/documentation` (run, 4) | per part: `urls.Homepage` from `tool.poetry.homepage`, and so on; the three-key string goes |
 | `setup.cfg` | `metadata.url` and `metadata.project_urls` (read) | `url` becomes `Homepage`; then `project_urls` is laid over it, so a `Homepage` label there wins (read, `_urls`) | one: `Field: metadata.url/project_urls` (run, 1) | per part: `urls.Homepage` from `metadata.url` or `metadata.project_urls.Homepage`, whichever stands; other labels from `metadata.project_urls.<label>` |
-| `setup.py` | the keywords `url` and `project_urls`, literals only (read) | the same function | one: `Field: setup(url=...)` (run, 1) | per part, as `setup.cfg`; location by Q7 |
+| `setup.py` | the keywords `url` and `project_urls`, literals only (read) | the same function | one: `Field: setup(url=...)` (run, 1) | per part, as `setup.cfg`; location the keyword (Q7) |
 | `setup.py` with `setup.cfg` | each option from the file that has it; a keyword overrides the same option in `setup.cfg` (read) | the same function, over the merged options | one: `Source: setup.py, setup.cfg \| Field: setup(url=...), metadata.url/project_urls` (run, scratch) | per part; each part has one file, so no part needs two claims |
 | sdist, wheel, installed | the headers `Home-page` and `Project-URL` (read, `parse_project_urls`) | `Home-page` becomes `Homepage`; a `Project-URL` of the same label wins; a `Project-URL` that is not `label, url` is dropped without a word | one entry with no location (sdist: run, 19); a wheel has no `urls` entry at all (run, scratch) | per part: `urls.Homepage` from `Home-page` or `Project-URL`, others from `Project-URL` |
 | Hatchling hook | Hatchling's `core.urls` (read) | as given | one: `Field: project.urls` (run by library call) | per part, source `Hatchling build backend` |
@@ -157,6 +157,7 @@ What the rulings give each:
   location or source says which was taken, once the location is the
   key or file used. Nothing more is recorded.
 - S1, S2: not a choice between sources but the mapping of a read
-  field to a property of the element: Q8.
+  field to a property of the element. Ruled (Q8): a fixed mapping in
+  the user page, no record on the entry.
 - S3: the supplier comes from the SBOM author's own settings, not
   from project metadata; not seen in a run and not taken further.

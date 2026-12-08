@@ -27,7 +27,7 @@ made for this plan) or "read" (read in the code).
 | version `unknown` | `_document_main_package.py`, `build_main_package` (`metadata.version or "unknown"`). The same literal in `core/document.py` (line 168) is an input to the document id, not a written value | 18 of 71; scratch: a project with no version, PDM `source = "call"`, a wheel with no `METADATA` | no entry, no comment; no package URL is written for it | technique `stand-in-version`; then the value goes: "a version that no source gives is left absent" ([method.md](../method.md), "Stand-ins", ruled 2026-12-08), which "needs the owner's word first": Q4 |
 | name `unknown` | `UNKNOWN_NAME`: `extract/wheel.py`, `extract/project/sdist.py` (two places), `_sdist_pyproject.py` | 0 of 71; scratch: a wheel with no `METADATA` (with `WARNING:` `dist-info-missing`) | no entry | technique `stand-in-name` |
 | name `""` | `pyproject.py`, `_read_pyproject_fallback`: `ProjectMetadata(name="")` for a `pyproject.toml` with no `[project]` name | 1 of 71 (`pylock/pip-26.2.1-build-project`); exit 0, nothing on stderr | no entry; the document id is built from the empty name | none: `stand-in-name` is defined for the name `unknown` only. A fault at the reader, not a fifth stand-in: [pull-requests.md](pull-requests.md), "Left out" |
-| root of an environment: name `deployed-environment`, version `0.0.0`, description `Deployed Python environment` | `extract/env.py`, `read_environment` | scratch: `loom env` | name and version: `Source: Pitloom generator \| Method: synthetic environment root`; the description: no entry | technique `stand-in-root`, no source (`Pitloom generator` is retired: [source.md](../source.md), "Rules", rule 5); the description is not named by the ruling (covered if the root as a whole is the stand-in; said in Q3) |
+| root of an environment: name `deployed-environment`, version `0.0.0`, description `Deployed Python environment` | `extract/env.py`, `read_environment` | scratch: `loom env` | name and version: `Source: Pitloom generator \| Method: synthetic environment root`; the description: no entry | technique `stand-in-root`, no source (`Pitloom generator` is retired: [source.md](../source.md), "Rules", rule 5); the description is not named by the ruling (covered if the root as a whole is the stand-in; said with Q3) |
 | package URL of that root, `pkg:pypi/deployed-environment@0.0.0` | the main-package builder: the name is "known" and the version is not `unknown` | scratch: `loom env` | no entry | none fits: the run-record default says a package URL is composed from the element's name and version, and here both are stand-ins. A fault, not a form: "Left out" |
 | copyright `NOASSERTION` | `build_main_package` (`metadata.copyright_text or COPYRIGHT_NOASSERTION`) | 37 of 71 | no entry | the pages disagree: Q5. A licence-area field (step 7) |
 | package URL | `build_main_package`, `build_pypi_purl` | 53 of 71, none with an entry; the other 18 are the `unknown` versions | no entry | run-record default: `sbom-tool`, `synthesized`, `inferred`; technique proposed there `identifier-composition` (not ruled) |
@@ -44,7 +44,8 @@ No stand-in has a written form yet: the `StandIn` record exists in
 `core/claim/_records.py` (field, technique, value, element), a claim
 that carries a stand-in technique is refused (`technique-stand-in`,
 `_check.py`), and the handover lists "no string or JSON form for the
-stand-in" as still open. Q3.
+stand-in" as still open. Ruled (owner, 2026-12-08, Q3): a map of its
+own, `stand_ins`, in the `fields/2` statement.
 
 ## Fields under a run-record default
 
@@ -71,9 +72,9 @@ A property of the main package that has a value and no entry for it.
 | name | 71 | 1 (the `""` name) | the reader | the fault above |
 | version | 71 | 18, all `unknown` | the builder's fallback | stand-in; Q4 |
 | description | 59 | 0 | the reader's `description` | has its entry |
-| originator (`originatedBy`) | 50 | 0 by field: the entry is `authors` | one agent per author (`_main_authors.py`) | the `authors` entry; the mapping: Q8 |
-| download location | 40 | 40 by name: the entry is `urls`, for the whole table | the label `Source`, else `Homepage` | per-part entries; the mapping: Q8 |
-| home page | 32 | 32 by name, as above | the label `Homepage` | per-part entries; Q8 |
+| originator (`originatedBy`) | 50 | 0 by field: the entry is `authors` | one agent per author (`_main_authors.py`) | the `authors` entry; a fixed mapping in the user page (ruled, Q8) |
+| download location | 40 | 40 by name: the entry is `urls`, for the whole table | the label `Source`, else `Homepage` | per-part entries; a fixed mapping in the user page (ruled, Q8) |
+| home page | 32 | 32 by name, as above | the label `Homepage` | per-part entries; the same mapping |
 | copyright text | 71 | 37, all `NOASSERTION` | the builder's fallback | Q5 (step 7) |
 | package URL | 53 | 53 | composed | run-record default |
 | primary purpose | 71 | 71 | a constant | run-record default |
@@ -94,5 +95,4 @@ The other way round, entries with no property on the element: `readme`
 (20 entries), `keywords` (21), `requires_python` (61), `dependencies`
 (48), and every URL label but `Source` and `Homepage`. The value each
 describes is read and not written to the main package (`dependencies`
-goes to the dependency packages). Whether such an entry stays is part
-of Q8.
+goes to the dependency packages). Such an entry stays (ruled, Q8).

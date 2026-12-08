@@ -29,12 +29,12 @@ installed backend (versions in
 | Flit, `version` in `dynamic` | Pitloom calls flit-core as a library: `read_flit_config`, `Module`, `get_docstring_and_version_via_ast`. flit-core parses the module with `ast` and takes the `__version__` assignment; never imports it (read) | no | `Source: pyproject.toml \| Method: flit_dynamic_metadata` (run, 1) | `module-attribute` |
 | Flit, `description` in `dynamic` | the same call; Pitloom keeps the first line of the docstring (read) | no | the same string (run, 1) | `module-docstring` |
 | PDM, `source = "file"` | Pitloom calls pdm-backend's `DynamicVersionBuildHook().resolve_version_from_file`: a regular expression over the file's text, `^(?:__version__\|VERSION)\s*=\s*["'](.+?)["']`, or the configured `pattern` (read) | no (but see the note on the builder) | `Method: pdm_dynamic_version(file)` (run, 1) | `module-attribute` |
-| PDM, `source = "scm"` | Pitloom calls pdm-backend's resolver, which runs `git describe` (or `hg`) and formats the answer; the variable `PDM_BUILD_SCM_VERSION` and the key `fallback_version` take its place when set (read) | no; it runs Git | `Method: pdm_dynamic_version(scm)` (run, 3) | `vcs-tag` |
+| PDM, `source = "scm"` | Pitloom calls pdm-backend's resolver, which runs `git describe` (or `hg`) and formats the answer; the variable `PDM_BUILD_SCM_VERSION` and the key `fallback_version` take its place when set (read) | no; it runs Git | `Method: pdm_dynamic_version(scm)` (run, 3) | `vcs-tag`, class `synthesized` (ruled, Q2) |
 | PDM, `source = "call"` | nobody: the getter is project code | it would | no entry; `WARNING:` `dynamic-field-needs-build`; version `unknown` (run) | none: nothing is read |
 | setuptools, `attr:` in `setup.cfg` or `[tool.setuptools.dynamic]` | Pitloom itself: a regular expression finds the assignment line, `ast.parse` reads that one logical line, a string constant only; candidates `<mod>.py`, `<mod>/__init__.py`, and both under `src/` (read) | no | `Source: <module path> \| Method: attr_directive` (run, scratch) | `module-attribute` |
 | setuptools, `file:` for the version | Pitloom itself: the file's text, one line (read) | no | `Source: <file> \| Method: file_directive` (run, scratch) | `file-directive` (registered) |
 | setuptools, `file:` for `long_description`, `classifiers` | Pitloom itself: the files' text, joined with a new line (read) | no | `Source: setup.cfg \| Field: metadata.long_description`: names the manifest, not the file (run, scratch) | `file-directive`, source the file named; several files: [joined-fields.md](joined-fields.md) |
-| setuptools, `setup.py` value | Pitloom itself: `ast.parse` of `setup.py`, literal keywords of the `setup()` call only; a name, a call or an expression is not followed (read) | no | `Source: setup.py \| Field: setup(<keyword>=...)` (run) | Q7 |
+| setuptools, `setup.py` value | Pitloom itself: `ast.parse` of `setup.py`, literal keywords of the `setup()` call only; a name, a call or an expression is not followed (read) | no | `Source: setup.py \| Field: setup(<keyword>=...)` (run) | `parsed` (ruled, Q7); name proposed: `call-keyword` |
 | Hatchling by the CLI, `tool.hatch.version.path` | Pitloom itself: a text scan (`_read_dynamic_version`): the first line holding `__version__` and `=`, cut at the first `=`, quotes stripped; `tool.hatch.version.source` is not read, so a `regex` source with a pattern and a `code` source are read the same way (read, run) | no | `Source: <path> \| Method: dynamic_extraction` (run, scratch and the repository itself) | `module-attribute` |
 | any backend, no version found | Pitloom itself: the same text scan over eight conventional paths: `__about__.py` and `__version__.py` under `src/<package>/`, `src/`, `<package>/` and the project root (read) | no | the same (run, scratch) | `module-attribute` |
 | Hatchling by the hook | Hatchling: the hook takes `hatch_metadata.version`, computed in memory by Hatchling's version source during the build (read; run by a library call) | Hatchling may, for a `code` source | `Source: Hatchling build backend \| Field: project.version` | none: `read` from `build-backend`, `Tool` the backend ([claims.md](claims.md), P14) |
@@ -93,9 +93,9 @@ take its string. They differ in who does it and how exactly:
 By the rule for a technique ("a noun phrase for the operation; no
 tool, format or product name"), who reads is `Tool`, not a second
 technique; and the ruling of 2026-12-08 says the same names serve
-every backend, so all five take `module-attribute`. What is left open
-is what becomes of the registered `assignment-scan`: Q1 in
-[questions.md](questions.md). No entry in any run carried a
+every backend, so all five take `module-attribute`. The registered
+`assignment-scan` is renamed to it (ruled by the owner, 2026-12-08:
+Q1 in [questions.md](questions.md)). No entry in any run carried a
 `technique` key for either name (counted: the keys seen on main
 packages are `source`, `location`, `method`, `file`, `rule`, `tool`),
 so a rename changes no written output.

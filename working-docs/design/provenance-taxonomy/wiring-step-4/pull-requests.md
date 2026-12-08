@@ -22,8 +22,8 @@ each becomes), [questions.md](questions.md) (what 4.2 waits for),
 | PR | Content | Output | Waits for |
 | --- | --- | --- | --- |
 | 4.0 | the sweep learns to read project metadata; corpus cases; a baseline note | none | nothing |
-| 4.1 | typed claims at the sites through `claim_entry`, printed as today's strings; each claim fits today's legacy row | none | nothing, on that condition: a claim with `module-attribute` or `vcs-tag` cannot be built before Q1 and Q2 are answered and the names registered (`claim_problems` refuses an unregistered technique and one in the wrong class) |
-| 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | Q1 to Q8 |
+| 4.1 | typed claims at the sites through `claim_entry`, printed as today's strings; each claim fits today's legacy row | none | nothing, on that condition: a claim with `module-attribute` or `vcs-tag` cannot be built before the names are registered (Q1 and Q2 are answered; `claim_problems` refuses an unregistered technique and one in the wrong class) |
+| 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | Q4, Q5 and Q6 (Q1, Q2, Q3, Q7, Q8 answered 2026-12-08); the three new techniques registered |
 
 No release from `main` in between, as for every step.
 
@@ -70,7 +70,8 @@ list (printed as today's fixed text), `Tool`.
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
 rulings (no builder exists), trimmed to the keys that matter, and
-assumes the recommendations of [questions.md](questions.md). The
+follows the owner's answers to Q1, Q2, Q3, Q7 and Q8 and, for Q4 to
+Q6, the recommendations of [questions.md](questions.md). The
 statement's address after PR 683 is
 `https://bact.github.io/pitloom/provenance/fields/2`.
 
@@ -131,7 +132,7 @@ archive holds was not listed.
 
 ```text
 before  "name": {"method": "synthetic environment root", "source": "Pitloom generator"}
-after   no entry under "fields"; the mark in the form Q3 settles, for example  "stand_ins": {"name": "stand-in-root", "version": "stand-in-root"}
+after   no entry under "fields"; the mark, in the form ruled (Q3):  "stand_ins": {"name": "stand-in-root", "version": "stand-in-root"}
 before  software_packageVersion "unknown", no entry
 after   by Q4: no software_packageVersion; or "stand_ins": {"version": "stand-in-version"}
 ```

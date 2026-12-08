@@ -17,8 +17,8 @@ files), [questions.md](questions.md) (the cells marked Q),
 
 Techniques are the constants of `src/pitloom/core/claim/_techniques.py`
 by name; "new" means proposed here and not registered. A cell marked
-Qn waits for question n of [questions.md](questions.md); the value
-shown is the recommendation. Every row was derived by reading the code
+"ruled, Qn" shows the owner's answer of 2026-12-08 to question n of
+[questions.md](questions.md). Every row was derived by reading the code
 and the taxonomy pages; no claim was built or checked by
 `claim_problems`.
 
@@ -37,15 +37,15 @@ program other than Pitloom did the reading.
 | P8, authors | the same | `read`: one list item is one author; the cut of `Name <address>` into name and address has no registered technique (`list-split` is one text cut into several values) and none is proposed | `tool.poetry.authors` | none |
 | P9, `setup.cfg` literal | `setup.cfg`, `manifest` | `read`, none | `metadata.<key>`, `options.<key>`; authors: `["metadata.author", "metadata.author_email"]`; `urls.Homepage`: `metadata.url`, `urls.<label>`: `metadata.project_urls.<label>` | none |
 | P9, `setup.cfg` authors | the same | `parsed`, `list-split` when a field was split; else `read` | as above | none |
-| P9, `setup.py` keyword | `setup.py`, `manifest` | Q7: `parsed`, new `call-keyword` | Q7: the keyword, `name` | none |
+| P9, `setup.py` keyword | `setup.py`, `manifest` | `parsed` (ruled, Q7), new `call-keyword` | the keyword, `name` | none |
 | P9, readme by `file:` | the file named, `package-file` | `read`, `file-directive` | none (the whole file) | none |
-| P6, `attr:` | the module file, `package-file` | Q1: `parsed`, `module-attribute` (today's registered name: `assignment-scan`) | the attribute, `__version__` | none |
+| P6, `attr:` | the module file, `package-file` | `parsed`, `module-attribute` (ruled, Q1: the registered `assignment-scan` is renamed) | the attribute, `__version__` | none |
 | P6, `file:` | the file named, `package-file` | `read`, `file-directive` | none | none |
-| P6, line scan | the version file, `package-file` | Q1: `parsed`, `module-attribute` | `__version__` | none |
-| P4, version | the module file, `package-file` (today: `pyproject.toml`) | Q1: `parsed`, `module-attribute` | `__version__` | `flit-core <version>` |
+| P6, line scan | the version file, `package-file` | `parsed`, `module-attribute` | `__version__` | none |
+| P4, version | the module file, `package-file` (today: `pyproject.toml`) | `parsed`, `module-attribute` | `__version__` | `flit-core <version>` |
 | P4, description | the module file, `package-file` | `parsed`, new `module-docstring` (ruled name, not registered) | none | `flit-core <version>` |
-| P5, `file` | the file of `tool.pdm.version.path`, `package-file` | Q1: `parsed`, `module-attribute` | `__version__` or `VERSION`, as matched | `pdm-backend <version>` |
-| P5, `scm` | Q2: the repository | Q2: new `vcs-tag` (ruled name, not registered); class, asserter and basis open | Q2 | `pdm-backend <version>` |
+| P5, `file` | the file of `tool.pdm.version.path`, `package-file` | `parsed`, `module-attribute` | `__version__` or `VERSION`, as matched | `pdm-backend <version>` |
+| P5, `scm` | the repository, `repository` | `synthesized`, `vcs-tag` (ruled, Q2); asserter `sbom-tool`, basis `inferred` | none: the tag's name is not returned | `pdm-backend <version>` |
 | P10 | `PKG-INFO`, `core-metadata`; container: the archive | `read`, none; authors `parsed`, `list-split` when split | the header: `Name`, `Version`, `Summary`, `Requires-Python`, `Requires-Dist`; `urls.Homepage`: `Home-page`; `urls.<label>`: `Project-URL` | none |
 | P11, P12 | `pyproject.toml`, `manifest`; container: the archive | as P1, P7, P8 | as P1, P7, P8 | none |
 | P13 | `PKG-INFO` or `METADATA`, `core-metadata`; container: `<name>.egg-info` or `<name>.dist-info` | `read`, none | the header | none |
@@ -93,10 +93,10 @@ Notes on the rows:
 
 | Name | Class | One-line definition | Status |
 | --- | --- | --- | --- |
-| `module-attribute` | `parsed` | the string assigned to a named attribute of a module, found in its source without running it | name ruled 2026-12-08; not registered; overlaps `assignment-scan` (Q1) |
+| `module-attribute` | `parsed` | the string assigned to a named attribute of a module, found in its source without running it | name ruled 2026-12-08; replaces the registered `assignment-scan` (ruled, Q1) |
 | `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it | name ruled 2026-12-08; not registered; class proposed here |
-| `vcs-tag` | open (Q2) | a version made from the nearest tag of the project's repository | name ruled 2026-12-08; not registered |
-| `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it | new, proposed (Q7) |
+| `vcs-tag` | `synthesized` (ruled, Q2) | a version made from the nearest tag of the project's repository | name ruled 2026-12-08; not registered |
+| `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it | class ruled (Q7); the name proposed, not objected to |
 
 ## The legacy lookup
 
@@ -108,7 +108,7 @@ Method words:
 
 | Word | Row found | Gives | Should give |
 | --- | --- | --- | --- |
-| `attr_directive` | yes | `originator`, `declared`, `parsed`, `assignment-scan`, `package-file` | the same, under the name Q1 settles |
+| `attr_directive` | yes | `originator`, `declared`, `parsed`, `assignment-scan`, `package-file` | the same, under the name `module-attribute` (ruled, Q1) |
 | `dynamic_extraction` | yes | the same | the same |
 | `file_directive` | yes | `read`, `file-directive`, `package-file` | the same |
 | `flit_dynamic_metadata` | yes | `originator`, `declared`, `read`, no technique, `build-backend` | by the ruling of 2026-12-08: `parsed`, `module-attribute` or `module-docstring` by field, `package-file`. One word, two techniques: the row cannot say which without the field |
@@ -141,6 +141,6 @@ that is a path needs nothing. `claim_problems` refuses a technique
 that is not registered or sits in another class. So in 4.1 a Flit or
 PDM claim is built to fit today's row (`read`, `build-backend`, no
 technique); the rows, the two new techniques and the new source come
-in 4.2, once Q1 and Q2 are answered. `synthetic environment root` has
+in 4.2 (Q1 and Q2 are answered; the names are still to be registered). `synthetic environment root` has
 no method row, and a stand-in is no claim: its writer prints today's
 string from a `StandIn` record, outside `claim_entry`.
