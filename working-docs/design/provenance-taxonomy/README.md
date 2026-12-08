@@ -23,6 +23,8 @@ its measurement in
 for wiring step 3, model readers),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
+[wiring-step-6/remote-routes.md](wiring-step-6/remote-routes.md)
+(the plan for wiring step 6, the Hub, Git and PyPI address routes),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
 (the claim model built as code, 2026-12-08),
 [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code

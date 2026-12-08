@@ -61,7 +61,7 @@ was read from the code, not run.
 | 3 | model readers | 297 entries |
 | 4 | project metadata ([plan](../wiring-step-4/project-metadata.md): 580 entries on 71 main packages counted as the 215 were, licence and lock entries included; 430 of them project metadata) | 215 entries |
 | 5 | dependencies and lock files | 368 entries |
-| 6 | Hub, Git and PyPI | about 19 sites |
+| 6 | Hub, Git and PyPI ([plan](../wiring-step-6/remote-routes.md): 20 Hub sites and 8 acquisition entries, run with the network stood in for; the Git route writes none) | 20 Hub sites (the first reading said about 19) |
 | 7 | licences: the typed modules wired, a record when there is no conclusion | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
 | 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
