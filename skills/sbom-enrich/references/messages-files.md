@@ -362,7 +362,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   cap (the setting model_extract_size of the run record).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not read its metadata; the model is kept with what its
-  name gives.
+  name gives, and the SBOM records the file as a source outcome refused, reason
+  over-model-extract-size.
 - **Tell the user**: which model has no metadata for it. For a wheel they trust
   they can raise the cap (--max-model-extract-bytes or its [tool.pitloom] key)
   and generate again. Do not raise a cap or generate again for them; ask first,

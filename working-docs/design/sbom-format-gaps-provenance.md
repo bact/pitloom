@@ -55,10 +55,12 @@ ledger's.
   refused, a reader not run (`reader-not-run`, paired with the setting
   `model_reader`) or over a limit (`over-model-extract-size`), so a missing
   value says which source was not read and why
-- Pitloom today: nothing written yet; designed as the `source_outcome` list (proposed, not ruled) of a
-  `fields/2` statement, one string per source, a `used` source no claim cites
-  listed too (PR 2.4); until then an unread model source is a stub with no
-  record of the outcome
+- Pitloom today: written for two cases only (PR 2.4): a model file over
+  `max-model-extract-bytes` and a model file whose reader is not run, as a
+  string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
+  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
+  (every other unread or failed source still records nothing, and no `used`
+  source is listed yet)
 - Why imprecise: no property lists the sources tried and their outcomes;
   absence of a value cannot state that a source was not read
 - Proposal: with FG-13, a way to record a source outcome on a value or an
@@ -128,5 +130,48 @@ ledger's.
 - Proposal: a stated syntax for a version control download location, to
   SPDX
 - Evidence: [source.md](provenance-taxonomy/source.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-25 A wheel's name has no one spelling
+
+- Format and version: PEP 427 file names, as a source outcome's
+  `Container` (a string in an Annotation)
+- Fact to record: the wheel that holds a model file
+- Pitloom today: the name rebuilt from the wheel's own metadata, its
+  compressed tags sorted (PR 2.4); an index may publish the same wheel
+  with its tags in another order (auditwheel's) or case, or a build tag
+  `07` for `7`, so the two strings differ for one wheel
+- Why imprecise: a compressed tag set is a set written as a string; no
+  rule fixes its order, so string equality does not tell wheels apart
+- Proposal: compare as the ecosystem does (name, version, build, the set
+  of tags); in SBOM terms, a typed reference to the archive rather than
+  its name
+- Evidence: [wiring-step-2/flip-source-outcome.md](provenance-taxonomy/wiring-step-2/flip-source-outcome.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-26 Nothing says why a field is absent, or in what class
+
+- Format and version: SPDX 3.0.1 and 3.1 (read in the bindings)
+- Element or property: none general; nearest: `security_justificationType`
+  (closed list `VexJustificationType`) and the free texts
+  `security_impactStatement`, `security_actionStatement` and
+  `security_statusNotes`, all of VEX
+- Fact to record: why a field has no value or no source (a file over a
+  size cap, a library missing, a file outside the project, a host
+  refused), and the class of that reason (`fault`, `limit`, `policy`,
+  `denied`, `reference`, `not-able`; names provisional)
+- Pitloom today: the reason is recorded in the claim and source-outcome
+  records of an Annotation; the class is ruled to be written beside it
+  (owner, 2026-12-09, Q12 of step 9), not built
+- Why imprecise: justification exists in SPDX only for a vulnerability
+  status; no property of the core or software profiles says why a
+  property is absent, so a reader needs the Annotation and Pitloom's own
+  terms
+- Proposal: a general "why this property is absent" with a closed class
+  list, to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-9/questions-12-to-18.md](provenance-taxonomy/wiring-step-9/questions-12-to-18.md)
+  (Q12); [reason.md](provenance-taxonomy/reason.md)
 - Status: noted
 - Date: 2026-12-09

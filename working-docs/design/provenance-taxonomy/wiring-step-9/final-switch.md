@@ -13,8 +13,9 @@ route and compatibility reader still in the code, measured),
 [deferred.md](deferred.md) (what earlier pages leave to this step),
 [release-gates.md](release-gates.md) (what must hold before the tag),
 [pull-requests.md](pull-requests.md) (the pull requests and their
-order), [questions.md](questions.md) (the questions for the owner and
-what was not checked),
+order), [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md) and
+[questions-12-to-18.md](questions-12-to-18.md) (the questions for the owner,
+their rulings, and what was not checked),
 [content-facts.md](../wiring-step-2/content-facts.md) (the step table
 and the rule of the steps),
 [flip-rulings.md](../wiring-step-2/flip-rulings.md) (the rulings this
@@ -22,7 +23,11 @@ step applies), [conflicts.md](../wiring-step-8/conflicts.md) (step 8,
 the model for this plan),
 [renames-and-migration.md](../renames-and-migration.md) (the hazards).
 
-Status (2026-12-09): a plan, nothing built, no question answered.
+Status (2026-12-09): a plan, nothing built. The owner ruled Q1 to Q16
+on 2026-12-09; the new Q17 and Q18 are open. Each
+ruling is recorded under its question; the text of this page still
+reads some points as proposals where the question page says "ruled"
+(the question page wins).
 Written on `main` at 75c83e99. Each statement is marked: **measured**
 (a command run here; the command is named), **read** (in the code or a
 page, `file:line`, under `src/pitloom/` unless another root is named),
@@ -99,20 +104,28 @@ In step 9 (proposed, from the step table and the pages named in
    ([inventory.md](inventory.md#the-legacy-route)).
 4. **What is fixed once**: the document id seeded from typed facts only
    (hazard 1, step (b), ruled 2026-11-28: "built in the code stage";
-   no step page names it; Q7).
+   no step page names it; in step 9, before the release: ruled
+   2026-12-09, Q7).
 5. **The term namespace** (M-2) and **the schema files** (step table).
 6. **The open points of the run record and the default lookup that no
    step holds** ([deferred.md](deferred.md#open-points-no-step-holds);
    Q8).
 7. **A `|` in a value, without loss**, for every area at once (the
    owner's ruling of 2026-12-09 on step 8, Q3: an open point for this
-   step, its design not ruled; [deferred.md](deferred.md), D13; Q13).
+   step; its design ruled the same day, Q13: the JSON record keeps the
+   value as read, the one-line form writes `\u007c`; not built;
+   [deferred.md](deferred.md), D13).
 8. **Ruled changes that no step holds**
    ([inventory.md](inventory.md#ruled-changes-with-no-step)): the three
    names that only shared a word (ruled 2026-11-23; Q10); the id
    `Annotation-<kind>-<n>` for every record kind but the conflict
-   record, in one PR (owner, 2026-12-09, step 8 Q4, not yet on a page;
-   Q14); and the three hash comments step 8's plan leaves here (Q15).
+   record, in one PR (owner, 2026-12-09,
+   [step 8, questions.md](../wiring-step-8/questions.md), Q4;
+   Q14, ruled: two PRs, 9.4a and 9.4b, merged back to back); the
+   reason class written beside every reason (ruled 2026-12-09, Q12;
+   PR 9.2d; the names are open, Q17 and Q18); and the three hash
+   comments step 8's plan leaves here (Q15, ruled: they stay free text
+   for the release, described on the user page).
 9. **The release**: the gates of [release-gates.md](release-gates.md).
 
 Not in step 9:
@@ -123,7 +136,7 @@ Not in step 9:
 - what "high signal" means for `minimal`: "still decided after step 9"
   (ruled 2026-12-09: flip-rulings.md, the amendment to R-3;
   [README.md](../README.md), "Detail levels": "to revisit after step
-  9"). This plan reads "after" as after the release (Q11);
+  9"). Ruled 2026-12-09 (Q11): "after" is after the release;
 - the faults each step lists as left out (step 4 and step 5,
   "Left out"), the lock hash against the index's (roadmap), the
   mutation backfill (roadmap: "Starts after the provenance taxonomy
@@ -139,7 +152,7 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 | --- | --- | --- |
 | a `fields/2` statement | `field`, `legacy`, `source_outcome` (`core/claim/_fields.py:76-81`) | `field` and `source_outcome`; a statement with `legacy` is one with a key the schema lacks |
 | the comment line | two prefixes (`assemble/spdx3/_provenance_comment.py:29-31`) | `Metadata provenance/2: ` only (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) |
-| a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); what the merge says is Q1 |
+| a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); the merge says nothing of it (ruled, Q1) |
 | entries | strings from `provenance_source` and `provenance_segment`, parsed by `parse_provenance_value` | every entry a `ClaimText` from `claim_entry`; the three functions gone |
 | `core/legacy_entry.py`, `core/claim/_legacy*.py` | 265 and 1,056 lines (`wc -l`) | the first renamed without `LegacyForm`; the mapping gone from `src` (it stays readable in the history and in [renames-and-migration.md](../renames-and-migration.md)) |
 | markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/1`, `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
@@ -197,8 +210,10 @@ writes an old entry and the removal waits.
 - **Removing a reader removes a side effect.** The readers of the old
   comment line also let a fragment replace a generated value, drop a
   superseded `not_measured` entry and point the credential scan at a
-  field ([inventory.md](inventory.md#the-old-comment-line)). Each needs
-  a test on old-form input before its reader goes (Q1).
+  field ([inventory.md](inventory.md#the-old-comment-line)). Ruled
+  since (Q1): no old form is read, so the first two effects go with
+  the readers (this plan's inference); the test on old-form input is that nothing crashes,
+  the text is kept and a credential in it is still found (RG-C4).
 - **A name freezes by default.** Names "taken, not ruled" or
   "proposed" are in the code and the pages (measured: 100 lines in 36
   pages of this folder, the pages of step 9 left out, hold "not ruled"

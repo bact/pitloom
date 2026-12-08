@@ -12,6 +12,12 @@ from either version of the fields statement (a version 1 entry, or a
 version 2 claim record or ``legacy`` entry) and from either comment line;
 a run record (``kind: run``) is not a fields statement and is ignored.
 
+A source outcome (a string of a version 2 statement's list
+``source_outcome``, or a comment line of its own, ``Source outcome/1:``)
+is a record too, of the kind ``outcome``, one per (run, element,
+source): its field is ``source_outcome.<source>``, its value the string
+from ``Outcome:`` on.
+
 Fields: ``verifiedUsing.<algorithm>`` (a digest), a size property
 (``dataset_datasetSize``), ``parameter_count`` and ``properties.<name>``
 (a count). A provenance entry whose key is a content fact but whose value
@@ -85,6 +91,47 @@ def comment_entries(comment: Any) -> dict[str, str]:
     return entries
 
 
+def comment_outcomes(comment: Any) -> list[str]:
+    """The outcome string of every source outcome's line of an element's
+    comment (``Source outcome/1: ...``), in order (none: ``[]``)."""
+    if not isinstance(comment, str):
+        return []
+    found: list[str] = []
+    for line in comment.splitlines():
+        if line.startswith(k.OUTCOME_LINE_PREFIX):
+            found.append(line[len(k.OUTCOME_LINE_PREFIX) :])
+    return found
+
+
+def _outcome_parts(text: str) -> tuple[str, str]:
+    """The source of an outcome string *text* and the string from its
+    ``Outcome:`` segment on (the whole *text* when it has none)."""
+    source, _, _ = text.partition(" | ")
+    source = source.removeprefix("Source: ")
+    _, mark, rest = text.partition(k.OUTCOME_MARK)
+    if not mark:
+        return source, text
+    return source, mark + rest
+
+
+def _outcome_facts(
+    run: str, spdx_id: str, annotated: list[Any], commented: list[str]
+) -> list[Fact]:
+    """One fact per source named by an outcome of either form."""
+    found: dict[str, list[str | None]] = {}
+    for form, texts in ((0, annotated), (1, commented)):
+        for text in texts:
+            if isinstance(text, str):
+                source, value = _outcome_parts(text)
+                slot = found.setdefault(source, [value, None, None])
+                if slot[form + 1] is None:  # the first of its form
+                    slot[form + 1] = text
+    return [
+        Fact(run, spdx_id, f"{k.OUTCOME_KEY}.{source}", k.OUTCOME, *found[source])
+        for source in sorted(found)
+    ]
+
+
 def _digest_values(element: dict[str, Any]) -> dict[str, str]:
     """``verifiedUsing.<algorithm>`` to value for an element; several
     digests of one algorithm are joined, sorted, by a comma."""
@@ -146,14 +193,19 @@ def _by_subject(graph: list[Any]) -> dict[str, dict[str, Any]]:
         if not isinstance(item, dict) or item.get("type") != "Annotation":
             continue
         statement = _json_object(item.get("statement"))
-        slot = found.setdefault(str(item.get("subject")), {"entries": {}, "meta": {}})
+        slot = found.setdefault(
+            str(item.get("subject")), {"entries": {}, "meta": {}, "outcomes": []}
+        )
         kind = statement.get(k.STATEMENT_KIND)
         if kind == k.FIELDS_KIND:
             # Version 1: ``fields`` holds the parsed entries. Version 2:
-            # ``field`` holds claim records, ``legacy`` the entries.
+            # ``field`` holds claim records, ``legacy`` the entries, and
+            # ``source_outcome`` the outcome strings.
             for name in (k.FIELDS_MAP, k.CLAIMS_MAP, k.LEGACY_MAP):
                 if isinstance(statement.get(name), dict):
                     slot["entries"].update(statement[name])
+            if isinstance(statement.get(k.OUTCOME_KEY), list):
+                slot["outcomes"].extend(statement[k.OUTCOME_KEY])
         elif kind == k.METADATA_KIND and isinstance(
             statement.get(k.METADATA_MAP), dict
         ):
@@ -176,10 +228,13 @@ def _facts_of_element(
             found = annotated.get(field)
             value = None if found is None else found[1]
             annotated[field] = (kind, value, text, comment.get(key))
-    return [
-        Fact(run, str(element["spdxId"]), field, kind, value, ann, com)
+    spdx_id = str(element["spdxId"])
+    facts = [
+        Fact(run, spdx_id, field, kind, value, ann, com)
         for field, (kind, value, ann, com) in sorted(annotated.items())
     ]
+    outcomes = comment_outcomes(element.get("comment"))
+    return facts + _outcome_facts(run, spdx_id, slot["outcomes"], outcomes)
 
 
 def usable_sbom(raw: bytes | None) -> dict[str, Any] | None:
@@ -218,7 +273,7 @@ def facts_of(run: str, sbom: Any) -> list[Fact]:
     if not isinstance(graph, list):
         return []
     subjects = _by_subject(graph)
-    empty: dict[str, Any] = {"entries": {}, "meta": {}}
+    empty: dict[str, Any] = {"entries": {}, "meta": {}, "outcomes": []}
     facts: list[Fact] = []
     for element in graph:
         if not isinstance(element, dict) or element.get("type") == "Annotation":

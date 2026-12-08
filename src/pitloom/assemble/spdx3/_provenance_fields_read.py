@@ -7,11 +7,11 @@
 merge reads and edits it.
 
 Version 1 holds every entry under ``fields``; version 2 holds the claim
-records under ``field`` and today's entries under ``legacy`` (and, later,
-the source outcomes under ``source_outcome``, a name proposed, not
-ruled). The version is read from the
-marker alone (:func:`pitloom.core.claim.fields_statement_version`), never
-from the keys of an entry.
+records under ``field``, today's entries under ``legacy`` and the
+source outcomes under ``source_outcome`` (the name ruled by the owner, 2026-12-09).
+The version is read from the marker alone
+(:func:`pitloom.core.claim.fields_statement_version`), never from the keys
+of an entry.
 
 See also: :mod:`pitloom.core.claim._fields` (the parser of a version 2
 statement) and :mod:`pitloom.assemble.spdx3._provenance_encoders` (the
@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Literal
 
 from pitloom.core.claim import (
+    SOURCE_OUTCOME_KEY,
     V2_STATEMENT_KEYS,
     ParsedClaim,
     fields_statement_version,
@@ -39,7 +40,7 @@ _CLAIMS: Final = "field"
 _LEGACY: Final = "legacy"
 #: The maps of a version 2 statement; a statement with none left says
 #: nothing.
-_V2_MAPS: Final[tuple[str, ...]] = (_CLAIMS, _LEGACY, "source_outcome")
+_V2_MAPS: Final[tuple[str, ...]] = (_CLAIMS, _LEGACY, SOURCE_OUTCOME_KEY)
 
 
 @dataclass(frozen=True)

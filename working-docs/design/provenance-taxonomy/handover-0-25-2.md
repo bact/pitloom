@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,8 +215,8 @@ structure are written into the pages.
   source outcome, conflict record, candidate, grade, stand-in).
 - `_techniques.py`: the technique registry, with the old `Method`
   values each replaces.
-- `_reasons.py`: the reasons, their six classes and the catalogue-code
-  table.
+- `_reasons.py`: the reasons, their six classes (never recorded so
+  far; ruled 2026-12-09 to be written) and the catalogue-code table.
 - `_defaults.py`: default asserter, basis, method and licence slot.
 - `_check.py`, `_check_conflict.py`: the rules code can check, as
   problem lists (a claim and an outcome; a conflict record).
@@ -243,6 +243,11 @@ Still open:
   the stand-in; so no written key for why nothing is concluded.
 - The six reason class names (`fault`, `limit`, `policy`, `denied`,
   `reference`, `not-able`) are provisional.
+  Ruled since (owner, 2026-12-09, step 9 Q12): the class is written in
+  the SBOM (`reason_class`, `Reason-Class`), which reverses the ruling
+  of 2026-12-05; the names are not ruled (step 9, Q17), nor the class of
+  `address-refused` and `entry-unusable` (Q18). Not built. See
+  [reason.md](reason.md).
 - A rule for the wiring step: a `Source` label that is a path is written
   project-relative in POSIX form, through
   `pitloom.core.project.project_relative_or_fallback`, never absolute or

@@ -166,12 +166,22 @@ mapping targets; none is written into an SBOM.
    `artifact-content`). A `Reason` is a term of the taxonomy's own
    closed list, kebab-case like every value; a message catalogue code
    maps to it, by one table held by a test, and a catalogue variant
-   never enters the SBOM (ruled 2026-11-28,
+   never enters the SBOM; the reason's class is written beside it
+   (the class: ruled 2026-12-09, not built; the rest: ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md), C2;
    [reason.md](reason.md)).
    A term of another vocabulary keeps its own spelling
    (`hasDeclaredLicense`, `trainedOn`). In Python the member name is the
    value with `-` as `_`.
+
+   **A word that names a field, a slot or a setting keeps its key
+   spelling also where it is written as a value** (restated by the
+   owner, 2026-12-09, with: a key name is snake_case and singular, a
+   vocabulary value kebab-case): `"field": "verified_using"`,
+   `"slot": "declared_license"`, because it is a key elsewhere (the
+   `field`, `rule` and `setting` maps). A slot word is Pitloom's own,
+   never a name of SPDX
+   ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
 
    **Property names are snake_case** (ruled 2026-12-08; it replaces "a
    key of a JSON record is kebab-case too", `value-type`): every key of
@@ -202,7 +212,28 @@ mapping targets; none is written into an SBOM.
    not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
    `fields/1` keep their spelling until then. The ruling as recorded:
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
-   singular".
+   singular". A value's kebab-case is checked in the code (problem
+   `vocabulary-not-kebab`). The code's two slot constants
+   (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
+   still hold the SPDX names (`hasDeclaredLicense`, `hasConcludedLicense`)
+   until step 8 renames them.
+
+   The keys written today (read in the code on 2026-12-09, held to it by
+   `tests/core/claim/test_key_names.py`):
+
+   | Statement | Key | Holds |
+   | --- | --- | --- |
+   | `fields/2` | `field` | a map: field to claim record |
+   | `fields/2` | `legacy` | a map: field to today's entry |
+   | `fields/2` | `source_outcome` | a list: outcome strings |
+   | claim record | `change` | a list: step kinds |
+   | run record | `setting` | a map: setting to value |
+   | run record | `default` | a map: field to default record |
+   | run record | `scope.element` | a list: element ids |
+
+   `fields` is the statement kind (`"kind": "fields"`), not a key; a
+   `fields/1` statement of an earlier release keeps its plural map
+   `fields`.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.
@@ -248,10 +279,15 @@ mapping targets; none is written into an SBOM.
 | `Technique` | registered technique | `Method` |
 | `Tool` | tool and version that did it | `Tool` |
 | `Basis`, `Reason` | how the asserter came to the value; why a source gave nothing ([reason.md](reason.md)) | `Evidence`; `Role` (`declared`, `detected`, `inferred`) |
+| `Reason-Class` | the class of the reason beside it, always written with it (ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names provisional; not built) | (new) |
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
+
+A one-line key is the JSON key with `_` written as `-` and each word
+capitalised (`value_type` is `Value-Type`); JSON keys stay snake_case
+(ruled 2026-12-09, step 9 Q12; not built).
 
 An entry is about a value the SBOM holds (ruled by the owner; recorded
 on the step 4 page under 2026-12-08): a field that no element carries gets no entry, in any area, and

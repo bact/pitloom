@@ -76,7 +76,7 @@ def _publish(
 ) -> Iterator[str]:
     """A fake PyPI whose release ``URL`` has a wheel and an sdist, each
     holding *members*."""
-    wheel = write_model_wheel(tmp_path / "published", members)
+    wheel = write_model_wheel(tmp_path / "published", members, tags=("py3-none-any",))
     assert wheel.name == WHEEL_NAME
     sdist = sdist_bytes(extra=members)
     for fake, _temp in fake_pypi(monkeypatch, tmp_path):
@@ -160,11 +160,18 @@ def test_a_downloaded_wheels_model_is_gated_as_remote_input(
     )
     assert f": fasttext; {switch} for a release you trust" in line
     assert gate_infos(caplog) == []  # not the local wheel's line
+    # The download named as published, never by its temporary path.
+    outcome = (
+        f"Source: demo/sentimentdemo.bin | Kind: artifact-content | "
+        f"Container: {WHEEL_NAME} | Outcome: refused | Reason: reader-not-run"
+    )
+    assert gated.count(outcome) == 2  # the statement's and the comment's
 
     caplog.clear()
     trusted = run(quiet_run / "trusted", monkeypatch, True)
     spy.assert_called_once()
     assert _hyperparameters(trusted)
+    assert "source_outcome" not in trusted
     assert remote_gate_infos(caplog) == []
     assert not [w for w in logged_warnings(caplog) if "has no effect" in w]
 

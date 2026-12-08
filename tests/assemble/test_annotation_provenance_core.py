@@ -184,7 +184,8 @@ def test_build_provenance_annotation_uses_given_encoder() -> None:
         schema_id = "stub/1"
         content_type = "text/plain"
 
-        def encode(self, provenance: dict[str, str]) -> str:
+        def encode(self, provenance: dict[str, str], outcomes: object = ()) -> str:
+            del outcomes
             return "|".join(f"{k}={v}" for k, v in sorted(provenance.items()))
 
     _clear_doc_counters(_DOC_UUID)
@@ -214,7 +215,8 @@ def test_build_provenance_annotation_bad_content_type_names_schema() -> None:
         schema_id = "bad/1"
         content_type = "not-a-mime-type"
 
-        def encode(self, provenance: dict[str, str]) -> str:
+        def encode(self, provenance: dict[str, str], outcomes: object = ()) -> str:
+            del outcomes
             del provenance
             return "{}"
 

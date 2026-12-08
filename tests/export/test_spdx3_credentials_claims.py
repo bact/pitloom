@@ -23,7 +23,10 @@ from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import provenance_note
 from pitloom.export._spdx3_credentials import find_graph_credentials
-from pitloom.export._spdx3_credentials._fields import CLAIM_COMMENT_PREFIX
+from pitloom.export._spdx3_credentials._fields import (
+    CLAIM_COMMENT_PREFIX,
+    SOURCE_OUTCOME_COMMENT_PREFIX,
+)
 
 _URL = "https://u:S3CRET@h.example/x"
 _FIELD = "parameter_count"
@@ -59,6 +62,7 @@ def _comment(provenance: dict[str, str]) -> dict[str, Any]:
 def test_the_claim_prefix_is_the_assemblers() -> None:
     """A drift guard: ``export`` cannot import ``assemble``."""
     assert CLAIM_COMMENT_PREFIX == comment_form.CLAIM_COMMENT_PREFIX
+    assert SOURCE_OUTCOME_COMMENT_PREFIX == comment_form.SOURCE_OUTCOME_COMMENT_PREFIX
 
 
 @pytest.mark.parametrize(

@@ -153,10 +153,19 @@ def test_a_gated_reader_never_runs_on_a_git_urls_project(
             entry = json.dumps(remote[name])
             assert "Method: file_name_stem" in entry
             assert "Field:" not in entry, fmt  # format-only
+            # Its comment says why: the source outcome, the file named by
+            # its path in the repository (the fetch's folder ``clone`` is
+            # its subdir).
+            assert (
+                f"Source outcome/1: Source: clone/demo/{name} | "
+                f"Kind: artifact-content | Container: {_URL} | "
+                "Outcome: refused | Reason: reader-not-run"
+            ) in entry, fmt
             if has_reader_library(fmt):  # read in full outside a clone
                 assert "Field:" in json.dumps(local[name]), fmt
         else:
             assert remote[name] == local[name], fmt
+            assert "source_outcome" not in json.dumps(remote[name]), fmt
 
 
 @pytest.mark.parametrize("route", list(_ROUTES), ids=list(_ROUTES))

@@ -14,7 +14,9 @@ claim's field. An area made output-neutral first (typed claims still
 printed in today's strings, before the pull request that flips it) gives
 :func:`legacy_claim_entry` a :class:`LegacyForm`, the parts of today's
 string the claim's facets cannot give back (the old ``Method`` word, the
-old ``Field`` text, the old ``Evidence`` level, a ``Note``): it checks
+old ``Field`` text, the old ``Evidence`` level, a ``Note``, the old
+``Source`` label and ``File`` where the claim names its source another
+way): it checks
 the claim and the legacy mapping's rows and composes today's string
 through
 :func:`~pitloom.core.provenance.provenance_source`,
@@ -43,6 +45,7 @@ __all__ = [
     "NO_FIELD",
     "PLAIN_FORM",
     "LegacyForm",
+    "LegacySource",
     "NoField",
     "claim_entry",
     "legacy_claim_entry",
@@ -69,6 +72,22 @@ NO_FIELD: Final = NoField.NO_FIELD
 
 
 @dataclass(frozen=True)
+class LegacySource:
+    """The old ``Source`` label and ``File`` of an entry whose claim names
+    its source another way (a file of a repository, under today's one
+    label for the whole host).
+
+    Attributes:
+        label: The old ``Source`` label, written in place of the claim's.
+        file: The old ``File`` text, written in place of the claim's
+            container; ``None`` for no ``File`` segment.
+    """
+
+    label: str
+    file: str | None = None
+
+
+@dataclass(frozen=True)
 class LegacyForm:
     """The parts of today's entry a claim's facets do not give back.
 
@@ -82,12 +101,15 @@ class LegacyForm:
             ``not_measured``; ``None`` for no ``Evidence`` segment.
         note: The old ``Note`` text (``supersedes poetry.lock``), written
             as given; ``None`` for no ``Note`` segment.
+        source: The old ``Source`` label and ``File``; ``None`` for the
+            claim's label and container.
     """
 
     method: str | None = None
     field: str | NoField | None = None
     evidence: str | None = None
     note: str | None = None
+    source: LegacySource | None = None
 
 
 #: The form of an entry with no ``Method``, ``Evidence`` or ``Note``, and
@@ -176,7 +198,8 @@ def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
 
 def legacy_claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     """*claim* as today's provenance entry: ``Source`` (the label as read,
-    sanitised), ``File`` (the container), ``Package`` (the claim's
+    sanitised), ``File`` (the container), both *form*'s when it gives a
+    :class:`LegacySource`, ``Package`` (the claim's
     package), ``Field``, ``Method``, ``Value`` (the claim's value),
     ``Note`` (*form*'s), then ``Evidence`` with ``Reason``, each present as
     *form* and the claim give it.
@@ -189,7 +212,10 @@ def legacy_claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
             has a reason without ``not_measured``, or no source.
     """
     source = _checked_source(claim, form)
-    entry = provenance_source(source.label, file=source.container)
+    if form.source is None:
+        entry = provenance_source(source.label, file=source.container)
+    else:
+        entry = provenance_source(form.source.label, file=form.source.file)
     if claim.package is not None:
         entry = provenance_segment(entry, "Package", claim.package)
     field = _field_text(source, form)

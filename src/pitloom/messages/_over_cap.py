@@ -272,7 +272,9 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
         "byte",
         "A model file in a wheel is larger than the max-model-extract-bytes "
         "cap (the setting model_extract_size of the run record).",
-        "Did not read its metadata; the model is kept with what its name gives.",
+        "Did not read its metadata; the model is kept with what its name "
+        "gives, and the SBOM records the file as a source outcome refused, "
+        "reason over-model-extract-size.",
         "Tell the user which model has no metadata for it. For a wheel they "
         "trust they can raise the cap (--max-model-extract-bytes or its "
         "[tool.pitloom] key) and generate again.",

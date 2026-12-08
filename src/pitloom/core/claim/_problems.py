@@ -79,6 +79,7 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "reason-unknown": "R12",
         "reason-not-of-outcome": "R12",
         "outcome-unavailable": "R12",
+        "outcome-missing": "R12",
         # R13: Change and Written.
         "change-empty": "R13",
         "written-form-only": "R13",
@@ -126,6 +127,8 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "key-not-string": _GRAMMAR,
         "entry-not-object": _GRAMMAR,
         "key-in-both-maps": _GRAMMAR,
+        "list-not-array": _GRAMMAR,
+        "list-empty": _GRAMMAR,
     }
 )
 

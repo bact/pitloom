@@ -47,7 +47,7 @@ from tests.core.claim.test_fields import BAD_STATEMENTS
 
 _RULES = frozenset({*(f"R{n}" for n in range(1, 17)), "one-tool", "grammar"})
 # A key path: "" or dotted keys, each with an optional index.
-_PLACE = re.compile(r"(?:[a-z][a-z-]*(?:\[\d+\])?)(?:\.[a-z][a-z-]*(?:\[\d+\])?)*")
+_PLACE = re.compile(r"(?:[a-z][a-z_-]*(?:\[\d+\])?)(?:\.[a-z][a-z_-]*(?:\[\d+\])?)*")
 _MARK = "zqmarkerqz"
 _PLACE_FIELD = "place"
 _BAD_OUTCOMES = (

@@ -112,7 +112,12 @@ def test_writers_are_counted_with_and_without_an_entry(
         _fact(content_sweep, "t", _SHA, _HASH),
     ]
     counts = writers.writer_counts(facts)
-    assert tuple(counts) == (*writers.WRITERS, "no-entry", "unattributed")
+    assert tuple(counts) == (
+        *writers.WRITERS,
+        "no-entry",
+        "unattributed",
+        "source-outcome",
+    )
     assert counts["W1"] == (2, 2)
     assert counts["no-entry"] == (1, 0)
     assert counts["W8"] == (0, 0)
