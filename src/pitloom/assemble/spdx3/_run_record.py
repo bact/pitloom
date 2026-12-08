@@ -41,10 +41,9 @@ from pitloom.core.claim import (
     TECHNIQUE_CONTENT_HASH,
     Claim,
     claim_record,
-    default_problems,
 )
 from pitloom.core.evidence import VERIFIED_USING_FIELD
-from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -86,11 +85,8 @@ def hash_default() -> dict[str, Any]:
     """The default of ``verified_using``: a hash with no entry of its own
     was measured by Pitloom from the bytes (``sbom-tool``, ``derived``,
     ``content-hash``, ``measured``), for the element types of
-    :data:`HASH_DEFAULT_APPLIES_TO`; a record with no source.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: The claim breaks a rule
-            of :func:`pitloom.core.claim.default_problems` (a constant).
+    :data:`HASH_DEFAULT_APPLIES_TO`; a record with no source. It meets
+    :func:`pitloom.core.claim.default_problems` (a test holds it).
     """
     default = Claim(
         field=VERIFIED_USING_FIELD,
@@ -99,10 +95,6 @@ def hash_default() -> dict[str, Any]:
         technique=TECHNIQUE_CONTENT_HASH,
         basis=MEASURED,
     )
-    problems = default_problems(default)
-    if problems:
-        codes = ", ".join(p.code for p in problems)
-        raise InternalError(f"the hash default breaks: {codes}")
     record: dict[str, Any] = dict(claim_record(default))
     record[_APPLIES_TO] = list(HASH_DEFAULT_APPLIES_TO)
     return record

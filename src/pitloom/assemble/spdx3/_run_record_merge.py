@@ -88,13 +88,14 @@ class Touched:
 def element_hashes(element: object) -> frozenset[tuple[str, str]]:
     """``(algorithm, value)`` of each hash in *element*'s ``verifiedUsing``,
     the algorithm as the last part of its IRI."""
-    found = set()
-    for digest in getattr(element, "verifiedUsing", None) or ():
-        algorithm = str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1]
-        value = getattr(digest, "hashValue", None)
-        if algorithm and isinstance(value, str):
-            found.add((algorithm, value))
-    return frozenset(found)
+    pairs = (
+        (
+            str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1],
+            getattr(digest, "hashValue", None),
+        )
+        for digest in getattr(element, "verifiedUsing", None) or ()
+    )
+    return frozenset((a, v) for a, v in pairs if a and isinstance(v, str))
 
 
 def _records(
@@ -111,9 +112,8 @@ def _records(
 
 
 def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
-    scope = statement.get(SCOPE_KEY)
-    if not isinstance(scope, dict):
-        return None, set()
+    found = statement.get(SCOPE_KEY)
+    scope: Mapping[str, Any] = found if isinstance(found, dict) else {}
     namespace = scope.get("namespace")
     listed = scope.get("element")
     return (
@@ -233,16 +233,14 @@ class RunReach:
 
     def fold(
         self,
-        survivor: spdx3.SHACLObject,
-        obj: spdx3.SHACLObject,
+        survivor: spdx3.Element,
+        obj: spdx3.Element,
         before: frozenset[tuple[str, str]],
         incoming: frozenset[tuple[str, str]],
     ) -> None:
         """After *obj* folded into *survivor* (their hashes *before* and
         *incoming*): join *obj*'s records when the survivor holds what both
         held, else mark it touched (see the module)."""
-        if not isinstance(survivor, spdx3.Element):
-            return
         after = element_hashes(survivor)
         if after in (before, incoming) and before == incoming:
             for record in self.scoped.get(id(obj), ()):

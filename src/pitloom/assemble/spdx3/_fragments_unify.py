@@ -173,7 +173,7 @@ class _MergeIndex:
         self.generated.replace(survivor, obj)
         before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip)
-        self.run_reach.fold(survivor, obj, before, incoming)
+        self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def finish(self) -> None:
         """Settle what needs every fragment folded: the base models' names
