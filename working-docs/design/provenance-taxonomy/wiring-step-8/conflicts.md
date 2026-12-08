@@ -224,11 +224,14 @@ two copies of one SBOM merged give the record once (the Annotations
 share an id and unify); a merged SBOM merged again with one of its
 inputs keeps each record once. Proposed for `conflict/2`:
 
-- a fragment's `conflict/1` passes a merge unchanged, with one coded
-  `WARNING:` per fragment naming the old form (ruled:
-  [questions-7-to-12.md](questions-7-to-12.md), Q9 a; the line is
-  not built). PR 694 still reads a `fields/1` statement at a merge
-  (`_run_record_write_out.py:92`, `_fragments_flip.py`). A
+- a fragment's `conflict/1` passes a merge unchanged, as text that
+  is not read, with no line about it (ruled:
+  [questions-7-to-12.md](questions-7-to-12.md), Q9 a, its `WARNING:`
+  superseded the same day by the ruling on
+  [step 9, Q1](../wiring-step-9/questions.md)). PR 694 still
+  reads a `fields/1` statement at a merge
+  (`_run_record_write_out.py:92`, `_fragments_flip.py`), until step 9
+  removes that. A
   0.25.x record carries the old `pitloom.dev` marker, which no reader
   takes for Pitloom's (read: the credential finder reads only
   `SCHEMA_BASE`);
@@ -348,7 +351,7 @@ Q7 and Q8 are in [questions-7-to-12.md](questions-7-to-12.md):
 | Kind | Writer | Plan | Why |
 | --- | --- | --- | --- |
 | `fields/2` | `_provenance_encoders.py` | keep; each area's | the claim form, ruled (flip) |
-| `fields/1` | none; read in a merge (`_fragments_flip.py`, `_run_record_write_out.py:92`) and by the credential finder | keep reading until step 9 | old fragments; step 9 is the clean-up |
+| `fields/1` | none; read in a merge (`_fragments_flip.py`, `_run_record_write_out.py:92`) and by the credential finder | keep reading until step 9, then not read at all (ruled, step 9, Q1) | old fragments; step 9 is the clean-up |
 | `run/1` | `_run_record.py` | keep; step 2's | ruled (RR-1) |
 | `conflict/1` | `provenance.py:146` | change to `conflict/2` | this step |
 | `enrichment/1` | `provenance.py:175`, from 3 call sites | change to `enrichment/2`, in the shape of a `fields` statement: `field`, a map from field name to claim record; no `before`, `role` or `change` list (ruled: Q7; not built) | `role` and a whole old `source` string; `before` is always `null` (read: `enrich/readme.py:286`, `:346`, the only producer) |

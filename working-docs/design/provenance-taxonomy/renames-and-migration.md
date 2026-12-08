@@ -245,7 +245,9 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    checked again.
 5. **Fragments in the wild.** A fragment written with `Role: inferred` must
    still be read (as `Asserter: ai-agent`). Read the old keys and values for
-   one release; write only the new ones.
+   one release; write only the new ones. **Withdrawn** (this session's
+   reading, told to the owner, of the ruling of 2026-12-09: "we don't have to care about old form of provenance annotation";
+   [step 9, Q1](wiring-step-9/questions.md)): no old form is read.
 6. **Readers of the comment form.** The fragment merge reads `method` and
    `evidence` back from the element comment and the `fields` Annotation
    (`_fragments_generated.py`, `_fragments_evidence.py`,
@@ -287,8 +289,8 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    statement, `field` a map from field name to claim record, with no
    `before`, `role` or `change` list (Q7); `conflict/2` has the words
    of Q2; every record kind gets the id `Annotation-<kind>-<n>` (Q4);
-   a fragment's old `conflict/1` passes a merge unchanged, with a
-   coded `WARNING:` (Q9).
+   a fragment's old `conflict/1` passes a merge unchanged, with no
+   line (Q9, as superseded).
 8. **Drift guards to update:** `tests/test_provenance_method_rows.py`,
    `tests/test_provenance_builders_lint.py`,
    `tests/test_provenance_key_sets.py`, `tests/test_provenance_hostile_*.py`,

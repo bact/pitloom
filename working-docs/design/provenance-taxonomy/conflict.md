@@ -401,7 +401,8 @@ two step 8 pages named at the top):
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
   `fragment`, not `container`; a fragment's old `conflict/1` passes a
-  merge unchanged, with one coded `WARNING:` per fragment (Q9);
+  merge unchanged, not read and with no line (Q9, as superseded by
+  [step 9, Q1](wiring-step-9/questions.md));
 - the record is an Annotation in every format and at every detail
   level, with no comment line (Q10).
 

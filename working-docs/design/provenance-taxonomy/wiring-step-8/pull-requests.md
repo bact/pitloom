@@ -60,7 +60,7 @@ output change can follow 4.2.
 | 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged | **no**: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`, `provenance.py` (step 4's files) |
 | 8.1b | dependency version: typed records at C3; the several versions of one locked package built as a typed record, not written | none, proved | PR 5.2 merged | **no**: `assemble/spdx3/deps_installed.py`, `deps.py`, `_dep_groups.py`, `extract/lock/_pins.py`, `_document_locked_deps.py` (step 5's files) |
 | 8.1c | licences: C1 writes from step 7's typed `ConflictRecord` | none, proved | PR 7.2 merged (it carries the statements to `build_license_elements`; [agreement-conflict.md](../wiring-step-7/agreement-conflict.md#what-each-site-lacks-for-the-ruled-forms)) | **no**: `assemble/spdx3/deps_license.py`, `_deps_license_files.py`, `src/pitloom/_embed_overlay.py` (step 7's files) |
-| 8.2a | `conflict/2` for project metadata (C2), its records under `Annotation-conflict-<n>` (ruled: Q4; so in 8.2b and 8.2c for theirs); docs page section; CHANGELOG. Ruled for 8.2, placed in the first of the three by this plan: the coded `WARNING:` for a fragment's old `conflict/1` (Q9 a), a merge-made candidate's key `fragment` (Q9 b), the `sbom-enrich` `SKILL.md` change (Q11) | changes | 8.0a, 8.1a; Q1, Q2 (ruled) | **no** (as 8.1a) |
+| 8.2a | `conflict/2` for project metadata (C2), its records under `Annotation-conflict-<n>` (ruled: Q4; so in 8.2b and 8.2c for theirs); docs page section; CHANGELOG. Ruled for 8.2, placed in the first of the three by this plan: a merge-made candidate's key `fragment` (Q9 b), the `sbom-enrich` `SKILL.md` change (Q11). No `WARNING:` for a fragment's old `conflict/1`: that half of Q9 a is superseded (step 9, Q1) | changes | 8.0a, 8.1a; Q1, Q2 (ruled) | **no** (as 8.1a) |
 | 8.2b | `conflict/2` for a dependency's version (C3) and the record on `locked_dependency` (ruled: step 5, Q7) | changes | 8.1b; Q1, Q2 (ruled) | **no** (as 8.1b) |
 | 8.2c | `conflict/2` for licences: candidates passed over, `grade`, `no_conclusion`, and a `WARNING:` (conflict.md, item 6); each licence candidate inherits 7.3's per-operand change steps (`Resolution-<n>`, `Expansion-<n>`, as `resolution` and `expansion` lists in its record; licences.md, "Licence steps per operand") | changes | 8.1c and PR 7.3 merged; Q1, Q2 (ruled) | **no** (as 8.1c, and `messages/`) |
 | 8.3a | `unification/2`: `fragments` becomes `fragment` | changes (merges only) | nothing | **built** in #703 (2026-12-09): `assemble/spdx3/provenance.py` (`build_unification_annotation`: the marker and the JSON key), `docs/fragments.md`, three of the tests of [inventory.md](inventory.md#tests-that-pin-todays-forms) and a new `tests/core/test_fragments_unification_record.py`. This row said "`fragments.py` (one call)": wrong, the builder's parameter keeps the name `fragments`, so the call is as it was |
@@ -113,7 +113,7 @@ read on Windows), message checks where a line changes.
 | schema and SHACL (`loom fragment validate`) | - | the hostile SBOM | - | the changed SBOMs, one merge | the changed SBOMs | the changed SBOMs | the merged SBOMs |
 | ids | - | unchanged | unchanged | ruled (Q4): the area's records move to `Annotation-conflict-<n>` and every `Annotation-n` minted after them moves, once per area PR; the sweep lists each move | unchanged | ruled (Q4): a new record is `Annotation-conflict-<n>`, no `Annotation-n` moves | unchanged |
 | determinism | - | - | two runs, two listing orders | two runs, two orders, two fragment orders of a merge | the same | the same | the same |
-| merge across | - | - | - | a `conflict/1` fragment into a `conflict/2` base and the reverse: both pass, with the `WARNING:` of Q9 a once per fragment that holds the old form | an old `unification/1` passes (8.3a: tested, #703) | - | - |
+| merge across | - | - | - | a `conflict/1` fragment into a `conflict/2` base and the reverse: both pass, with no line about the old form (Q9 a as superseded) | an old `unification/1` passes (8.3a: tested, #703) | - | - |
 | `scripts/manual_cli_checks` | - | - | `--only` the area's set | `--only` provenance, setuptools, dependencies, licences | `--only` merge, models | full (`-j 8`) | `--only` merge |
 
 The sweep reads the records as data: one record per (input, subject,
@@ -145,8 +145,8 @@ Catalogue (proposed): the licence conflict of 8.2c reuses
 existing code first", AGENTS.md); `fragment-conflict`,
 `dependency-pin-conflict`, `lock-entry-conflict` and
 `metadata-conflict` keep their lines; a line for 8.5's fold, `INFO:`
-(ruled: Q6); a coded `WARNING:` for a fragment's old `conflict/1`
-(ruled: Q9 a; its code and words are not).
+(ruled: Q6). No line for a fragment's old `conflict/1` (the
+`WARNING:` of Q9 a is superseded: [step 9, Q1](../wiring-step-9/questions.md)).
 The message reference is regenerated with each change. A gap of the
 format (SPDX 3 has no property for a rival value) is checked against
 `working-docs/design/sbom-format-gaps.md` in 8.2a; whether an entry

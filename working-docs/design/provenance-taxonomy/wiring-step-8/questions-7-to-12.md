@@ -14,7 +14,8 @@ settled and what was not checked), [conflicts.md](conflicts.md) (the
 plan), [pull-requests.md](pull-requests.md),
 [inventory.md](inventory.md).
 
-Status (2026-12-09): all six are ruled (owner, 2026-12-09). Each
+Status (2026-12-09): all six are ruled (owner, 2026-12-09); the
+second half of Q9 a was superseded later the same day. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -160,10 +161,18 @@ the step is for (who won, by which rule), and C loses a recorded
 conflict; no release has written `conflict/1` at the new marker, so
 the case is a fragment of `main` between steps.
 
-**Ruled (owner, 2026-12-09): A, plus a line.** A fragment's old
-`conflict/1` passes a merge unchanged, with one coded `WARNING:` per
-fragment that names the old form. Not chosen: B, C. Not ruled: the
-code and the words of the line.
+**Ruled (owner, 2026-12-09): A, plus a line; the line superseded
+later the same day.** First ruling, as noted then: A fragment's old
+`conflict/1` passes a merge unchanged, "with one coded `WARNING:` per
+fragment naming the old form". Not chosen: B, C.
+
+**Superseded in its second half (owner, 2026-12-09, in answer to
+[step 9, Q1](../wiring-step-9/questions.md)).** The owner's words: "we don't have to care about old form of provenance annotation".
+This session's reading, told to the owner: no code recognises or
+reads an old form of a provenance annotation; an old `conflict/1`
+still passes a merge unchanged, as any text Pitloom does not know,
+and there is **no** coded `WARNING:` per fragment for it. What stands
+of Q9 a: A. The whole reading is under step 9's Q1.
 
 **b. A record the merge makes from two runs.** Options: each candidate
 names its fragment file in `container`; a key `fragment`; nothing.

@@ -108,6 +108,10 @@ Ruled (2026-12-08, content-facts.md, question 1): "the first version
 is neither written nor read". Nothing writes `fields/1` (read:
 `_provenance_encoders.py:332-353`, one encoder, `pitloom/2`).
 
+Ruled since (owner, 2026-12-09; [questions.md](questions.md), Q1): no
+old form is read after the switch, so V1 to V6 are plain removals in
+9.3b, with no line said in their place.
+
 | Id | Reader (read) | Reads | Planned to go with |
 | --- | --- | --- | --- |
 | V1 | `core/claim/_fields.py:69`, `:102-112` (`FIELDS_SCHEMA_V1`, `fields_statement_version`) | which version a statement is | none; step 8's plan: "keep reading until step 9" (conflicts.md, section 2) |

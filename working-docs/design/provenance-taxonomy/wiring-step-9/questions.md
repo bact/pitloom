@@ -16,7 +16,8 @@ facts, by id), [release-gates.md](release-gates.md),
 [default-lookup.md](../default-lookup.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
-Fifteen questions, none answered. Rulings of 2026-12-09 on step 8
+Fifteen questions; Q1 is ruled (owner, 2026-12-09), the other
+fourteen are not answered. Rulings of 2026-12-09 on step 8
 that this page cites were relayed by the coordinator; they are
 recorded since in
 [step 8, questions.md](../wiring-step-8/questions.md) and
@@ -28,7 +29,8 @@ were read. Blocking ones first; each names the PR it holds up. A
 
 ## Q1. Old-form input after the switch
 
-Blocks 9.3b; sets the expected results of 9.0b.
+Blocked 9.3b; sets the expected results of 9.0b. Ruled, at the end
+of this question; the text up to there is the question as asked.
 
 Nearest rulings: "the first version is neither written nor read"
 (2026-12-08, content-facts.md, question 1); "no backward compatibility
@@ -68,6 +70,37 @@ deviation, and a fragment whose provenance is ignored is one. In every
 option the credential scan still searches the text of an old line and
 statement (gate RG-C4): it looks for secrets, it does not read
 provenance.
+
+**Ruled (owner, 2026-12-09, later than the step 8 answers).** The
+owner's words: "we don't have to care about old form of provenance annotation".
+
+This session's reading of the ruling, told to the owner (not the
+owner's words):
+
+- No code recognises or reads any old form of a provenance
+  annotation: a statement of 0.25.x under the old marker host,
+  `fields/1`, `conflict/1`, `enrichment/1`, `unification/1`, the old
+  one-line comment forms, and the shapes `main` wrote between steps.
+  At a merge they pass as any text Pitloom does not know: kept, not
+  read, nothing said about their form.
+- So neither A's special `WARNING:` nor C's readers: the old-form
+  handling is simply absent (nearest to B). The merge's present
+  reading of `fields/1` and its rewrite to `fields/2`
+  (`assemble/spdx3/_fragments_flip.py`, `docs/fragments.md:64`, from
+  PR 694) is removed in step 9.
+- Hazard 5 of renames-and-migration.md ("Read the old keys and values
+  for one release") is withdrawn.
+- The generic checks of a statement under the **new** marker stay as
+  built (an unknown key gives `fragment-invalid/provenance`): that is
+  validation of the current form, not old-form handling.
+- It supersedes the second half of step 8's Q9 a, ruled earlier the
+  same day: an old `conflict/1` still passes a merge unchanged, with
+  **no** coded `WARNING:` per fragment
+  ([questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md)).
+
+Not ruled: whether `loom fragment validate` says anything about an
+old-marker statement. Not built: the readers V1 to V5 and C2 to C4
+exist until 9.3b.
 
 ## Q2. The file-header and loom-library writers
 
@@ -355,7 +388,8 @@ technique is a new term better ruled on its own.
 - **Branches not on `main`** (2.4, 3.2, 4.2, 5.2, the step 8 answers)
   were not read; an item listed here may already be gone there.
 - **The rulings of 2026-12-09 on step 8** (Q1 to Q6 as cited) reached
-  this session as relayed messages; no page holds them yet.
+  this session as relayed messages; step 8's questions pages hold
+  them since.
 - **X1 to X5**: the surfaces of the three renames were found by `grep`
   for the old names, not read; the count of `generate_spdx_id` sites
   may miss a call; two of the three hash comments were not located.
