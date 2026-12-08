@@ -38,7 +38,7 @@ Pitloom did, what to tell the user):
   model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
   are cut with one `WARNING:` ending in `[over-cap]`. A gated stub and one
   over the ceiling also carry a source outcome in their provenance
-  (`source_outcome: Source: <path in the wheel> | Kind: artifact-content |
+  (`Source outcome/1: Source: <path in the wheel> | Kind: artifact-content |
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
   or `over-model-extract-size`; a Git URL's file: its path in the
   repository, `Container` the repository's URL); no other stub does.

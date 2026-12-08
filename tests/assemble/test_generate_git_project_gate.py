@@ -157,7 +157,7 @@ def test_a_gated_reader_never_runs_on_a_git_urls_project(
             # its path in the repository (the fetch's folder ``clone`` is
             # its subdir).
             assert (
-                f"source_outcome: Source: clone/demo/{name} | "
+                f"Source outcome/1: Source: clone/demo/{name} | "
                 f"Kind: artifact-content | Container: {_URL} | "
                 "Outcome: refused | Reason: reader-not-run"
             ) in entry, fmt

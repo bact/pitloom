@@ -22,7 +22,8 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
-from pitloom.assemble.spdx3._fragments_generated import _comment_methods
+from pitloom.assemble.spdx3._fragments_flip import one_comment_form
+from pitloom.assemble.spdx3._fragments_props import _comment_separator
 from pitloom.assemble.spdx3._run_record_write_out import _with_comment_claim
 from pitloom.core.creation import CreationMetadata
 from pitloom.logging_config import CODE_ATTR
@@ -183,42 +184,34 @@ def test_two_malformed_lists_of_a_fragment_are_said_once(
 
 
 def test_a_written_out_hash_goes_before_the_outcomes() -> None:
-    """The merge's written-out ``verified_using`` claim stands after the
-    claims of the ``/2`` line and before its source outcomes, the writer's
-    order; on a line with no outcome, last."""
-    line = f"Metadata provenance/2: a: Source: x; source_outcome: {_GATED}"
-    found = _with_comment_claim(line, "Source: y")
-    assert found == (
-        "Metadata provenance/2: a: Source: x; verified_using: Source: y; "
-        f"source_outcome: {_GATED}"
+    """The merge's written-out ``verified_using`` claim goes on the ``/2``
+    line; a new ``/2`` line stands before the source outcomes' lines, the
+    writer's order (fields lines, then outcomes); with none, last."""
+    outcome = f"Source outcome/1: {_GATED}"
+    line = "Metadata provenance/2: a: Source: x"
+    found = _with_comment_claim(f"{line}\n{outcome}", "Source: y")
+    assert found == f"{line}; verified_using: Source: y\n{outcome}"
+    old = "Metadata provenance: b: Source: z"
+    added = _with_comment_claim(f"{old}\n{outcome}\n{outcome}", "Source: y")
+    assert added == (
+        f"{old}\nMetadata provenance/2: verified_using: Source: y\n{outcome}\n{outcome}"
     )
-    plain = _with_comment_claim("Metadata provenance/2: a: Source: x", "Source: y")
-    assert plain.endswith("a: Source: x; verified_using: Source: y")
-    both = _with_comment_claim(
-        f"Metadata provenance: b: Source: z\n{line}", "Source: y"
+    assert _with_comment_claim(old, "Source: y") == (
+        f"{old}\nMetadata provenance/2: verified_using: Source: y"
     )
-    assert both == f"Metadata provenance: b: Source: z\n{found}"
-
-
-def test_an_outcome_entry_names_no_field_of_a_generated_value() -> None:
-    comment = (
-        "Metadata provenance: description: Source: m | Method: generated_from_labels\n"
-        f"Metadata provenance/2: source_outcome: {_GATED}"
-    )
-    assert _comment_methods(comment) == {"description": "generated_from_labels"}
 
 
 def test_a_comment_line_is_kept_as_read(
     fragment: dict[str, Any], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The comment form is not checked at a merge, its outcomes as its
-    claims: a malformed ``source_outcome`` entry, like a malformed claim
+    claims: a malformed source outcome's line, like a malformed claim
     entry, is copied as read, with no line (an open point)."""
     copy = json.loads(json.dumps(fragment))
     (model,) = [e for e in copy["@graph"] if e["type"] == "ai_AIPackage"]
     model["comment"] = (
-        "Metadata provenance/2: parameter_count: Source: x | Basis: nonsense; "
-        "source_outcome: Source: m.gguf | Outcome: used | Reason: reader-not-run"
+        "Metadata provenance/2: parameter_count: Source: x | Basis: nonsense\n"
+        "Source outcome/1: Source: m.gguf | Outcome: used | Reason: reader-not-run"
     )
     folder = tmp_path / "in"
     folder.mkdir()
@@ -227,3 +220,16 @@ def test_a_comment_line_is_kept_as_read(
     (out,) = [e for e in json.loads(merged)["@graph"] if e["type"] == "ai_AIPackage"]
     assert out["comment"] == model["comment"]
     assert lines == []
+
+
+def test_a_merged_comment_keeps_one_of_each_outcome_line() -> None:
+    """Two comments joined keep a source outcome's line whole: the join is
+    a line break after or before one; an outcome line given twice is kept
+    once, another kept, in order."""
+    one = f"Source outcome/1: {_GATED}"
+    two = "Source outcome/1: " + _GATED.replace("reader-not-run", "access-denied")
+    assert _comment_separator(f"prose\n{one}", "more prose") == "\n"
+    assert _comment_separator("prose", one) == "\n"
+    assert _comment_separator("prose", "more prose") == "; "
+    joined = f"{one}\nprose\n{one}\n{two}"
+    assert one_comment_form(joined) == f"{one}\nprose\n{two}"

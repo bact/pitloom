@@ -13,8 +13,8 @@ version 2 claim record or ``legacy`` entry) and from either comment line;
 a run record (``kind: run``) is not a fields statement and is ignored.
 
 A source outcome (a string of a version 2 statement's list
-``source_outcome``, or a ``source_outcome`` entry of the ``/2`` comment
-line) is a record too, of the kind ``outcome``, one per (run, element,
+``source_outcome``, or a comment line of its own, ``Source outcome/1:``)
+is a record too, of the kind ``outcome``, one per (run, element,
 source): its field is ``source_outcome.<source>``, its value the string
 from ``Outcome:`` on.
 
@@ -92,21 +92,14 @@ def comment_entries(comment: Any) -> dict[str, str]:
 
 
 def comment_outcomes(comment: Any) -> list[str]:
-    """The text of every ``source_outcome`` entry of an element's comment,
-    in order (none: ``[]``)."""
+    """The outcome string of every source outcome's line of an element's
+    comment (``Source outcome/1: ...``), in order (none: ``[]``)."""
     if not isinstance(comment, str):
         return []
     found: list[str] = []
     for line in comment.splitlines():
-        prefix = k.COMMENT_PREFIX.match(line)
-        if prefix is None:
-            continue
-        body = line[prefix.end() :]
-        marks = list(k.COMMENT_ENTRY.finditer(body))
-        ends = [mark.start() for mark in marks[1:]] + [len(body)]
-        for mark, end in zip(marks, ends, strict=False):  # no mark: no end used
-            if mark.group(1) == k.OUTCOME_KEY:
-                found.append(body[mark.end() : end])
+        if line.startswith(k.OUTCOME_LINE_PREFIX):
+            found.append(line[len(k.OUTCOME_LINE_PREFIX) :])
     return found
 
 

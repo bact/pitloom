@@ -81,8 +81,9 @@ on a real transparent source.
 ## The run of PR 2.4
 
 The tool learnt the source outcome: a string of a `fields/2` statement's
-list `source_outcome`, or a `source_outcome` entry of the `/2` comment
-line, is a record of the kind `outcome` (not a content fact; not in the
+list `source_outcome`, or a `Source outcome/1:` line of the comment
+(since the owner's ruling of 2026-12-09; the run below read the earlier
+entry on the `/2` line), is a record of the kind `outcome` (not a content fact; not in the
 default `--expect-kinds`, so a tree before PR 2.4 passes the guard), one
 per (run, element, source), its field `source_outcome.<source>`, its value
 the string from `Outcome:` on, its writer `source-outcome`. The corpus

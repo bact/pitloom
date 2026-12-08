@@ -42,7 +42,6 @@ from pitloom.assemble.spdx3._provenance_comment import (
     read_provenance_comment_line,
 )
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
-from pitloom.core.claim import SOURCE_OUTCOME_KEY
 from pitloom.core.provenance import (
     GENERATED_METHODS,
     PROVENANCE_PROPERTY_FIELDS,
@@ -57,7 +56,7 @@ log = logging.getLogger(__name__)
 def _comment_methods(comment: str | None) -> dict[str, str | None]:
     """The ``Method`` of each field of the provenance lines in *comment*,
     of either form; a claim string has no such word (``None``): no claim
-    says a value was generated. A source outcome's entry names no field."""
+    says a value was generated."""
     methods: dict[str, str | None] = {}
     for line in (comment or "").split("\n"):
         found = read_provenance_comment_line(line)
@@ -66,11 +65,10 @@ def _comment_methods(comment: str | None) -> dict[str, str | None]:
         claims = found.prefix == CLAIM_COMMENT_PREFIX
         for part in found.parts:
             name, sep, source = part.partition(": ")
-            if not sep or name == SOURCE_OUTCOME_KEY:
-                continue  # no entry, or a source outcome: no field
-            methods[name] = (
-                None if claims else parse_provenance_value(source).get("method")
-            )
+            if sep:
+                methods[name] = (
+                    None if claims else parse_provenance_value(source).get("method")
+                )
     return methods
 
 

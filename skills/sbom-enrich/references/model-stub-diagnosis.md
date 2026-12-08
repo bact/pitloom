@@ -22,8 +22,8 @@ has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
 Two stubs also say why in the SBOM itself, as a source outcome: a
-`source_outcome` entry of the `Metadata provenance/2:` comment line and a
-string of the list `source_outcome` in the model's `fields/2` Annotation
+`Source outcome/1:` line of the comment and a string of the list
+`source_outcome` in the model's `fields/2` Annotation
 (each where `provenance.format` writes that form),
 `Source: <path in the wheel> | Kind: artifact-content | Container: <wheel
 file name> | Outcome: refused | Reason: reader-not-run` (a Git URL's file:

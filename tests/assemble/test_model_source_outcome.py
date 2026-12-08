@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
+from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.creation import CreationMetadata
@@ -122,7 +123,7 @@ def test_the_record_is_written_in_both_forms(
     assert _model(sbom)["comment"] == (
         "Metadata provenance: name: Source: Pitloom generator | "
         "Method: file_name_stem\n"
-        f"Metadata provenance/2: source_outcome: {outcome}"
+        f"Source outcome/1: {outcome}"
     )
 
 
@@ -166,7 +167,7 @@ def test_an_outcome_alone_is_written(tmp_path: Path) -> None:
     text = "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
     text += "Reason: reader-not-run"
     assert json.loads(str(annotation.statement))["source_outcome"] == [text]
-    assert package.comment == f"Metadata provenance/2: source_outcome: {text}"
+    assert package.comment == f"Source outcome/1: {text}"
 
 
 def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
@@ -178,8 +179,9 @@ def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
     tail += "Reason: reader-not-run"
     assert text == f"Source: demo/a/b;c\\u202e.gguf | {tail}"
     comment = _model(sbom)["comment"]
+    # One line of its own: a ``;`` separates nothing there.
     assert comment.endswith(
-        f"source_outcome: Source: demo/a/b\\u003bc\\u202e.gguf | {tail}"
+        f"\nSource outcome/1: Source: demo/a/b;c\\u202e.gguf | {tail}"
     )
     assert "\u202e" not in comment + text
 
@@ -263,9 +265,7 @@ def test_both_forms_number_their_outcomes_alike(tmp_path: Path) -> None:
     statement = json.loads(own["statement"])
     statement["source_outcome"] = [one, two]
     own["statement"] = json.dumps(statement)
-    model["comment"] = (
-        f"Metadata provenance/2: source_outcome: {one}; source_outcome: {two}"
-    )
+    model["comment"] = f"Source outcome/1: {one}\nSource outcome/1: {two}"
     tails = ["/source_outcome/0/container", "/source_outcome/1/source"]
     in_statement = [e for e in graph if e is not model]
     in_comment = [e for e in graph if e is not own]
@@ -358,3 +358,34 @@ def test_a_renamed_wheel_names_its_container_alike(
     assert model not in {spdx_id for spdx_id, _ in differing}
     for spdx_id, _ in differing:
         assert spdx_id.startswith(("Package-", "Annotation-")), spdx_id
+
+
+def test_each_outcome_is_a_comment_line_of_its_own() -> None:
+    """The comment form: one ``Source outcome/1:`` line per outcome, in
+    order, after the fields lines; a ``|`` in a value is ``/`` and a line
+    break its escape, so each outcome stays one line."""
+    hostile = SourceOutcome(
+        source=SourceRef(label="a|b\nc.gguf", kind="artifact-content"),
+        outcome="refused",
+        reason="reader-not-run",
+    )
+    plain = SourceOutcome(
+        source=SourceRef(label="z.gguf", kind="artifact-content"),
+        outcome="refused",
+        reason="over-model-extract-size",
+    )
+    provenance = {"name": "Source: Pitloom generator | Method: file_name_stem"}
+    comment = build_provenance_comment(provenance, [hostile, plain])
+    assert comment == (
+        "Metadata provenance: name: Source: Pitloom generator | "
+        "Method: file_name_stem\n"
+        "Source outcome/1: Source: a/b\\u000ac.gguf | Kind: artifact-content | "
+        "Outcome: refused | Reason: reader-not-run\n"
+        "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
+        "Outcome: refused | Reason: over-model-extract-size"
+    )
+    assert build_provenance_comment({}, [plain]) == (
+        "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
+        "Outcome: refused | Reason: over-model-extract-size"
+    )
+    assert build_provenance_comment({}) is None

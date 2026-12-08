@@ -32,6 +32,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
+    read_source_outcome_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core import claim as cm
@@ -46,8 +47,6 @@ __all__ = ["write_out_hashes"]
 
 _DIGEST_CHARS: Final = 16
 _WRITTEN_OUT: Final = "VerifiedUsing"
-#: How a source outcome's entry of a comment line starts.
-_OUTCOME_ENTRY: Final = f"{cm.SOURCE_OUTCOME_KEY}: "
 
 
 def _fields_annotations(exporter: Spdx3JsonExporter) -> dict[str, spdx3.Annotation]:
@@ -115,28 +114,27 @@ def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
 
 def _with_comment_claim(comment: str | None, text: str) -> str:
     """*comment* with the entry *text* on its ``Metadata provenance/2:``
-    line, after its claims and before its source outcomes (the writer's
-    order), a new line when it has none."""
+    line, a new line when it has none, before the source outcomes' lines
+    (the writer's order: fields lines, then outcomes)."""
     part = f"{escape_provenance_comment_part(VERIFIED_USING_FIELD, field=True)}: "
     part += escape_provenance_comment_part(text)
     lines = (comment or "").split("\n") if comment else []
     for index, line in enumerate(lines):
         found = read_provenance_comment_line(line)
         if found is not None and found.prefix == CLAIM_COMMENT_PREFIX:
-            parts = list(found.parts)
-            parts.insert(_first_outcome(parts), part)
-            lines[index] = found.with_parts(parts)
+            lines[index] = found.with_parts([*found.parts, part])
             return "\n".join(lines)
-    return "\n".join([*lines, CLAIM_COMMENT_PREFIX + part])
+    lines.insert(_first_outcome(lines), CLAIM_COMMENT_PREFIX + part)
+    return "\n".join(lines)
 
 
-def _first_outcome(parts: list[str]) -> int:
-    """The place of the first source outcome's entry among *parts*, else
+def _first_outcome(lines: list[str]) -> int:
+    """The place of the first source outcome's line among *lines*, else
     their number."""
-    for index, existing in enumerate(parts):
-        if existing.startswith(_OUTCOME_ENTRY):
+    for index, line in enumerate(lines):
+        if read_source_outcome_line(line) is not None:
             return index
-    return len(parts)
+    return len(lines)
 
 
 def _new_annotation(

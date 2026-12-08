@@ -43,6 +43,7 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_SEPARATOR,
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
+    SOURCE_OUTCOME_COMMENT_PREFIX,
     SOURCE_UNESCAPES,
     UNESCAPE_RE,
     URL_FIELDS,
@@ -219,17 +220,13 @@ def _unescape(text: str, table: Mapping[str, str]) -> str:
     return UNESCAPE_RE.sub(lambda match: table.get(match[0], match[0]), text)
 
 
-def _entry_values(source: str, claims: bool, outcome: bool) -> list[tuple[str, str]]:
+def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
     """The ``(key, value)`` of one comment entry's *source* (its escapes
-    undone), by key: a source *outcome*'s as its statement's string is
-    read (:func:`_outcome_values`); a claim string's as the annotation's
-    record holds them (:func:`pitloom.core.claim.claim_record`, a list one
-    value per item), else as
-    :func:`~pitloom.core.provenance.parse_provenance_value` reads it (its
-    notes split)."""
+    undone), by key: a claim string's as the annotation's record holds
+    them (:func:`pitloom.core.claim.claim_record`, a list one value per
+    item), else as :func:`~pitloom.core.provenance.parse_provenance_value`
+    reads it (its notes split)."""
     text = _unescape(source, SOURCE_UNESCAPES)
-    if outcome:
-        return _outcome_values(text)
     if claims:
         record = claim_record(parse_claim_string(text, field="").claim)
         found: list[tuple[str, str]] = []
@@ -253,10 +250,12 @@ def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
     (:func:`_entry_values`: the same values, so the same fingerprints; the
-    notes of today's form split; a ``source_outcome`` entry of the claim
-    line as an outcome); the pointer is ``/<field>/<key>``, below the
-    comment's; an outcome's is ``/source_outcome/<n>/<key>``, *n* its
-    place among the comment's outcomes from 0, as in the statement's list
+    notes of today's form split), the pointer ``/<field>/<key>`` below the
+    comment's; of each source outcome's line
+    (:data:`SOURCE_OUTCOME_COMMENT_PREFIX`), its values as its statement's
+    string is read (:func:`_outcome_values`), the pointer
+    ``/source_outcome/<n>/<key>``, *n* its place among the comment's
+    outcome lines from 0, as in the statement's list
     (``/source_outcome/<n>`` for a segment with no key). Any other line is
     prose, not read. A value cannot
     forge an entry or a segment: the builders write its ``|`` as ``/``
@@ -265,32 +264,30 @@ def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     source holding the literal text of an escape (``\\u003b``) reads back
     as its character: not the annotation's value then (another
     fingerprint), still read."""
-    outcomes = [0]  # the number the next outcome takes
+    outcomes = 0
     for line in comment.split("\n"):
+        if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
+            text = line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
+            at = f"/{SOURCE_OUTCOME_KEY}/{outcomes}"
+            outcomes += 1
+            yield from _keyed(at, _outcome_values(text))
+            continue
         claims = line.startswith(CLAIM_COMMENT_PREFIX)
         prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
         if not line.startswith(prefix):
             continue
         for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-            yield from _entry_pointers(entry, claims, outcomes)
+            yield from _entry_pointers(entry, claims)
 
 
-def _entry_pointers(
-    entry: str, claims: bool, outcomes: list[int]
-) -> Iterator[tuple[str, str]]:
+def _entry_pointers(entry: str, claims: bool) -> Iterator[tuple[str, str]]:
     """The ``(pointer, value)`` of one comment *entry* of a line of claim
-    strings (*claims*) or of today's form; an outcome's pointer takes the
-    number ``outcomes[0]``, which then counts on."""
+    strings (*claims*) or of today's form."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         return
-    unescaped = _unescape(name, FIELD_UNESCAPES)
-    at = _escape(unescaped)
-    outcome = claims and unescaped == SOURCE_OUTCOME_KEY
-    if outcome:
-        at = f"{at}/{outcomes[0]}"
-        outcomes[0] += 1
-    yield from _keyed(f"/{at}", _entry_values(source, claims, outcome))
+    at = _escape(_unescape(name, FIELD_UNESCAPES))
+    yield from _keyed(f"/{at}", _entry_values(source, claims))
 
 
 def _values(

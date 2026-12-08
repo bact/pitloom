@@ -15,8 +15,8 @@ plan writes the limit there); no writer sets it yet.
 
 A ``fields/2`` statement holds an element's outcomes as a list of these
 strings under ``source_outcome`` (the name ruled by the owner, 2026-12-09), in the
-order the sources were tried; the comment form writes each as an entry
-``source_outcome: <string>`` of its ``Metadata provenance/2:`` line.
+order the sources were tried; the comment form writes each as a line
+of its own, ``Source outcome/1: <string>`` (owner, 2026-12-09).
 
 See also: :mod:`pitloom.core.claim._records` (the record) and
 :func:`pitloom.core.claim._check.outcome_problems` (its rules).

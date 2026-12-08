@@ -224,7 +224,8 @@ def test_a_source_outcome_is_a_record_of_either_form(
     ]
     other = _OUTCOME.replace("m.pth", "n.gguf")
     comment = (
-        f"Metadata provenance/2: source_outcome: {_OUTCOME}; source_outcome: {other}"
+        f"Metadata provenance/2: a: Source: x\nSource outcome/1: {_OUTCOME}\n"
+        f"Source outcome/1: {other}"
     )
     sbom = _v2(source_outcome=[_OUTCOME])
     sbom["@graph"][0]["comment"] = comment

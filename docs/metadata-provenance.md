@@ -287,7 +287,7 @@ whole. `detail = "full"` keeps every entry.
 A model file in a wheel over `max-model-extract-bytes`, and a model file
 whose reader is not run (`model_reader` `safe-only`), record why in the
 model's provenance: a string in the list `source_outcome` of its `fields/2`
-statement, and an entry of its `Metadata provenance/2:` comment line. See
+statement, and a `Source outcome/1:` line of its comment. See
 [Source outcomes](metadata-provenance-source-outcomes.md).
 
 ## The run record

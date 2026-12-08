@@ -39,10 +39,12 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   Outcome: refused | Reason: over-model-extract-size` (or `reader-not-run`),
   one string in the
   list `source_outcome` of the model's `fields/2` statement (the key
-  ruled by the owner, 2026-12-09), and one entry `source_outcome: <string>` of its
-  `Metadata provenance/2:` comment line (taken, not ruled: the page does not
-  say how the comment form carries an outcome; without it a run with
-  `format = "comment"` would lose it). Kept at every `detail` (the page is
+  ruled by the owner, 2026-12-09), and one comment line of its own per
+  outcome, `Source outcome/1: <string>`, after the provenance lines, in
+  order (ruled by the owner, 2026-12-09: a line kind of its own, not an
+  entry of the `Metadata provenance/2:` fields line; no reader of the
+  earlier placement). A merge keeps an outcome line given twice once, and
+  joins two comments by a line break where one ends or starts with one. Kept at every `detail` (the page is
   silent; `minimal` drops no outcome); a merge and a re-merge keep it.
 - The label, ruled by the owner on 2026-12-09 ("Use D"): a source inside
   something is named by its path inside it, and `Container` names what
@@ -95,9 +97,9 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   `field` either, so no existing rule drops the whole statement), with one
   `WARNING: ... [fragment-invalid/provenance]` per fragment.
 - Open point: the comment form is not checked at a merge. A fragment's
-  `Metadata provenance/2:` line is copied as read, a malformed
-  `source_outcome:` entry (`Outcome: used | Reason: reader-not-run`) as a
-  malformed claim entry (`Basis: nonsense`): no warning, nothing dropped
+  `Source outcome/1:` line is copied as read when malformed (`Outcome: used |
+  Reason: reader-not-run`), as a malformed claim entry of its
+  `Metadata provenance/2:` line is (`Basis: nonsense`): no warning, nothing dropped
   (`tests/assemble/test_fragments_outcomes.py` pins it). Checking the
   outcome entries alone would treat the line's two kinds of entry apart;
   the check of the comment form belongs with the claim entries'.

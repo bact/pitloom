@@ -46,9 +46,10 @@ METADATA_MAP = "metadata"
 COMMENT_PREFIX = re.compile(r"^Metadata provenance(?:/\d+)?: ")
 #: Where one entry of a comment line starts: ``key: Source: ``.
 COMMENT_ENTRY = re.compile(r"(?:^|; )([A-Za-z0-9_.\-]+): (?=Source: )")
-#: The list of source outcomes of a version 2 statement, and the name of an
-#: outcome's entry on the ``/2`` comment line.
+#: The list of source outcomes of a version 2 statement.
 OUTCOME_KEY = "source_outcome"
+#: How the comment line of one source outcome starts.
+OUTCOME_LINE_PREFIX = "Source outcome/1: "
 #: Where the outcome itself starts in an outcome string.
 OUTCOME_MARK = "Outcome: "
 

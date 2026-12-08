@@ -378,7 +378,7 @@ def test_ceiling_comes_from_the_flag_or_the_config(
     # These wheels have no WHEEL member, so their metadata gives no file
     # name: the container is the kind word, never the file name as given.
     assert len(outcome.findall(sbom)) == sbom.count(f"Source: demo/{_MODEL}") == 2
-    assert outcome.search(package["comment"].split("source_outcome: ")[1])
+    assert outcome.search(package["comment"].split("Source outcome/1: ")[1])
     assert package.get("ai_typeOfModel") is None
     (message,) = [m for m in logged_warnings(caplog) if "-extract-bytes cap" in m]
     assert message == (

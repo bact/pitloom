@@ -53,14 +53,15 @@ holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 }
 ```
 
-The comment form writes each outcome as a `source_outcome` entry of the
-`Metadata provenance/2:` line. Real output of the same wheel shape holding
+The comment form writes each outcome as a line of its own, after the
+provenance lines, one per outcome in order: `Source outcome/1: ` and the
+string; no provenance line holds one. Real output of the same wheel shape holding
 `tests/fixtures/aimodels/pytorch/example-model.pth` as `sweepdemo/model.pth`,
 generated without `--trust-model-files`:
 
 ```text
 Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
-Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
+Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```
 
 `Source` is the file's path inside what holds it, with `/` on every OS: in

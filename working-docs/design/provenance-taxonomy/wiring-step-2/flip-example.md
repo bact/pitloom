@@ -104,18 +104,19 @@ Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
 ```
 
 With PR 2.4 the statement gains the list `source_outcome` and the comment a
-`/2` line. `capped`:
+`Source outcome/1:` line (owner, 2026-12-09: a line kind of its own).
+`capped`:
 
 ```text
 {"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2","source_outcome":["Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size"]}
 Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
-Metadata provenance/2: source_outcome: Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size
+Source outcome/1: Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size
 ```
 
 `gated`: `Source: sweepdemo/model.gguf | Kind: artifact-content | Container:
 sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason:
 reader-not-run`, in the same two places. Sizes: `capped` 7979 bytes on
-`main`, 8364 with PR 2.4 (+385); `gated` 7973 and 8326 (+353). Element ids
+`main`, 8343 with PR 2.4 (+364); `gated` 7973 and 8305 (+332). Element ids
 and `Annotation-n` counters are unchanged (no Annotation is added: the
 stub's name entry has one already). `Source` is the path inside the wheel
 and `Container` the wheel's canonical file name from its own metadata
@@ -129,5 +130,5 @@ A pickle-based model, gated by default: the sweep's case
 only) as `sweepdemo/model.pth`. Real comment line of that run:
 
 ```text
-Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
+Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```

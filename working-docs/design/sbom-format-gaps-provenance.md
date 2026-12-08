@@ -58,8 +58,7 @@ ledger's.
 - Pitloom today: written for two cases only (PR 2.4): a model file over
   `max-model-extract-bytes` and a model file whose reader is not run, as a
   string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
-  `fields/2` statement and a `source_outcome` entry of its
-  `Metadata provenance/2:` comment line; on the element, not on a value
+  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
   (every other unread or failed source still records nothing, and no `used`
   source is listed yet)
 - Why imprecise: no property lists the sources tried and their outcomes;
