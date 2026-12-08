@@ -19,8 +19,10 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
-[handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-shadow-code)
-(the claim model built as shadow code, 2026-12-08),
+[handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
+(the claim model built as code, 2026-12-08),
+[wiring-step-2-content-facts.md](wiring-step-2-content-facts.md) (the code
+stage, step 2),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
@@ -55,9 +57,10 @@ replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabul
 
 **Status:** agreed as a whole on 2026-11-23 (stage (c): the taxonomies as
 design documents; drafted from 2026-11-14). "Draft" in the status line of
-another page of this folder is from before that day. Not built: the code
-still emits the old vocabulary. Nothing here changes the output until the
-code stage, which is not started and needs its own agreement. Ten
+another page of this folder is from before that day. The output still
+uses the old vocabulary. The code stage has started
+([wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)); the
+output changes at its PR 2.3. Ten
 rulings of 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).
 
@@ -219,7 +222,7 @@ version is an illustration too: `main` at dfa11c14 pins
 | Hash from a Git LFS pointer | `Source: weights.bin \| Method: lfs_pointer` | `Source: weights.bin \| Kind: pointer \| Location: oid \| Asserter: originator \| Basis: declared` |
 | Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-cap` |
 | Dataset named by an agent from README prose | `Source: AI agent \| Role: inferred` | `Source: README.md \| Kind: card \| Asserter: ai-agent \| Tool: <agent> <version> \| Basis: inferred` |
-| Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (read at dfa11c14: `extract/remote/huggingface_field.py:350-363`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
+| Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (`hub_producer_and_count` in `extract/remote/huggingface_hub_info.py`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
 | Content type from `[tool.pitloom]` | `Source: a.bin \| Role: sbomAuthorSupplied` | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
 
 ## Use cases the model serves
@@ -232,10 +235,12 @@ version is an illustration too: `main` at dfa11c14 pins
 - **Merge rules:** a fragment replaces a `synthesized` value; a value drops a
   `not-measured` entry. The code branches on a closed class, not on a list of
   method names.
-- **Detail levels:** `minimal` keeps an entry whose asserter is not
-  `originator`, or whose basis is not `declared`, or that has a
-  `Method`, `Change` or `Rule`. No
-  list of "transparent" source labels.
+- **Detail levels:** the present rule (parity with the old one; to
+  revisit after step 9, ruled 2026-12-08): `minimal` drops a claim entry
+  only when its asserter is `originator`, its basis is `declared`, it
+  has no method, technique, change step or superseded value, its source
+  is a transparent source and it is not read from the `classifiers`;
+  it keeps every other entry.
 - **Skills:** read `Asserter` and `Basis` to choose what to enrich; write
   `Asserter: ai-agent` or `sbom-author`.
 - **Minimum-elements reports:** a known unknown that says why:

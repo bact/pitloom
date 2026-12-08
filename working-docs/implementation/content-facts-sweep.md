@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# The content-facts sweep, and a first run on `main`
+# The content-facts sweep, and its runs
 
 See also: [wiring-step-2-content-facts.md](../design/provenance-taxonomy/wiring-step-2-content-facts.md)
 (the plan: writers W1 to W9, "Pull requests, in order", "The sweep"),
@@ -295,6 +295,21 @@ To see the tool find a difference, a copy of the head with the
 `tensor_element_sum` method string changed to `tensor-element-sum` gives
 four `provenance-changed` records for W1 (the Safetensors count under the
 four settings), four `BYTES=differs ... FILE=sbom` lines and exit 1.
+
+## The second run: the tree of pull request 2.2
+
+Run on 2026-12-08 by the session lead, `main` against the working tree of
+PR 2.2 (the typed claims of
+[wiring-step-2-typed-claims.md](../design/provenance-taxonomy/wiring-step-2-typed-claims.md),
+not yet committed): 147 runs, `changes=0 lost_inputs=0
+files_different=0`. This run is not the first one's repeat. The first
+shows the tool finds nothing where nothing changed (the tree of its own
+pull request); this one shows that the rewrite of the writers W1 to W4
+and W6 to W8 through `claim_entry` changes no byte of any SBOM, stdout or
+stderr of the corpus. It does not reach W5 and W9 (above): their strings
+are pinned by the unit tests `test_huggingface_producer_count.py` and
+`test_generate_pypi_provenance.py`. The commit of the base and the run
+time are not recorded here.
 
 ## Choices the plan left open
 

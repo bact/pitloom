@@ -17,8 +17,10 @@ value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 
 **Status:** draft. Two levels, as ruled 2026-11-14. Five classes: the
 class `inferred` was dropped 2026-11-16 (it is an
-[basis](basis.md) value). Re-based on `main` dfa11c14 on 2026-11-28;
-nothing here is built.
+[basis](basis.md) value). Re-based on `main` dfa11c14 on 2026-11-28.
+The technique registry is built (`core/claim/_techniques.py`) and the
+writers of content facts name techniques from it; the output does not
+show them yet (the rest of the page is not built).
 
 ## Definition
 
@@ -132,6 +134,8 @@ format or product name; no basis word (`detected`, `declared`,
 | Class | Technique | What it does | Was |
 | --- | --- | --- | --- |
 | `read` | `file-directive` | content of the file a `file:` directive names | `file_directive` |
+| `read` | `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08, PR 2.2 of [wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)) | `lfs_pointer` |
+| `read` | `stated-length` | an array length as the header states it, the array not read to its end (name ruled 2026-12-08, as above) | `array_length` with `Evidence: declared` |
 | `parsed` | `assignment-scan` | the string assigned to a named attribute, found in module source without running it | `attr_directive`, `dynamic_extraction` |
 | `parsed` | `list-split` | one text split into several values | `comma_list`, `parsed_author_list` |
 | `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
@@ -160,7 +164,6 @@ Old values that need no technique, because another facet already says it:
 | `yaml_frontmatter` | `read`; `Kind: card` says where |
 | `resolved_lockfile`, `pinned_requirements` | `read`; `Kind: lock-file` or `pin-file` says which |
 | `flit_dynamic_metadata`, `pdm_dynamic_version(<source>)` | `read` from `Kind: build-backend`, with `Tool` naming the backend; the configured PDM source goes in `Location` |
-| `lfs_pointer` | `read` from `Kind: pointer`, `Location: oid`, `Asserter: originator` |
 | `repository_owner` | `read`, `Location: repository owner`, on a `registry` source |
 | `tensor_element_sum` on the Hub route | `read`: the Hub states the total (`Asserter: other-party`, `Basis: detected`) |
 | `licenseid_resolution` | `Written` and `Change` ([change.md](change.md)), with `Tool` |

@@ -22,8 +22,8 @@ the rulings),
 (rows 3, 11 and 14),
 [licence-statements-typed-digest.md](licence-statements-typed-digest.md)
 (what the three pages measured, for the plan),
-`licence-sweep.md` in this folder (the before/after sweep, built
-beside this in another branch), [recurring-bug-patterns.md](recurring-bug-patterns.md).
+`licence-sweep.md` in this folder (the before/after sweep, merged
+in 677), [recurring-bug-patterns.md](recurring-bug-patterns.md).
 
 **Status:** built and tested, wired into nothing Pitloom writes. The
 rulings of 2026-12-05 to 2026-12-08

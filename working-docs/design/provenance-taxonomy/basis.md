@@ -196,10 +196,11 @@ The proxy test, with examples:
    in the string and in the JSON record. An entry with none is a
    stand-in: a value Pitloom makes where the format requires one and no
    source gave it. A stand-in is no claim. The stand-ins are one small
-   closed list, each marked as such; `placeholder-root`
-   ([method.md](method.md)) is one, and the other members (the package
-   name `unknown`, a creation time of 1970) are open (ruled 2026-11-28,
-   [resweep-rulings.md](resweep-rulings.md), C7; not built). A default
+   closed list, each marked as such; the four
+   are `stand-in-root`, `stand-in-name`, `stand-in-version` and
+   `stand-in-created` (ruled 2026-11-28 and 2026-12-05,
+   [method.md](method.md), "Stand-ins"; [resweep-rulings.md](resweep-rulings.md),
+   C7; not built in the output). A default
    source label (`Unknown source`) is no stand-in: it stays a fault to
    fix at the reader. Where nothing says otherwise, the value is:
    - `originator`, `sbom-author`: `declared`.
@@ -459,10 +460,9 @@ page of their own: [basis-mappings.md](basis-mappings.md).
 4. Closed 2026-12-05 (C2, [reason.md](reason.md)): the six classes as
    put; the class is not recorded, the reason alone is; `denied` is
    kept for HTTP 401 and 403.
-5. Under C7 (ruled 2026-11-28): the members of the list of stand-ins
-   beside `placeholder-root` (rule 5). The marking is answered
-   2026-12-05 ([method.md](method.md), "Stand-ins"); the members wait
-   for a trace in the plan.
+5. Under C7 (ruled 2026-11-28): the four stand-ins are ruled
+   (rule 5; [method.md](method.md), "Stand-ins"). Left: a trace that
+   each reaches the SBOM, in the plan.
 6. Under C9 (ruled 2026-11-28): whether a GGUF file that states a
    scalar `<key>.length` beside an array `<key>` holds one fact or two
    names that clash. Read at dfa11c14: the name `<key>.length` is the

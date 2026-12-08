@@ -36,10 +36,11 @@ A `placeholder` is text a source wrote. A stand-in that Pitloom makes
 itself, where the format requires a value and no source gave one (the
 package name `unknown`, a creation time of 1970), is a different thing:
 it is no claim and has no strength. Such stand-ins are one small closed
-list, each marked as a stand-in, as the draft's `placeholder-root` is (ruled
-2026-11-28, [resweep-rulings.md](resweep-rulings.md), C7;
-[basis.md](basis.md), rule 5; [method.md](method.md)). The members of
-the list are open. Not built.
+list, each marked as a stand-in by a technique: `stand-in-root`,
+`stand-in-name`, `stand-in-version`, `stand-in-created` (ruled
+2026-11-28, [resweep-rulings.md](resweep-rulings.md), C7, and
+2026-12-05; [basis.md](basis.md), rule 5; [method.md](method.md)). The
+output does not show them yet.
 
 ## Rules
 

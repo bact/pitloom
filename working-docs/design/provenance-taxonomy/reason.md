@@ -16,8 +16,8 @@ the same day), [conflict.md](conflict.md),
 
 **Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
 three questions and the names ruled 2026-12-08. Not built into the
-output; the tokens exist as shadow code
-([handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-shadow-code)).
+output; the tokens exist as code
+([handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)).
 
 ## Ruled 2026-11-28: the reason list is the taxonomy's own
 

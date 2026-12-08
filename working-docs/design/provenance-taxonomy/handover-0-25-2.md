@@ -198,11 +198,14 @@ Read from the PDF the repository cites
   under `stated-in-file`; decide that, and whether the text beside it is
   read at all.
 
-## Built 2026-12-08: the claim model as shadow code
+## Built 2026-12-08: the claim model as code
 
-The claim model of this folder exists as code, **wired into nothing**:
-no SBOM, message or option reads it. It is the reference for the
-spelling of every token; the owner's rulings of 2026-12-08 on names and
+The claim model of this folder exists as code, **not yet changing any
+output**: no SBOM, message or option shows it. The readers of provenance
+know the claim form (679) and the writers of content facts build typed
+claims that print today's strings (PR 2.2,
+[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)). It is
+the reference for the spelling of every token; the owner's rulings of 2026-12-08 on names and
 structure are written into the pages.
 
 - `src/pitloom/core/claim/_vocab.py`: the closed vocabularies and the
@@ -217,6 +220,11 @@ structure are written into the pages.
 - `_defaults.py`: default asserter, basis, method and licence slot.
 - `_check.py`, `_check_conflict.py`: the rules code can check, as
   problem lists (a claim and an outcome; a conflict record).
+- `_problems.py`: the one problem record (code, rule, place) of the
+  checks and of the parser.
+- `_text.py`: `ClaimText`, the type that marks a string in the claim
+  form; `_fields.py`: the versions of a `fields` statement and its
+  reader.
 - `_string.py`: the claim string, its parser and the JSON record of a
   claim.
 - `_legacy.py`, `_legacy_labels.py`, `_legacy_methods.py`: today's
@@ -229,7 +237,6 @@ structure are written into the pages.
 
 Still open:
 
-- One shared problem record (the checks return strings today).
 - `Expansion-<n>` holds the category only, because the typed result does
   not carry the operand.
 - No string or JSON form for the conflict record, the source outcome and
@@ -257,7 +264,9 @@ Still open:
   conclusion and conflict part (from `_candidate` on) to
   `_license_claims_conflict.py`, as `_check_conflict.py` does.
 - More in the step plan:
-  [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md).
+  [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md); the
+  content-fact writers in
+  [wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md).
 
 Ruled (owner, 2026-12-08): a licence a source names without declaring it
 is passed over also beside a concluded licence; a tie that a stated id
