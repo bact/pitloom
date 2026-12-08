@@ -171,6 +171,17 @@ pointer). Pick: A for the release; the pointer case is already said
 by the element's `verified_using` claim (W6, W7), and a Merkle
 technique is a new term better ruled on its own.
 
+**Ruled (owner, 2026-12-09): A.** The owner's words: "step 9 Q15: A for
+now, we can improve this to be more structured later". The Merkle-root
+text and the Git LFS pointer text on a `Hash`'s `comment`
+(`merkle_root_comment`, `_loom_dataset_keys.py`) stay free text for the
+release, described on the user page. Not chosen: B (claims now). Later,
+on the roadmap (this session's wording of "more structured later", not
+the owner's): specify the Merkle-root recipe (which paths, in what
+order, path and content, how pointers count), then name it as a
+technique; by Q5 (C) a new technique word needs no version bump. Not
+built.
+
 ## Q16. Every marker restarts at version 1: when
 
 Blocked 9.4c. The owner's words (2026-12-09, quoted in full under Q1)

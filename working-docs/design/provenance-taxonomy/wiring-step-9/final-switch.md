@@ -23,8 +23,8 @@ step applies), [conflicts.md](../wiring-step-8/conflicts.md) (step 8,
 the model for this plan),
 [renames-and-migration.md](../renames-and-migration.md) (the hazards).
 
-Status (2026-12-09): a plan, nothing built. The owner ruled Q1 to Q14
-and Q16 on 2026-12-09; Q15 and the new Q17 and Q18 are open. Each
+Status (2026-12-09): a plan, nothing built. The owner ruled Q1 to Q16
+on 2026-12-09; the new Q17 and Q18 are open. Each
 ruling is recorded under its question; the text of this page still
 reads some points as proposals where the question page says "ruled"
 (the question page wins).
@@ -124,7 +124,8 @@ In step 9 (proposed, from the step table and the pages named in
    Q14, ruled: two PRs, 9.4a and 9.4b, merged back to back); the
    reason class written beside every reason (ruled 2026-12-09, Q12;
    PR 9.2d; the names are open, Q17 and Q18); and the three hash
-   comments step 8's plan leaves here (Q15, open).
+   comments step 8's plan leaves here (Q15, ruled: they stay free text
+   for the release, described on the user page).
 9. **The release**: the gates of [release-gates.md](release-gates.md).
 
 Not in step 9:

@@ -93,6 +93,7 @@ Pages that describe provenance (read: `mkdocs.yml:54-58` and the
 | RG-D5. The message reference is generated from the catalogue | `python scripts/generate_message_reference.py --check`; `python -m scripts.message_inventory --check`; `pytest tests/messages tests/test_message_ratchet.py` |
 | RG-D6. `docs/` links nowhere into `working-docs/` | `tests/test_docs_links.py` |
 | RG-D7. The format-gap ledger has an entry for each stretch the final forms make (hazard 13) | one read of `working-docs/design/sbom-format-gaps.md` against the ledger of names |
+| RG-D9. The user page describes the hash comments that stay free text (the Merkle-root text and the Git LFS pointer text; ruled 2026-12-09, Q15, A) | read |
 | RG-D8. `README.md`, `docs/index.md`, `docs/configuration-subtables.md` (`schema`, `detail`, `format`) agree with the release | the docs staleness sweep: every spelling, `Last-Modified`, cross-references |
 
 ## Skills
