@@ -150,3 +150,29 @@ ledger's.
 - Evidence: [wiring-step-2/flip-source-outcome.md](provenance-taxonomy/wiring-step-2/flip-source-outcome.md)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-26 Nothing says why a field is absent, or in what class
+
+- Format and version: SPDX 3.0.1 and 3.1 (read in the bindings)
+- Element or property: none general; nearest: `security_justificationType`
+  (closed list `VexJustificationType`) and the free texts
+  `security_impactStatement`, `security_actionStatement` and
+  `security_statusNotes`, all of VEX
+- Fact to record: why a field has no value or no source (a file over a
+  size cap, a library missing, a file outside the project, a host
+  refused), and the class of that reason (`fault`, `limit`, `policy`,
+  `denied`, `reference`, `not-able`; names provisional)
+- Pitloom today: the reason is recorded in the claim and source-outcome
+  records of an Annotation; the class is ruled to be written beside it
+  (owner, 2026-12-09, Q12 of step 9), not built
+- Why imprecise: justification exists in SPDX only for a vulnerability
+  status; no property of the core or software profiles says why a
+  property is absent, so a reader needs the Annotation and Pitloom's own
+  terms
+- Proposal: a general "why this property is absent" with a closed class
+  list, to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-9/questions-12-to-18.md](provenance-taxonomy/wiring-step-9/questions-12-to-18.md)
+  (Q12); [reason.md](provenance-taxonomy/reason.md)
+- Status: noted
+- Date: 2026-12-09
+

@@ -15,7 +15,8 @@ the same day), [conflict.md](conflict.md),
 [findings-to-fix-first.md](findings-to-fix-first.md).
 
 **Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
-three questions and the names ruled 2026-12-08. Not built into the
+three questions (one of them superseded on 2026-12-09: the class is
+now written in the SBOM) and the names ruled 2026-12-08. Not built into the
 output; the tokens exist as code
 ([handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)).
 
@@ -74,7 +75,10 @@ both places").
   class is a documented grouping, one table from reason to class. The
   reasons written today (`over-cap`, `lfs-pointer`, `download-timeout`,
   `download-network-failed`, `file-unreadable`, `dir-unlistable`) keep
-  their spelling, so nothing is renamed.
+  their spelling, so nothing is renamed. **Superseded (owner,
+  2026-12-09): the class is recorded** ([below](#ruled-2026-12-09-the-reason-class-is-written)).
+  The words of 2026-12-05 stay here as they were ruled; the second half
+  (one table from reason to class, the spellings kept) still holds.
 - **`denied` is kept,** only where it can be told (HTTP 401 and 403); a
   404 stays a fault.
 
@@ -260,3 +264,51 @@ above). The same ruling (Q4) adds the run-record setting `hub_access`
 `HF_ENDPOINT`), at which no reason on an element points, as for
 `network_access`. Not built: none of the three words is in
 `src/pitloom/core/claim/` (searched).
+
+## Ruled 2026-12-09: the reason class is written
+
+Step 9, Q12 ([questions-12-to-18.md](wiring-step-9/questions-12-to-18.md)).
+It reverses the ruling of 2026-12-05 above that the class is not
+recorded. The owner's words that opened it: "we have to think about the
+Reason class and it may have way inside SBOM. SPDX 3 has few properties
+related to \"justification\". it may not have a place in SBOM spec now,
+but as we are deciding provenance taxonomy which is a little bit
+decoupled from the SBOM itself, we should have freedom to think about
+this. We may compute this Reason during generation process and put in
+Annotation?" Then: "C".
+
+**Ruled (owner, 2026-12-09):**
+
+- The class is written in the SBOM beside the reason, and published as
+  terms. JSON key `reason_class`; one-line form `Reason-Class`.
+- A one-line key is the JSON key with `_` written as `-` and each word
+  capitalised (`value_type` is `Value-Type`); JSON keys stay snake_case.
+- A class is written everywhere a reason is written (claims and source
+  outcomes): a reason never travels without its class.
+- Why (the session's, accepted): an older reader that skips an unknown
+  reason word (step 9, Q5, C) still understands the class; adding a key
+  after the release would be a new version.
+
+Not ruled: the final names of the six classes (provisional, step 9
+Q17) and the class of `address-refused` and `entry-unusable` (Q18; the
+sections above say "not ruled"). Not built: the function `reason_class`
+exists in `_reasons.py`, but no printer or reader writes either key. A format-gap entry (FG-26) records that SPDX
+has no general place for it: justification exists only for VEX.
+
+### A class is not a catalogue family
+
+Asked by the owner: is a reason class a "reason family"? No. The
+message catalogue groups codes as family and variant, for advice on
+stderr; the taxonomy groups reasons into classes, by what a reader of
+the SBOM must tell apart. The two cut differently
+(`src/pitloom/core/claim/_reasons.py`, `REASON_TO_CLASS` and
+`CATALOGUE_TO_REASON`, read):
+
+| Catalogue family | Reasons behind it | Class |
+| --- | --- | --- |
+| `file-unreadable` | `file-unreadable` | `fault` |
+| `file-unreadable` (variant `outside-project`) | `outside-project` | `policy` |
+| `library-missing` | `tool-missing` | `not-able` |
+| `license-db-missing` | `tool-missing` | `not-able` |
+
+One family holds two classes; two families give one reason.

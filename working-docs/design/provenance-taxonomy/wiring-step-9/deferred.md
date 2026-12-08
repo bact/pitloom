@@ -10,7 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [final-switch.md](final-switch.md) (the plan),
 [inventory.md](inventory.md) (what the code still holds),
-[questions.md](questions.md) (the questions these raise),
+[questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md),
+[questions-12-to-18.md](questions-12-to-18.md) (the questions these raise,
+and the rulings of 2026-12-09 on them),
 [pull-requests.md](pull-requests.md) (where each lands).
 
 How this was found (measured): `grep -rniE 'step 9|last step|final
@@ -30,25 +32,26 @@ date from that page, "taken" and "proposed" are that page's own words.
 | D1 | the `legacy` map goes | [content-facts.md](../wiring-step-2/content-facts.md), step table, row 9; [flip-rulings.md](../wiring-step-2/flip-rulings.md): "The `legacy` map goes when every area is wired" | ruled 2026-12-08 | 9.3a; inventory L5, L6 |
 | D2 | the old comment line goes | step table, row 9; flip-rulings.md (O-3: "the old line stays as written until each area is wired") | ruled 2026-12-08 | 9.3a, 9.3b; inventory C1 to C6 |
 | D3 | the first version is neither written nor read | content-facts.md, open question 1 | ruled 2026-12-08 | 9.3b; inventory V1 to V6; Q1 |
-| D4 | the labels that belong to no one area | step table, row 9; [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md) (the seven) | ruled as a step 9 item; what each becomes is not ruled | 9.2; inventory N1 to N8; Q3 |
-| D5 | the marker lines of the enrichment skill (`Role: inferred`) | [conflicts.md of step 8](../wiring-step-8/conflicts.md), "Not in step 8"; [questions.md of step 8](../wiring-step-8/questions.md), Q11: "the marker lines left to step 9" | proposed there | 9.2; Q3 |
-| D6 | the term namespace `https://bact.github.io/pitloom/provenance/terms/<term>` | flip-rulings.md: "applied when the terms are settled (the last step), not before: the names still move"; flip.md, M-2 | ruled 2026-12-08 | 9.5a; inventory M6; Q4 |
-| D7 | the schema files published | step table, row 9; flip-rulings.md: an address "where the schema files can be published once the new schemas are settled" | ruled 2026-12-08 (that they are published; what a file is, not) | 9.0c, 9.6; inventory M7; Q4 |
-| D8 | what a setting added after the first release does to a marker's version | flip-rulings.md, "Taken while drafting the schemas": "asked at the last step" | taken, not ruled | Q5 |
+| D4 | the labels that belong to no one area | step table, row 9; [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md) (the seven) | ruled as a step 9 item; what each becomes is not ruled, but for the enrichment skill's lines (ruled 2026-12-09, Q3) and the loom library's entries and a file's header entries (ruled, Q2) | 9.2; inventory N1 to N8; Q2, Q3 (ruled) |
+| D5 | the marker lines of the enrichment skill (`Role: inferred`) | [conflicts.md of step 8](../wiring-step-8/conflicts.md), "Not in step 8"; [questions.md of step 8](../wiring-step-8/questions.md), Q11: "the marker lines left to step 9" | proposed there; ruled 2026-12-09 (Q3: a claim string, `Asserter: ai-agent`, `Note:` for the why, no `Date`, no `Overrides`; not built) | 9.2a; Q3 (ruled) |
+| D6 | the term namespace `https://bact.github.io/pitloom/provenance/terms/<term>` | flip-rulings.md: "applied when the terms are settled (the last step), not before: the names still move"; flip.md, M-2 | ruled 2026-12-08; the ledger of names ruled 2026-12-09 (Q6) | 9.5a; inventory M6; Q4, Q6 (ruled) |
+| D7 | the schema files published | step table, row 9; flip-rulings.md: an address "where the schema files can be published once the new schemas are settled" | ruled 2026-12-08 (that they are published); what is published ruled 2026-12-09 (Q4, A: a generated schema and a page per marker, a page per term; existing tools to be evaluated first; not built) | 9.0c, 9.6; inventory M7; Q4 (ruled) |
+| D8 | what a setting added after the first release does to a marker's version | flip-rulings.md, "Taken while drafting the schemas": "asked at the last step" | taken, not ruled; ruled 2026-12-09 (Q5, C: a new setting or closed-list word keeps the version, an older reader skips it with one `INFO:`; a new or changed key is a new version) | Q5 (ruled) |
 | D9 | the release | step table, row 9; content-facts.md: "No release is cut from `main` between step 2 and step 9" | ruled 2026-12-08 | 9.7; [release-gates.md](release-gates.md) |
 | D10 | `fields/1` read "until step 9" | conflicts.md of step 8, section 2 | proposed there | D3 |
 | D11 | a unification "out of scope (step 9, other statement kinds)" | [agreement-conflict.md](../wiring-step-7/agreement-conflict.md), row 7 | superseded: the step table puts unification in step 8, and step 8's plan follows it (conflicts.md, section 2) | none; listed so that nobody looks for it here |
 | D12 | options that would move work here: step 8, Q5 option D ("Records at these sites after step 9"), Q7 option C ("Keep `enrichment/1` until step 9"); step 4, Q4 option C ("Keep `unknown` and the mark through step 9") | the three question pages | not recommended by their plans; step 4's is ruled A (owner, 2026-12-08); step 8's Q5 is ruled since (below), its Q7 open as far as this session knows | none unless the owner picks one; then [pull-requests.md](pull-requests.md) grows |
-| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q3 | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled | 9.2b; Q13 |
-| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4 | ruled | 9.4b; inventory X4; Q14 |
+| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q3 | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled; ruled 2026-12-09 (Q13: lossless in the JSON record, `\u007c` in the one-line form; not built) | 9.2b; Q13 (ruled) |
+| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4 | ruled | 9.4b; inventory X4; Q14 (ruled 2026-12-09: the kind word as it is; a moved run record `Annotation-run-<16 hex>`) |
 | D15 | the comment lines (`Metadata provenance:` and `/2`) and "the three hash comments that are not provenance" are "no statement kinds: step 9 and the areas" | [conflicts.md of step 8](../wiring-step-8/conflicts.md), the last paragraph (lines 336-338) | that plan's sentence, proposed | the lines: D2; the hash comments: inventory X5; Q15 |
 
 ## Ruled with no step named
 
 | Id | Item | Source page | Standing | In this plan |
 | --- | --- | --- | --- | --- |
-| D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 |
+| D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 (ruled 2026-12-09: in this release) |
 | D17 | every schema marker and comment-line kind restarts at version 1, in one mechanical step 9 PR | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | ruled, the timing too (owner, 2026-12-09: "restart timing A"; Q16); in-flight PRs keep their numbers until then | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 (ruled) |
+| D18 | the reason class is written beside every reason (`reason_class`, `Reason-Class`) | owner, 2026-12-09, Q12 (C), reversing [reason.md](../reason.md) of 2026-12-05 | ruled; the names (Q17) and two classes (Q18) are not; not built | 9.2d; inventory X6; gate RG-C7; Q12 (ruled), Q17, Q18 |
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 
@@ -82,10 +85,10 @@ them by mistake.
 
 | Id | Item | Source page | Standing |
 | --- | --- | --- | --- |
-| A1 | what "high signal" means for `minimal` in the claim model | flip-rulings.md, the read side ("Still open, for after every area is wired"; "still decided after step 9"); [README.md](../README.md), "Detail levels" ("to revisit after step 9"); step 6, Q7 | ruled 2026-12-08 and 2026-12-09 that it comes after; this plan reads "after the release" (Q11) |
+| A1 | what "high signal" means for `minimal` in the claim model | flip-rulings.md, the read side ("Still open, for after every area is wired"; "still decided after step 9"); [README.md](../README.md), "Detail levels" ("to revisit after step 9"); step 6, Q7 | ruled 2026-12-08 and 2026-12-09 that it comes after; this plan read "after the release", ruled so 2026-12-09 (Q11, A) |
 | A2 | a detail level that lists every source, or every hash | flip-rulings.md (the source outcome: "stays open for later"); content-facts.md, question 2 ("it may come later as a further detail level") | ruled 2026-12-08: not now |
-| A3 | a command-line flag renamed to match its setting's name | flip-rulings.md (RR-7): "not decided per flag yet" | ruled 2026-12-08 that the direction is flag follows SBOM; no flag decided by that ruling (`--content-type-method` is ruled apart, D16); Q10 |
-| A4 | the mutation backfill, second PR | `roadmap.md`: "Starts after the provenance taxonomy code stage lands (owner, 2026-12-03)" | ruled; whether it comes before or after the tag is not said (Q9) |
+| A3 | a command-line flag renamed to match its setting's name | flip-rulings.md (RR-7): "not decided per flag yet" | ruled 2026-12-08 that the direction is flag follows SBOM; no flag decided by that ruling (`--content-type-method` is ruled apart, D16); ruled 2026-12-09 (Q10 b): no other flag is renamed now, on the roadmap |
+| A4 | the mutation backfill, second PR | `roadmap.md`: "Starts after the provenance taxonomy code stage lands (owner, 2026-12-03)" | ruled; after the tag, with a mutation pass on the frozen modules before it (ruled 2026-12-09, Q9 b) |
 
 ## Deferred to "the code stage" with no step named
 
@@ -96,13 +99,13 @@ no page that takes it.
 
 | Id | Item | Source page | Standing | In this plan |
 | --- | --- | --- | --- | --- |
-| G1 | the document id "seeded from typed facts only, never from a provenance text"; "The ids of documents that (a) left on a text change once, in the release of the code stage, and the CHANGELOG says so" | renames-and-migration.md, hazard 1, step (b) | ruled 2026-11-28; step (a) built (#582, #635); read: `core/models.py:164-202`, `core/project.py:385` | 9.4a; Q7 |
+| G1 | the document id "seeded from typed facts only, never from a provenance text"; "The ids of documents that (a) left on a text change once, in the release of the code stage, and the CHANGELOG says so" | renames-and-migration.md, hazard 1, step (b) | ruled 2026-11-28; step (a) built (#582, #635); read: `core/models.py:164-202`, `core/project.py:385`; in step 9, before the release: ruled 2026-12-09 (Q7) | 9.4a; Q7 (ruled) |
 | G2 | "Fragments in the wild ... Read the old keys and values for one release; write only the new ones" | renames-and-migration.md, hazard 5 | written before the ruling of 2026-12-08 (D3), which says the first version is not read; the two differed. Hazard 5 is withdrawn (ruled, Q1, 2026-12-09) | Q1 (ruled) |
 | G3 | the drift guards to update, and "561 lines with a `\"Source: ` literal in 141 files" of tests | hazard 8 | a list, no owner; measured now: 708 lines in 179 files | inventory T8; 9.3a |
 | G4 | catalogue lines that quote old terms "change in the same change" as the term | hazard 17 (ruled 2026-11-28: "The taxonomy leads and the message is reworded to fit it") | each area's; what is left | inventory T1, T2; 9.2, 9.3a |
 | G5 | "every name, value and key of this folder is final when it ships" | hazard 21; README.md, rule 10 | ruled 2026-11-28 (C10) | [release-gates.md](release-gates.md#names); Q6 |
-| G6 | every term has a definition; "Before the taxonomy is final each also gets a decision question, an example and a mapping. Missing today: source kinds, techniques, conflict rules and statuses, value-strength classes" | README.md, rule 5 | the rule is the page's; no date beside it | 9.5a; Q6 |
-| G7 | the six reason class names "are provisional" | handover-0-25-2.md, "Still open"; [reason.md](../reason.md) | open; a class is not written in the SBOM (wiring-steps-7-to-9-measured.md) | Q12 |
+| G6 | every term has a definition; "Before the taxonomy is final each also gets a decision question, an example and a mapping. Missing today: source kinds, techniques, conflict rules and statuses, value-strength classes" | README.md, rule 5 | the rule is the page's; no date beside it; a definition per term gates the release, the rest follows on the roadmap (ruled 2026-12-09, Q6) | 9.5a; Q6 (ruled) |
+| G7 | the six reason class names "are provisional" | handover-0-25-2.md, "Still open"; [reason.md](../reason.md) | the names are open (Q17); the class is written in the SBOM since 2026-12-09 (Q12, C; reverses reason.md, 2026-12-05); not built | Q12 (ruled), Q17, Q18 |
 | G8 | each mapping that stretches an SPDX term goes in the format-gap ledger | hazard 13 | each area's | [release-gates.md](release-gates.md#docs): one read of the ledger against the final forms |
 
 ## Open points no step holds
@@ -127,10 +130,10 @@ word before it: answered, or left open on purpose.
 | P11 | the comment form: a reader of the line alone sees no default | Open 7 |
 | P12 | no reader in Pitloom resolves a field through a default; "The lookup is a rule for consumers and for the user page" | Open 1 |
 
-P5 to P8 bite as soon as a second default exists; steps 5 and 6 add
+All twelve picks are ruled (owner, 2026-12-09, Q8: "accept all picks"), with this added: the checks of P5 to P8 are written into the brief of the PR that adds the second default (5.2 or 6.2), and the step 9 gate verifies them (RG-N6). P5 to P8 bite as soon as a second default exists; steps 5 and 6 add
 defaults (flip-rulings.md, RR-8 "Since"; step 6, PR 6.2: "two
 run-record defaults for composed values"). Whether those PRs fix them
-was not read (Q8).
+was not read.
 
 ## Proposed names still not ruled, as found
 
