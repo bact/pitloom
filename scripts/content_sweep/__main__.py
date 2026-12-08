@@ -1,0 +1,305 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Before/after sweep of the content facts Pitloom writes.
+
+A content fact is a digest, a size or a count (a model's parameter
+count, the members of an archive) and the provenance entry recorded for
+it. The sweep runs a fixed list of Pitloom invocations over the
+repository's own fixtures and examples against two source trees, saves
+every run (SBOM, stdout, stderr, exit status) and compares them: bytes
+first, then the facts as data, one record for each (run, element,
+field), classified as value changed, provenance changed only, record
+added or record lost. Inputs that lost every record are listed first.
+
+Usage::
+
+    python scripts/content_sweep --base MAIN --head TREE --out OUT
+    python scripts/content_sweep --base MAIN --head TREE --out OUT \\
+        --only 'model-gguf-*' --only 'merge-*' --expect-kinds digest
+    python scripts/content_sweep --base MAIN --head TREE --out OUT --expect-diff
+
+``MAIN`` and ``TREE`` are checkouts holding ``src``; ``--head`` defaults
+to the checkout that holds this script, which is also where the corpus
+is read from (``--corpus-root``). ``OUT`` must be empty or absent.
+Stdout is ``KEY=VALUE`` lines (``LOST_INPUT``, ``CHANGE``, ``BYTES``),
+nothing when no file differs; counts go to stderr as ``INFO:``. Written to
+``OUT``: ``summary.md``, ``sizes.tsv``, ``records-base.jsonl``,
+``records-head.jsonl``, ``changes.jsonl`` and one folder of the saved
+files for each tree.
+
+Exit status: 0 when every file is byte-identical (or ``--expect-diff``
+was given), 1 when anything differs, 2 on a usage error, a run that
+cannot be made, a field kind of ``--expect-kinds`` with no record on the
+base side, or a writer of ``--expect-writers`` (default: the ones the
+corpus reaches) with no record there that has a provenance entry (a sweep
+proves only what it recorded), a ``--only`` pattern that matches no run,
+``--base`` and ``--head`` that are one directory (unless ``--same-tree``),
+or a run that did not end as its case expects (the exit status, and an SBOM
+exactly when it is 0: the corpus lists the failures that are the output),
+on either side. With ``--only`` or a smaller corpus, name what is expected
+(``--expect-writers ""`` for none).
+
+See also: ``working-docs/implementation/content-facts-sweep.md``,
+``scripts/licence_sweep`` (the machinery reused).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
+
+# pylint: disable=wrong-import-position
+import _cs_constants as k  # noqa: E402
+from _cs_corpus import Case, build_corpus  # noqa: E402
+from _cs_diff import byte_diffs, compare, lost_inputs, run_statuses  # noqa: E402
+from _cs_facts import Fact, facts_of  # noqa: E402
+from _cs_report import (  # noqa: E402
+    Summary,
+    changes_jsonl,
+    kind_counts,
+    missing_kinds,
+    records_jsonl,
+    sizes_tsv,
+    status_line,
+    stdout_lines,
+    summary_markdown,
+    total_size,
+)
+from _cs_run import RunFiles, Setting, plan, preflight, run_tree  # noqa: E402
+from _cs_writers import (  # noqa: E402
+    DEFAULT_EXPECTED,
+    UNREACHABLE,
+    WRITERS,
+    missing_writers,
+    writer_counts,
+)
+from _sweep_run import SweepError, Tree  # noqa: E402
+
+# pylint: enable=wrong-import-position
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="content_sweep", description="Before/after sweep of content facts."
+    )
+    parser.add_argument("--base", required=True, type=Path, help="checkout with src/")
+    parser.add_argument(
+        "--head", type=Path, default=REPO_ROOT, help="checkout with src/"
+    )
+    parser.add_argument(
+        "--out", required=True, type=Path, help="empty or absent folder"
+    )
+    parser.add_argument("--corpus-root", type=Path, default=REPO_ROOT)
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=None,
+        metavar="GLOB",
+        help="run ids to keep (<case>/<config>); repeatable",
+    )
+    parser.add_argument(
+        "--expect-kinds",
+        default=",".join(k.DEFAULT_EXPECTED),
+        help="kinds that need a base record, comma separated",
+    )
+    parser.add_argument(
+        "--expect-writers",
+        default=",".join(DEFAULT_EXPECTED),
+        help="writers (W1..W9) that need a base record with a provenance entry",
+    )
+    parser.add_argument(
+        "--expect-diff",
+        action="store_true",
+        help="report differences but exit 0 (a flip)",
+    )
+    parser.add_argument(
+        "--same-tree",
+        action="store_true",
+        help="allow --base and --head to be one directory (a self-check)",
+    )
+    parser.add_argument("--jobs", type=int, default=4)
+    return parser
+
+
+def _facts(runs: dict[str, RunFiles]) -> list[Fact]:
+    facts: list[Fact] = []
+    for run in sorted(runs):
+        raw = runs[run].sbom
+        if raw is None:
+            continue
+        try:
+            document = json.loads(raw)
+        except ValueError:
+            continue
+        facts.extend(facts_of(run, document))
+    return facts
+
+
+def _check_args(args: argparse.Namespace) -> list[str]:
+    """What is wrong with the arguments, one message each."""
+    problems = []
+    for label, root in (("--base", args.base), ("--head", args.head)):
+        if not (root / "src" / "pitloom").is_dir():
+            problems.append(f"{label}: no src/pitloom under {root}")
+    if args.base.resolve() == args.head.resolve() and not args.same_tree:
+        problems.append(
+            f"--base and --head are the same directory ({args.base}); "
+            "name the tree to compare, or give --same-tree"
+        )
+    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+        problems.append(f"--out: {args.out} is not an empty folder")
+    for flag, known in (("kinds", k.KINDS), ("writers", WRITERS)):
+        unknown = [n for n in _names(getattr(args, f"expect_{flag}")) if n not in known]
+        if unknown:
+            problems.append(f"--expect-{flag}: unknown {','.join(unknown)}")
+    return problems
+
+
+def _names(text: str) -> list[str]:
+    """The comma separated names of an option, none for an empty one."""
+    return [name for name in text.split(",") if name]
+
+
+def _guard(args: argparse.Namespace, base_facts: list[Fact]) -> None:
+    """A sweep proves only what it recorded: fail unless the base side has
+    a record of each kind and, with a provenance entry, of each writer
+    expected.
+
+    Raises:
+        SweepError: a kind or a writer expected has none.
+    """
+    kinds = missing_kinds(kind_counts(base_facts), _names(args.expect_kinds))
+    if kinds:
+        raise SweepError(
+            f"no base record of kind {', '.join(kinds)}: the sweep proves nothing"
+        )
+    writers = missing_writers(writer_counts(base_facts), _names(args.expect_writers))
+    if writers:
+        raise SweepError(
+            f"no base record with a provenance entry for writer "
+            f"{', '.join(writers)}: the sweep proves nothing about it"
+        )
+
+
+def _write(out: Path, data: Summary, pitloom: dict[str, str]) -> None:
+    (out / "summary.md").write_bytes(summary_markdown(data, pitloom).encode("utf-8"))
+    (out / "sizes.tsv").write_bytes(sizes_tsv(data.base, data.head).encode("utf-8"))
+    (out / "records-base.jsonl").write_bytes(
+        records_jsonl(data.base_facts).encode("ascii")
+    )
+    (out / "records-head.jsonl").write_bytes(
+        records_jsonl(data.head_facts).encode("ascii")
+    )
+    (out / "changes.jsonl").write_bytes(changes_jsonl(data.changes).encode("ascii"))
+
+
+def _run_trees(
+    roots: tuple[Path, Path], runs: list[tuple[Case, str, str]], setting: Setting
+) -> tuple[dict[str, str], dict[str, dict[str, RunFiles]]]:
+    """Run the plan under the base and the head: the (masked) ``pitloom``
+    file each imported and each tree's runs, by label."""
+    pitloom: dict[str, str] = {}
+    results: dict[str, dict[str, RunFiles]] = {}
+    for label, root in zip(("base", "head"), roots, strict=True):
+        tree = Tree(label, root.resolve())
+        imported = preflight(tree, setting.where)
+        pitloom[label] = imported.replace(str(tree.root), f"<{label}>")
+        results[label] = run_tree(tree, runs, setting)
+    return pitloom, results
+
+
+def _sweep(args: argparse.Namespace) -> int:
+    corpus_root = args.corpus_root.resolve()
+    args.out.mkdir(parents=True, exist_ok=True)
+    out = args.out.resolve()
+    stage = out / "_corpus"
+    cases: list[Case] = build_corpus(corpus_root, stage)
+    runs = plan(cases, args.only or ["*"])
+    setting = Setting(out, stage, corpus_root, args.jobs)
+    pitloom, results = _run_trees((args.base, args.head), runs, setting)
+    base, head = results["base"], results["head"]
+    base_facts, head_facts = _facts(base), _facts(head)
+    _guard(args, base_facts)
+    data = Summary(
+        base,
+        head,
+        base_facts,
+        head_facts,
+        compare(base_facts, head_facts),
+        lost_inputs(base_facts, head_facts),
+        byte_diffs(base, head),
+        run_statuses(
+            {"base": base, "head": head}, {item[2]: item[0].exit_code for item in runs}
+        ),
+    )
+    _write(out, data, pitloom)
+    for line in stdout_lines(data.lost, data.changes, data.byte_diffs):
+        sys.stdout.write(line + "\n")
+    _info(data)
+    unexpected = [s for s in data.statuses if not s.as_expected]
+    if unexpected:
+        for status in unexpected:
+            sys.stderr.write(f"ERROR: {status_line(status)}\n")
+        return k.EXIT_FAILED
+    if not (data.changes or data.byte_diffs):
+        if args.expect_diff:
+            sys.stderr.write("WARNING: --expect-diff was given but nothing differs\n")
+        return k.EXIT_SAME
+    return k.EXIT_SAME if args.expect_diff else k.EXIT_DIFFERENT
+
+
+def _info(data: Summary) -> None:
+    runs = sorted(set(data.base) | set(data.head))
+    sys.stderr.write(
+        f"INFO: runs={len(runs)} sbom_bytes_base={total_size(data.base)} "
+        f"sbom_bytes_head={total_size(data.head)}\n"
+    )
+    for kind, count in kind_counts(data.base_facts).items():
+        head = kind_counts(data.head_facts)[kind]
+        sys.stderr.write(
+            f"INFO: kind={kind} base_records={count.records} "
+            f"head_records={head.records}\n"
+        )
+    for name, counted in writer_counts(data.base_facts).items():
+        if name in UNREACHABLE:
+            sys.stderr.write(f"INFO: writer={name} not reached: {UNREACHABLE[name]}\n")
+        else:
+            sys.stderr.write(
+                f"INFO: writer={name} base_records={counted.records} "
+                f"base_with_entry={counted.with_entry}\n"
+            )
+    for status in data.statuses:
+        sys.stderr.write(f"INFO: {status_line(status)}\n")
+    sys.stderr.write(
+        f"INFO: changes={len(data.changes)} lost_inputs={len(data.lost)} "
+        f"files_different={len(data.byte_diffs)}\n"
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the sweep; return the exit status."""
+    args = _parser().parse_args(argv)
+    problems = _check_args(args)
+    if problems:
+        for problem in problems:
+            sys.stderr.write(f"ERROR: {problem}\n")
+        return k.EXIT_FAILED
+    try:
+        status = _sweep(args)
+    except SweepError as error:
+        sys.stderr.write(f"ERROR: {error}\n")
+        return k.EXIT_FAILED
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
