@@ -216,7 +216,7 @@ encodings:
   entry with a name only and one with an address only, which the
   headers put side by side as if one person.
 - The other way round, `PKG-INFO` holds what the manifest only marks
-  as `dynamic` (the version in 9 of 20), with the value of that build.
+  as `dynamic` (the version in 10 of 20), with the value of that build.
 
 So neither file wins whole: the manifest is the original for what it
 states as a literal, `PKG-INFO` the only place for what the backend
