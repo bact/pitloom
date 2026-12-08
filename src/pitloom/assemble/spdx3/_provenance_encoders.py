@@ -11,6 +11,7 @@ emission, and :func:`pitloom.core.provenance.parse_provenance_value`.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Sequence
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
@@ -39,6 +40,7 @@ from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
+    escape_lone_surrogates_in,
     holds_display_escape,
 )
 from pitloom.export.spdx3_json import require_spdx_id
@@ -92,11 +94,22 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     only. Two keys of one object that escape to the same text are one
     entry, the later in key order (that function's rule).
 
-    For a ``fields`` provenance statement and an enrichment statement
-    only. Never the artifact-metadata statement, which keeps the text as
-    read (it is what undoes this escape), nor a statement naming elements
-    by ``spdxId``."""
-    text = canonical_json(statement)
+    For a ``fields`` provenance statement, an enrichment statement and a
+    conflict record only. Never the artifact-metadata statement, which
+    keeps the text as read (it is what undoes this escape), nor a
+    statement naming elements by an ``spdxId`` a fragment gave (a
+    unification statement): such an id may hold a control, and must stay
+    as the fragment spells it. The escape walks every string, a conflict
+    record's ``ref`` too: that is an id the build minted
+    (:func:`~pitloom.core.models.generate_spdx_id`, its controls
+    percent-encoded) or an SPDX individual's IRI, so it holds no control
+    character and nothing changes.
+
+    A lone surrogate, which no UTF-8 text can hold, is written as text
+    first (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`,
+    on a copy: *statement* is the caller's)."""
+    held, _ = escape_lone_surrogates_in(copy.deepcopy(statement))
+    text = canonical_json(held)
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)
 

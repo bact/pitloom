@@ -34,9 +34,20 @@ and this project adheres to
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#NNN])
 
+### Fixed
+
+- Invisible and bidi controls in a conflict record's candidate values and
+  sources are escaped as in other provenance statements ([#702])
+- A lone surrogate in a provenance, conflict or enrichment value is written as
+  text, no longer a crash ([#702])
+
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
+<<<<<<< HEAD
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
+=======
+[#702]: https://github.com/bact/pitloom/pull/702
+>>>>>>> origin/main
 
 ## [0.25.2] - 2026-12-03
 
