@@ -155,8 +155,8 @@ Each seen in a run unless marked "read"; none is fixed by this plan.
 
 ## The owner's answers
 
-Eleven questions in [questions.md](questions.md) and its second page (Q11 a reading to
-confirm). Nine are ruled (owner, 2026-12-09; each under its question):
+Eleven questions in [questions.md](questions.md) and its second page (Q11
+put as a reading to confirm; confirmed). All eleven are ruled (owner, 2026-12-09; each under its question):
 Q1 B (a Hub model's `name` from the API's `#/id` when the Hub
 answered), Q2 A (JSON Pointer from the root for a card's front matter
 and the API answer), Q3 B (`Container` the repository's page URL, the
@@ -167,7 +167,10 @@ Q7 A (`minimal` keeps more; R-3 amended), Q8 C (the Git commit in an
 `swhid` and in the download location), Q9 (the run-record key
 `asked`: a revision or a version asked for and not written, an
 address that differs from the one read;
-`Rule: default-branch` on the claims). Open, in
-[questions-9-to-11.md](questions-9-to-11.md): Q10, Q11. The
-conversion PR (6.1) needs neither; the output change (6.2) waits for
-both; the Git state (6.3) for none.
+`Rule: default-branch` on the claims), Q10 (the techniques
+`tag-prefix` and `first-paragraph`, both `parsed`; the owner said A
+first, then the mixed pick), Q11 A (two run-record defaults,
+`download_url` for `dataset` and `extra_data.hf.url` for `model`, key
+names proposed; the lookup is in
+[default-lookup.md](../default-lookup.md)). None of the three pull
+requests waits for the owner now.

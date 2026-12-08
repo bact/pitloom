@@ -61,8 +61,8 @@ read in the code.
 | 7 | `model_info` answer not JSON or not of the API's shape | `WARNING:` `hub-response-invalid`; seen | as 4 | `failed`, `source-malformed` |
 | 8 | `HF_HUB_OFFLINE` set (the library's own switch) | `WARNING:` `offline-unusable`, per request | the id and URL only | run record `hub_access: off`; nothing on the element (Q4) |
 | 9 | `HF_ENDPOINT` refused (not https, or with credentials) | `WARNING:` `url-unsafe/hf-endpoint`, once | the id and URL only; nothing asked | run record `hub_access: endpoint-refused`; nothing on the element (Q4) |
-| 10 | `model_info` states no `sha` | `WARNING:` `hub-revision-unpinned` | no version | no outcome (the source was used); the files are read at the default branch: Q9 |
-| 11 | the URL names a revision (`/tree/<rev>`) | `WARNING:` `hub-revision-unpinned/url` | the default branch read; nothing says so | both revisions recorded (C8): the keys are Q9 |
+| 10 | `model_info` states no `sha` | `WARNING:` `hub-revision-unpinned` | no version | no outcome (the source was used); `Rule: default-branch` on each claim of a file read (Q9, ruled) |
+| 11 | the URL names a revision (`/tree/<rev>`) | `WARNING:` `hub-revision-unpinned/url` | the default branch read; nothing says so | both revisions recorded (C8): `Rule: default-branch` on the claims, the revision asked for in the run record's `asked` (Q9, ruled) |
 | 12 | a file of the repository is absent (404, 410) | nothing | the fields it would give are absent | nothing (`unavailable`) |
 | 13 | a file times out: one socket operation (30 s) or the whole download (120 s) | `WARNING:` `download-timeout` naming the file and what is not read | the file's fields absent; no trace | `Source: <file> \| Kind: card or repository \| Container: <repository> \| Outcome: failed \| Reason: over-hub-timeout` (30 s) or the reason of the 120-second setting (`hub_file_timeout`, name proposed) |
 | 14 | a file: HTTP error, connection error | `WARNING:` `download-network-failed` | as 13 | `failed`, `download-network-failed`; `access-denied` for 401, 403 |
@@ -82,7 +82,7 @@ what happened (row 23 leaves a cut value). Seen in a run: 4, 5, 7, 20,
 15, 21, 22 and 23 follow Q5 (both ruled 2026-12-09); the names of the
 120-second setting (13) and of the flag cap (15) are proposed, not
 ruled; too many redirects (16) has no ruled reason. Rows 1 to 3 end the
-run; rows 10 and 11 are no failure (Q9, open); row 12 is rightly silent.
+run; rows 10 and 11 are no failure (Q9, ruled); row 12 is rightly silent.
 
 ## The PyPI address route
 

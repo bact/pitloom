@@ -11,7 +11,11 @@ SPDX-License-Identifier: CC0-1.0
 See also: [flip.md](flip.md) (the design of the
 flip and the table of rulings, by id),
 [content-facts.md](content-facts.md) (the step
-plan).
+plan), [default-lookup.md](../default-lookup.md) (the two layers, an
+element's entry and a run-record default, and how a reader looks a
+field up: a shared principle drawn from RR-3 to RR-8 and O-13 to O-18;
+also the exception to R-3 ruled 2026-12-09: at `minimal` an entry that
+overrides a run-record default is never dropped).
 
 The owner's rulings on the flip and the run record, in the words recorded
 when each was made, moved here word for word from the flip page. A line

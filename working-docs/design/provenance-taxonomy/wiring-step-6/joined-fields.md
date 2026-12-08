@@ -62,7 +62,7 @@ gave the domain `text-generation` with no entry of its own).
 | the card's `datasets` over the API's `dataset:` tags | `_extract_datasets` | the tags, unread | none: the tags are another source that was not used |
 | card `language` items that YAML reads as `False` (`no` unquoted), and empty items | `_build_extra_lists` | those items | `Change` not needed: the item is no language as read; to check at the build whether `no` (Norwegian) is lost (a fault of the value, not of the entry) |
 | `model_max_length` of 10**20 or more (a library's "no limit") | `_populate_tokenizer_info` | the value | none: the sentinel is not a length |
-| the first prose paragraph of the card, cut to 500 | `card_description` | the rest of the card | `card-paragraph`, `Change: cut` |
+| the first prose paragraph of the card, cut to 500 | `card_description` | the rest of the card | `first-paragraph`, `Change: cut` |
 | a repeat of a dataset, a page and its id as one dataset | `hub_card_datasets` | the repeat | location of the entry kept |
 
 One case is not a selection but a value with no source: a dataset named

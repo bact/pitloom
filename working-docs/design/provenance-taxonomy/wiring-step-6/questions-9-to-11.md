@@ -13,8 +13,9 @@ how each question was searched for first, and what was not checked),
 [remote-routes.md](remote-routes.md) (the step page),
 [pull-requests.md](pull-requests.md).
 
-Status (2026-12-09): Q9 is ruled (owner; both halves, with the key
-`asked`); Q10 and Q11 are open.
+Status (2026-12-09): all three are ruled (owner): Q9 (both halves,
+with the key `asked`), Q10 (`tag-prefix`, `first-paragraph`), Q11 (A,
+two run-record defaults). No step 6 question is open.
 
 ## Q9. The keys of "a revision asked for, and another read"
 
@@ -223,7 +224,16 @@ for the prefix cut: the step kinds are closed ([change.md](../change.md),
 
 Recommendation: A.
 
-Open: not ruled yet.
+### Ruled (owner, 2026-12-09): `tag-prefix` and `first-paragraph`
+
+The owner first said A, then "switch to mixed"; the second word
+stands. "Mixed" was this session's pick of one name from each option:
+`tag-prefix` from A and `first-paragraph` from B (in place of
+`card-paragraph`), both class `parsed`. Not chosen: A as a
+whole, B as a whole. This session's reason for the mixed pick, on
+which the owner did not comment: `first-paragraph` can serve a README
+that is not a card later. Not registered yet: PR 6.2 registers both
+([method.md](../method.md), "Techniques").
 
 ## Q11. To confirm: the composed-value ruling reaches step 6
 
@@ -248,4 +258,16 @@ each element". Its heading names steps 3 to 5.
 Recommendation: A; nothing in the ruling's reasons is particular to
 steps 3 to 5.
 
-Open: not ruled yet.
+### Ruled (owner, 2026-12-09): A
+
+The ruling on a value the tool composes reaches step 6: two run-record
+defaults, `download_url` (`applies_to` `dataset`) and
+`extra_data.hf.url` (`applies_to` `model`). The key names are still
+this session's proposal (O-15), not ruled. Not chosen: B.
+
+The owner added: "the layers and lookup criteria should be noted
+somewhere. it will be shared principle." Noted in
+[default-lookup.md](../default-lookup.md), with the lookup as it was
+put to the owner and what of it is built. The owner also said a user
+may be able to adjust defaults later; no design exists, and it is not
+planned work.

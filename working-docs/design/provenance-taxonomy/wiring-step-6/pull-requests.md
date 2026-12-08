@@ -23,7 +23,7 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 | --- | --- | --- | --- |
 | 6.0 | the sweep learns the three routes offline (below); a baseline note | none | nothing |
 | 6.1 | typed claims at H1 to H16, D1 to D4, A1, A2, A5 to A8, printed as today's strings | none | PR 2.3b, or a printer of today's string that 2.3b keeps (merge points, below) |
-| 6.2 | the Hub entries, A2 and A5 in the claim form; on the PyPI address route the package's download location becomes the file URL fetched (Q6, a value change); the PyPI entries for values no element holds dropped (A1, A3, A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; `minimal` by kind (Q7); the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | Q10, Q11 (Q1 to Q7 and Q9 ruled 2026-12-09; the run-record key `asked` for a version spelled otherwise and for an address that differs from the one read) |
+| 6.2 | the Hub entries, A2 and A5 in the claim form; on the PyPI address route the package's download location becomes the file URL fetched (Q6, a value change); the PyPI entries for values no element holds dropped (A1, A3, A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; `minimal` by kind (Q7); the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | nothing from the owner (Q1 to Q7, Q9 to Q11 ruled 2026-12-09; the run-record key `asked` for a version spelled otherwise and for an address that differs from the one read) |
 | 6.3 | the Git route writes the commit (an `swhid` and the download location, Q8) and the ref asked for; the Hub's revision asked for in the run record's `asked` (Q9), as is a Git address that differs from the one cloned | adds and changes values | none (Q3, Q8, Q9 ruled 2026-12-09) |
 
 No release from `main` in between, as for every step.
@@ -56,15 +56,14 @@ What stays a plain string in 6.1: `AiModelMetadata.provenance`,
 One real "before" for each kind of change (from the runs of
 [inventory.md](inventory.md) and [git-and-pypi.md](git-and-pypi.md));
 each "after" drawn by hand from [claims.md](claims.md), trimmed, using
-the rulings of [questions.md](questions.md) (Q1 to Q8), of
-[questions-9-to-11.md](questions-9-to-11.md) (Q9) and the proposals
-for the open Q10 and Q11.
+the rulings of [questions.md](questions.md) (Q1 to Q8) and of
+[questions-9-to-11.md](questions-9-to-11.md) (Q9 to Q11).
 
 **(a) One label becomes three** (H2, H3; base run):
 
 ```text
 before  description: Source: Hugging Face Hub | Field: model card
-after   description: Source: README.md | Kind: card | Container: https://huggingface.co/demo-org/demo-model | Asserter: originator | Method: parsed | Technique: card-paragraph | Basis: declared
+after   description: Source: README.md | Kind: card | Container: https://huggingface.co/demo-org/demo-model | Asserter: originator | Method: parsed | Technique: first-paragraph | Basis: declared
 before  type_of_model: Source: Hugging Face Hub | Field: config.json (model_type)
 after   type_of_model: Source: config.json | Kind: repository | Container: https://huggingface.co/demo-org/demo-model | Location: #/model_type | Asserter: originator | Basis: declared
 ```
@@ -100,8 +99,9 @@ after   doi: Source: Hugging Face Hub API | Kind: registry | Location: #/tags/2 
 ```
 
 **(f) A composed value gets a default** (a dataset named by a bare id;
-ruling on a value the tool composes, which reaches step 6 only if Q11
-is ruled so; key names proposed, O-15; the `applies_to` words ruled, O-16):
+ruling on a value the tool composes, which reaches step 6 by Q11, ruled
+A; key names proposed, O-15; the `applies_to` words ruled, O-16; the
+lookup: [default-lookup.md](../default-lookup.md)):
 
 ```text
 before  download_url: (no entry; value https://huggingface.co/datasets/org/data-one)
@@ -120,7 +120,7 @@ after   "source_outcome": ["Source: Hugging Face Hub API | Kind: registry | Outc
 
 ```text
 before  description: Source: Hugging Face Hub | Field: model card   (value cut at 500, nothing said)
-after   description: ... | Technique: card-paragraph | Change: cut | ...
+after   description: ... | Technique: first-paragraph | Change: cut | ...
         "source_outcome": ["Source: README.md | Kind: card | Container: ... | Outcome: partial | Reason: over-reader-field-limit | Note: description, limit 500 characters"]
 ```
 
@@ -168,8 +168,12 @@ of these values as properties is a later idea, outside this redesign
 Also in 6.2, with no example: `minimal` by kind (Q7, ruled A: the
 transparent kinds gain `card` and `repository`, `registry` claims are
 kept, so the Hub API's claims are kept where today they are dropped; R-3
-as amended allows more, never fewer); the techniques
-of [claims.md](claims.md) registered (Q10, open); the reasons
+as amended allows more, never fewer; and, ruled 2026-12-09, an entry
+that overrides a run-record default is never dropped at `minimal`, so a
+`download_url` read from a card keeps its entry:
+[default-lookup.md](../default-lookup.md), section 4); the techniques
+`tag-prefix` and `first-paragraph` to be registered (Q10, ruled) and
+`identifier-composition` (proposed, not ruled); the reasons
 `over-hub-timeout`, `over-hub-fetch-limit` and `address-refused` and the
 settings `hub_access` (Q4) and `hub_fetch_limit` (Q5) registered, with
 the catalogue's codes mapped
