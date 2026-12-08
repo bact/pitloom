@@ -154,8 +154,8 @@ file read, of dependencies too, may come later (CLI flag and
 
 **Ruled (owner, 2026-12-08): the names.** The outcome is `inconclusive`;
 its reasons are `several-texts`, `partial-notice`, `near-miss`,
-`tie-unbroken`, `no-match` and `names-no-license`. The row in the table
-of [basis.md](basis.md#outcome-of-a-source) is still to be written.
+`tie-unbroken`, `no-match` and `names-no-license`. Its row is in the
+table of [basis.md](basis.md#outcome-of-a-source).
 
 **Ruled (owner, 2026-12-08): why nothing is concluded.** One value on
 the conflict record ([conflict.md](conflict.md)). When the cause is one

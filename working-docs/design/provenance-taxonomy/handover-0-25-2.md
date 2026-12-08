@@ -215,7 +215,8 @@ structure are written into the pages.
 - `_reasons.py`: the reasons, their six classes and the catalogue-code
   table.
 - `_defaults.py`: default asserter, basis, method and licence slot.
-- `_check.py`: the rules code can check, as problem lists.
+- `_check.py`, `_check_conflict.py`: the rules code can check, as
+  problem lists (a claim and an outcome; a conflict record).
 - `_string.py`: the claim string, its parser and the JSON record of a
   claim.
 - `_legacy.py`, `_legacy_labels.py`, `_legacy_methods.py`: today's
@@ -235,3 +236,13 @@ Still open:
   the stand-in; so no written key for why nothing is concluded.
 - The six reason class names (`fault`, `limit`, `policy`, `denied`,
   `reference`, `not-able`) are provisional.
+- A rule for the wiring step: a `Source` label that is a path is written
+  project-relative in POSIX form, through
+  `pitloom.core.project.project_relative_or_fallback`, never absolute or
+  with backslashes, or the SBOM differs by operating system. Today
+  `_license_claims.statement_source` uses `statement.path` as given.
+- A licence a source names without declaring it is passed over also
+  beside a concluded licence (ruled 2026-12-08): so a tie that a stated
+  id breaks lists the tied licence that lost, passed over with the
+  file's reason `tie-unbroken`; the one concluded is not listed as passed
+  over (ruled 2026-12-08).

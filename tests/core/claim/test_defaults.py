@@ -274,3 +274,32 @@ def test_licence_slot(
     """R14: the licence relationship by asserter; an `sbom-tool` match on a
     linked document makes none (each condition alone)."""
     assert licence_slot(asserter, kind) == expected
+
+
+#: The "Fixed by the element's state" column of asserter.md's field table,
+#: by row key: "yes" and "it is the commit" are True, "no" False, "not
+#: stated by the Hub's library" None; the PyPI row whose column splits
+#: gives ``upload_time`` yes and the rest no.
+_PAGE_FIXED: dict[str, bool | None] = {
+    "pypi-info": True,
+    "pypi-file-digests": True,
+    "pypi-upload-time": True,
+    "pypi-release-state": False,
+    "hub-card-data": True,
+    "hub-sha": True,
+    "hub-tags": False,
+    "hub-totals": None,
+    "hub-owner": False,
+    "hub-times": False,
+    "installed-metadata": False,
+    "installed-versions": False,
+}
+
+
+def test_field_table_fixed_column_follows_the_page() -> None:
+    assert {row.key: row.fixed for row in FIELD_DEFAULTS} == _PAGE_FIXED
+
+
+def test_no_source_read_is_sbom_tool() -> None:
+    """A claim with no source is ``sbom-tool`` by ``read`` too."""
+    assert default_asserter(None, v.READ) == v.SBOM_TOOL

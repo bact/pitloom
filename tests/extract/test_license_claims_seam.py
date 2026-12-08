@@ -185,6 +185,10 @@ CONCLUDED: dict[str, list[LicenseStatement]] = {
     "several-beside-value": [stated("MIT"), SEVERAL],
     "left-out": [BSD_NAME, stated("BSD-3-Clause")],
     "tie-settled": [stated("MIT"), TIE, BSD_NAME],
+    "near-miss-concluded": [
+        stated("GPL-2.0"),
+        made(typed.NEAR_MISS, candidates=("GPL-2.0-or-later",)),
+    ],
     "agree": [stated("BSD-3-Clause"), made(typed.ID, expression="BSD-3-Clause")],
 }
 

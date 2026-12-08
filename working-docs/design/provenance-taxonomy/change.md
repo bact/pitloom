@@ -67,12 +67,14 @@ Trust value of `escaped` below are this page's reading, not ruled.
 | `expanded` | The tool added a qualifier or an operator the canonical form needs. | Did the value gain meaning it did not spell out? | the tool's reading, kept apart | `INFO:` or `DEBUG:` by rule; `WARNING:` for an operator |
 | `cut` | The value was shortened to a limit. | Is part of the written value missing? | incomplete | `WARNING:` |
 | `escaped` | The written form cannot hold the text as read, so part of it is written as an escape or a replacement character (`\uXXXX`, U+FFFD). | Does the recorded text differ from the text read only where the format, or a safety rule for display, cannot hold the character? | as written, but not the same text | `WARNING:` |
-
 | `split` | One written value was divided into several. | Did one value become more than one? | the tool's reading, kept apart (this page's reading) | `INFO:` (this page's reading; `author-ambiguous` is a `WARNING:` today) |
 
 An `escaped` claim has no `Written` (this page's reading, not ruled):
 the raw text is exactly what the written form cannot hold. `Change: escaped` says that the recorded
-text is not the text read. `cut` is a `WARNING:` because a value of
+text is not the text read. The claim string's own escaping (a
+backslash, an LF and a CR, which its parser undoes) is part of the
+string form and is not a `Change` step: `escaped` is for a value Pitloom
+changed before writing it (2026-12-08). `cut` is a `WARNING:` because a value of
 which part is missing is a deviation from what the source wrote.
 
 `cut` and `lower-bound` ([basis.md](basis.md)) part by what was

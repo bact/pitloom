@@ -7,10 +7,10 @@
 
 :func:`claim_problems` checks one :class:`~pitloom.core.claim._records.Claim`,
 :func:`outcome_problems` one
-:class:`~pitloom.core.claim._records.SourceOutcome`,
-:func:`conflict_problems` one
-:class:`~pitloom.core.claim._records.ConflictRecord`, and
-:func:`vocabulary_problems` the vocabularies themselves. Each returns its
+:class:`~pitloom.core.claim._records.SourceOutcome`, and
+:func:`vocabulary_problems` the vocabularies themselves;
+:func:`pitloom.core.claim._check_conflict.conflict_problems` checks a
+conflict record with the facet rules of this module. Each returns its
 problems as a tuple of strings in a fixed order, empty when there is none;
 each problem starts with the rule it breaks (``R3: ...``), numbered as in
 the plan of the claim model, and a problem of a candidate with its place
@@ -19,8 +19,10 @@ any rule, and the caller decides what to do with it.
 
 Nothing Pitloom writes reads this module yet.
 
-See also: :mod:`pitloom.core.claim._defaults` (the defaults the rules lean
-on), :mod:`pitloom.core.claim._techniques`, :mod:`pitloom.core.claim._reasons`.
+See also: :mod:`pitloom.core.claim._check_conflict` (the rules of a
+conflict record), :mod:`pitloom.core.claim._defaults` (the defaults the
+rules lean on), :mod:`pitloom.core.claim._techniques`,
+:mod:`pitloom.core.claim._reasons`.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
-from pitloom.core.claim._defaults import default_basis, effective_method, licence_slot
+from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._reasons import reasons_of_outcome
 from pitloom.core.claim._techniques import TECHNIQUES, technique_class
 
@@ -44,7 +46,6 @@ if TYPE_CHECKING:
         Candidate,
         ChangeSteps,
         Claim,
-        ConflictRecord,
         SourceOutcome,
         SourceRef,
     )
@@ -54,7 +55,6 @@ __all__ = [
     "ALLOWED_PAIRS",
     "SHARED_WORDS",
     "claim_problems",
-    "conflict_problems",
     "is_kebab_case",
     "outcome_problems",
     "vocabulary_problems",
@@ -79,6 +79,8 @@ ALLOWED_PAIRS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
 _TOOL_ONLY_BASES: Final = frozenset({v.MEASURED, v.LOWER_BOUND, v.NOT_MEASURED})
 # The bases an `sbom-tool` claim has by its method class (rule 4, "by method").
 _BY_METHOD_BASES: Final = frozenset({v.MEASURED, v.DETECTED, v.INFERRED})
+# The change kinds whose result hangs on the tool's version (method.md).
+_TOOL_CHANGES: Final = frozenset({v.CHANGE_RESPELLED, v.CHANGE_EXPANDED})
 # The method classes whose value is Pitloom's own determination.
 _TOOL_METHODS: Final = frozenset({v.MATCHED, v.DERIVED, v.SYNTHESIZED})
 
@@ -121,7 +123,8 @@ def _facets_of(item: Claim | Candidate, tool: str | None) -> _Facets:
     )
 
 
-def _member(key: str, value: str | None, values: Iterable[str]) -> list[str]:
+def member_problems(key: str, value: str | None, values: Iterable[str]) -> list[str]:
+    """R1: *value*, when given, is one of *values*, the closed list *key*."""
     if value is None or value in values:
         return []
     return [f"R1: {key} {value!r} is not a value of its closed list"]
@@ -130,10 +133,10 @@ def _member(key: str, value: str | None, values: Iterable[str]) -> list[str]:
 def _facet_lists(facets: _Facets) -> list[str]:
     kind = None if facets.source is None else facets.source.kind
     problems = [
-        *_member("Asserter", facets.asserter, v.ASSERTERS),
-        *_member("Basis", facets.basis, v.BASES),
-        *_member("Method", facets.method, v.METHOD_CLASSES),
-        *_member("Kind", kind, v.SOURCE_KINDS),
+        *member_problems("Asserter", facets.asserter, v.ASSERTERS),
+        *member_problems("Basis", facets.basis, v.BASES),
+        *member_problems("Method", facets.method, v.METHOD_CLASSES),
+        *member_problems("Kind", kind, v.SOURCE_KINDS),
     ]
     if facets.technique is not None and not is_kebab_case(facets.technique):
         problems.append(f"R1: Technique {facets.technique!r} is not kebab-case")
@@ -212,8 +215,12 @@ def _technique(facets: _Facets, method: MethodClass | None) -> list[str]:
 
 
 def _tool(facets: _Facets, method: MethodClass | None) -> list[str]:
-    if method == v.MATCHED and facets.tool is None:
+    if facets.tool is not None:
+        return []
+    if method == v.MATCHED:
         return ["R9: a matched claim carries Tool"]
+    if method == v.PARSED and facets.technique == v.TECHNIQUE_LICENSE_NAME:
+        return [f"R9: a {v.TECHNIQUE_LICENSE_NAME} claim carries Tool"]
     return []
 
 
@@ -227,7 +234,10 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[str]:
     return []
 
 
-def _facet_problems(facets: _Facets) -> list[str]:
+def facet_problems(item: Claim | Candidate, tool: str | None) -> list[str]:
+    """The facet rules *item* breaks (R1, R16, R4, R3, R7, R6, R8, R9, R10),
+    *tool* being its one ``Tool``; shared by a claim and a candidate."""
+    facets = _facets_of(item, tool)
     method = effective_method(facets.asserter, facets.method)
     return [
         *_facet_lists(facets),
@@ -255,15 +265,20 @@ def _bounds(claim: Claim) -> list[str]:
     return problems
 
 
-def _rule(rule: str | None) -> list[str]:
+def rule_problems(rule: str | None) -> list[str]:
+    """R1: *rule*, when given, is a selection or conclusion rule."""
     if rule is None or rule in v.SELECTION_RULES or rule in v.CONCLUSION_RULES:
         return []
     return [f"R1: Rule {rule!r} is not a selection or conclusion rule"]
 
 
-def _change(change: ChangeSteps | None, method: MethodClass | None) -> list[str]:
+def _change(
+    change: ChangeSteps | None, method: MethodClass | None, tool: str | None
+) -> list[str]:
     if change is None:
         return []
+    if change.written is None and not change.kinds:
+        return ["R13: a Change with no Written and no step is not written"]
     problems = [
         f"R1: Change {kind!r} is not a value of its closed list"
         for kind in change.kinds
@@ -275,6 +290,8 @@ def _change(change: ChangeSteps | None, method: MethodClass | None) -> list[str]
         for kind in dict.fromkeys(change.kinds)
         if counts[kind] > 1
     )
+    if tool is None and _TOOL_CHANGES.intersection(change.kinds):
+        problems.append("R9: a respelled or expanded step carries Tool")
     if change.written is not None:
         if all(kind == v.CHANGE_FORM for kind in change.kinds):
             problems.append("R13: Written needs a Change step other than form")
@@ -286,19 +303,22 @@ def _change(change: ChangeSteps | None, method: MethodClass | None) -> list[str]
 def claim_problems(claim: Claim) -> tuple[str, ...]:
     """The rules *claim* breaks, in a fixed order: R1 (closed lists,
     kebab-case), R16 (always written), R4 and R3 (Asserter-Basis pairs), R7
-    and R6 (asserter by method), R8 (technique and class), R9 (``matched``
-    carries ``Tool``), R10 (``Source`` and ``Kind``), R11 and R12 (budget,
-    value and reason by basis), R1 for ``Rule``, R13 (``Written``), and the
+    and R6 (asserter by method), R8 (technique and class), R9 (``matched``,
+    ``parsed`` by ``license-name``, carries ``Tool``), R10 (``Source`` and
+    ``Kind``), R11 and R12 (budget, value and reason by basis), R1 for
+    ``Rule``, then for the change R1 (closed list, each kind once), R9 (a
+    ``respelled`` or ``expanded`` step carries ``Tool``) and R13
+    (``Written``; an empty change is not written), and the
     one-``Tool`` rule (:attr:`Claim.tool` and the change's tool, when both
     are set, are equal)."""
     change_tool = None if claim.change is None else claim.change.tool
-    facets = _facets_of(claim, claim.tool or change_tool)
+    tool = claim.tool or change_tool
     method = effective_method(claim.asserter, claim.method)
     problems = [
-        *_facet_problems(facets),
+        *facet_problems(claim, tool),
         *_bounds(claim),
-        *_rule(claim.rule),
-        *_change(claim.change, method),
+        *rule_problems(claim.rule),
+        *_change(claim.change, method, tool),
     ]
     if claim.tool is not None and change_tool not in (None, claim.tool):
         problems.append("Tool: the claim's and the change's Tool differ")
@@ -322,117 +342,6 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[str, ...]:
         )
     if outcome.source.kind is None:
         problems.append("R10: Kind is written on every source")
-    return tuple(problems)
-
-
-def _slot(record: ConflictRecord, candidate: Candidate) -> list[str]:
-    problems = _member("status", candidate.status, v.CANDIDATE_STATUSES)
-    if candidate.slot is None and candidate.status != v.PASSED_OVER:
-        problems.append("R15: a candidate with no slot is passed-over")
-    if candidate.status == v.COEXISTING and candidate.slot != v.DECLARED_LICENSE_SLOT:
-        problems.append("R15: coexisting is only in the declared licence slot")
-    if candidate.status == v.SELECTED and candidate.slot == v.DECLARED_LICENSE_SLOT:
-        problems.append("R15: the declared licence slot takes coexisting values")
-    if record.field == v.LICENSE_FIELD and candidate.slot is not None:
-        kind = None if candidate.source is None else candidate.source.kind
-        expected = licence_slot(candidate.asserter, kind)
-        if candidate.slot != expected:
-            problems.append(
-                f"R14: a licence by {candidate.asserter} fills {expected},"
-                f" not {candidate.slot}"
-            )
-    return problems
-
-
-def _why_passed(candidate: Candidate) -> list[str]:
-    rule, reason = candidate.rule, candidate.reason
-    problems: list[str] = []
-    if rule is not None and rule not in v.SELECTION_RULES:
-        problems.append(f"R15: rule {rule!r} is not a selection rule")
-    if reason is not None and reason not in v.NO_CLAIM_REASONS:
-        problems.append(f"R15: reason {reason!r} is not a no-claim reason")
-    if (rule, reason) != (None, None) and candidate.status != v.PASSED_OVER:
-        problems.append("R15: only a passed-over candidate carries rule or reason")
-    if rule is not None and reason is not None:
-        problems.append("R15: a candidate carries a rule or a reason, not both")
-    return problems
-
-
-def _candidate(record: ConflictRecord, candidate: Candidate) -> list[str]:
-    facets = _facets_of(candidate, candidate.tool)
-    return [
-        *_facet_problems(facets),
-        *_slot(record, candidate),
-        *_why_passed(candidate),
-    ]
-
-
-def _selected(record: ConflictRecord) -> list[str]:
-    counts = Counter(c.slot for c in record.candidates if c.status == v.SELECTED)
-    return [
-        f"R15: slot {slot} has {count} selected candidates"
-        for slot, count in sorted(counts.items(), key=lambda item: str(item[0]))
-        if count > 1
-    ]
-
-
-def _rules(record: ConflictRecord) -> list[str]:
-    problems = [p for _, rule in record.rules for p in _rule(rule)]
-    counts = Counter(slot for slot, _ in record.rules)
-    problems.extend(
-        f"R15: slot {slot} has {count} rules"
-        for slot, count in sorted(counts.items())
-        if count > 1
-    )
-    return problems
-
-
-def _grades(record: ConflictRecord) -> list[str]:
-    problems: list[str] = []
-    size = len(record.candidates)
-    seen: set[tuple[int, int]] = set()
-    for grade in record.grades:
-        first, second = grade.pair
-        key = (min(first, second), max(first, second))
-        if first == second or not (0 <= first < size and 0 <= second < size):
-            problems.append(f"R15: grade pair {grade.pair} names no two candidates")
-        elif key in seen:
-            problems.append(f"R15: grade pair {grade.pair} is graded twice")
-        seen.add(key)
-        problems.extend(_member("grade", grade.grade, v.GRADES))
-    return problems
-
-
-def _envelope(record: ConflictRecord) -> list[str]:
-    problems: list[str] = []
-    if len(record.candidates) < 2:
-        problems.append("R15: a conflict record holds at least two candidates")
-    if record.no_conclusion not in (None, *v.NO_CONCLUSION_REASONS):
-        problems.append(f"R15: no conclusion {record.no_conclusion!r} is not known")
-    if record.kind not in (None, v.CONFLICT_KIND):
-        problems.append(f"R15: kind {record.kind!r} is not {v.CONFLICT_KIND}")
-    if record.schema not in (None, v.CONFLICT_SCHEMA):
-        problems.append(f"R15: schema {record.schema!r} is not {v.CONFLICT_SCHEMA}")
-    return problems
-
-
-def conflict_problems(record: ConflictRecord) -> tuple[str, ...]:
-    """The rules a conflict *record* breaks: per candidate (prefixed with its
-    place) the facet rules of :func:`claim_problems`, its status and slot
-    (R15), for a licence the slot of its asserter (R14), and its selection
-    rule or no-claim reason, one at most and only when ``passed-over``
-    (R15); then at most
-    one ``selected`` per slot, one rule per slot from the registries, the
-    grades, and the record's own keys (R15)."""
-    problems = [
-        f"candidate {place}: {problem}"
-        for place, candidate in enumerate(record.candidates)
-        for problem in _candidate(record, candidate)
-    ]
-    problems.extend(_selected(record))
-    problems.extend(_rules(record))
-    problems.extend(_grades(record))
-    problems.extend(_envelope(record))
     return tuple(problems)
 
 

@@ -12,8 +12,9 @@ none, a source outcome ``inconclusive`` (read, no claim) with its reason.
 :func:`conclusion_claims` does so for every statement of one element and
 adds the ``sbom-tool`` claim of the licence concluded
 (:class:`~pitloom.extract._license_conclude.Conclusion`) and, where the
-statements conflict or nothing is concluded, a conflict record with its
-candidates, their statuses, grades and the rule of each slot.
+statements conflict, nothing is concluded or a licence was passed over, a
+conflict record with its candidates, their statuses, grades and the rule
+of each slot.
 
 Every typed value is mapped to a constant of the vocabularies. A typed
 value with no constant is never dropped silently nor forced into one: it
@@ -96,7 +97,8 @@ _METHODS: Final[Mapping[str, MethodClass | None]] = MappingProxyType(
     {typed.READ: None, typed.MATCHED: vocab.MATCHED}
 )
 
-#: The reason of a statement read that declares none and names licences.
+#: The reason of a statement read that declares none and names licences;
+#: its values are :data:`pitloom.core.claim.NAMING_NO_CLAIM_REASONS`.
 _NAMING: Final[Mapping[str, str]] = MappingProxyType(
     {
         typed.NOTICE: vocab.NO_CLAIM_PARTIAL_NOTICE,
@@ -305,10 +307,10 @@ def _passed_over(
     conclusion: conclude.Conclusion,
     tool: str,
 ) -> _Passed:
-    """The candidates of *statements* that fill no slot: each value left
-    out (it cannot be compared), and, when nothing is concluded, each
-    licence a statement names without declaring it (only the blocker's
-    when one blocks)."""
+    """The candidates of *statements* that fill no slot, in the order of
+    the statements: each value left out (it cannot be compared), and each
+    licence a statement names without declaring it, whether or not a
+    licence is concluded (only the blocker's when one blocks)."""
     found: list[Candidate] = []
     unmapped: list[Unmapped] = []
     blocks = conclusion.reason == conclude.STATEMENT_BLOCKS
@@ -325,14 +327,16 @@ def _passed_over(
             rule = vocab.RULE_NOT_COMPARABLE
             found.append(_candidate(claim, vocab.PASSED_OVER, None, rule=rule))
             continue
-        named = conclusion.expression is None and statement.outcome in _NAMING
         place = statement.path or statement.label
-        if not named or (blocks and place != conclusion.blocked_by):
+        if statement.outcome not in _NAMING or (
+            blocks and place != conclusion.blocked_by
+        ):
             continue
         reason = _NAMING[statement.outcome]
         for licence in statement.candidates:
-            # Named by the reading, never declared by the source: the
-            # detection is Pitloom's own.
+            if licence == conclusion.expression:  # the concluded one lost nothing
+                continue
+            # Named by the reading, never declared: the detection is Pitloom's.
             claim = replace(
                 _facets(statement, source, licence, tool),
                 asserter=vocab.SBOM_TOOL,
@@ -412,9 +416,9 @@ def _conflict(
     element: str | None,
 ) -> tuple[ConflictRecord | None, tuple[Unmapped, ...]]:
     """The conflict record of the *declared* claims, the candidates
-    *passed* over and the *concluded* claim: made when two candidates of
-    the originator stand and either nothing is concluded or one was
-    passed over."""
+    *passed* over and the *concluded* claim, in that order: made when two
+    candidates stand and either nothing is concluded or one was passed
+    over."""
     candidates = [
         _candidate(c, vocab.COEXISTING, vocab.DECLARED_LICENSE_SLOT)
         for _, c in declared

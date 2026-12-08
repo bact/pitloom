@@ -178,6 +178,8 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
         " |" * 50_000,
         "Resolution-" + "9" * 100_000 + ": x",
         "Change: " + "form," * 20_000,
+        "Note: " + chr(0x5C) * 100_000,
+        "Note: " + (chr(0x5C) + "u000") * 20_000,
     ],
     ids=[
         "long-note",
@@ -188,6 +190,8 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
         "half-seps",
         "huge-n",
         "change",
+        "backslashes",
+        "near-escapes",
     ],
 )
 def test_parse_time_is_linear_on_a_long_input(text: str) -> None:
@@ -195,6 +199,22 @@ def test_parse_time_is_linear_on_a_long_input(text: str) -> None:
     start = time.monotonic()
     parse_claim_string(text, field="f")
     assert time.monotonic() - start < 2.0
+
+
+def test_a_six_digit_number_is_read() -> None:
+    """The longest ``n`` read has six digits (seven is an unknown key): the
+    value is kept, and only the gap before it is a problem."""
+    parsed = parse_claim_string("Resolution-123456: x", field="f")
+    assert parsed.claim.resolutions == ("x",)
+    assert parsed.problems == (StringProblem(PROBLEM_NUMBERING, 1),)
+
+
+def test_a_change_of_bad_kinds_only_reads_as_no_change() -> None:
+    """An empty change is never made: every kind bad and no ``Written``
+    reads as no change, the bad value reported."""
+    parsed = parse_claim_string("Change: guessed", field="f")
+    assert parsed.claim.change is None
+    assert parsed.problems == (StringProblem(PROBLEM_BAD_VALUE, 1),)
 
 
 def test_a_repeated_change_kind_is_kept_once() -> None:

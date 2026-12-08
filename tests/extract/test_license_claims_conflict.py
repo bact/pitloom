@@ -25,6 +25,7 @@ from pitloom.core.claim import (
     CONCLUSION_SOLE_STATEMENT,
     CONCLUSION_STATED_TIE,
     CONCLUSION_STATEMENTS_AGREE,
+    CONCLUSION_VARIANT_DEFAULT,
     DECLARED,
     DECLARED_LICENSE_SLOT,
     DETECTED,
@@ -304,7 +305,7 @@ def test_several_texts_beside_a_value_list_both() -> None:
 
 @pytest.mark.parametrize(
     "statements",
-    [[NEAR], [stated("MIT"), TIE]],
+    [[NEAR], [stated("MIT"), made(typed.ID, expression="MIT")]],
     ids=["one-candidate", "concluded-nothing-passed"],
 )
 def test_no_record_for_one_candidate_or_a_plain_conclusion(
@@ -313,12 +314,49 @@ def test_no_record_for_one_candidate_or_a_plain_conclusion(
     assert records(*statements).conflict is None
 
 
-def test_a_tie_a_stated_id_settles_is_no_candidate() -> None:
+def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:
+    """The file's own reading names both and declares neither; the one the
+    stated id settles on is concluded, so only the other is passed over
+    (ruled 2026-12-08); the candidates passed over keep the statements'
+    order."""
     found = records(stated("MIT"), TIE, BSD_NAME)
     record = found.conflict
     assert record is not None
-    assert [c.value for c in record.candidates] == ["MIT", "BSD License", "MIT"]
-    assert record.rules[-1] == (CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE)
+    assert [(c.value, c.status, c.rule, c.reason) for c in record.candidates] == [
+        ("MIT", COEXISTING, None, None),
+        ("JSON", PASSED_OVER, None, NO_CLAIM_TIE_UNBROKEN),
+        ("BSD License", PASSED_OVER, RULE_NOT_COMPARABLE, None),
+        ("MIT", SELECTED, None, None),
+    ]
+    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE),)
+    assert record.no_conclusion is None
+
+
+def test_a_near_miss_beside_a_concluded_licence_is_passed_over() -> None:
+    """A bare ``GPL-2.0`` concludes ``GPL-2.0-only`` by ``variant-default``;
+    the licence file's near miss of ``GPL-2.0-or-later`` is still listed,
+    passed over with its reason (ruled 2026-12-08)."""
+    near = made(typed.NEAR_MISS, candidates=("GPL-2.0-or-later",))
+    file_source = SourceRef(label="LICENSE", kind=KIND_PACKAGE_FILE)
+    found = records(stated("GPL-2.0"), near, sources=(PYPROJECT, file_source))
+    record = found.conflict
+    assert record is not None
+    assert [
+        (c.value, c.status, c.slot, c.asserter, c.basis, c.method, c.reason)
+        for c in record.candidates
+    ] == [
+        ("GPL-2.0", COEXISTING, DECLARED_LICENSE_SLOT, ORIGINATOR, DECLARED)
+        + (None, None),
+        ("GPL-2.0-or-later", PASSED_OVER, None, SBOM_TOOL, DETECTED)
+        + (MATCHED, NO_CLAIM_NEAR_MISS),
+        ("GPL-2.0-only", SELECTED, CONCLUDED_LICENSE_SLOT, SBOM_TOOL, INFERRED)
+        + (SYNTHESIZED, None),
+    ]
+    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_VARIANT_DEFAULT),)
+    assert (record.grades, record.no_conclusion) == ((), None)
+    assert found.claims[-1].value == "GPL-2.0-only"
+    assert [o.reason for o in found.outcomes] == [NO_CLAIM_NEAR_MISS]
+    assert found.unmapped == ()
 
 
 def test_a_rule_with_no_constant_is_reported_and_not_written() -> None:

@@ -44,6 +44,10 @@ from pitloom.extract._license_detect import CITATION_CFF, CODEMETA_JSON
 from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
+# These tests read repository files, which a Windows checkout may hold with
+# CRLF line ends (read_text() reads every line end as LF).
+pytestmark = pytest.mark.platform
+
 _SRC = Path(__file__).parents[3] / "src" / "pitloom"
 _PREFIX = "Source: "
 _FIXED = {row.legacy for row in LEGACY_LABELS if not row.pattern}

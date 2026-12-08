@@ -37,6 +37,10 @@ from pitloom.core.claim._legacy import (
 from pitloom.core.claim._legacy_methods import AREAS, LANDINGS, LegacyMapping
 from pitloom.core.evidence import EVIDENCE_LEVELS, REASON_CODES
 
+# These tests read repository files, which a Windows checkout may hold with
+# CRLF line ends (read_text() reads every line end as LF).
+pytestmark = pytest.mark.platform
+
 _SRC = Path(__file__).parents[3] / "src" / "pitloom"
 _FAMILIES = ("method", "role", "evidence", "reason", "label", "key")
 _BY_CLASS = {

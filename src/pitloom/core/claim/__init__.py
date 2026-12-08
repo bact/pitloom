@@ -13,7 +13,8 @@ provisional names and the constants every module shares),
 :mod:`pitloom.core.claim._techniques` (the technique registry),
 :mod:`pitloom.core.claim._reasons` (reasons and their classes),
 :mod:`pitloom.core.claim._defaults` (default asserter and basis),
-:mod:`pitloom.core.claim._check` (the rules code can check),
+:mod:`pitloom.core.claim._check` and
+:mod:`pitloom.core.claim._check_conflict` (the rules code can check),
 :mod:`pitloom.core.claim._string` (the claim string and JSON record) and
 :mod:`pitloom.core.claim._legacy` (today's values in the new model). This
 package re-exports the public names of each; import them from here, never
@@ -30,11 +31,11 @@ from pitloom.core.claim._check import (
     ALLOWED_PAIRS,
     SHARED_WORDS,
     claim_problems,
-    conflict_problems,
     is_kebab_case,
     outcome_problems,
     vocabulary_problems,
 )
+from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._defaults import (
     CALLER_ARGUMENTS,
     FIELD_DEFAULTS,
@@ -154,6 +155,7 @@ from pitloom.core.claim._vocab import (
     MATCHED,
     MEASURED,
     METHOD_CLASSES,
+    NAMING_NO_CLAIM_REASONS,
     NO_CLAIM_NAMES_NO_LICENSE,
     NO_CLAIM_NEAR_MISS,
     NO_CLAIM_NO_MATCH,
@@ -314,6 +316,7 @@ __all__ = [
     "MEASURED",
     "METHOD_CLASSES",
     "MethodClass",
+    "NAMING_NO_CLAIM_REASONS",
     "NOT_MEASURED",
     "NO_CLAIM_NAMES_NO_LICENSE",
     "NO_CLAIM_NEAR_MISS",

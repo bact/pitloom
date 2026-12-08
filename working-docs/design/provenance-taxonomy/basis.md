@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -386,7 +386,7 @@ key. A free-text reason moves to `Note`.
 ## Outcome of a source
 
 What happened when Pitloom went to a source, for a field of any kind.
-Three are recorded; `unavailable` stays silent (absent data is not an
+Four are recorded; `unavailable` stays silent (absent data is not an
 error).
 
 The outcome is recorded per source, on the element: a source Pitloom
@@ -406,6 +406,7 @@ the content-fact case is written, as below.
 | `unavailable` | nothing | same |
 | `refused` | one record for the source, with its reason; for a content fact, `not-measured` with `over-cap` (written today) | `not-measured` only |
 | `failed` | one record for the source, with its reason; for a content fact, `not-measured` with `download-timeout`, `download-network-failed`, `file-unreadable` or `dir-unlistable` | `not-measured` only |
+| `inconclusive` | one record for the source, read and giving no claim, with its reason from the second closed list of [reason.md](reason.md) (`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`); ruled 2026-12-08 | (new) |
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled

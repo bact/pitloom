@@ -29,9 +29,14 @@ The grammar:
   parser fills :attr:`Claim.tool` only.
 - ``None`` and an empty tuple are not written; ``field`` and ``element``
   are not part of the string.
-- The string is one line: an LF or CR in a value is written as
-  ``\\u000a`` or ``\\u000d``, which the parser reads back as those six
-  characters, not as the line break (the JSON record keeps it).
+- The string is one line, and its own escapes can be told apart from
+  the sanitiser's: each value is escaped first, a backslash as two
+  backslashes, an LF as ``\\u000a`` and a CR as ``\\u000d``, and only
+  then sanitised, so every ``\\uXXXX`` the sanitiser writes (a display
+  control, a lone surrogate) follows a single backslash. The parser undoes
+  these three escapes only, left to right; any other backslash stays as
+  it is. This escaping is part of the string form, not a ``Change`` step
+  (the JSON record needs none: JSON escapes the value).
 
 Nothing Pitloom writes reads this module yet.
 
@@ -42,6 +47,7 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
 
@@ -107,14 +113,24 @@ KEY_ORDER: Final[tuple[str, ...]] = (
 #: The stems written as ``<stem>-<n>``, one segment per value.
 NUMBERED_KEYS: Final[frozenset[str]] = frozenset({"Resolution", "Expansion"})
 
-# LF and CR, which `sanitize_provenance_text` leaves as they are, written
-# as `\uXXXX`, the spelling of its display escape, so a claim string is one
-# line. Not `escape_provenance_comment_part` (it writes `;` so too, which
-# `Superseded` joins with) nor `loggable()` (it masks and quotes: a log
-# message's, not a value's).
-_LINE_BREAKS: Final[dict[int, str]] = {
-    ord(char): f"\\u{ord(char):04x}" for char in "\r\n"
+# The string's own escapes, applied to a value before the sanitiser: LF and
+# CR, which `sanitize_provenance_text` leaves as they are, as `\uXXXX` (the
+# spelling of its display escape), so a claim string is one line; and the
+# backslash itself, so the sanitiser's escapes and a value's own six
+# characters `\u000a` stay apart. Not `escape_provenance_comment_part` (it
+# writes `;` so too, which `Superseded` joins with) nor `loggable()` (it
+# masks and quotes: a log message's, not a value's).
+_ESCAPES: Final[dict[str, str]] = {
+    "\\": "\\\\",
+    "\n": "\\u000a",
+    "\r": "\\u000d",
 }
+_ESCAPE_TABLE: Final = str.maketrans(_ESCAPES)
+_UNESCAPES: Final[dict[str, str]] = {
+    escaped[1:]: char for char, escaped in _ESCAPES.items()
+}
+# One escape of `_ESCAPES`, matched left to right in one pass.
+_ESCAPED: Final = re.compile(r"\\(\\|u000a|u000d)")
 _SEPARATOR: Final = " | "
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
@@ -210,19 +226,31 @@ def _optional(value: str | None) -> tuple[str, ...]:
     return () if value is None else (value,)
 
 
+def _escape(value: str) -> str:
+    """*value* with each backslash, LF and CR written as its escape."""
+    return value.translate(_ESCAPE_TABLE)
+
+
+def _unescape(value: str) -> str:
+    """*value* with each escape :func:`_escape` writes turned back; any
+    other backslash kept as it is."""
+    return _ESCAPED.sub(lambda match: _UNESCAPES[match.group(1)], value)
+
+
 def claim_string(claim: Claim) -> str:
     """*claim* as ``Key: value | Key: value`` on one line, in
-    :data:`KEY_ORDER`, each segment through
-    :func:`pitloom.core.provenance.sanitize_provenance_text` and with each LF
-    and CR escaped; ``""`` for a claim with nothing to write."""
+    :data:`KEY_ORDER`: each value with its backslashes, LFs and CRs escaped,
+    then each segment through
+    :func:`pitloom.core.provenance.sanitize_provenance_text`; ``""`` for a
+    claim with nothing to write."""
     segments: list[str] = []
     for key, values in _values(claim).items():
+        escaped = [_escape(value) for value in values]
         if key in NUMBERED_KEYS:
-            segments += [f"{key}-{n}: {v}" for n, v in enumerate(values, start=1)]
+            segments += [f"{key}-{n}: {v}" for n, v in enumerate(escaped, start=1)]
         else:
-            segments.append(f"{key}: {_CHANGE_SEPARATOR.join(values)}")
-    text = " | ".join(sanitize_provenance_text(segment) for segment in segments)
-    return text.translate(_LINE_BREAKS)
+            segments.append(f"{key}: {_CHANGE_SEPARATOR.join(escaped)}")
+    return _SEPARATOR.join(sanitize_provenance_text(segment) for segment in segments)
 
 
 def claim_record(claim: Claim) -> dict[str, str | list[str]]:
@@ -285,7 +313,7 @@ class _Reader:
             if not colon or not rest.startswith(" "):
                 self.problem(PROBLEM_NO_KEY, index)
                 continue
-            self._key(key, rest[1:], index)
+            self._key(key, _unescape(rest[1:]), index)
 
     def _key(self, key: str, value: str, index: int) -> None:
         stem, dash, digits = key.partition("-")
@@ -363,6 +391,9 @@ class _Reader:
                     self.problem(PROBLEM_BAD_VALUE, found[0])
                 else:
                     kinds.append(kind)
+        if written is None and not kinds:
+            # Every kind was bad: an empty change is never made.
+            return None
         return ChangeSteps(written=written, kinds=tuple(kinds))
 
 
@@ -372,10 +403,13 @@ def parse_claim_string(
     """The :class:`~pitloom.core.claim._records.Claim` for *field* of
     *element* that *text*, a claim string, holds, with the problems met.
 
-    The inverse of :func:`claim_string`: a claim with values that the
+    The inverse of :func:`claim_string`: a claim whose values the
     sanitiser leaves alone (no ``|``, no display control, no lone
-    surrogate), with no LF or CR (each is read back as its escape) and
-    with :attr:`Claim.tool` holding the one ``Tool`` comes back equal.
+    surrogate) and with :attr:`Claim.tool` holding the one ``Tool`` comes
+    back equal, every LF, CR and backslash of a value included. Of a value
+    the sanitiser changed, the sanitised text comes back: a ``|`` as
+    ``/``, a display control or a lone surrogate as the six characters of
+    its ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,
     spaces kept. A segment that cannot be read is left out and reported
     (:class:`StringProblem`); an unknown key is not a note. Linear in the

@@ -313,6 +313,15 @@ NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_NO_MATCH,
     NO_CLAIM_NAMES_NO_LICENSE,
 )
+#: The no-claim reasons of a source that names a licence without declaring
+#: it, so that the licence is a ``passed-over`` candidate (conflict.md,
+#: ruled 2026-12-08): the only reasons a candidate may carry.
+NAMING_NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
+    NO_CLAIM_SEVERAL_TEXTS,
+    NO_CLAIM_PARTIAL_NOTICE,
+    NO_CLAIM_NEAR_MISS,
+    NO_CLAIM_TIE_UNBROKEN,
+)
 
 # Stand-in techniques, a closed list of four (method.md, "Stand-ins").
 StandInTechnique = Literal[

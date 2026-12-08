@@ -301,22 +301,77 @@ def test_record_tool_is_the_one_tool() -> None:
     assert claim_record(claim) == {"tool": "b==2", "written": "w"}
 
 
+# A backslash, built so no formatter or reader mistakes it for an escape.
+_BS = chr(0x5C)
+_RLO = chr(0x202E)
+
+
 @pytest.mark.parametrize(
-    ("brk", "escaped"),
-    [("\n", "\\u000a"), ("\r", "\\u000d"), ("\r\n", "\\u000d\\u000a")],
-    ids=["lf", "cr", "crlf"],
+    ("value", "escaped"),
+    [
+        ("a\nb", "a" + _BS + "u000ab"),
+        ("a\rb", "a" + _BS + "u000db"),
+        ("a\r\nb", "a" + _BS + "u000d" + _BS + "u000ab"),
+        (_BS, _BS + _BS),
+        (_BS + "u000a", _BS + _BS + "u000a"),
+        ("a" + _BS, "a" + _BS + _BS),
+        (_BS + _BS + "\n", _BS * 4 + _BS + "u000a"),
+    ],
+    ids=["lf", "cr", "crlf", "backslash", "literal-escape", "trailing", "mixed"],
 )
-def test_a_line_break_in_a_value_is_escaped_to_one_line(brk: str, escaped: str) -> None:
-    """The string is one line; the parser reads the escape back as written,
-    not as the line break (the documented round-trip limit); the JSON record
-    keeps the break."""
-    claim = Claim(field="f", asserter="ai-agent", note=f"a{brk}b", value=brk)
+def test_a_value_round_trips_through_the_string_exactly(
+    value: str, escaped: str
+) -> None:
+    """The string is one line; its own escapes (backslash, LF, CR) are read
+    back to the value as it was; the JSON record keeps the value."""
+    claim = Claim(field="f", asserter="ai-agent", note=f"<{value}>", value=value)
     text = claim_string(claim)
-    assert brk in str(claim.note)
     assert len(text.splitlines()) == 1
     assert "\r" not in text and "\n" not in text
-    assert text == f"Asserter: ai-agent | Value: {escaped} | Note: a{escaped}b"
+    assert text == f"Asserter: ai-agent | Value: {escaped} | Note: <{escaped}>"
     parsed = parse_claim_string(text, field="f")
     assert not parsed.problems
-    assert (parsed.claim.note, parsed.claim.value) == (f"a{escaped}b", escaped)
-    assert claim_record(claim)["note"] == f"a{brk}b"
+    assert parsed.claim == claim
+    assert claim_record(claim)["value"] == value
+
+
+def test_a_line_feed_and_its_spelling_are_two_strings() -> None:
+    """The escaping is injective: a real LF and the six characters of its
+    escape are written apart."""
+    real = Claim(field="f", asserter="ai-agent", value="\n")
+    spelt = Claim(field="f", asserter="ai-agent", value=_BS + "u000a")
+    assert real.value != spelt.value
+    assert claim_string(real) != claim_string(spelt)
+
+
+def test_a_bar_comes_back_as_a_slash() -> None:
+    """The sanitiser's ``|`` to ``/`` is the one change a round trip shows
+    for a plain value."""
+    claim = Claim(field="f", asserter="ai-agent", value="a|b")
+    text = claim_string(claim)
+    assert text == "Asserter: ai-agent | Value: a/b"
+    parsed = parse_claim_string(text, field="f")
+    assert (parsed.claim.value, parsed.problems) == ("a/b", ())
+
+
+def test_a_display_control_and_its_spelling_stay_apart() -> None:
+    """The value is escaped before the sanitiser: its escape of a display
+    control follows one backslash, a value's own spelling of it two; the
+    parser gives back the sanitiser's six characters, not the code point."""
+    real = Claim(field="f", asserter="ai-agent", value=_RLO)
+    spelt = Claim(field="f", asserter="ai-agent", value=_BS + "u202e")
+    assert real.value != spelt.value
+    assert claim_string(real) == "Asserter: ai-agent | Value: " + _BS + "u202e"
+    assert claim_string(spelt) == "Asserter: ai-agent | Value: " + _BS * 2 + "u202e"
+    assert parse_claim_string(claim_string(real), field="f").claim.value == (
+        _BS + "u202e"
+    )
+    assert parse_claim_string(claim_string(spelt), field="f").claim == spelt
+
+
+def test_a_backslash_the_writer_did_not_double_is_kept() -> None:
+    """A lone backslash before anything but its own escapes is read as
+    written."""
+    text = "Asserter: ai-agent | Value: a" + _BS + "x" + _BS
+    parsed = parse_claim_string(text, field="f")
+    assert (parsed.claim.value, parsed.problems) == ("a" + _BS + "x" + _BS, ())

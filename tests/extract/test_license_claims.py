@@ -28,6 +28,7 @@ from pitloom.core.claim import (
     KIND_PACKAGE_FILE,
     LICENSE_FIELD,
     MATCHED,
+    NAMING_NO_CLAIM_REASONS,
     NO_CLAIM_NAMES_NO_LICENSE,
     NO_CLAIM_NEAR_MISS,
     NO_CLAIM_NO_MATCH,
@@ -336,3 +337,41 @@ def test_the_rows_cover_every_typed_reason_of_no_conclusion() -> None:
 
 def test_a_reason_of_no_conclusion_with_no_constant_is_reported_not_written() -> None:
     assert _no_conclusion("made-up") == (None, (Unmapped("no-conclusion", "made-up"),))
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        made(typed.ID, expression="MIT", written="mit"),
+        LicenseStatement(
+            "License", typed.READ, typed.ID, expression="GPL-2.0-or-later"
+        ),
+    ],
+    ids=["written-matched", "read-not-written"],
+)
+def test_a_change_step_needs_a_read_value_and_its_written_form(
+    statement: LicenseStatement,
+) -> None:
+    """Each side of the condition alone gives no change step."""
+    found = statement_claims(statement, source=MANIFEST_SOURCE, tool=TOOL)
+    assert found.claims[0].change is None
+    assert found.unmapped == ()
+
+
+def test_a_value_of_unknown_source_kind_is_reported_when_no_sources() -> None:
+    """With no *sources* a value's kind is unknown: reported, not guessed."""
+    statements = [stated("MIT"), stated("BSD-3-Clause")]
+    found = conclusion_claims(statements, conclude_module.conclude(statements))
+    assert [u.what for u in found.unmapped] == ["source-kind", "source-kind"]
+
+
+def test_the_naming_reasons_are_the_shared_constant() -> None:
+    """The adapter's reasons for a statement that names licences are the
+    reasons a candidate may carry, each once."""
+    reasons = [
+        outcome.reason
+        for name in get_args(typed.Outcome)
+        for outcome in statement_claims(made(name), source=MANIFEST_SOURCE).outcomes
+        if outcome.reason in NAMING_NO_CLAIM_REASONS
+    ]
+    assert sorted(map(str, reasons)) == sorted(NAMING_NO_CLAIM_REASONS)

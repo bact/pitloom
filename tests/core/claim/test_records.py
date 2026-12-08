@@ -18,6 +18,7 @@ import dataclasses
 import pytest
 
 from pitloom.core.claim import _records
+from pitloom.core.claim._defaults import FIELD_DEFAULTS
 from pitloom.core.claim._records import (
     Candidate,
     ChangeSteps,
@@ -28,6 +29,7 @@ from pitloom.core.claim._records import (
     SourceRef,
     StandIn,
 )
+from pitloom.core.claim._string import PROBLEM_EMPTY, ParsedClaim, StringProblem
 
 _SOURCE = SourceRef(label="LICENSE", kind="package-file")
 
@@ -107,3 +109,18 @@ def test_claim_fields_cover_every_key() -> None:
     }
     names = {f.name for f in dataclasses.fields(Claim)}
     assert names == keys | {"field", "element"}
+
+
+@pytest.mark.parametrize(
+    ("record", "field"),
+    [
+        (StringProblem(PROBLEM_EMPTY, 0), "segment"),
+        (ParsedClaim(claim=Claim(field="f")), "problems"),
+        (FIELD_DEFAULTS[0], "fixed"),
+    ],
+    ids=["string-problem", "parsed-claim", "field-default"],
+)
+def test_the_other_records_are_frozen(record: object, field: str) -> None:
+    """The records of the string and of the defaults are frozen too."""
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(record, field, None)

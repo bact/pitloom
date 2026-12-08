@@ -83,7 +83,9 @@ whether it takes part in a comparison.
 declaring it** (a near miss, a tie, a partial notice, several texts) is
 kept as a candidate of the conflict record with asserter `sbom-tool`,
 basis `detected`, method `matched`, status `passed-over` and no slot:
-the detection is Pitloom's, never the originator's declaration.
+the detection is Pitloom's, never the originator's declaration. This
+holds whether or not a licence is concluded (ruled 2026-12-08): beside a
+concluded licence the record lists it too.
 
 **Ruled (owner, 2026-12-08): why a candidate was passed over** sits on
 the candidate, as `rule` (an eligibility rule such as `not-comparable`)

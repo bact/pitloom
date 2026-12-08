@@ -38,6 +38,10 @@ from pitloom.core.claim._techniques import (
 from pitloom.core.provenance import GENERATED_METHODS
 from tests._provenance_methods import source_methods
 
+# These tests read repository files, which a Windows checkout may hold with
+# CRLF line ends (read_text() reads every line end as LF).
+pytestmark = pytest.mark.platform
+
 _ROOT = Path(__file__).parents[3]
 _HEADING = "## What the `method`"
 _ROW = re.compile(r"^\| `([a-z_-]+)`", re.M)
