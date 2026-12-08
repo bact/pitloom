@@ -22,8 +22,13 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-Status (2026-12-09): a plan, not built, updated to the owner's rulings
-of 2026-12-08 and 2026-12-09. Step 3 wires the model readers,
+Status (2026-12-09): PR 3.0 (in part) and PR 3.1 built, output-neutral,
+on the branch `model-reader-typed-claims`, not merged: the GGUF,
+Safetensors and ONNX readers and the archive listing build typed claims
+and print today's strings (what was built, what was deferred and the
+proof: [pull-requests.md](pull-requests.md), "Built"). PR 3.0a and PR
+3.2 to PR 3.5 are not built. The rest of this page is the plan, updated
+to the owner's rulings of 2026-12-08 and 2026-12-09. Step 3 wires the model readers,
 `src/pitloom/extract/ai_model/`, to the claim model: first
 output-neutral, then one change of output for the claims, then the
 limits and failures, then the type of an ONNX model. It depends on PR

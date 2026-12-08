@@ -18,6 +18,7 @@ import json
 import logging
 import struct
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -621,7 +622,7 @@ def test_a_huge_count_reads_no_more_ids_than_the_file_has_fields(
     calls: list[int] = []
     real = _gguf_datasets._numbered_entry  # pylint: disable=protected-access
 
-    def spy(fields: dict[str, object], index: int, *rest: str) -> object:
+    def spy(fields: dict[str, object], index: int, *rest: Any) -> object:
         calls.append(index)
         return real(fields, index, *rest)
 

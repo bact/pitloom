@@ -102,6 +102,7 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
         "failed": "found: outcome, in the reason download-network-failed",
         "caller": "found: source kind, in the technique caller-frame",
         "split": "found: change kind (provisional), in the technique list-split",
+        "incompatible": "found: grade, in the reason tool-incompatible",
     }
 )
 
@@ -240,6 +241,11 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
         return [problem("kind-missing", "kind")]
+    location = facets.source.location
+    if not isinstance(location, tuple):
+        return []
+    if len(location) < 2:
+        return [problem("location-not-several", "location")]
     return []
 
 

@@ -1,0 +1,76 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A spy on the printer of today's entries, for the facets tests of the
+model readers' typed claims (wiring step 3): every claim a reader writes
+through :func:`~pitloom.core.legacy_entry.legacy_claim_entry`, in order,
+with the string it gave.
+
+See also: tests/extract/ai_model/test_model_reader_claims.py.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core import legacy_entry
+from pitloom.extract.ai_model import _gguf_datasets
+
+
+@dataclass(frozen=True)
+class Written:
+    """One claim written and the entry it gave."""
+
+    claim: cm.Claim
+    entry: str
+
+
+def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
+    """Every claim printed as today's entry from now on: through
+    :func:`~pitloom.core.legacy_entry.record_legacy_claim` (which calls the
+    module's own printer) and the datasets' direct call."""
+    seen: list[Written] = []
+    real = legacy_entry.legacy_claim_entry
+
+    def spy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
+        entry = real(claim, form)
+        seen.append(Written(claim, entry))
+        return entry
+
+    monkeypatch.setattr(legacy_entry, "legacy_claim_entry", spy)
+    monkeypatch.setattr(_gguf_datasets, "legacy_claim_entry", spy)
+    return seen
+
+
+def facets(claim: cm.Claim) -> tuple[object, ...]:
+    """The facets a site sets: the field, the source's label, kind and
+    location, the asserter, the class, the technique, the basis and the
+    change's kinds."""
+    source = claim.source
+    assert source is not None
+    kinds = () if claim.change is None else claim.change.kinds
+    return (
+        claim.field,
+        source.label,
+        source.kind,
+        source.location,
+        claim.asserter,
+        claim.method,
+        claim.technique,
+        claim.basis,
+        kinds,
+    )
+
+
+def written(seen: list[Written], field: str) -> list[tuple[object, ...]]:
+    """The facets of every claim of *field* written, in order, each checked
+    against the claim model's rules."""
+    found = [w.claim for w in seen if w.claim.field == field]
+    for claim in found:
+        assert not cm.claim_problems(claim)
+    return [facets(claim) for claim in found]

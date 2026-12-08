@@ -273,7 +273,8 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # with `_` as `-` (flip-rulings.md, O-14), then the five other reasons
 # written today, then the provisional names of the cases that have none
 # yet (a reader not run, a file outside the project, a missing library or
-# licence database, access denied).
+# licence database, access denied), then the ruled names of the model
+# readers (wiring step 3).
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
 REASON_DOWNLOAD_TIMEOUT: Final = "download-timeout"
@@ -289,6 +290,9 @@ REASON_OUTSIDE_PROJECT: Final = "outside-project"
 REASON_TOOL_MISSING: Final = "tool-missing"
 #: Provisional.
 REASON_ACCESS_DENIED: Final = "access-denied"
+#: A library Pitloom needs is present and does not behave as Pitloom
+#: requires (ruled 2026-12-09); ``Note`` names the library.
+REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
@@ -301,6 +305,7 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_OUTSIDE_PROJECT,
     REASON_TOOL_MISSING,
     REASON_ACCESS_DENIED,
+    REASON_TOOL_INCOMPATIBLE,
 )
 
 # Reasons of the fifth outcome, a source read that gave no claim
