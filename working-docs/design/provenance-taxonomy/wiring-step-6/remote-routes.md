@@ -164,8 +164,9 @@ label the path in it), Q4 A (setting `hub_access`; reason
 `address-refused`), Q5 B (setting `hub_fetch_limit: fixed`), Q6 C (on
 the PyPI address route the download location is the file URL fetched),
 Q7 A (`minimal` keeps more; R-3 amended), Q8 C (the Git commit in an
-`swhid` and in the download location), Q9 (the run-record key `asked`: a revision or a version asked for
-and not written, an address that differs from the one read;
+`swhid` and in the download location), Q9 (the run-record key
+`asked`: a revision or a version asked for and not written, an
+address that differs from the one read;
 `Rule: default-branch` on the claims). Open, in
 [questions-9-to-11.md](questions-9-to-11.md): Q10, Q11. The
 conversion PR (6.1) needs neither; the output change (6.2) waits for

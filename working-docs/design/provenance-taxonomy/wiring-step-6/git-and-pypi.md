@@ -196,4 +196,4 @@ bare file name) (Q3, ruled B).
 
 These are new values in the SBOM, not a conversion of entries: they
 come in their own PR (6.3, [pull-requests.md](pull-requests.md)), after
-Q9 (open).
+Q9 (ruled: the run-record key `asked`).

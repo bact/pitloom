@@ -100,7 +100,8 @@ kind, `version` and `revision`). Ruled: "C with single `asked` key +
 - `target` in it is the address asked for (the Pitloom word for what
   the user pointed at; not `container`, which on a claim says where a
   source file sits).
-- The Hub half above takes this form:
+- The Hub half above takes this form (the field names `revision` and
+  `version` are this session's, shown to the owner in the examples):
   `"asked": {"target": "https://huggingface.co/owner/name", "revision": "main-v2"}`.
 - The PyPI half: a version the URL spells otherwise than PyPI is kept,
   `"asked": {"target": "https://pypi.org/project/demo/", "version": "1.0"}`;
