@@ -97,7 +97,8 @@ def plan(cases: Iterable[Case], only: Iterable[str]) -> list[tuple[Case, str, st
 
 
 def preflight(tree: Tree, scratch: Path) -> str:
-    """The path of the ``pitloom`` that *tree*'s environment imports.
+    """The path of the ``pitloom`` that *tree*'s environment imports, in
+    its POSIX spelling, so the report reads the same on every platform.
 
     Raises:
         SweepError: it is not under the tree's ``src``, or does not start.
@@ -119,7 +120,7 @@ def preflight(tree: Tree, scratch: Path) -> str:
     src = (tree.root / "src").resolve()
     if done.returncode != 0 or src not in imported.resolve().parents:
         raise SweepError(f"{tree.label}: pitloom came from {imported}, not {src}")
-    return str(imported)
+    return imported.as_posix()
 
 
 def _masks(tree: Tree, setting: Setting, work: Path) -> list[tuple[str, str]]:

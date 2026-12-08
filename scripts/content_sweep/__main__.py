@@ -234,7 +234,7 @@ def _run_trees(
     for label, root in zip(("base", "head"), roots, strict=True):
         tree = Tree(label, root.resolve())
         imported = preflight(tree, setting.where)
-        pitloom[label] = imported.replace(str(tree.root), f"<{label}>")
+        pitloom[label] = imported.replace(tree.root.as_posix(), f"<{label}>")
         results[label] = run_tree(tree, runs, setting)
     return pitloom, results
 
