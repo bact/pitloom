@@ -57,8 +57,9 @@ the change steps) are part of the claim and go with it. A costs
 readers that take a dependency's licence provenance from the licence
 element (the licence sweep reads all three places).
 
-**Ruled (owner, 2026-12-09), relayed**: A. A licence claim is written on the package only,
-under `license`; the shared licence element holds no licence entry.
+**Ruled (owner, 2026-12-09), relayed**: A. A licence claim is written
+on the package only, under `license`; the shared licence element holds
+no licence entry.
 
 ### Q2. One pull request or two for the reading and the form
 
@@ -221,9 +222,10 @@ licence file in a subfolder is never read and needs no rule.
 ### Q7. Two declared sources that agree: which stands, and where the match goes
 
 Measured: 39 of 71 elements have a stated licence and a licence file
-that agree today (40 by the typed rule, with numpydoc: [typed-run.md](typed-run.md#result)). The typed side gives two `originator` claims, both
-`declared`, one read and one matched, and a concluded claim with
-`Rule: statements-agree`.
+that agree today (40 by the typed rule, with numpydoc:
+[typed-run.md](typed-run.md#result)). The typed side gives two
+`originator` claims, both `declared`, one read and one matched, and a
+concluded claim with `Rule: statements-agree`.
 
 Ruled: an agreement is written on the claim that stands, as `agrees`,
 listing the other source's label, kind, asserter and basis; "the one

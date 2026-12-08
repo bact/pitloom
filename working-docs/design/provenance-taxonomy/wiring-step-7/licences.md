@@ -21,8 +21,9 @@ step table and the rule of the steps),
 
 Status (2026-12-09): a plan, nothing built; the owner answered all
 seven questions on 2026-12-09 and the plan follows the answers.
-Written on `main` at 00c1801, the runs made on 2026-12-08. Each number names how it was obtained; the list of what was
-not checked is in [questions.md](questions.md#not-checked).
+Written on `main` at 00c1801, the runs made on 2026-12-08. Each number
+names how it was obtained; the list of what was not checked is in
+[questions.md](questions.md#not-checked).
 
 ## What step 7 is
 
