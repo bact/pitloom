@@ -105,6 +105,14 @@ there is a declared one only: D5 and the direction of 2026-12-04) and
 the rule of all 59. The limit of these figures: the root on the project route, installed metadata off. They
 predict nothing for a dependency, a wheel, a model or a Hub route.
 
+The table shows what the modules gave in the run. Under Q4 (ruled
+2026-12-09, [questions.md](questions.md): a `file` table is one
+source) the four `file`-table manifests (etils, mousebender,
+dinglehopper, snowflake-cli), all in the row of 38, move from
+`statements-agree` to `sole-statement` after PR 7.2: 34 in that row,
+36 `statements-agree` and 23 `sole-statement` in all (by subtraction
+from the run's data; not run again).
+
 ## Named fixtures
 
 Paths under `tests/fixtures`; an sdist is named by its folder. Each

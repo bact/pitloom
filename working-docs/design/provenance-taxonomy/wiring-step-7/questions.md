@@ -103,7 +103,8 @@ a directory is a source at all.
 | B | `Outcome: refused \| Reason: lfs-pointer` (Pitloom chose not to fetch) | `Outcome: failed \| Reason: file-unreadable` |
 | C | silent, as today | silent |
 
-Recommended (before the ruling): A.
+Recommended (before the ruling): A. The ruling differs from it for
+the pointer (`refused`, not `failed`).
 
 **Ruled (owner, 2026-12-09; given to another session and relayed
 here, not on a taxonomy page yet).** Pitloom does not follow a Git

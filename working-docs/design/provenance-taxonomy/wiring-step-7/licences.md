@@ -13,14 +13,15 @@ today, W1 to W21, C1 to C3), [typed-run.md](typed-run.md) (the typed
 modules beside today's reader), [no-record.md](no-record.md) (readings
 with no record; the entries without a `Rule`),
 [agreement-conflict.md](agreement-conflict.md) (where two sources are
-compared), [questions.md](questions.md) (questions for the owner; not
-checked), [content-facts.md](../wiring-step-2/content-facts.md) (the
+compared), [questions.md](questions.md) (the seven questions, all answered
+by the owner on 2026-12-09; not checked), [content-facts.md](../wiring-step-2/content-facts.md) (the
 step table and the rule of the steps),
 [handover-0-25-2.md](../handover-0-25-2.md) and
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
 
-Status (2026-12-08): a plan, nothing built. Written on `main` at
-00c1801. Each number names how it was obtained; the list of what was
+Status (2026-12-09): a plan, nothing built; the owner answered all
+seven questions on 2026-12-09 and the plan follows the answers.
+Written on `main` at 00c1801, the runs made on 2026-12-08. Each number names how it was obtained; the list of what was
 not checked is in [questions.md](questions.md#not-checked).
 
 ## What step 7 is
@@ -138,8 +139,10 @@ relationships as well as the form of the provenance.
    members of an expression by canonical id; a statement's path
    through `project_relative_or_fallback`.
 4. **`Claim` gains `agrees`.** The claim model has no such key
-   (read: `core/claim`); it holds a list of sources (label, kind,
-   asserter, basis), `claim_string` writes `Agrees: <source>`, and the
+   (read: `core/claim`); it holds a list of sources, each with the
+   key names of a claim record (`source`, `kind`, `asserter`,
+   `basis`, and where there is a match `method`, `technique`, `tool`:
+   Q7, ruled 2026-12-09), `claim_string` writes `Agrees: <source>`, and the
    `fields/2` reader takes it.
 5. **The sweep is extended** (below).
 
@@ -211,16 +214,18 @@ What changes for a user, each with its ruling:
 | several classifiers of one source stay one statement, joined by `AND`, with the warning | not run | asserter-licence-points.md, "Several licence classifiers in one source" (2026-11-23) |
 | the three Core Metadata headers stay one statement by `source-order`; a difference among them is recorded and warned | not run; today not compared | the same page, the next bullet |
 | the eight rule names in place of the seven | all 59 concluded | D2 |
-| no `Rule` on a matched statement; the `file` table and the licence file read alike | 8 entries, 4 manifests | D2; [no-record.md](no-record.md#the-detection-entries-without-a-rule) |
+| no `Rule` on a matched statement; a `file` table is one source, the manifest's claim, concluded by `sole-statement` (Q4, ruled 2026-12-09) | 8 entries, 4 manifests | D2; [no-record.md](no-record.md#the-detection-entries-without-a-rule) |
 
 Proof: a reversed-reading sweep ("a ruling that reverses a reading
 needs a before/after sweep"): the licence sweep on base and head,
 every move listed by kind, and the inputs that lost every licence
 record listed first. Expected from this plan's run, for the root on
 the project route only: 19 gained concluded, 1 declared moved, 0
-lost. That figure does not cover a dependency: with D11's default off
-some dependencies lose a licence record (below), and the sweep must
-list them. The sweep's stored typed trial covers the installed route
+lost. That figure does not cover a dependency. With D11's setting
+off no dependency loses a licence record (Q5, ruled 2026-12-09: none
+of the 42 here, below); the sweep must show that, by listing any
+dependency whose licence record is lost and finding none. The
+sweep's stored typed trial covers the installed route
 with the files read (31 more of 174 conclude;
 [licence-statements-typed-measure.md](../../../implementation/licence-statements-typed-measure.md));
 what it gives with the files not read was not measured.

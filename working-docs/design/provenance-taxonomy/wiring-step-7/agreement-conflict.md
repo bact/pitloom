@@ -27,7 +27,10 @@ second look at conflicts and licences"): written "on the claim that
 stands, in a key `agrees` that lists each source that gave the same
 value (its label, kind, asserter and basis)"; in the string form
 `Agrees: <source>`. "Of two that agree, the one with the stronger
-basis stands."
+basis stands." Widened on 2026-12-09 ([questions.md](questions.md),
+Q7): an entry has the key names of a claim record (`source`, `kind`,
+`asserter`, `basis`) and may carry `method`, `technique` and `tool`;
+where the bases are equal, the value read as stated stands.
 
 **Conflict** (conflict.md, "Record shape"): the `conflict/2`
 Annotation. Each candidate holds `value`, `status` (`selected`,
@@ -81,6 +84,12 @@ one run):
 | `conflict/1` about a licence | 2: numpydoc (site 1), one dependency (site 2) |
 | Fixtures of the project route where site 5 chose by the stated id | 0 (every concluded rule is `single-text`, `stated-in-file` or `text-variant`) |
 
+Under Q4 (ruled 2026-12-09: a `file` table is one source) the four
+`file`-table manifests (etils, mousebender, dinglehopper,
+snowflake-cli) are among the 39 and are no agreement of two sources
+after PR 7.2: 35 remain (by subtraction from the run's data, not
+recounted by a run).
+
 Site 3 agreed on "4 fields, one fixture" in the earlier run; not
 counted again here (the installed metadata was not the subject of
 this run).
@@ -127,7 +136,7 @@ For `agrees`:
 
 | Site | Missing |
 | --- | --- |
-| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as label, kind, asserter and basis. The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose; ruled 2026-12-09: the stated value stands ([questions.md](questions.md), Q7); the claim model has no `agrees` key yet (read: `core/claim`) |
+| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as `source`, `kind`, `asserter` and `basis`, and may carry its `method`, `technique` and `tool` (Q7). The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose; ruled 2026-12-09: the stated value stands ([questions.md](questions.md), Q7); the claim model has no `agrees` key yet (read: `core/claim`) |
 | 2 | the header that agrees is folded into the file's entry as `Normalized-From`. D7 rules no folding: the header is its own claim, read on its own. The fold is removed in PR 7.2; the header is then the second source of `agrees` |
 | 3 | `values_agree` returns a boolean; the installed metadata's source is not kept on the agreeing branch. It is a comparison of two `originator` values of step 4's field writers, not of licence statements; the typed licence modules do not see it |
 | 5 | the reading keeps the rule and not the stated source that agreed |

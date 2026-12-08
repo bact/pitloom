@@ -67,6 +67,15 @@ licence element shared by several packages keeps the entry of the
 first package that stated it. The element builder also changes the
 string: it appends the normalisation keys (W11).
 
+After PR 7.3 (ruled 2026-12-09: [questions.md](questions.md), Q1) a
+licence claim is on the package only, under `license`. The entries on
+licence elements (106 in the run) and on relationships (2) go. A
+dependency's licence entry sits only on the licence element today, so
+it moves to the dependency's own package: each dependency then has
+its own claim, where today the packages that share an element share
+the entry of the first that stated it. The normalisation keys go with
+the claim, as its change steps.
+
 ## The writers
 
 "Route" names the targets that reach the writer: P a project
