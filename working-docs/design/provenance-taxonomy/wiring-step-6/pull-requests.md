@@ -23,7 +23,7 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 | --- | --- | --- | --- |
 | 6.0 | the sweep learns the three routes offline (below); a baseline note | none | nothing |
 | 6.1 | typed claims at H1 to H16, D1 to D4, A1, A2, A5 to A8, printed as today's strings | none | PR 2.3b, or a printer of today's string that 2.3b keeps (merge points, below) |
-| 6.2 | the Hub entries and A5 in the claim form; the PyPI entries for values no element holds dropped (A1 to A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | Q1 to Q7, Q10 |
+| 6.2 | the Hub entries and A5 in the claim form; the PyPI entries for values no element holds dropped (A1 to A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | Q1 to Q7, Q9 (its PyPI half: `Normalized-From`), Q10, Q11 |
 | 6.3 | the Git route writes the commit and the ref asked for; the Hub's revision asked for beside the one read | adds values | Q3, Q8, Q9 |
 
 No release from `main` in between, as for every step.

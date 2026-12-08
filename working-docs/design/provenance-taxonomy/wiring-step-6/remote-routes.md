@@ -147,6 +147,6 @@ Each seen in a run unless marked "read"; none is fixed by this plan.
 
 ## The owner's answers
 
-Ten questions in [questions.md](questions.md), none answered yet. The
+Eleven questions in [questions.md](questions.md) (Q11 a reading to confirm), none answered yet. The
 conversion PR (6.1) needs none of them; the output change (6.2) needs
-Q1 to Q7 and Q10; the Git state (6.3) needs Q3, Q8 and Q9.
+Q1 to Q7, Q9 (its PyPI half), Q10 and Q11; the Git state (6.3) needs Q3, Q8 and Q9.

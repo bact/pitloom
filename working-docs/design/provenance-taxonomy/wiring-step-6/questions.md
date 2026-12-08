@@ -167,11 +167,16 @@ What is left: where the Hub's fixed limits go.
   lookups too. The exact limit in `Note`.
 - B. The two field cuts under `reader_field_limit`; the file caps and
   the 20 lookups under one new setting, `hub_fetch_limit: fixed`, the
-  limit in `Note`.
+  limit in `Note`. Against it stands the step 3 ruling, "Not chosen:
+  ... a name per kind of limit". B differs in kind, not in grain: the
+  step 3 names are for limits inside a reader of a held file, and
+  these limit what is fetched over the network; the grain stays one
+  setting for many fixed limits, the exact one in `Note`. Whether that
+  difference is enough is the owner's.
 
-Recommendation: B. `reader_model_limit` names a model the reader gave
-up on; a card or a lookup not fetched is not that, and one setting
-covers every fixed fetch limit of the route.
+Recommendation: A, as it keeps the step 3 grouping with no new name,
+reading `reader_model_limit` as "a whole source not read". B if the
+owner holds that a card or a lookup not fetched is no reader limit.
 
 ## Q6. The wheel's selection rule once the PyPI record goes
 
@@ -192,11 +197,12 @@ claim about the file remains.
 - A. It goes with the entry; stderr keeps the pick (`INFO:`).
 - B. It moves to the package's `version` claim from the API (A5),
   beside `Rule: latest`: `Rule: latest, running-environment`.
-- C. It moves to the claim of the package's hash (the Merkle root of
-  the wheel picked), which has no entry today (the hash default).
+Not offered: the rule on a claim of the package's hash (the Merkle root
+of the wheel picked). That would write an entry on a hash Pitloom
+measured, and P-2 of [flip.md](../wiring-step-2/flip.md) rules "a
+measured hash has no entry; the default is stated once".
 
-Recommendation: A. The version is not what was picked, and C would
-write an entry where the default now answers; the pick comes back
+Recommendation: A. The version is not what was picked; the pick comes back
 with the later idea of a file property ([git-and-pypi.md](git-and-pypi.md)).
 
 ## Q7. `minimal` when the label `Hugging Face Hub` splits
@@ -273,8 +279,17 @@ sits") and C8 of [resweep-rulings.md](../resweep-rulings.md)
   commit known, `Rule: default-branch` on each claim of a file read.
 - B. Two claims for the field: the one read, and the one asked for
   with `Asserter: sbom-author` (the user named it).
+- C. Two `Location` values on the claim (the first candidate of open
+  point 2): the ref read and the revision asked for, as a JSON list.
+  Against it: a list of locations means "one value from several keys"
+  (the ruling of step 4 and 6), not "read here, asked there".
+- D. A `Rule` with the revision asked for (the second candidate):
+  `Rule: default-branch` beside the revision named. Against it: `Rule`
+  holds words of a closed list ([README.md](../README.md#keys), "one
+  key with two groups of values"), and a revision is no such word.
 
-Recommendation: A.
+Recommendation: A; `Note` takes free text and carries no meaning a
+reader must parse.
 
 The PyPI half. A URL that spells the version otherwise than PyPI
 (`1.0` for `1.0.0`) writes `Normalized-From: 1.0` today. By
@@ -311,6 +326,26 @@ for the prefix cut: the step kinds are closed ([change.md](../change.md),
 "Six kinds ... Closed").
 
 Recommendation: A.
+
+## Q11. To confirm: the composed-value ruling reaches step 6
+
+Facts: two values on the Hub route are composed by Pitloom, never read:
+`extra_data.hf.url` and the page URL of a dataset named by a bare id
+([claims.md](claims.md), "Composed values").
+
+Nearest: the measured page, "Ruled for steps 3 to 5: a value the tool
+composes": a default in the run record, an entry on an element only
+where its case differs; "Not chosen: an entry for the package URL on
+each element". Its heading names steps 3 to 5.
+
+- A. The ruling reaches step 6: two defaults, `download_url` (applies
+  to `dataset`) and `extra_data.hf.url` (applies to `ai-model`), names
+  proposed.
+- B. Step 6 is outside it: an entry on each element, `sbom-tool`,
+  `synthesized`, `identifier-composition`.
+
+Recommendation: A; nothing in the ruling's reasons is particular to
+steps 3 to 5.
 
 ## Not checked
 

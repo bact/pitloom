@@ -85,9 +85,11 @@ pass, 155 tests, run by a sub-agent): `pypi-url-invalid`,
 `pypi.response-invalid`, `pypi.url-refused`, `pypi.digest-mismatch`,
 `pypi.too-large`, `pypi.save-failed`, `pypi.download-timeout`,
 `pypi.download-failed`, `pypi.too-many-redirects`. So no source
-outcome is needed. What does not end the run is a choice, recorded by
-`Rule`: `latest` (no version named; `INFO:` `release-unpinned`) and
-`running-environment` (the wheel picked) ([git-and-pypi.md](git-and-pypi.md)).
+outcome is needed. What does not end the run is a choice: `latest` (no
+version named; `INFO:` `release-unpinned`), which stays as `Rule:
+latest` on the `version` claim; and `running-environment` (the wheel
+picked), whose only entry goes at 6.2, so where it sits is Q6
+([git-and-pypi.md](git-and-pypi.md)).
 
 ## The Git URL route
 

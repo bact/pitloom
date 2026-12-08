@@ -49,7 +49,9 @@ claim was built or checked by `claim_problems`.
   on an element only where its case differs ("Ruled for steps 3 to 5:
   a value the tool composes", measured page; "Not chosen: an entry for
   the package URL on each element"). The default is keyed by Pitloom's
-  field name (O-15).
+  field name (O-15). That ruling is headed "steps 3 to 5"; applying it
+  to step 6 is this plan's reading, to confirm with the owner
+  ([questions.md](questions.md), Q11).
 - The revision: `Rule: default-branch` on the claim of the field that
   holds the commit, since Pitloom always asks with no revision
   ([source.md](../source.md), C1, and C8 of
@@ -128,7 +130,8 @@ Container: the dataset's repository (Q3).
 
 ## Composed values: run-record defaults
 
-By the ruling on a value the tool composes (measured page), two
+By the ruling on a value the tool composes (measured page; ruled for
+steps 3 to 5, extended to step 6 by this plan's reading, Q11), two
 defaults, names and words proposed (O-15, O-16), each `Asserter:
 sbom-tool | Method: synthesized | Technique: identifier-composition |
 Basis: inferred` (the technique proposed on the measured page, not
