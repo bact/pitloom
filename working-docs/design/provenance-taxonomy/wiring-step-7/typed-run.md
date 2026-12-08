@@ -102,8 +102,8 @@ By what today writes and the rule the typed side gives:
 So on this corpus the wiring changes no licence value, and it changes
 the relationships of 19 elements (a concluded licence where today
 there is a declared one only: D5 and the direction of 2026-12-04) and
-the rule of all 59. The limit of these figures: the root on the project route, installed metadata off. They
-predict nothing for a dependency, a wheel, a model or a Hub route.
+the rule of all 59. The limit of these figures: the root on the
+project route, installed metadata off. They predict nothing for a dependency, a wheel, a model or a Hub route.
 
 The table shows what the modules gave in the run. Under Q4 (ruled
 2026-12-09, [questions.md](questions.md): a `file` table is one
