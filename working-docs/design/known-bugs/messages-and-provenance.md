@@ -171,7 +171,7 @@ entries stay in the last section for history.
   names it. Pre-existing; the catalogue summary states the scope. Give
   each such subject a collector and one line (`PACKAGE=`, `FILE=`).
   The conflict records of those routes are escaped the same way, with
-  no line too (#NNN; only `build_license_elements` passes a collector),
+  no line too (#702; only `build_license_elements` passes a collector),
   and a lone surrogate `display_statement` writes as text is said by no
   `text-malformed` line.
   *Found 2026-12-02, review of #630.*
@@ -180,7 +180,7 @@ entries stay in the last section for history.
   compare values before the display escape, so a raw U+202E and the six
   characters `\u202e` are two candidates that read the same once
   escaped. Compare the escaped text, or say which was kept.
-  *Found 2026-12-09, review of #NNN.*
+  *Found 2026-12-09, review of #702.*
 
 - [ ] **`loom enrich a/..` names the path absolute (S).** Found in the
   0.25.2 docs sweep: its `model-wrong-format` error quotes the resolved

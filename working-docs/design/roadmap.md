@@ -108,7 +108,7 @@ review before each release tag. See
   [known-bugs.md](known-bugs.md) ("Found in review rounds").
 - [ ] **Escape statements a fragment brings**: a merge escapes an
   `Annotation`'s `creationInfo` only, so a fragment's `conflict/1` and
-  `fields` statements pass raw (test in #NNN); its own PR.
+  `fields` statements pass raw (test in #702); its own PR.
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed
   since `v0.24.0` with no pass; tests only. Starts after the provenance

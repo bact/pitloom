@@ -35,13 +35,13 @@ and this project adheres to
 ### Fixed
 
 - Invisible and bidi controls in a conflict record's candidate values and
-  sources are escaped as in other provenance statements ([#NNN])
+  sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
-  text, no longer a crash ([#NNN])
+  text, no longer a crash ([#702])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#702]: https://github.com/bact/pitloom/pull/702
 
 ## [0.25.2] - 2026-12-03
 
