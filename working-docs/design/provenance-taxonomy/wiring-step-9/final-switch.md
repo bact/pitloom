@@ -83,9 +83,11 @@ builders. [inventory.md](inventory.md) lists them by area.
 In step 9 (proposed, from the step table and the pages named in
 [deferred.md](deferred.md)):
 
-1. **The writers no step plan holds**, so that no entry is left for
-   the `legacy` map: file header metadata and the loom library's own
-   entries ([inventory.md](inventory.md#writers-no-step-plan-names);
+1. **The file-header and loom-library writers**, so that no entry is
+   left for the `legacy` map: three fields and the loom library's own
+   entries are on no step page; a fourth, `copyright_text`, is step 7's
+   with its writer not inventoried there
+   ([inventory.md](inventory.md#writers-no-step-plan-names);
    [questions.md](questions.md), Q2).
 2. **The labels that belong to no one area** (step table): the seven of
    [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md),
@@ -105,7 +107,13 @@ In step 9 (proposed, from the step table and the pages named in
 7. **A `|` in a value, without loss**, for every area at once (the
    owner's ruling of 2026-12-09 on step 8, Q3: an open point for this
    step, its design not ruled; [deferred.md](deferred.md), D13; Q13).
-8. **The release**: the gates of [release-gates.md](release-gates.md).
+8. **Ruled changes that no step holds**
+   ([inventory.md](inventory.md#ruled-changes-with-no-step)): the three
+   names that only shared a word (ruled 2026-11-23; Q10); the id
+   `Annotation-<kind>-<n>` for every record kind but the conflict
+   record, in one PR (owner, 2026-12-09, step 8 Q4, not yet on a page;
+   Q14); and the three hash comments step 8's plan leaves here (Q15).
+9. **The release**: the gates of [release-gates.md](release-gates.md).
 
 Not in step 9:
 
@@ -137,8 +145,8 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 | markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/1`, `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
 | the terms | `https://pitloom.dev/provenance/terms/` in the mapping set (`mappings/pitloom-provenance.sssom.tsv:2`) | `https://bact.github.io/pitloom/provenance/terms/<term>` (ruled, M-2) |
 
-An example of the remainder, real (measured, the run above; a file's
-copyright line, a writer no step plan names):
+An example of an old-form entry, real (measured, the run above; a
+file's copyright line):
 
 ```text
 before  Metadata provenance: copyright_text: Source: src/sampleproject_setuptools/__init__.py | Field: SPDX-FileCopyrightText
@@ -146,9 +154,11 @@ after   Metadata provenance/2: copyright_text: Source: src/sampleproject_setupto
 ```
 
 The "after" line is drawn by hand from the keys of
-[README.md](../README.md) ("Keys"); the kind of a project's own source
-file is not chosen here (Q2), and whether `minimal` keeps the entry
-follows that kind.
+[README.md](../README.md) ("Keys"); the kind is Q2's (its pick:
+`artifact-content`, by the definition of source.md), and whether
+`minimal` keeps the entry follows that kind. The field is step 7's
+(PR 7.1); the line stands here as an example of the old form, not as
+step 9's own work.
 
 ## The order in short
 
@@ -157,17 +167,21 @@ Three groups ([pull-requests.md](pull-requests.md)):
 1. **Now, beside steps 3 to 8** (no file of theirs): a report script
    of the remainder, the probe corpus of old-form input, the generator
    of the schema and term pages, and the questions.
-2. **After their area**: the unowned writers (output-neutral, then the
-   output change), the labels of no one area and the skill's marker
-   lines, the document id seed.
+2. **After their area**: the file-header and loom-library writers
+   (output-neutral, then the output change), the labels of no one area
+   and the skill's marker lines, the three renames, the document id
+   seed and, after step 8, the record ids and the lossless `|`.
 3. **After the last output change of steps 2 to 8**: the removal (the
    writer side proved byte-identical, then the reader side), the
    names ledger and the term namespace, the published schemas, the
    docs and skills sweep, then the release gates.
 
-Output-changing: the unowned writers' flip, the labels, the lossless
-`|` (only a value that holds one), the document id seed, the
-reader-side removal (only for a merge of old-form input).
+Output-changing: the file-header and loom-library flip, the labels,
+the lossless `|` (only a value that holds one), the document id seed,
+the record ids, the answers to the run-record points where one
+changes a record, the reader-side removal (only for a merge of
+old-form input). The three renames change a flag, a config key, a
+stdout key and an API name, no SBOM byte.
 The writer-side removal is planned as no change of output and is
 proved so by the sweep; if it is not byte-identical, an area still
 writes an old entry and the removal waits.

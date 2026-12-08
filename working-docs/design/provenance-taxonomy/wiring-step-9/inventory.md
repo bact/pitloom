@@ -39,7 +39,10 @@ command run once, macOS.
   the file's path where no page says it.
 - **One run** of Pitloom, named in [final-switch.md](final-switch.md).
 
-An item is one row of a table below with an id. There are 51.
+An item is one row of a table below with an id. There are 56. The ids
+of this page are bare letters (`L`, `U`, `V`, `C`, `K`, `N`, `M`, `T`,
+`X`); [deferred.md](deferred.md) has `D`, `A`, `G`, `P`, and a gate of
+[release-gates.md](release-gates.md) is `RG-` and its letter.
 
 ## The legacy route
 
@@ -51,7 +54,7 @@ What writes, carries and reads an entry in the old string form.
 | L2 | the old parser `parse_provenance_value`, with `_KEY_MAP` (`field` to `location`, `role`, `evidence`), `PROVENANCE_SEGMENT_KEYS`, `_KNOWN_KEYS` | `core/provenance.py:257`, `:50`, `:160`, `:183` | 37 lines in 16 files; tests: 62 lines in 19 files | no page gives a PR; "`_KEY_MAP`'s `field` to `location` rename: one name in both forms" (renames-and-migration.md, "Code that goes away") | all of it; each reader that uses the parsed dict as data moves to the claim record first (L9 to L12) |
 | L3 | the hint for today's string: `LegacyForm`, `PLAIN_FORM`, `NO_FIELD`, `legacy_claim_entry`, `record_legacy_claim`, `states_same_fact`, `relabel_entry` | `core/legacy_entry.py:57-253` | `LegacyForm`: 44 lines in 14 files; tests: 66 lines in 9 files; the module name: 57 lines in 40 files of `src` | each area's output PR drops its hints (2.3b did for content facts: flip.md, "PR 2.3b") | the class and the legacy printer; `states_same_fact` and `relabel_entry` read both forms (step 3, inventory.md:198) and are cut to one; the module renamed (proposed: `core/claim_entry.py`) |
 | L4 | the legacy mapping: 107 values, 13 with no row | `core/claim/_legacy.py` (422 lines), `_legacy_labels.py` (237), `_legacy_methods.py` (397); exported at `core/claim/__init__.py:71-75` | used outside `core/claim` only at `core/legacy_entry.py:97`, `:124`, `:143`; tests: 36 lines in 5 files | none | the three modules and their tests; the "was" column of `core/claim/_techniques.py:16` (the old `Method` word each technique replaces) is kept or dropped by Q1's answer on old input |
-| L5 | the `legacy` map of a `fields/2` statement, writer | `assemble/spdx3/_provenance_encoders.py:310-328` (`fields_statement`; `:327`) | 5 of 5 entries of one project run are under `legacy` (the run of final-switch.md) | emptied area by area: 3.3, 4.2, 5.2, 6.2, 7.3 | the branch that fills it, and the unowned writers that would still fill it (U1 to U4) |
+| L5 | the `legacy` map of a `fields/2` statement, writer | `assemble/spdx3/_provenance_encoders.py:310-328` (`fields_statement`; `:327`) | 5 of 5 entries of one project run are under `legacy` (the run of final-switch.md) | emptied area by area: 3.3, 4.2, 5.2, 6.2, 7.3 | the branch that fills it, and the writers that would still fill it (U1 to U4) |
 | L6 | the `legacy` map, readers | `core/claim/_fields.py:77`, `:81`, `:305`, `:340`; `assemble/spdx3/_provenance_fields_read.py:39`, `:55`; `_fragments_flip.py:69`; `_run_record_write_out.py:94`; `export/_spdx3_credentials/_fields.py:133` (`NOTE_MAPS`) | tests: `"legacy"` on 54 lines in 28 files | none | all; then a statement with `legacy` has "a key its schema lacks" and is unreadable with `[fragment-invalid/provenance]` (flip-rulings.md, "Built", (c)); Q1 |
 | L7 | the old evidence words `measured_stat`, `measured_read`, `declared`, `lower_bound`, `not_measured`; `EVIDENCE_KEY`; `evidence_segment`; `Fact.provenance` | `core/evidence.py:43-55`, `:103`, `:237`; `LEVEL_BASIS` at `:139` maps them to a basis | `not_measured`: 55 lines in 13 files; `EVIDENCE_KEY`: 7 lines in 3 files; tests: 86 lines in 20 files | content facts flipped in 2.3b; the entry rank reads `Basis` since PR 2.0 | `_entry_rank`'s old branch (`core/evidence.py:272`), the words, the map |
 | L8 | `Role:` as a written key | `assemble/spdx3/_document_files.py:185` (`Role: sbomAuthorSupplied`, a content type from config) | the one writer of `Role` in `src` (`grep -rn '"Role"'`: this line, the key list at `core/provenance.py:169` and the mapping row) | none (U2) | with U2 |
@@ -66,7 +69,7 @@ PR is each step page's):
 | dependencies: `assemble/spdx3/deps.py`, `deps_installed.py` | 2 | 4 | 5.2 |
 | remote routes: four files of `extract/remote/`, `assemble/spdx3/provenance_acquisition.py` | 5 | 20 | 6.1, 6.2 |
 | licences: `extract/_license.py`, `_license_classify.py`, `_license_detect.py`, `_license_resolve.py`, `_license_text_match.py`, `assemble/spdx3/_deps_license_files.py`, `extract/dataset/licence.py`, `extract/project/_pyproject_license.py`, `_loom_dataset_meta.py` (W19), `extract/copyright_notices.py`, and `_document_files.py:257` (W13) | 11 | 18 | 7.1, 7.3 (`copyright_notices.py`: step 4's claims.md:124 says "steps 7 and 5"; step 7's writers.md does not name the file: `grep`) |
-| no step page: `_document_files.py:155-203`, `_loom_caller.py:125`, `:126`, `:190` | 2 | 11 | U1 to U4 below |
+| file headers and the loom library: `_document_files.py:155-203` (U1 is step 7's field, its writer not inventoried there; U2, U3 on no step page), `_loom_caller.py:125`, `:126`, `:190` (U4, on no step page) | 2 | 11 | U1 to U4 below |
 | the builders themselves: `core/provenance.py`, `core/legacy_entry.py`, `core/evidence.py` | 3 | 13 | L1, L3, L7 |
 
 The rows sum to the 139 lines of the `grep`; `_document_files.py` is
@@ -74,13 +77,19 @@ in two rows, so the files are 42.
 
 ## Writers no step plan names
 
-Found by `grep` for each file name and each method word over
-`wiring-step-*/` and the two measured pages: no hit. Each still writes
-an old-form entry, so the `legacy` map cannot go before they move.
+Found by `grep` for each writer's file and line, each field name and
+each method word over `wiring-step-*/` and the two measured pages. U2
+to U4: no hit. U1 is different: its field is step 7's, "A notice that
+was found keeps its entry (`copyright_text`), wired in PR 7.1 as any
+writer" (step 7, licences.md:102), and the same step says "The
+copyright writers were not inventoried" (step 7, questions.md:378). So
+U1 has an owner and no inventory of its writer; it is listed here so
+that it is not lost. Each of the four still writes an old-form entry,
+so the `legacy` map cannot go before they move.
 
 | Id | Writer (read) | Field | Today | Seen |
 | --- | --- | --- | --- | --- |
-| U1 | `assemble/spdx3/_document_files.py:155-166` (a file's header tags) | `copyright_text` | `Source: <path> \| Field: SPDX-FileCopyrightText` | 1 entry in the run of final-switch.md (with `--extract-file-header`) |
+| U1 | `assemble/spdx3/_document_files.py:155-166` (a file's header tags); step 7's field, PR 7.1, the writer not inventoried there | `copyright_text` | `Source: <path> \| Field: SPDX-FileCopyrightText`, or `Field: bare Copyright line` when the notice is no SPDX tag (`:161-165`) | 1 entry in the run of final-switch.md (with `--extract-file-header`), the SPDX tag form |
 | U2 | the same file, `:174-193` | `file_type`, `content_type` | `Field: SPDX-FileType`; `Role: sbomAuthorSupplied` (a `[tool.pitloom]` override); `Method: magika_content_detection \| Tool: magika==<version>` (`:187-190`); `Method: extension_guess` | not run |
 | U3 | the same file, `:203` | `file_contributors` | `Field: SPDX-FileContributor` | not run |
 | U4 | `_loom_caller.py:125-147` (the loom library's caller), `:190` | the caller entry; `hyperparameters.<key>` | `Source: <script> \| Method: inspect_caller (tool: pitloom.loom, function: ...)`; `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` (`:147`); `<caller entry> \| Field: <key>` (`:190`) | not run |
@@ -89,7 +98,9 @@ Read: the techniques these need are registered
 (`core/claim/_techniques.py:181` `content-type`, `:239`
 `file-extension`, `:227` `caller-frame`, `:158` `copyright-lines`).
 `_document_files.py` is also W6 (step 2) and W13 (step 7); whether
-U1 to U3 were left out of step 4 on purpose is not said on any page.
+U2 and U3 were left out of step 4 on purpose is not said on any page.
+The entries of U1 to U3 sit on the file's own `software_File`
+(`:155-203`, read), which decides their source kind (Q2).
 
 ## The version 1 readers
 
@@ -121,7 +132,7 @@ is neither written nor read". Nothing writes `fields/1` (read:
 
 | Id | What (read) | Where | Planned to go with | Left for step 9 |
 | --- | --- | --- | --- | --- |
-| K1 | `TRANSPARENT_SOURCES`, the labels `minimal` drops | `assemble/spdx3/_provenance_encoders.py:45`, `:173-175` | restated by kind in 4.2 (step 4, pull-requests.md:228-236) and 6.2 (ruled 2026-12-09, step 6, Q7) | the label set and the old-entry rule `_is_high_signal` (`:211`), once no old entry is left; `_claim_is_high_signal` (`:184`) stays |
+| K1 | `TRANSPARENT_SOURCES`, the labels `minimal` drops, with its helpers `_source_name` and `_names_transparent` | `assemble/spdx3/_provenance_encoders.py:45`, `:159`, `:171-175` | restated by kind in 4.2 (step 4, pull-requests.md:228-236) and 6.2 (ruled 2026-12-09, step 6, Q7); `_source_name` is named in renames-and-migration.md, "Code that goes away" | the label set, the two helpers and the old-entry rule `_is_high_signal` (`:211`), once no old entry is left; `_claim_is_high_signal` (`:184`) stays |
 | K2 | `is_license_concluded`, a licence's slot from "has a source" | `_provenance_encoders.py:229`; `deps_license.py:250` | "replaced by the asserter table" (renames-and-migration.md, "Code that goes away"); no step page names it (`grep`); inferred: 7.2 | whatever 7.2 leaves |
 | K3 | `GENERATED_METHODS` | `core/provenance.py:63` | 3.3 (C3) | the constant |
 | K4 | conflict candidates with `role` and a whole old `source` string | `deps_license.py:281-287`, `deps_installed.py:216-234`, `extract/project/_setuptools_conflicts.py:58`, `_installed_reconcile.py:91-94` | 8.1a to 8.2c | none, if step 8 ends as planned |
@@ -159,6 +170,20 @@ SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 | M6 | the term namespace `https://pitloom.dev/provenance/terms/` and three placeholder prefixes under it | `mappings/pitloom-provenance.sssom.tsv:2`, `:20-23` (this folder; 130 lines) | step 9 (M-2, ruled 2026-12-08) |
 | M7 | schema files | none in the repository: `grep -rlE 'json-schema.org\|"\$schema"'` over `docs`, `src/pitloom`, `scripts` and this folder gives nothing | step 9 (step table); Q4 |
 
+## Ruled changes with no step
+
+Ruled, and on no step page (`grep` over `wiring-step-*/` for each old
+and new name). X1 to X3 are in the library API, the configuration or
+the CLI, not in the SBOM's provenance; X4 and X5 are in the SBOM.
+
+| Id | What | Where (read) | Ruling | Measured |
+| --- | --- | --- | --- | --- |
+| X1 | `DatasetReference.role` becomes `relationship_type` | `core/dataset_metadata.py:137-160` (its docstring: "a provisional name, revised with the provenance taxonomy") | 2026-11-23, "the three words stand" (renames-and-migration.md:41-47) | `\.role\b` on 7 lines of `src` (other classes' `role` among them: not told apart) |
+| X2 | the fragment config key `role` becomes `describes`; stdout `ROLE=` becomes `DESCRIBES=` | `core/_config_parse_fragment.py:68`, `core/_config_keys.py:107`, `cli/commands/fragment.py:191-197` | the same | `ROLE=` in `docs/cli.md`, `docs/fragments.md`, `skills/sbom-enrich/references/examples.md` |
+| X3 | `--content-type-method` and the key `content-type-method` become `--content-type-detector`, `content-type-detector` | `cli/parser.py:277`; the name on lines of 26 files of `src` (either spelling) and 5 files of `docs/` and `skills/` | the same | a flag: `scripts/manual_cli_checks/_matrix_plan.py` and each `SKILL.md` that names it follow |
+| X4 | the id of every record but the conflict record becomes `Annotation-<kind>-<n>`, one counter per kind, the word being the record's `kind`: `fields`, `run`, `enrichment`, `artifact-metadata`; `unification` has the form already | `generate_spdx_id("Annotation", ...)` at `assemble/spdx3/provenance.py:228` (`fields`), `_provenance_artifact_metadata.py:231`, `_document_model.py:286`, `:408` and `ai.py:399` (enrichment), `_loom_dataset.py:214` (the loom library; which record not read); the run record's `RunRecord-<n>` (`_run_record.py:66`) and, after a merge, `RunRecord-<16 hex>` (`_run_record_merge.py:18`); `Annotation-unification` at `fragments.py:310` | owner, 2026-12-09, step 8 Q4; not yet on a page (an answers PR follows): conflict records move in step 8 (8.2), all other kinds together in one step 9 PR | 9 call sites with `"Annotation"` found by `grep -A1` (a call that names the prefix further down is missed); 3 of them are conflict records (`deps.py:483`, `_document_conflicts.py:54`, `deps_license.py:299`): step 8's |
+| X5 | the hash comments that are not provenance: the Merkle root comment of a loom dataset directory (`_loom_dataset_keys.py:72-79`, read), that of the main package and the Git LFS pointer comment of `export/spdx3_json.py` (named on content-facts.md, "Also found"; not located here) | as named | "no statement kinds: step 9 and the areas" (step 8, conflicts.md:336-338, a plan's sentence, not a ruling); "no family for the hash comment texts" (content-facts.md) | 3, as counted on content-facts.md; not counted again |
+
 ## Old terms in messages, docs and skills
 
 | Id | Where (measured or read) | Old term | Planned to go with |
@@ -167,8 +192,8 @@ SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 | T2 | `messages/_loom_sdk.py:38`, `:57-58` | "Source 'unknown'; Method: inspect_caller" | with U4 and N1 |
 | T3 | `messages/_license_expression.py:139` | "Method: licenseid_resolution, Resolution-1" | step 7 (7.3; licences.md, "Docs and skills") |
 | T4 | `core/evidence.py:76`; `download-timeout` on 19 lines in 15 files of `src`, 17 lines in 10 pages of `docs/`, 19 lines in 9 files of `skills/` | the reason `download-timeout`, "to be retired" (ruled 2026-12-09, O-17) | step 6 (failures-and-limits.md:29); whether the message code of the same spelling stays is not said there |
-| T5 | `docs/`: `metadata-provenance.md:34`, `:66-72`, `:102`, `:406`, `:438-443`; `cli.md:241`; `ai-model-scan-limits.md:53`; `python-api-tracking.md:174`; `fragments.md:64`; `ai-model-formats-fields.md:282`; `metadata-provenance-licences.md:56-75`; `agent-skills.md:187-188` | old strings, `legacy`, `fields/1`, `"role"`, `Role: inferred` | each area's output PR; the two paragraphs on `legacy` and on two forms in a merge, and `agent-skills.md`: step 9 |
-| T6 | `skills/`: `sbom-enrich/SKILL.md:83-87`, `:146-168`; `references/provenance-roles.md`; `references/examples.md`; `references/model-stub-diagnosis.md:19`; `references/pypi-url-base.md:19`; `sbom-generate/SKILL.md:310`; `references/pypi-url.md:109-112`; `references/known-limitations-ai-models.md:25`; `sbom-validate/SKILL.md:240` | `Role:` lines, `\| Field: ...`, `legacy`, both comment prefixes | areas for the quoted entries; N5 and the two prefixes: step 9 |
+| T5 | `docs/`: `metadata-provenance.md:34`, `:66-72`, `:102`, `:406`, `:438-443`; `cli.md:241`; `ai-model-scan-limits.md:53`; `python-api-tracking.md:174`; `fragments.md:64`; `ai-model-formats-fields.md:282`; `metadata-provenance-licences.md:56-75`; `agent-skills.md:187-188`; `licence-decision-rules.md:136` and `pypi-urls.md:227` (`Normalized-From`; 8 lines in 4 pages in all) | old strings, `legacy`, `fields/1`, `"role"`, `Role: inferred`, `Normalized-From` | each area's output PR (`Normalized-From`: 7.2 and 7.3 by step 7's licences.md, "Docs and skills"; `pypi-urls.md:227` is the PyPI route's, step 6); the two paragraphs on `legacy` and on two forms in a merge, and `agent-skills.md`: step 9 |
+| T6 | `skills/`: `sbom-enrich/SKILL.md:83-87`, `:146-168`; `references/provenance-roles.md`; `references/examples.md`; `references/model-stub-diagnosis.md:19`; `references/pypi-url-base.md:19`; `sbom-generate/SKILL.md:310`; `references/pypi-url.md:109-112`; `references/known-limitations-ai-models.md:25`; `references/known-limitations-licences.md:110-137` (`Normalized-From`, `Deprecated-License-Id`); `sbom-validate/SKILL.md:240` | `Role:` lines, `\| Field: ...`, `legacy`, both comment prefixes, the two licence keys | areas for the quoted entries (the licence keys: 7.3); N5 and the two prefixes: step 9 |
 | T7 | `scripts/extract_wheel_sbom.py:120-121`; `scripts/content_sweep/_cs_constants.py:41-44`, `_cs_facts.py:153-154`; `scripts/licence_sweep/_sweep_sbom.py:112-115` | readers of `legacy` and of `fields/1` | step 9; the sweeps keep an old-form reader for the base side of a sweep against `v0.25.2` ([release-gates.md](release-gates.md#sweeps)) |
 | T8 | tests: `"Source: ` on 708 lines in 179 files; `parse_provenance_value` in 19; `not_measured` in 20; the drift guards of hazard 8 (`tests/test_provenance_method_rows.py`, `test_provenance_key_sets.py`, `test_provenance_hostile_*.py`, `tests/provenance_helpers.py`) | whole old strings | each area's PR; what compares an old string after step 8 fails or is dead: step 9 lists it with the report script |
 
@@ -178,9 +203,6 @@ Read and left out, with the reason:
 
 - `core/document.py:36` (`_LEGACY_PLACEHOLDER = "UNKNOWN"`): a
   placeholder of package metadata, not of provenance.
-- `"role"` in `core/_config_keys.py:107` and
-  `core/_config_parse_fragment.py:68`: a key of `[tool.pitloom]`
-  fragment entries, a config key (the singular rule leaves config keys).
 - `over-cap` as a message code (75 lines in 38 files of `src`): the
   code stays, with a variant per setting (O-9, O-12); only the reason
   `over-cap` went, in PR 2.3b.
