@@ -18,15 +18,18 @@ See also:
 rule on entries, Q8).
 
 The owner's answers to the questions the plan of this step raised,
-given on 2026-12-08 and 2026-12-09. The plan itself (the inventory of
-84 writing sites, the claims, the pull requests) is drafted and not yet
+given on 2026-12-08 and 2026-12-09. The plan itself (an inventory of
+84 writing sites, where the first measurement counted 71; the claims;
+the pull requests) is drafted and not yet
 in the repository; its numbers below are from one sub-agent's reading
 of the code and one run over 27 model fixtures, not checked a second
 time. Nothing here is built.
 
 ## A source read in part: the outcome `partial`
 
-Found: ten fixed limits act on one field, not on the whole model. Two
+Found: ten fixed limits act on one field, not on the whole model (the
+plan's count; the first measurement had 11; one of the ten is in two
+of the groups that follow). Two
 leave a fact unmeasured (the parameter count), which a `not-measured`
 claim says. Four keep a value cut short (the name, ONNX authors, GGUF
 datasets, the raw Keras configuration). Five keep nothing (entries past
@@ -58,21 +61,24 @@ Found: 26 entries on 22 of the 27 SBOMs are for `format_version` (16),
 values. The plan of step 4 found the same for `readme`, `keywords`,
 `requires_python` and the URL labels that are not used (102 entries).
 
-Ruled (owner; the final word of two given on the same day, recorded in
+Ruled (owner; the final word of two given on the same day, given to
+the session that wrote this page and recorded, as relayed, in
 [../wiring-step-4/questions.md](../wiring-step-4/questions.md), Q8):
 such entries are dropped when the area's output changes; so is a
 conflict record that names such a field, with no case made special.
 The rule holds for every area. A field of this kind may get its value
-and its entry later if an SBOM standard gets a property for it; until
-then a gap worth recording goes in
-`working-docs/design/sbom-format-gaps.md`. The owner's note: before
+and its entry later if an SBOM standard gets a property for it. (By
+the repository's own rule, not this ruling, a gap of a format is
+listed in `working-docs/design/sbom-format-gaps.md`.) The owner's
+note: before
 the build, look for a consumer of these entries (skills, `--enrich`,
 tests, the user pages). Not done yet.
 
 It follows, with no ruling of its own: the technique proposed for the
 HDF5 format generation (`version-generation`) is not needed, and the
 one location that named a part of a value (`(major version)`) goes with
-its entry.
+its entry; what [../source.md](../source.md) (rule 6) and the measured
+page say of that qualifier has no case left.
 
 ## Locations
 

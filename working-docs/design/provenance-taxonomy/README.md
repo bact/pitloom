@@ -233,8 +233,8 @@ mapping targets; none is written into an SBOM.
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
-An entry is about a value the SBOM holds (ruled 2026-12-08 and
-2026-12-09): a field that no element carries gets no entry and no
+An entry is about a value the SBOM holds (ruled by the owner; recorded
+on the step 4 page under 2026-12-08): a field that no element carries gets no entry and no
 conflict record, in any area
 ([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md)).

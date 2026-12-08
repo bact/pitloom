@@ -371,6 +371,8 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
+`download-timeout` is retired for the reason of the setting
+(`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
 Two more are ruled and not built (2026-12-08): `source-malformed`
 and `format-unsupported`
 ([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)).
@@ -391,7 +393,7 @@ key. A free-text reason moves to `Note`.
 ## Outcome of a source
 
 What happened when Pitloom went to a source, for a field of any kind.
-Four are recorded; `unavailable` stays silent (absent data is not an
+Five are recorded; `unavailable` stays silent (absent data is not an
 error).
 
 The outcome is recorded per source, on the element: a source Pitloom
