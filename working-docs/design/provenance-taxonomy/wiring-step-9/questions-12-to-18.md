@@ -145,9 +145,9 @@ picks stand. Not chosen: B of a; the one-word form of b; "left" of c.
 - b. `Annotation-artifact-metadata-<n>`: the kind word as it is.
 - c. A run record moved onto a merged document keeps a content-derived
   id under the new prefix, `Annotation-run-<16 hex>`. It is the one
-  exception to "one counter per kind" of step 8 Q4, because merge order
-  must not change ids (two fragments each bring their own first
-  record). A fresh run writes `Annotation-run-1`.
+  exception to "one counter per kind" of step 8 Q4. The rationale, given
+  by the session with the pick and accepted: merge order must not
+  change ids (two fragments each bring their own first record). A fresh run writes `Annotation-run-1`.
 - d. The Annotation the loom library mints is named by its record's
   kind. Which record it is has not been read: the builder reads it and
   reports before changing.

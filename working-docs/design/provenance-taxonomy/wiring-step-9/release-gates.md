@@ -23,9 +23,9 @@ Ids: a gate is `RG-` and a letter for its section; the bare ids (`L1`,
 `G`, `P` are [deferred.md](deferred.md)'s.
 
 Everything on this page is **proposed** unless a ruling is named. The
-owner ruled on 2026-12-09 that there is no release candidate (Q9 c): where
-a gate below says "release candidate" it means the commit that will be
-tagged; nothing is built. A
+owner ruled on 2026-12-09 only that there is no release candidate (Q9 c).
+This plan's own reading (not ruled): where a gate below says "release
+candidate" it means the commit that will be tagged. Nothing is built. A
 gate is a statement that can be checked, with the command or the read
 that checks it. The release is made by the owner; this plan prepares
 the notes and the target commit and never creates a release.
@@ -51,7 +51,6 @@ RG-E2 and RG-E3 are the proof that the writer-side removal changes no byte.
 | RG-C4b. The three ruled renames are done on every surface (inventory X1 to X3): no `--content-type-method`, no fragment `role` or `ROLE=`, no `DatasetReference.role` | `grep`; the option matrix (`scripts/manual_cli_checks/_matrix_plan.py`), `skills/`, `docs/` |
 | RG-C5. The file size limits hold after the removal; a module emptied to a few lines is folded into its neighbour | `tests/test_file_size_limits.py` |
 | RG-C6. A value with a `\|` reads back as written from the JSON record (kept as read) and from the comment line (written `\u007c`), and forges no segment (D13; Q13, ruled 2026-12-09, built in 9.2b); a literal `\u007c` in a value survives (the backslash is escaped first) | a round-trip test per form, with a hostile value (`a \| Basis: measured`), a newline and a repeated input; the cumulative sweep lists each value that changed |
-
 | RG-C7. Every reason written has its class beside it (`reason_class`, `Reason-Class`), in claims and in source outcomes; a test pins each reason to its class (`REASON_TO_CLASS`); no class is written without a reason, nor a reason without its class (ruled 2026-12-09, Q12, C; this gate is this plan's) | a test over the writers and the printers; the sweep corpus holds no reason without a class |
 
 ## Names
@@ -66,14 +65,14 @@ renamed or reused. So before the tag:
 | RG-N3. Every term has a one-sentence definition (README.md, rule 5); ruled (Q6 b): a definition gates the release; the decision question, the example and the mapping follow on the roadmap, with an owner | a test over the registries |
 | RG-N4. The mapping set uses the ruled namespace and has no placeholder prefix under `pitloom.dev` | `grep -c 'pitloom.dev' mappings/pitloom-provenance.sssom.tsv` is 0 (today 5 lines: measured) |
 | RG-N5. Each open point of [deferred.md](deferred.md#open-points-no-step-holds) is answered or marked "open on purpose" with the owner's date (P1 to P12: the picks ruled, Q8) | read |
-| RG-N6. The checks of P5 to P8 are in the brief of the PR that adds the second default (5.2 or 6.2) and hold on `main` (ruled, Q8) | read the brief and the tests of that PR |
+| RG-N6. The checks of P5 to P8 are in the brief of the PR that adds the second default (5.2 or 6.2) and hold on `main` (said by the session with the picks, accepted by the owner, Q8; the gate is this plan's own) | read the brief and the tests of that PR |
 
 ## Schema and version markers
 
 | Gate | Check |
 | --- | --- |
 | RG-S1. Each marker written resolves at its address, in the form Q4 rules | after the docs build: the page or file exists for `fields/2`, `run/1`, `conflict/2` and step 8's three; a test compares the list with `SCHEMA_BASE` users |
-| RG-S2. The published schema accepts every statement of the sweep corpus and refuses one seeded fault per record kind | the generator's `--check` and a test; the format's own validator where one exists (a JSON Schema validator is a new test dependency: ask first, AGENTS.md "Boundaries") |
+| RG-S2. The published schema accepts every statement of the sweep corpus and refuses one seeded fault per record kind | the generator's `--check` and a test; the format's own validator where one exists (a JSON Schema validator is a new test dependency: ask first, AGENTS.md "Boundaries"; this plan's reading of the owner's words on Q4, not ruled) |
 | RG-S3. The version rule of Q5 (ruled: a new setting or closed-list word keeps the version, an older reader skips it with one `INFO:`; a new or changed key is a new version) is on the user page, and this release ships the skipping | read; a test that a merge adopts a record with an unknown setting and says one `INFO:` |
 | RG-S5. After the restart (ruled: Q16, A): no marker and no comment-line kind above version 1 is written | a test over the `SCHEMA_BASE` users and the comment prefixes (inventory M8, both copies of the prefix literal); the sweep corpus gives 0 lines with a higher number |
 | RG-S6. No version 1 marker under the present host, and no comment prefix, equals a form 0.25.x released | verified by 9.4c on SBOMs made by `v0.25.2` (0.25.x wrote under the old host `pitloom.dev`: to verify, not asserted here) |

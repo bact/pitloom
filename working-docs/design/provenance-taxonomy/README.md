@@ -167,7 +167,7 @@ mapping targets; none is written into an SBOM.
    closed list, kebab-case like every value; a message catalogue code
    maps to it, by one table held by a test, and a catalogue variant
    never enters the SBOM; the reason's class is written beside it
-   (ruled 2026-12-09, [reason.md](reason.md); not built) (ruled 2026-11-28,
+   (the class: ruled 2026-12-09, not built; the rest: ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md), C2;
    [reason.md](reason.md)).
    A term of another vocabulary keeps its own spelling

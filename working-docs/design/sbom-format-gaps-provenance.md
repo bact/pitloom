@@ -175,4 +175,3 @@ ledger's.
   (Q12); [reason.md](provenance-taxonomy/reason.md)
 - Status: noted
 - Date: 2026-12-09
-

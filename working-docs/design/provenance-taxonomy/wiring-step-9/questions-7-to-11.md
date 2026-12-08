@@ -72,9 +72,10 @@ manner. Picks, each one line:
 
 **Ruled (owner, 2026-12-09): "accept all picks and don't forget to pass
 good briefs to relevant items".** P1 to P12 as the picks of the table.
-Added by the owner: the checks of P5 to P8 are written into the brief
-of the PR that adds the second default (5.2 or 6.2), and the step 9
-gate verifies them (gate RG-N6, new). Not built.
+Said by the session with the picks, and accepted by the owner (not the
+owner's own words): the checks of P5 to P8 are written into the brief
+of the PR that adds the second default (5.2 or 6.2), and a step 9 gate
+verifies them. The gate, RG-N6, is this plan's own. Not built.
 
 ## Q9. The release: its number, and what comes before the tag
 
@@ -93,10 +94,10 @@ backfill after "the provenance taxonomy code stage lands".
 **Ruled (owner, 2026-12-09): "accept all. no rc."** a. The number is
 0.26.0. b. The mutation backfill comes after the tag, with a mutation
 pass on the frozen modules before it (gate RG-R3). c. No release
-candidate. Not chosen: another number; B of b and c. Where this plan
-says "release candidate" it now means the commit that is tagged (9.7 is
-renamed in [pull-requests.md](pull-requests.md)); nothing is published
-before the tag.
+candidate. Not chosen: another number; B of b and c. The owner ruled only "no rc". This plan's own
+reading (not ruled): where it says "release candidate" it means the
+commit that is tagged (see 9.7 in [pull-requests.md](pull-requests.md));
+nothing is published before the tag.
 
 ## Q10. Renames outside the SBOM: when, and which flags beyond the ruled one
 
@@ -116,7 +117,8 @@ yet".
 | b. The flags with no ruling, as `--max-dataset-hash-bytes` beside the setting `dataset_hash_size` | A. none in this release, filed on the roadmap; B. renamed now | A: a flag is no term of the SBOM, and B costs the option matrix and every skill that names a flag |
 
 **Ruled (owner, 2026-12-09).** a. The three renames ruled 2026-11-23
-ship in this release (PR 9.2c; being built). b. Flags with no ruling
+ship in this release (PR 9.2c: ruled; being built in its own PR, not
+merged). b. Flags with no ruling
 are not renamed now; they go on the roadmap. Not chosen: B of each.
 
 ## Q11. "After step 9": after the release?
