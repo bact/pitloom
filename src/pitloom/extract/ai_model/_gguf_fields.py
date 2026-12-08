@@ -38,7 +38,8 @@ FORMAT_VERSION_KEY = "GGUF.version"
 _TENSOR_COUNT_KEY = "GGUF.tensor_count"
 _KV_COUNT_KEY = "GGUF.kv_count"
 #: Where each of the header's counts is in the file: a field of the fixed
-#: header (``header/<field>``), not a key; a pair's key is its own location.
+#: header (``header/<field>``, proposed in the plan's ``locations.md``, not
+#: ruled), not a key; a pair's key is its own location.
 HEADER_LOCATIONS: Final[Mapping[str, str]] = MappingProxyType(
     {
         FORMAT_VERSION_KEY: "header/version",

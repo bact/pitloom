@@ -145,6 +145,7 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     keys_read = (
         "general.dataset.0.repo_url",
         "general.dataset.1.repo_url",
+        "general.dataset.1.name",
         "general.dataset.2.name",
         "general.dataset.2.version",
         "general.dataset.2.author",
@@ -204,6 +205,9 @@ def test_the_gguf_dataset_facets(
         ("name", _F, _AC, listed, *_ORIGINATOR),
         ("name", _F, _AC, listed, *_ORIGINATOR),
     ]
+    # url1's download_url is a URL composed from the id: read at repo_url is
+    # an interim facet (the "Deferred" table of
+    # wiring-step-3/pull-requests.md: Written and Change: respelled, PR 3.3).
     assert written(seen, "download_url") == [
         ("download_url", _F, _AC, location, *_ORIGINATOR)
         for location in (url0, url1, listed, listed)

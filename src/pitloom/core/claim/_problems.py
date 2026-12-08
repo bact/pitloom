@@ -68,6 +68,8 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         # R10: Source and Kind.
         "source-missing": "R10",
         "kind-missing": "R10",
+        # A tuple location names two keys or more; one key is a string.
+        "location-not-several": "R10",
         # R11: budget and value by basis.
         "budget-missing": "R11",
         "value-not-allowed": "R11",

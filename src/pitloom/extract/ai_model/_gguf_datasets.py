@@ -167,6 +167,9 @@ def _hub_entry(
     if page:
         record_legacy_claim(meta.provenance, located, plain)
     else:
+        # Interim facet: the URL composed from the id is a plain read at
+        # repo_url until it carries Written and Change: respelled (the
+        # "Deferred" table of wiring-step-3/pull-requests.md, PR 3.3).
         record_legacy_claim(meta.provenance, located, derived)
     return meta
 
@@ -192,7 +195,8 @@ def _named_entry(
             read.append(url_key)
             return _hub_entry(page_id, repo_url, file_name, url_key), written
         if written is not None and is_hub_dataset_id(hub_id := "/".join(written)):
-            read.append(url_key)
+            # The stated name is read too: it shows gguf-py wrote the URL.
+            read.extend((url_key, name_key))
             return _hub_entry(hub_id, None, file_name, url_key), written
     if name is not None:
         meta = DatasetMetadata(name=name)

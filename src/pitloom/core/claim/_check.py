@@ -241,6 +241,11 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
         return [problem("kind-missing", "kind")]
+    location = facets.source.location
+    if not isinstance(location, tuple):
+        return []
+    if len(location) < 2:
+        return [problem("location-not-several", "location")]
     return []
 
 

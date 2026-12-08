@@ -38,10 +38,9 @@ def _claim(location: str | tuple[str, ...] | None) -> cm.Claim:
     ("location", "text", "record"),
     [
         (_KEYS, "general.author, general.organization", list(_KEYS)),
-        (("one",), "one", ["one"]),
         ("a, b", "a, b", "a, b"),
     ],
-    ids=["several", "one-in-a-tuple", "one-string"],
+    ids=["several", "one-string"],
 )
 def test_a_location_of_several_keys(
     location: str | tuple[str, ...], text: str, record: str | list[str]
@@ -57,20 +56,36 @@ def test_a_location_of_several_keys(
     assert back.claim == claim and not back.problems
 
 
-def test_no_location_and_an_empty_tuple_write_none() -> None:
+def test_no_location_writes_none() -> None:
     assert cm.location_text(None) is None
-    for location in (None, ()):
-        assert "location" not in cm.claim_record(_claim(location))
+    assert "location" not in cm.claim_record(_claim(None))
+
+
+@pytest.mark.parametrize("location", [(), ("one",)], ids=["empty", "one-key"])
+def test_a_tuple_of_fewer_than_two_keys_is_refused(
+    location: tuple[str, ...],
+) -> None:
+    """One key is a string, none is ``None``: no printer writes the
+    ``Field: `` an empty tuple would give."""
+    claim = _claim(location)
+    assert [p.code for p in cm.claim_problems(claim)] == ["location-not-several"]
+    with pytest.raises(InternalError, match="location-not-several"):
+        legacy_claim_entry(claim, PLAIN_FORM)
 
 
 @pytest.mark.parametrize(
     ("value", "location", "problems"),
     [
         (["a", 1], None, ("value-not-string",)),
-        ([], None, ()),
+        ([1], None, ("value-not-string",)),
+        ([["a"]], None, ("value-not-string",)),
+        (["a", None], None, ("value-not-string",)),
+        ({"a": "b"}, None, ("value-not-string",)),
+        ([], None, ("value-not-in-list",)),
         (7, None, ("value-not-string",)),
     ],
-    ids=["not-strings", "empty-list", "number"],
+    ids=["not-strings", "number-item", "nested", "null-item", "object"]
+    + ["empty-list", "number"],
 )
 def test_a_record_location_that_is_no_list_of_strings_reads_as_none(
     value: object, location: str | None, problems: tuple[str, ...]

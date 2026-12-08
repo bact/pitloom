@@ -140,11 +140,15 @@ L1, L2, D1 to D4; Safetensors S2, S3, S4 (not its `framework`), S5;
 ONNX O1 to O4, O6 to O11; the archive listing A1 (every caller). Not
 converted, by the plan: G10, O5 and S4's `framework` (no claim; the
 entries go at PR 3.3). Locations: the GGUF key as written, the header
-counts `header/version`, `header/tensor_count`, `header/kv_count`;
+counts `header/version`, `header/tensor_count`, `header/kv_count`
+(proposed in [locations.md](locations.md), not ruled);
 `#/__metadata__/<key>` (JSON Pointer, `~0`, `~1`); ONNX by OP1,
 `/metadata_props/<i>/value` and `/opset_import/<i>/version` at the
 entry kept; G4 and G9 a list of the keys read (OP7; G9: the keys each
-kept dataset was read from, its later spellings too). G3 is `derived`,
+kept dataset was read from, its later spellings too; for an entry named
+by the Hub id `gguf-py` wrote, its `name` key with its `repo_url`, as the
+name shows the URL is `gguf-py`'s; a Hub dataset page's entry reads its
+`repo_url` only). G3 is `derived`,
 `code-lookup`, except a code the enum does not know (its number, read);
 O9 with the SemVer flag `packed-version`; O4 split `list-split` with
 `Change: split`; D1's name `url-path`; A1 `Change: cut` over 20 names.
