@@ -221,7 +221,7 @@ licence file in a subfolder is never read and needs no rule.
 ### Q7. Two declared sources that agree: which stands, and where the match goes
 
 Measured: 39 of 71 elements have a stated licence and a licence file
-that agree. The typed side gives two `originator` claims, both
+that agree today (40 by the typed rule, with numpydoc: [typed-run.md](typed-run.md#result)). The typed side gives two `originator` claims, both
 `declared`, one read and one matched, and a concluded claim with
 `Rule: statements-agree`.
 

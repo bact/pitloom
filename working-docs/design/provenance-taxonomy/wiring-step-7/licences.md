@@ -66,7 +66,9 @@ In step 7:
   W21;
 - D11: the licence files of the root are read always, on every
   target (new for a wheel, a Hub model and a model folder), and a
-  dependency's only under a setting, off by default;
+  dependency's beside a stated SPDX licence only under a setting,
+  off by default; where its metadata names none they are read as
+  today (Q5, ruled 2026-12-09);
 - the licence files of a Hub model and of a local model folder (W15's
   file part), which use the same text reader;
 - the source outcomes of a licence reading
@@ -279,7 +281,9 @@ hasConcludedLicense -> MIT
 ```
 
 After PR 7.2 the two relationships are the same for tomli; the
-concluded entry's rule is `statements-agree`. For
+concluded entry's rule is `statements-agree` (the 7.2 form: two
+entries in today's strings, `license` and `license_concluded`; the
+7.3 form is below). For
 `sampleproject-setuptools` (declared `CC0-1.0` only) a
 `hasConcludedLicense` to `CC0-1.0` is added, rule `sole-statement`.
 
@@ -322,6 +326,15 @@ written by hand from the two rulings:
 ```text
 Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Agrees: LICENSE | Value: MIT
 ```
+
+That line takes the place of the first two of the three above: one
+declared claim, the stated one, with the file in `agrees`. The third,
+the concluded claim (`sbom-tool`, `Rule: statements-agree`), stays
+as it is: D5 rules a concluded licence, and `hasConcludedLicense`
+keeps its claim. So the 7.3 form of tomli is two claims, where the
+7.2 form is today's two strings. That the concluded claim stays
+beside `Agrees:` is this plan's reading of D5 and Q7 together; no
+ruling says it in these words.
 
 In the record the `agrees` entry carries the match, with the key
 names of a claim record (Q7):
@@ -413,10 +426,12 @@ each catalogue change (`scripts/generate_message_reference.py`).
 | `license-conflict` | classifiers beside an expression in one manifest | stays; not the conflict of two sources |
 | `license-expression-invalid`, `license-expression-invalid/resolved`, `license-expression-malformed`, `license-relationship-invalid` | read in the catalogue; not traced | no change planned |
 | new: one line per licence file read for the root | - | 7.2, `INFO:` |
-| new: a licence file that is a Git LFS pointer (run `git lfs pull`) | `DEBUG` only | 7.2, `INFO:` |
+| new: a licence file that is a Git LFS pointer (run `git lfs pull`) | `DEBUG` only | 7.2, `INFO:` (the PR is the plan's choice) |
 | new: a conflict of two licence sources | - | step 8, `WARNING:` |
 
 A Git LFS pointer in place of a licence file has a `DEBUG` line only
 today. Ruled 2026-12-09 ([questions.md](questions.md), Q3): outcome
 `refused`, reason `lfs-pointer`, kind `pointer`, and a new `INFO:`
-line with a code (PR 7.2 for the line, PR 7.3 for the outcome).
+line with a code. That the line comes in PR 7.2 and the outcome in
+PR 7.3 is this plan's choice (a stderr line belongs to the reading,
+a `sources` entry to the form); the ruling does not split them.

@@ -103,7 +103,8 @@ So on this corpus the wiring changes no licence value, and it changes
 the relationships of 19 elements (a concluded licence where today
 there is a declared one only: D5 and the direction of 2026-12-04) and
 the rule of all 59. The limit of these figures: the root on the
-project route, installed metadata off. They predict nothing for a dependency, a wheel, a model or a Hub route.
+project route, installed metadata off. They predict nothing for a
+dependency, a wheel, a model or a Hub route.
 
 The table shows what the modules gave in the run. Under Q4 (ruled
 2026-12-09, [questions.md](questions.md): a `file` table is one
@@ -112,6 +113,16 @@ dinglehopper, snowflake-cli), all in the row of 38, move from
 `statements-agree` to `sole-statement` after PR 7.2: 34 in that row,
 36 `statements-agree` and 23 `sole-statement` in all (by subtraction
 from the run's data; not run again).
+
+Two counts of "agree" are on these pages and they count different
+things. 40 (36 after Q4) is the typed rule `statements-agree`: the
+rows of 38, 1 and 1 above. 39 (35 after Q4), in
+[agreement-conflict.md](agreement-conflict.md#counted) and
+[writers.md](writers.md#counted-in-a-run), is what today's SBOMs
+show: a declared and a concluded relationship to one licence element.
+The one between them is numpydoc: today its two relationships go to
+two elements with a `conflict/1`, and the typed side reads its header
+as the same licence (finding 1).
 
 ## Named fixtures
 

@@ -88,7 +88,9 @@ Under Q4 (ruled 2026-12-09: a `file` table is one source) the four
 `file`-table manifests (etils, mousebender, dinglehopper,
 snowflake-cli) are among the 39 and are no agreement of two sources
 after PR 7.2: 35 remain (by subtraction from the run's data, not
-recounted by a run).
+recounted by a run). The typed side counts one more, 40 and then 36:
+numpydoc, which differs today and agrees once its header is matched
+([typed-run.md](typed-run.md#result)).
 
 Site 3 agreed on "4 fields, one fixture" in the earlier run; not
 counted again here (the installed metadata was not the subject of
