@@ -34,7 +34,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.extract.ai_model._content_claims import json_pointer, record_model_claim
+from pitloom.extract.ai_model._content_claims import (
+    pointer_location,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._hdf5_warnings import (
     log_config_kept,
     log_member_problem,
@@ -149,15 +152,14 @@ def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
             continue
         text = f"{METADATA_MEMBER} {key}"
         if key == "keras_version":
-            # No claim: the SBOM holds no framework version, and the entry
-            # goes with the output change of wiring step 3.
+            # No claim: the SBOM holds no framework version.
             fields.framework_version = value
             fields.provenance[field_name] = provenance_segment(
                 provenance_source(fields.label), "Field", text
             )
             continue
         fields.properties[key] = value
-        location = f"{METADATA_MEMBER}#{json_pointer(key)}"
+        location = pointer_location(METADATA_MEMBER, key)
         record_model_claim(fields.provenance, field_name, fields.label, location, text)
     if problems:
         log_config_kept(ConfigProblem.of(problems, lost))

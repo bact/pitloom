@@ -16,7 +16,6 @@ import ast
 import dataclasses
 import io
 import logging
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import IO, Any
 from zipfile import ZipFile
@@ -29,6 +28,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.claim import PARSED, TECHNIQUE_FORMAT_SIGNATURE
+from pitloom.core.installed_tool import installed_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
 from pitloom.core.provenance import provenance_source
@@ -235,16 +235,6 @@ def _relay_fickling_stderr(text: str) -> None:
     )
 
 
-def _fickling_tool() -> str:
-    """The ``Tool`` of a class name read by fickling: fickling and its
-    installed version, or its name alone when it is importable with no
-    distribution metadata."""
-    try:
-        return f"fickling=={version('fickling')}"
-    except PackageNotFoundError:
-        return "fickling"
-
-
 def _record_top_class(
     provenance: dict[str, str], label: str, member: str | None
 ) -> None:
@@ -252,15 +242,17 @@ def _record_top_class(
     *member* of the archive *label* (``None``: the file itself is the
     pickle), parsed by fickling, which runs none of it."""
     claim, _ = model_claim("type_of_model", label, member)
-    claim = dataclasses.replace(claim, method=PARSED, tool=_fickling_tool())
-    text = "raw pickle (fickling)" if member is None else f"{member} (fickling)"
+    claim = dataclasses.replace(claim, method=PARSED, tool=installed_tool("fickling"))
+    text = f"{member} (fickling)"
+    if member is None:
+        text = "raw pickle (fickling)"
     record_legacy_claim(provenance, claim, LegacyForm(field=text))
 
 
 def _read_pytorch_zip(
     zf: ZipFile,
     label: str,
-) -> tuple[str | None, dict[str, str], SourceMetadata, dict[str, str]]:
+) -> tuple[str | None, dict[str, str], SourceMetadata, dict[str, str], str | None]:
     """Read metadata from a classic ZIP-based PyTorch archive.
 
     Args:
@@ -268,7 +260,9 @@ def _read_pytorch_zip(
         label: The archive's file name, as read.
 
     Returns:
-        Tuple of (type_of_model, properties, raw_metadata, provenance).
+        Tuple of (type_of_model, properties, raw_metadata, provenance,
+        the pickle member read or ``None``). The claim of the type is the
+        caller's to record, after the read.
     """
     source = provenance_source(label)
     file_list = zf.namelist()
@@ -286,8 +280,6 @@ def _read_pytorch_zip(
     if pkl_entry is not None:
         try:
             type_of_model = _fickling_get_top_class(open_archive_member(zf, pkl_entry))
-            if type_of_model:
-                _record_top_class(provenance, label, pkl_entry)
         except ModelLimitExceeded:
             raise
         # pylint: disable-next=broad-exception-caught
@@ -304,7 +296,13 @@ def _read_pytorch_zip(
                 fields=_TYPE_ONLY,
             )
 
-    return type_of_model, properties, source_metadata(properties, natives), provenance
+    return (
+        type_of_model,
+        properties,
+        source_metadata(properties, natives),
+        provenance,
+        pkl_entry,
+    )
 
 
 def read_pytorch(model_path: Path) -> AiModelMetadata:
@@ -367,8 +365,6 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         try:
             with model_path.open("rb") as fh:
                 type_of_model = _fickling_get_top_class(fh)
-            if type_of_model:
-                _record_top_class(provenance, label, None)
         except OSError as exc:
             # The file itself couldn't be opened (not just a single field
             # failing to extract) -- same "Raises: ValueError" contract
@@ -376,6 +372,9 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
             raise ValueError(
                 f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"
             ) from exc
+        # After the read: a failure to name the tool is not the file's.
+        if type_of_model:
+            _record_top_class(provenance, label, None)
         raw = source_metadata(properties)
         return AiModelMetadata(
             format_info=AiModelFormatInfo(
@@ -391,13 +390,16 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
 
     try:
         with open_model_zip(model_path) as zf:
-            type_of_model, properties, raw, provenance = _read_pytorch_zip(
+            type_of_model, properties, raw, provenance, member = _read_pytorch_zip(
                 zf, model_path.name
             )
     except (OSError, zipfile.BadZipFile) as exc:
         raise ValueError(
             f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"
         ) from exc
+    # After the read: a failure to name the tool is not the file's.
+    if type_of_model:
+        _record_top_class(provenance, label, member)
 
     return AiModelMetadata(
         format_info=AiModelFormatInfo(

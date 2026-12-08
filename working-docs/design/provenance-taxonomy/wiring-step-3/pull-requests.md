@@ -192,9 +192,17 @@ fastText T1 to T7; CRFsuite C3, C4, C6, C7. Not converted, by the plan:
 H1, H2, the Keras `keras_version` entry, N1, N5, C1, C2, Q8, Q9, Q13
 (`format_version`, `framework`, `framework_version` and the composed
 type: no claim; the entries go at PR 3.3). No word was registered: the
-techniques `label-summary` and `format-implied` exist already, and
-their names are constants of `extract/ai_model/_content_claims.py`
-(with `record_model_claim`, `inferred_claim`, `cut_claim`). No file of
+techniques `label-summary` and `format-implied` exist already. One
+helper for each shape of entry, in
+`extract/ai_model/_content_claims.py`: `record_model_claim`,
+`record_measured_claim`, `record_looked_up`, `record_format_implied`,
+`pointer_location` (with `inferred_claim`, `cut_claim`). The `Tool`
+text is `core/installed_tool.py` (new); `licenseid_tool()` keeps its
+own copy of that line, as `extract/_license_claims.py` is held by the
+licence work, and is to call it after. The names `format-implied` and
+`label-summary` stay constants of `_content_claims.py`, not of
+`core/claim/_techniques.py`: a name there is exported by
+`core/claim/__init__.py`, which is at 498 of its 500 lines. No file of
 `core/claim/` or `core/legacy_entry.py` changed.
 
 Locations as written: HDF5 `/@model_config#<pointer>`,
@@ -207,16 +215,16 @@ Locations as written: HDF5 `/@model_config#<pointer>`,
 `header/num_labels`, `FEAT/num`, `labels`; PT2 the member path, with a
 JSON Pointer for a key of a JSON member.
 
-Where the code and the plan or a ruling differ:
+Open questions for the owner: where the code differs from a ruling, or
+writes a form no ruling covers. Each is written as picked, in no output
+yet (the locations and the tool are first written at PR 3.3).
 
-- Q11, Q12: the pointer is `/graph_module/signature/input_specs` (and
-  `output_specs`), where the reader finds the lists; the ruled example
-  wrote `#/signature/input_specs`. The kind taken is in `Note`.
-- PT2 members carry the archive's root folder (`<root>/extra/license`):
-  the real member path, not the path below the root.
-- `Tool` is `fickling==<version>` (the form of `licenseid_tool()`), the
-  name alone when the distribution has no metadata; the ruling's words
-  are "fickling <version>".
+| # | Question | Ruled or planned | Picked, and why |
+|---|---|---|---|
+| 1 | the `Tool` of Y2 and Y4 | "fickling <version>" | `fickling==<version>`: the form `licenseid_tool()` writes, one form for every tool; the name alone when the distribution has no metadata |
+| 2 | the pointer of Q11 and Q12 | the example `#/signature/input_specs` | `#/graph_module/signature/input_specs` (and `output_specs`): where the file holds the list, so the pointer resolves; the kind taken is in `Note` |
+| 3 | a PT2 member's location | the member path | with the archive's root folder (`<root>/extra/license`): the name the archive lists, not the path below the root |
+| 4 | N2's location | not ruled | `header/version[bytes 6-7]`: the bracketed part says which bytes, as the header has no named field; `header/version` alone is the other choice |
 
 Deferred, with the reason:
 
@@ -233,7 +241,11 @@ other file of the sweep changed), run on the `OUT` folder of a finished
 sweep. It reads every entry of every element, whatever its key and
 whether or not the field has a value in the SBOM, in each form apart
 (`fields`, `field`, `legacy`, `comment`, `comment/2`), and reports
-`entry-lost`, `entry-changed` and `entry-added`. Not built: the
+`entry-lost`, `entry-changed` and `entry-added`. A comment line is read
+as it is written (entries apart by `; `, the key to the first `: `; a
+test holds it against `build_provenance_comment`); a key written twice
+is an entry each time (`INDEX`), and an Annotation of no element keeps
+its entries. Not built: the
 seeded kinds "a source record added" and "a property value removed"
 (the sweep reads `sources` at PR 3.4 and property values at PR 3.5, by
 the last section), and the entry counts in the sweep's own
@@ -249,8 +261,8 @@ Y2 2, PT2 8, fastText 32 (T1 20, T2 to T7 2 each), CRFsuite 16 (C3 2,
 C4 10, C6 2, C7 2). The sites no fixture reaches (among them H4, KT1,
 KT2, Y3, Y4 and Q1) are pinned by the strings of
 `tests/extract/ai_model/test_model_reader_claims_keras.py` and
-`test_model_reader_claims_formats.py`: the 20 string tests pass on the
-base tree too, the 19 facets tests fail there. The sweep, model cases
+`test_model_reader_claims_formats.py`: the 19 string tests pass on the
+base tree too, the 18 facets tests fail there. The sweep, model cases
 only (`--only 'model-*'`, 112 runs with an SBOM a side): base against
 base and base against the tree, no file differs and no entry moved
 (816 `legacy`, 93 `field`, 816 `comment`, 93 `comment/2` entries on

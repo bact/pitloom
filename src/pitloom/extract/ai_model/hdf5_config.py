@@ -29,12 +29,12 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
+from pitloom.core.legacy_entry import LegacyForm
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    json_pointer,
-    measured_claim,
+    pointer_location,
     record_key_claims,
+    record_measured_claim,
     record_model_claim,
 )
 from pitloom.logging_config import one_line
@@ -197,7 +197,7 @@ class ConfigLayout(NamedTuple):
     def location(self, *keys: str) -> str:
         """Where the value at *keys* of the config is: the part, ``#`` and a
         JSON Pointer (``/@model_config#/config/name``)."""
-        return f"{self.part}#{json_pointer(*keys)}"
+        return pointer_location(self.part, *keys)
 
 
 #: The layout of the ``model_config`` root attribute of an HDF5 model.
@@ -328,9 +328,11 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
     record_scalar_property(done.properties, done.natives, "layer_count", len(layers))
     # Counted by Pitloom, not stated by the file.
     counted = content_source(done.label, done.layout.location("config", "layers"))
-    record_legacy_claim(
+    record_measured_claim(
         done.provenance,
-        measured_claim("properties.layer_count", counted, TECHNIQUE_ELEMENT_COUNT),
+        "properties.layer_count",
+        counted,
+        TECHNIQUE_ELEMENT_COUNT,
         LegacyForm(field=done.key_at("config.layers (count)")),
     )
     done.inputs.extend(

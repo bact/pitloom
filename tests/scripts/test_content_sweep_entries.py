@@ -20,6 +20,9 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
+from pitloom.core.claim import ClaimText
+
 pytestmark = pytest.mark.platform
 
 MODEL = "https://x/d#M-1"
@@ -28,7 +31,7 @@ READ = {"method": "read", "source": "m.h5"}
 _COMPACT: dict[str, Any] = {"sort_keys": True, "separators": (",", ":")}
 COMMENT = (
     "A note.\n"
-    "Metadata provenance: name: Source: m.h5 | Field: a; b; "
+    "Metadata provenance: name: Source: m.h5 | Field: a\\u003b b; "
     "properties.backend: Source: m.h5\n"
     "Metadata provenance/2: name: Source: m.h5 | Kind: artifact-content"
 )
@@ -85,12 +88,117 @@ def test_every_entry_is_read_by_form(entries: ModuleType) -> None:
     ]
     assert {e.run for e in found} == {"r"}
     texts = {(e.form, e.key): e.text for e in found if e.element == MODEL}
-    assert texts[("comment", "name")] == "Source: m.h5 | Field: a; b"
+    assert texts[("comment", "name")] == "Source: m.h5 | Field: a\\u003b b"
     assert texts[("comment/2", "name")] == "Source: m.h5 | Kind: artifact-content"
     assert texts[("fields", "name")] == '{"method":"read","source":"m.h5"}'
     version_2 = entries.entries_of("r", _sbom(field={"a": READ}, legacy={"a": READ}))
     forms = [(e.form, e.key) for e in version_2 if e.form in ("field", "legacy")]
     assert forms == [("field", "a"), ("legacy", "a")]
+
+
+def _line(*parts: str) -> str:
+    return "Metadata provenance: " + "; ".join(parts)
+
+
+@pytest.mark.parametrize(
+    ("comment", "expected"),
+    [
+        (_line("hyperparameters.a/b~c: Source: m"), [("hyperparameters.a/b~c", 0)]),
+        (
+            _line("properties.learning rate: Source: m", "name: Source: n"),
+            [("properties.learning rate", 0), ("name", 0)],
+        ),
+        (
+            _line("name: Source: m", "properties.a b: Source: n"),
+            [("name", 0), ("properties.a b", 0)],
+        ),
+        (_line("name: Source: m", "name: Source: n"), [("name", 0), ("name", 1)]),
+        (_line("name: Source: m", "no text"), [("name", 0), ("no text", 0)]),
+    ],
+    ids=["only-odd-key", "odd-key-first", "odd-key-later", "repeated", "no-text"],
+)
+def test_a_comment_line_is_read_as_it_is_written(
+    entries: ModuleType, comment: str, expected: list[tuple[str, int]]
+) -> None:
+    sbom = {"@graph": [{"type": "ai_AIPackage", "spdxId": MODEL, "comment": comment}]}
+    found = entries.entries_of("r", sbom)
+    assert sorted((e.key, e.index) for e in found) == sorted(expected)
+    assert {e.form for e in found} == {"comment"}
+    texts = {(e.key, e.index): e.text for e in found}
+    assert texts[expected[0]] == "Source: m"
+    assert texts[expected[-1]] in ("Source: m", "Source: n", "")
+    assert len(expected) == 1 or texts[expected[-1]] != "Source: m"
+
+
+def test_a_change_in_the_second_of_a_repeated_key_is_seen(
+    entries: ModuleType,
+) -> None:
+    def read(second: str) -> list[Any]:
+        comment = _line("name: Source: m", f"name: Source: {second}")
+        element = {"type": "ai_AIPackage", "spdxId": MODEL, "comment": comment}
+        return list(entries.entries_of("r", {"@graph": [element]}))
+
+    moves = entries.compare(read("n"), read("other"))
+    assert [(m.kind, m.entry.key, m.entry.index) for m in moves] == [
+        ("entry-changed", "name", 1)
+    ]
+    assert " INDEX=1 " in entries.move_line(moves[0])
+
+
+def test_the_reader_agrees_with_the_writer_of_the_comment(
+    entries: ModuleType,
+) -> None:
+    provenance = {
+        "name": "Source: m.h5 | Field: a; b",
+        "hyperparameters.learning rate": "Source: m.h5",
+        "properties.a/b~c: d; e": "Source: m.h5 | Note: x: y",
+        "version": ClaimText("Source: m.h5 | Kind: artifact-content"),
+    }
+    found = entries.comment_line_entries(build_provenance_comment(provenance))
+    assert [(form, key) for form, key, _ in found] == [
+        ("comment", "name"),
+        ("comment", "hyperparameters.learning rate"),
+        ("comment", "properties.a/b~c\\u003a d\\u003b e"),
+        ("comment/2", "version"),
+    ]
+    assert [text for _, _, text in found] == [
+        "Source: m.h5 | Field: a\\u003b b",
+        "Source: m.h5",
+        "Source: m.h5 | Note: x: y",
+        "Source: m.h5 | Kind: artifact-content",
+    ]
+
+
+def _two_statements(first: Any, second: Any, subject: str = MODEL) -> dict[str, Any]:
+    element = {"type": "ai_AIPackage", "spdxId": MODEL}
+    notes = [
+        _note(subject, json.dumps({"kind": "fields", "fields": {"name": entry}}))
+        for entry in (first, second)
+    ]
+    return {"@graph": [element, *notes]}
+
+
+def test_a_key_of_two_annotations_of_one_element_is_two_entries(
+    entries: ModuleType,
+) -> None:
+    other = {"method": "read", "source": "other"}
+    base = entries.entries_of("r", _two_statements(READ, READ))
+    assert [(e.key, e.index) for e in base] == [("name", 0), ("name", 1)]
+    head = entries.entries_of("r", _two_statements(other, READ))
+    moves = entries.compare(base, head)
+    assert [(m.kind, m.entry.index) for m in moves] == [("entry-changed", 0)]
+
+
+def test_an_annotation_of_no_element_keeps_its_entries(entries: ModuleType) -> None:
+    orphan = "https://x/d#gone"
+    base = entries.entries_of("r", _two_statements(READ, READ, subject=orphan))
+    assert [(e.element, e.type, e.index) for e in base] == [
+        (orphan, "-", 0),
+        (orphan, "-", 1),
+    ]
+    head = entries.entries_of("r", {"@graph": [{"type": "x", "spdxId": MODEL}]})
+    moves = entries.compare(base, head)
+    assert [(m.kind, m.entry.element) for m in moves] == [("entry-lost", orphan)] * 2
 
 
 @pytest.mark.parametrize("sbom", [None, [], {}, {"@graph": {}}], ids=repr)
@@ -112,7 +220,8 @@ def test_an_entry_changed_lost_or_added_is_a_move(entries: ModuleType) -> None:
     assert entries.compare(base, base) == []
     assert entries.move_line(moves[1]) == (
         'CHANGE=entry-changed RUN=r ELEMENT="https://x/d#M-1" TYPE=ai_AIPackage '
-        f'FORM=fields KEY="kept" BASE={json.dumps(json.dumps(READ, **_COMPACT))} '
+        'FORM=fields KEY="kept" INDEX=0 '
+        f"BASE={json.dumps(json.dumps(READ, **_COMPACT))} "
         f"HEAD={json.dumps(json.dumps(changed, **_COMPACT))}"
     )
     assert entries.move_line(moves[0]).endswith("HEAD=null")

@@ -25,7 +25,10 @@ from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
-from pitloom.extract.ai_model._content_claims import json_pointer, record_model_claim
+from pitloom.extract.ai_model._content_claims import (
+    pointer_location,
+    record_model_claim,
+)
 from pitloom.extract.ai_model.hdf5_config import (
     TRAINING_CONFIG_FIELDS,
     ConfigProblem,
@@ -46,22 +49,24 @@ class TrainingLayout(NamedTuple):
         text_optimizer: Whether the optimiser may be a string, its
             identifier (``"adam"``), as Keras 3 keeps the one ``compile()``
             was given; else it is an object with a class name.
-        at: Where the training config is, as a claim's location names it:
-            the part of the file, ``#`` and a JSON Pointer to the config
-            (``/@training_config#`` in HDF5, the root attribute;
-            ``config.json#/compile_config`` in ``.keras``).
+        part: The part of the file that holds the training config, as a
+            claim's location names it (``/@training_config`` in HDF5, the
+            root attribute; ``config.json`` in ``.keras``).
+        under: The keys from the part's root to the training config (none
+            in HDF5; ``compile_config`` in ``.keras``).
     """
 
     where: str = "training_config"
     text_optimizer: bool = False
-    at: str = "/@training_config#"
+    part: str = "/@training_config"
+    under: tuple[str, ...] = ()
 
     def record(
         self, provenance: dict[str, str], field: str, label: str, *keys: str
     ) -> None:
         """Record that *field* is read at *keys* of the training config of
         the file *label*."""
-        location = self.at + json_pointer(*keys)
+        location = pointer_location(self.part, *self.under, *keys)
         text = ".".join((self.where, *keys))
         record_model_claim(provenance, field, label, location, text)
 
@@ -70,7 +75,10 @@ class TrainingLayout(NamedTuple):
 HDF5_TRAINING_LAYOUT = TrainingLayout()
 #: The layout of the ``compile_config`` of a ``.keras`` archive.
 KERAS_COMPILE_LAYOUT = TrainingLayout(
-    "config.compile_config", text_optimizer=True, at="config.json#/compile_config"
+    "config.compile_config",
+    text_optimizer=True,
+    part="config.json",
+    under=("compile_config",),
 )
 
 

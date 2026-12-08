@@ -12,14 +12,17 @@ where a form is where the entry is written: a map of the fields
 statement (``fields`` of version 1, ``field`` and ``legacy`` of version
 2) or a comment line (``comment``, ``comment/2``). The forms are kept
 apart, so an entry that leaves one form and stays in the other is a loss.
+A key written more than once (on a line, or in two Annotations of one
+element) is one entry for each time, by its index; an Annotation whose
+subject is no element of the graph keeps its entries, under that subject.
 
 Usage, after a sweep wrote ``OUT``::
 
     python scripts/content_sweep/_cs_entries.py OUT
     python scripts/content_sweep/_cs_entries.py OUT --expect-diff
 
-Stdout is one ``CHANGE=<class> RUN= ELEMENT= TYPE= FORM= KEY= BASE=
-HEAD=`` line for each entry that moved (``entry-lost``, ``entry-changed``
+Stdout is one ``CHANGE=<class> RUN= ELEMENT= TYPE= FORM= KEY= INDEX=
+BASE= HEAD=`` line for each entry that moved (``entry-lost``, ``entry-changed``
 or ``entry-added``; the two texts are JSON, last), nothing when none did.
 Counts go to stderr as ``INFO:``, by element type and form.
 
@@ -57,26 +60,34 @@ STATEMENT_FORMS = (k.FIELDS_MAP, k.CLAIMS_MAP, k.LEGACY_MAP)
 COMMENT_FORM = "comment"
 #: What a provenance line starts with before its version (``/2``) and ": ".
 _LINE_NAME = "Metadata provenance"
+#: What parts the entries of a provenance line, and a key from its text.
+_ENTRY_SEPARATOR = "; "
+_KEY_SEPARATOR = ": "
+#: The type shown for a subject that is no element of the graph.
+NO_ELEMENT = "-"
 SIDES = ("base", "head")
 SBOM_NAME = "sbom.json"
 
 
 class Entry(NamedTuple):
     """One provenance entry: the *run* and *element* (its ``spdxId``) it
-    is on, the element's *type*, the *form* it is written in, its *key*
-    and its *text* (an entry of a statement as canonical JSON)."""
+    is on, the element's *type*, the *form* it is written in, its *key*,
+    its *index* among the entries of that key, form and element (0 unless
+    the key is written more than once) and its *text* (an entry of a
+    statement as canonical JSON)."""
 
     run: str
     element: str
     type: str
     form: str
     key: str
+    index: int
     text: str
 
     @property
-    def where(self) -> tuple[str, str, str, str]:
+    def where(self) -> tuple[str, str, str, str, int]:
         """What identifies the entry between two trees."""
-        return (self.run, self.element, self.form, self.key)
+        return (self.run, self.element, self.form, self.key, self.index)
 
 
 class Move(NamedTuple):
@@ -104,28 +115,33 @@ def _statement(item: dict[str, Any]) -> dict[str, Any]:
     return loaded
 
 
-def statement_entries(graph: Iterable[Any]) -> dict[str, dict[tuple[str, str], str]]:
-    """Per subject id: ``(form, key)`` to text, from every fields
-    Annotation of *graph*."""
-    found: dict[str, dict[tuple[str, str], str]] = {}
+def statement_entries(graph: Iterable[Any]) -> list[tuple[str, str, str, str]]:
+    """``(subject, form, key, text)`` for every entry of every fields
+    Annotation of *graph*, in the order written: an entry of each
+    Annotation of a subject, a repeated key too."""
+    found: list[tuple[str, str, str, str]] = []
     for item in graph:
         if not isinstance(item, dict) or item.get("type") != "Annotation":
             continue
         statement = _statement(item)
-        slot = found.setdefault(str(item.get("subject")), {})
         for form in STATEMENT_FORMS:
             entries = statement.get(form)
             if isinstance(entries, dict):
                 for key, entry in entries.items():
-                    slot[(form, str(key))] = _canonical(entry)
+                    subject = str(item.get("subject"))
+                    found.append((subject, form, str(key), _canonical(entry)))
     return found
 
 
-def comment_line_entries(comment: Any) -> dict[tuple[str, str], str]:
-    """``(form, key)`` to text for each entry of each provenance line of
-    an element's *comment*: ``comment`` for the first form of the line,
-    ``comment/2`` for the claim line."""
-    found: dict[tuple[str, str], str] = {}
+def comment_line_entries(comment: Any) -> list[tuple[str, str, str]]:
+    """``(form, key, text)`` for each entry of each provenance line of an
+    element's *comment*, in the order written (a repeated key too):
+    ``comment`` for the first form of the line, ``comment/2`` for the claim
+    line. A line is read as Pitloom writes it: entries apart by ``"; "``,
+    the key up to the first ``": "`` (a ``;`` or a ``:`` of a key is
+    written as an escape, so any other character of a key is kept); a part
+    with no ``": "`` is an entry of that key with no text."""
+    found: list[tuple[str, str, str]] = []
     if not isinstance(comment, str):
         return found
     for line in comment.splitlines():
@@ -133,34 +149,38 @@ def comment_line_entries(comment: Any) -> dict[tuple[str, str], str]:
         if prefix is None:
             continue
         form = COMMENT_FORM + prefix.group(0)[len(_LINE_NAME) : -2]
-        body = line[prefix.end() :]
-        marks = list(k.COMMENT_ENTRY.finditer(body))
-        ends = [mark.start() for mark in marks[1:]] + [len(body)]
-        for mark, end in zip(marks, ends, strict=True):
-            found.setdefault((form, mark.group(1)), body[mark.end() : end])
+        for part in line[prefix.end() :].split(_ENTRY_SEPARATOR):
+            key, _, text = part.partition(_KEY_SEPARATOR)
+            found.append((form, key, text))
     return found
 
 
 def entries_of(run: str, sbom: Any) -> list[Entry]:
     """Every provenance entry of the loaded SBOM *sbom*, for run *run*,
-    sorted. Anything that is not a JSON-LD graph of objects has none."""
+    sorted. Anything that is not a JSON-LD graph of objects has none. An
+    entry of a fields Annotation whose subject is no element of the graph
+    is kept, under that subject and the type :data:`NO_ELEMENT`."""
     if not isinstance(sbom, dict) or not isinstance(sbom.get("@graph"), list):
         return []
     graph: list[Any] = sbom["@graph"]
-    by_subject = statement_entries(graph)
-    entries: list[Entry] = []
+    types: dict[str, str] = {}
+    found: list[tuple[str, str, str, str]] = []
     for element in graph:
         if not isinstance(element, dict) or element.get("type") == "Annotation":
             continue
         if not isinstance(element.get("spdxId"), str):
             continue
-        texts = dict(by_subject.get(element["spdxId"], {}))
-        texts.update(comment_line_entries(element.get("comment")))
-        kind = str(element.get("type"))
-        entries.extend(
-            Entry(run, element["spdxId"], kind, form, key, text)
-            for (form, key), text in texts.items()
-        )
+        types[element["spdxId"]] = str(element.get("type"))
+        for form, key, text in comment_line_entries(element.get("comment")):
+            found.append((element["spdxId"], form, key, text))
+    found.extend(statement_entries(graph))
+    seen: Counter[tuple[str, str, str]] = Counter()
+    entries: list[Entry] = []
+    for subject, form, key, text in found:
+        kind = types.get(subject, NO_ELEMENT)
+        index = seen[(subject, form, key)]
+        seen[(subject, form, key)] += 1
+        entries.append(Entry(run, subject, kind, form, key, index, text))
     return sorted(entries, key=lambda entry: entry.where)
 
 
@@ -192,6 +212,7 @@ def move_line(move: Move) -> str:
             f"TYPE={entry.type}",
             f"FORM={entry.form}",
             f"KEY={json.dumps(entry.key)}",
+            f"INDEX={entry.index}",
             f"BASE={json.dumps(move.base)}",
             f"HEAD={json.dumps(move.head)}",
         ]

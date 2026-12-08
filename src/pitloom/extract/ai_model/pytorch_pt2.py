@@ -44,7 +44,10 @@ from pitloom.core.model_originators import (
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
-from pitloom.extract.ai_model._content_claims import json_pointer, record_model_claim
+from pitloom.extract.ai_model._content_claims import (
+    pointer_location,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._pt2_graph import (
     read_pt2_graph,
     read_pt2_parameter_count,
@@ -97,9 +100,8 @@ def _read_pt2_meta_entry(
             for key in ("name", "model_name"):
                 name: str | None = meta.get(key)
                 if name:
-                    location = f"{meta_entry}#{json_pointer(key)}"
-                    text = f"{meta_entry}.{key}"
-                    record_model_claim(provenance, "name", label, location, text)
+                    where = pointer_location(meta_entry, key), f"{meta_entry}.{key}"
+                    record_model_claim(provenance, "name", label, *where)
                     return name
     except ModelLimitExceeded:
         raise
@@ -228,8 +230,6 @@ def _read_pt2_extra_files(
     version, version_key = _resolve_pt2_version(_read_text)
     if version:
         _record("version", f"extra/{version_key}")
-
-    # The licence's written form changes with every licence's (wiring step 7).
     license_expr = _read_text("extra/license", "license")
     if license_expr:
         _record("license", "extra/license")

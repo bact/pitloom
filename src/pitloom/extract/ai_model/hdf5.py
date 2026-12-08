@@ -186,9 +186,8 @@ def _keras_format_version(
     """The Keras HDF5 format generation, ``v1`` for Keras 1.x and ``v2``
     for any later (or unparsable) version, recording the provenance of
     ``keras_version`` (the Keras library version, e.g. ``2.15.0``, not the
-    model's) as the framework version too. Both entries stay strings with
-    no claim: the SBOM holds neither value, and they go with the output
-    change of wiring step 3."""
+    model's) as the framework version too. Both entries are strings with
+    no claim: the SBOM holds neither value."""
     source = provenance_source(label)
     provenance["framework_version"] = provenance_segment(
         source, "Field", "keras_version attribute"

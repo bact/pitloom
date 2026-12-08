@@ -18,6 +18,7 @@ test_hdf5_integration.py (tests against a real HDF5 fixture file).
 from __future__ import annotations
 
 import json as _json
+import pickle
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -27,6 +28,7 @@ from pitloom.core.ai_metadata import source_metadata
 from pitloom.extract.ai_model import keras_training_config
 from pitloom.extract.ai_model.hdf5 import _decode_h5_attr
 from pitloom.extract.ai_model.hdf5_config import (
+    ConfigShapeError,
     extract_input_from_layers,
     parse_model_config,
 )
@@ -405,3 +407,15 @@ def test_metrics_too_deep_to_serialise_is_a_problem_not_a_crash(
     assert problem.text.count(";") == len(lost) - 1
     assert props["loss"] == "mse" and "metrics" not in props
     assert "properties.metrics" not in prov
+
+
+def test_a_config_shape_error_survives_pickling() -> None:
+    """The error keeps its part and reason across a process boundary (a
+    worker of a parallel run reports it to its parent)."""
+    error = ConfigShapeError("model_config.config", "is not an object")
+    copy = pickle.loads(pickle.dumps(error))  # nosec B301: our own object
+    assert (copy.part, copy.reason, str(copy)) == (
+        "model_config.config",
+        "is not an object",
+        "model_config.config is not an object",
+    )

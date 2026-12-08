@@ -20,7 +20,6 @@ other formats), test_model_reader_claims.py (GGUF).
 from __future__ import annotations
 
 import json
-import pickle
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +27,6 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.hdf5 import read_hdf5
-from pitloom.extract.ai_model.hdf5_config import ConfigShapeError
 from tests.extract.ai_model._keras_helpers import ADAM, META, read
 from tests.extract.ai_model.claim_spy import COUNTED, row, spy_claims, written
 
@@ -301,15 +299,3 @@ def test_the_keras_optimizer_object_facets(
     field = "properties.optimizer"
     location = "config.json#/compile_config/optimizer/class_name"
     assert written(seen, field) == [row(field, _K, location)]
-
-
-def test_a_config_shape_error_survives_pickling() -> None:
-    """The error keeps its part and reason across a process boundary (a
-    worker of a parallel run reports it to its parent)."""
-    error = ConfigShapeError("model_config.config", "is not an object")
-    copy = pickle.loads(pickle.dumps(error))
-    assert (copy.part, copy.reason, str(copy)) == (
-        "model_config.config",
-        "is not an object",
-        "model_config.config is not an object",
-    )

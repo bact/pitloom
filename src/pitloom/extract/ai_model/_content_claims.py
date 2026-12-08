@@ -11,8 +11,8 @@ count) are written in the claim form by
 :func:`~pitloom.core.legacy_entry.record_claim`. Every other value a reader
 records (a key of the file read as it is, a code looked up, a version
 decoded) is a typed claim printed as today's entry
-(:func:`model_claim`, :func:`record_key_claims`), until the output change
-of wiring step 3. Each facet is spelt here once.
+(:func:`model_claim`, :func:`record_key_claims`). Each facet is spelt here
+once.
 
 See also: :mod:`pitloom.core.legacy_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
@@ -47,7 +47,11 @@ __all__ = [
     "keys_location",
     "measured_claim",
     "model_claim",
+    "pointer_location",
+    "record_format_implied",
     "record_key_claims",
+    "record_looked_up",
+    "record_measured_claim",
     "record_model_claim",
     "tensor_sum_claim",
 ]
@@ -83,6 +87,13 @@ def json_pointer(*parts: str) -> str:
     """*parts* as a JSON Pointer (RFC 6901): each after a ``/``, with
     ``~`` written ``~0`` and ``/`` written ``~1``."""
     return "".join("/" + p.replace("~", "~0").replace("/", "~1") for p in parts)
+
+
+def pointer_location(part: str, *keys: str) -> str:
+    """Where the value at *keys* of the JSON document *part* (a member, an
+    attribute) is: the part, ``#`` and a JSON Pointer
+    (``config.json#/config/name``)."""
+    return f"{part}#{json_pointer(*keys)}"
 
 
 def model_claim(
@@ -159,6 +170,64 @@ def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim
         method=cm.DERIVED,
         technique=technique,
         basis=cm.MEASURED,
+    )
+
+
+def record_measured_claim(
+    provenance: dict[str, str],
+    field: str,
+    source: cm.SourceRef,
+    technique: str,
+    form: LegacyForm,
+) -> None:
+    """Record in *provenance*, as today's entry of *form*, the claim that
+    Pitloom measured *field* from *source* by *technique*
+    (:func:`measured_claim`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    record_legacy_claim(provenance, measured_claim(field, source, technique), form)
+
+
+def record_looked_up(
+    provenance: dict[str, str],
+    field: str,
+    label: str,
+    location: str,
+    form: LegacyForm | None = None,
+) -> None:
+    """Record that *field* is the word for a code the file *label* stores
+    at *location* (``args/model``): looked up, not read as written. Today's
+    entry is *form*, else one that names the place with a dot.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    if form is None:
+        form = LegacyForm(field=location.replace("/", "."))
+    source = content_source(label, location)
+    record_measured_claim(provenance, field, source, cm.TECHNIQUE_CODE_LOOKUP, form)
+
+
+def record_format_implied(
+    provenance: dict[str, str], field: str, label: str, location: str, text: str
+) -> None:
+    """Record that *field* is what the format implies for the value the
+    file *label* holds at *location*, which states no such value; today's
+    entry has ``Field`` *text*.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    claim = inferred_claim(
+        field, content_source(label, location), TECHNIQUE_FORMAT_IMPLIED
+    )
+    record_legacy_claim(
+        provenance, claim, LegacyForm(field=text, method="derived_from_format")
     )
 
 

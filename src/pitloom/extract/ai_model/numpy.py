@@ -26,14 +26,15 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     source_metadata,
 )
-from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, TECHNIQUE_ELEMENT_COUNT
+from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
+from pitloom.core.legacy_entry import LegacyForm
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    measured_claim,
+    record_looked_up,
+    record_measured_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model.archive_member import open_model_binary
@@ -113,8 +114,7 @@ def _read_npy_metadata(
     model_path: Path,
 ) -> tuple[str, dict[str, str], dict[str, str]]:
     """Helper to read .npy format metadata. The ``format_version`` entry
-    stays a string with no claim: the SBOM holds no format version, and the
-    entry goes with the output change of wiring step 3."""
+    is a string with no claim: the SBOM holds no format version."""
     # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
@@ -134,13 +134,11 @@ def _read_npy_metadata(
         )
     }
     # The encoding is not stored: the format version's major number implies it.
-    record_legacy_claim(
+    record_looked_up(
         provenance,
-        measured_claim(
-            "properties.header_encoding",
-            content_source(label, "header/version[bytes 6-7]"),
-            TECHNIQUE_CODE_LOOKUP,
-        ),
+        "properties.header_encoding",
+        label,
+        "header/version[bytes 6-7]",
         LegacyForm(field=".npy header encoding (from format version)"),
     )
     # mmap_mode='r' reads shape/dtype from header without loading full tensor
@@ -224,13 +222,11 @@ def _read_npz_metadata(
     properties = {"array_count": str(len(members))}
     provenance: dict[str, str] = {}
     # Counted by Pitloom; no location: what is counted is told by the field.
-    record_legacy_claim(
+    record_measured_claim(
         provenance,
-        measured_claim(
-            "properties.array_count",
-            content_source(model_path.name),
-            TECHNIQUE_ELEMENT_COUNT,
-        ),
+        "properties.array_count",
+        content_source(model_path.name),
+        TECHNIQUE_ELEMENT_COUNT,
         LegacyForm(field=".npz archive members"),
     )
 
@@ -326,8 +322,8 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             f"Failed to read NumPy file {quote_source(model_path)}: {exc}"
         ) from exc
 
-    # No claim: the constant type goes with the output change of wiring
-    # step 3 (a type of model is written only when observed).
+    # No claim: the type is a constant of the format, not a value observed
+    # in the file.
     provenance["type_of_model"] = provenance_segment(
         provenance_source(model_path.name), "Field", "format type"
     )

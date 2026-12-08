@@ -27,17 +27,16 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP
 from pitloom.core.legacy_entry import LegacyForm, record_claim, record_legacy_claim
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
-    TECHNIQUE_FORMAT_IMPLIED,
     TECHNIQUE_LABEL_SUMMARY,
     content_source,
     feature_count_claim,
     inferred_claim,
-    measured_claim,
+    record_format_implied,
+    record_looked_up,
     record_model_claim,
 )
 from pitloom.extract.ai_model.formats import FormatError, Limits
@@ -151,16 +150,16 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
         ("num_labels", count),
     ):
         record_scalar_property(properties, natives, key, value)
-    # No claim for the two: the SBOM holds neither value, and the entries go
-    # with the output change of wiring step 3.
+    # No claim for the two: the SBOM holds neither value.
     provenance = {
         key: provenance_segment(provenance_source(label), "Field", text)
         for key, text in (("framework", "magic"), ("format_version", "version"))
     }
-    header_type = content_source(label, "header/type")
-    record_legacy_claim(
+    record_looked_up(
         provenance,
-        measured_claim("type_of_model", header_type, TECHNIQUE_CODE_LOOKUP),
+        "type_of_model",
+        label,
+        "header/type",
         LegacyForm(field="header.type", method="crfsuite_model_type"),
     )
     for key, where in _PROPERTY_FIELDS.items():
@@ -188,12 +187,12 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     if count:
         # One label per input item: the length is the input's, not the
         # label count (that is properties.num_labels).
-        record_legacy_claim(
+        record_format_implied(
             provenance,
-            inferred_claim("outputs", header_type, TECHNIQUE_FORMAT_IMPLIED),
-            LegacyForm(
-                field="header.type (one label per item)", method="derived_from_format"
-            ),
+            "outputs",
+            label,
+            "header/type",
+            "header.type (one label per item)",
         )
         outputs = [{"name": "label_sequence", "shape": ["sequence_length"]}]
 

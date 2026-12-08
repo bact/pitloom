@@ -20,16 +20,12 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
-    TECHNIQUE_FORMAT_IMPLIED,
-    content_source,
-    inferred_claim,
-    measured_claim,
+    record_format_implied,
     record_key_claims,
+    record_looked_up,
     record_model_claim,
 )
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
@@ -251,19 +247,6 @@ def _extract_fasttext_labels(model: Any) -> list[str]:
     return list(labels or ())
 
 
-def _record_looked_up(
-    provenance: dict[str, str], field: str, label: str, location: str
-) -> None:
-    """Record that *field* is the word for a code the file *label* stores
-    at *location* (``args/model``): looked up, not read as written. Today's
-    entry names the place with a dot."""
-    claim = measured_claim(
-        field, content_source(label, location), TECHNIQUE_CODE_LOOKUP
-    )
-    form = LegacyForm(field=location.replace("/", "."))
-    record_legacy_claim(provenance, claim, form)
-
-
 def read_fasttext(model_path: Path) -> AiModelMetadata:
     """Extract metadata from a fastText binary model file.
 
@@ -359,36 +342,28 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
         # A word for the stored flag, as ``type_of_model`` is for args.model;
         # not a generated method, since it is one hyperparameter entry, not a
         # property a fragment may replace.
-        _record_looked_up(provenance, "quantization", label, "quant_input")
+        record_looked_up(provenance, "quantization", label, "quant_input")
     if type_of_model:
-        _record_looked_up(provenance, "type_of_model", label, "args/model")
+        record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    record_legacy_claim(
-        provenance,
-        inferred_claim(
-            "domain", content_source(label, "args/model"), TECHNIQUE_FORMAT_IMPLIED
-        ),
-        LegacyForm(field="args.model", method="derived_from_format"),
-    )
+    record_format_implied(provenance, "domain", label, "args/model", "args.model")
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        _record_looked_up(provenance, "properties.lossName", label, "args/loss")
+        record_looked_up(provenance, "properties.lossName", label, "args/loss")
     if "labels" in properties:
         record_model_claim(
             provenance, "properties.labels", label, "dictionary", "labels"
         )
 
     if outputs:
-        record_legacy_claim(
+        record_format_implied(
             provenance,
-            inferred_claim(
-                "outputs", content_source(label, "dictionary"), TECHNIQUE_FORMAT_IMPLIED
-            ),
-            LegacyForm(
-                field="labels (supervised class count)", method="derived_from_format"
-            ),
+            "outputs",
+            label,
+            "dictionary",
+            "labels (supervised class count)",
         )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(

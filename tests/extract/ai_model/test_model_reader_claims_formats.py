@@ -20,13 +20,12 @@ Keras), test_model_reader_claims.py (GGUF).
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.extract.ai_model import pytorch
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.extract.ai_model.numpy import read_numpy
@@ -183,21 +182,6 @@ def test_the_pytorch_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert written(seen, detail) == [row(detail, "raw.pt", None, *_SIGNATURE)]
     assert written(seen, field) == [row(field, "raw.pt", None, *_PARSED)]
     assert claim_of(seen, field).tool == tool
-
-
-def test_fickling_without_distribution_metadata_is_named_alone(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A fickling that is importable but has no installed distribution (a
-    source checkout on the path) is still the tool: its name, no version."""
-
-    def no_distribution(name: str) -> str:
-        raise PackageNotFoundError(name)
-
-    monkeypatch.setattr(pytorch, "version", no_distribution)
-    seen = spy_claims(monkeypatch)
-    _raw_pickle(tmp_path)
-    assert claim_of(seen, "type_of_model").tool == "fickling"
 
 
 # --- PT2 -------------------------------------------------------------------

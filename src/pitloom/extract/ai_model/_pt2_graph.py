@@ -25,8 +25,8 @@ from pitloom.core.legacy_entry import record_legacy_claim
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    json_pointer,
     model_claim,
+    pointer_location,
 )
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.archive_member import read_archive_member
@@ -147,8 +147,7 @@ def read_pt2_graph(
             inputs and outputs, read at the signature's list (the entries
             taken are told by the claim's note), and the entry of
             ``torch_version`` (no claim: the SBOM holds no framework
-            version, and the entry goes with the output change of wiring
-            step 3).
+            version).
     """
     model_json_path = f"{prefix}{MODEL_JSON}"
     if model_json_path not in zf.namelist():
@@ -175,7 +174,7 @@ def read_pt2_graph(
             claim, form = model_claim(
                 field,
                 label,
-                f"{model_json_path}#{json_pointer('graph_module', 'signature', specs)}",
+                pointer_location(model_json_path, "graph_module", "signature", specs),
                 f"{MODEL_JSON} signature.{specs} {kind}",
             )
             claim = dataclasses.replace(claim, note=f"kind {kind}")

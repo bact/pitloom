@@ -23,6 +23,7 @@ Python 3.10, macOS, 2026-12-08: no file differs.
 Every entry, not only a content fact's: `scripts/content_sweep/_cs_entries.py OUT`
 compares the provenance entries of the two trees of a finished sweep,
 each form apart (`fields`, `field`, `legacy`, `comment`, `comment/2`);
+a repeated key by its `INDEX`;
 stdout `CHANGE=entry-lost|entry-changed|entry-added ...`, exit 0, 1 or 2
 (wiring step 3; tests: `tests/scripts/test_content_sweep_entries.py`).
 
