@@ -172,7 +172,7 @@ as amended allows more, never fewer; and, ruled 2026-12-09, an entry
 that overrides a run-record default is never dropped at `minimal`, so a
 `download_url` read from a card keeps its entry:
 [default-lookup.md](../default-lookup.md), section 4); the techniques
-`tag-prefix` and `first-paragraph` registered (Q10, ruled) and
+`tag-prefix` and `first-paragraph` to be registered (Q10, ruled) and
 `identifier-composition` (proposed, not ruled); the reasons
 `over-hub-timeout`, `over-hub-fetch-limit` and `address-refused` and the
 settings `hub_access` (Q4) and `hub_fetch_limit` (Q5) registered, with

@@ -83,8 +83,9 @@ A reader of a plain, unmerged SBOM reads the scope from the record; it
 never guesses it from the spelling of an id (RR-4, ruled). Built:
 `add_run_record` (`_run_record.py`, `scope_of`) writes
 `scope.namespace` (the document's id) only when an element of the hash
-default's kinds (a file or a model) lies under it, and by id such
-elements outside it (an ID registry's ids); with neither, the scope is
+default's kinds (a file or a model) lies under it, and lists such
+elements outside it by id in `scope.element` (an ID registry's ids);
+with neither, the scope is
 `{}` and reaches nothing.
 
 ## 3. A default belongs to one run record
