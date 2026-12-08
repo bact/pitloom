@@ -38,7 +38,10 @@ def test_read_wheel_provenance_only_for_present_fields(tmp_path: Path) -> None:
     assert metadata.license_name is None
     assert metadata.dependencies == []
     assert set(metadata.provenance) == {"name", "version"}
-    assert "wheel METADATA" in metadata.provenance["name"]
+    assert metadata.provenance["name"] == (
+        "Source: METADATA | Kind: core-metadata | Location: Name | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
+    )
 
 
 def test_read_wheel_full_provenance(tmp_path: Path) -> None:
@@ -91,7 +94,7 @@ def test_read_wheel_skips_directory_entries(tmp_path: Path) -> None:
 
 def test_read_wheel_summary_and_requires_python(tmp_path: Path) -> None:
     """Summary populates description and Requires-Python populates
-    requires_python -- neither is provenance-tracked."""
+    requires_python; the description is recorded as a claim at ``Summary``."""
     metadata_body = (
         "Metadata-Version: 2.1\n"
         "Name: pkg\n"
@@ -105,7 +108,10 @@ def test_read_wheel_summary_and_requires_python(tmp_path: Path) -> None:
 
     assert metadata.description == "A short description."
     assert metadata.requires_python == ">=3.10"
-    assert "description" not in metadata.provenance
+    assert metadata.provenance["description"] == (
+        "Source: METADATA | Kind: core-metadata | Location: Summary | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
+    )
     assert "requires_python" not in metadata.provenance
 
 
@@ -142,7 +148,8 @@ def test_read_wheel_authors_name_and_email(tmp_path: Path) -> None:
 
     assert metadata.authors == [{"name": "Jane Doe", "email": "jane@example.com"}]
     assert metadata.provenance["authors"] == (
-        f"Source: wheel METADATA | File: {wheel_path.name}"
+        "Source: METADATA | Kind: core-metadata | Location: Author, Author-email | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
     )
 
 

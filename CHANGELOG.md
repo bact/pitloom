@@ -31,9 +31,16 @@ and this project adheres to
   with a run record in every SBOM ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- Project-metadata provenance is written as claims, one per URL label used;
+  readme, keywords and Python requirement get no entry ([#NNN])
+- A main package with no version has no `software_packageVersion`; stand-in
+  values are marked under `stand_in` ([#NNN])
+- A differing Python requirement is no longer a conflict; an sdist fills what
+  `PKG-INFO` lacks from its `pyproject.toml` ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03
 

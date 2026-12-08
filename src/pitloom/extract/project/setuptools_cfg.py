@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core.config import (
     _MOVED_CREATION_KEYS,
     KNOWN_KEYS,
@@ -161,7 +162,12 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
     options: SetupOptions = {}
     if "version" in metadata:
         version, source = _resolve_cfg_version(metadata["version"].strip(), project_dir)
-        options["version"] = SetupOption(version, source or "", bool(version))
+        claim = None
+        if isinstance(source, cm.ClaimEntry):
+            (claim,) = source.claims
+        options["version"] = SetupOption(
+            version, source or "", bool(version), claim=claim
+        )
     description = metadata.get("description") or metadata.get("summary")
     if description is not None:
         used = "description" if metadata.get("description") else "summary"

@@ -51,14 +51,17 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
+    "TECHNIQUE_VCS_TAG",
     "Technique",
     "technique_class",
     "technique_for_was",
@@ -85,6 +88,17 @@ TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
 #: a module (``__version__``), found in its source without running it
 #: (ruled 2026-12-08: the name serves every backend).
 TECHNIQUE_MODULE_ATTRIBUTE: Final = "module-attribute"
+#: The ``parsed`` technique of the first line of a module's docstring,
+#: found in its source without running it (Flit's computed description).
+TECHNIQUE_MODULE_DOCSTRING: Final = "module-docstring"
+#: The ``synthesized`` technique of a version a build backend makes from
+#: the nearest tag of a repository (ruled 2026-12-08: one technique, both
+#: on a tag and off one).
+TECHNIQUE_VCS_TAG: Final = "vcs-tag"
+#: The ``parsed`` technique of a literal keyword argument of a named call
+#: (``setup(name=...)``), found in source without running it (ruled
+#: 2026-12-08: ``parsed``; the name proposed and not objected to).
+TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -131,6 +145,18 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "source without running it",
         "attr_directive",
         "dynamic_extraction",
+    ),
+    _t(
+        TECHNIQUE_MODULE_DOCSTRING,
+        PARSED,
+        "the first line of a module's docstring, found in its source without "
+        "running it",
+    ),
+    _t(
+        TECHNIQUE_CALL_KEYWORD,
+        PARSED,
+        "a literal keyword argument of a named call, found in source without "
+        "running it",
     ),
     _t(
         "list-split",
@@ -208,6 +234,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         DERIVED,
         "the calling script found by stack inspection",
         "inspect_caller",
+    ),
+    _t(
+        TECHNIQUE_VCS_TAG,
+        SYNTHESIZED,
+        "a version a build backend makes from the nearest tag of a repository",
     ),
     _t(
         "file-name-stem",

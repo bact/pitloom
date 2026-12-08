@@ -15,8 +15,8 @@ on the raw value, a list replacing the other, never joined. Pitloom reads
 literal, blank, of a type it does not read) is not an option here and
 ``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence or
 author (``UNKNOWN``) gives way to a real one in the other file. A real
-disagreement on the name, the licence, the version or ``python_requires``
-is recorded as a conflict.
+disagreement on the name, the licence or the version is recorded as a
+conflict.
 
 See also: :mod:`pitloom.extract.project.setuptools_py` and
 :mod:`pitloom.extract.project.setuptools_cfg` (the option readers),
@@ -31,18 +31,13 @@ import logging
 from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 
-from packaging.markers import InvalidMarker
-from packaging.requirements import InvalidRequirement
-
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.field_origin import FieldOrigin, table_entry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import (
-    add_marker,
     flatten_optional_dependencies,
-    warn_skipped_extra_entry,
 )
 from pitloom.extract._core_metadata import (
     first_license,
@@ -63,10 +58,13 @@ from pitloom.extract.project._requirements_files import (
 from pitloom.extract.project._setuptools_claims import (
     SETUP_CFG,
     SETUP_PY,
+    Located,
+    files_entry,
     joint_entry,
     option_claim,
     option_entry,
 )
+from pitloom.extract.project._setuptools_extras import split_extra_table
 
 log = logging.getLogger(__name__)
 
@@ -85,7 +83,10 @@ class SetupOption:
     a statement (``install_requires = ``). *origin* is the file and field
     *source* names, as typed facts (:func:`stated_option` sets both);
     ``None`` for an option nothing reads them from (``version``). *claim*
-    is the typed claim *source* is written from (``None`` with no origin).
+    is the typed claim *source* is written from (``None`` with no origin),
+    and the claim of ``setup.cfg``'s ``version``; *source* stays today's
+    string (a licence's and the dependencies' entry, which their own steps
+    convert).
     """
 
     value: Any
@@ -122,6 +123,34 @@ def option_field(key: str) -> str:
     ``classifiers`` the licence); *key* itself for an option no table
     names."""
     return _OPTION_FIELDS.get(key, key)
+
+
+def option_located(option: SetupOption | None) -> Located:
+    """*option*'s claim, with its file and location.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *option* is ``None`` or
+            has no claim at one location (not built through
+            :func:`stated_option`).
+    """
+    if option is None:
+        raise InternalError("setuptools option missing")
+    claim = option.claim
+    if claim is None or claim.source is None:
+        raise InternalError(f"setuptools option without a claim: {option.source}")
+    location = claim.source.one_location()
+    if location is None:
+        raise InternalError(f"setuptools option without a location: {option.source}")
+    return Located(claim.source.label, location, claim)
+
+
+def option_claim_entry(option: SetupOption, field: str) -> str:
+    """*option* as the entry of *field* in the claim form: its *source*
+    when that is one already (``setup.cfg``'s ``version``, read through a
+    directive), else its claim at its location."""
+    if isinstance(option.source, cm.ClaimEntry):
+        return option.source
+    return claims_entry(option_located(option).claim_of(field))
 
 
 def option_origin(option: SetupOption) -> FieldOrigin:
@@ -176,50 +205,13 @@ def resolve_setuptools_licence(
     return licence, chosen
 
 
-def _extra_requirements(
-    key: str, requirements: list[str], quiet: bool
-) -> tuple[str, list[str]]:
-    """``(extra, requirements)`` for an ``extras_require`` *key*; setuptools'
-    ``extra:marker`` key gives each requirement the marker too. A
-    requirement or marker that cannot be read is dropped with a
-    ``WARNING:``."""
-    extra, _, marker = key.partition(":")
-    if not marker:  # as setuptools: an empty marker is none, a blank one invalid
-        return extra.strip(), requirements
-    merged: list[str] = []
-    for text in requirements:
-        try:
-            req = parse_requirement(text, quiet=quiet)
-            add_marker(req, marker)
-        except InvalidRequirement:
-            warn_skipped_extra_entry(
-                "extras_require", key, text, "not-pep-508", quiet=quiet
-            )
-            continue
-        except InvalidMarker as exc:
-            warn_skipped_extra_entry(
-                "extras_require", key, text, "marker", failure=exc, quiet=quiet
-            )
-            continue
-        merged.append(str(req))
-    return extra.strip(), merged
-
-
 def split_extras(
     merged: SetupOptions, quiet: bool
 ) -> tuple[list[str], dict[str, list[str]]]:
     """``extras_require`` as ``(unconditional, extras)``: an
     ``extra:marker`` key's marker joined to each requirement, one with no
     extra unconditional, as setuptools moves it to ``install_requires``."""
-    unconditional: list[str] = []
-    extras: dict[str, list[str]] = {}
-    for key, requirements in (_value(merged, "extras_require") or {}).items():
-        extra, reqs = _extra_requirements(key, requirements, quiet)
-        if extra:
-            extras.setdefault(extra, []).extend(reqs)
-        else:
-            unconditional.extend(reqs)
-    return unconditional, extras
+    return split_extra_table(_value(merged, "extras_require"), quiet)
 
 
 def _dependencies(merged: SetupOptions, quiet: bool) -> list[str]:
@@ -360,36 +352,67 @@ def _joint_source(options: list[SetupOption], field: str, split: bool) -> str:
     <files> | Field: <fields>`` with the files in ``setup.py``,
     ``setup.cfg`` order (one source of joined labels)."""
     if len(options) == 1:
-        claim, origin = options[0].claim, options[0].origin
-        if claim is None or origin is None:
-            return options[0].source
-        return option_entry(replace(claim, field=field), origin, split=split)
+        claim = replace(option_located(options[0]).claim, field=field)
+        return option_entry(claim, option_origin(options[0]), split=split)
     by_file: dict[str, list[str]] = {}
     for option in options:
         origin = option_origin(option)
-        fields = by_file.setdefault(origin.file, [])
-        if origin.field not in fields:
-            fields.append(origin.field)
+        by_file.setdefault(origin.file, []).append(origin.field)
     names = [name for name in (SETUP_PY, SETUP_CFG) if name in by_file]
     texts = [text for name in names for text in by_file[name]]
     return joint_entry(field, names, texts, split=split)
+
+
+def _urls_entry(merged: SetupOptions, stating: list[SetupOption]) -> str:
+    """The entry of the URL table, a claim per label of :func:`_urls`: the
+    ``project_urls`` part, else ``url`` for ``Homepage``; the first option
+    *stating* the table when it has none."""
+    url, project_urls = merged.get("url"), merged.get("project_urls")
+    stated: dict[str, str] = {}
+    if project_urls is not None and project_urls.value:
+        stated = project_urls.value
+    parts = []
+    for label in _urls(merged):
+        # A label of `project_urls` holds it; else it is `url`'s Homepage.
+        if label in stated:
+            parts.append((label, option_located(project_urls).at_part(label)))
+        else:
+            parts.append((label, option_located(url)))
+    table = option_located(stating[0]).claim_of("urls")
+    return table_entry(table, ((label, at.claim_of("urls")) for label, at in parts))
+
+
+#: The fields whose entry is written in the claim form; the others are
+#: today's strings (``dependencies``: its own step converts it) or not
+#: written (``requires_python``, ``keywords``, ``readme``: no element
+#: holds their value).
+_CLAIM_FORM = frozenset({"name", "version", "description", "authors", "urls"})
 
 
 def _provenance(merged: SetupOptions, authors_split: bool) -> dict[str, str]:
     prov: dict[str, str] = {}
     name = _value(merged, "name")
     if name:
-        prov["name"] = merged["name"].source
+        prov["name"] = option_claim_entry(merged["name"], "name")
     for field_name, key in _VALUE_GATED.items():
         option = merged.get(key)
         if option is not None and option.value and option.source:
             prov[field_name] = option.source
+            if field_name in _CLAIM_FORM:
+                prov[field_name] = option_claim_entry(option, field_name)
     for prov_key, keys in _PRESENCE_GATED.items():
         declared = [merged[k] for k in keys if k in merged and merged[k].declared]
         # the files the values came from, else the one declaring it empty
         stating = [o for o in declared if o.value] or declared[:1]
-        if stating:
-            split = authors_split and prov_key == "authors"
+        if not stating:
+            continue
+        split = authors_split and prov_key == "authors"
+        if prov_key == "urls":
+            prov[prov_key] = _urls_entry(merged, stating)
+        elif prov_key == "authors":
+            located = [option_located(option) for option in stating]
+            prov[prov_key] = files_entry(prov_key, located, split=split)
+        else:
             prov[prov_key] = _joint_source(stating, prov_key, split)
     return prov
 

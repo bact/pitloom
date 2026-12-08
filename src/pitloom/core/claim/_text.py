@@ -22,10 +22,21 @@ See also: :mod:`pitloom.core.claim._string` (the claim string) and
 
 from __future__ import annotations
 
-from pitloom.core.claim._records import Claim, SourceRef
-from pitloom.core.claim._string import claim_string, parse_claim_string
+from typing import cast
 
-__all__ = ["ClaimText", "claim_text", "relabel_claim_text"]
+from pitloom.core.claim._records import Claim, SourceRef, StandIn
+from pitloom.core.claim._string import claim_string, parse_claim_string
+from pitloom.core.claim._vocab import StandInTechnique
+
+__all__ = [
+    "ClaimEntry",
+    "ClaimText",
+    "StandInText",
+    "claim_text",
+    "entry_claims",
+    "relabel_claim_text",
+    "stand_in_text",
+]
 
 
 class ClaimText(str):
@@ -45,6 +56,51 @@ class ClaimText(str):
 def claim_text(claim: Claim) -> ClaimText:
     """*claim* as its claim string, marked as one (:class:`ClaimText`)."""
     return ClaimText(claim_string(claim))
+
+
+class ClaimEntry(ClaimText):
+    """A :class:`ClaimText` that keeps the claims it was written from
+    (:attr:`claims`, one or more, of one field): its text is their claim
+    strings joined by a line feed (none holds one), and a reader takes the
+    claims, never the text (:func:`entry_claims`). Make one only with
+    :meth:`of`."""
+
+    claims: tuple[Claim, ...]
+
+    @classmethod
+    def of(cls, claims: tuple[Claim, ...]) -> ClaimEntry:
+        """The entry of *claims*, at least one."""
+        entry = cls("\n".join(claim_string(claim) for claim in claims))
+        entry.claims = claims
+        return entry
+
+
+def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
+    """The claims of *text*: a :class:`ClaimEntry`'s own; one parsed from
+    any other claim string, or ``None`` when it does not read whole."""
+    if isinstance(text, ClaimEntry):
+        return text.claims
+    parsed = parse_claim_string(text, field="")
+    if parsed.problems:
+        return None
+    return (parsed.claim,)
+
+
+class StandInText(str):
+    """The mark of a stand-in value under its field: the text is its
+    ``stand-in-`` technique. Make one only with :func:`stand_in_text`."""
+
+    __slots__ = ()
+
+    @property
+    def technique(self) -> StandInTechnique:
+        """The stand-in technique this mark holds."""
+        return cast("StandInTechnique", str(self))
+
+
+def stand_in_text(stand_in: StandIn) -> StandInText:
+    """The mark of *stand_in* (:class:`StandInText`)."""
+    return StandInText(stand_in.technique)
 
 
 def _source_segment(label: str) -> str:

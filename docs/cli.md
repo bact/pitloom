@@ -236,9 +236,9 @@ from setuptools:
   built wheel.
 
 Only a directory is read this way; an sdist or wheel carries the metadata
-setuptools already merged. With `detail = "full"` provenance, an author or URL
-entry built from both files names both, `setup.py` first:
-`Source: setup.py, setup.cfg | Field: setup(author=...), metadata.author/author_email`.
+setuptools already merged. With `detail = "full"` provenance, an author entry
+built from both files has two claims, `setup.py`'s first, each naming the keys
+of its file ([project metadata](metadata-provenance-project.md#claims)).
 
 ### Enrich an SBOM
 

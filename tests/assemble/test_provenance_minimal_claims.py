@@ -23,7 +23,10 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3._provenance_encoders import filter_high_signal
+from pitloom.assemble.spdx3._provenance_encoders import (
+    TRANSPARENT_KINDS,
+    filter_high_signal,
+)
 from pitloom.core.claim import (
     LEGACY_MAPPINGS,
     READ,
@@ -163,6 +166,9 @@ _DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
 ]
 
 
+DROPPED = "old-kept-new-dropped"
+
+
 def _outcome(row: LegacyMapping, label: str) -> str | None:
     old = _kept(f"Source: {label} | Method: {row.legacy}")
     new = _kept(_marked(_claim_of_row(row, label)))
@@ -175,8 +181,10 @@ def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
     assert len(_CLAIM_ROWS) >= 33
     diverging: set[tuple[str, str | None, str]] = set()
     for row in _CLAIM_ROWS:
+        # a kind of a transparent manifest decides, whatever the label
+        same = None if row.source_kind not in TRANSPARENT_KINDS else DROPPED
         for label in _OTHER_LABELS:
-            assert _outcome(row, label) is None, row
+            assert _outcome(row, label) == same, row
         for label in _TRANSPARENT_LABELS:
             if (outcome := _outcome(row, label)) is not None:
                 diverging.add((row.legacy, row.variant, outcome))

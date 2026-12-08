@@ -7,29 +7,17 @@
 its facets (Source, Asserter, Basis, Method, Change), and the records
 about several claims (value strength, conflict).
 
-Modules: :mod:`pitloom.core.claim._vocab` (the closed vocabularies, the
-provisional names and the constants every module shares),
-:mod:`pitloom.core.claim._records` (the frozen records),
-:mod:`pitloom.core.claim._techniques` (the technique registry),
-:mod:`pitloom.core.claim._reasons` (reasons and their classes),
-:mod:`pitloom.core.claim._defaults` (default asserter and basis),
-:mod:`pitloom.core.claim._check` and
-:mod:`pitloom.core.claim._check_conflict` (the rules code can check),
-:mod:`pitloom.core.claim._problems` (the problem record they report),
-:mod:`pitloom.core.claim._string` (the claim string and JSON record),
-:mod:`pitloom.core.claim._text` (the marker of a claim string in memory),
-:mod:`pitloom.core.claim._fields` (the versions of a ``fields`` statement
-and their readers) and
-:mod:`pitloom.core.claim._legacy` (today's values in the new model). This
-package re-exports the public names of each; import them from here, never
-from a ``_`` module, outside this package.
+Modules (``_``-prefixed, each re-exported here; import from here only):
+``_vocab`` (vocabularies and shared constants), ``_records`` (the
+records), ``_techniques`` (the technique registry), ``_reasons``,
+``_defaults`` (default asserter and basis), ``_check`` and
+``_check_conflict`` (the rules), ``_problems``, ``_string`` (the claim
+string and JSON record), ``_text`` (the in-memory markers), ``_fields``
+(the ``fields`` statements) and ``_legacy`` (today's values in the model).
 
-Nothing Pitloom writes is in the claim form yet. The writers of content
-facts build typed claims and write them in today's form
-(:mod:`pitloom.core.legacy_entry`). The readers of a provenance map
-(:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` detail
-filter) and the provenance comment's reader tell the two forms apart with
-:class:`ClaimText` and the comment's prefix.
+Content facts and project metadata are written in the claim form, the
+other areas in today's form (:mod:`pitloom.core.legacy_entry`); readers
+tell the two apart by :class:`ClaimText` and the comment's prefix.
 
 See also: the design pages of the claim model (the provenance taxonomy).
 """
@@ -61,6 +49,7 @@ from pitloom.core.claim._fields import (
     FIELDS_KIND,
     FIELDS_SCHEMA_V1,
     FIELDS_SCHEMA_V2,
+    STAND_IN_MAP,
     V2_STATEMENT_KEYS,
     FieldsStatement,
     fields_statement_version,
@@ -105,14 +94,17 @@ from pitloom.core.claim._string import (
 )
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BYTE_COUNT,
+    TECHNIQUE_CALL_KEYWORD,
     TECHNIQUE_CONTENT_HASH,
     TECHNIQUE_ELEMENT_COUNT,
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_FILE_STAT,
     TECHNIQUE_MODULE_ATTRIBUTE,
+    TECHNIQUE_MODULE_DOCSTRING,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
+    TECHNIQUE_VCS_TAG,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -120,7 +112,15 @@ from pitloom.core.claim._techniques import (
     technique_for_was,
     techniques_of_class,
 )
-from pitloom.core.claim._text import ClaimText, claim_text, relabel_claim_text
+from pitloom.core.claim._text import (
+    ClaimEntry,
+    ClaimText,
+    StandInText,
+    claim_text,
+    entry_claims,
+    relabel_claim_text,
+    stand_in_text,
+)
 from pitloom.core.claim._vocab import (
     AI_AGENT,
     ASSERTERS,
@@ -302,6 +302,7 @@ __all__ = [
     "ChangeKind",
     "ChangeSteps",
     "Claim",
+    "ClaimEntry",
     "ClaimProblem",
     "ClaimText",
     "ConflictGrade",
@@ -420,6 +421,7 @@ __all__ = [
     "SHARED_WORDS",
     "SOURCE_KINDS",
     "STAND_IN_CREATED",
+    "STAND_IN_MAP",
     "STAND_IN_NAME",
     "STAND_IN_ROOT",
     "STAND_IN_TECHNIQUES",
@@ -434,9 +436,11 @@ __all__ = [
     "SourceRef",
     "StandIn",
     "StandInTechnique",
+    "StandInText",
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
@@ -444,9 +448,11 @@ __all__ = [
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
+    "TECHNIQUE_VCS_TAG",
     "Technique",
     "UNMAPPED_LEGACY",
     "V2_STATEMENT_KEYS",
@@ -463,6 +469,7 @@ __all__ = [
     "default_basis",
     "default_problems",
     "effective_method",
+    "entry_claims",
     "fields_statement_version",
     "is_kebab_case",
     "legacy_counts",
@@ -477,6 +484,7 @@ __all__ = [
     "reasons_of_class",
     "reasons_of_outcome",
     "relabel_claim_text",
+    "stand_in_text",
     "technique_class",
     "technique_for_was",
     "techniques_of_class",

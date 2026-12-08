@@ -45,15 +45,20 @@ construction pattern); :mod:`pitloom.extract.project.pyproject_dynamic` (the cal
 from __future__ import annotations
 
 import logging
+import re
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
 
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm
-from pitloom.extract.project._pyproject_fields import backend_entry
-from pitloom.extract.project._setup_cfg_directives import listed_file_readable
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.extract.project._setup_cfg_directives import (
+    listed_file_readable,
+    read_listed_file,
+)
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     DYNAMIC_FIELD_NEEDS_BUILD,
@@ -65,6 +70,65 @@ from pitloom.messages.metadata import (
 log = logging.getLogger(__name__)
 
 _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
+
+#: The label of the repository a ``source = "scm"`` version is made from
+#: (pdm-backend asks Git, else Mercurial, and does not say which, nor
+#: which repository answered).
+SCM_LABEL = "scm"
+
+#: pdm-backend's own pattern of a version assignment (``source = "file"``
+#: with no ``pattern``), the name it matched kept: the claim's location.
+_VERSION_ASSIGNMENT = re.compile(
+    r"^(__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$", re.MULTILINE
+)
+
+
+def _assigned_name(project_dir: Path, options: dict[str, Any]) -> str | None:
+    """The name pdm-backend's default pattern matched in the file of
+    ``source = "file"`` (``__version__`` or ``VERSION``); ``None`` with a
+    ``pattern`` of the project's own, or none found."""
+    if "pattern" in options:
+        return None
+    _, text = read_listed_file(project_dir, options["path"], "tool.pdm.version.path")
+    match = _VERSION_ASSIGNMENT.search(text or "")
+    if match is None:
+        return None
+    return match.group(1)
+
+
+def _pdm_entry(
+    project_dir: Path, source: str, options: dict[str, Any], tool: str
+) -> str:
+    """The entry of a version pdm-backend (*tool*) resolved from *source*:
+    for ``file``, the claim that the file states it, ``parsed`` at the name
+    matched (``module-attribute``); for ``scm``, the version it made from
+    the repository's tags (``vcs-tag``, ``synthesized``, ruled 2026-12-08:
+    ``sbom-tool``, ``inferred``)."""
+    if source == "file":
+        claim = cm.Claim(
+            field="version",
+            source=cm.SourceRef(
+                label=options["path"],
+                kind=cm.KIND_PACKAGE_FILE,
+                location=_assigned_name(project_dir, options),
+            ),
+            asserter=cm.ORIGINATOR,
+            method=cm.PARSED,
+            technique=cm.TECHNIQUE_MODULE_ATTRIBUTE,
+            tool=tool,
+            basis=cm.DECLARED,
+        )
+    else:
+        claim = cm.Claim(
+            field="version",
+            source=cm.SourceRef(label=SCM_LABEL, kind=cm.KIND_REPOSITORY),
+            asserter=cm.SBOM_TOOL,
+            method=cm.SYNTHESIZED,
+            technique=cm.TECHNIQUE_VCS_TAG,
+            tool=tool,
+            basis=cm.INFERRED,
+        )
+    return claims_entry(claim)
 
 
 def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> bool:
@@ -196,6 +260,6 @@ def resolve_pdm_dynamic_version(
             )
         return None, None
 
-    # the PDM source rides in the old word; the claim fits its legacy row
-    form = LegacyForm(f"pdm_dynamic_version({source})")
-    return version, backend_entry("version", form)
+    return version, _pdm_entry(
+        project_dir, source, options, backend_tool("pdm-backend")
+    )

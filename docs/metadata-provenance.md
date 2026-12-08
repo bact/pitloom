@@ -29,11 +29,9 @@ convey -- e.g. the value was inferred or detected rather than read
 verbatim. A value with a real native SPDX home (the licence itself, the
 package version, a dependency edge) is never restated in the Annotation;
 only *how it was determined* is. Set `detail = "full"` for an exhaustive
-per-field source map instead. A field built from more than one file names
-them all, comma-separated, with each `Field` in the same order (`Source:
-setup.py, setup.cfg | Field: setup(url=...), metadata.url/project_urls`);
-when every one is a manifest, `minimal` leaves it out like a single
-manifest read.
+per-field source map instead. A field of the main package built from
+more than one file has one claim per file ([Project
+metadata](metadata-provenance-project.md)).
 
 The provenance reference is split by topic:
 
@@ -46,6 +44,9 @@ The provenance reference is split by topic:
   file are in [Licence decision rules](licence-decision-rules.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
+- [Project metadata](metadata-provenance-project.md) -- the claims of the
+  main package's name, version, description, authors and URLs, the fields
+  that get none, and the stand-in marks.
 
 ## Provenance examples
 
@@ -66,12 +67,16 @@ The `schema` address identifies the statement's schema, its kind and
 version. Statements written by earlier versions of Pitloom (`fields/1`)
 carry another address and are not read as Pitloom's by this version.
 
-A `fields/2` statement has two maps. `field` holds the claim record of a
-[content fact](#content-facts-the-claim-form) (a parameter count, an array
-length, an archive's member count, a hash or size of a dataset, a digest
-read from a PyPI URL); `legacy` holds every other entry (name, licence,
-version and so on) in the form above. A map with nothing in it is left
-out. A content fact reads, for example:
+A `fields/2` statement has up to three maps. `field` holds the claim
+records of a [content fact](#content-facts-the-claim-form) (a parameter
+count, an array length, an archive's member count, a hash or size of a
+dataset, a digest read from a PyPI URL) and of the main package's
+[project metadata](metadata-provenance-project.md) (name, version,
+description, authors, URLs); a field two files state has a list of two
+records. `legacy` holds every other entry (a licence, the dependencies and
+so on) in the form above. `stand_in` marks a value Pitloom made up where
+the format wants one ([stand-ins](metadata-provenance-project.md#stand-ins)).
+A map with nothing in it is left out. A content fact reads, for example:
 
 ```json
 {
@@ -99,7 +104,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: version: Source: src/mypackage/__about__.py | Method: dynamic_extraction"
+  "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1"
 }
 ```
 
@@ -119,7 +124,6 @@ whole record.
 
 The provenance information shows:
 
-- **Version**: Dynamically extracted from `src/mypackage/__about__.py`
 - **Licence**: Detected from a `LICENSE` file, not author-declared
 
 This transparency is crucial for:
@@ -137,15 +141,17 @@ value, not just where it read it from:
 
 | `method` | Meaning |
 | --- | --- |
-| `dynamic_extraction` | Read from a Python file at build time (e.g. a `__version__` or `__about__.py` variable), not from `pyproject.toml` directly. |
+| `dynamic_extraction` | Written by an earlier release for a version read from a project's version file (`__about__.py`, `tool.hatch.version.path`); now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `file_directive` | Written by an earlier release for a value read from the file a `file:` directive names; now `Technique: file-directive` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `attr_directive` | Written by an earlier release for a version read from a module attribute an `attr:` directive names; now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `synthetic` | Written by an earlier release for the root package of `loom env`; now a stand-in mark, `stand-in-root` ([project metadata](metadata-provenance-project.md#stand-ins)). |
+| `pdm_dynamic_version` | Written by an earlier release for a PDM dynamic `version` (`pdm_dynamic_version(file)`, `(scm)`); now `Technique: module-attribute` or `vcs-tag` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `flit_dynamic_metadata` | Written by an earlier release for a Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
 | `parsed_author_list` | A dependency's originators, when its author fields name more than one (several address-field entries, several mailboxes in a name field, or a name beside them). |
-| `file_directive` | A `pyproject.toml` dynamic field pointed at a file (`{file = "..."}`); the value was read from that file. |
-| `attr_directive` | A dynamic field pointed at a Python attribute (`pyproject.toml` `{attr = "..."}`, `setup.cfg` `attr:`); the string assigned to it was read from the module's source, which is never imported. |
 | `inspect_caller` | Recorded automatically by the `pitloom.loom` tracking SDK via Python stack inspection -- identifies which script/function called the SDK. |
-| `synthetic` | The element is Pitloom's own synthesised placeholder root package for an installed environment (`loom env`), not extracted from any source file. |
 | `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
 | `file_name_stem` | An AI model's name is its file name without the last extension: the file names no model (or only a tool's default graph name). |
@@ -155,8 +161,6 @@ value, not just where it read it from:
 | `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |
 | `resolved_lockfile` | A dependency version pinned by a lock file (`pylock.toml`, `uv.lock`, `poetry.lock` and similar), not by the project's own requirement specifier. |
 | `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
-| `pdm_dynamic_version` | A PDM dynamic `version`, resolved from `[tool.pdm.version]` with PDM's own resolver; the tag ends with the declared source in parentheses, e.g. `pdm_dynamic_version(file)`. |
-| `flit_dynamic_metadata` | A Flit dynamic `version` or `description`, read from the module's `__version__` and docstring with flit-core's own AST scan. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
 | `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
@@ -165,13 +169,15 @@ value, not just where it read it from:
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
-the named file with no interpretation involved (e.g. `project.name` from
-`pyproject.toml`). In `detail = "minimal"` (the default), these
-no-`method` entries are dropped entirely when the source is a
-well-known, re-readable manifest (`pyproject.toml`, `setup.cfg`/`setup.py`,
-wheel metadata, an sdist's `PKG-INFO`, the Hugging Face Hub API) -- they
-add no signal beyond what's already implied by the native field. Set
-`detail = "full"` to see every field's source regardless.
+the named file with no interpretation involved. In `detail = "minimal"`
+(the default), these no-`method` entries are dropped entirely when the
+source is a well-known, re-readable manifest (`pyproject.toml`,
+`setup.cfg`/`setup.py`, the Hugging Face Hub API; for a claim, a source of
+the kind `manifest` or `build-backend`) -- they add no signal beyond what's
+already implied by the native field. Set `detail = "full"` to see every
+field's source regardless. How the main package's version is computed by a
+build backend is a technique of its claim ([project
+metadata](metadata-provenance-project.md#techniques)).
 
 ## Content facts: the claim form
 

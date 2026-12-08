@@ -44,6 +44,7 @@ from pitloom.core.claim._vocab import (
     SourceKind,
     StandInTechnique,
 )
+from pitloom.core.internal_error import InternalError
 
 __all__ = [
     "Candidate",
@@ -61,12 +62,28 @@ __all__ = [
 class SourceRef:
     """Where Pitloom read a value: *label* (key ``Source``), its *kind*
     (``Kind``), *location* inside it (``Location``) and the *container*
-    that holds it (``Container``: an archive, repository or directory)."""
+    that holds it (``Container``: an archive, repository or directory).
+
+    A *location* is one address, or a tuple of two or more for one value
+    read from several keys of the source (``metadata.author`` and
+    ``metadata.author_email``): a list in the JSON record, the keys joined
+    by ``", "`` in the claim string, which does not read back as a list."""
 
     label: str
     kind: SourceKind | None = None
-    location: str | None = None
+    location: str | tuple[str, ...] | None = None
     container: str | None = None
+
+    def one_location(self) -> str | None:
+        """:attr:`location` of one address, for a writer of today's form
+        that has no list.
+
+        Raises:
+            pitloom.core.internal_error.InternalError: It is a list of keys.
+        """
+        if isinstance(self.location, tuple):
+            raise InternalError("a location of several keys where one is read")
+        return self.location
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -137,6 +137,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `read` | `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08, PR 2.2 of [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md)) | `lfs_pointer` |
 | `read` | `stated-length` | an array length as the header states it, the array not read to its end (name ruled 2026-12-08, as above) | `array_length` with `Evidence: declared` |
 | `parsed` | `module-attribute` | the string assigned to a named attribute of a module, found in its source without running it; the same name for every backend, who read in `Tool` (renamed from `assignment-scan`: ruled 2026-12-08, Q1 of [wiring-step-4/questions.md](wiring-step-4/questions.md)) | `attr_directive`, `dynamic_extraction`; after PR 4.2 also `flit_dynamic_metadata` for a version and `pdm_dynamic_version(file)` |
+| `parsed` | `module-docstring` | the first line of a module's docstring, found in its source without running it (registered in PR 4.2) | `flit_dynamic_metadata` for a description |
+| `parsed` | `call-keyword` | a literal keyword argument of a named call (`setup(name=...)`), found in source without running it (ruled `parsed`, Q7; registered in PR 4.2) | (none: a `setup.py` entry had no method word) |
 | `parsed` | `list-split` | one text split into several values | `comma_list`, `parsed_author_list` |
 | `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
 | `parsed` | `url-path` | an identifier picked out of the path of a URL the source states (added 2026-11-23: a dataset's id in the `repo_url` of a GGUF entry) | on `main`: `hub_dataset_id`, for a name |
@@ -164,7 +166,7 @@ Old values that need no technique, because another facet already says it:
 | `yaml_frontmatter` | `read`; `Kind: card` says where |
 | `resolved_lockfile`, `pinned_requirements` | `read`; `Kind: lock-file` or `pin-file` says which |
 | a build backend's answer from memory (the Hatchling hook's `Hatchling build backend`) | `read` from `Kind: build-backend`, with `Tool` naming the backend |
-| `flit_dynamic_metadata`, `pdm_dynamic_version(<source>)` | superseded by the ruling of 2026-12-08 ([wiring-step-4/claims.md](wiring-step-4/claims.md)): the source is the file read, `Kind: package-file`; Flit `parsed`, `module-attribute` (version) or `module-docstring` (description, not registered); PDM `file` `parsed`, `module-attribute`; PDM `scm` `synthesized`, `vcs-tag` (not registered), `sbom-tool`, `inferred`. Until PR 4.2 the legacy rows keep `read` from `build-backend`, and the writers build their claims to fit them |
+| `flit_dynamic_metadata`, `pdm_dynamic_version(<source>)` | superseded by the ruling of 2026-12-08 ([wiring-step-4/claims.md](wiring-step-4/claims.md)): the source is the file read, `Kind: package-file`; Flit `parsed`, `module-attribute` (version) or `module-docstring` (description); PDM `file` `parsed`, `module-attribute`; PDM `scm` `synthesized`, `vcs-tag`, `sbom-tool`, `inferred`. Written so since PR 4.2 (the three names registered there); the legacy rows keep `read` from `build-backend` for reading an earlier release |
 | `repository_owner` | `read`, `Location: repository owner`, on a `registry` source |
 | `tensor_element_sum` on the Hub route | `read`: the Hub states the total (`Asserter: other-party`, `Basis: detected`) |
 | `licenseid_resolution` | `Written` and `Change` ([change.md](change.md)), with `Tool` |

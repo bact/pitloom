@@ -31,7 +31,10 @@ _PKG_INFO = (
     b"Author-email: Ann <ann@example.com>\n"
 )
 _ANN = {"name": "Ann", "email": "ann@example.com"}
-_POETRY = "Source: pyproject.toml | Field: tool.poetry.authors"
+_POETRY = (
+    "Source: pyproject.toml | Kind: manifest | Location: tool.poetry.authors | "
+    "Container: demo-1.0.0.tar.gz | Asserter: originator | Basis: declared"
+)
 
 
 @pytest.mark.parametrize(
@@ -84,7 +87,7 @@ _POETRY = "Source: pyproject.toml | Field: tool.poetry.authors"
 def test_declared_authors(
     pyproject: Any, expected: list[dict[str, str]] | None
 ) -> None:
-    declared = _declared_authors(pyproject)
+    declared = _declared_authors(pyproject, "demo-1.0.0.tar.gz")
     assert (None if declared is None else declared.authors) == expected
     if declared is not None:
         poetry = "project" not in pyproject

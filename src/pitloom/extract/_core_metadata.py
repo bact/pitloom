@@ -19,11 +19,16 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from importlib.metadata import PackageMetadata
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import stated_claim
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
+from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
+from pitloom.core.legacy_entry import (
+    NO_FIELD,
+    LegacyForm,
+    claims_entry,
+    legacy_claim_entry,
+)
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license import classify_license, warn_unless_expression
@@ -31,6 +36,7 @@ from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
     AuthorSplit,
     read_author_fields,
+    warn_author_splits,
 )
 from pitloom.extract.license_refs import classifier_expression, is_plain_id
 from pitloom.messages import emit
@@ -76,6 +82,52 @@ def parse_core_metadata_authors(
     )
 
 
+#: The headers of a package's authors, in the order a location lists them.
+AUTHOR_HEADERS: Final = ("Author", "Author-email")
+
+
+def read_core_metadata_authors(
+    msg: _MessageLike, *, quiet: bool = False, splits: list[AuthorSplit] | None = None
+) -> tuple[list[dict[str, str]], bool]:
+    """:func:`parse_core_metadata_authors`, and whether a field was split
+    into several authors (its claim is then ``list-split``)."""
+    noted: list[AuthorSplit] = []
+    authors = parse_core_metadata_authors(msg, quiet=quiet, splits=noted)
+    if splits is None:
+        warn_author_splits(noted, quiet=quiet)
+    else:
+        splits.extend(noted)
+    return authors, bool(noted)
+
+
+def _url_headers(
+    msg: _MessageLike,
+    *,
+    lowercase_labels: bool,
+    include_homepage: bool,
+    include_download: bool,
+) -> dict[str, tuple[str, str]]:
+    """Each URL label of *msg* with its URL and the header that gave it
+    (:func:`parse_project_urls` has the rule)."""
+    urls: dict[str, tuple[str, str]] = {}
+    if include_homepage:
+        homepage = _get_str(msg, "Home-page")
+        if homepage:
+            urls["Homepage"] = (homepage, "Home-page")
+    if include_download:
+        download = _get_str(msg, "Download-URL")
+        if download:
+            urls["Download"] = (download, "Download-URL")
+    for entry in msg.get_all("Project-URL") or []:
+        if "," in entry:
+            label, url = entry.split(",", 1)
+            label = label.strip()
+            if lowercase_labels:
+                label = label.lower()
+            urls[label] = (url.strip(), "Project-URL")
+    return urls
+
+
 def parse_project_urls(
     msg: _MessageLike,
     *,
@@ -96,23 +148,13 @@ def parse_project_urls(
     matches every existing call site's behaviour, not a deviation worth a
     ``WARNING:``.
     """
-    urls: dict[str, str] = {}
-    if include_homepage:
-        homepage = _get_str(msg, "Home-page")
-        if homepage:
-            urls["Homepage"] = homepage
-    if include_download:
-        download = _get_str(msg, "Download-URL")
-        if download:
-            urls["Download"] = download
-    for entry in msg.get_all("Project-URL") or []:
-        if "," in entry:
-            label, url = entry.split(",", 1)
-            label = label.strip()
-            if lowercase_labels:
-                label = label.lower()
-            urls[label] = url.strip()
-    return urls
+    found = _url_headers(
+        msg,
+        lowercase_labels=lowercase_labels,
+        include_homepage=include_homepage,
+        include_download=include_download,
+    )
+    return {label: url for label, (url, _) in found.items()}
 
 
 _logger = logging.getLogger(__name__)
@@ -261,16 +303,57 @@ def license_or_classifier(
     return licence, index == 1
 
 
-def core_metadata_source(label: str, container: str | None = None) -> cm.SourceRef:
-    """A Core-Metadata file read as *label* (``sdist PKG-INFO``, ``wheel
-    METADATA``, ``<name>.egg-info``), shown with *container* (the archive,
-    or the file in the folder) as today's entries name them."""
-    return cm.SourceRef(label=label, kind=cm.KIND_CORE_METADATA, container=container)
+class CoreMetadataSource(NamedTuple):
+    """A Core-Metadata file read: *file* (``PKG-INFO``, ``METADATA``) inside
+    *container* (the archive, the ``.egg-info``/``.dist-info`` folder), the
+    label and container of a claim (rule 7 of the claim model's source
+    page); and *legacy_label* and *legacy_container*, as the entries of a
+    licence and of the dependencies name it until their steps convert
+    them (``sdist PKG-INFO`` and the archive; the folder and the file)."""
+
+    file: str
+    container: str
+    legacy_label: str
+    legacy_container: str
+
+    @property
+    def legacy(self) -> cm.SourceRef:
+        """The source as the licence and dependencies entries name it."""
+        return cm.SourceRef(
+            label=self.legacy_label,
+            kind=cm.KIND_CORE_METADATA,
+            container=self.legacy_container,
+        )
+
+    def at(self, location: str | tuple[str, ...] | None) -> cm.SourceRef:
+        """The file at *location* (its header), as a claim names it."""
+        return cm.SourceRef(
+            label=self.file,
+            kind=cm.KIND_CORE_METADATA,
+            location=location,
+            container=self.container,
+        )
+
+
+def archive_metadata_source(
+    file: str, archive: str, legacy_label: str
+) -> CoreMetadataSource:
+    """The Core-Metadata *file* of the archive *archive* (an sdist's
+    ``PKG-INFO``, a wheel's ``METADATA``), named *legacy_label* by the
+    entries not converted yet."""
+    return CoreMetadataSource(file, archive, legacy_label, archive)
+
+
+def folder_metadata_source(file: str, folder: str) -> CoreMetadataSource:
+    """The Core-Metadata *file* of the metadata folder *folder*
+    (``<name>.egg-info``) beside a project."""
+    return CoreMetadataSource(file, folder, folder, file)
 
 
 #: The header each field is read from. ``urls`` (``Home-page`` and
 #: ``Project-URL``) and ``authors`` (``Author`` and ``Author-email``) have
-#: several, and a claim's location holds one: no location yet.
+#: several: :func:`core_metadata_urls_entry`,
+#: :func:`core_metadata_authors_entry`.
 CORE_METADATA_HEADERS: Final = MappingProxyType(
     {
         "name": "Name",
@@ -283,26 +366,66 @@ CORE_METADATA_HEADERS: Final = MappingProxyType(
 )
 
 
-def core_metadata_claim(field: str, source: cm.SourceRef) -> cm.Claim:
+def core_metadata_claim(field: str, source: CoreMetadataSource) -> cm.Claim:
     """The claim that the Core-Metadata *source* states *field*, located at
     its header (:data:`CORE_METADATA_HEADERS`)."""
-    located = replace(source, location=CORE_METADATA_HEADERS.get(field))
-    return stated_claim(field, located)
+    return stated_claim(field, source.at(CORE_METADATA_HEADERS.get(field)))
 
 
-def core_metadata_entry(field: str, source: cm.SourceRef) -> str:
-    """The entry of *field* as the Core-Metadata *source* states it, from
-    :func:`core_metadata_claim`: ``Source: <label> | File: <container>``,
-    today's entry having no ``Field``."""
-    return legacy_claim_entry(
-        core_metadata_claim(field, source), LegacyForm(field=NO_FIELD)
+def core_metadata_entry(field: str, source: CoreMetadataSource) -> str:
+    """The entry of *field* as the Core-Metadata *source* states it: the
+    claim form (:func:`core_metadata_claim`); for ``dependencies``, which
+    the dependencies step converts, today's ``Source: <legacy label> |
+    File: <legacy container>``."""
+    if field == "dependencies":
+        claim = stated_claim(field, replace(source.legacy, location="Requires-Dist"))
+        return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
+    return claims_entry(core_metadata_claim(field, source))
+
+
+def core_metadata_authors_entry(
+    msg: _MessageLike, source: CoreMetadataSource, *, split: bool
+) -> str:
+    """The entry of the authors *msg* states: one claim of *source* at the
+    author headers that hold a value (a list for both), ``list-split``
+    when *split* (a field was split into several authors)."""
+    headers = located(h for h in AUTHOR_HEADERS if _get_str(msg, h))
+    claim = stated_claim("authors", source.at(headers))
+    if split:
+        claim = split_claim(claim)
+    return claims_entry(claim)
+
+
+def core_metadata_urls_entry(
+    msg: _MessageLike,
+    source: CoreMetadataSource,
+    *,
+    include_homepage: bool = True,
+    include_download: bool = False,
+) -> str:
+    """The entry of the URLs *msg* states, as :func:`parse_project_urls`
+    reads them with the same flags: a claim per label, at the header that
+    gave it (``Home-page``, ``Project-URL``)."""
+    found = _url_headers(
+        msg,
+        lowercase_labels=False,
+        include_homepage=include_homepage,
+        include_download=include_download,
+    )
+    table = stated_claim("urls", source.at("Project-URL"))
+    return table_entry(
+        table,
+        (
+            (label, stated_claim("urls", source.at(header)))
+            for label, (_, header) in found.items()
+        ),
     )
 
 
-def licence_source_text(source: cm.SourceRef) -> str:
+def licence_source_text(source: CoreMetadataSource) -> str:
     """*source* as the plain string a licence entry starts from: the
     licence entries are converted to claims in their own step."""
-    return provenance_source(source.label, file=source.container)
+    return provenance_source(source.legacy_label, file=source.legacy_container)
 
 
 def classifier_provenance(source: str) -> str:

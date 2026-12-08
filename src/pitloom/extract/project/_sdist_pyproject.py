@@ -13,6 +13,7 @@ See also: :mod:`pitloom.extract.project.sdist` (the caller).
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from pitloom.core.document import UNKNOWN_NAME, stated_name
@@ -40,7 +41,11 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-PYPROJECT_NAME_SOURCE = pyproject_entry("name", "project.name")
+
+def pyproject_name_entry(container: str) -> str:
+    """The entry of the name ``[project].name`` of the archive
+    *container*'s ``pyproject.toml`` states."""
+    return pyproject_entry("name", "project.name", container)
 
 
 def _warn_ignored(where: str, key: str, value: object, expected: str) -> None:
@@ -119,7 +124,7 @@ def metadata_from_pyproject(
         dependencies=dependencies or [],
     )
     if name:
-        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+        metadata.provenance["name"] = pyproject_name_entry(Path(sdist_name).name)
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)

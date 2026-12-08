@@ -204,7 +204,10 @@ def test_named_sdist_unaffected_by_file_name(tmp_path: Path) -> None:
     first = generate_project_sbom(_sdist(tmp_path, "a", _NAMED))
     renamed = _sdist(tmp_path, "a", _NAMED).rename(tmp_path / "renamed.tar.gz")
     assert renamed.name != "a-1.0.tar.gz"
-    assert generate_project_sbom(renamed) == first
+    # only the claims' ``Container`` holds the archive's file name
+    second = generate_project_sbom(renamed)
+    assert second != first
+    assert second.replace("renamed.tar.gz", "a-1.0.tar.gz") == first
 
 
 def test_unknown_sdist_ids_follow_file_name(tmp_path: Path) -> None:
@@ -229,11 +232,14 @@ def test_reader_claims_no_name_it_did_not_read(tmp_path: Path, case: str) -> Non
 @pytest.mark.parametrize(
     ("root", "source"),
     [
-        (_NAMED, "sdist PKG-INFO"),
-        ({"pyproject.toml": '[project]\nname = " unknown "\n'}, "project.name"),
+        (_NAMED, "Source: PKG-INFO | Kind: core-metadata | Location: Name"),
+        (
+            {"pyproject.toml": '[project]\nname = " unknown "\n'},
+            "Source: pyproject.toml | Kind: manifest | Location: project.name",
+        ),
         (  # PKG-INFO states none: the next source names it
             {**_NAMELESS["legacy"], "pyproject.toml": '[project]\nname = "unknown"\n'},
-            "project.name",
+            "Source: pyproject.toml | Kind: manifest | Location: project.name",
         ),
     ],
     ids=["pkg-info", "pyproject", "pkg-info-then-pyproject"],
@@ -243,7 +249,7 @@ def test_reader_records_where_a_name_came_from(
 ) -> None:
     metadata, _, _ = read_project(_sdist(tmp_path, "a", root))
     assert metadata.name == "unknown"
-    assert source in metadata.provenance["name"]
+    assert metadata.provenance["name"].startswith(source)
     assert name_known(metadata)
 
 

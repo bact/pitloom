@@ -53,8 +53,6 @@ _UNSEEN = {
     "assemble/spdx3/provenance_acquisition.py",
     "core/legacy_entry.py",
     "core/lock_origin.py",
-    "extract/project/_setup_cfg_directives.py",
-    "extract/project/pdm.py",
 }
 
 

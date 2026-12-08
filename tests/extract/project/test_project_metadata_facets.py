@@ -23,7 +23,10 @@ from pitloom.core import claim as cm
 from pitloom.core import legacy_entry
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import stand_in_entry
-from pitloom.extract._core_metadata import core_metadata_claim, core_metadata_source
+from pitloom.extract._core_metadata import (
+    archive_metadata_source,
+    core_metadata_claim,
+)
 from pitloom.extract.env import root_stand_ins
 from pitloom.extract.project import _setup_cfg_directives as setup_cfg_directives
 from pitloom.extract.project import _setuptools_claims as setuptools_claims
@@ -87,7 +90,7 @@ def test_a_setuptools_option_claim_has_its_key_and_class(
     assert option.source.endswith(f"Field: {option.origin.field}")
 
 
-def test_a_split_author_claim_is_list_split_and_the_entry_unchanged(
+def test_a_split_author_claim_is_list_split_and_an_email_only_entry_is_not(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "setup.cfg").write_text(_CFG, encoding="utf-8")
@@ -97,7 +100,10 @@ def test_a_split_author_claim_is_list_split_and_the_entry_unchanged(
     assert (split.method, split.technique) == ("parsed", "list-split")
     assert not cm.claim_problems(split)
     entry = read_setuptools(tmp_path, quiet=True)[0].provenance["authors"]
-    assert entry == "Source: setup.cfg | Field: metadata.author/author_email"
+    assert entry == (
+        "Source: setup.cfg | Kind: manifest | Location: metadata.author_email | "
+        "Asserter: originator | Basis: declared"
+    )
 
 
 @pytest.mark.parametrize(
@@ -116,8 +122,10 @@ def test_a_split_author_claim_is_list_split_and_the_entry_unchanged(
 def test_a_core_metadata_claim_is_located_at_its_header(
     field: str, header: str | None
 ) -> None:
-    claim = core_metadata_claim(field, core_metadata_source("sdist PKG-INFO", "a.tgz"))
-    assert _facets(claim) == (field, "sdist PKG-INFO", "core-metadata", header, None)
+    claim = core_metadata_claim(
+        field, archive_metadata_source("PKG-INFO", "a.tgz", "sdist PKG-INFO")
+    )
+    assert _facets(claim) == (field, "PKG-INFO", "core-metadata", header, None)
     assert claim.source is not None and claim.source.container == "a.tgz"
 
 
@@ -152,9 +160,10 @@ def test_the_environment_root_is_a_stand_in_printed_as_today() -> None:
     assert [(s.field, s.technique, s.value) for s in stand_ins] == [
         ("name", "stand-in-root", "deployed-environment"),
         ("version", "stand-in-root", "0.0.0"),
+        ("description", "stand-in-root", "Deployed Python environment"),
     ]
     old = "Source: Pitloom generator | Method: synthetic environment root"
-    assert [stand_in_entry(s, "Pitloom generator") for s in stand_ins] == [old, old]
+    assert [stand_in_entry(s, "Pitloom generator") for s in stand_ins] == [old] * 3
 
 
 def test_a_stand_in_with_no_old_word_is_refused() -> None:
@@ -164,29 +173,32 @@ def test_a_stand_in_with_no_old_word_is_refused() -> None:
 
 
 def test_an_attr_version_claim_is_located_at_the_attribute(tmp_path: Path) -> None:
-    """``attr:`` reads the attribute it names; the entry has no ``Field``."""
+    """``attr:`` reads the attribute it names, at ``module-attribute``."""
     (tmp_path / "setup.cfg").write_text(
         "[metadata]\nname = p\nversion = attr: p.VERSION_X\n", encoding="utf-8"
     )
     (tmp_path / "p.py").write_text('VERSION_X = "1.0"\n', encoding="utf-8")
     option = read_setup_cfg_options(tmp_path)[0]["version"]
-    assert option.source == "Source: p.py | Method: attr_directive"
+    assert option.source == (
+        "Source: p.py | Kind: package-file | Location: VERSION_X | "
+        "Asserter: originator | Method: parsed | Technique: module-attribute | "
+        "Basis: declared"
+    )
     claim = version_file_claim("p.py", "attr_directive", "VERSION_X")
     assert _facets(claim) == ("version", "p.py", "package-file", "VERSION_X", "parsed")
     assert claim.technique == "module-attribute"
 
 
 def _spy_claims(monkeypatch: pytest.MonkeyPatch, module: object) -> list[cm.Claim]:
-    """Every claim *module* writes through its ``legacy_claim_entry``, in
-    order."""
+    """Every claim *module* writes through its ``claims_entry``, in order."""
     seen: list[cm.Claim] = []
-    real = legacy_entry.legacy_claim_entry
+    real = legacy_entry.claims_entry
 
-    def spy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
-        seen.append(claim)
-        return real(claim, form)
+    def spy(*claims: cm.Claim) -> cm.ClaimEntry:
+        seen.extend(claims)
+        return real(*claims)
 
-    monkeypatch.setattr(module, "legacy_claim_entry", spy)
+    monkeypatch.setattr(module, "claims_entry", spy)
     return seen
 
 

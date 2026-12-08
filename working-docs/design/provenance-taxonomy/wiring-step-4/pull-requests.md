@@ -124,6 +124,22 @@ list (printed as today's fixed text), `Tool`.
 
 ## PR 4.2: the output change
 
+Status (2026-12-09): built, not merged. The project-metadata sweep
+(`scripts/content_sweep --project`,
+[project-metadata-sweep.md](../../../implementation/project-metadata-sweep.md)),
+base `4b589ae3` against the tree, offline, 89 inputs (the 73 of the
+corpus, 12 scratch inputs, `loom env`, 3 hook inputs by a library call)
+in both formats and both detail levels, 356 runs a side: 0 unexplained;
+433 entries moved to the claim form, 242 dropped by ruling
+(`requires_python` 136, `keywords` 46, `readme` 44, unused URL labels 16;
+counts over the four settings), 206 added, 203 left the comment line
+(R-2s), 88 runs lost the version `unknown`, 20 stand-in marks, 16
+conflict sources in the claim form, 42 Annotation ids renumbered by an
+Annotation added or dropped by those; every other `spdxId` unchanged. Real
+examples: [output-change-examples.md](output-change-examples.md). The
+hand-drawn "after" forms below are kept as planned; where the build
+differs it says so in that page.
+
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
 rulings (no builder exists), trimmed to the keys that matter, and

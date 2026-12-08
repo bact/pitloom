@@ -24,6 +24,9 @@ The grammar:
 - Segments are joined by ``" | "``.
 - ``Change`` holds the step kinds in order, joined by ``", "``, each
   once; the parser reads an empty or a repeated kind as a bad value.
+- A ``Location`` of several keys holds them joined by ``", "``: the short
+  form (a key may hold a comma); the parser reads it as one string, and
+  the JSON record is the exact form, a list.
 - ``Resolution-<n>`` and ``Expansion-<n>`` (``n`` from 1) stand after
   ``Change``, all resolutions first.
 - One ``Tool``: :attr:`Claim.tool` if set, else the change's tool; the
@@ -181,7 +184,6 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     single: dict[str, str | None] = {
         "Source": None if claim.source is None else source.label,
         "Kind": source.kind,
-        "Location": source.location,
         "Container": source.container,
         "Package": claim.package,
         "Asserter": claim.asserter,
@@ -198,7 +200,11 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Value": claim.value,
         "Note": claim.note,
     }
+    location = source.location
+    if not isinstance(location, tuple):
+        location = _optional(location)
     many: dict[str, tuple[str, ...]] = {
+        "Location": location,
         "Change": change.kinds,
         "Resolution": claim.resolutions,
         "Expansion": claim.expansions,
@@ -245,13 +251,17 @@ def claim_string(claim: Claim) -> str:
 def claim_record(claim: Claim) -> dict[str, str | list[str]]:
     """*claim* as a dict for JSON: each written key lower-cased (one word),
     sorted; ``change``, ``resolution`` and ``expansion`` as lists in order,
-    every other value a string; values through
+    ``location`` as a list when the claim holds several, every other value
+    a string; values through
     :func:`pitloom.core.provenance.sanitize_provenance_text`, as in
     :func:`claim_string`, a line break kept (JSON escapes it)."""
     record: dict[str, str | list[str]] = {}
+    several = claim.source is not None and isinstance(claim.source.location, tuple)
     for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
         shown = [sanitize_provenance_text(value) for value in values]
-        listed = key == "Change" or key in NUMBERED_KEYS
+        listed = (
+            key == "Change" or key in NUMBERED_KEYS or (key == "Location" and several)
+        )
         record[key.lower()] = shown if listed else shown[0]
     return record
 

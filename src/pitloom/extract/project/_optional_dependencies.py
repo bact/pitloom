@@ -57,7 +57,7 @@ def add_optional_dependencies(
     cannot be used names the location without its ``project.`` prefix;
     *quiet* silences it.
     """
-    field = own.location or OPTIONAL_DEPENDENCIES_FIELD
+    field = own.one_location() or OPTIONAL_DEPENDENCIES_FIELD
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,

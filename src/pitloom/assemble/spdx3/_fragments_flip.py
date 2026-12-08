@@ -11,18 +11,21 @@ content facts in today's strings) and one written in the claim form
 The rule: the claim form is kept wherever it loses nothing.
 
 - Two ``fields`` statements of one Annotation, one of each version: the
-  version 2 one is kept when it names every field the version 1 one names,
-  its ``legacy`` entries equal the version 1 entries of those fields, and
-  each of its claims states the same fact as the version 1 entry of its
-  field (:func:`pitloom.core.legacy_entry.states_same_fact`: the same
-  source, and a legacy mapping row of the entry's ``Method`` and
-  ``Evidence`` the claim agrees with; a claim that does not read whole
-  never does). Else neither is preferred: the merge's conflict rule keeps
-  the first and says so (``[fragment-conflict]``).
-- A merged comment: an entry of today's form goes only when a claim of
-  its field on a ``Metadata provenance/2:`` line states the same fact; an
-  entry given twice is kept once; two different claims of one field both
-  stay (nothing is lost); a provenance line left empty goes.
+  version 2 one is kept when its ``legacy`` entries equal the version 1
+  entries of those fields, and every other version 1 entry is kept by its
+  claims or stand-in marks: the claims of its field state the same fact
+  (:func:`pitloom.core.legacy_entry.states_same_fact`: the same source,
+  and a legacy mapping row of the entry's ``Method`` and ``Evidence`` the
+  claim agrees with; a claim that does not read whole never does), read
+  through the project fields' names, labels and ruled drops
+  (:mod:`pitloom.assemble.spdx3._fragments_flip_project`). Else neither is
+  preferred: the merge's conflict rule keeps the first and says so
+  (``[fragment-conflict]``).
+- A merged comment: an entry of today's form goes only when the claims
+  standing for its field on a ``Metadata provenance/2:`` line keep it,
+  by the same reading; an entry given twice is kept once; two different
+  claims of one field both stay (nothing is lost); a provenance line left
+  empty goes.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_props` (the callers) and
 :mod:`pitloom.assemble.spdx3._provenance_fields_read` (the statements).
@@ -31,17 +34,22 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_props` (the callers) and
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
 from typing import Any
 
+from pitloom.assemble.spdx3._fragments_flip_project import entry_kept
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
-from pitloom.core.claim import ParsedClaim, parse_claim_record, parse_claim_string
+from pitloom.core.claim import (
+    STAND_IN_MAP,
+    Claim,
+    ParsedClaim,
+    parse_claim_record,
+    parse_claim_string,
+)
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import states_same_fact
 from pitloom.core.provenance import parse_provenance_value
 
 __all__ = ["newer_fields_statement", "one_comment_form"]
@@ -54,9 +62,12 @@ def unescape_comment_part(text: str) -> str:
     return text.replace("\\u003b", ";")
 
 
-def _fields(text: str) -> tuple[int, dict[str, Any], dict[str, Any]] | None:
-    """The version, the claims and today's entries of a ``fields``
-    statement *text*; ``None`` for any other text."""
+_Fields = tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]
+
+
+def _fields(text: str) -> _Fields | None:
+    """The version, the claims, today's entries and the stand-in marks of
+    a ``fields`` statement *text*; ``None`` for any other text."""
     try:
         statement = json.loads(text)
     except (ValueError, RecursionError) as exc:
@@ -65,13 +76,21 @@ def _fields(text: str) -> tuple[int, dict[str, Any], dict[str, Any]] | None:
     found = fields_annotation(statement)
     if found is None:
         return None
-    claims = statement.get("field") if found.version == 2 else {}
-    legacy = statement.get("legacy" if found.version == 2 else "fields")
+    if found.version == 1:
+        return 1, {}, _object(statement.get("fields")), {}
     return (
-        found.version,
-        claims if isinstance(claims, dict) else {},
-        legacy if isinstance(legacy, dict) else {},
+        2,
+        _object(statement.get("field")),
+        _object(statement.get("legacy")),
+        _object(statement.get(STAND_IN_MAP)),
     )
+
+
+def _object(value: object) -> dict[str, Any]:
+    """*value* when it is a JSON object, else an empty one."""
+    if isinstance(value, dict):
+        return value
+    return {}
 
 
 def newer_fields_statement(first: str, second: str) -> str | None:
@@ -85,38 +104,57 @@ def newer_fields_statement(first: str, second: str) -> str | None:
     (old, _), (new, new_text) = found
     if old is None or new is None or (old[0], new[0]) != (1, 2):
         return None
-    _, _, old_entries = old
-    _, claims, legacy = new
-    if set(old_entries) - set(claims) - set(legacy):
-        return None
+    _, _, old_entries, _ = old
+    _, records, legacy, marks = new
     if any(old_entries.get(name) != entry for name, entry in legacy.items()):
         return None
-    for name, record in claims.items():
-        entry = old_entries.get(name)
-        if entry is not None and not _same(entry, record, name):
+    claims = {name: _claims(record, name) for name, record in records.items()}
+    for name, entry in old_entries.items():
+        if name in legacy:
+            continue
+        if not isinstance(entry, dict) or not entry_kept(
+            name, _strings(entry), claims, marks
+        ):
             return None
     return new_text
 
 
-def _same(entry: object, record: object, name: str) -> bool:
-    """Whether a version 1 *entry* and a claim *record* of field *name*
-    state one fact (:func:`pitloom.core.legacy_entry.states_same_fact`);
-    a record that does not read whole never does."""
-    parsed = parse_claim_record(record, field=name)
-    if parsed.problems or not isinstance(entry, dict):
-        return False
-    return states_same_fact(
-        {k: v for k, v in entry.items() if isinstance(v, str)}, parsed.claim
-    )
+def _strings(entry: dict[str, Any]) -> dict[str, str]:
+    """The string keys of today's *entry*."""
+    return {k: v for k, v in entry.items() if isinstance(v, str)}
 
 
-def _covered(text: str, claims: Iterable[ParsedClaim]) -> bool:
-    """Whether a claim of *claims* states the fact of *text*, an entry of
-    today's form as a comment writes it (:func:`_same`)."""
+def _claims(record: object, name: str) -> tuple[Claim, ...]:
+    """The claims of *record*, the entry of field *name* (one record, or a
+    list for two sources); none when one does not read whole (then it
+    states no fact)."""
+    items = [record]
+    if isinstance(record, list):
+        items = record
+    parsed = [parse_claim_record(item, field=name) for item in items]
+    if any(found.problems for found in parsed):
+        return ()
+    return tuple(found.claim for found in parsed)
+
+
+def _covered(name: str, text: str, claims: dict[str, list[ParsedClaim]]) -> bool:
+    """Whether the claims of the comment's ``/2`` line (*claims* by field)
+    keep what *text*, an entry of today's form of field *name* as a comment
+    writes it, says (:func:`~pitloom.assemble.spdx3._fragments_flip_project.entry_kept`;
+    a claim that does not read whole keeps nothing, a stand-in mark is a
+    claim with its technique and no source)."""
     entry = parse_provenance_value(unescape_comment_part(text))
-    return any(
-        not found.problems and states_same_fact(entry, found.claim) for found in claims
-    )
+    readable = {
+        field: tuple(p.claim for p in found if not p.problems)
+        for field, found in claims.items()
+    }
+    marks = {
+        field: claim.technique
+        for field, found in readable.items()
+        for claim in found
+        if claim.source is None and claim.technique is not None
+    }
+    return entry_kept(name, entry, readable, marks)
 
 
 def one_comment_form(comment: str) -> str:
@@ -144,7 +182,9 @@ def one_comment_form(comment: str) -> str:
         for part in found.parts:
             name, _, text = part.partition(": ")
             key = f"{found.prefix}{part}"
-            if key in seen or (not claims and _covered(text, claimed.get(name, ()))):
+            if key in seen or (
+                claimed and not claims and _covered(name, text, claimed)
+            ):
                 continue
             seen.add(key)
             parts.append(part)
