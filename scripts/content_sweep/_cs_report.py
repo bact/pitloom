@@ -20,6 +20,8 @@ from typing import NamedTuple
 import _cs_constants as k
 from _cs_diff import FILES, Change, RunFiles, RunStatus
 from _cs_facts import Fact
+from _cs_network import NETWORK_WRITERS
+from _cs_network import REACHED_BY as NETWORK_REACHED_BY
 from _cs_writers import (
     NO_ENTRY,
     REACHED_BY,
@@ -156,6 +158,8 @@ class Summary(NamedTuple):
     skipped: Mapping[str, str]
     uncovered: list[str]
     shapes_lost: tuple[list[str], list[str]]
+    #: What a run with ``--network`` fetched, one line each (none: no network).
+    network: tuple[str, ...] = ()
 
 
 def _bytes_section(data: Summary) -> list[str]:
@@ -257,9 +261,14 @@ def _classes_section(data: Summary) -> list[str]:
 
 def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list[str]:
     left, right = writer_counts(data.base_facts), writer_counts(data.head_facts)
+    net = bool(data.network)
+    reached_by = {**REACHED_BY, **(NETWORK_REACHED_BY if net else {})}
+    cannot = {
+        w: why for w, why in UNREACHABLE.items() if not (net and w in NETWORK_WRITERS)
+    }
     rows = []
     for name in left:
-        reached = REACHED_BY.get(name) or ("not reached" if name in REACHED_BY else "")
+        reached = reached_by.get(name) or ("not reached" if name in REACHED_BY else "")
         rows.append(
             [
                 name,
@@ -290,8 +299,26 @@ def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list
         "Writers the corpus cannot reach:",
         "",
     ]
-    lines += [f"- {w}: {why}" for w, why in UNREACHABLE.items()]
+    lines += [f"- {w}: {why}" for w, why in cannot.items()] or ["None."]
     return lines + [""]
+
+
+def _network_section(data: Summary) -> list[str]:
+    """What a run with ``--network`` fetched (nothing for an offline one,
+    so its summary is the bytes it was)."""
+    if not data.network:
+        return []
+    return [
+        "## Network",
+        "",
+        "This run used the network, for the cases `network-*` only (every "
+        "other run had it blocked). Fetched:",
+        "",
+        *[f"- {line}" for line in data.network],
+        "",
+        "The result holds only while those objects exist and are unchanged.",
+        "",
+    ]
 
 
 def _lost_section(data: Summary) -> list[str]:
@@ -331,6 +358,7 @@ def summary_markdown(data: Summary, pitloom: Mapping[str, str]) -> str:
         "",
     ]
     lines += _kinds_section(data) + _classes_section(data) + _lost_section(data)
+    lines += _network_section(data)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 

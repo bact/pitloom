@@ -27,6 +27,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from _cs_network import HUB_CASE, HUB_MODEL, PYPI_CASE, PYPI_RELEASE
 from _cs_synthetic import gguf_over_bound, lfs_project, wheel_bytes
 from _sweep_corpus import SweepError, refuse_hostile
 
@@ -73,7 +74,9 @@ class Case:
     any *extra* arguments, and whether the provenance *configured*
     settings apply (``merge`` reads none), and the *exit_code* Pitloom is
     expected to end with (anything but 0: no SBOM is expected either; the
-    allow-list of failures that are the output)."""
+    allow-list of failures that are the output). A *network* case reaches a
+    real remote object (``--network`` only): its *source* is then nominal,
+    never opened, and *address* is the target given to Pitloom."""
 
     id: str
     command: str
@@ -82,6 +85,8 @@ class Case:
     extra: tuple[str, ...] = ()
     configured: bool = True
     exit_code: int = 0
+    network: bool = False
+    address: str = ""
 
 
 def _is_model(path: Path) -> bool:
@@ -179,15 +184,25 @@ def _fixture_cases(root: Path) -> list[Case]:
     return cases
 
 
+def _network_cases() -> list[Case]:
+    """The cases that reach the Hub and PyPI (``--network``)."""
+    return [
+        Case(HUB_CASE, "model", Path(HUB_CASE), network=True, address=HUB_MODEL),
+        Case(PYPI_CASE, "wheel", Path(PYPI_CASE), network=True, address=PYPI_RELEASE),
+    ]
+
+
 def build_corpus(
-    root: Path, stage: Path | None, posix: bool | None = None
+    root: Path, stage: Path | None, posix: bool | None = None, network: bool = False
 ) -> list[Case]:
     """The cases of the checkout *root*, sorted by id. The files the tool
     writes for the corpus (a wheel, a project, a GGUF file) go in *stage*
     (a folder that may not exist yet); with ``None``, those cases and the
     loom library's are left out. *posix*: whether a file can be made
     unreadable (default: :func:`can_chmod`); if not, ``loom-posix`` is left
-    out (:func:`skipped_cases`).
+    out (:func:`skipped_cases`). *network*: add the two cases that reach a
+    real Hub model and PyPI file (:func:`_network_cases`); without it the
+    corpus is what it was.
 
     Raises:
         SweepError: a case's path is under the hostile model fixtures.
@@ -198,4 +213,6 @@ def build_corpus(
         cases += _synthetic_cases(root, stage) + _loom_cases(found)
     for case in cases:
         refuse_hostile(case.source)
+    if network:
+        cases += _network_cases()
     return sorted(cases, key=lambda case: case.id)

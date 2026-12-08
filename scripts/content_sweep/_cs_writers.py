@@ -11,7 +11,7 @@ library). The words are the ones a writer puts there; when no rule
 matches, the record is ``unattributed`` rather than guessed, and a record
 with no provenance entry has no writer to tell (``no-entry``).
 
-See also: ``working-docs/design/provenance-taxonomy/wiring-step-2-content-facts.md``
+See also: ``working-docs/design/provenance-taxonomy/wiring-step-2/content-facts.md``
 ("Who writes a content fact today"), ``_cs_report.py``.
 """
 

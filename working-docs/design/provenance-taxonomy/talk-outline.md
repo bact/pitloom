@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -154,6 +154,23 @@ setting.
   closed list (fault, limit, policy, denied, reference, not able).
 - A stand-in the format forces (the name `unknown`, a creation time of
   1970) is no claim, and is marked `placeholder-...`.
+
+## 9b. What the tool made itself, said once (ruled, not built)
+
+- Some values come from no source: the tool composes a package URL from
+  the name and the version, and computes a hash from the bytes.
+- Measured (offline runs over the fixtures, not checked twice): the package URL has no
+  entry on 147 of 147 dependencies, so "the tool made it" and "a source
+  said it, the entry is missing" look the same.
+- One record about the run sits on the document: the limits in force,
+  and a default per such field. A field is read in three steps: its own
+  entry; else the default; else the SBOM does not say.
+- One line for 147 dependencies, where an entry on each would be 147.
+
+Example and the rule:
+[wiring-steps-3-to-6-measured.md](wiring-steps-3-to-6-measured.md#ruled-for-steps-3-to-5-a-value-the-tool-composes);
+the run record:
+[flip.md](wiring-step-2/flip.md#example-one-gguf-model).
 
 ## 10. Where this meets the standards (stable, loose mappings)
 

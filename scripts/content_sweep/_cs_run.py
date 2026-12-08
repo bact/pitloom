@@ -35,6 +35,7 @@ import _cs_constants as k
 from _cs_corpus import Case
 from _cs_diff import FILES, RunFiles
 from _cs_facts import creation_times, usable_sbom
+from _cs_network import open_network
 from _sweep_run import SweepError, Tree, child_env, mask
 
 __all__ = ["RunFiles", "Setting", "plan", "preflight", "run_tree"]
@@ -59,13 +60,16 @@ class Setting:
     """Where a sweep works: the folder it saves to (*where*), the folder
     of the files it writes for the corpus (*stage*), the checkout whose
     fixtures are the corpus (*corpus_root*) and how many runs go at once
-    (*jobs*), each run for at most *timeout* seconds."""
+    (*jobs*), each run for at most *timeout* seconds. Only with *network*
+    does a case flagged as network get the network; every other run keeps
+    the block."""
 
     where: Path
     stage: Path
     corpus_root: Path
     jobs: int = 4
     timeout: float = TIMEOUT
+    network: bool = False
 
 
 def plan(cases: Iterable[Case], only: Iterable[str]) -> list[tuple[Case, str, str]]:
@@ -157,7 +161,7 @@ def _argv(case: Case, config: str, work: Path, corpus_root: Path) -> list[str]:
             *case.extra,
             k.EPOCH,
         ]
-    target = case.source
+    target: Path | str = case.address or case.source
     if case.copy:
         target = work / case.source.name
         shutil.copytree(case.source, target)
@@ -276,6 +280,8 @@ def _run_child(
     command = _argv(case, config, work, setting.corpus_root)
     masks = _masks(tree, setting, work)
     env = child_env(tree, work / "net.log")
+    if case.network and setting.network:
+        env = open_network(env, tree.root / "src")
     code, out, err, timed_out = execute(command, env, work, setting.timeout)
     written = work / _SBOM
     sbom = _scrub(written.read_bytes(), masks) if written.is_file() else None

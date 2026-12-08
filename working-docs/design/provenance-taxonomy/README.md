@@ -21,8 +21,10 @@ its measurement in
 [conflict.md](conflict.md),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
 (the claim model built as code, 2026-12-08),
-[wiring-step-2-content-facts.md](wiring-step-2-content-facts.md) (the code
-stage, step 2),
+[wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code
+stage, step 2; its flip in [wiring-step-2/flip.md](wiring-step-2/flip.md),
+the rulings on the flip as recorded in
+[wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
@@ -59,8 +61,9 @@ replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabul
 design documents; drafted from 2026-11-14). "Draft" in the status line of
 another page of this folder is from before that day. The output still
 uses the old vocabulary. The code stage has started
-([wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)); the
-output changes at its PR 2.3. Ten
+([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md)); the
+schema markers move at its PR 2.3a and the content facts change at PR 2.3b
+([wiring-step-2/flip.md](wiring-step-2/flip.md)). Ten
 rulings of 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).
 
