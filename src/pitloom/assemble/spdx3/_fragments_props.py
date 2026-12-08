@@ -22,7 +22,10 @@ from pitloom.assemble.spdx3._fragments_flip import (
     newer_fields_statement,
     one_comment_form,
 )
-from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3._provenance_comment import (
+    read_provenance_comment_line,
+    read_source_outcome_line,
+)
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     is_parameter_count_text,
@@ -161,12 +164,14 @@ def _comment_separator(first: str, second: str) -> str:
     """What joins two comments: a line break when a provenance line
     of either form
     (:func:`~pitloom.assemble.spdx3._provenance_comment.read_provenance_comment_line`)
+    or a source outcome's line
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.read_source_outcome_line`)
     would otherwise share a line with the other comment, ``"; "`` else."""
-    if (
-        read_provenance_comment_line(first.rpartition("\n")[2]) is not None
-        or read_provenance_comment_line(second) is not None
-    ):
-        return "\n"
+    for line in (first.rpartition("\n")[2], second):
+        if read_provenance_comment_line(line) is not None:
+            return "\n"
+        if read_source_outcome_line(line) is not None:
+            return "\n"
     return "; "
 
 

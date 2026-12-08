@@ -52,6 +52,7 @@ nav:
       - Credentials in URLs: url-credentials.md
       - Creation metadata: creation-metadata.md
       - Metadata provenance: metadata-provenance.md
+      - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
       - Licence decision rules: licence-decision-rules.md

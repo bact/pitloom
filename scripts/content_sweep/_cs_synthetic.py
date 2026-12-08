@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The files the content-facts sweep writes for its corpus, byte for byte
-the same on every run: a wheel around a model, a project holding a Git LFS
-pointer, and a GGUF file whose header walk a bound stops.
+the same on every run: a wheel around a model (of any format), a project
+holding a Git LFS pointer, and a GGUF file whose header walk a bound
+stops.
 
 See also: ``_cs_corpus.py`` (the cases), ``_cs_writers.py`` (the writers
 each reaches).
@@ -29,12 +30,12 @@ _GGUF_ARRAY, _GGUF_STRING = 9, 8
 _CHUNK = 1 << 20
 
 
-def wheel_bytes(model: bytes) -> bytes:
-    """A small wheel holding *model* as ``sweepdemo/model.safetensors``:
-    fixed member times and order."""
+def wheel_bytes(model: bytes, suffix: str = ".safetensors") -> bytes:
+    """A small wheel holding *model* as ``sweepdemo/model<suffix>``: fixed
+    member times and order."""
     files = [
         ("sweepdemo/__init__.py", b"X = 1\n"),
-        ("sweepdemo/model.safetensors", model),
+        (f"sweepdemo/model{suffix}", model),
         (
             "sweepdemo-0.1.0.dist-info/METADATA",
             b"Metadata-Version: 2.1\nName: sweepdemo\nVersion: 0.1.0\n"

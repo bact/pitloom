@@ -36,7 +36,12 @@ Pitloom did, what to tell the user):
   `[model-unreadable]` or `[over-cap]` (`... max-model-extract-bytes cap;
   metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
   model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
-  are cut with one `WARNING:` ending in `[over-cap]`.
+  are cut with one `WARNING:` ending in `[over-cap]`. A gated stub and one
+  over the ceiling also carry a source outcome in their provenance
+  (`Source outcome/1: Source: <path in the wheel> | Kind: artifact-content |
+  Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
+  or `over-model-extract-size`; a Git URL's file: its path in the
+  repository, `Container` the repository's URL); no other stub does.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file

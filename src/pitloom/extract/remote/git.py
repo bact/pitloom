@@ -171,7 +171,9 @@ class GitCheckout:
         nothing is read
         (:func:`~pitloom.core.clone_mark.reading_remote_clone`)."""
         with (
-            reading_remote_clone(self.root, trust_model_files=self.trust_model_files),
+            reading_remote_clone(
+                self.root, trust_model_files=self.trust_model_files, url=self.repo_url
+            ),
             self.explaining_failures(),
         ):
             yield
@@ -235,7 +237,9 @@ def fetch_git_project(
     with temp_dir(CHECKOUT_DIR_PREFIX, frame=GIT_FRAME) as work:
         checkout = _prepare(url, str(work), runner, policy)
         checkout = replace(checkout, trust_model_files=trust_model_files)
-        with reading_remote_clone(checkout.root, trust_model_files=trust_model_files):
+        with reading_remote_clone(
+            checkout.root, trust_model_files=trust_model_files, url=checkout.repo_url
+        ):
             yield checkout
 
 

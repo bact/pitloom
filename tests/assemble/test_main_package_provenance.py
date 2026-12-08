@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import stated_claim, table_entry
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
@@ -43,11 +44,11 @@ def _claim(field: str, location: str, kind: cm.SourceKind = "manifest") -> cm.Cl
     )
 
 
-def _entry(field: str, location: str) -> cm.ClaimEntry:
+def _entry(field: str, location: str) -> ce.ClaimEntry:
     return claims_entry(_claim(field, location))
 
 
-def _urls(*labels: str) -> cm.ClaimEntry:
+def _urls(*labels: str) -> ce.ClaimEntry:
     return table_entry(
         _claim("urls", "project.urls"),
         [(label, _claim("urls", f"project.urls.{label}")) for label in labels],
@@ -94,7 +95,7 @@ def test_held_entries_named_as_the_sbom_names_them() -> None:
     ]
     assert held["author"] is metadata.provenance["authors"]
     assert held["license"] == "Source: pyproject.toml | Field: project.license"
-    assert isinstance(held["project_url.Source"], cm.ClaimEntry)
+    assert isinstance(held["project_url.Source"], ce.ClaimEntry)
     assert RETIRED_FIELDS.isdisjoint(held)
 
 
@@ -116,12 +117,12 @@ def test_entries_of_values_the_package_lacks_are_left_out() -> None:
 def test_placeholder_name_marked() -> None:
     held = held_project_provenance(ProjectMetadata(name="unknown"), _package())
     assert held == {"name": "stand-in-name"}
-    assert isinstance(held["name"], cm.StandInText)
+    assert isinstance(held["name"], ce.StandInText)
     named = ProjectMetadata(
         name="unknown", provenance={"name": _entry("name", "project.name")}
     )
     assert not isinstance(
-        held_project_provenance(named, _package())["name"], cm.StandInText
+        held_project_provenance(named, _package())["name"], ce.StandInText
     )
 
 
@@ -150,7 +151,7 @@ def test_holds_originator() -> None:
     assert holds_originator(ProjectMetadata(name="p", authors=[{"email": "a@b"}]))
 
 
-def _two_files() -> cm.ClaimEntry:
+def _two_files() -> ce.ClaimEntry:
     return claims_entry(
         _claim("author", "author"),
         stated_claim(

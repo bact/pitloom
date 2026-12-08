@@ -26,6 +26,7 @@ import pytest
 from pitloom._toml_io import load_toml_bytes
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
@@ -128,7 +129,7 @@ def test_pdm_file_names_the_attribute_matched(
     data = load_toml_bytes(pyproject.encode())
     value, entry = resolve_pdm_dynamic_version(tmp_path, data, ["version"])
     assert value == "3.0"
-    assert isinstance(entry, cm.ClaimEntry)
+    assert isinstance(entry, ce.ClaimEntry)
     (claim,) = entry.claims
     assert claim.source == cm.SourceRef(
         label="v.py", kind=cm.KIND_PACKAGE_FILE, location=location
@@ -289,7 +290,7 @@ def test_an_option_without_a_claim_is_an_internal_error() -> None:
     unlocated = cm.Claim(field="name", source=cm.SourceRef(label="setup.cfg"))
     with pytest.raises(InternalError, match="without a location"):
         option_located(SetupOption("1", "Source: x", claim=unlocated))
-    entry = cm.ClaimEntry.of(
+    entry = ce.ClaimEntry.of(
         (
             cm.Claim(
                 field="version",

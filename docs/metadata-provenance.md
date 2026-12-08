@@ -47,6 +47,8 @@ The provenance reference is split by topic:
 - [Project metadata](metadata-provenance-project.md) -- the claims of the
   main package's name, version, description, authors and URLs, the fields
   that get none, and the stand-in marks.
+- [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
+  file was not read, as its provenance records it.
 
 ## Provenance examples
 
@@ -67,16 +69,19 @@ The `schema` address identifies the statement's schema, its kind and
 version. Statements written by earlier versions of Pitloom (`fields/1`)
 carry another address and are not read as Pitloom's by this version.
 
-A `fields/2` statement has up to three maps. `field` holds the claim
-records of a [content fact](#content-facts-the-claim-form) (a parameter
-count, an array length, an archive's member count, a hash or size of a
-dataset, a digest read from a PyPI URL) and of the main package's
-[project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs); a field two files state has a list of two
-records. `legacy` holds every other entry (a licence, the dependencies and
-so on) in the form above. `stand_in` marks a value Pitloom made up where
-the format wants one ([stand-ins](metadata-provenance-project.md#stand-ins)).
-A map with nothing in it is left out. A content fact reads, for example:
+A `fields/2` statement has up to three maps and a list. `field` holds
+the claim records of a [content fact](#content-facts-the-claim-form) (a
+parameter count, an array length, an archive's member count, a hash or
+size of a dataset, a digest read from a PyPI URL) and of the main
+package's [project metadata](metadata-provenance-project.md) (name,
+version, description, authors, URLs); a field two files state has a list
+of two records. `legacy` holds every other entry (a licence, the
+dependencies and so on) in the form above. `stand_in` marks a value
+Pitloom made up where the format wants one
+([stand-ins](metadata-provenance-project.md#stand-ins)). A model file
+Pitloom did not read adds a list, `source_outcome`
+([source outcomes](metadata-provenance-source-outcomes.md)). A map or list
+with nothing in it is left out. A content fact reads, for example:
 
 ```json
 {
@@ -233,7 +238,8 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | --- | --- | --- |
 | `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
-| `reader-not-run` | `model_reader` | A model reader that did not run (not written yet). |
+| `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
 
@@ -282,6 +288,14 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. `detail = "full"` keeps every entry.
+
+## A model file not read: its source outcome
+
+A model file in a wheel over `max-model-extract-bytes`, and a model file
+whose reader is not run (`model_reader` `safe-only`), record why in the
+model's provenance: a string in the list `source_outcome` of its `fields/2`
+statement, and a `Source outcome/1:` line of its comment. See
+[Source outcomes](metadata-provenance-source-outcomes.md).
 
 ## The run record
 

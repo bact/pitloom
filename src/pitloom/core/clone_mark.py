@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The mark of the reads of a temporary clone of a remote repository: whether
-the run is within one (:func:`in_remote_clone`) and the clone's root
-(:func:`remote_clone_root`), nothing out of which is read.
+the run is within one (:func:`in_remote_clone`), the clone's root
+(:func:`remote_clone_root`), nothing out of which is read, and the
+repository's URL as a source outcome names it (:func:`remote_clone_url`).
 
 The mark is a stack of open blocks in a context variable: a block left out
 of order (enter A, enter B, leave A) removes its own entry only, so the
@@ -22,23 +23,30 @@ import contextlib
 import contextvars
 from collections.abc import Iterator
 from typing import Final
+from urllib.parse import urlsplit, urlunsplit
+
+from pitloom.core.url_masking import strip_secret_params
 
 __all__ = [
     "in_remote_clone",
     "reading_remote_clone",
     "remote_clone_root",
     "remote_clone_trusted",
+    "remote_clone_url",
 ]
 
 
 class _Block:  # pylint: disable=too-few-public-methods
     """One open :func:`reading_remote_clone` block, known by identity."""
 
-    __slots__ = ("root", "trust_model_files")
+    __slots__ = ("root", "trust_model_files", "url")
 
-    def __init__(self, root: str | None, trust_model_files: bool) -> None:
+    def __init__(
+        self, root: str | None, trust_model_files: bool, url: str | None
+    ) -> None:
         self.root = root
         self.trust_model_files = trust_model_files
+        self.url = url
 
 
 #: The open blocks, the last entered last.
@@ -49,7 +57,10 @@ _BLOCKS: Final[contextvars.ContextVar[tuple[_Block, ...]]] = contextvars.Context
 
 @contextlib.contextmanager
 def reading_remote_clone(
-    root: str | None = None, *, trust_model_files: bool = False
+    root: str | None = None,
+    *,
+    trust_model_files: bool = False,
+    url: str | None = None,
 ) -> Iterator[None]:
     """Mark the reads within as those of a temporary clone whose root
     directory is *root* (``None``: not known), so the warning for a Git LFS
@@ -57,9 +68,13 @@ def reading_remote_clone(
     pull, and no file out of the clone is read (:func:`remote_clone_root`).
     With *trust_model_files* the user vouches for the clone's model files, so
     the model readers a hostile file could crash or hang are run on them
-    (:func:`remote_clone_trusted`). On exit, by any route and in any order,
-    only this block's entry is removed."""
-    block = _Block(root, trust_model_files)
+    (:func:`remote_clone_trusted`). *url* is the repository's URL
+    (:func:`remote_clone_url`, without its user information). On exit, by
+    any route and in any order, only this block's entry is removed."""
+    shown = None
+    if url is not None:
+        shown = _without_userinfo(url)
+    block = _Block(root, trust_model_files, shown)
     _BLOCKS.set((*_BLOCKS.get(), block))
     try:
         yield
@@ -88,3 +103,23 @@ def remote_clone_trusted() -> bool:
     the innermost block decides."""
     blocks = _BLOCKS.get()
     return blocks[-1].trust_model_files if blocks else False
+
+
+def remote_clone_url() -> str | None:
+    """The repository's URL of the last entered :func:`reading_remote_clone`
+    block still open, without user information or a secret parameter's
+    value: the ``Container`` of a source outcome of its files; ``None``
+    outside one, or when not given."""
+    blocks = _BLOCKS.get()
+    if not blocks:
+        return None
+    return blocks[-1].url
+
+
+def _without_userinfo(url: str) -> str:
+    """*url* with its user information dropped and each secret parameter
+    written as its name alone
+    (:func:`pitloom.core.url_masking.strip_secret_params`)."""
+    parts = urlsplit(url)
+    host = parts.netloc.rpartition("@")[2]
+    return strip_secret_params(urlunsplit(parts._replace(netloc=host)))

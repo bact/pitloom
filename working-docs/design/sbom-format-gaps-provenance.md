@@ -55,10 +55,12 @@ ledger's.
   refused, a reader not run (`reader-not-run`, paired with the setting
   `model_reader`) or over a limit (`over-model-extract-size`), so a missing
   value says which source was not read and why
-- Pitloom today: nothing written yet; designed as the `source_outcome` list (proposed, not ruled) of a
-  `fields/2` statement, one string per source, a `used` source no claim cites
-  listed too (PR 2.4); until then an unread model source is a stub with no
-  record of the outcome
+- Pitloom today: written for two cases only (PR 2.4): a model file over
+  `max-model-extract-bytes` and a model file whose reader is not run, as a
+  string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
+  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
+  (every other unread or failed source still records nothing, and no `used`
+  source is listed yet)
 - Why imprecise: no property lists the sources tried and their outcomes;
   absence of a value cannot state that a source was not read
 - Proposal: with FG-13, a way to record a source outcome on a value or an

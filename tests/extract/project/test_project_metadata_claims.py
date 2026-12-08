@@ -26,6 +26,7 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract._core_metadata import (
@@ -90,7 +91,7 @@ def test_a_version_file_entry(method: str, location: str | None, expected: str) 
     name = "pkg/__init__.py" if location else "./VERSION"
     entry = directive_source(name, method, location)
     assert entry == expected
-    assert isinstance(entry, cm.ClaimEntry)
+    assert isinstance(entry, ce.ClaimEntry)
     assert not cm.claim_problems(version_file_claim(name, method, location))
     assert UNKNOWN_VERSION == "unknown"
 

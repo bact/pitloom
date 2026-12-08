@@ -16,6 +16,7 @@ from importlib.metadata import version
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import (
     backend_tool,
     dotted_key,
@@ -59,7 +60,7 @@ def test_stated_claim_entry() -> None:
 def test_stand_in_mark() -> None:
     stand_in = cm.StandIn(field="name", technique=cm.STAND_IN_ROOT, value="x")
     mark = stand_in_mark(stand_in)
-    assert isinstance(mark, cm.StandInText)
+    assert isinstance(mark, ce.StandInText)
     assert mark.technique == "stand-in-root"
 
 

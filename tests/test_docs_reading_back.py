@@ -24,6 +24,8 @@ from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import _display_text
 from pitloom.core.ai_metadata import (
     MAX_MODEL_ENTRIES,
+)
+from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
     MODEL_NAME_CUT_MARK,
     MODEL_NAME_DIGEST_CHARS,

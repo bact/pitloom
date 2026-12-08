@@ -3,15 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value recorded for one field of one element, with
-its facets (Source, Asserter, Basis, Method, Change), and the records
-about several claims (value strength, conflict).
-
-The ``_`` modules hold the parts (vocabularies, records, techniques,
-reasons, defaults, checks, the claim string, the in-memory markers, the
-``fields`` statements, the legacy mapping); import their names from here.
-
-See also: the design pages of the claim model (the provenance taxonomy).
+"""The claim model: one value for one field of one element, its facets,
+and the records about several claims. The ``_`` modules hold the parts;
+import their public names from here only (and
+:mod:`pitloom.core.claim.entry`). See also: the provenance taxonomy pages.
 """
 
 from __future__ import annotations
@@ -56,6 +51,14 @@ from pitloom.core.claim._legacy import (
     legacy_lookup,
     normalise_legacy_method,
 )
+from pitloom.core.claim._outcome import (
+    OUTCOME_KEY_ORDER,
+    SOURCE_OUTCOME_KEY,
+    ParsedOutcome,
+    outcome_string,
+    outcome_text_problems,
+    parse_outcome_string,
+)
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem
 from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
@@ -76,13 +79,13 @@ from pitloom.core.claim._records import (
     SourceRef,
     StandIn,
 )
+from pitloom.core.claim._source_keys import location_text
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
     ParsedClaim,
     claim_record,
     claim_string,
-    location_text,
     parse_claim_string,
 )
 from pitloom.core.claim._techniques import (
@@ -110,15 +113,7 @@ from pitloom.core.claim._techniques import (
     technique_for_was,
     techniques_of_class,
 )
-from pitloom.core.claim._text import (
-    ClaimEntry,
-    ClaimText,
-    StandInText,
-    claim_text,
-    entry_claims,
-    relabel_claim_text,
-    stand_in_text,
-)
+from pitloom.core.claim._text import ClaimText, claim_text, relabel_claim_text
 from pitloom.core.claim._vocab import (
     AI_AGENT,
     ASSERTERS,
@@ -213,6 +208,7 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_INCOMPATIBLE,
@@ -301,7 +297,6 @@ __all__ = [
     "ChangeKind",
     "ChangeSteps",
     "Claim",
-    "ClaimEntry",
     "ClaimProblem",
     "ClaimText",
     "ConflictGrade",
@@ -373,6 +368,7 @@ __all__ = [
     "OUTCOMES",
     "OUTCOME_FAILED",
     "OUTCOME_INCONCLUSIVE",
+    "OUTCOME_KEY_ORDER",
     "OUTCOME_REFUSED",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
@@ -382,6 +378,7 @@ __all__ = [
     "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
+    "ParsedOutcome",
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
@@ -393,6 +390,7 @@ __all__ = [
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
     "REASON_OVER_DATASET_HASH_SIZE",
+    "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
     "REASON_TOOL_INCOMPATIBLE",
@@ -420,6 +418,7 @@ __all__ = [
     "SELECTION_RULES",
     "SHARED_WORDS",
     "SOURCE_KINDS",
+    "SOURCE_OUTCOME_KEY",
     "STAND_IN_CREATED",
     "STAND_IN_MAP",
     "STAND_IN_NAME",
@@ -436,7 +435,6 @@ __all__ = [
     "SourceRef",
     "StandIn",
     "StandInTechnique",
-    "StandInText",
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
@@ -474,7 +472,6 @@ __all__ = [
     "default_basis",
     "default_problems",
     "effective_method",
-    "entry_claims",
     "fields_statement_version",
     "is_kebab_case",
     "legacy_counts",
@@ -483,14 +480,16 @@ __all__ = [
     "location_text",
     "normalise_legacy_method",
     "outcome_problems",
+    "outcome_string",
+    "outcome_text_problems",
     "parse_claim_record",
     "parse_claim_string",
     "parse_fields_statement_v2",
+    "parse_outcome_string",
     "reason_class",
     "reasons_of_class",
     "reasons_of_outcome",
     "relabel_claim_text",
-    "stand_in_text",
     "technique_class",
     "technique_for_was",
     "techniques_of_class",

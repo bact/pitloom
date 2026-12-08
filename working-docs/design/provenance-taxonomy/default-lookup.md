@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Defaults, and how a reader looks a value's provenance up
 
-See also: [README.md](README.md#keys) (the claim model),
+See also: [README.md](README.md#keys) (the claim model; the key names
+of a statement: [README.md](README.md#key-names-of-a-statement)),
 [flip-rulings.md](wiring-step-2/flip-rulings.md) (the run record as
 ruled: RR-3, RR-8, O-15 to O-18), [flip.md](wiring-step-2/flip.md)
 (the table of rulings by id),

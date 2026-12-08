@@ -14,13 +14,16 @@ the keys of an entry:
   "fields", "fields": {<field>: <today's parsed entry>}}``;
 - version 2 (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind":
   "fields", "field": {<field>: <claim record>}, "legacy": {<field>:
-  <today's parsed entry>}, "stand_in": {<field>: <stand-in technique>}}``.
-  ``field`` holds the entries in the claim form
-  (:func:`~pitloom.core.claim._string.claim_record`; a list of records for
-  a field two sources state), ``legacy`` those of the areas not yet
-  written in it, as version 1 writes them, ``stand_in`` the fields whose
-  value is a stand-in (no claim). A field is in one map only, and an empty
-  map is left out.
+  <today's parsed entry>}, "stand_in": {<field>: <stand-in technique>},
+  "source_outcome": [<outcome string>]}``. ``field`` holds the entries in
+  the claim form (:func:`~pitloom.core.claim._string.claim_record`; a list
+  of records for a field two sources state), ``legacy`` those of the areas
+  not yet written in it, as version 1 writes them, ``stand_in`` the fields
+  whose value is a stand-in (no claim), and ``source_outcome`` the
+  element's source outcomes
+  (:func:`~pitloom.core.claim._outcome.outcome_string`), in the order the
+  sources were tried. A field is in one map only, and an empty map or
+  list is left out.
 
 The merge reads a statement through
 :class:`pitloom.assemble.spdx3._provenance_fields_read.FieldsAnnotation`;
@@ -38,6 +41,11 @@ import re
 from collections.abc import Mapping
 from typing import Final, Literal, TypeVar
 
+from pitloom.core.claim._outcome import (
+    SOURCE_OUTCOME_KEY,
+    ParsedOutcome,
+    parse_outcome_string,
+)
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import Claim, SourceRef
 from pitloom.core.claim._string import (
@@ -84,9 +92,9 @@ _LEGACY_MAP: Final = "legacy"
 #: The map of the stand-in marks of a version 2 statement.
 STAND_IN_MAP: Final = "stand_in"
 #: Every key a version 2 statement may hold (``source_outcome``, the list
-#: of source outcomes, is read from PR 2.4; its name is proposed).
+#: of source outcomes: its name ruled by the owner, 2026-12-09).
 V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
-    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, STAND_IN_MAP, "source_outcome"}
+    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
 )
 #: Every key of a claim record (``claim_record`` lower-cases the string's).
 _RECORD_KEYS: Final[frozenset[str]] = frozenset(key.lower() for key in KEY_ORDER)
@@ -263,10 +271,13 @@ class FieldsStatement:
     it whose entry is a list of two or more records (two sources), each
     parsed; *legacy*, each field of the ``legacy`` map with its version 1
     entry as given; *stand_ins*, each field of the ``stand_in`` map with
-    its technique; *problems*, every problem met, those of a record at
-    ``field[<n>].<place>`` (``field[<n>][<i>].<place>`` in a list). A
-    field in two maps, or whose entry is neither an object nor such a list,
-    is in none."""
+    its technique; *outcomes*, each string of ``source_outcome`` parsed, in
+    order; *problems*, every problem met, those of a record at
+    ``field[<n>].<place>`` (``field[<n>][<i>].<place>`` in a list), those
+    of an outcome at ``source_outcome[<n>]`` (``.<place>`` added for a
+    segment). A field in two maps, or whose entry is neither an object nor
+    such a list, is in none; an item of ``source_outcome`` that is no
+    string is left out."""
 
     claims: Mapping[str, ParsedClaim] = dataclasses.field(default_factory=dict)
     claim_lists: Mapping[str, tuple[ParsedClaim, ...]] = dataclasses.field(
@@ -274,6 +285,7 @@ class FieldsStatement:
     )
     legacy: Mapping[str, Mapping[str, object]] = dataclasses.field(default_factory=dict)
     stand_ins: Mapping[str, StandInTechnique] = dataclasses.field(default_factory=dict)
+    outcomes: tuple[ParsedOutcome, ...] = ()
     problems: tuple[ClaimProblem, ...] = ()
 
 
@@ -366,6 +378,35 @@ def _legacy(
     return legacy
 
 
+def _outcomes(
+    statement: Mapping[str, object], problems: list[ClaimProblem]
+) -> tuple[ParsedOutcome, ...]:
+    """The parsed strings of the list ``source_outcome`` of *statement*;
+    absent, none; no list, or empty, none (a problem)."""
+    value = statement.get(SOURCE_OUTCOME_KEY)
+    if value is None:
+        return ()
+    if not isinstance(value, list):
+        problems.append(problem("list-not-array", SOURCE_OUTCOME_KEY))
+        return ()
+    if not value:
+        problems.append(problem("list-empty", SOURCE_OUTCOME_KEY))
+    found: list[ParsedOutcome] = []
+    for index, item in enumerate(value):
+        place = f"{SOURCE_OUTCOME_KEY}[{index}]"
+        if not isinstance(item, str):
+            problems.append(problem("value-not-string", place))
+            continue
+        parsed = parse_outcome_string(item)
+        found.append(parsed)
+        for item_problem in parsed.problems:
+            at = place
+            if item_problem.place:
+                at = f"{place}.{item_problem.place}"
+            problems.append(problem(item_problem.code, at))
+    return tuple(found)
+
+
 def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     """The claims, the version 1 entries and the problems of *statement*,
     a version 2 ``fields`` statement as read from JSON; never raises.
@@ -380,7 +421,10 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     (left out); a stand-in mark that is no stand-in technique (left out);
     the problems of each record
     (:func:`parse_claim_record`: a version 1 key such as ``evidence`` in a
-    record of ``fields`` is one)."""
+    record of ``fields`` is one); a ``source_outcome`` that is no list, or
+    empty; an item of it that is no string (left out); and the problems
+    of each outcome string
+    (:func:`~pitloom.core.claim._outcome.parse_outcome_string`)."""
     if not isinstance(statement, Mapping) or fields_statement_version(statement) != 2:
         return FieldsStatement(problems=(problem("statement-schema-wrong"),))
     if set(statement) - V2_STATEMENT_KEYS:
@@ -399,5 +443,6 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
         claim_lists=lists,
         legacy=_legacy(legacy, both | marked, problems),
         stand_ins=_stand_ins(stand_ins, marked, problems),
+        outcomes=_outcomes(statement, problems),
         problems=tuple(problems),
     )

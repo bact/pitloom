@@ -71,11 +71,8 @@ def test_each_size_setting_has_a_variant_and_a_reason(setting: str) -> None:
     code = _PREFIX + setting.replace("_", "-")
     assert code in MESSAGES
     assert set(_CAPS) == set(_CAP_SETTINGS)
-    if setting == "model_extract_size":
-        assert code not in CATALOGUE_TO_REASON  # a model has no claim to hold it
-    else:
-        assert CATALOGUE_TO_REASON[code] == setting_reason(setting)
-        assert CATALOGUE_TO_REASON[code] == "over-" + setting.replace("_", "-")
+    assert CATALOGUE_TO_REASON[code] == setting_reason(setting)
+    assert CATALOGUE_TO_REASON[code] == "over-" + setting.replace("_", "-")
 
 
 @pytest.mark.parametrize("setting", sorted(_CAPS))

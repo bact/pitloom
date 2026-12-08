@@ -74,6 +74,7 @@ def test_reason_class(reason: str, expected: str | None) -> None:
 def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
     assert reasons_of_class("limit") == (
         "over-dataset-hash-size",
+        "over-model-extract-size",
         "over-size-number-limit",
         "download-timeout",
     )

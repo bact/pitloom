@@ -19,7 +19,14 @@ import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from pitloom.core.claim import claim_record, parse_claim_string
+from pitloom.core.claim import (
+    FIELDS_SCHEMA_V2,
+    SOURCE_OUTCOME_KEY,
+    claim_record,
+    location_text,
+    parse_claim_string,
+    parse_outcome_string,
+)
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import parse_provenance_value
@@ -36,6 +43,7 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_SEPARATOR,
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
+    SOURCE_OUTCOME_COMMENT_PREFIX,
     SOURCE_UNESCAPES,
     UNESCAPE_RE,
     URL_FIELDS,
@@ -44,7 +52,7 @@ from pitloom.export._spdx3_credentials._fields import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
     from pitloom.core.url_masking import Finding
 
@@ -124,12 +132,52 @@ def _json_strings(data: object) -> Iterator[tuple[str, str]]:
             yield pointer, node
 
 
+def _outcome_values(text: str) -> list[tuple[str, str]]:
+    """The ``(key, value)`` of a source outcome string *text*, each key
+    lower-cased as a claim record's, in key order; of a string that names
+    no outcome, each segment ``Key: value`` as written, one with no key
+    under the key ``""`` (read all the same)."""
+    found = parse_outcome_string(text).outcome
+    if found is None:
+        return _segment_values(text)
+    source = found.source
+    values = {
+        "container": source.container,
+        "kind": source.kind,
+        "location": location_text(source.location),
+        "note": found.note,
+        "outcome": found.outcome,
+        "reason": found.reason,
+        "source": source.label,
+    }
+    pairs: list[tuple[str, str]] = []
+    for key, value in values.items():
+        if value is not None:
+            pairs.append((key, value))
+    return pairs
+
+
+def _segment_values(text: str) -> list[tuple[str, str]]:
+    """Each segment ``Key: value`` of *text* as ``(key, value)``, the key
+    lower-cased; a segment with no key under the key ``""``."""
+    pairs: list[tuple[str, str]] = []
+    for part in text.split(" | "):
+        key, sep, value = part.partition(": ")
+        if sep:
+            pairs.append((key.lower(), value))
+        else:
+            pairs.append(("", part))
+    return pairs
+
+
 def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     """Each ``(pointer, value)`` of *statement*, a JSON statement Pitloom
     writes (its ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`): every
-    string in it (of a ``fields/2`` statement, both maps and ``sources``),
-    a note of an entry of today's form split into its notes
-    (:data:`NOTE_MAPS`). Any other statement has none."""
+    string in it (of a ``fields/2`` statement, both maps and
+    ``source_outcome``), a note of an entry of today's form split into its
+    notes (:data:`NOTE_MAPS`), a source outcome string into its values
+    (:func:`_outcome_values`, as its comment entry is read). Any other
+    statement has none."""
     try:
         data = json.loads(statement)
     except (ValueError, RecursionError) as exc:
@@ -141,12 +189,29 @@ def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     if not isinstance(schema, str) or not schema.startswith(PITLOOM_SCHEMA_PREFIX):
         return
     notes = NOTE_MAPS.get(schema)
+    outcomes = None
+    if schema == FIELDS_SCHEMA_V2:
+        outcomes = f"/{SOURCE_OUTCOME_KEY}/"
     for pointer, value in _json_strings(data):
         if notes and pointer.startswith(notes) and pointer.endswith("/note"):
             for one in _split_notes(value):
                 yield f"/statement{pointer}", one
+        elif outcomes and pointer.startswith(outcomes):
+            yield from _keyed(f"/statement{pointer}", _outcome_values(value))
         else:
             yield f"/statement{pointer}", value
+
+
+def _keyed(
+    pointer: str, values: Iterable[tuple[str, str]]
+) -> Iterator[tuple[str, str]]:
+    """Each ``(key, value)`` of *values* at ``<pointer>/<key>``, a value
+    with no key at *pointer*."""
+    for key, value in values:
+        if key:
+            yield f"{pointer}/{_escape(key)}", value
+        else:
+            yield pointer, value
 
 
 def _unescape(text: str, table: Mapping[str, str]) -> str:
@@ -185,26 +250,44 @@ def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
     (:func:`_entry_values`: the same values, so the same fingerprints; the
-    notes of today's form split); the pointer is ``/<field>/<key>``,
-    below the comment's. Any other line is prose, not read. A value cannot
+    notes of today's form split), the pointer ``/<field>/<key>`` below the
+    comment's; of each source outcome's line
+    (:data:`SOURCE_OUTCOME_COMMENT_PREFIX`), its values as its statement's
+    string is read (:func:`_outcome_values`), the pointer
+    ``/source_outcome/<n>/<key>``, *n* its place among the comment's
+    outcome lines from 0, as in the statement's list
+    (``/source_outcome/<n>`` for a segment with no key). Any other line is
+    prose, not read. A value cannot
     forge an entry or a segment: the builders write its ``|`` as ``/``
     (:func:`~pitloom.core.provenance.sanitize_provenance_text`) and its
     ``;``, CR and LF escaped. The writer does not escape a backslash, so a
     source holding the literal text of an escape (``\\u003b``) reads back
     as its character: not the annotation's value then (another
     fingerprint), still read."""
+    outcomes = 0
     for line in comment.split("\n"):
+        if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
+            text = line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
+            at = f"/{SOURCE_OUTCOME_KEY}/{outcomes}"
+            outcomes += 1
+            yield from _keyed(at, _outcome_values(text))
+            continue
         claims = line.startswith(CLAIM_COMMENT_PREFIX)
         prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
         if not line.startswith(prefix):
             continue
         for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-            name, sep, source = entry.partition(FIELD_SEPARATOR)
-            if not sep:
-                continue
-            at = _escape(_unescape(name, FIELD_UNESCAPES))
-            for key, value in _entry_values(source, claims):
-                yield f"/{at}/{_escape(key)}", value
+            yield from _entry_pointers(entry, claims)
+
+
+def _entry_pointers(entry: str, claims: bool) -> Iterator[tuple[str, str]]:
+    """The ``(pointer, value)`` of one comment *entry* of a line of claim
+    strings (*claims*) or of today's form."""
+    name, sep, source = entry.partition(FIELD_SEPARATOR)
+    if not sep:
+        return
+    at = _escape(_unescape(name, FIELD_UNESCAPES))
+    yield from _keyed(f"/{at}", _entry_values(source, claims))
 
 
 def _values(

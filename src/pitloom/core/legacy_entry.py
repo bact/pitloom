@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -238,7 +239,7 @@ def claim_entry(claim: cm.Claim) -> cm.ClaimText:
     return cm.claim_text(_checked(claim))
 
 
-def claims_entry(*claims: cm.Claim) -> cm.ClaimEntry:
+def claims_entry(*claims: cm.Claim) -> ce.ClaimEntry:
     """*claims*, one or more of one field (two files that each state a
     part of it, or the parts of a table), as one provenance entry in the
     claim form that keeps them (:class:`pitloom.core.claim.ClaimEntry`):
@@ -251,7 +252,7 @@ def claims_entry(*claims: cm.Claim) -> cm.ClaimEntry:
     """
     if not claims:
         raise InternalError("a claims entry needs a claim")
-    return cm.ClaimEntry.of(tuple(_checked(claim) for claim in claims))
+    return ce.ClaimEntry.of(tuple(_checked(claim) for claim in claims))
 
 
 def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
@@ -282,11 +283,11 @@ def stand_in_entry(stand_in: cm.StandIn, label: str) -> str:
     return provenance_segment(provenance_source(label), "Method", entry.was[0])
 
 
-def stand_in_mark(stand_in: cm.StandIn) -> cm.StandInText:
+def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
     """The mark of *stand_in*, no claim, held under its field: written in
     the ``stand_in`` map of a ``fields/2`` statement
     (:class:`pitloom.core.claim.StandInText`)."""
-    return cm.stand_in_text(stand_in)
+    return ce.stand_in_text(stand_in)
 
 
 def relabel_entry(entry: str, old: str, new: str) -> str:

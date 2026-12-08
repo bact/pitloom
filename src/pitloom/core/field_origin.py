@@ -28,6 +28,7 @@ from importlib.metadata import version
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.legacy_entry import (
     PLAIN_FORM,
     LegacyForm,
@@ -134,7 +135,7 @@ def located(keys: Iterable[str]) -> str | tuple[str, ...] | None:
     return found
 
 
-def stated_claim_entry(field: str, source: cm.SourceRef) -> cm.ClaimEntry:
+def stated_claim_entry(field: str, source: cm.SourceRef) -> ce.ClaimEntry:
     """:func:`stated_claim` as its entry in the claim form.
 
     Raises:
@@ -146,7 +147,7 @@ def stated_claim_entry(field: str, source: cm.SourceRef) -> cm.ClaimEntry:
 
 def table_entry(
     table: cm.Claim, parts: Iterable[tuple[str, cm.Claim]]
-) -> cm.ClaimEntry:
+) -> ce.ClaimEntry:
     """The entry of a table field (the URL table): a claim per part, its
     field the part's (:func:`project_url_field`), or *table*, the claim of
     the table itself, when it has none. The SBOM's writer keeps the parts

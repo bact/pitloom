@@ -21,6 +21,7 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
 from pitloom.core import legacy_entry
+from pitloom.core.claim import entry as ce
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import stand_in_entry
 from pitloom.extract._core_metadata import (
@@ -194,7 +195,7 @@ def _spy_claims(monkeypatch: pytest.MonkeyPatch, module: object) -> list[cm.Clai
     seen: list[cm.Claim] = []
     real = legacy_entry.claims_entry
 
-    def spy(*claims: cm.Claim) -> cm.ClaimEntry:
+    def spy(*claims: cm.Claim) -> ce.ClaimEntry:
         seen.extend(claims)
         return real(*claims)
 

@@ -21,6 +21,11 @@ scan); it is never dropped, so the entry set does not depend on the order of
 the files, the budget or the installed libraries. A file that is not a
 confirmed model gives no entry (:class:`~pitloom.extract.ai_model.NotAModel`).
 
+A gated format, and a file over a cap a run-record setting sets (the
+variant of its ``over-cap`` line), also record a source outcome ``refused``
+(:func:`~pitloom.extract._format_only.refused_source`): ``reader-not-run``, or
+``over-`` and the setting's name. Other caps and failures record none yet.
+
 See also: :mod:`pitloom.extract.scanner_project`,
 :mod:`pitloom.extract.scanner_wheel` and :mod:`pitloom.extract._scanner_messages`.
 """
@@ -38,17 +43,19 @@ from typing import IO, TypeVar
 
 from pitloom.core.ai_metadata import (
     AiModelFormat,
-    AiModelFormatInfo,
     AiModelMetadata,
     model_cap,
     model_file_suffixes,
 )
+from pitloom.core.claim import REASON_READER_NOT_RUN
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import relabel_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_source
+from pitloom.core.run_settings import setting_reason
+from pitloom.extract._format_only import format_only, set_paths
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._scanner_messages import (
@@ -187,6 +194,12 @@ class ModelCandidate:
         pointer: Returns the Git LFS pointer the whole file is (reading at
             most the pointer's size), else ``None``; ``None`` here: unknown,
             so a pointer-like header is a defect. Never raises.
+        source_label: The file's path inside :attr:`container` (POSIX), the
+            label of its source outcome; ``None``: its base name.
+        container: The name of what holds the file (a wheel's canonical
+            file name, a Git URL's repository URL), when its source outcome
+            names one;
+            ``None`` otherwise.
     """
 
     distribution_path: str
@@ -196,6 +209,8 @@ class ModelCandidate:
     read_path: Path | None = None
     gate: ReaderGate | None = None
     pointer: Callable[[], LfsPointer | None] | None = None
+    source_label: str | None = None
+    container: str | None = None
 
 
 @dataclass(frozen=True)
@@ -230,20 +245,6 @@ def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> N
     for provenance in maps:
         for key, value in provenance.items():
             provenance[key] = relabel_entry(value, path.name, dist_name)
-
-
-def _set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
-    """Record the candidate's stable names on *info*."""
-    info.file_name = PurePosixPath(candidate.distribution_path).name
-    info.file_path_relative = candidate.distribution_path
-    info.physical_path = candidate.physical_path
-
-
-def _stub(fmt: AiModelFormat, candidate: ModelCandidate) -> AiModelMetadata:
-    """A format-only entry: the model's file and format, no metadata read."""
-    stub = AiModelMetadata(format_info=AiModelFormatInfo(model_format=fmt))
-    _set_paths(stub.format_info, candidate)
-    return stub
 
 
 def _relog_reader_records(
@@ -325,7 +326,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
-        return _stub(fmt, candidate)
+        return format_only(fmt, candidate, REASON_READER_NOT_RUN)
 
     path: Path | None = None
     try:
@@ -333,7 +334,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         require_library(fmt)
         with candidate.materialize() as path:
             meta = _read_materialized(candidate, fmt, path)
-        _set_paths(meta.format_info, candidate)
+        set_paths(meta.format_info, candidate)
         cap_and_warn(meta, fmt, where)
         log.debug(
             "Discovered AI model: %s (format: %s)",
@@ -346,6 +347,8 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         if e.member is not None:
             path_in += f":{e.member}"
         warn_over_cap(log, model_cap(e.cap, fmt), path_in, _METADATA_NOT_READ)
+        if e.cap.setting is not None:
+            return format_only(fmt, candidate, setting_reason(e.cap.setting))
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
     except InternalError:
@@ -353,7 +356,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
-    return _stub(fmt, candidate)
+    return format_only(fmt, candidate)
 
 
 def scan_step(

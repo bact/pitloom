@@ -27,7 +27,7 @@ The rule: the claim form is kept wherever it loses nothing.
   standing for its field on a ``Metadata provenance/2:`` line keep it,
   by the same reading; an entry given twice is kept once; two different
   claims of one field both stay (nothing is lost); a provenance line left
-  empty goes.
+  empty goes; a source outcome's line given twice is kept once.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_props` (the callers) and
 :mod:`pitloom.assemble.spdx3._provenance_fields_read` (the statements).
@@ -44,6 +44,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     ProvenanceCommentLine,
     read_provenance_comment_line,
+    read_source_outcome_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core.claim import (
@@ -201,18 +202,34 @@ def _kept_parts(
 
 
 def one_comment_form(comment: str) -> str:
-    """*comment* with one form per field (see the module): the lines that
-    are not provenance kept as they are."""
+    """*comment* with one form per field (see the module): a source
+    outcome's line given twice kept once, the other lines that are not
+    provenance kept as they are."""
     lines = comment.split("\n")
     claimed = _claimed(lines)
     seen: set[str] = set()
     kept: list[str] = []
     for line in lines:
-        found = read_provenance_comment_line(line)
-        if found is None:
-            kept.append(line)
-            continue
-        parts = _kept_parts(found, claimed, seen)
-        if parts:
-            kept.append(found.with_parts(parts))
+        found = _kept(line, claimed, seen)
+        if found is not None:
+            kept.append(found)
     return "\n".join(kept)
+
+
+def _kept(
+    line: str, claimed: dict[str, list[ParsedClaim]], seen: set[str]
+) -> str | None:
+    """*line* as :func:`one_comment_form` keeps it, ``None`` when it goes;
+    *seen* holds the entries and outcome lines already kept."""
+    found = read_provenance_comment_line(line)
+    if found is None:
+        if read_source_outcome_line(line) is None:
+            return line
+        if line in seen:
+            return None  # a source outcome given twice is kept once
+        seen.add(line)
+        return line
+    parts = _kept_parts(found, claimed, seen)
+    if not parts:
+        return None
+    return found.with_parts(parts)

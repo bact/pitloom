@@ -30,6 +30,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.internal_error import InternalError
@@ -75,7 +76,7 @@ def _url_entries(entry: str, labels: frozenset[str]) -> dict[str, str]:
             (every project reader writes the URL table as a
             :class:`~pitloom.core.claim.ClaimEntry`).
     """
-    if not isinstance(entry, cm.ClaimEntry):
+    if not isinstance(entry, ce.ClaimEntry):
         raise InternalError("a urls entry with no claims")
     used = {project_url_field(label) for label in labels}
     return {c.field: claims_entry(c) for c in entry.claims if c.field in used}

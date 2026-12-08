@@ -59,12 +59,13 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
 
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
+from pitloom.core.claim._source_keys import optional_values, source_values
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
@@ -81,9 +82,10 @@ __all__ = [
     "KEY_ORDER",
     "NUMBERED_KEYS",
     "ParsedClaim",
+    "SegmentReader",
     "claim_record",
     "claim_string",
-    "location_text",
+    "keyed_string",
     "parse_claim_string",
 ]
 
@@ -182,13 +184,8 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, the keys of a
     tuple ``Location``, one per ``n`` for a numbered key."""
-    source = claim.source or SourceRef(label="")
     change = claim.change or ChangeSteps()
-    locations = _location_values(source.location)
     single: dict[str, str | None] = {
-        "Source": None if claim.source is None else source.label,
-        "Kind": source.kind,
-        "Container": source.container,
         "Package": claim.package,
         "Asserter": claim.asserter,
         "Method": claim.method,
@@ -205,33 +202,17 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Note": claim.note,
     }
     many: dict[str, tuple[str, ...]] = {
-        "Location": locations,
+        **source_values(claim.source),
         "Change": change.kinds,
         "Resolution": claim.resolutions,
         "Expansion": claim.expansions,
     }
     found: dict[str, tuple[str, ...]] = {}
     for key in KEY_ORDER:
-        values = many[key] if key in many else _optional(single[key])
+        values = many[key] if key in many else optional_values(single[key])
         if values:
             found[key] = values
     return found
-
-
-def location_text(location: str | tuple[str, ...] | None) -> str | None:
-    """*location* as one text: a tuple's keys joined by ``", "`` (as the
-    string writes them), a string as it is, ``None`` for none."""
-    if isinstance(location, tuple):
-        return _CHANGE_SEPARATOR.join(location)
-    return location
-
-
-def _location_values(location: str | tuple[str, ...] | None) -> tuple[str, ...]:
-    """The keys of *location*: a tuple's own, one string's, none for
-    ``None``."""
-    if isinstance(location, tuple):
-        return location
-    return _optional(location)
 
 
 def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
@@ -242,10 +223,6 @@ def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
     if key != "Location":
         return False
     return isinstance(location, tuple)
-
-
-def _optional(value: str | None) -> tuple[str, ...]:
-    return () if value is None else (value,)
 
 
 def _escape(value: str) -> str:
@@ -265,8 +242,18 @@ def claim_string(claim: Claim) -> str:
     then each segment through
     :func:`pitloom.core.provenance.sanitize_provenance_text`; ``""`` for a
     claim with nothing to write."""
+    return keyed_string(_values(claim))
+
+
+def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
+    """The string of *written*, each key with its values in the order to
+    write (one value for a plain key, the kinds for ``Change`` and the keys
+    of a tuple ``Location``, one per ``n`` for a numbered key): the one
+    writer of the grammar, for a claim
+    (:func:`claim_string`) and a source outcome
+    (:func:`pitloom.core.claim._outcome.outcome_string`)."""
     segments: list[str] = []
-    for key, values in _values(claim).items():
+    for key, values in written.items():
         escaped = [_escape(value) for value in values]
         if key in NUMBERED_KEYS:
             segments += [f"{key}-{n}: {v}" for n, v in enumerate(escaped, start=1)]
@@ -315,13 +302,17 @@ def _number(text: str) -> int | None:
     return int(text)
 
 
-class _Reader:
-    """The segments of one string, sorted by key, with the problems met."""
+class SegmentReader:
+    """The segments of one string, sorted by key, with the problems met;
+    *keys*, the keys the string may hold (default: a claim's), a stem of
+    :data:`NUMBERED_KEYS` among them for its numbered keys."""
 
-    def __init__(self) -> None:
+    def __init__(self, keys: Iterable[str] = KEY_ORDER) -> None:
+        allowed = frozenset(keys)
+        self.keys = allowed - NUMBERED_KEYS
         self.plain: dict[str, tuple[int, str]] = {}
         self.numbered: dict[str, dict[int, tuple[int, str]]] = {
-            stem: {} for stem in sorted(NUMBERED_KEYS)
+            stem: {} for stem in sorted(NUMBERED_KEYS & allowed)
         }
         self.problems: list[tuple[int, ClaimProblem]] = []
 
@@ -351,11 +342,11 @@ class _Reader:
         stem, dash, digits = key.partition("-")
         if dash:
             number = _number(digits)
-            if stem not in NUMBERED_KEYS or number is None:
+            if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
-        elif key not in KEY_ORDER or key in NUMBERED_KEYS:
+        elif key not in self.keys:
             self.problem("unknown-key", index)
         else:
             self._keep(self.plain, key, value, index)
@@ -465,7 +456,7 @@ def parse_claim_string(
     (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key
     is not a note. Linear in the
     length of *text*."""
-    reader = _Reader()
+    reader = SegmentReader()
     reader.read(text)
     source = reader.source()
     claim = Claim(

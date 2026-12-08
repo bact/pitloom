@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 2: the flip (PR 2.3a, PR 2.3b, PR 2.4)
 
 See also: [flip-example.md](flip-example.md) (one GGUF model through
-the flip), [content-facts.md](content-facts.md)
+the flip), [flip-source-outcome.md](flip-source-outcome.md) (PR 2.4), [content-facts.md](content-facts.md)
 (the step: shipping rule, writers W1 to W9, questions 1 to 9, the
 inventory of limits),
 [typed-claims.md](typed-claims.md) (PR 2.2
@@ -20,11 +20,11 @@ and the choices ruled before the flip),
 rulings as recorded), [basis.md](../basis.md#outcome-of-a-source),
 [reason.md](../reason.md).
 
-Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681) and PR 2.3a
-(683) are merged; PR 2.3b is built in this pull request (not merged; the
-points it leaves open are listed under "Built in PR 2.3b, and what it
-leaves" below); PR 2.4 is design, not built. This page lists the rulings on
-the flip and on the run record; their recorded words are in
+Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681), PR 2.3a
+(683) and PR 2.3b (694) are merged; PR 2.4 is built in its pull request (not
+merged; what it did and leaves:
+[flip-source-outcome.md](flip-source-outcome.md)). This page lists
+the rulings on the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
 
 ## In place
@@ -263,9 +263,11 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   states (a dataset card's) prints `[over-cap/size-number-limit]`, as a
   measured one does, but writes no entry: the variant on stderr does not
   always mean a reason of that name in the SBOM.
-- O-12 and the model extract cap. `[over-cap/model-extract-size]` is
-  printed since PR 2.3b; the reason `over-model-extract-size` is written
-  (and registered) only with PR 2.4's source outcome.
+- Closed by PR 2.4 (built): O-12 and the model extract cap.
+  `[over-cap/model-extract-size]` is printed since PR 2.3b; since PR 2.4 the
+  reason `over-model-extract-size` is registered and written, on the
+  model's source outcome, whenever the line is (the scanner writes the
+  outcome from the same `Cap` whose setting names the variant).
 - No run record from the loom library. Its fragment has no
   `SpdxDocument`, the record's subject (RR-1), so it carries none; its
   measured dataset hash has neither an entry nor a default (O-13 names
@@ -276,24 +278,15 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
 - Two run records in one fragment with conflicting settings are both
   accepted, with no message.
 - No bound on a scope's `element` list. A reviewer measured 5,000 ids as about
-  420 KB, 50,000 as about 4.2 MB, and about 2 s more.
+  420 KB, 50,000 as about 4.2 MB, and about 2 s more. Since PR 2.4 the same
+  holds for a statement's `source_outcome` list: no existing limit applies,
+  and none is checked at a merge.
 
 ### PR 2.4: two source outcomes
 
-- `extract/scanner.py`, `read_model_candidate`: the gate branch
-  (`candidate.gate`) and `ModelOverCap` return `_stub(...)`; the stub carries a
-  `SourceOutcome` (`refused`, `reader-not-run` or `over-model-extract-size`),
-  set by every constructor of the field through one helper. The scan-budget
-  branch stays silent (not ruled).
-- `AiModelMetadata` gains the field; `_ai_package.py` writes `source_outcome`.
-- An `Outcome` writer and reader in `core/claim/_string.py` (no `Outcome` key in
-  `KEY_ORDER` today); the reason registered for `refused`.
-- Both routes with the gate: wheel and Git URL (`reader-unsafe/remote`).
-- `reader-not-run` stays; the docs pair it with the setting `model_reader`
-  (O-7).
-- Docs: `ai-model-scan-limits-caps.md`, `cli-flags.md`
-  (`--max-model-extract-bytes`, `--trust-model-files`), the skills'
-  `known-limitations-ai-models.md`. CHANGELOG: one bullet.
+Moved to [flip-source-outcome.md](flip-source-outcome.md): the plan of PR
+2.4, what it built (the record, its label and `Container` as ruled "Use D",
+the precedence of the gate, the merge's check) and what it leaves.
 
 ## Proof per pull request
 
@@ -379,5 +372,5 @@ from O-3). Each keeps its wording.
   2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one
-string per source in `source_outcome` (proposed to the owner, not ruled; the claim key `source` means another thing), and a `used` source no claim cites is listed
+string per source in `source_outcome` (the name ruled by the owner, 2026-12-09; the claim key `source` means another thing), and a `used` source no claim cites is listed
 too). The other form offered then stays possible later.

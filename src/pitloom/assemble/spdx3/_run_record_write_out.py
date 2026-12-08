@@ -32,6 +32,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
+    read_source_outcome_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core import claim as cm
@@ -113,7 +114,8 @@ def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
 
 def _with_comment_claim(comment: str | None, text: str) -> str:
     """*comment* with the entry *text* on its ``Metadata provenance/2:``
-    line, a new line when it has none."""
+    line, a new line when it has none, before the source outcomes' lines
+    (the writer's order: fields lines, then outcomes)."""
     part = f"{escape_provenance_comment_part(VERIFIED_USING_FIELD, field=True)}: "
     part += escape_provenance_comment_part(text)
     lines = (comment or "").split("\n") if comment else []
@@ -122,7 +124,17 @@ def _with_comment_claim(comment: str | None, text: str) -> str:
         if found is not None and found.prefix == CLAIM_COMMENT_PREFIX:
             lines[index] = found.with_parts([*found.parts, part])
             return "\n".join(lines)
-    return "\n".join([*lines, CLAIM_COMMENT_PREFIX + part])
+    lines.insert(_first_outcome(lines), CLAIM_COMMENT_PREFIX + part)
+    return "\n".join(lines)
+
+
+def _first_outcome(lines: list[str]) -> int:
+    """The place of the first source outcome's line among *lines*, else
+    their number."""
+    for index, line in enumerate(lines):
+        if read_source_outcome_line(line) is not None:
+            return index
+    return len(lines)
 
 
 def _new_annotation(

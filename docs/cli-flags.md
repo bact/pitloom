@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -113,15 +113,19 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   listed without metadata there, because a hostile file can crash, hang or
   exhaust memory in their readers. Use it only for files you trust. With
   `embed-wheel --project-dir` the models are read from the project, not the
-  wheel. No config key, so no config file can opt in. Which
-  formats, and why: [Formats gated in
+  wheel. No config key, so no config file can opt in. Without it, each
+  model not read records a [source
+  outcome](metadata-provenance-source-outcomes.md), reason `reader-not-run`.
+  Which formats, and why: [Formats gated in
   wheels](ai-model-scan-limits.md#formats-gated-in-wheels); see also [Settings
   that change the SBOM](ai-model-scan-limits.md#settings-that-change-the-sbom).
 - `--max-model-extract-bytes BYTES` -- on the same wheel targets, the
   largest model file copied out to be read (four times it for the wheel);
   beats `--config`'s `max-model-extract-bytes` (512 MiB by default). A
-  positive integer: `0` or a negative value exits 2, even where it has no
-  effect.
+  model over it records a [source
+  outcome](metadata-provenance-source-outcomes.md), reason
+  `over-model-extract-size`. A positive integer: `0` or a negative value
+  exits 2, even where it has no effect.
 - `--refuse-url-credentials` (also on `merge`, `id generate` and `id import`)
   -- write no SBOM (exit 1) when a URL field value holds a credential; by
   default the SBOM is written with one `WARNING:` per value. Same as

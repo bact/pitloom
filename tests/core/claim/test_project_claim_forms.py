@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.internal_error import InternalError
 
 _KEYS = ("metadata.author", "metadata.author_email")
@@ -73,24 +74,24 @@ def test_one_location_refuses_a_list() -> None:
 
 def test_claim_entry_keeps_its_claims() -> None:
     first, second = _claim(_KEYS), _claim("author")
-    entry = cm.ClaimEntry.of((first, second))
+    entry = ce.ClaimEntry.of((first, second))
     assert isinstance(entry, cm.ClaimText)
     assert entry.claims == (first, second)
     assert entry == cm.claim_string(first) + "\n" + cm.claim_string(second)
-    assert cm.entry_claims(entry) == (first, second)
+    assert ce.entry_claims(entry) == (first, second)
 
 
 def test_entry_claims_of_a_plain_claim_string() -> None:
     claim = _claim("metadata.author")
-    assert cm.entry_claims(cm.claim_text(claim)) == (replace(claim, field=""),)
-    assert cm.entry_claims(cm.ClaimText("Source: a | Nonsense: b")) is None
+    assert ce.entry_claims(cm.claim_text(claim)) == (replace(claim, field=""),)
+    assert ce.entry_claims(cm.ClaimText("Source: a | Nonsense: b")) is None
 
 
 def test_stand_in_text() -> None:
-    mark = cm.stand_in_text(
+    mark = ce.stand_in_text(
         cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value="unknown")
     )
-    assert isinstance(mark, cm.StandInText)
+    assert isinstance(mark, ce.StandInText)
     assert mark == "stand-in-name"
     assert mark.technique == cm.STAND_IN_NAME
 

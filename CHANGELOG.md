@@ -31,6 +31,8 @@ and this project adheres to
   with a run record in every SBOM ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- A model file not read, over `max-model-extract-bytes` or its reader not
+  run, records why as a source outcome in its provenance ([#NNN])
 - Project-metadata provenance is written as claims, one per URL label used;
   readme, keywords and Python requirement get no entry, also after a merge ([#NNN])
 - A main package with no version has no `software_packageVersion`; stand-in

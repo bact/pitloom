@@ -70,7 +70,7 @@ the table of prefixes.
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
 - [SBOM fragments](messages-fragments.md): 15 codes
-- [Wheels](messages-wheels.md): 10 codes
+- [Wheels](messages-wheels.md): 11 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](messages-datasets.md): 6 codes
 - [Values](messages-values.md): what each `<name>` in a line is
@@ -285,6 +285,7 @@ the table of prefixes.
 | [`usage-unparseable/mention`](messages-models.md#usage-unparseablemention) | INFO | 0.22.1 |
 | [`usage-unusable`](messages-models.md#usage-unusable) | WARNING | 0.22.1 |
 | [`wheel-invalid`](messages-wheels.md#wheel-invalid) | ERROR | 0.25.0 |
+| [`wheel-name-conflict`](messages-wheels.md#wheel-name-conflict) | INFO | 0.26.0 |
 | [`wheel-sbom-ambiguous`](messages-wheel-sboms.md#wheel-sbom-ambiguous) | ERROR | 0.25.0 |
 | [`wheel-sbom-conflict`](messages-wheel-sboms.md#wheel-sbom-conflict) | ERROR, WARNING | 0.25.0 |
 | [`wheel-sbom-conflict/held`](messages-wheel-sboms.md#wheel-sbom-conflictheld) | WARNING, INFO | 0.25.0 |

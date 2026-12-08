@@ -21,8 +21,10 @@ the sibling modules.
 The writers of content facts build a :class:`Claim` and its
 :class:`SourceRef` (written through :mod:`pitloom.core.legacy_entry`,
 the content facts in the claim form), and the parser of a claim string
-builds them for its readers; nothing Pitloom runs builds the other
-records yet.
+builds them for its readers; the model scanner builds a
+:class:`SourceOutcome` for a model file it did not read
+(:mod:`pitloom.core.claim._outcome`, its string); nothing Pitloom runs
+builds the other records yet.
 
 See also: :mod:`pitloom.core.claim._vocab` (the vocabularies),
 :mod:`pitloom.core.claim._check`, :mod:`pitloom.core.claim._defaults`,
@@ -67,7 +69,7 @@ class SourceRef:
     A value read from several keys of one file has the keys read, in the
     order read, as a tuple *location* (``source.md``, rule 4): a list in
     the record, joined by ``", "`` in the string
-    (:func:`~pitloom.core.claim._string.location_text`).
+    (:func:`~pitloom.core.claim._source_keys.location_text`).
     One key stays a string."""
 
     label: str
@@ -163,11 +165,13 @@ class StandIn:
 class SourceOutcome:
     """What happened when Pitloom went to one *source* for an *element*:
     the *outcome* and, for one that is recorded other than ``used``, the
-    *reason* (a reason value, checked against the registry)."""
+    *reason* (a reason value, checked against the registry), and a *note*
+    (free text, key ``Note``)."""
 
     source: SourceRef
     outcome: Outcome
     reason: str | None = None
+    note: str | None = None
     element: str | None = None
 
 

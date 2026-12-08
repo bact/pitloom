@@ -25,7 +25,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`fragment-invalid`](#fragment-invalid) | WARNING | An SBOM fragment was read but is not one Pitloom can merge. Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an unknown property or type, a value of the wrong type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past a double), which the merged document could not be written with. | 0.25.0 |
-| [`fragment-invalid/provenance`](#fragment-invalidprovenance) | WARNING | A provenance record of an SBOM fragment breaks the rules of its schema: a run record with an unknown key, a setting or default Pitloom does not write, or a scope naming elements of another fragment, or a scope reaching none of the fragment's hashed files and models; or a fields statement with a key its schema has not. | 0.26.0 |
+| [`fragment-invalid/provenance`](#fragment-invalidprovenance) | WARNING | A provenance record of an SBOM fragment breaks the rules of its schema: a run record with an unknown key, a setting or default Pitloom does not write, or a scope naming elements of another fragment, or a scope reaching none of the fragment's hashed files and models; a fields statement with a key its schema has not; or a list of source outcomes that is not a list of distinct, valid outcome strings. | 0.26.0 |
 | [`fragment-missing`](#fragment-missing) | ERROR | A merge went without a fragment it needed: configured fragments marked required = true were not merged (not found, not readable, not mergeable, or the project's own document), or 'loom merge' merged none of the *.json files of its directory. A WARNING line before it names each fragment and why. | 0.25.0 |
 | [`fragment-unreadable`](#fragment-unreadable) | WARNING | An SBOM fragment Pitloom was to merge (one configured under [tool.pitloom.fragment], or a *.json file of the directory 'loom merge' reads) is there but could not be read: the operating system refused it (no read permission, a directory where a file was expected, an I/O error). 'loom fragment list' says the same of a configured fragment. | 0.25.0 |
 | [`fragment-unusable`](#fragment-unusable) | WARNING | A configured SBOM fragment is the document Pitloom is building: its SpdxDocument has the id the project's own SBOM gets, so it is an earlier SBOM of the same project, not a fragment written to enrich it. Merging it would fold the project into itself. | 0.25.0 |
@@ -175,13 +175,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A provenance record of an SBOM fragment breaks the rules of its
   schema: a run record with an unknown key, a setting or default Pitloom does
   not write, or a scope naming elements of another fragment, or a scope reaching
-  none of the fragment's hashed files and models; or a fields statement with a
-  key its schema has not.
+  none of the fragment's hashed files and models; a fields statement with a key
+  its schema has not; or a list of source outcomes that is not a list of
+  distinct, valid outcome strings.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not take the record as it is: a malformed run record is
   left out, so no default reaches the elements of its run; a scope reaches only
   its own fragment's elements; a statement with an unknown key is kept but not
-  read.
+  read; a malformed list of source outcomes is dropped from its statement, the
+  rest of the statement kept.
 - **Tell the user**: which fragment's record is malformed, as the line says.
   They generate the fragment again with Pitloom rather than edit its provenance
   records by hand. Do not edit the fragment for them; ask first, and with nobody
@@ -193,6 +195,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: Merge: FILE=<file> ELEMENT=<spdx-id>: run record names <number> element(s) outside its fragment; no default reaches them from it [fragment-invalid/provenance]
   WARNING: Merge: FILE=<file> ELEMENT=<spdx-id>: run record reaches none of its fragment's <number> hashed element(s); no default reaches them [fragment-invalid/provenance]
   WARNING: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance statement holds a key its schema has not; not read [fragment-invalid/provenance]
+  WARNING: Merge: FILE=<file> ELEMENT=<spdx-id>: source outcomes malformed in <number> provenance statement(s) of the fragment; dropped from each, the rest kept [fragment-invalid/provenance]
   ```
 
 ### `fragment-missing`
