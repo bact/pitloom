@@ -144,7 +144,9 @@ def comment_line_entries(comment: Any) -> list[tuple[str, str, str]]:
     found: list[tuple[str, str, str]] = []
     if not isinstance(comment, str):
         return found
-    for line in comment.splitlines():
+    # A line ends at a line feed only, as for Pitloom's own reader: any
+    # other line boundary of ``str.splitlines`` may be in an entry's text.
+    for line in comment.split("\n"):
         prefix = k.COMMENT_PREFIX.match(line)
         if prefix is None:
             continue

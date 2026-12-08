@@ -169,6 +169,24 @@ def test_the_reader_agrees_with_the_writer_of_the_comment(
     ]
 
 
+@pytest.mark.parametrize(
+    "boundary", ["\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"], ids=ascii
+)
+def test_only_a_line_feed_ends_a_comment_line(
+    entries: ModuleType, boundary: str
+) -> None:
+    """A line boundary of ``str.splitlines`` other than a line feed may be
+    in an entry's text (the writer escapes CR and LF only): the entry is
+    whole and the entries after it are kept."""
+    provenance = {"name": f"Source: a{boundary}b", "version": "Source: m"}
+    comment = str(build_provenance_comment(provenance))
+    assert boundary in comment
+    assert entries.comment_line_entries("A note.\n" + comment) == [
+        ("comment", "name", f"Source: a{boundary}b"),
+        ("comment", "version", "Source: m"),
+    ]
+
+
 def _two_statements(first: Any, second: Any, subject: str = MODEL) -> dict[str, Any]:
     element = {"type": "ai_AIPackage", "spdxId": MODEL}
     notes = [

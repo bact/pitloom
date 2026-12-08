@@ -199,7 +199,8 @@ helper for each shape of entry, in
 `pointer_location` (with `inferred_claim`, `cut_claim`). The `Tool`
 text is `core/installed_tool.py` (new); `licenseid_tool()` keeps its
 own copy of that line, as `extract/_license_claims.py` is held by the
-licence work, and is to call it after. The names `format-implied` and
+licence work, and is to call it after (its copy does not catch a
+missing distribution; the helper does). The names `format-implied` and
 `label-summary` stay constants of `_content_claims.py`, not of
 `core/claim/_techniques.py`: a name there is exported by
 `core/claim/__init__.py`, which is at 498 of its 500 lines. No file of

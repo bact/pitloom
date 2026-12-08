@@ -65,6 +65,7 @@ def test_a_failure_to_name_the_tool_is_not_a_failure_of_the_read(
 ) -> None:
     """The distribution metadata of fickling that cannot be read is its own
     error: no "member unreadable" warning, no "failed to read the file"."""
+    pytest.importorskip("fickling.fickle")
 
     def unreadable(name: str) -> str:
         raise OSError(f"cannot read the metadata of {name}")

@@ -36,8 +36,8 @@ from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model import archive_member
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    measured_claim,
     model_claim,
+    record_measured_claim,
 )
 from pitloom.extract.ai_model._pickle_bounds import first_pickle
 from pitloom.extract.ai_model.archive_member import (
@@ -353,13 +353,11 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         # Old-style raw pickle -- use fickling for safe, non-executing inspection.
         properties["format_detail"] = "raw pickle"
         # Told from the file's first bytes: no ZIP archive.
-        record_legacy_claim(
+        record_measured_claim(
             provenance,
-            measured_claim(
-                "properties.format_detail",
-                content_source(label),
-                TECHNIQUE_FORMAT_SIGNATURE,
-            ),
+            "properties.format_detail",
+            content_source(label),
+            TECHNIQUE_FORMAT_SIGNATURE,
             LegacyForm(field="raw pickle format"),
         )
         try:
