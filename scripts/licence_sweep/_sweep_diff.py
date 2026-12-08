@@ -45,6 +45,8 @@ KINDS: tuple[str, ...] = (
     "reading changed",
     "detection changed",
     "corpus file changed",
+    "typed conclusion changed",
+    "typed statement changed",
 )
 _DETECTION = (
     "rows",
@@ -153,10 +155,22 @@ def _file(before: Record, after: Record) -> Iterator[Move]:
         )
 
 
+def _typed(before: Record, after: Record) -> Iterator[Move]:
+    """What the typed modules conclude for an element, and what they
+    read each of its statements as."""
+    if before["conclusion"] != after["conclusion"]:
+        yield "typed conclusion changed", before["conclusion"], after["conclusion"]
+    was = {k: before[k] for k in ("statements", "no_text")}
+    now = {k: after[k] for k in ("statements", "no_text")}
+    if was != now:
+        yield "typed statement changed", was, now
+
+
 _COMPARE: dict[str, Callable[[Record, Record], Iterator[Move]]] = {
     "element": _element,
     "target": _target,
     "file": _file,
+    "typed": _typed,
 }
 
 

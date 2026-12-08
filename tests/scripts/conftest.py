@@ -96,6 +96,8 @@ _SWEEP_MODULES = (
     "_sweep_search",
     "_sweep_lines",
     "_sweep_stated",
+    "_sweep_typed",
+    "_sweep_typed_report",
 )
 
 

@@ -15,6 +15,9 @@ See also:
 (these modules run over the sweep corpus, and the mutation run repeated),
 [licence-statements-typed-elements.md](licence-statements-typed-elements.md)
 (every statement of each real distribution),
+[licence-statements-typed-measure.md](licence-statements-typed-measure.md)
+(the same measure as a trial of the sweep harness, before and after
+the rulings, on Linux),
 [licence-statements-typed-notice-over-text.md](licence-statements-typed-notice-over-text.md)
 (rows 3, 11 and 14),
 [licence-statements-typed-digest.md](licence-statements-typed-digest.md)
@@ -186,6 +189,10 @@ a scratch script, before on `main` 45710c62 and after on this tree:
   on built texts only (`test_license_statement_licenseid.py`).
 - Still nothing: 10 by a file of several texts, flit_core, h5py and pip
   by the files of bundled parts, ply (it states nothing).
+
+Run again on Linux as a trial of the sweep harness, with the sdist
+roots:
+[licence-statements-typed-measure.md](licence-statements-typed-measure.md).
 
 Not done here: the custom text and its second condition; the pointer
 file as a `parsed` statement; the record of a source read with no

@@ -10,7 +10,9 @@ A tree's records are: one ``meta`` (which ``pitloom`` ran), one ``file``
 for each licence file of the corpus (an installed distribution's also
 with ``own``, the reading with its stated licence), one ``target`` for
 each SBOM (its outcome and its ``INFO:``, ``WARNING:`` and ``ERROR:``
-lines) and one ``element`` for each element with a licence fact.
+lines), one ``element`` for each element with a licence fact and one
+``typed`` for each element the typed licence modules are run over
+(``_sweep_typed.py``).
 Sorted, so the same tree and corpus write the same bytes.
 
 See also: ``_sweep_worker.py`` (the process), ``_sweep_targets.py``.
@@ -206,6 +208,26 @@ def _sweep_target(
     return [summary, *(mask_deep(r, masks) for r in records[1:])]
 
 
+def _sweep_typed(
+    tree: Tree, plan: Plan, work: Path, masks: list[tuple[str, str]]
+) -> list[Any]:
+    """The ``typed`` records of *tree*: the elements whose label
+    matches the plan's ``only``, read in as many workers as jobs."""
+    jobs = max(1, plan.jobs)
+    only = [arg for pattern in plan.only for arg in ("--only", pattern)]
+
+    def shard(index: int) -> list[Any]:
+        out = work / f"typed-{index}.jsonl"
+        args = ("typed", "--corpus-root", str(plan.corpus_root), *only)
+        found = _worker(tree, work, out, *args, "--shard", f"{index}/{jobs}")[0]
+        check_tree(tree, found[0])
+        return found[1:]
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        shards = list(pool.map(shard, range(jobs)))
+    return [mask_deep(r, masks) for part in shards for r in part]
+
+
 def read_stated(
     tree: Tree, plan: Plan, work: Path, wanted: dict[str, str]
 ) -> dict[str, dict[str, Any]]:
@@ -253,6 +275,7 @@ def sweep_tree(tree: Tree, plan: Plan, work: Path) -> list[Any]:
         ):
             records.extend(part)
     attach_stated(tree, plan, work, records)
+    records.extend(_sweep_typed(tree, plan, work, masks))
     return sorted(records, key=lambda r: (r["record"] != "meta", r["record"], r["id"]))
 
 
