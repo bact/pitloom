@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-17
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,12 @@ cross-references, drift-test markers for 44 unguarded quotes.
 
 ### Open: catalogue behaviour
 
+- A statement written outside the model routes (the project, a
+  dependency, a file, `loom fragment`: `fields`, licence and conflict
+  records; `document.py` calls `emit_provenance` with no `escapes`) is
+  display-escaped with no `text-unsafe` line, as the catalogue row says.
+  Wanted: one line per document (`ELEMENT=`) for such statements. See
+  [known-bugs/messages-and-provenance.md](../design/known-bugs/messages-and-provenance.md).
 - `library-missing` under `--allow-build`: the coded `CodedImportError` is
   caught in `core/_models_wheel_build_and_read.py` and relayed as an uncoded
   `WARNING: Build: build-and-read discovery failed ...`, so the text shows

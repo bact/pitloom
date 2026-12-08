@@ -59,9 +59,11 @@ __all__ = [
 
 #: The property a warning names for an Annotation statement written with a
 #: control escaped: a ``fields`` provenance statement
-#: (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`) or an
+#: (:func:`pitloom.assemble.spdx3.provenance.emit_provenance`), an
 #: enrichment one
-#: (:func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`).
+#: (:func:`pitloom.assemble.spdx3.provenance.build_enrichment_annotation`)
+#: or a conflict record
+#: (:func:`pitloom.assemble.spdx3.provenance.build_conflict_annotation`).
 STATEMENT = "statement"
 #: Labels naming, in the warning, the element a property belongs to.
 BASE_MODEL = "base model"
