@@ -65,6 +65,7 @@ _SLOTS: dict[str, frozenset[str]] = {
     "conflict record kind and schema": frozenset(
         {_vocab.CONFLICT_KIND, _vocab.CONFLICT_SCHEMA}
     ),
+    "schema base": frozenset({_vocab.SCHEMA_BASE}),
 }
 
 #: Each vocabulary with its prefix of constant names and its Literal type
@@ -128,6 +129,12 @@ def test_every_string_constant_is_in_a_vocabulary_or_slot() -> None:
         if isinstance(getattr(_vocab, name), str) and getattr(_vocab, name) not in known
     }
     assert not strays
+
+
+def test_a_marker_of_the_claim_model_is_the_base_a_kind_and_a_version() -> None:
+    assert _vocab.SCHEMA_BASE == "https://bact.github.io/pitloom/provenance/"
+    assert _vocab.CONFLICT_SCHEMA == _vocab.SCHEMA_BASE + "conflict/2"
+    assert claim_pkg.FIELDS_SCHEMA_V2 == _vocab.SCHEMA_BASE + "fields/2"
 
 
 def test_provisional_is_pinned() -> None:

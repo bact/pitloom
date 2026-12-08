@@ -378,10 +378,14 @@ DECLARED_LICENSE_SLOT: Final = "hasDeclaredLicense"
 #: The SPDX relationship of the concluded licence, which takes one value.
 CONCLUDED_LICENSE_SLOT: Final = "hasConcludedLicense"
 
+#: The address every schema marker of the claim model starts with; a
+#: marker is this, the kind of the statement and its version.
+SCHEMA_BASE: Final = "https://bact.github.io/pitloom/provenance/"
+
 #: The Annotation kind and schema of a conflict record (conflict.md,
 #: "Record shape"); a record may leave them unset for its serialiser.
 CONFLICT_KIND: Final = "conflict"
-CONFLICT_SCHEMA: Final = "https://pitloom.dev/provenance/conflict/2"
+CONFLICT_SCHEMA: Final = SCHEMA_BASE + "conflict/2"
 
 #: Every spelling the owner has not ruled yet.
 PROVISIONAL: Final[frozenset[str]] = frozenset(
