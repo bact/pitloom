@@ -113,7 +113,7 @@ relationships as well as the form of the provenance.
 
 | PR | What | Output |
 | --- | --- | --- |
-| 7.0 | groundwork in `core` and the sweep | none |
+| 7.0 | groundwork in `core`, the typed modules and the sweep | none |
 | 7.1 | every writer builds a `Claim` and prints today's string | none, proved |
 | 7.2 | the reading: statements, `conclude`, the relationships | licence values, relationships, stderr lines |
 | 7.3 | the form: claims, `agrees`, source outcomes | the provenance entries |

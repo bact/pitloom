@@ -64,9 +64,11 @@ review before each release tag. See
   area by area in steps 2 to 9, no release from `main` in between). On
   `main`: step 2 PR 2.0 to 2.3b (#679 to #683, #694: content facts in the
   claim form, a run record in every SBOM), step 4 PR 4.1 (#691) and step 5
-  PR 5.1 (#693), both with no change of output, and the plans and owner
-  rulings of steps 3 to 7 (#684 to #696). Not on `main`: step 2 PR 2.4,
-  the output changes of steps 3 to 7, a plan for steps 8 and 9. Start from
+  PR 5.1 (#693), both with no change of output, tests for the run-record
+  paths (#697), and the plans and owner answers of steps 3 to 7 (docs PRs
+  among #684 to #696). Not on `main`: step 2 PR 2.4; any PR of steps 3, 6
+  and 7; step 4 PR 4.2; the output change of step 5; a plan for steps 8
+  and 9. Start from
   [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
   (the step table), then
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
@@ -172,9 +174,9 @@ Not built in 0.23.0:
 - [ ] **Support-tier gaps past their target** (2026-10-19, missed): a Hub
   model's file hash, dataset provenance and statistics from the Hub, tier 2
   beyond keeping it working. See [support-tiers-and-demo-scope.md](support-tiers-and-demo-scope.md).
-- [ ] **A `contentIdentifier` (gitoid)** beside the PURLs (built, "Identifiers
-  and Hub revision" in
-  [roadmap-completed.md](../implementation/roadmap-completed.md)).
+- [ ] **A `contentIdentifier` (gitoid)** beside the PURLs (the identifiers
+  item, done: [roadmap-completed.md](../implementation/roadmap-completed.md);
+  nothing under `src/pitloom` sets a `contentIdentifier`).
 
 ### After 0.24.0: message catalogue and licence provenance
 
@@ -228,7 +230,7 @@ and counts are in
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace
   them with `fetch_json` through `HubFiles`. See
   [remote-fetch-policy.md](../implementation/remote-fetch-policy.md).
-- **Licence provenance mapping** (T14): no longer an item (owner,
+- [ ] **Licence provenance mapping** (T14): no longer an item (owner,
   2026-12-09), absorbed by wiring step 7
   ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)), its
   per-operand rules included. Left over: `licenseListVersion`, in the

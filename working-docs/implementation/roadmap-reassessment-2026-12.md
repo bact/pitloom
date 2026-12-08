@@ -141,6 +141,18 @@ Nothing was missing.
    name; whether selection by the header is still wanted is not said.
 6. **The variant setting (D1).** No step 7 page says which pull request
    adds the flag and the key.
+7. **Open decisions of `licence-resolution-provenance.md` section 10 that
+   step 7 inherits** (not answered): decision 2, `Tool` as one comma list,
+   resolver first, `components` after; decision 4, `Expansion-n` as
+   `from -> to (kind)`, not kinds only; decision 5, lexical kinds out of
+   `Resolution-n`; decision 7, `licenseListVersion` from a fragment that
+   differs from the built one (recommended: keep the built value, say the
+   conflict with `INFO:`).
+8. **Is `licenseListVersion` in wiring step 7?** `basis.md` (ruled
+   2026-11-23) says the reference data of a match is written once, where
+   the format has a place, and for a licence that place is
+   `simplelicensing_licenseListVersion` on the `LicenseExpression`; the
+   roadmap leaves it in the Backlog. Whether step 7 carries it is not said.
 
 ## Not checked
 
