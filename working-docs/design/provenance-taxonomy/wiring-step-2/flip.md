@@ -19,8 +19,9 @@ and the choices ruled before the flip),
 rulings as recorded), [basis.md](../basis.md#outcome-of-a-source),
 [reason.md](../reason.md).
 
-Status (2026-12-08): design; not built. PR 2.0 (679), PR 2.1 (680) and PR 2.2
-(681) are merged; no output has changed yet. This page lists the rulings on
+Status (2026-12-08): PR 2.0 (679), PR 2.1 (680) and PR 2.2 (681) are merged;
+PR 2.3a (markers only) is built in this pull request; PR 2.3b and PR 2.4 are
+design, not built. This page lists the rulings on
 the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
 
@@ -224,6 +225,24 @@ and the gated case the same with `Reason: reader-not-run`, which
   `ai-model-formats-fields.md`, `url-credentials.md`; skill reference
   `skills/sbom-generate/references/pypi-url.md`. CHANGELOG: one bullet.
 - Not touched: the SSSOM terms (M-2).
+
+What a merge then does with a statement an earlier release wrote, run by
+a reviewer on 2026-12-08 (not checked a second time): it is kept as an
+Annotation Pitloom does not read. No case crashed and no property got a
+wrong value; what goes stale stays inside the old Annotation.
+
+| Case | Effect |
+| --- | --- |
+| an old fragment restates a generated value | its comment entry is dropped; its Annotation keeps the claim `generated_from_labels` |
+| a `not_measured` entry is superseded | the comment entry is dropped; the old Annotation keeps `not_measured` for a field that now has a value |
+| one model in fragments of two releases, equal ids | a `WARNING: ... statement differs [fragment-conflict]` per Annotation; the first fragment's is kept |
+| a base with provenance in old Annotations only (library route) | a generated value is not seen as generated: the base's is kept, the fragment's dropped with a warning |
+| a credential in an old artifact-metadata statement, `loom merge --refuse-url-credentials` | exit 0, the credential is written, no line; `main` before this pull request refused it (O-8, as ruled) |
+| unification, conflict, enrichment statements | nothing reads them; kept |
+
+The id of a merged document is made from the bytes of its inputs, so
+inputs with the new markers give another `merged-<uuid>`; the merger is
+unchanged.
 
 ### PR 2.3b: content facts in the claim form
 

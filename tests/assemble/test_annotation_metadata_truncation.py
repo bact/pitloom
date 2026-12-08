@@ -19,11 +19,11 @@ import logging
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_model
-from pitloom.assemble.spdx3.provenance import (
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     KeysLeftOut,
     build_source_metadata_annotation,
 )
+from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig

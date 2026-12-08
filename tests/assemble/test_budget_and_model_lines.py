@@ -21,8 +21,10 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
+    build_source_metadata_annotation,
+)
 from pitloom.assemble.spdx3.document import build_model
-from pitloom.assemble.spdx3.provenance import build_source_metadata_annotation
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message

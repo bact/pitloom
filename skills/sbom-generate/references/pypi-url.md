@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -106,7 +106,7 @@ one: `Method: latest-release`), the status when it is a pre-release or yanked,
 and for a wheel its tags and how many other compatible wheels were skipped
 (`Method: running-environment`). SPDX 3 has no property for these, so they are
 provenance text (a gap Pitloom tracks for SPDX): an `Annotation` on the main
-package (JSON, schema `https://pitloom.dev/provenance/fields/1`) and, with the
+package (JSON, schema `https://bact.github.io/pitloom/provenance/fields/1`) and, with the
 default format, the same entries in the package's `comment` after `Metadata
 provenance:`. Read them to explain why this wheel; never edit them. The
 declared requirements (`Requires-Dist`) are listed, not a resolved environment.
