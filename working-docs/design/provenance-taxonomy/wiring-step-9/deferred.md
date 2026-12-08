@@ -39,8 +39,8 @@ date from that page, "taken" and "proposed" are that page's own words.
 | D10 | `fields/1` read "until step 9" | conflicts.md of step 8, section 2 | proposed there | D3 |
 | D11 | a unification "out of scope (step 9, other statement kinds)" | [agreement-conflict.md](../wiring-step-7/agreement-conflict.md), row 7 | superseded: the step table puts unification in step 8, and step 8's plan follows it (conflicts.md, section 2) | none; listed so that nobody looks for it here |
 | D12 | options that would move work here: step 8, Q5 option D ("Records at these sites after step 9"), Q7 option C ("Keep `enrichment/1` until step 9"); step 4, Q4 option C ("Keep `unknown` and the mark through step 9") | the three question pages | not recommended by their plans; step 4's is ruled A (owner, 2026-12-08); step 8's Q5 is ruled since (below), its Q7 open as far as this session knows | none unless the owner picks one; then [pull-requests.md](pull-requests.md) grows |
-| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, step 8 Q3; not yet on a page (an answers PR follows) | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled | 9.2b; Q13 |
-| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, step 8 Q4; not yet on a page | ruled | 9.4b; inventory X4; Q14 |
+| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q3 | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled | 9.2b; Q13 |
+| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4 | ruled | 9.4b; inventory X4; Q14 |
 | D15 | the comment lines (`Metadata provenance:` and `/2`) and "the three hash comments that are not provenance" are "no statement kinds: step 9 and the areas" | [conflicts.md of step 8](../wiring-step-8/conflicts.md), the last paragraph (lines 336-338) | that plan's sentence, proposed | the lines: D2; the hash comments: inventory X5; Q15 |
 
 ## Ruled with no step named
@@ -48,11 +48,16 @@ date from that page, "taken" and "proposed" are that page's own words.
 | Id | Item | Source page | Standing | In this plan |
 | --- | --- | --- | --- | --- |
 | D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 |
+| D17 | every schema marker and comment-line kind restarts at version 1, in one mechanical step 9 PR | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | ruled, the timing too (owner, 2026-12-09: "restart timing A"; Q16); in-flight PRs keep their numbers until then | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 (ruled) |
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 
-As relayed to this session by the coordinator; "not yet on a page (an
-answers PR follows)" holds for each, and none was read on a page.
+As relayed to this session by the coordinator, and none was read on a
+page then. Since recorded, each under its question:
+[step 8, questions.md](../wiring-step-8/questions.md)
+(Q1 to Q6, the naming convention) and
+[questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md)
+(Q7 to Q12).
 
 | Step 8 question | Ruling, as relayed | What it means here |
 | --- | --- | --- |
@@ -62,7 +67,7 @@ answers PR follows)" holds for each, and none was read on a page.
 | Q4 | D14 | 9.4b |
 | Q5 | the seven tie sites keep today's value, with `rule: tie-break` or `source-order` | no value is lost at those sites, so the cumulative sweep (RG-W1) expects no lost record from them |
 | Q7 | `enrichment/2` has the shape of a `fields` statement: a `field` map of claim records; no `before`, no `role`, no list of changes | the record Pitloom writes for an enrichment is ruled; what the skill's own marker lines become is still Q3 of this plan, which now has that shape to follow |
-| Q9 a | a fragment's old `conflict/1` passes a merge unchanged, with one coded `WARNING:` per fragment | Q1 of this plan asks to extend that treatment, already ruled for conflict records, to the other old forms. Today a merge does more for `fields/1`: it reads it and may keep the `fields/2` statement in its place (`assemble/spdx3/_fragments_flip.py`; `docs/fragments.md:64`; since PR 694, as relayed), which the answer to Q1 must settle |
+| Q9 a | a fragment's old `conflict/1` passes a merge unchanged; the "one coded `WARNING:` per fragment" ruled with it is superseded the same day by the answer to Q1 of this plan (ruled in the owner's own words): no line | Q1 of this plan is ruled ([questions.md](questions.md)): no old form is recognised or read, each passes as text, nothing is said. Today a merge does more for `fields/1`: it reads it and may keep the `fields/2` statement in its place (`assemble/spdx3/_fragments_flip.py`; `docs/fragments.md:64`; since PR 694, as relayed); that reading is removed in step 9 (ruled, Q1) |
 | naming | a key is snake_case and singular; a vocabulary value is kebab-case; a word that names a field, a slot or a setting keeps its key spelling also where it stands as a value (`"slot": "declared_license"`) | the ledger of names (RG-N1) checks the three cases; the test of RG-N3 must not ask kebab-case of such a word |
 | Q6 | an element lies in at most one run-record scope; in two differing scopes its entries are written out, with an `INFO:` line | closes default-lookup.md, Open 6, and flip.md's "two run records in one fragment"; this plan reads none of P1 to P12 as answered by it (P9, a fold that changes another field, is the nearest and asks something else) |
 
@@ -92,7 +97,7 @@ no page that takes it.
 | Id | Item | Source page | Standing | In this plan |
 | --- | --- | --- | --- | --- |
 | G1 | the document id "seeded from typed facts only, never from a provenance text"; "The ids of documents that (a) left on a text change once, in the release of the code stage, and the CHANGELOG says so" | renames-and-migration.md, hazard 1, step (b) | ruled 2026-11-28; step (a) built (#582, #635); read: `core/models.py:164-202`, `core/project.py:385` | 9.4a; Q7 |
-| G2 | "Fragments in the wild ... Read the old keys and values for one release; write only the new ones" | renames-and-migration.md, hazard 5 | written before the ruling of 2026-12-08 (D3), which says the first version is not read; the two differ | Q1 |
+| G2 | "Fragments in the wild ... Read the old keys and values for one release; write only the new ones" | renames-and-migration.md, hazard 5 | written before the ruling of 2026-12-08 (D3), which says the first version is not read; the two differed. Hazard 5 is withdrawn (ruled, Q1, 2026-12-09) | Q1 (ruled) |
 | G3 | the drift guards to update, and "561 lines with a `\"Source: ` literal in 141 files" of tests | hazard 8 | a list, no owner; measured now: 708 lines in 179 files | inventory T8; 9.3a |
 | G4 | catalogue lines that quote old terms "change in the same change" as the term | hazard 17 (ruled 2026-11-28: "The taxonomy leads and the message is reworded to fit it") | each area's; what is left | inventory T1, T2; 9.2, 9.3a |
 | G5 | "every name, value and key of this folder is final when it ships" | hazard 21; README.md, rule 10 | ruled 2026-11-28 (C10) | [release-gates.md](release-gates.md#names); Q6 |

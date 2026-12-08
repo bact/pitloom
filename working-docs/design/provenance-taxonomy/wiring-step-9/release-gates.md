@@ -43,7 +43,7 @@ RG-E2 and RG-E3 are the proof that the writer-side removal changes no byte.
 | RG-C1. None of the items of [inventory.md](inventory.md) is left, or each one left has a line saying why | a test asserts 0 for the names of L1 to L7, V1 to V5, C1, K1 to K3 (inventory ids) in `src/pitloom` (by `ast`, not by text, so a docstring does not count); the report script for the rest |
 | RG-C2. `core/claim` exports no `Legacy*` name; no module of `src` is named `legacy*` | `python -c "import pitloom.core.claim as c; print([n for n in c.__all__ if 'egacy' in n])"`; `git ls-files src` |
 | RG-C3. One comment prefix, one `fields` reader, one encoder | read; `tests/test_schema_markers.py` lists the markers written and nothing else under `SCHEMA_BASE` |
-| RG-C4. A credential in an old-form line or statement of a fragment is still found | a regression test on a fragment made by `v0.25.2` (the AGENTS.md rule: removing a read can remove an error-surfacing side effect); Q1 |
+| RG-C4. A credential in an old-form line or statement of a fragment is still found | a regression test on a fragment made by `v0.25.2` (the AGENTS.md rule: removing a read can remove an error-surfacing side effect); kept after the ruling on Q1: the scan looks for secrets, it does not read provenance |
 | RG-C4b. The three ruled renames are done on every surface (inventory X1 to X3): no `--content-type-method`, no fragment `role` or `ROLE=`, no `DatasetReference.role` | `grep`; the option matrix (`scripts/manual_cli_checks/_matrix_plan.py`), `skills/`, `docs/` |
 | RG-C5. The file size limits hold after the removal; a module emptied to a few lines is folded into its neighbour | `tests/test_file_size_limits.py` |
 | RG-C6. A value with a `\|` reads back as written from the JSON record and from the comment line, and forges no segment (D13; Q13), if the design, once ruled, is built before the tag | a round-trip test per form, with a hostile value (`a \| Basis: measured`), a newline and a repeated input; the cumulative sweep lists each value that changed |
@@ -68,6 +68,8 @@ renamed or reused. So before the tag:
 | RG-S1. Each marker written resolves at its address, in the form Q4 rules | after the docs build: the page or file exists for `fields/2`, `run/1`, `conflict/2` and step 8's three; a test compares the list with `SCHEMA_BASE` users |
 | RG-S2. The published schema accepts every statement of the sweep corpus and refuses one seeded fault per record kind | the generator's `--check` and a test; the format's own validator where one exists (a JSON Schema validator is a new test dependency: ask first, AGENTS.md "Boundaries") |
 | RG-S3. The version rule of Q5 is on the user page | read |
+| RG-S5. After the restart (ruled: Q16, A): no marker and no comment-line kind above version 1 is written | a test over the `SCHEMA_BASE` users and the comment prefixes (inventory M8, both copies of the prefix literal); the sweep corpus gives 0 lines with a higher number |
+| RG-S6. No version 1 marker under the present host, and no comment prefix, equals a form 0.25.x released | verified by 9.4c on SBOMs made by `v0.25.2` (0.25.x wrote under the old host `pitloom.dev`: to verify, not asserted here) |
 | RG-S4. Every SBOM of the corpus validates against SPDX (schema and SHACL) | `loom fragment validate`, as each step's proof; the publish workflow's hard gate stays |
 
 ## Docs
@@ -79,7 +81,7 @@ Pages that describe provenance (read: `mkdocs.yml:54-58` and the
 | --- | --- |
 | RG-D1. `docs/metadata-provenance.md` and its three sub-pages describe one form: no `legacy`, no `fields/1`, no old string as current output | a fresh read in full against a real SBOM of the release candidate; `tests/test_docs_examples.py`, `tests/test_docs_reading_back.py` |
 | RG-D2. `docs/metadata-reading-back.md` states the lookup of a default for a consumer (default-lookup.md, Open 1: "a rule for consumers and for the user page") | read |
-| RG-D3. `docs/fragments.md` says what a merge does with old-form input (Q1) | read |
+| RG-D3. `docs/fragments.md` says what a merge does with old-form input (ruled, Q1: kept as text, not read, nothing said) | read |
 | RG-D4. No page under `docs/` shows an old-form entry: the patterns of the inventory give 0 lines, a page title aside | the `grep` of the inventory, run again; kept as a drift-guard test if cheap |
 | RG-D5. The message reference is generated from the catalogue | `python scripts/generate_message_reference.py --check`; `python -m scripts.message_inventory --check`; `pytest tests/messages tests/test_message_ratchet.py` |
 | RG-D6. `docs/` links nowhere into `working-docs/` | `tests/test_docs_links.py` |
@@ -103,9 +105,9 @@ Pages that describe provenance (read: `mkdocs.yml:54-58` and the
 | RG-W1. **Cumulative sweep**, `v0.25.2` against the release candidate, over the union of every step's corpus (content, model, project, dependency, remote through the loopback fakes, licence, merge), both detail levels and both formats, pinned time | a report: every record of the base has a counterpart or falls in a class a ruling names (a field no element holds, a measured hash's own entry, ...); **every input that lost every record is listed first**; counts for the owner |
 | RG-W2. Values, relationships and `verifiedUsing` differ only where a ruling changed a value (the licence reading of 7.2, the download location of 6.2, a version `unknown` dropped, ...) | the same report, by class, each class with its ruling |
 | RG-W3. Ids: each id that moved has its cause (the document id seed of 9.4a, the record ids of 8.2 and 9.4b, an id renumbered by a record that came or went) | the report lists moved ids per input; the CHANGELOG says "ids change once" (hazard 1) |
-| RG-W3b. Every Pitloom record's id has the form ruled in step 8 Q4 (`Annotation-<kind>-<n>`; inventory X4; owner, 2026-12-09, not yet on a page), and a run record moved onto a merged document has the form Q14 c settles; no bare `Annotation-<n>` of Pitloom's is left, and no `RunRecord-` unless Q14 c keeps it | a test over the corpus; the two id changes (X4 and the seed, G1) are in the one release |
+| RG-W3b. Every Pitloom record's id has the form ruled in step 8 Q4 (`Annotation-<kind>-<n>`; inventory X4; owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md)), and a run record moved onto a merged document has the form Q14 c settles; no bare `Annotation-<n>` of Pitloom's is left, and no `RunRecord-` unless Q14 c keeps it | a test over the corpus; the two id changes (X4 and the seed, G1) are in the one release |
 | RG-W4. The removal PRs are byte-identical on the whole corpus | the content sweep, `main` against the tree, two runs, two listing orders |
-| RG-W5. The probe corpus of old-form input (fragments and SBOMs made by `v0.25.2`, and by `main` at a commit between step 2 and step 8) through `loom merge`, `loom fragment validate` and the credential scan | before and after the reader-side removal; the result Q1 rules |
+| RG-W5. The probe corpus of old-form input (fragments and SBOMs made by `v0.25.2`, and by `main` at a commit between step 2 and step 8) through `loom merge`, `loom fragment validate` and the credential scan | after the reader-side removal (ruled, Q1: no old-form reader and no line): old-form input does not crash a merge, `loom fragment validate` or the credential scan, and is kept as text. Not ruled: whether `loom fragment validate` says anything about an old-marker statement |
 | RG-W6. Determinism: two runs, two listing orders, two fragment orders of a merge | byte identity |
 | RG-W7. The licence sweep and the adoption sweep still run (`scripts/licence_sweep`, `scripts/licence_adoption_sweep.py`) | their own baselines; each reads the new form only on the head side |
 

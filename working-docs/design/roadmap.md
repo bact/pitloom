@@ -76,9 +76,9 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
-- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; 12 questions open).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
-- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 15 questions open; 56 items measured).
+- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 14 of 16 questions open, Q1 and Q16 ruled; 56 items measured).
   See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).

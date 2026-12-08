@@ -16,17 +16,21 @@ facts, by id), [release-gates.md](release-gates.md),
 [default-lookup.md](../default-lookup.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
-Fifteen questions, none answered. Rulings of 2026-12-09 on step 8
-that this page cites were relayed by the coordinator and are "not yet
-on a page (an answers PR follows)"; [deferred.md](deferred.md) lists
-them. Before each was listed, its words
+Sixteen questions; two are ruled (owner, 2026-12-09): Q1, and Q16,
+which was added the same day. The other fourteen are not answered. Rulings of 2026-12-09 on step 8
+that this page cites were relayed by the coordinator; they are
+recorded since in
+[step 8, questions.md](../wiring-step-8/questions.md) and
+[questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md);
+[deferred.md](deferred.md) lists them. Before each was listed, its words
 were searched by `grep` in this folder's pages and the sections found
 were read. Blocking ones first; each names the PR it holds up. A
 "pick" is this plan's recommendation, not a ruling.
 
 ## Q1. Old-form input after the switch
 
-Blocks 9.3b; sets the expected results of 9.0b.
+Blocked 9.3b; sets the expected results of 9.0b. Ruled, at the end
+of this question; the text up to there is the question as asked.
 
 Nearest rulings: "the first version is neither written nor read"
 (2026-12-08, content-facts.md, question 1); "no backward compatibility
@@ -35,7 +39,7 @@ is kept for them" (2026-12-08, flip-rulings.md, the markers); O-8
 statement is not read, silently". Against them, older and not
 withdrawn: hazard 5 of renames-and-migration.md, "Read the old keys
 and values for one release". Ruled since for a conflict record
-(owner, 2026-12-09, step 8 Q9 a; not yet on a page): a fragment's old
+(owner, 2026-12-09, step 8 Q9 a): a fragment's old
 `conflict/1` passes a merge unchanged, with one coded `WARNING:` per
 fragment. So this question asks to extend a treatment already ruled
 for one record kind to the other old forms. Its answer must also
@@ -67,6 +71,44 @@ option the credential scan still searches the text of an old line and
 statement (gate RG-C4): it looks for secrets, it does not read
 provenance.
 
+**Ruled (owner, 2026-12-09, later than the step 8 answers).** The
+owner's words: "we don't have to care about old form of provenance annotation".
+
+The owner wrote again the same day:
+
+> "to make things clean and easy and quicker to implement, don't care
+> about backward compatilibity [sic] of provenance annotation, nobody use
+> it before, to be honest. we can even restart every schema version to 1"
+
+Ruled by those two statements (the points below were first this
+session's reading, told to the owner; the second statement, given in
+reply, is consistent with them and names none of them one by one):
+
+- No code recognises or reads any old form of a provenance
+  annotation: a statement of 0.25.x under the old marker host,
+  `fields/1`, `conflict/1`, `enrichment/1`, `unification/1`, the old
+  one-line comment forms, and the shapes `main` wrote between steps.
+  At a merge they pass as any text Pitloom does not know: kept, not
+  read, nothing said about their form.
+- So neither A's special `WARNING:` nor C's readers: the old-form
+  handling is simply absent (nearest to B). The merge's present
+  reading of `fields/1` and its rewrite to `fields/2`
+  (`assemble/spdx3/_fragments_flip.py`, `docs/fragments.md:64`, from
+  PR 694) is removed in step 9.
+- Hazard 5 of renames-and-migration.md ("Read the old keys and values
+  for one release") is withdrawn.
+- The generic checks of a statement under the **new** marker stay as
+  built (an unknown key gives `fragment-invalid/provenance`): that is
+  validation of the current form, not old-form handling.
+- It supersedes the second half of step 8's Q9 a, ruled earlier the
+  same day: an old `conflict/1` still passes a merge unchanged, with
+  **no** coded `WARNING:` per fragment
+  ([questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md)).
+
+Not ruled: whether `loom fragment validate` says anything about an
+old-marker statement. Not built: the readers V1 to V5 and C2 to C4
+exist until 9.3b.
+
 ## Q2. The file-header and loom-library writers
 
 Blocks 9.1a, and through it the removal.
@@ -95,7 +137,7 @@ Metadata provenance: copyright_text: Source: src/sampleproject_setuptools/__init
 
 Blocks 9.2a.
 
-Ruled since (owner, 2026-12-09, step 8 Q7; not yet on a page): the
+Ruled since (owner, 2026-12-09, step 8 Q7): the
 enrichment record Pitloom writes, `enrichment/2`, has the shape of a
 `fields` statement, a `field` map of claim records, with no `before`,
 no `role` and no list of changes. That rules the record; the lines an
@@ -200,7 +242,7 @@ Pick: yes.
 Blocks gate RG-N5; some block 9.5b.
 
 P1 to P12 of [deferred.md](deferred.md#open-points-no-step-holds).
-Step 8's Q6 is ruled since (owner, 2026-12-09; not yet on a page): an
+Step 8's Q6 is ruled since (owner, 2026-12-09): an
 element lies in at most one run-record scope, and in two differing
 scopes its entries are written out, with an `INFO:` line. This plan
 reads no P point as answered by it; P9's pick below follows its
@@ -268,8 +310,7 @@ change; B. settled and published now. Pick: A.
 
 Blocks 9.2b.
 
-Ruled (owner, 2026-12-09, step 8 Q3; not yet on a page, an answers PR
-follows): a conflict record's candidates are sanitised exactly as
+Ruled (owner, 2026-12-09, step 8 Q3): a conflict record's candidates are sanitised exactly as
 claims are, `|` becoming `/`, stated as a loss; lossless handling is
 an open point for step 9. Its design is not ruled: every row below is
 this plan's proposal. Read: `sanitize_provenance_text` writes `|` as
@@ -289,7 +330,7 @@ this plan's proposal. Read: `sanitize_provenance_text` writes `|` as
 
 Blocks 9.4b.
 
-Ruled (owner, 2026-12-09, step 8 Q4; not yet on a page): every record
+Ruled (owner, 2026-12-09, step 8 Q4): every record
 kind takes `Annotation-<kind>-<n>`, one counter per kind, the word
 being the record's `kind`; conflict records move in step 8 (8.2), all
 other kinds together in one step 9 PR. Facts: inventory X4.
@@ -315,6 +356,44 @@ pointer). Pick: A for the release; the pointer case is already said
 by the element's `verified_using` claim (W6, W7), and a Merkle
 technique is a new term better ruled on its own.
 
+## Q16. Every marker restarts at version 1: when
+
+Blocked 9.4c. The owner's words (2026-12-09, quoted in full under Q1)
+end: "we can even restart every schema version to 1". That was a
+permission; the timing was asked here and is ruled, at the end of
+this question.
+
+Facts (read on `main` at 75c83e99, the unification line again at
+2ddbabf4): the markers sit behind constants
+([inventory.md](inventory.md#schema-markers), M8). Under the present
+host are written or defined `fields/2` (and `fields/1`, read only),
+`run/1`, `conflict/1` and `conflict/2`, `unification/2`,
+`enrichment/1`, `artifact-metadata/2`; the comment line is
+`Metadata provenance/2:`. Step 8 plans `enrichment/2` and
+`artifact-metadata/3`. After Q1 no code reads an older number.
+
+| Option | Example |
+| --- | --- |
+| A. One mechanical PR in step 9 (9.4c) sets every marker to 1: `fields/1`, `conflict/1`, `unification/1`, `enrichment/1`, `artifact-metadata/1`, `run/1` (already 1), and the comment lines `Metadata provenance/1:`, `Source outcome/1:` (as planned, already 1). In-flight PRs keep the numbers they have until then | an SBOM of the release holds only version 1 markers |
+| B. Each PR that changes a record writes version 1 at once | `conflict/1` in 8.2a: the same marker as today's old record while both are on `main` |
+| C. The numbers stay as built | the first release of the claim model writes `fields/2` and `artifact-metadata/3` with no version 1 published |
+
+Pick: A, placed beside the id PRs (9.4a, 9.4b) so that the forms
+change once, and after 9.3b, so that no reader of the old `fields/1`
+is left to take the new `fields/1` for it (the order is this plan's,
+not ruled). To verify in the PR, not asserted here: that no version 1
+marker under the present host, and no comment prefix, equals a form
+0.25.x released (0.25.x wrote under the old host `pitloom.dev`). Q5
+(what an addition does to a version after the release) is unchanged.
+The `/2` and `/3` spellings on the pages stay: they say what is built
+or planned until 9.4c.
+
+**Ruled (owner, 2026-12-09): A.** The owner's words: "restart timing
+A". Every marker and comment-line kind goes to version 1 in one
+mechanical step 9 PR (9.4c), placed with the other id changes;
+in-flight PRs keep the numbers they have until then. Not chosen: B,
+C. Not ruled, this plan's own: the order after 9.3b. Not built.
+
 ## Settled by a page (no question)
 
 | Point | Ruling |
@@ -325,7 +404,7 @@ technique is a new term better ruled on its own.
 | The term namespace's address | M-2 (2026-12-08) |
 | Names are singular snake_case; values kebab-case | step 5, questions.md, "Names are singular" (2026-12-09); flip-rulings.md; O-14 |
 | Three names that only shared a word are renamed | renames-and-migration.md:41-47 (2026-11-23); Q10 asks only when |
-| Record ids are `Annotation-<kind>-<n>`; slot words are Pitloom's own; a candidate's pipe is written `/` for now | owner, 2026-12-09, step 8 Q4, Q2 g, Q3; not yet on a page |
+| Record ids are `Annotation-<kind>-<n>`; slot words are Pitloom's own; a candidate's pipe is written `/` for now | owner, 2026-12-09, step 8 Q4, Q2 g, Q3 (its questions.md) |
 | The taxonomy leads, a message is reworded to fit it | renames-and-migration.md, hazard 17 (2026-11-28) |
 | A unification is step 8's | the step table; conflicts.md of step 8 |
 | The message code `over-cap` stays, with variants | O-9, O-12 |
@@ -354,7 +433,8 @@ technique is a new term better ruled on its own.
 - **Branches not on `main`** (2.4, 3.2, 4.2, 5.2, the step 8 answers)
   were not read; an item listed here may already be gone there.
 - **The rulings of 2026-12-09 on step 8** (Q1 to Q6 as cited) reached
-  this session as relayed messages; no page holds them yet.
+  this session as relayed messages; step 8's questions pages hold
+  them since.
 - **X1 to X5**: the surfaces of the three renames were found by `grep`
   for the old names, not read; the count of `generate_spdx_id` sites
   may miss a call; two of the three hash comments were not located.

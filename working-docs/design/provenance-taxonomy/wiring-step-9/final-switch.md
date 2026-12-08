@@ -111,7 +111,8 @@ In step 9 (proposed, from the step table and the pages named in
    ([inventory.md](inventory.md#ruled-changes-with-no-step)): the three
    names that only shared a word (ruled 2026-11-23; Q10); the id
    `Annotation-<kind>-<n>` for every record kind but the conflict
-   record, in one PR (owner, 2026-12-09, step 8 Q4, not yet on a page;
+   record, in one PR (owner, 2026-12-09,
+   [step 8, questions.md](../wiring-step-8/questions.md), Q4;
    Q14); and the three hash comments step 8's plan leaves here (Q15).
 9. **The release**: the gates of [release-gates.md](release-gates.md).
 
@@ -139,7 +140,7 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 | --- | --- | --- |
 | a `fields/2` statement | `field`, `legacy`, `source_outcome` (`core/claim/_fields.py:76-81`) | `field` and `source_outcome`; a statement with `legacy` is one with a key the schema lacks |
 | the comment line | two prefixes (`assemble/spdx3/_provenance_comment.py:29-31`) | `Metadata provenance/2: ` only (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) |
-| a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); what the merge says is Q1 |
+| a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); the merge says nothing of it (ruled, Q1) |
 | entries | strings from `provenance_source` and `provenance_segment`, parsed by `parse_provenance_value` | every entry a `ClaimText` from `claim_entry`; the three functions gone |
 | `core/legacy_entry.py`, `core/claim/_legacy*.py` | 265 and 1,056 lines (`wc -l`) | the first renamed without `LegacyForm`; the mapping gone from `src` (it stays readable in the history and in [renames-and-migration.md](../renames-and-migration.md)) |
 | markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/1`, `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
@@ -197,8 +198,10 @@ writes an old entry and the removal waits.
 - **Removing a reader removes a side effect.** The readers of the old
   comment line also let a fragment replace a generated value, drop a
   superseded `not_measured` entry and point the credential scan at a
-  field ([inventory.md](inventory.md#the-old-comment-line)). Each needs
-  a test on old-form input before its reader goes (Q1).
+  field ([inventory.md](inventory.md#the-old-comment-line)). Ruled
+  since (Q1): no old form is read, so the first two effects go with
+  the readers (this plan's inference); the test on old-form input is that nothing crashes,
+  the text is kept and a credential in it is still found (RG-C4).
 - **A name freezes by default.** Names "taken, not ruled" or
   "proposed" are in the code and the pages (measured: 100 lines in 36
   pages of this folder, the pages of step 9 left out, hold "not ruled"
