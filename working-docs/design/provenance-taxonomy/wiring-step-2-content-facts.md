@@ -46,6 +46,25 @@ The reason: a name is frozen at the first release that writes it, and
 each area is likely to correct a few names. Step 2 started after the
 claim model and the typed licence modules were merged (676 to 678).
 
+The steps (owner, 2026-12-08). The entry counts are measurements
+([steps 3 to 6](wiring-steps-3-to-6-measured.md),
+[steps 7 to 9](wiring-steps-7-to-9-measured.md)), not checked twice.
+
+| Step | Area | Measured |
+| --- | --- | --- |
+| 2 | content facts: hash, size, count | this page |
+| 3 | model readers | 297 entries |
+| 4 | project metadata | 215 entries |
+| 5 | dependencies and lock files | 368 entries |
+| 6 | Hub, Git and PyPI | about 19 sites |
+| 7 | licences: the typed modules wired, a record when there is no conclusion | 204 entries |
+| 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
+| 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
+
+Licences come before the conflict record because 17 of the 21 conflict
+records measured are about a licence, and the typed licence modules
+already build a conflict record.
+
 ## Who writes a content fact today
 
 Sites that write provenance for a content fact:
