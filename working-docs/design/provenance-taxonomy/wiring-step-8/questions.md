@@ -219,6 +219,13 @@ value does not keep its `|`. Not chosen: B, C. Open for step 9, the
 design not ruled: a lossless handling of `|` (raw in the JSON form, an
 escape in the one-line form).
 
+Ruled since (owner, 2026-12-09, step 9 Q13): the lossless handling is
+ruled, not built: the JSON record keeps the value as read and the
+one-line form writes the pipe as `\u007c`
+([step 9, questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md)).
+Once built (PR 9.2b) it ends the loss ruled here; this Q3 stays as
+ruled until then.
+
 ## Q4. The id of a conflict record
 
 Blocks 8.2 (the id check) and 8.4.
@@ -281,6 +288,13 @@ that a merge moves onto the merged document has an id of the form
 (built, PR 2.3b; [flip-rulings.md](../wiring-step-2/flip-rulings.md),
 "RR-3, as built"), which is content-derived. E names `RunRecord-<n>`
 only; what the moved record's id becomes is a point for the step 9 PR.
+
+Ruled since (owner, 2026-12-09, step 9 Q14 c): the moved record keeps a
+content-derived id under the new prefix, `Annotation-run-<16 hex>`, the
+one exception to "one counter per kind" (merge order must not change
+ids); a fresh run writes `Annotation-run-1`. This closes the point
+above ([step 9, questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md)).
+Not built.
 
 ## Q5. `tie-break` or `no-rule` at the 7 sites of rules 9 and 10
 
