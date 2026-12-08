@@ -19,7 +19,22 @@ Before each question the pages named in the brief were searched
 `handover-0-25-2.md`, `reconcile-0-25-2.md`, `resweep-rulings.md`,
 the folders `wiring-step-2/`, `wiring-step-3/`, `wiring-step-4/` and
 the two measured pages), then the nearest hit read. Each question cites
-that ruling and what it leaves open. None is answered yet.
+that ruling and what it leaves open.
+
+Status (2026-12-09): eight of eleven are ruled (Q1 to Q8: owner,
+2026-12-09); Q9 to Q11 are in
+[questions-9-to-11.md](questions-9-to-11.md): of Q9 the Hub half is
+ruled, the rest is open. Each ruling is under its
+question: what the owner ruled, the owner's words only where they were
+noted, and apart from it what this session took or proposed. The time
+limit ruling asked before these (O-17, `hub_timeout`) is in
+[flip-rulings.md](../wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record).
+
+Keys in this page written before the naming ruling of 2026-12-09 are
+in their plural form;
+the naming ruling
+([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
 
 ## Q1. The name of a Hub model, and `hf.model_id`
 
@@ -46,6 +61,13 @@ neither naming a positional target; the field table of
 
 Recommendation: B. It records the one case where a source changed the
 value, and says nothing where the value is the user's own words.
+
+**Ruled (owner, 2026-12-09): B.** The model's `name`: when the Hub
+answered, a claim from the Hub API answer, `Location: #/id`, kind
+`registry`; when it did not, the id as typed is the user's input, with
+no entry. The other options put to the owner, not chosen: A, C. Taken by
+this session, not ruled: `extra_data.hf.model_id` follows `name`, as
+the question put the two together (the ruling as noted names `name`).
 
 ## Q2. The notation of a card's front matter and of the Hub API answer
 
@@ -77,6 +99,15 @@ Recommendation: A. One notation for every JSON-shaped source; the
 card's body has no structured address, so the front matter needs no
 name. The same choice must serve the local card of step 3.
 
+**Ruled (owner, 2026-12-09): A.** A card's front matter and the Hub API
+answer are addressed by a JSON Pointer from the root:
+`Source: README.md | Location: #/base_model/0`; the API
+`Location: #/safetensors/total`, keys as the API spells them. No part
+name `front-matter`; a description (the card's body) has no location.
+The same holds for the local card of step 3. The raw spellings of the
+API's keys are to be verified at the build ("Not checked", below). The
+other option put to the owner, not chosen: B.
+
 ## Q3. The `Container` of a claim read from a repository
 
 Facts: the card, the three JSON files and a licence file of a Hub
@@ -103,6 +134,13 @@ the state on each claim".
 
 Recommendation: B. One form for the Hub and Git; a model and a dataset
 of the same id stay apart; the value equals `hf.url`.
+
+**Ruled (owner, 2026-12-09): B.** `Container` is the repository's page
+URL: on the Hub `https://huggingface.co/<id>`, for a dataset
+`https://huggingface.co/datasets/<id>`; on the Git route the URL
+cloned, user information dropped, masked. The claim's label is the
+file's path inside the repository (`models/x.safetensors`). Not the
+bare Hub id: the other option put to the owner, not chosen, A.
 
 ## Q4. A route switched off or refused by its own rule
 
@@ -133,6 +171,15 @@ element carries only what happened to it."
 
 Recommendation: A. It says in the SBOM why a Hub model has only its
 id; only the per-file redirect is a fact of one source.
+
+**Ruled (owner, 2026-12-09): A.** A run-record setting `hub_access`,
+with the values `on`, `off` (for `HF_HUB_OFFLINE`) and
+`endpoint-refused` (for a refused `HF_ENDPOINT`); nothing on the
+elements. A Hub file whose download redirects to a host not allowed is
+`Outcome: refused` on that file's source, with the new reason
+`address-refused` ([../reason.md](../reason.md)). The other option put
+to the owner, not chosen: B. Not ruled: the class of `address-refused`;
+this session reads it as the class of `outside-project`.
 
 ## Q5. The names of the Hub route's other limits
 
@@ -178,6 +225,15 @@ Recommendation: A, as it keeps the step 3 grouping with no new name,
 reading `reader_model_limit` as "a whole source not read". B if the
 owner holds that a card or a lookup not fetched is no reader limit.
 
+**Ruled (owner, 2026-12-09): B.** The two field cuts (a description at
+500 characters, a card's datasets at 1000) go under
+`reader_field_limit`; the fixed caps by kind of file and the 20 dataset
+lookups go under a new setting, `hub_fetch_limit: fixed`, reason
+`over-hub-fetch-limit`, the exact limit in `Note`. The other option put
+to the owner, not chosen: A (this page's recommendation). Taken from the
+earlier rulings, as above, the names proposed, not ruled:
+`hub_file_timeout: 120 s`, `download_size: 536870912 B`.
+
 ## Q6. The wheel's selection rule once the PyPI record goes
 
 Facts: by the rule that an entry is about a value the SBOM holds
@@ -204,6 +260,26 @@ measured hash has no entry; the default is stated once".
 
 Recommendation: A. The version is not what was picked; the pick comes back
 with the later idea of a file property ([git-and-pypi.md](git-and-pypi.md)).
+
+**Ruled (owner, 2026-12-09): C**, an option put to the owner after this
+page was drafted (it was not among A and B above). The owner's words:
+"in the end the SBOM has to describe actual artifact, the exact
+platform specific URL for wheel make sense". On the PyPI address route
+(a wheel or sdist Pitloom fetched) `software_downloadLocation` is the
+exact file URL fetched. Its claim: `Source: PyPI JSON API | Kind:
+registry | Location: #/urls/<i>/url | Asserter: other-party`, with
+`Rule: running-environment` when the wheel was picked among several.
+Every other route keeps today's mapping (the project URL labelled
+`Source`, else `Homepage`). So PR 6.2 changes an output value on one
+route ([pull-requests.md](pull-requests.md)). The other options put to
+the owner, not chosen: A (the rule dropped), B (the rule on the
+`version` claim).
+
+The owner also asked to "note this distinction and potential update in
+other locations too": recorded as planned work, not ruled beyond the
+PyPI address route, in FG-23 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md)
+and in [roadmap.md](../../roadmap.md).
 
 ## Q7. `minimal` when the label `Hugging Face Hub` splits
 
@@ -246,6 +322,19 @@ word.
 Recommendation: C, as R-3 stands; if the owner prefers fewer rules
 over parity, A, named as a reversal of R-3.
 
+**Ruled (owner, 2026-12-09): A.** The owner's words: "We can expand
+minimal", "Go A". At `minimal` the transparent kinds gain `card` and
+`repository`; `registry` is not one, so its claims are kept: the Hub
+API's (`version`, `extra_data.hf.sha`, the values the Hub computes,
+`other-party`) are kept where today they are dropped, and PyPI's as
+today. No closed table. "High signal" is still decided after step 9.
+R-3 is amended (this session's wording, to which the owner did not
+object): at `minimal` an area's flip may keep more entries than today,
+never fewer; recorded in
+[flip-rulings.md](../wiring-step-2/flip-rulings.md) and the R-3 row of
+[flip.md](../wiring-step-2/flip.md). The other options put to the
+owner, not chosen: B, C (this page's recommendation).
+
 ## Q8. Where the Git commit is written
 
 Facts: the Git route resolves the commit (`GitCheckout.commit`) and
@@ -263,89 +352,22 @@ Recommendation: C, if a format gap entry is acceptable for B's syntax;
 else A. A holds the commit in the one typed form; B is where a reader
 looks for "where it came from" and also holds the folder.
 
-## Q9. The keys of "a revision asked for, and another read"
+**Ruled (owner, 2026-12-09): C.** The Git route writes the resolved
+commit in both places: `externalIdentifier` of type `swhid`
+(`swh:1:rev:<commit>;origin=<URL>`) and `software_downloadLocation`
+(`git+https://<host>/<path>@<commit>#subdirectory=<folder>`), with a
+format-gap entry for the syntax of a version control URL (FG-24 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md)).
+The other options put to the owner, not chosen: A, B. This session's
+note, not ruled: a repository that uses SHA-256 gets no `swhid`, and
+the run says so. In line with PIT-4 of
+[findings-to-fix-first.md](../findings-to-fix-first.md) (2026-11-23:
+the commit in the download location).
 
-Facts: a Hub URL naming a revision is read at the default branch with a
-warning; with no `sha` from the Hub, the files are read at the default
-branch and no commit is known.
+## Q9 to Q11
 
-Nearest: [source.md](../source.md), open point 2 ("the keys of the row
-'a revision, and another was read' ... and where on the element it
-sits") and C8 of [resweep-rulings.md](../resweep-rulings.md)
-(`Rule: default-branch` also when no commit is known; where is open).
-
-- A. One claim, `Location` or `Value` of what was read, and the
-  revision asked for in `Note: asked main-v2` (for example); with no
-  commit known, `Rule: default-branch` on each claim of a file read.
-- B. Two claims for the field: the one read, and the one asked for
-  with `Asserter: sbom-author` (the user named it).
-- C. Two `Location` values on the claim (the first candidate of open
-  point 2): the ref read and the revision asked for, as a JSON list.
-  Against it: a list of locations means "one value from several keys"
-  (the ruling of step 4 and 6), not "read here, asked there".
-- D. A `Rule` with the revision asked for (the second candidate):
-  `Rule: default-branch` beside the revision named. Against it: `Rule`
-  holds words of a closed list ([README.md](../README.md#keys), "one
-  key with two groups of values"), and a revision is no such word.
-
-Recommendation: A; `Note` takes free text and carries no meaning a
-reader must parse.
-
-The PyPI half. A URL that spells the version otherwise than PyPI
-(`1.0` for `1.0.0`) writes `Normalized-From: 1.0` today. By
-[change.md](../change.md) ("Fields that change today": "a version as a
-URL spelled it" is `form`; `Written` holds the value "whenever a step
-other than `form` changed it") the spelling as given has no key in
-the new form, so it vanishes. Not offered: `Written` with `respelled`
-(the page names the step `form`).
-
-- A. Let it go: the format calls the two equal, and stderr names the
-  URL given.
-- B. Keep it in `Note: asked 1.0` on the `version` claim (A5).
-
-Recommendation: A.
-
-## Q10. Technique names for this step
-
-Facts: two new techniques are proposed in [claims.md](claims.md),
-`tag-prefix` (`parsed`) and `card-paragraph` (`parsed`); the defaults
-use `identifier-composition` (`synthesized`, proposed on the measured
-page). The three `read` rows with no technique need none
-([claims.md](claims.md), last section).
-
-Nearest: [method.md](../method.md), "Adding a technique" (reuse an
-existing technique for the same operation; no tool, format or basis
-word); the measured page (`identifier-composition` proposed, not ruled).
-
-- A. The names as proposed.
-- B. `list-item-prefix` for `tag-prefix`; `first-paragraph` for
-  `card-paragraph`.
-
-Not offered: no technique for the tag prefix, with a new `Change` kind
-for the prefix cut: the step kinds are closed ([change.md](../change.md),
-"Six kinds ... Closed").
-
-Recommendation: A.
-
-## Q11. To confirm: the composed-value ruling reaches step 6
-
-Facts: two values on the Hub route are composed by Pitloom, never read:
-`extra_data.hf.url` and the page URL of a dataset named by a bare id
-([claims.md](claims.md), "Composed values").
-
-Nearest: the measured page, "Ruled for steps 3 to 5: a value the tool
-composes": a default in the run record, an entry on an element only
-where its case differs; "Not chosen: an entry for the package URL on
-each element". Its heading names steps 3 to 5.
-
-- A. The ruling reaches step 6: two defaults, `download_url` (applies
-  to `dataset`) and `extra_data.hf.url` (applies to `ai-model`), names
-  proposed.
-- B. Step 6 is outside it: an entry on each element, `sbom-tool`,
-  `synthesized`, `identifier-composition`.
-
-Recommendation: A; nothing in the ruling's reasons is particular to
-steps 3 to 5.
+In [questions-9-to-11.md](questions-9-to-11.md) (split for size): of Q9
+the Hub half is ruled, its PyPI half, Q10 and Q11 are open.
 
 ## Not checked
 

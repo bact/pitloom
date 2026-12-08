@@ -11,8 +11,10 @@ SPDX-License-Identifier: CC0-1.0
 See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
 rules for an entry, and FG-1 to FG-20).
 
-The ledger's entries from FG-21 on, about what the provenance claim model
-records that no SPDX 3.0.1 property carries. The rules of an entry are the
+The ledger's entries from FG-21 on: FG-21 and FG-22 about what the
+provenance claim model records that no SPDX 3.0.1 property carries, and
+from FG-23 on others met in the wiring steps, kept here because the
+ledger's main page is near its size limit. The rules of an entry are the
 ledger's.
 
 ### FG-21 Nothing records the settings and defaults a run used
@@ -63,5 +65,68 @@ ledger's.
   element, to SPDX 3.1 [maintainer to add link and wording]
 - Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
   ("PR 2.4: two source outcomes")
+- Status: noted
+- Date: 2026-12-09
+
+### FG-23 A download location that names a repository or a home page
+
+- Format and version: SPDX 3.0.1, Software profile (perhaps only
+  Pitloom's mapping: unsure whether a format gap, so entered, as the
+  ledger's rules ask; SPDX has `externalRef` of type `vcs` for a
+  repository)
+- Element or property: `software_downloadLocation` of a
+  `software_Package`, an AI package or a `dataset_DatasetPackage`
+- Fact to record: where the artefact the element describes can be
+  downloaded, told apart from where the project's source or home page is
+- Pitloom today (read 2026-12-09): the main package gets the project URL
+  labelled `Source`, else `Homepage`
+  (`src/pitloom/assemble/spdx3/_document_main_package.py`, line 84; set
+  at line 111); an installed dependency its core metadata `Download-URL`,
+  else a project URL labelled `download`
+  (`src/pitloom/assemble/spdx3/deps_installed.py`, lines 430 to 434); a
+  dataset the `download_url` its reader gives
+  (`src/pitloom/assemble/spdx3/dataset.py`, lines 89 and 90): a Hub
+  dataset page stated in a card or composed from a bare id
+  (`src/pitloom/core/hub_dataset_id.py`, lines 114 and 120), a GGUF
+  dataset's repository URL (`extract/ai_model/_gguf_datasets.py`), a
+  Croissant `url` (`extract/dataset/croissant.py`, line 177)
+- Ruled for one route (owner, 2026-12-09, step 6 question Q6 of
+  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)):
+  on the PyPI address route the download location is the exact file URL
+  fetched (PR 6.2; not built). The owner's words: "in the end the SBOM
+  has to describe actual artifact". On the Git route it holds the
+  commit (FG-24)
+- Why imprecise: a repository or home page URL is where a project
+  lives, not a download of the artefact the element describes; a reader
+  cannot tell which of the two the property holds
+- Proposal (planned work, not ruled beyond the PyPI address route; the
+  owner asked to note the distinction and a potential update in the
+  other places): review each writer above by the same test (does the URL
+  give the artefact the element describes?); the project `Source` URL
+  could become an `externalRef` of type `vcs`. Related: FG-20 (a
+  package stands for a release; one file's URL, like one file's digest,
+  is of one file of it)
+- Evidence: the code lines above; [roadmap.md](roadmap.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-24 SPDX 3 fixes no syntax for a version control download location
+
+- Format and version: SPDX 3.0.1
+- Element or property: `software_downloadLocation`
+- Fact to record: the repository a Git fetch cloned, the commit read and
+  the folder taken
+- Pitloom today: nothing (the commit is resolved and written nowhere).
+  Ruled (owner, 2026-12-09, step 6 question Q8 of
+  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)),
+  not built: the Git route writes
+  `git+https://<host>/<path>@<commit>#subdirectory=<folder>` (the PURL
+  Annex B and pip syntax) beside an `externalIdentifier` of type `swhid`
+- Why imprecise: the property's definition gives no format for a
+  version control location, so a reader cannot rely on parsing it; the
+  `swhid` holds the commit and repository in a typed form, not the folder
+- Proposal: a stated syntax for a version control download location, to
+  SPDX
+- Evidence: [source.md](provenance-taxonomy/source.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
 - Status: noted
 - Date: 2026-12-09

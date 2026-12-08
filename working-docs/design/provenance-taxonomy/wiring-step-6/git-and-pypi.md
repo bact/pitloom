@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [remote-routes.md](remote-routes.md) (the step page),
 [claims.md](claims.md) (the Hub claims, the technique names),
 [failures-and-limits.md](failures-and-limits.md) (every failure of both
-routes ends the run), [questions.md](questions.md) (Q3, Q6, Q8, Q9),
+routes ends the run), [questions.md](questions.md) (Q3, Q6, Q8; Q9 in its second page),
 [../source.md](../source.md) ("A source that can change", rules A to D,
 and "Where SPDX 3 can hold a Git commit").
 
@@ -84,13 +84,15 @@ changes ([README.md](../README.md#keys);
 
 | Id | At PR 6.2 |
 | --- | --- |
-| A5 | stays, as a claim on the package's `version`, beside the wheel's or sdist's own (step 4): `Source: PyPI JSON API \| Kind: registry \| Location: #/info/version` (notation proposed, Q2) `\| Asserter: originator \| Basis: declared` (`info.*` row of [asserter.md](../asserter.md)), and `Rule: latest` when the URL named no version (the legacy row of `latest-release`). The spelling as given (`Normalized-From`): Q9 |
-| A1, A2, A6, A7, A8 | dropped: no element holds the value |
+| A5 | stays, as a claim on the package's `version`, beside the wheel's or sdist's own (step 4): `Source: PyPI JSON API \| Kind: registry \| Location: #/info/version` (the notation of Q2, ruled A) `\| Asserter: originator \| Basis: declared` (`info.*` row of [asserter.md](../asserter.md)), and `Rule: latest` when the URL named no version (the legacy row of `latest-release`). The spelling as given (`Normalized-From`): Q9 |
+| A2 | stays, as the claim of the package's `software_downloadLocation`, which becomes the exact file URL fetched (Q6, ruled C, 2026-12-09): `Source: PyPI JSON API \| Kind: registry \| Location: #/urls/<i>/url \| Asserter: other-party`, and `Rule: running-environment` when the wheel was picked among several. Today the package's download location is the project URL labelled `Source`, else `Homepage`, of the archive's metadata (`_document_main_package.py`, line 84), or none: an output value change on this route |
+| A1, A6, A7, A8 | dropped: no element holds the value |
 | A3, A4 (W9) | written in the claim form by PR 2.3b; dropped at 6.2 for the same reason (no element holds the file's digest; the package's hash is a Merkle root, with no entry by the hash default) |
 
-What goes with them: the selection rule `running-environment` (the
-wheel picked for this environment), which today sits only on A8; see
-Q6. `Rule: latest` survives on A5.
+The selection rule `running-environment` (the wheel picked for this
+environment), which today sits only on A8, moves to A2's claim (Q6).
+`Rule: latest` survives on A5. The field key of A2's claim is the
+builder's (today's entry key is `download_location`).
 
 Before the build, the owner's note on the ruling applies: look for a
 consumer of these entries. Found by `grep` (sub-agent, the list in
@@ -103,15 +105,18 @@ the legacy-mapping tests. Not looked for: `--enrich`, fragments merged
 by `loom merge`.
 
 A later idea, outside this redesign, which adds values to the SBOM:
-write the ones SPDX has a property for as properties
-(`software_downloadLocation` for the file URL; the file's SHA-256 in
-`verifiedUsing` beside the Merkle root), with their entries, as the
-owner's ground at step 4 allows ("may be recorded in the future if it
-has a proper key"). Proposed, not made: a line added to FG-15 of
+write the others SPDX has a property for as properties (the file's
+SHA-256 in `verifiedUsing` beside the Merkle root), with their entries,
+as the owner's ground at step 4 allows ("may be recorded in the future
+if it has a proper key"). The file URL is no longer part of it: Q6
+writes it at 6.2. Proposed, not made: a line added to FG-15 of
 `working-docs/design/sbom-format-gaps.md` ("No property says how a
 package's archive was obtained and verified", which exists) saying the
-record's entries go at step 6 and which values have a property, or a
-bullet in `roadmap.md`.
+record's entries go at step 6. The download location on the other
+routes, to review by the same test (an element that describes an
+artefact): FG-23 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md),
+planned work, not ruled.
 
 What 6.1 prints: today's strings for all eight; every entry has a row
 for its `Method` and `Evidence` words, or none
@@ -173,14 +178,22 @@ that a ref names is the originator's declared statement ... kind
 | a commit asked for | the same with no `Location` and no `Rule` (C: "the id was asked for") |
 | nothing asked for | `Rule: default-branch`, the branch's name not written (C1) |
 
-Where the commit itself is written on the element (rule B) is a
-code-stage choice [source.md](../source.md) leaves open, with a format
-gap for the download location's syntax: Q8. What `Source` and
-`Container` say for a claim of a file read from the checkout
-(`pyproject.toml`, a model file) is Q3: the proposal is `Container:`
-the repository URL, the label the file's path in the repository
-(`models/phi-tiny-random.safetensors`, not the bare file name).
+Where the commit itself is written on the element (rule B), a
+code-stage choice [source.md](../source.md) left open: in both places
+(Q8, ruled C, 2026-12-09), `externalIdentifier` of type `swhid`
+(`swh:1:rev:<commit>;origin=<URL>`) and `software_downloadLocation`
+(`git+https://<host>/<path>@<commit>#subdirectory=<folder>`), with a
+format-gap entry for the syntax (FG-24 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md)).
+On this route the download location then no longer comes from the
+project's `Source` or `Homepage` URL. This session's note, not ruled: a
+repository that uses SHA-256 gets no `swhid`, and the run says so. What
+`Source` and `Container` say for a claim of a file read from the
+checkout (`pyproject.toml`, a model file): `Container:` the repository
+URL cloned (user information dropped, masked), the label the file's
+path in the repository (`models/phi-tiny-random.safetensors`, not the
+bare file name) (Q3, ruled B).
 
 These are new values in the SBOM, not a conversion of entries: they
 come in their own PR (6.3, [pull-requests.md](pull-requests.md)), after
-Q8 and Q9.
+Q9 (open).
