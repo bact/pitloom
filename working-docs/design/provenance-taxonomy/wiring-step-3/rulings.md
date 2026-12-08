@@ -8,7 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 3: rulings for the model readers
 
-See also:
+See also: [model-readers.md](model-readers.md) (the plan of this
+step, updated to these rulings; the questions they answer in
+[questions.md](questions.md)),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)
 (what was measured, and the first three rulings of this step),
 [../wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md)
@@ -20,10 +22,11 @@ rule on entries, Q8).
 The owner's answers to the questions the plan of this step raised,
 given on 2026-12-08 and 2026-12-09. The plan itself (an inventory of
 84 writing sites, where the first measurement counted 71; the claims;
-the pull requests) is drafted and not yet
-in the repository; its numbers below are from one sub-agent's reading
-of the code and one run over 27 model fixtures, not checked a second
-time. Nothing here is built.
+the pull requests) is in [model-readers.md](model-readers.md); its
+numbers below are from one sub-agent's reading of the code and one run
+over 27 model fixtures, re-run on 2026-12-09 with the same scripts and
+the same result, not read a second time by another. Nothing here is
+built.
 
 ## A source read in part: the outcome `partial`
 
@@ -40,7 +43,12 @@ no reason on a `used` source. Run: with the GGUF header budget lowered,
 Ruled (owner, 2026-12-08): a sixth outcome, `partial`: the source gave
 claims and a limit dropped something. One record per source:
 
-`Source: stories260K.gguf | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: GGUF header, limit 1000 entries`
+`Source: stories260K.gguf | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: GGUF header, limit 1000000 units`
+
+(Example corrected 2026-12-09, the ruling unchanged: it said `limit
+1000 entries`, the per-field entry limit, while the run it describes
+met the GGUF header walk's limit of 1000000 units; see
+[limits.md](limits.md), F1 and F10.)
 
 A kept value that was cut short also has `Change: cut`
 ([../change.md](../change.md)). `used` keeps its rule: no record and no
