@@ -25,7 +25,8 @@ claim was built or checked by `claim_problems`.
   `config.json`, `tokenizer_config.json` and `generation_config.json`
   are `repository` ("Hub repository config files", the kinds table);
   a licence file at the root is `package-file` (step 7). A card or a
-  file has `Container` naming the repository; its spelling is Q3. An
+  file has `Container` naming the repository, spelt as its page URL
+  (`https://huggingface.co/<id>`; Q3, ruled B, 2026-12-09). An
   API claim has no `Container`: a registry is no container of its
   record (rule 7; B1).
 - Asserter and basis by field: the registry table of
@@ -38,11 +39,10 @@ claim was built or checked by `claim_problems`.
   when the source itself is the JSON document (`#/__metadata__/...`),
   and a location addresses, it does not select
   ([wiring-step-3/rulings.md](../wiring-step-3/rulings.md), "Locations").
-  The card's front matter and the API answer have no ruled notation:
-  the rows use the one proposed in Q2 (`#/<key>` into the front
-  matter; `#/<key>` into the API answer, spelt as the API spells it).
-  Every API location below is proposed, and the camel-case spellings
-  (`#/lastModified`, `#/createdAt`) are unverified: Pitloom reads the
+  The card's front matter and the API answer: a JSON Pointer from the
+  root (`#/<key>` into the front matter; `#/<key>` into the API answer,
+  spelt as the API spells it; Q2, ruled A, 2026-12-09). The camel-case
+  spellings (`#/lastModified`, `#/createdAt`) are unverified: Pitloom reads the
   library's attributes, and the raw answer was not looked at
   ([questions.md](questions.md), "Not checked").
 - A value Pitloom composes: a default in the run record, and an entry
@@ -51,7 +51,7 @@ claim was built or checked by `claim_problems`.
   the package URL on each element"). The default is keyed by Pitloom's
   field name (O-15). That ruling is headed "steps 3 to 5"; applying it
   to step 6 is this plan's reading, to confirm with the owner
-  ([questions.md](questions.md), Q11).
+  ([questions-9-to-11.md](questions-9-to-11.md), Q11).
 - The revision: `Rule: default-branch` on the claim of the field that
   holds the commit, since Pitloom always asks with no revision
   ([source.md](../source.md), C1, and C8 of
@@ -72,8 +72,8 @@ proposed here (below).
 
 | Site, field | Source, kind | Location | Asserter, basis | Class, technique | Rule, change |
 | --- | --- | --- | --- | --- | --- |
-| H1 `name` | Q1: `Hugging Face Hub API`, `registry` when the Hub answered; else no entry | `#/id` | `other-party`, `declared` | `read` | - |
-| H2 `description` | `README.md`, `card` | none: the body has no address (Q2) | `originator`, `declared` | `parsed`, new `card-paragraph` | `Change: cut` when over 500 characters |
+| H1 `name` | Q1 (ruled B): `Hugging Face Hub API`, `registry` when the Hub answered; else no entry | `#/id` | `other-party`, `declared` | `read` | - |
+| H2 `description` | `README.md`, `card` | none: the body has no address (Q2, ruled) | `originator`, `declared` | `parsed`, new `card-paragraph` | `Change: cut` when over 500 characters |
 | H3 `type_of_model` | `config.json`, `repository` | `#/model_type` | `originator`, `declared` | `read` | - |
 | H4 `architecture` | `config.json`, `repository` | `#/architectures/0` | `originator`, `declared` | `read` | - |
 | H5 `hyperparameters.<key>` | `config.json`, `repository` | `#/<key>` | `originator`, `declared` | `read` | - |
@@ -100,7 +100,7 @@ proposed here (below).
 | `extra_data.hf.license_name`, `.hf.license_raw` | `README.md`, `card` | `#/license_name`, `#/license` | step 7 | step 7 |
 | `extra_data.hf.tokenizer_class`, `.hf.tokenizer_max_length` | `tokenizer_config.json`, `repository` | `#/tokenizer_class`, `#/model_max_length` | `originator`, `declared` | `read` |
 | `extra_data.hf.base_model`, `.hf.base_model_relation`, `.hf.doi` | as H8, H9, H10 | | | |
-| `extra_data.hf.model_id` | as H1 (Q1) | | | |
+| `extra_data.hf.model_id` | as H1 (Q1; that it follows `name` is taken, not ruled) | | | |
 | `extra_data.hf.url` | none: composed, always, on this route | none | no entry: a run-record default (below) | - |
 | `extra_lists.hf.language` | `README.md`, `card` | `#/language` | `originator`, `declared` | `read` |
 | `extra_lists.hf.tags` | `README.md`, `card` | `#/tags`, `Note: task names left out` | `originator`, `declared` | `read` |
@@ -115,7 +115,8 @@ ruling.
 
 ## A dataset element (D1 to D4, H7)
 
-Container: the dataset's repository (Q3).
+Container: the dataset's repository, spelt
+`https://huggingface.co/datasets/<id>` (Q3, ruled B).
 
 | Field | Source, kind | Location | Asserter, basis | Class, technique |
 | --- | --- | --- | --- | --- |
@@ -131,16 +132,16 @@ Container: the dataset's repository (Q3).
 ## Composed values: run-record defaults
 
 By the ruling on a value the tool composes (measured page; ruled for
-steps 3 to 5, extended to step 6 by this plan's reading, Q11), two
-defaults, names and words proposed (O-15, O-16), each `Asserter:
+steps 3 to 5, extended to step 6 by this plan's reading, Q11, open), two
+defaults, key names proposed (O-15), `applies_to` words ruled (O-16), each `Asserter:
 sbom-tool | Method: synthesized | Technique: identifier-composition |
 Basis: inferred` (the technique proposed on the measured page, not
 registered):
 
-| Default key (proposed) | `applies_to` (proposed) | Value composed | Where an element differs |
+| Default key (proposed) | `applies_to` (word ruled under O-16) | Value composed | Where an element differs |
 | --- | --- | --- | --- |
 | `download_url` | `dataset` | `https://huggingface.co/datasets/<id>` for a dataset named by a bare Hub id | a page URL the card states: its own entry, `read` (above) |
-| `extra_data.hf.url` | `ai-model` | `https://huggingface.co/<id>` | none on this route |
+| `extra_data.hf.url` | `model` (`ai-model` when drafted) | `https://huggingface.co/<id>` | none on this route |
 
 The same question for the PyPI release page (A1) does not arise: its
 entry goes with the other values no element holds
@@ -179,10 +180,9 @@ Missing rows that matter for PR 6.1: none, since `claim_entry` checks
 only the rows of the printed `Method` and `Evidence`
 ([../wiring-step-4/claims.md](../wiring-step-4/claims.md), "The legacy
 lookup"), and every method word of this step has its row. Rows to add
-or correct for PR 6.2: the three JSON labels (`repository`), and, if
-Q2 is answered as proposed, the note `Location: repository owner` of
-`repository_owner`, which would become `#/author` (proposed, not ruled:
-no notation is ruled for the API answer).
+or correct for PR 6.2: the three JSON labels (`repository`), and the
+note `Location: repository owner` of `repository_owner`, which becomes
+`#/author` (the notation of Q2, ruled A).
 
 ## Technique names
 

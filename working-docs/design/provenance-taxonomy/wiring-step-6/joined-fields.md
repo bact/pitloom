@@ -37,7 +37,7 @@ Read in `extract/remote/huggingface_field.py`, `huggingface_fetch.py`,
 | `originators` and `supplier` | the one API field `author` | the same value in two fields | two entries; seen | two claims, `#/author` |
 | `version` and `extra_data.hf.sha` | the one API field `sha` | the same value in two places | two entries (one inside the joint one) | two claims |
 | `license` | the card's `license`; else the licence files the API lists; else the card's `unknown` | that order | one entry for what won | step 7 |
-| `name` | the id given; the API's `id` when it differs in letter case only | the API's spelling then | `Field: model_id`, whichever won | Q1 |
+| `name` | the id given; the API's `id` when it differs in letter case only | the API's spelling then | `Field: model_id`, whichever won | the API's `#/id` when the Hub answered, else no entry (Q1, ruled B) |
 
 The two sources in one label (`hub API / model card /
 tokenizer_config.json`, `model card YAML (language / tags) / model_info
