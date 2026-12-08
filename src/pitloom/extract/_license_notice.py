@@ -6,8 +6,8 @@
 """What a licence file is by its name, and a licence notice by its words.
 
 Three tests the reading of one statement needs and LicenseID does not
-give: the text of a file without its copyright notice lines (a notice
-that is the whole file is judged on the rest), which of several licences
+give: the text of a file without its plain copyright notice lines (a
+notice that is the whole file is judged on the rest), which of several licences
 ranked first alike a text names, and whether a file's name is a licence
 file's.
 
@@ -34,6 +34,19 @@ _WORDS: Final = re.compile(r"[a-z0-9]+")
 #: Where the name of a licence ends and its version starts.
 _VERSION: Final = re.compile(r"\s(?:v|version)?\s?\d")
 
+_YEAR: Final = re.compile(r"\d{4}")
+_RESERVED: Final = re.compile(r"\W*all rights reserved\W*$", re.IGNORECASE)
+_ADDRESS: Final = re.compile(r"<[^<>]*>|\S+@\S+|https?://\S+")
+#: A sentence that goes on: a ``;`` or ``:``, or the full stop of a word
+#: of two letters or more (an initial has one), then more text.
+_GOES_ON: Final = re.compile(r"(?:[;:]|(?<=[^\W\d_]{2})\.)\s+\S")
+_LETTERS: Final = re.compile(r"[^\W\d_]+")
+#: The words in small letters a copyright holder is written with.
+_HOLDER_WORDS: Final = frozenset(
+    "al and authors by c co contributors corp de del der developers et gmbh "
+    "inc la le llc ltd of others present project team the van von".split()
+)
+
 #: A licence file's name: a licence word alone or set off by ``-``, ``_``
 #: or ``.``. ``NOTICE`` is none: it holds attribution, not terms.
 _LICENCE_NAME: Final = re.compile(
@@ -48,11 +61,33 @@ _NOT_TEXT: Final = frozenset(
 )
 
 
+def is_plain_notice(line: str) -> bool:
+    """Whether the copyright notice *line* holds a notice and nothing
+    else: after its first year (the whole line when it has none) and an
+    ``All rights reserved`` at its end taken off, no sentence goes on
+    after a ``;``, a ``:`` or the full stop of a word, and every word in
+    small letters is one a holder is written with (``and``,
+    ``contributors``). An address in ``<>``, an e-mail address and a URL
+    are not words. It errs towards "not plain": a holder in small
+    letters is none, and neither is ``ACME Corp. and contributors``."""
+    year = _YEAR.search(line)
+    tail = _RESERVED.sub("", line[year.end() :] if year else line)
+    tail = _ADDRESS.sub(" ", tail)
+    if _GOES_ON.search(tail):
+        return False
+    return all(
+        word in _HOLDER_WORDS for word in _LETTERS.findall(tail) if word.islower()
+    )
+
+
 def without_copyright_lines(text: str) -> str:
     """*text* without the lines that are copyright notices
-    (:func:`pitloom.extract.copyright_notices.find_copyright_notices`);
-    *text* itself when it has none."""
-    notices = set(find_copyright_notices(text))
+    (:func:`pitloom.extract.copyright_notices.find_copyright_notices`) and
+    hold nothing else (:func:`is_plain_notice`): a restriction written
+    on a notice line stays. *text* itself when no line goes."""
+    notices = {
+        notice for notice in find_copyright_notices(text) if is_plain_notice(notice)
+    }
     if not notices:
         return text
     lines = text.splitlines()
@@ -98,6 +133,7 @@ def is_licence_file_name(path: str) -> bool:
 
 __all__ = [
     "is_licence_file_name",
+    "is_plain_notice",
     "named_among",
     "names_licence",
     "without_copyright_lines",

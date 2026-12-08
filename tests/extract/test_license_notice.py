@@ -29,6 +29,7 @@ from pitloom.extract._license_conclude import (
 )
 from pitloom.extract._license_notice import (
     is_licence_file_name,
+    is_plain_notice,
     named_among,
     names_licence,
     without_copyright_lines,
@@ -46,6 +47,7 @@ from tests.extract.license_statement_rows import (
     APACHE_TIED,
     APACHE_WHOLE,
     FILE,
+    GPL2_LATER_NOTICE,
     GRANT,
     TEXT,
     detector_of,
@@ -91,6 +93,36 @@ def test_the_copyright_lines_are_taken_out() -> None:
     assert "Copyright" in text
     unchanged = "The terms.\nNo notice here.\n"
     assert without_copyright_lines(unchanged) is unchanged
+
+
+@pytest.mark.parametrize(
+    ("line", "plain"),
+    [
+        ("Copyright 2020 Jane Doe", True),
+        ("Copyright (c) 2010-2020, Google Inc. All rights reserved.", True),
+        ("Copyright 2014-2019 Grant Jenks.  ALL RIGHTS RESERVED", True),
+        ("Copyright (C) 2008-2011 INADA Naoki <songofacandy@gmail.com>", True),
+        ("Copyright 2012 Google, Inc & contributors.", True),
+        ("Copyright 2020 The Regents of the University of California", True),
+        ("Copyright (c) 2008-present J. R. Hacker and others", True),
+        ("Copyright (c) Jane Doe", True),
+        ("Copyright 2020 Jane Doe https://example.org/terms.html", True),
+        ("Copyright 2020 Jane Doe. Not for commercial use.", False),
+        ("Copyright 2020 Jane Doe. Not For Commercial Use.", False),
+        ("Copyright (c) 2020 ACME Corp; no military use permitted", False),
+        ("Copyright 2020 Jane Doe, not for commercial use", False),
+        ("Copyright 2020 Jane Doe: research only", False),
+        ("Copyright 2020 Jane Doe. All rights reserved. No resale.", False),
+        ("Copyright 2020 ACME Corp. and contributors", False),
+        ("Copyright 2020 bell hooks", False),
+    ],
+)
+def test_a_notice_line_that_holds_nothing_else(line: str, plain: bool) -> None:
+    """Ruled 2026-12-08: a restriction on a copyright line stays in the
+    text. The test errs towards "not plain" (the last two)."""
+    assert is_plain_notice(line) is plain
+    text = f"{line}\nThe terms.\n"
+    assert without_copyright_lines(text) == ("The terms.\n" if plain else text)
 
 
 @pytest.mark.parametrize(
@@ -246,3 +278,81 @@ def test_a_blocker_is_not_the_reason_when_the_claims_conflict() -> None:
     near = LicenseStatement("LICENSE", MATCHED, NEAR_MISS, candidates=("ISC",))
     found = conclude([stated("MIT"), stated("Apache-2.0"), near])
     assert (found.reason, found.blocked_by) == ("differs", None)
+
+
+def test_a_blocker_is_held_against_the_licence_concluded() -> None:
+    """Regression: a vaguer statement that agrees with the candidate does
+    not lift the block: ``GPL-2.0`` stated, a text that says "or later",
+    a near miss of ``GPL-2.0-only``."""
+    later = LicenseStatement(
+        "COPYING",
+        MATCHED,
+        "id",
+        path="COPYING",
+        expression="GPL-2.0-or-later",
+        variant_stated=True,
+    )
+    near = LicenseStatement(
+        "LICENSE", MATCHED, NEAR_MISS, path="LICENSE", candidates=("GPL-2.0-only",)
+    )
+    assert conclude([stated("GPL-2.0"), later]).expression == "GPL-2.0-or-later"
+    for statements in ([stated("GPL-2.0"), later, near], [later, near]):
+        found = conclude(statements)
+        assert (found.expression, found.reason) == (None, STATEMENT_BLOCKS)
+        assert found.blocked_by == "LICENSE"
+
+
+def test_rule_x_does_not_follow_the_order_of_twins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: of two rows of one text, the one whose variant the
+    text states leads, whichever LicenseID gives first."""
+    for rows in (GPL2_LATER_NOTICE, GPL2_LATER_NOTICE[::-1]):
+        found = read_rows(monkeypatch, rows)
+        assert (found.outcome, found.expression) == (NOTICE, "GPL-2.0-or-later")
+
+
+def test_rule_x_declares_no_guessed_variant(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A whole notice of twins that have no bare id (the GFDL) and state
+    no variant declares none: it stays a tie of the two."""
+    rows = [
+        row(
+            f"GFDL-1.3-invariants-{variant}",
+            similarity=1.0,
+            coverage=0.05,
+            variant_stated=False,
+            same_text=[f"GFDL-1.3-invariants-{other}"],
+            texts=None,
+        )
+        for variant, other in (("only", "or-later"), ("or-later", "only"))
+    ]
+    found = read_rows(monkeypatch, rows)
+    assert (found.outcome, found.expression) == (TIE, None)
+    assert found.candidates == (
+        "GFDL-1.3-invariants-only",
+        "GFDL-1.3-invariants-or-later",
+    )
+
+
+def test_rule_x_keeps_the_first_reading_when_the_second_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A notice still names its licence, and so can block, when LicenseID
+    fails on the text without its copyright lines; a text of copyright
+    lines only is not read again."""
+    detector = detector_of(APACHE_WHOLE)
+    detect = cast("Mock", detector.detect)
+    monkeypatch.setattr(
+        "pitloom.extract._license_text_match._detector",
+        lambda *, declared=False: detector,
+    )
+    detect.side_effect = [list(APACHE_WHOLE), RuntimeError("no database")]
+    found = read_statement("Copyright 2020 Jane Doe\n" + TEXT, FILE)
+    assert found is not None and found.outcome == NOTICE
+    assert (found.expression, found.candidates) == (None, ("Apache-2.0",))
+    assert detect.call_count == 2
+    detect.reset_mock(side_effect=True)
+    only_notices = "".join(f"Copyright {year} Jane Doe\n" for year in range(2000, 2010))
+    found = read_statement(only_notices, FILE)
+    assert found is not None and (found.outcome, found.expression) == (NOTICE, None)
+    assert detect.call_count == 1

@@ -191,6 +191,44 @@ Not done here: the custom text and its second condition; the pointer
 file as a `parsed` statement; the record of a source read with no
 claim; the sdist roots (not run again).
 
+Found by an independent review of the first build (2026-12-08) and
+fixed in it: the block is held against the statement the others
+conclude by, so a vaguer statement that agrees with a candidate does
+not lift it; the matches ranked first are taken in an order of
+Pitloom's own (a stated variant first, then by id), never LicenseID's;
+a second reading that fails leaves the first as it is; a text of
+copyright lines only is not read again.
+
+Ruled by the owner after that review (2026-12-08) and built:
+
+- **A restriction on a copyright line stays in the text.**
+  `find_copyright_notices()` gives the whole line, so "Copyright 2020
+  Jane Doe. Not for commercial use." above the Apache header was taken
+  out and the rest read 1.0 (run). Now a notice line goes only when it
+  holds nothing else (`is_plain_notice()`): after its first year and a
+  closing "All rights reserved", no sentence goes on after `;`, `:` or
+  the full stop of a word, and every word in small letters is one a
+  holder is written with. It errs towards keeping the line:
+  `ACME Corp. and contributors` stays, and that file declares none. A
+  restriction in capitals with no sentence break before it
+  (`Jane Doe NOT FOR RESALE`) still passes.
+- **Any statement can block,** not only a licence file: a long
+  `License` value that is an Apache header with a restriction is the
+  same evidence as that text in a file.
+
+Open after that review, for the plan:
+
+- **The name rule** takes plurals (`LICENSES`,
+  `THIRD_PARTY_LICENSES.txt`), a REUSE sidecar (`foo.png.license`) and
+  `license.c`, which the ruling's list does not name, and leaves out
+  `UNLICENSE` and `COPYING3`. It gates nothing yet; one name rule for
+  both routes is the plan's.
+- **`detector.db`** (`names_licence()`) is a public attribute of
+  LicenseID 0.10.1's detector that its `__all__` and metadata do not
+  list; `get_license_details` itself is exported. A name with one word
+  before its version (`BSD-3-Clause`) breaks no tie. A candidate for
+  the hand-off: a public way to ask a licence's name.
+
 ## Rows and cells that cannot be built
 
 LicenseID 0.10.1 has no families, so these give `unknown` and are
@@ -209,8 +247,8 @@ tested as that:
 
 - Real targets were not rebuilt from typed statements; files and built
   cases were ([licence-statements-typed-sweep.md](licence-statements-typed-sweep.md)).
-  The notice threshold is the one value still provisional, and that
-  page shows what it lets through.
+  That page was run with the provisional notice threshold of 0.9,
+  since replaced by rule X.
 - Twins of one text that are no `-only`/`-or-later` pair are known as
   twins only through an open matched statement: two read ids `MPL-2.0`
   and `MPL-2.0-no-copyleft-exception` differ at "family or member".
