@@ -13,7 +13,8 @@ and gave no claim (the fifth outcome) are a second, separate list.
 that can stand behind it; a catalogue variant never enters an SBOM, so
 a variant maps like its family unless it has a reason of its own.
 
-Nothing Pitloom writes reads this module but a test that holds the
+Nothing Pitloom writes reads this module but the check of a source
+outcome (:func:`reasons_of_outcome`) and a test that holds the
 catalogue's ``over-cap`` variants to their reasons.
 
 See also: :mod:`pitloom.core.claim._vocab` (the reason and outcome
@@ -39,6 +40,7 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_INCOMPATIBLE,
@@ -72,6 +74,7 @@ REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
 REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
     {
         REASON_OVER_DATASET_HASH_SIZE: "limit",
+        REASON_OVER_MODEL_EXTRACT_SIZE: "limit",
         REASON_OVER_SIZE_NUMBER_LIMIT: "limit",
         REASON_DOWNLOAD_TIMEOUT: "limit",
         REASON_DOWNLOAD_NETWORK_FAILED: "fault",
@@ -91,11 +94,11 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
 #: values to the reasons. ``library-missing`` and ``license-db-missing``
 #: are the "tool missing" cases of the design page. Of ``over-cap`` only
 #: a variant named for a setting of the run record has a reason (O-9,
-#: O-12); ``over-cap/model-extract-size`` gets its reason with the source
-#: outcome that records it.
+#: O-12).
 CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
     {
         "over-cap/dataset-hash-size": REASON_OVER_DATASET_HASH_SIZE,
+        "over-cap/model-extract-size": REASON_OVER_MODEL_EXTRACT_SIZE,
         "over-cap/size-number-limit": REASON_OVER_SIZE_NUMBER_LIMIT,
         "download-timeout": REASON_DOWNLOAD_TIMEOUT,
         "download-network-failed": REASON_DOWNLOAD_NETWORK_FAILED,

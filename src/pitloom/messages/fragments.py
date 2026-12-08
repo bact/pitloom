@@ -64,6 +64,7 @@ from pitloom.messages._fragments_provenance import (
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
+    SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
 from pitloom.messages._fragments_say import (
@@ -81,6 +82,7 @@ from pitloom.messages._fragments_say import (
     warn_reference_not_found,
     warn_run_record,
     warn_same_document,
+    warn_source_outcome_dropped,
     warn_statement_key_unknown,
 )
 from pitloom.messages._loom_sdk import (
@@ -173,6 +175,7 @@ __all__ = [
     "SBOM_UNREADABLE_LINE",
     "SBOM_WRONG_FORMAT",
     "SHOWN_FILES",
+    "SOURCE_OUTCOME_INVALID_LINE",
     "STATEMENT_KEY_UNKNOWN_LINE",
     "UNREADABLE_LINE",
     "VALIDATOR_LINE_CHARS",
@@ -193,5 +196,6 @@ __all__ = [
     "warn_reference_not_found",
     "warn_run_record",
     "warn_same_document",
+    "warn_source_outcome_dropped",
     "warn_statement_key_unknown",
 ]

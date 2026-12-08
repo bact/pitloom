@@ -41,7 +41,10 @@ from pitloom.assemble.spdx3.provenance import (
     build_enrichment_annotation,
     build_provenance_annotation,
 )
-from pitloom.core.ai_metadata import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
@@ -169,6 +172,22 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
     assert (capped != name) == (len(name) > MAX_MODEL_NAME_CHARS)
     assert (dataset["field"], dataset["after"]) == (f"datasets:{capped}", capped)
     assert licence["after"] == "x" * 2000  # a name cap, for dataset names only
+
+
+def test_an_enriched_dataset_value_other_than_text_is_kept() -> None:
+    """Only a name is capped: a dataset entry whose value is not text keeps
+    it as it is; its field still names the capped name."""
+    name = "n" * (MAX_MODEL_NAME_CHARS + 1)
+    after = {"name": name}
+    result = EnrichmentResult(
+        source_name="readme",
+        fields=[EnrichedField(f"datasets:{name}", None, after, "detected", _SOURCE)],
+    )
+    _, ((_, (dataset,)),) = build_enrichment_elements(
+        [result], _make_ci(), _DOC_NAME, _DOC_UUID, Spdx3JsonExporter()
+    )
+    assert dataset["field"] == f"datasets:{cap_model_name(name)}"
+    assert dataset["after"] == after
 
 
 @pytest.mark.platform

@@ -28,6 +28,7 @@ from pitloom.core.claim import (
     Claim,
     ClaimProblem,
     ParsedClaim,
+    SourceOutcome,
     SourceRef,
     claim_record,
     fields_statement_version,
@@ -241,6 +242,16 @@ BAD_STATEMENTS: dict[str, object] = {
     "both": _statement(field={"a": {}}, legacy={"a": _V1_ENTRY}),
     "record-values": _statement(field={"a": {"basis": 1}}),
     "plural-key": {"schema": FIELDS_SCHEMA_V2, "kind": FIELDS_KIND, "fields": {}},
+    "outcome-list": _statement(source_outcome={"a": "Source: m"}),
+    "outcome-empty": _statement(source_outcome=[]),
+    "outcome-items": _statement(
+        source_outcome=[
+            1,
+            "Source: m | Kind: artifact-content | Outcome: refused | Basis: x",
+            "Kind: artifact-content | Reason: over-model-extract-size",
+            "",
+        ]
+    ),
 }
 _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
     "v1": [("statement-schema-wrong", "")],
@@ -256,6 +267,18 @@ _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
     "both": [("key-in-both-maps", "field[0]")],
     "record-values": [("value-not-string", "field[0].basis")],
     "plural-key": [("statement-key-unknown", "")],
+    "outcome-list": [("list-not-array", "source_outcome")],
+    "outcome-empty": [("list-empty", "source_outcome")],
+    "outcome-items": [
+        ("value-not-string", "source_outcome[0]"),
+        ("unknown-key", "source_outcome[1].segment[4]"),
+        ("source-missing", "source_outcome[2]"),
+        ("outcome-missing", "source_outcome[2]"),
+        ("no-source", "source_outcome[2].segment[1]"),
+        ("empty-string", "source_outcome[3]"),
+        ("source-missing", "source_outcome[3]"),
+        ("outcome-missing", "source_outcome[3]"),
+    ],
 }
 
 
@@ -263,6 +286,35 @@ _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
 def test_a_bad_statement_is_reported_never_guessed(name: str) -> None:
     parsed = parse_fields_statement_v2(BAD_STATEMENTS[name])
     assert _codes(parsed.problems) == _STATEMENT_PROBLEMS[name]
+
+
+def test_the_source_outcomes_are_read_in_order() -> None:
+    """Each string of ``source_outcome`` parsed, in the order written; one
+    that names no source or no outcome reads as no outcome."""
+    texts = [
+        "Source: b.pth | Kind: artifact-content | Outcome: refused | "
+        "Reason: reader-not-run",
+        "Source: a.gguf | Kind: artifact-content | Outcome: refused | "
+        "Reason: over-model-extract-size | Note: n",
+    ]
+    parsed = parse_fields_statement_v2(_statement(source_outcome=texts))
+    assert not parsed.problems
+    found = [item.outcome for item in parsed.outcomes]
+    assert found == [
+        SourceOutcome(
+            source=SourceRef(label="b.pth", kind="artifact-content"),
+            outcome="refused",
+            reason="reader-not-run",
+        ),
+        SourceOutcome(
+            source=SourceRef(label="a.gguf", kind="artifact-content"),
+            outcome="refused",
+            reason="over-model-extract-size",
+            note="n",
+        ),
+    ]
+    items = parse_fields_statement_v2(BAD_STATEMENTS["outcome-items"]).outcomes
+    assert [item.outcome is None for item in items] == [False, True, True]
 
 
 def test_a_bad_entry_is_in_neither_map() -> None:

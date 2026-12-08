@@ -32,7 +32,8 @@ from tests._message_quotes import (
     quote_kind,
     quote_matches,
 )
-from tests.messages.test_drift_quotes import _FENCE, _MARKERS, _SPAN
+from tests.messages._quote_markers import MARKERS as _MARKERS
+from tests.messages.test_drift_quotes import _FENCE, _SPAN
 
 #: Quotes of another tool's own lines, (file, quote) to the tool that prints
 #: them. Shrink only.

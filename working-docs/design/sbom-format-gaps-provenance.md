@@ -55,10 +55,12 @@ ledger's.
   refused, a reader not run (`reader-not-run`, paired with the setting
   `model_reader`) or over a limit (`over-model-extract-size`), so a missing
   value says which source was not read and why
-- Pitloom today: nothing written yet; designed as the `source_outcome` list (proposed, not ruled) of a
-  `fields/2` statement, one string per source, a `used` source no claim cites
-  listed too (PR 2.4); until then an unread model source is a stub with no
-  record of the outcome
+- Pitloom today: written for two cases only (PR 2.4): a model file over
+  `max-model-extract-bytes` and a model file whose reader is not run, as a
+  string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
+  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
+  (every other unread or failed source still records nothing, and no `used`
+  source is listed yet)
 - Why imprecise: no property lists the sources tried and their outcomes;
   absence of a value cannot state that a source was not read
 - Proposal: with FG-13, a way to record a source outcome on a value or an
@@ -128,5 +130,23 @@ ledger's.
 - Proposal: a stated syntax for a version control download location, to
   SPDX
 - Evidence: [source.md](provenance-taxonomy/source.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-25 A wheel's name has no one spelling
+
+- Format and version: PEP 427 file names, as a source outcome's
+  `Container` (a string in an Annotation)
+- Fact to record: the wheel that holds a model file
+- Pitloom today: the name rebuilt from the wheel's own metadata, its
+  compressed tags sorted (PR 2.4); an index may publish the same wheel
+  with its tags in another order (auditwheel's) or case, or a build tag
+  `07` for `7`, so the two strings differ for one wheel
+- Why imprecise: a compressed tag set is a set written as a string; no
+  rule fixes its order, so string equality does not tell wheels apart
+- Proposal: compare as the ecosystem does (name, version, build, the set
+  of tags); in SBOM terms, a typed reference to the archive rather than
+  its name
+- Evidence: [wiring-step-2/flip-source-outcome.md](provenance-taxonomy/wiring-step-2/flip-source-outcome.md)
 - Status: noted
 - Date: 2026-12-09

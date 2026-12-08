@@ -9,9 +9,11 @@ model files of each format under ``tests/fixtures/aimodels/``, two
 fixture projects and the example project, an sdist, a Git LFS pointer and
 the fragment fixtures merged; and cases the tool builds around them, each
 for the writer of the plan it reaches (``_cs_writers.REACHED_BY``): a
-wheel, a wheel with a one-byte model cap, a project holding a pointer, a
-GGUF file whose header walk a bound stops, and the loom library driver
-(``_cs_loom_driver.py``). A fixture a checkout lacks is left out.
+wheel, a wheel with a one-byte model cap, a wheel holding a model in a
+format whose reader is not run on a wheel's files (a source outcome each),
+a project holding a pointer, a GGUF file whose header walk a bound stops,
+and the loom library driver (``_cs_loom_driver.py``). A fixture a
+checkout lacks is left out.
 
 ``tests/fixtures/aimodels/hostile/`` is never listed, opened or looked
 at: a format folder is taken from the names in ``aimodels/`` with that
@@ -61,6 +63,9 @@ _SDIST = ("tests", "fixtures", "real-world-projects", "setuptools", "cachetools-
 _FRAGMENTS = ("tests", "fixtures", "fragments")
 _LFS_POINTER = ("tests", "fixtures", "lfs-pointers", "bert-tiny-pytorch-model.bin")
 _WHEEL_MODEL = ("safetensors", "phi-tiny-random.safetensors")
+#: A model of a format a wheel scan does not read (a weights-only PyTorch
+#: save): read here as bytes only, never unpickled.
+_GATED_MODEL = ("pytorch", "example-model.pth")
 #: The loom library's driver (:mod:`_cs_loom_driver`), run as a script.
 DRIVER = Path(__file__).resolve().parent / "_cs_loom_driver.py"
 
@@ -154,6 +159,13 @@ def _synthetic_cases(root: Path, stage: Path) -> list[Case]:
         cases.append(Case("wheel-sweepdemo-0.1.0", "wheel", wheel))
         cap = ("--max-model-extract-bytes", "1")
         cases.append(Case("wheel-sweepdemo-capped", "wheel", wheel, extra=cap))
+    gated = root.joinpath(*_MODELS, *_GATED_MODEL)
+    if gated.is_file():
+        folder = stage / "gated"
+        folder.mkdir(exist_ok=True)
+        wheel = folder / "sweepdemo-0.1.0-py3-none-any.whl"
+        wheel.write_bytes(wheel_bytes(gated.read_bytes(), gated.suffix))
+        cases.append(Case("wheel-sweepdemo-gated", "wheel", wheel))
     pointer = root.joinpath(*_LFS_POINTER)
     if pointer.is_file():
         project = lfs_project(stage / "lfsdemo", pointer.read_bytes())

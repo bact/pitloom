@@ -348,6 +348,7 @@ area's output-change PR
   is `default`, `scope.elements` is `scope.element`, and the setting
   `model_readers` is `model_reader`; the planned map `sources` of a source
   outcome is `source_outcome` (proposed to the owner, not ruled).
+  Since (ruled by the owner, 2026-12-09): `source_outcome` stays, singular; no rename.
 - Not renamed: `legacy`, the marker `.../provenance/fields/2` and
   `"kind": "fields"`; `applies_to` and the other setting names; a `fields/1`
   statement keeps `fields`; the field keys of areas not flipped

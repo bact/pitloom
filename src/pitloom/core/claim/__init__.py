@@ -7,31 +7,13 @@
 its facets (Source, Asserter, Basis, Method, Change), and the records
 about several claims (value strength, conflict).
 
-Modules: :mod:`pitloom.core.claim._vocab` (the closed vocabularies, the
-provisional names and the constants every module shares),
-:mod:`pitloom.core.claim._records` (the frozen records),
-:mod:`pitloom.core.claim._techniques` (the technique registry),
-:mod:`pitloom.core.claim._reasons` (reasons and their classes),
-:mod:`pitloom.core.claim._defaults` (default asserter and basis),
-:mod:`pitloom.core.claim._check` and
-:mod:`pitloom.core.claim._check_conflict` (the rules code can check),
-:mod:`pitloom.core.claim._problems` (the problem record they report),
-:mod:`pitloom.core.claim._string` (the claim string and JSON record),
-:mod:`pitloom.core.claim._text` (the marker of a claim string in memory),
-:mod:`pitloom.core.claim._fields` (the versions of a ``fields`` statement
-and their readers) and
-:mod:`pitloom.core.claim._legacy` (today's values in the new model). This
-package re-exports the public names of each; import them from here, never
-from a ``_`` module, outside this package.
-
-Nothing Pitloom writes is in the claim form yet. The writers of content
-facts build typed claims and write them in today's form
-(:mod:`pitloom.core.legacy_entry`). The readers of a provenance map
-(:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` detail
-filter) and the provenance comment's reader tell the two forms apart with
-:class:`ClaimText` and the comment's prefix.
-
-See also: the design pages of the claim model (the provenance taxonomy).
+Each ``_`` module holds one part (vocabularies, records, techniques,
+reasons, defaults, checks and problems, the claim and outcome strings,
+the marker of a claim string, the ``fields`` statements, today's
+values); import their public names from here, never from a ``_`` module,
+outside this package. The content facts and a model file's source
+outcome are written in the claim form, the other areas in today's form;
+readers tell the two apart by :class:`ClaimText` and the comment's prefix.
 """
 
 from __future__ import annotations
@@ -75,6 +57,14 @@ from pitloom.core.claim._legacy import (
     legacy_lookup,
     normalise_legacy_method,
 )
+from pitloom.core.claim._outcome import (
+    OUTCOME_KEY_ORDER,
+    SOURCE_OUTCOME_KEY,
+    ParsedOutcome,
+    outcome_string,
+    outcome_text_problems,
+    parse_outcome_string,
+)
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem
 from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
@@ -95,13 +85,13 @@ from pitloom.core.claim._records import (
     SourceRef,
     StandIn,
 )
+from pitloom.core.claim._source_keys import location_text
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
     ParsedClaim,
     claim_record,
     claim_string,
-    location_text,
     parse_claim_string,
 )
 from pitloom.core.claim._techniques import (
@@ -221,6 +211,7 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_INCOMPATIBLE,
@@ -380,6 +371,7 @@ __all__ = [
     "OUTCOMES",
     "OUTCOME_FAILED",
     "OUTCOME_INCONCLUSIVE",
+    "OUTCOME_KEY_ORDER",
     "OUTCOME_REFUSED",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
@@ -389,6 +381,7 @@ __all__ = [
     "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
+    "ParsedOutcome",
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
@@ -400,6 +393,7 @@ __all__ = [
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
     "REASON_OVER_DATASET_HASH_SIZE",
+    "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
     "REASON_TOOL_INCOMPATIBLE",
@@ -427,6 +421,7 @@ __all__ = [
     "SELECTION_RULES",
     "SHARED_WORDS",
     "SOURCE_KINDS",
+    "SOURCE_OUTCOME_KEY",
     "STAND_IN_CREATED",
     "STAND_IN_NAME",
     "STAND_IN_ROOT",
@@ -484,9 +479,12 @@ __all__ = [
     "location_text",
     "normalise_legacy_method",
     "outcome_problems",
+    "outcome_string",
+    "outcome_text_problems",
     "parse_claim_record",
     "parse_claim_string",
     "parse_fields_statement_v2",
+    "parse_outcome_string",
     "reason_class",
     "reasons_of_class",
     "reasons_of_outcome",

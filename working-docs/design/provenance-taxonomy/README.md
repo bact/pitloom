@@ -211,7 +211,28 @@ mapping targets; none is written into an SBOM.
    not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
    `fields/1` keep their spelling until then. The ruling as recorded:
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
-   singular".
+   singular". A value's kebab-case is checked in the code (problem
+   `vocabulary-not-kebab`). The code's two slot constants
+   (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
+   still hold the SPDX names (`hasDeclaredLicense`, `hasConcludedLicense`)
+   until step 8 renames them.
+
+   The keys written today (read in the code on 2026-12-09, held to it by
+   `tests/core/claim/test_key_names.py`):
+
+   | Statement | Key | Holds |
+   | --- | --- | --- |
+   | `fields/2` | `field` | a map: field to claim record |
+   | `fields/2` | `legacy` | a map: field to today's entry |
+   | `fields/2` | `source_outcome` | a list: outcome strings |
+   | claim record | `change` | a list: step kinds |
+   | run record | `setting` | a map: setting to value |
+   | run record | `default` | a map: field to default record |
+   | run record | `scope.element` | a list: element ids |
+
+   `fields` is the statement kind (`"kind": "fields"`), not a key; a
+   `fields/1` statement of an earlier release keeps its plural map
+   `fields`.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.

@@ -25,15 +25,17 @@ import pytest
 import pitloom
 from pitloom.core.ai_metadata import (
     FILE_NAME_STEM_PROVENANCE,
-    MAX_MODEL_NAME_CHARS,
-    MODEL_NAME_CUT_NOTE,
     SOURCE_METADATA_MAX_DEPTH,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
-    cap_model_name,
     record_scalar_property,
     source_metadata,
+)
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    MODEL_NAME_CUT_NOTE,
+    cap_model_name,
 )
 
 

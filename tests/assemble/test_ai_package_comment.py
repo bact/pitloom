@@ -26,12 +26,14 @@ from pitloom.assemble.spdx3._ai_package_comment import (
 )
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
 )
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+)
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.ai_model.onnx import read_onnx

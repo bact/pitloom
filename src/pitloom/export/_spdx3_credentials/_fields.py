@@ -35,6 +35,7 @@ __all__ = [
     "NOTE_MAPS",
     "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
+    "SOURCE_OUTCOME_COMMENT_PREFIX",
     "SOURCE_UNESCAPES",
     "UNESCAPE_RE",
     "URL_FIELDS",
@@ -150,6 +151,10 @@ PROVENANCE_COMMENT_PREFIX: Final = "Metadata provenance: "
 #: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
 #: a test keeps the two equal).
 CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
+#: How the comment line of one source outcome starts
+#: (:data:`pitloom.assemble.spdx3._provenance_comment.SOURCE_OUTCOME_COMMENT_PREFIX`;
+#: a test keeps the two equal).
+SOURCE_OUTCOME_COMMENT_PREFIX: Final = "Source outcome/1: "
 #: How that line joins its ``field: source`` entries, and each field to its
 #: source (:func:`pitloom.assemble.spdx3.provenance.provenance_comment_line`).
 ENTRY_SEPARATOR: Final = "; "

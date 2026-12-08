@@ -356,6 +356,7 @@ def build_model(
         provenance_config=prov_cfg,
         encoder=encoder,
         escapes=escapes,
+        source_outcome=model.source_outcome,
     )
     _emit_source_metadata(
         model,

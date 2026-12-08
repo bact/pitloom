@@ -103,6 +103,7 @@ settings: one run, `<case>/default`.
 | `sdist-cachetools-7.1.8` | the real-world sdist fixture |
 | `wheel-sweepdemo-0.1.0` | a wheel written by the tool (fixed member times) around a fixture Safetensors file |
 | `wheel-sweepdemo-capped` | the same wheel with `--max-model-extract-bytes 1` |
+| `wheel-sweepdemo-gated` | a wheel around the fixture `pytorch/example-model.pth`, read with the default (gated) readers; since PR 2.4, with the capped case, a source outcome (records of the kind `outcome`, writer `source-outcome`: [the run](content-facts-sweep-flip.md#the-run-of-pr-24)) |
 | `merge-fragments` | the three fragment fixtures through `loom merge` |
 | `network-hub-openai-community-gpt2` | `--network` only: `loom model openai-community/gpt2` over the real Hub |
 | `network-pypi-six-1.16.0` | `--network` only: `loom wheel https://pypi.org/project/six/1.16.0/` over the real PyPI |

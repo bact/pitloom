@@ -20,7 +20,12 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._agents import Doc, generic_agent
 from pitloom.assemble.spdx3._ai_package import warn_related_name_cut
 from pitloom.assemble.spdx3._display_text import MODEL_ORIGINATOR, MODEL_SUPPLIER
-from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.ai_metadata import (
+    AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 

@@ -57,6 +57,7 @@ SUBJECT_FIELDS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
         "SOURCE_DATE_EPOCH": frozenset({"value"}),
         "URL": frozenset({"url"}),
         "VERSION": frozenset({"version"}),
+        "WHEEL": frozenset({"name"}),
     }
 )
 

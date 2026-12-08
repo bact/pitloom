@@ -34,10 +34,11 @@ from pitloom.core.run_settings import (
     SETTING_SIZE_NUMBER_LIMIT,
 )
 
-__all__ = ["run_record_is_valid"]
+__all__ = ["RUN_RECORD_KEYS", "SCOPE_KEYS", "run_record_is_valid"]
 
-_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
-_SCOPE_KEYS: Final = frozenset({"namespace", "element"})
+#: The keys of a run record, and of its ``scope``.
+RUN_RECORD_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
+SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 _SIZE: Final = re.compile(r"[0-9]{1,20} B")
 #: The shape of each setting's value.
 _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
@@ -89,7 +90,7 @@ def _one_id(value: object) -> bool:
 
 
 def _scope_valid(scope: object) -> bool:
-    if not isinstance(scope, dict) or set(scope) - _SCOPE_KEYS:
+    if not isinstance(scope, dict) or set(scope) - SCOPE_KEYS:
         return False
     if "namespace" in scope and not _one_id(scope["namespace"]):
         return False
@@ -100,7 +101,7 @@ def _scope_valid(scope: object) -> bool:
 def run_record_is_valid(statement: Mapping[str, Any]) -> bool:
     """Whether *statement*, a ``run/1`` statement read from a fragment,
     meets the rules of the module."""
-    if set(statement) - _KEYS or statement.get("kind") != cm.RUN_KIND:
+    if set(statement) - RUN_RECORD_KEYS or statement.get("kind") != cm.RUN_KIND:
         return False
     defaults = statement.get("default")
     if not _settings_valid(statement.get("setting")) or not isinstance(defaults, dict):

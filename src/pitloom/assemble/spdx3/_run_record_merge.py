@@ -48,6 +48,7 @@ from typing import Any, Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
+from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import (
     RUN_RECORD_PREFIX,
@@ -177,8 +178,9 @@ class RunReach:
 
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
-        about to merge (see the module); warn of a statement this schema
-        cannot read."""
+        about to merge (see the module); drop a malformed list of source
+        outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
+        of a statement this schema cannot read."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         dropped = []
@@ -192,6 +194,7 @@ class RunReach:
             fragment_set.objects.discard(annotation)
         if dropped:
             fragment_set.create_index()
+        drop_malformed_outcomes(objects, file)
         _warn_unreadable_statements(objects, file)
 
     def _adopt(
