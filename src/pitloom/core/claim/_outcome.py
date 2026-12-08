@@ -54,9 +54,7 @@ OUTCOME_KEY_ORDER: Final[tuple[str, ...]] = (
     "Reason",
     "Note",
 )
-#: The key of the list of source outcomes in a ``fields/2`` statement, and
-#: the name of an outcome's entry on a ``Metadata provenance/2:`` line
-#: (proposed, not ruled).
+#: The key of the list of source outcomes in a ``fields/2`` statement.
 SOURCE_OUTCOME_KEY: Final = "source_outcome"
 
 

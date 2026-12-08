@@ -28,9 +28,10 @@ import itertools
 import re
 import zipfile
 from collections.abc import Iterable, Sequence
-from typing import Final
+from typing import Final, NamedTuple
 
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
 from pitloom.core.wheel_dist_info import (
@@ -42,13 +43,19 @@ from pitloom.core.wheel_dist_info import (
 )
 
 __all__ = [
+    "MAX_WHEEL_NAME_CHARS",
     "WHEEL_KIND",
     "canonical_wheel_name",
+    "same_wheel_name",
     "wheel_canonical_name",
 ]
 
 #: The container of a wheel whose metadata gives no canonical name.
 WHEEL_KIND: Final = "wheel"
+#: The longest canonical name written as a container (a file name of most
+#: file systems); a longer one is not written: the caller writes
+#: :data:`WHEEL_KIND` and says so.
+MAX_WHEEL_NAME_CHARS: Final = 255
 
 #: A project name (PEP 508), checked before it is canonicalised.
 _NAME: Final = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,198}[A-Za-z0-9])?")
@@ -73,9 +80,54 @@ def _compressed(tags: Sequence[str]) -> str | None:
             return None
         parts.append((split[0], split[1], split[2]))
     columns = [sorted({p[i] for p in parts}) for i in range(3)]
-    if set(itertools.product(*columns)) != set(parts):
+    # The parts are the product of the columns exactly when there are as
+    # many distinct parts as the product has: decided by counting, never
+    # by building the product (cubic in the tags a WHEEL lists).
+    if len(columns[0]) * len(columns[1]) * len(columns[2]) != len(set(parts)):
         return None
     return "-".join(".".join(column) for column in columns)
+
+
+class _NameParts(NamedTuple):
+    """The parts of a wheel file name compared."""
+
+    name: str  # canonical (PEP 503)
+    version: Version  # compared as PEP 440 compares versions
+    build: str | None
+    tags: frozenset[tuple[str, ...]]
+
+
+def _name_parts(file_name: str) -> _NameParts | None:
+    """The parts of the PEP 427 file name *file_name*, or ``None`` where it
+    is not one (or its compressed tag set names more than
+    :data:`_MAX_TAGS` tags)."""
+    if not file_name.endswith(".whl"):
+        return None
+    parts = file_name[: -len(".whl")].split("-")
+    build: str | None = None
+    if len(parts) == 6:
+        build = parts.pop(2)
+    if len(parts) != 5 or _NAME.fullmatch(parts[0]) is None:
+        return None
+    version = parse_version(parts[1])
+    columns = [part.split(".") for part in parts[2:]]
+    if (
+        version is None
+        or len(columns[0]) * len(columns[1]) * len(columns[2]) > _MAX_TAGS
+    ):
+        return None
+    tags = frozenset(itertools.product(*columns))
+    return _NameParts(canonicalize_name(parts[0]), version, build, tags)
+
+
+def same_wheel_name(given: str, canonical: str) -> bool:
+    """Whether the file name *given* names the wheel *canonical* names, as
+    the ecosystem compares them: the same PEP 503 name, PEP 440 version,
+    build tag and set of tags (``a.b`` and ``b.a`` compress one set)."""
+    found = _name_parts(given)
+    if found is None:
+        return False
+    return found == _name_parts(canonical)
 
 
 def canonical_wheel_name(

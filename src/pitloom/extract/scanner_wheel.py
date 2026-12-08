@@ -41,10 +41,15 @@ from pitloom.core.model_extract_limit import (
 )
 from pitloom.core.run_settings import SETTING_MODEL_EXTRACT_SIZE
 from pitloom.core.temp_dirs import registered_temp_dir
-from pitloom.core.wheel_canonical_name import WHEEL_KIND, wheel_canonical_name
+from pitloom.core.wheel_canonical_name import (
+    MAX_WHEEL_NAME_CHARS,
+    WHEEL_KIND,
+    same_wheel_name,
+    wheel_canonical_name,
+)
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
-    matching_dist_infos,
+    resolve_own_dist_info,
     wheel_members,
 )
 from pitloom.extract.ai_model import SNIFF_BYTES
@@ -146,6 +151,10 @@ def _wheel_gate(
 
 #: The wheel's overall extraction budget, in multiples of the per-model ceiling.
 BUDGET_FACTOR = 4
+
+#: :data:`~pitloom.core.wheel_canonical_name.MAX_WHEEL_NAME_CHARS` as its
+#: warning names it.
+_NAME_CAP = Cap(MAX_WHEEL_NAME_CHARS, "character", "wheel-name")
 
 
 class _Scratch:
@@ -339,18 +348,25 @@ def _wheel_candidates(
 def _container(zf: zipfile.ZipFile, members: list[_Member], archive: str) -> str:
     """The wheel's name in a source outcome: the file name its own metadata
     gives (:func:`~pitloom.core.wheel_canonical_name.wheel_canonical_name`),
-    else :data:`~pitloom.core.wheel_canonical_name.WHEEL_KIND`."""
+    else :data:`~pitloom.core.wheel_canonical_name.WHEEL_KIND`, also for a
+    name longer than :data:`_NAME_CAP` (said with one ``WARNING:``)."""
     canonical = wheel_canonical_name(zf, members, archive)
     if canonical is None:
+        return WHEEL_KIND
+    if len(canonical) > _NAME_CAP.limit:
+        warn_over_cap(log, _NAME_CAP, archive, f"named {WHEEL_KIND} in the SBOM")
         return WHEEL_KIND
     return canonical
 
 
 def _say_container(models: list[AiModelMetadata], given: str, container: str) -> None:
     """One ``INFO:`` when a model of the wheel has a source outcome and
-    the wheel's file name *given* is not *container*, the name its metadata
-    gives (none for the kind word: the wheel's reader says why)."""
-    if container in (given, WHEEL_KIND):
+    the wheel's file name *given* names another wheel than *container*, the
+    name its metadata gives, as the ecosystem compares them
+    (:func:`~pitloom.core.wheel_canonical_name.same_wheel_name`: tags in
+    another order are the same name); none for the kind word (the wheel's
+    reader says why)."""
+    if container == WHEEL_KIND or same_wheel_name(given, container):
         return
     for model in models:
         if model.source_outcome:
@@ -365,13 +381,15 @@ def _say_container(models: list[AiModelMetadata], given: str, container: str) ->
 
 
 def _own_dist_info(archive: str, members: list[_Member]) -> tuple[str, ...]:
-    """The ``.dist-info`` directory the scan skips: the one the file name
-    *archive* names, only where exactly one is (with several, read_wheel()
-    takes none as the wheel's own, so all of them are scanned)."""
-    matching = matching_dist_infos(archive, [name for name, _ in members])
-    if len(matching) != 1:
+    """The ``.dist-info`` directory the scan skips: the wheel's own, as
+    read_wheel() chooses it from the archive
+    (:func:`~pitloom.core.wheel_dist_info.resolve_own_dist_info`: one top-level
+    directory is it whatever the file name; of several, the one the file
+    name names); with none, every member is scanned."""
+    choice = resolve_own_dist_info(archive, [name for name, _ in members])
+    if choice.prefix is None:
         return ()
-    return matching
+    return (choice.prefix,)
 
 
 def _wheel_sources(

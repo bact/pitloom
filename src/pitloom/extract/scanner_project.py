@@ -71,11 +71,17 @@ def path_inside(root: PurePath, path: PurePath) -> str | None:
 def _clone_path(path: Path) -> str | None:
     """The path of the file *path* in the repository a Git URL's temporary
     clone holds (the label of its source outcome); ``None`` outside a
-    clone, or when the clone's root is not known or does not hold it."""
+    clone, or when the clone's root is not known or does not hold it. The
+    paths are compared lexically first (``normpath``), resolved
+    (``realpath``) only when that finds the file outside the root (a root
+    named through a link, such as ``/tmp`` for ``/private/tmp``)."""
     root = remote_clone_root()
     if root is None:
         return None
-    return path_inside(Path(os.path.normpath(root)), Path(os.path.normpath(path)))
+    found = path_inside(Path(os.path.normpath(root)), Path(os.path.normpath(path)))
+    if found is not None:
+        return found
+    return path_inside(Path(os.path.realpath(root)), Path(os.path.realpath(path)))
 
 
 def _stable_path(pf: ProjectFile) -> str:

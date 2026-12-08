@@ -62,11 +62,22 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   archive) -> str | None` (and `canonical_wheel_name(name, version, tags,
   build) -> str | None` from values), shared with step 4's PR 4.2.
   Proposed with the question, not ruled in words: when the file name as
-  given differs, one `INFO: ... [wheel-name-conflict]` per scan (only
-  where a model has an outcome) and the SBOM is unchanged; metadata that
-  gives no name (no or several top-level `.dist-info`, no `WHEEL`, a value
-  that would make a path, a second line or a control character) gives the
-  kind word `wheel`; a PyPI download's published name is the canonical one.
+  given names another wheel, compared as the ecosystem does (PEP 503 name,
+  PEP 440 version, build tag and the SET of tags), one `INFO: ...
+  [wheel-name-conflict]` per scan (only where a model has an outcome);
+  metadata that gives no name (no or several top-level `.dist-info`, no
+  `WHEEL`, a value that would make a path, a second line or a control
+  character) gives the kind word `wheel`, and so does a name over
+  `MAX_WHEEL_NAME_CHARS` (255), said by one `WARNING: ... [over-cap]`.
+  The compressed tags are sorted, so the `Container` can differ in the
+  ORDER of its tags from the file name an index publishes (PyPI publishes
+  auditwheel's order: `...-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`,
+  rebuilt as `...-manylinux2014_x86_64.manylinux_2_17_x86_64.whl`): the
+  same wheel, no `INFO:`, a different string (FG-25 of
+  [../../sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md)).
+  Known loss: a member name with a `|` is written with `/` as a claim's
+  value is (`a|b.gguf` as `a/b.gguf`), so it reads as a real `a/b.gguf`
+  (ruled: sanitised as claims; a lossless `|` is a later step).
   Not chosen: the file name as given; the kind word only; no container for
   a local archive. Not built: an sdist (no outcome sits in one in this PR;
   PR 4.2, PEP 625). Left: the package's `wheel METADATA | File: <name as
