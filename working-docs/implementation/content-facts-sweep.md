@@ -298,18 +298,17 @@ four settings), four `BYTES=differs ... FILE=sbom` lines and exit 1.
 
 ## The second run: the tree of pull request 2.2
 
-Run on 2026-12-08 by the session lead, `main` against the working tree of
+Run on 2026-12-08 by the session lead, `main` at `4f83029c` against the tree of
 PR 2.2 (the typed claims of
 [wiring-step-2-typed-claims.md](../design/provenance-taxonomy/wiring-step-2-typed-claims.md),
-not yet committed): 147 runs, `changes=0 lost_inputs=0
+commit `9957584b`): 147 runs, `changes=0 lost_inputs=0
 files_different=0`. This run is not the first one's repeat. The first
 shows the tool finds nothing where nothing changed (the tree of its own
 pull request); this one shows that the rewrite of the writers W1 to W4
 and W6 to W8 through `claim_entry` changes no byte of any SBOM, stdout or
 stderr of the corpus. It does not reach W5 and W9 (above): their strings
 are pinned by the unit tests `test_huggingface_producer_count.py` and
-`test_generate_pypi_provenance.py`. The commit of the base and the run
-time are not recorded here.
+`test_generate_pypi_provenance.py`. The run time is not recorded here.
 
 ## Choices the plan left open
 

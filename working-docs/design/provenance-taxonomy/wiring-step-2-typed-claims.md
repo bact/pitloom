@@ -11,7 +11,8 @@ Last-Modified: 2026-12-08
 See also: [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)
 (the plan of the step and the owner's rulings),
 [content-facts-sweep.md](../../implementation/content-facts-sweep.md)
-(the sweep that proves "no difference").
+(the sweep: it found no difference on its corpus, for the writers
+W1 to W4 and W6 to W8).
 
 Status (2026-12-08): built in this pull request, output unchanged. Each
 writer of a content fact builds a typed `Claim` and turns it straight
@@ -92,15 +93,16 @@ leave the class unset.
 
 ## Order of work
 
-Each commit keeps the sweep at no difference against `main`.
+Built in three parts; the sweep was run on the whole, not on each part
+alone.
 
 1. Shared code, W9 and the scanner: `core/legacy_entry.py` (new),
-   `core/evidence.py`, `core/claim/_techniques.py`, `extract/scanner.py`,
+   `core/claim/_techniques.py`, `extract/scanner.py`,
    `assemble/spdx3/provenance_acquisition.py`, and the two tests that
    list the method words in the source.
 2. W1 to W5: the model readers (their claims are in
    `extract/ai_model/_content_claims.py`) and the Hub route;
-   `huggingface_field.py` was split first, a pure move:
+   `huggingface_field.py` was split (a move; W5 was converted with it):
    `hub_producer_and_count` (W5) is now in
    `extract/remote/huggingface_hub_info.py`.
 3. W6 to W8: `_document_files.py`, `_loom_caller.py`,
@@ -109,8 +111,9 @@ Each commit keeps the sweep at no difference against `main`.
 W5 and W9 are not reached by the sweep (W5's location is
 `model_info safetensors.total`, or `gguf.total`). Their proof here is
 the unit test that pins the exact string (`test_huggingface_producer_count.py`,
-`test_generate_pypi_provenance.py`, the second to be made exact). W4 has
-no exact pin today: one is added.
+`test_generate_pypi_provenance.py`, which also pins a measured and a
+stated hash that differ). W4's string is pinned in
+`test_content_fact_labels.py`.
 
 ## Choices ruled before PR 2.3
 
@@ -153,3 +156,18 @@ the writers.
    to stay the same for those minutes. A failed fetch is a failed run
    (exit 2), to run again. Not chosen: a driver that replaces the fetch
    in process (it would not show the real path).
+
+## Known limits
+
+- The guard on method words (`tests/_provenance_methods.py`) reads a
+  literal or a named constant in `LegacyForm(...)` and in
+  `provenance_segment(..., "Method", ...)`. It does not see a word built
+  by joining strings, a form changed with `dataclasses.replace`, or
+  `LegacyForm` called under another name; a file with a variable word is
+  listed as unseen once, however many such calls it holds.
+- W9 with a hash that is not text (`None`) wrote nothing useful before
+  (it raised) and now writes the entry without its `Value`; the callers
+  never pass one (the download's hash is checked first).
+- Two reviews compared the writers on the base and on this tree by
+  calling them directly (15,189 and 15,102 generated cases); neither ran
+  on Windows.
