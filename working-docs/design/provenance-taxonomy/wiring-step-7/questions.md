@@ -272,3 +272,13 @@ Limits of what was run:
 17. Rule names and outcomes quoted from the rulings were read on the
     pages cited; the pages were not checked against each other beyond
     the points listed as questions.
+18. The runs were made on `main` at 00c1801. The branch has since
+    taken `main` with 683 (2924fb07: every schema marker starts with
+    `https://bact.github.io/pitloom/provenance/`); nothing was run
+    again. The one schema address quoted and the one line number in
+    `assemble/spdx3/provenance.py` were corrected by reading.
+19. The ruling of 2026-12-08 that property names are snake_case was
+    made after these pages were drafted. The pages quote claim
+    strings, today's entry keys as measured (`normalized-from`,
+    `resolution-1`) and the keys of conflict.md's record shape as
+    that page has them; none was rewritten to the new rule.

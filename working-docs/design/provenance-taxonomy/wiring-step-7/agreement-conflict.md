@@ -99,10 +99,11 @@ claims of `MIT` and one `sbom-tool` claim, `Rule: statements-agree`.
 (BSD-3-Clause). Today: declared `MIT`, concluded `BSD-3-Clause`, a
 `conflict/1`, and nothing on stderr. Typed: both are declared
 (`coexisting`), nothing is concluded (`differs`), grade `compatible`.
-Today's record, trimmed:
+Today's record, trimmed (run at 00c1801; the schema address is shown
+as `main` writes it since 683):
 
 ```json
-{"schema": "https://pitloom.dev/provenance/conflict/1",
+{"schema": "https://bact.github.io/pitloom/provenance/conflict/1",
  "kind": "conflict", "field": "license",
  "candidates": [
   {"value": "MIT", "role": "declared",

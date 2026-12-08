@@ -114,7 +114,7 @@ through.
 ## The conflict writers
 
 One builder, `build_conflict_annotation`
-(`assemble/spdx3/provenance.py`, 175), called at three sites:
+(`assemble/spdx3/provenance.py`, 142), called at three sites:
 
 | Id | Site | Field | A licence reaches it from |
 | --- | --- | --- | --- |
