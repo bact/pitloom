@@ -128,11 +128,31 @@ read).
 Not chosen: A (let the spelling go), B (a `Note` on the `version`
 claim), a key per kind.
 
-Owed (the owner asked to measure): which redirects each client follows
-today and whether the final address is known (Hub, PyPI, `git`); the
-name written for a soft-linked model file. Known limit, to verify: a
-redirect followed inside `git` is not reported to Pitloom, so the
-address asked for is the one written.
+### Measured after the ruling (2026-12-09)
+
+Read in the code on main, except the soft link, which was run (offline,
+one benign GGUF fixture). No network run: what the servers really
+answer is not measured.
+
+| Route | Redirects today | In the SBOM today | What the ruling changes at the build |
+| --- | --- | --- | --- |
+| Hub, files | followed by Pitloom's own client, each hop checked against the host list, a cap on hops (`extract/remote/_http_fetch.py`); the final address is only said on stderr (`INFO`, `url-moved`) | the address as asked | nothing (kind 2); a refused hop becomes a source outcome (kind 3) |
+| Hub, a repository that moved to another id | later files are asked of the id the Hub answered (`huggingface_fetch.py`, line 380) | the id as typed, unless the two differ in letter case only, with a `WARNING` (`_hub_api.py`, `hub_model_name`) | the name is the id answered (Q1, ruled B) and `asked.target` holds the address typed (kind 1): a value change, to show in PR 6.2 |
+| PyPI | the same client; the request uses the canonical project name (`pypi_url.py`) | name: the canonical name, not the answer's `info.name` (only checked equal); version: `info.version`; `Normalized-From` for the version only | `asked` with `version` when the spelling differs; a name typed otherwise shows in `asked.target` |
+| Git | `git` runs with `http.followRedirects=false`; Pitloom follows the hops itself before the clone (`_git_redirect.py`) and clones the final address | the final address (`git.py`, `repo_url=clone_url`) | `asked.target` holds the address typed (kind 1) |
+
+So the limit named when the question was put ("a redirect followed
+inside `git` is not reported") was wrong: Pitloom knows the final
+address on the Git route and writes it.
+
+Not determined: the redirect rules of the Hub library's own call for
+the repository's record (`model_info()`, not Pitloom's client).
+
+The soft link: a link `snap/model.gguf` to `blobs/abc123` and a plain
+copy named `model.gguf` gave byte-identical SBOMs; neither `abc123`
+nor an absolute path is in the output; the name written is the last
+part of the path as typed (`model_path.name` in the readers). So
+nothing differs from the request and no `asked` is due.
 
 ## Q10. Technique names for this step
 
