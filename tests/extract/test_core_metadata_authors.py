@@ -22,7 +22,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._core_metadata import parse_core_metadata_authors
+from pitloom.extract._core_metadata import (
+    core_metadata_source,
+    parse_core_metadata_authors,
+)
 from pitloom.extract.authors import (
     AuthorSplit,
     warn_author_splits,
@@ -449,7 +452,7 @@ def test_split_authors_same_on_wheel_and_sdist_readers(
     seen: list[tuple[list[dict[str, str]], list[str]]] = []
     reads: list[Callable[[], ProjectMetadata]] = [
         lambda: read_wheel(wheel)[0],
-        lambda: _parse_pkg_info(text, "src"),
+        lambda: _parse_pkg_info(text, core_metadata_source("src")),
     ]
     for read in reads:
         caplog.clear()

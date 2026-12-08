@@ -24,6 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple, TypeVar
 
+from pitloom.core import claim as cm
 from pitloom.core._project_toml import decode_member_text, load_project_toml_bytes
 from pitloom.core.config import (
     PitloomConfig,
@@ -34,15 +35,18 @@ from pitloom.core.config import (
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
-from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
+    core_metadata_entry,
     core_metadata_license_with_source,
+    core_metadata_source,
+    licence_source_text,
     parse_core_metadata_authors,
     parse_project_urls,
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.project._pyproject_fields import pyproject_entry
 from pitloom.extract.project._sdist_pyproject import (
     PYPROJECT_NAME_SOURCE,
     metadata_from_pyproject,
@@ -73,9 +77,10 @@ log = logging.getLogger(__name__)
 
 
 def _parse_pkg_info(
-    pkg_info_text: str, source_label: str, *, quiet_authors: bool = False
+    pkg_info_text: str, source: cm.SourceRef, *, quiet_authors: bool = False
 ) -> ProjectMetadata:
-    """Parse Metadata-Version 2.x PKG-INFO content into ProjectMetadata.
+    """Parse Metadata-Version 2.x PKG-INFO content into ProjectMetadata,
+    each field's entry a claim of *source*.
 
     *quiet_authors* silences every author ``WARNING:`` (a split, a cap, an
     address) when the archive's ``pyproject.toml`` declares the authors,
@@ -84,7 +89,9 @@ def _parse_pkg_info(
     name = stated_name(msg.get("Name"))
     version = msg.get("Version")
     summary = msg.get("Summary")
-    license_name, license_source = core_metadata_license_with_source(msg, source_label)
+    license_name, license_source = core_metadata_license_with_source(
+        msg, licence_source_text(source)
+    )
     license_name = license_name or None
     requires_python = msg.get("Requires-Python")
 
@@ -96,38 +103,42 @@ def _parse_pkg_info(
         requires_python=requires_python,
     )
     if name:
-        metadata.provenance["name"] = source_label
+        metadata.provenance["name"] = core_metadata_entry("name", source)
     # Unlike Poetry's `python = "*"` or setup.cfg's `python_requires =`,
     # PKG-INFO has no convention where an empty header value means
     # "explicitly no constraint", so truthy-gating these is correct.
     if version:
-        metadata.provenance["version"] = source_label
+        metadata.provenance["version"] = core_metadata_entry("version", source)
     if summary:
-        metadata.provenance["description"] = source_label
+        metadata.provenance["description"] = core_metadata_entry("description", source)
     if license_name:
         metadata.provenance["license"] = license_source
     if requires_python:
-        metadata.provenance["requires_python"] = source_label
+        metadata.provenance["requires_python"] = core_metadata_entry(
+            "requires_python", source
+        )
 
     urls = parse_project_urls(msg, include_homepage=False)
     if urls:
         metadata.urls = urls
-        metadata.provenance["urls"] = source_label
+        metadata.provenance["urls"] = core_metadata_entry("urls", source)
 
     authors = parse_core_metadata_authors(msg, quiet=quiet_authors)
     if authors:
         metadata.authors = authors
-        metadata.provenance["authors"] = source_label
+        metadata.provenance["authors"] = core_metadata_entry("authors", source)
 
     requires_dist = msg.get_all("Requires-Dist") or []
     if requires_dist:
         metadata.dependencies = [r.strip() for r in requires_dist]
-        metadata.provenance["dependencies"] = source_label
+        metadata.provenance["dependencies"] = core_metadata_entry(
+            "dependencies", source
+        )
 
     return metadata
 
 
-_PYPROJECT_AUTHORS_SOURCE = "Source: pyproject.toml | Field: project.authors"
+_PYPROJECT_AUTHORS_SOURCE = pyproject_entry("authors", "project.authors")
 
 _METADATA_FIELDS = ("name", "version", "description", "dependencies")
 #: What :func:`_parse_pkg_info` reads beyond :data:`_METADATA_FIELDS`.
@@ -389,7 +400,7 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
-            provenance_source("sdist PKG-INFO", file=sdist_path.name),
+            core_metadata_source("sdist PKG-INFO", sdist_path.name),
             quiet_authors=declared_authors is not None,
         )
         _apply_declared_name(metadata, pyproject)

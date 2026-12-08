@@ -16,11 +16,16 @@ import email.message
 import logging
 import re
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from importlib.metadata import PackageMetadata
-from typing import TYPE_CHECKING
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
 
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import stated_claim
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.lfs_pointer import is_pointer_text
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license import classify_license, warn_unless_expression
 from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
@@ -254,6 +259,50 @@ def license_or_classifier(
     if index is None:
         return primary, False
     return licence, index == 1
+
+
+def core_metadata_source(label: str, container: str | None = None) -> cm.SourceRef:
+    """A Core-Metadata file read as *label* (``sdist PKG-INFO``, ``wheel
+    METADATA``, ``<name>.egg-info``), shown with *container* (the archive,
+    or the file in the folder) as today's entries name them."""
+    return cm.SourceRef(label=label, kind=cm.KIND_CORE_METADATA, container=container)
+
+
+#: The header each field is read from. ``urls`` (``Home-page`` and
+#: ``Project-URL``) and ``authors`` (``Author`` and ``Author-email``) have
+#: several, and a claim's location holds one: no location yet.
+CORE_METADATA_HEADERS: Final = MappingProxyType(
+    {
+        "name": "Name",
+        "version": "Version",
+        "description": "Summary",
+        "requires_python": "Requires-Python",
+        "keywords": "Keywords",
+        "dependencies": "Requires-Dist",
+    }
+)
+
+
+def core_metadata_claim(field: str, source: cm.SourceRef) -> cm.Claim:
+    """The claim that the Core-Metadata *source* states *field*, located at
+    its header (:data:`CORE_METADATA_HEADERS`)."""
+    located = replace(source, location=CORE_METADATA_HEADERS.get(field))
+    return stated_claim(field, located)
+
+
+def core_metadata_entry(field: str, source: cm.SourceRef) -> str:
+    """The entry of *field* as the Core-Metadata *source* states it, from
+    :func:`core_metadata_claim`: ``Source: <label> | File: <container>``,
+    today's entry having no ``Field``."""
+    return legacy_claim_entry(
+        core_metadata_claim(field, source), LegacyForm(field=NO_FIELD)
+    )
+
+
+def licence_source_text(source: cm.SourceRef) -> str:
+    """*source* as the plain string a licence entry starts from: the
+    licence entries are converted to claims in their own step."""
+    return provenance_source(source.label, file=source.container)
 
 
 def classifier_provenance(source: str) -> str:

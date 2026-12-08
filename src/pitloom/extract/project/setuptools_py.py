@@ -284,7 +284,7 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     # setuptools normalises these before it applies setup.cfg
     given = bool(value) if key in _NORMALISED else bool(raw)
     origin = FieldOrigin("setup.py", f"setup({label}=...)")
-    return stated_option(value, origin, given=given)
+    return stated_option(value, origin, key, given=given)
 
 
 def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOptions:

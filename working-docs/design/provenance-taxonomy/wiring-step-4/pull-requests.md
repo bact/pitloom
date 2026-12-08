@@ -29,6 +29,57 @@ No release from `main` in between, as for every step.
 
 ## PR 4.1: the conversion that changes no output
 
+Status (2026-12-09): built, not merged. Sites converted: P1, P2, P4 to
+P16 (P12 by its constant and the `dependencies` helper; P16's root name
+and version as `StandIn` records printed by `stand_in_entry`, its
+`pipdeptree` entry left to step 5). Left as it was: P3 (unreachable
+code, neither removed nor converted). Kept as plain strings, as
+planned: every licence entry. Shared helpers: `stated_claim`, `stated_entry` and
+`field_provenance(origin, field, kind)` in `core/field_origin.py`;
+`pyproject_entry` and `backend_entry` in
+`extract/project/_pyproject_fields.py`; `core_metadata_source` and
+`core_metadata_entry` in `extract/_core_metadata.py` (the three Core
+Metadata readers now take a `SourceRef`, so each field is its own
+claim); `version_file_claim` in `_setup_cfg_directives.py`. The version
+`unknown` written and read back is one constant
+(`core/stand_in_values.py`; ruled, Q4), the document-id inputs apart.
+`assignment-scan` is renamed `module-attribute` (Q1). The proof, run:
+the offline CLI on the 73 inputs of the corpus, copied out of the
+checkout, in both formats with `detail = "full"` and
+`SOURCE_DATE_EPOCH=1767225600`, on `main` (`908ca9ea`) and on this
+tree: 146 pairs, no difference in SBOM bytes, stderr or exit code; 71
+SBOMs each, 428 project entries on their main packages each (the two
+PDM `scm` fixtures give no version out of a repository). Then the two
+PDM `scm` fixtures with `PDM_BUILD_SCM_VERSION` set (4 pairs) and 6
+scratch inputs for P6 (`attr:`, `file:`, `tool.hatch.version.path`,
+the eight paths), P9 (two files) and P15 (a wheel) (12 pairs): no
+difference. P14 is held by a unit test (hook against CLI reader).
+
+Facets a claim carries in 4.1, where they differ from today's text
+(which `LegacyForm(field=...)` or `NO_FIELD` still prints): a `setup.py`
+keyword is `parsed` (Q7) at the keyword (`author`); a `setup.cfg` option
+at the key read (`metadata.author_email`, `metadata.summary`); a split
+author field `parsed`, `list-split`; `attr:` at its attribute, the line
+scan at `__version__`; Core Metadata at its header (`Name`, `Version`,
+`Summary`, `Requires-Python`, `Keywords`, `Requires-Dist`); the
+`dependencies` claim keeps the kind of its source beside the origin
+(`build-backend` on the hook route). Deferred to 4.2, each needing an
+output change or a model change:
+
+| Site | Planned facet | Why not in 4.1 |
+| --- | --- | --- |
+| P1, P8, P9, P10, P13, P15 `urls`; P8 `tool.poetry.homepage/...`; P9 `metadata.url/project_urls` both set | per-part entries, location `<table>.<label>` | one entry per label is an output change; the claim has no location meanwhile |
+| P9 authors from both keys, P10 and P15 authors, P7 and P8 two dependency keys | a location list | `SourceRef.location` holds one string (model change); the joined text stays as location for P7 and P8 |
+| P9 both files | two claims, one per file | `claim_entry` prints one source; one claim of joined labels, no location |
+| P10, P15 authors split | `parsed`, `list-split` | the readers do not report a split to the writer (a reader change); P9 does |
+| P4, P5 | the module file, `package-file`, `module-attribute`/`module-docstring`, `vcs-tag`, `Tool`; for Flit's version and PDM `file` the location `__version__` (PDM: or `VERSION`, as matched) | fit today's legacy rows (`read`, `build-backend`) by the plan; two techniques unregistered; the location belongs to the module file, which the claim cannot name yet (the source is `pyproject.toml` until the label changes), and pdm-backend does not say which name matched |
+| P9 readme by `file:` | the named file, `package-file`, `file-directive`, no location | the source would print the named file instead of `setup.cfg`: an output change; the claim stays `setup.cfg`, `manifest`, `metadata.long_description` |
+| P9 `setup.py` | technique `call-keyword` | not registered; the claim is `parsed` with none |
+| P10, P13, P15 | rule 7 label and container turned round | changes the printed `Source` and `File` |
+| P11, P12 | the archive as container | prints a `File` segment |
+| P14 | `Tool: hatchling <version>` | whether the hook has the version was not checked |
+| P16 | the `stand_ins` map (Q3) | output change |
+
 Each writer builds a `Claim` and prints it through
 `legacy_claim_entry(claim, LegacyForm(method, field, evidence))`
 (`src/pitloom/core/legacy_entry.py`), as the content-fact writers did

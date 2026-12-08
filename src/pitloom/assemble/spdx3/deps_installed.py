@@ -48,6 +48,7 @@ from pitloom.core.provenance import (
     provenance_segment,
     provenance_source,
 )
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata import core_metadata_license_with_source
 from pitloom.extract._extract_utils import pkg_meta_get
@@ -371,7 +372,7 @@ def _resolve_version(
     except PackageNotFoundError:
         pass
 
-    return "unknown", None
+    return UNKNOWN_VERSION, None
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals
@@ -408,7 +409,7 @@ def _enrich_from_installed(
     if (
         installed_version
         and target_version
-        and target_version != "unknown"
+        and target_version != UNKNOWN_VERSION
         and not is_same_version(installed_version, target_version)
     ):
         return set()
@@ -438,7 +439,7 @@ def _enrich_from_installed(
         repo_url = home_page
 
     version = dep_package.software_packageVersion
-    if version and version != "unknown":
+    if version and version != UNKNOWN_VERSION:
         dep_package.software_packageUrl = build_pypi_purl(dep_name, version)
 
     originators = _resolve_author_or_maintainer(pkg_meta, dep_name)

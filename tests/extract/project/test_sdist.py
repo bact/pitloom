@@ -21,6 +21,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import wheel_dist_info
+from pitloom.extract._core_metadata import core_metadata_source as _src
 from pitloom.extract.project import read_project
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
 from tests._raw_archive import write_raw_tar, write_raw_zip
@@ -114,10 +115,9 @@ def test_read_sdist_not_found(tmp_path: Path) -> None:
 
 
 def test_parse_pkg_info_minimal_fields_absent() -> None:
-    """A PKG-INFO with only ``Name``: every optional field (version,
-    summary, license, requires-python, urls, author, requires-dist) stays
-    unset and none of their provenance keys are populated."""
-    metadata = _parse_pkg_info("Metadata-Version: 2.1\nName: bare-pkg\n", "src")
+    """A PKG-INFO with only ``Name``: no optional field is set (version, summary,
+    license, requires-python, urls, author, requires-dist), no provenance key."""
+    metadata = _parse_pkg_info("Metadata-Version: 2.1\nName: bare-pkg\n", _src("src"))
     assert metadata.name == "bare-pkg"
     assert metadata.version is None
     assert metadata.description is None
@@ -127,17 +127,17 @@ def test_parse_pkg_info_minimal_fields_absent() -> None:
     # pylint: disable-next=use-implicit-booleaness-not-comparison
     assert metadata.authors == []
     assert metadata.dependencies == []
-    assert metadata.provenance == {"name": "src"}
+    assert metadata.provenance == {"name": "Source: src"}
 
 
 def test_parse_pkg_info_requires_python_provenance() -> None:
     """A present ``Requires-Python`` field is recorded with its own
     provenance entry."""
     metadata = _parse_pkg_info(
-        "Metadata-Version: 2.1\nName: pkg\nRequires-Python: >=3.10\n", "src"
+        "Metadata-Version: 2.1\nName: pkg\nRequires-Python: >=3.10\n", _src("src")
     )
     assert metadata.requires_python == ">=3.10"
-    assert metadata.provenance["requires_python"] == "src"
+    assert metadata.provenance["requires_python"] == "Source: src"
 
 
 def test_parse_pkg_info_project_urls_mixed_valid_invalid() -> None:
@@ -150,19 +150,19 @@ def test_parse_pkg_info_project_urls_mixed_valid_invalid() -> None:
         "Project-URL: no-comma-here\n"
         "Project-URL: Repository, https://example.com/repo\n"
     )
-    metadata = _parse_pkg_info(pkg_info, "src")
+    metadata = _parse_pkg_info(pkg_info, _src("src"))
     assert metadata.urls == {
         "Homepage": "https://example.com",
         "Repository": "https://example.com/repo",
     }
-    assert metadata.provenance["urls"] == "src"
+    assert metadata.provenance["urls"] == "Source: src"
 
 
 def test_parse_pkg_info_project_urls_all_invalid_leaves_urls_empty() -> None:
     """When every ``Project-URL`` entry lacks a comma, no ``urls`` end up
     populated and the ``urls`` provenance key is never set."""
     pkg_info = "Metadata-Version: 2.1\nName: url-pkg\nProject-URL: no-comma-here\n"
-    metadata = _parse_pkg_info(pkg_info, "src")
+    metadata = _parse_pkg_info(pkg_info, _src("src"))
     assert metadata.urls == {}
     assert "urls" not in metadata.provenance
 
@@ -171,7 +171,7 @@ def test_parse_pkg_info_author_unknown_is_skipped() -> None:
     """``Author: UNKNOWN`` (setuptools' placeholder for an absent author)
     must not be recorded as a real author."""
     pkg_info = "Metadata-Version: 2.1\nName: pkg\nAuthor: UNKNOWN\n"
-    metadata = _parse_pkg_info(pkg_info, "src")
+    metadata = _parse_pkg_info(pkg_info, _src("src"))
     # pylint: disable-next=use-implicit-booleaness-not-comparison
     assert metadata.authors == []
     assert "authors" not in metadata.provenance

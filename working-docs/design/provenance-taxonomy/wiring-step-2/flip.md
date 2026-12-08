@@ -101,7 +101,8 @@ below.
 | O-14 | casing | property names snake_case (record keys, field names, setting names); values kebab-case; a reason is `over-` and the setting's name with `_` as `-` | [flip-rulings.md](flip-rulings.md#names-and-words-of-the-run-record) |
 | O-15 | names in `default` | Pitloom's field names, as in `field`; never a property name of one SBOM format | same |
 | O-16 | words of `applies_to` | the ID registry's element-kind words plus what it lacks: `file`, `model`, `dataset`, `package`; a word added only when a default needs it; never a type name of one format (ruled 2026-12-09) | same |
-| O-17 | scope of a run record | every record carries its scope, the elements of the run that wrote it; an element of a fragment with no record is in no scope and gets no default (ruled 2026-12-09) | same |
+| O-17 | time limits | a setting like a size limit (`hub_timeout`); reason `over-hub-timeout`; `download-timeout` retired | same |
+| O-18 | scope of a run record | every record carries its scope, the elements of the run that wrote it; an element of a fragment with no record is in no scope and gets no default (ruled 2026-12-09) | same |
 
 ## Example: one GGUF model
 
@@ -235,7 +236,7 @@ Built in PR 2.3b (2026-12-09):
   steps 3, 5, 6). An area moves from the second to the first when it
   flips.
 - `applies_to` is `["file", "model"]` (O-16 as ruled). Every run record
-  carries its scope (O-17): `scope` with `namespace`, the document's id,
+  carries its scope (O-18): `scope` with `namespace`, the document's id,
   and `element`, the run's ids outside it (a registry's), each left out
   when empty. A merge folds records equal scope aside into one (the
   merged document's own when equal to it) whose scope reaches each run's
@@ -268,7 +269,7 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
 - No run record from the loom library. Its fragment has no
   `SpdxDocument`, the record's subject (RR-1), so it carries none; its
   measured dataset hash has neither an entry nor a default (O-13 names
-  no dataset). After a merge its elements are in no scope (O-17).
+  no dataset). After a merge its elements are in no scope (O-18).
 
 ### PR 2.4: two source outcomes
 

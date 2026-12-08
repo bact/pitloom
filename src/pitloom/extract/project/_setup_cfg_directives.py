@@ -19,11 +19,13 @@ import tokenize
 from collections.abc import Iterator
 from pathlib import Path
 
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license_detect import decode_text
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -151,21 +153,47 @@ def resolve_attr_directive(
         _, text = read_listed_file(project_dir, name, what)
         version = _read_version_attr(text, attr_name, name, what) if text else None
         if version:
-            return version, directive_source(name, "attr_directive")
+            return version, directive_source(name, "attr_directive", attr_name)
     return None, None
 
 
-def directive_source(name: str, method: str) -> str:
-    """The provenance of a version read by *method* from the file *name*,
-    inside the project: ``Source: <name> | Method: <method>``. *name* is
-    project-relative in POSIX form, or its base name when written absolute
-    (:func:`~pitloom.core.project.project_relative_or_fallback`), and goes
-    through :func:`~pitloom.core.provenance.provenance_source`."""
+#: Each old ``Method`` word of a version read from a project file -> the
+#: method class and technique of its claim (``None``: ``read``, not
+#: written).
+_VERSION_READS: dict[str, tuple[cm.MethodClass | None, str]] = {
+    "attr_directive": (cm.PARSED, cm.TECHNIQUE_MODULE_ATTRIBUTE),
+    "dynamic_extraction": (cm.PARSED, cm.TECHNIQUE_MODULE_ATTRIBUTE),
+    "file_directive": (None, cm.TECHNIQUE_FILE_DIRECTIVE),
+}
+
+
+def version_file_claim(name: str, method: str, location: str | None = None) -> cm.Claim:
+    """The claim that the project file *name* states the version at
+    *location* (the attribute, ``__version__``; ``None`` for a whole
+    file), read by the old *method* (``attr_directive``,
+    ``dynamic_extraction``, ``file_directive``). *name* is project-relative
+    in POSIX form, or its base name when written absolute
+    (:func:`~pitloom.core.project.project_relative_or_fallback`)."""
     path = Path(name)
-    source = project_relative_or_fallback(
-        posixpath.normpath(path.as_posix()), path.name
+    label = project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
+    method_class, technique = _VERSION_READS[method]
+    return cm.Claim(
+        field="version",
+        source=cm.SourceRef(label=label, kind=cm.KIND_PACKAGE_FILE, location=location),
+        asserter=cm.ORIGINATOR,
+        method=method_class,
+        technique=technique,
+        basis=cm.DECLARED,
     )
-    return provenance_segment(provenance_source(source), "Method", method)
+
+
+def directive_source(name: str, method: str, location: str | None = None) -> str:
+    """The provenance of a version read by *method* from the file *name*,
+    inside the project: ``Source: <name> | Method: <method>``, written from
+    :func:`version_file_claim` (today's entry has no ``Field``, whatever
+    the location)."""
+    claim = version_file_claim(name, method, location)
+    return legacy_claim_entry(claim, LegacyForm(method, NO_FIELD))
 
 
 def _resolve_cfg_version(
@@ -184,7 +212,9 @@ def _resolve_cfg_version(
 
     m = _DIRECTIVE_RE.match(raw)
     if not m:
-        return raw, "Source: setup.cfg | Field: metadata.version"
+        return raw, field_provenance(
+            FieldOrigin("setup.cfg", "metadata.version"), "version"
+        )
 
     directive, value = m.group(1), m.group(2).strip()
     if directive == "file":

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -172,6 +172,15 @@ the source kind of that name, and "gate" by the gate for a text match.
 Each name has to be checked against rule 2 of [README.md](README.md)
 (no word in two vocabularies) before the list is agreed.
 
+## Ruled 2026-12-09: a time limit is named for its setting
+
+`download-timeout` is to be retired. A time limit of a source is a setting
+of the run record, and the reason is `over-` and its name
+(`over-hub-timeout`), as for a size limit
+([flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record),
+O-17). Read, not ruled: the class of such a reason is `limit`, as
+`download-timeout`'s is. Not built.
+
 ## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
 
 Found while planning the model readers (read in the code by one
@@ -198,3 +207,37 @@ Not chosen: `file-unreadable` for all (its meaning would widen from
 access to content); nothing until a later step. Not built: neither word
 is in `core/claim/_vocab.py`. Not checked: which of the two each of the
 five `zipfile` cases is; each is sorted when the step is built.
+
+## Ruled 2026-12-09: a library that is present and does not behave
+
+The five `zipfile` cases above (E5 to E9 of
+[wiring-step-3/limits.md](wiring-step-3/limits.md)) fit neither
+`source-malformed` nor `format-unsupported` (the plan's reasoning: the
+archive may be sound, the format is not the cause, and `tool-missing` is
+for a library that is absent).
+
+**Ruled (owner, 2026-12-09):** a new reason.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `tool-incompatible` | not able | a library Pitloom needs is present and does not behave as Pitloom requires; `Note` names the library |
+
+`tool-missing` keeps its meaning (absent). The other options put to
+the owner, not chosen: widening `tool-missing`; an internal error that
+stops the run. Not built: the
+word is not in `core/claim/_vocab.py`.
+
+## Ruled 2026-12-09: a lock entry that cannot be used
+
+**Ruled (owner, 2026-12-09)**, with the outcome `partial` for a source
+some of whose entries were not used ([basis.md](basis.md#outcome-of-a-source);
+[wiring-step-5/questions.md](wiring-step-5/questions.md), question Q7):
+a new reason.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `entry-unusable` | not ruled | an entry of the source cannot be used (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+
+The class of `entry-unusable` was not ruled; it is for the builder to
+propose. A package pinned at several versions is not this reason: it is
+a conflict record (step 8). Not built.

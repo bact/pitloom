@@ -87,7 +87,6 @@ from typing import Any
 from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -105,6 +104,11 @@ from pitloom.extract.project._poetry_fields import (
     read_poetry_section,
     warn_wrong_type,
 )
+from pitloom.extract.project._pyproject_fields import (
+    PYPROJECT,
+    pyproject_entry,
+    pyproject_keys_entry,
+)
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,
@@ -116,7 +120,7 @@ from pitloom.messages.metadata import (
 log = logging.getLogger(__name__)
 
 #: The provenance of authors read from ``[tool.poetry].authors``.
-POETRY_AUTHORS_SOURCE = "Source: pyproject.toml | Field: tool.poetry.authors"
+POETRY_AUTHORS_SOURCE = pyproject_entry("authors", "tool.poetry.authors")
 
 # Matches "Name <email>", "Name", or "<email>"
 _AUTHOR_RE = re.compile(r"^(?P<name>[^<]*?)\s*(?:<(?P<email>[^>]+)>)?$")
@@ -223,7 +227,7 @@ def extract_poetry_metadata(
     )
     if deps_ignored:
         prov.pop("dependencies", None)
-    prov = {"name": _pyproject_source(name_field), **prov}
+    prov = {"name": pyproject_entry("name", name_field), **prov}
 
     metadata = ProjectMetadata(
         name=name,
@@ -258,11 +262,6 @@ def _project_table_name(data: dict[str, Any]) -> str:
     return name.strip() if isinstance(name, str) else ""
 
 
-def _pyproject_source(field: str) -> str:
-    """``"Source: pyproject.toml | Field: <field>"``."""
-    return provenance_segment(provenance_source("pyproject.toml"), "Field", field)
-
-
 def _dependencies_origin(poetry: dict[str, Any]) -> FieldOrigin | None:
     """Where ``[tool.poetry]`` states its dependencies (its ``extras``
     named too when declared), ``None`` when it does not."""
@@ -271,7 +270,7 @@ def _dependencies_origin(poetry: dict[str, Any]) -> FieldOrigin | None:
     fields = "tool.poetry.dependencies"
     if field_declared(poetry, "extras"):
         fields += ", tool.poetry.extras"
-    return FieldOrigin("pyproject.toml", fields)
+    return FieldOrigin(PYPROJECT, fields)
 
 
 def _build_poetry_provenance(
@@ -286,11 +285,11 @@ def _build_poetry_provenance(
     """Build :func:`extract_poetry_metadata`'s provenance dict."""
     prov: dict[str, str] = {}
     if version:
-        prov["version"] = "Source: pyproject.toml | Field: tool.poetry.version"
+        prov["version"] = pyproject_entry("version", "tool.poetry.version")
     if description:
-        prov["description"] = "Source: pyproject.toml | Field: tool.poetry.description"
+        prov["description"] = pyproject_entry("description", "tool.poetry.description")
     if readme:
-        prov["readme"] = "Source: pyproject.toml | Field: tool.poetry.readme"
+        prov["readme"] = pyproject_entry("readme", "tool.poetry.readme")
     prov.update(license_prov)
     # A container field's provenance is gated on the raw key's *presence*
     # in [tool.poetry], not on whether parsing it produced a non-empty
@@ -304,23 +303,22 @@ def _build_poetry_provenance(
         field_declared(poetry, key)
         for key in ("homepage", "repository", "documentation")
     ):
-        prov["urls"] = (
-            "Source: pyproject.toml"
-            " | Field: tool.poetry.homepage/repository/documentation"
+        prov["urls"] = pyproject_keys_entry(
+            "urls", "tool.poetry.homepage/repository/documentation"
         )
     origin = _dependencies_origin(poetry)
     if origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` in the caller.
-        prov["dependencies"] = field_provenance(origin)
+        prov["dependencies"] = field_provenance(origin, "dependencies")
     # Presence-gated like the container fields above, not truthy-gated --
     # see AGENTS.md's "``None``/absent vs ``[]``/``{}``" rule.
     if python_declared:
-        prov["requires_python"] = (
-            "Source: pyproject.toml | Field: tool.poetry.dependencies.python"
+        prov["requires_python"] = pyproject_entry(
+            "requires_python", "tool.poetry.dependencies.python"
         )
     if field_declared(poetry, "keywords"):
-        prov["keywords"] = "Source: pyproject.toml | Field: tool.poetry.keywords"
+        prov["keywords"] = pyproject_entry("keywords", "tool.poetry.keywords")
     return prov
 
 

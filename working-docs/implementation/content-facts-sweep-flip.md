@@ -63,7 +63,7 @@ no `--expect-shape-loss` was needed.
   loom runs; the tool counts it as `provenance-changed`, since the record
   (the size) was on both sides.
 - Run records: one in each of the 141 SBOMs that have an `SpdxDocument`,
-  the merge's included, each with its scope (O-17); none in the two loom
+  the merge's included, each with its scope (O-18); none in the two loom
   fragments, which have none. The merge of the three fixture fragments
   (none with a record) has one record, scoped to the merged document's
   own namespace: no fragment element is in it.

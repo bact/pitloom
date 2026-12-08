@@ -164,8 +164,12 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
         options["version"] = SetupOption(version, source or "", bool(version))
     description = metadata.get("description") or metadata.get("summary")
     if description is not None:
+        used = "description" if metadata.get("description") else "summary"
         options["description"] = stated_option(
-            _str_or_none(description), cfg_origin("metadata.description")
+            _str_or_none(description),
+            cfg_origin("metadata.description"),
+            "description",
+            location=f"metadata.{used}",
         )
     if "long_description" in metadata:
         readme = _resolve_cfg_file_directive(
@@ -174,14 +178,16 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
             "metadata.long_description",
         )
         options["long_description"] = stated_option(
-            readme, cfg_origin("metadata.long_description")
+            readme, cfg_origin("metadata.long_description"), "long_description"
         )
     if "classifiers" in metadata:
         classifiers = _resolve_cfg_file_directive(
             metadata["classifiers"].strip(), project_dir, "metadata.classifiers"
         )
         options["classifiers"] = stated_option(
-            _cfg_list(classifiers or ""), cfg_origin("metadata.classifiers")
+            _cfg_list(classifiers or ""),
+            cfg_origin("metadata.classifiers"),
+            "classifiers",
         )
     return options
 
@@ -237,12 +243,15 @@ def read_setup_cfg_options(
             options[key] = stated_option(
                 parse(sections[section][key]),
                 cfg_origin(field),
+                key,
+                location=f"{section}.{key}",
                 declared=section_declares_key(cfg, section, key),
             )
     if "install_requires" in sections["options"]:
         options["install_requires"] = stated_option(
             cfg_requirements(sections["options"]["install_requires"], project_dir),
             cfg_origin("options.install_requires"),
+            "install_requires",
             declared=section_declares_key(cfg, "options", "install_requires"),
         )
     if extras is not None:

@@ -57,11 +57,11 @@ was read from the code, not run.
 | Step | Area | Measured |
 | --- | --- | --- |
 | 2 | content facts: hash, size, count | this page |
-| 3 | model readers | 297 entries |
+| 3 | model readers ([plan](../wiring-step-3/model-readers.md): 84 writing sites, 26 entries dropped as no value in the SBOM; [rulings](../wiring-step-3/rulings.md)) | 297 entries |
 | 4 | project metadata ([plan](../wiring-step-4/project-metadata.md): 580 entries on 71 main packages counted as the 215 were, licence and lock entries included; 430 of them project metadata) | 215 entries |
-| 5 | dependencies and lock files | 368 entries |
-| 6 | Hub, Git and PyPI | about 19 sites |
-| 7 | licences: the typed modules wired, a record when there is no conclusion | 204 entries |
+| 5 | dependencies and lock files ([plan](../wiring-step-5/dependencies.md): 1946 entries on 774 dependency packages of the corpus run of step 4, 350 on 174 of an environment) | 368 entries |
+| 6 | Hub, Git and PyPI ([plan](../wiring-step-6/remote-routes.md): 20 Hub sites and 8 acquisition entries, run with the network stood in for; the Git route writes none) | 20 Hub sites (the first reading said about 19) |
+| 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
 | 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
 
@@ -228,7 +228,9 @@ its `not-measured` claim ([basis.md](../basis.md#outcome-of-a-source)).
      (`keras_version attribute (major version)`,
      `version (archive_version fallback)`, `(unparsed)`) moves to its own
      key: a fallback to the rule or technique, a part to `Change`, a read
-     status to `Note`.
+     status to `Note`. (Since: the one entry that named a part is
+     dropped with its field,
+     [../wiring-step-3/rulings.md](../wiring-step-3/rulings.md).)
    Not run in the inventory: the Hub, wheel, sdist and environment
    routes; each is listed when its area is wired.
 5. Ruled (owner, 2026-12-08): the records for the facts written nowhere

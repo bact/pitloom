@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 from pitloom._wheel_sbom_location import name_version_from_email_message
+from pitloom.core import claim as cm
 from pitloom.core.document import (
     UNKNOWN_NAME,
     ArchiveIdentity,
@@ -26,7 +27,6 @@ from pitloom.core.project import (
     ProjectMetadata,
     digest_fields,
 )
-from pitloom.core.provenance import provenance_source
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     read_metadata_headers,
@@ -35,7 +35,10 @@ from pitloom.core.wheel_dist_info import (
     wheel_members,
 )
 from pitloom.extract._core_metadata import (
+    core_metadata_entry,
     core_metadata_license_with_source,
+    core_metadata_source,
+    licence_source_text,
     parse_core_metadata_authors,
     parse_project_urls,
 )
@@ -123,25 +126,28 @@ def _populate_metadata_from_email(
     metadata: ProjectMetadata,
     provenance: dict[str, str],
     msg: email.message.Message,
-    source: str,
+    source: cm.SourceRef,
     author_splits: list[AuthorSplit] | None = None,
 ) -> None:
-    """Populate ProjectMetadata and provenance from parsed METADATA msg;
-    *author_splits* as for :func:`read_wheel`."""
+    """Populate ProjectMetadata and provenance from parsed METADATA msg,
+    each field's entry a claim of *source*; *author_splits* as for
+    :func:`read_wheel`."""
     raw_name, version = name_version_from_email_message(msg)
     name = stated_name(raw_name)
     if name:
         metadata.name = name
-        provenance["name"] = source
+        provenance["name"] = core_metadata_entry("name", source)
     if version:
         metadata.version = version
-        provenance["version"] = source
+        provenance["version"] = core_metadata_entry("version", source)
     if msg.get("Summary"):
         metadata.description = msg["Summary"]
     if msg.get("Requires-Python"):
         metadata.requires_python = msg["Requires-Python"]
 
-    license_name, license_source = core_metadata_license_with_source(msg, source)
+    license_name, license_source = core_metadata_license_with_source(
+        msg, licence_source_text(source)
+    )
     if license_name:
         metadata.license_name = license_name
         provenance["license"] = license_source
@@ -149,11 +155,11 @@ def _populate_metadata_from_email(
     reqs = msg.get_all("Requires-Dist")
     if reqs:
         metadata.dependencies = reqs
-        provenance["dependencies"] = source
+        provenance["dependencies"] = core_metadata_entry("dependencies", source)
 
     metadata.authors = parse_core_metadata_authors(msg, splits=author_splits)
     if metadata.authors:
-        provenance["authors"] = source
+        provenance["authors"] = core_metadata_entry("authors", source)
     metadata.urls = _parse_metadata_urls(msg)
 
 
@@ -259,7 +265,7 @@ def read_wheel(
     project_files: list[ProjectFile] = []
     provenance: dict[str, str] = {}
     archive = wheel_path_obj.name
-    source = provenance_source("wheel METADATA", file=archive)
+    source = core_metadata_source("wheel METADATA", archive)
 
     with open_wheel_zip(wheel_path_obj) as zf:
         members = wheel_members(zf, archive, log)

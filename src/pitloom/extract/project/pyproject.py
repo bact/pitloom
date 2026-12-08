@@ -51,6 +51,7 @@ from pitloom.extract.project._pyproject_fields import (
     confine_readme_file,
     extract_authors,
     extract_readme,
+    pyproject_entry,
     strip_missing_readme,
 )
 from pitloom.extract.project._pyproject_license import (
@@ -209,8 +210,8 @@ def read_pyproject(
     # vs ``[]``/``{}``" rule: `requires-python = ""` resolves to an empty (falsy)
     # SpecifierSet, PEP 621's equivalent of Poetry's `python = "*"`.
     if field_declared(project_data, "requires-python"):
-        provenance["requires_python"] = (
-            "Source: pyproject.toml | Field: project.requires-python"
+        provenance["requires_python"] = pyproject_entry(
+            "requires_python", "project.requires-python"
         )
 
     metadata = ProjectMetadata(

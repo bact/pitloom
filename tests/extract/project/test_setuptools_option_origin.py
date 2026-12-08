@@ -79,9 +79,11 @@ def _options(tmp_path: Path) -> list[SetupOptions]:
 def test_the_provenance_string_is_made_from_the_origin() -> None:
     origin = FieldOrigin("setup.cfg", "options.install_requires")
     text = "Source: setup.cfg | Field: options.install_requires"
-    assert field_provenance(origin) == text
-    option = stated_option(["a"], origin, given=False, declared=False)
-    assert option == SetupOption(["a"], text, False, False, origin)
+    assert field_provenance(origin, "dependencies") == text
+    option = stated_option(
+        ["a"], origin, "install_requires", given=False, declared=False
+    )
+    assert option == SetupOption(["a"], text, False, False, origin, option.claim)
     assert option_origin(option) is origin
 
 

@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The run records of a merge (RR-3, RR-4, O-11, O-17).
+"""The run records of a merge (RR-3, RR-4, O-11, O-18).
 
 A record reaches only elements that came in with it, and the set follows
 the merge (:class:`RunReach`):

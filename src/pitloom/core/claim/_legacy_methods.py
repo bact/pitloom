@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core.claim._techniques import (
+    TECHNIQUE_FILE_DIRECTIVE,
+    TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
 )
@@ -352,7 +354,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         READ,
-        technique="file-directive",
+        technique=TECHNIQUE_FILE_DIRECTIVE,
         kind=KIND_PACKAGE_FILE,
     ),
     claim_row(
@@ -361,7 +363,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         PARSED,
-        technique="assignment-scan",
+        technique=TECHNIQUE_MODULE_ATTRIBUTE,
         kind=KIND_PACKAGE_FILE,
     ),
     claim_row(
@@ -370,7 +372,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         PARSED,
-        technique="assignment-scan",
+        technique=TECHNIQUE_MODULE_ATTRIBUTE,
         kind=KIND_PACKAGE_FILE,
     ),
     claim_row(

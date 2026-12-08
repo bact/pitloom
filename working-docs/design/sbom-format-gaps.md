@@ -14,7 +14,9 @@ See also: [roadmap.md](roadmap.md),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md) (the G7
 view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
-[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics").
+[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
+on: the entries of the provenance claim model).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
@@ -442,53 +444,31 @@ declined or fixed entry with its outcome.
 - Status: noted
 - Date: 2026-12-03
 
-### FG-20 Nothing records the settings and defaults a run used
+### FG-20 A package element stands for a release while its digest is of one file
 
 - Format and version: SPDX 3.0.1
-- Element or property: `SpdxDocument` (nearest: `CreationInfo` `comment`,
-  `createdUsing`; neither has a structured form)
-- Fact to record: the settings in force in the run that changed what the
-  SBOM holds (`dataset_hash_size`, `model_extract_size`, `model_reader`:
-  `all` or `safe-only`, `size_number_limit`: `fixed`), also those that could
-  not act on the route, and the defaults a value has when it has no entry of
-  its own (a hash with no entry was measured by Pitloom: asserter `sbom-tool`,
-  method `derived`, technique `content-hash`, basis `measured`, for the
-  element types in `applies_to`: `file`, `model`)
-- Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
-  (id `<namespace>#RunRecord-1`), statement kind `run`, schema
-  `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
-  record equal to the merged document's and keeps a differing one with a
-  `scope` (`namespace`, `elements`); the loom library's fragment has no
-  `SpdxDocument` and none
-- Why imprecise: no property carries run settings or defaults, so a reader
-  of a bare SBOM cannot tell an absent hash from one skipped by a setting,
-  nor the basis of a hash that has no entry
-- Proposal: a way to attach tool settings and per-type defaults to a
-  document or its creation (for example a structured creation property), to
-  SPDX 3.1 [maintainer to add link and wording]
-- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
-  (the run record, RR-1 to RR-8)
+- Element or property: `software_Package` `verifiedUsing` (a `Hash`)
+- Fact to record: a dependency package is a release (a name and a
+  version), and a lock or the index lists one digest for each file of
+  it (many wheels and an sdist); the digest is of one of those files
+- Pitloom today: states the digest of one file (a wheel first, then the
+  lowest file name) as the package's; the claim's location names the file
+  entry used (ruled 2026-12-09, no conflict record, no `tie-break`:
+  [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md),
+  question Q3)
+- Why imprecise: no property says which artefact a package's digest is of,
+  or that the package stands for several; a reader takes the digest as
+  the package's, though another file of the release has another digest
+- Proposal: a way to state a digest per file of a release (a file element
+  with its own digest, related to the package), or a note of which file a
+  package's digest is of, to SPDX
+- Evidence: [wiring-step-5/hashes.md](provenance-taxonomy/wiring-step-5/hashes.md)
+  (H1, H2)
 - Status: noted
 - Date: 2026-12-09
 
-### FG-21 A value's source outcomes have no place beside it
+### FG-21 and FG-22
 
-- Format and version: SPDX 3.0.1
-- Element or property: any element property filled from a source Pitloom
-  tried (nearest: `comment`, an `Annotation`)
-- Fact to record: what became of each source consulted for a value: used,
-  refused, a reader not run (`reader-not-run`, paired with the setting
-  `model_reader`) or over a limit (`over-model-extract-size`), so a missing
-  value says which source was not read and why
-- Pitloom today: nothing written yet; designed as the `source_outcome` list (proposed, not ruled) of a
-  `fields/2` statement, one string per source, a `used` source no claim cites
-  listed too (PR 2.4); until then an unread model source is a stub with no
-  record of the outcome
-- Why imprecise: no property lists the sources tried and their outcomes;
-  absence of a value cannot state that a source was not read
-- Proposal: with FG-13, a way to record a source outcome on a value or an
-  element, to SPDX 3.1 [maintainer to add link and wording]
-- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
-  ("PR 2.4: two source outcomes")
-- Status: noted
-- Date: 2026-12-09
+Moved to [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md)
+(the run record's settings and defaults; a value's source outcomes), to
+keep this page within its size; the numbering goes on there.

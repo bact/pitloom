@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
+from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
@@ -28,24 +29,35 @@ from pitloom.core.requirements import flatten_optional_dependencies
 OPTIONAL_DEPENDENCIES_FIELD = "project.optional-dependencies"
 
 
+def extras_table(
+    label: str,
+    location: str = OPTIONAL_DEPENDENCIES_FIELD,
+    kind: cm.SourceKind = cm.KIND_MANIFEST,
+) -> cm.SourceRef:
+    """The extras' table *location* of the source *label*, of the kind
+    *kind* (``pyproject.toml``, ``project.optional-dependencies``)."""
+    return cm.SourceRef(label=label, kind=kind, location=location)
+
+
 def add_optional_dependencies(
     metadata: ProjectMetadata,
     optional: Mapping[str, Iterable[str]] | None,
     *,
     declared: bool,
-    own: str,
+    own: cm.SourceRef,
     quiet: bool = False,
-    field: str = OPTIONAL_DEPENDENCIES_FIELD,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
     wheel's ``Requires-Dist`` has them, self-references expanded.
 
-    *declared*: *field*, the extras' table, is in the raw data, even
-    empty; the ``dependencies`` provenance then names it and *own*, the
-    source it is in (``pyproject.toml``), next to the source and field the
-    base list came from. The ``WARNING:`` for an entry that cannot be used
-    names *field* without its ``project.`` prefix; *quiet* silences it.
+    *own* is the extras' table (:func:`extras_table`). *declared*: it is in
+    the raw data, even empty; the ``dependencies`` provenance then names
+    its location and its source, next to the source and field the base
+    list came from, of *own*'s kind. The ``WARNING:`` for an entry that
+    cannot be used names the location without its ``project.`` prefix;
+    *quiet* silences it.
     """
+    field = own.location or OPTIONAL_DEPENDENCIES_FIELD
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
@@ -55,10 +67,11 @@ def add_optional_dependencies(
     )
     if declared:
         base = _base_origin(metadata)
-        sources = dict.fromkeys(s for s in (base[0], own) if s)
+        sources = dict.fromkeys(s for s in (base[0], own.label) if s)
         fields = dict.fromkeys(f for f in (base[1], field) if f)
         metadata.record_dependencies_origin(
-            FieldOrigin(", ".join(sources), ", ".join(fields))
+            FieldOrigin(", ".join(sources), ", ".join(fields)),
+            own.kind or cm.KIND_MANIFEST,
         )
 
 

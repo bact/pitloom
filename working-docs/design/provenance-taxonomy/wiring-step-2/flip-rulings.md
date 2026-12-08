@@ -223,6 +223,17 @@ these stand.
   Proposed, not ruled: the four words; the ID registry's messages
   already name element kinds (`element_kind`), and where its words
   differ they are to be compared before the build.
+- **O-17, time limits** (2026-12-09). A time limit of a source is a
+  setting like a size limit (`hub_timeout`), and its reason follows
+  O-14: `over-hub-timeout`. The reason `download-timeout` is to be
+  retired, as `over-cap` is. Not chosen: keeping `download-timeout`,
+  one word for every time limit, which leaves the reader to guess
+  the setting. From the rulings above, not ruled again: the value is
+  written with its unit (`30 s`), and a time limit that only ends the
+  run with an error is not listed (RR-2). Not built; no claim is
+  written with a time limit today. Proposed, not ruled:
+  `pypi_timeout` for the lookup of a dependency; the list of time
+  limits is made when the Hub step is planned.
 
   Since: ruled 2026-12-09 (below): `file`, `model`, `dataset`,
   `package`, not `ai-model`.
@@ -232,7 +243,7 @@ words of `applies_to` are the ID registry's element-kind words plus what
 it lacks: `file`, `model`, `dataset`, `package`. A word is added only
 when a default needs it. (The hash default names `file` and `model`.)
 
-Ruled (owner, 2026-12-09), O-17, the scope of a run record: every run
+Ruled (owner, 2026-12-09), O-18, the scope of a run record: every run
 record carries its scope, the elements of the run that wrote it; an
 element from a fragment with no record (another tool's, one of 0.25.x)
 is in no scope and gets no default. Not chosen: one record for the merged

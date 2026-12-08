@@ -61,7 +61,7 @@ def extras_option(
         key: cfg_requirements(_extra_value(cfg, key), project_dir)
         for key in cased.options(EXTRAS_SECTION)  # a [DEFAULT] key is one too
     }
-    return stated_option(extras, cfg_origin(EXTRAS_SECTION))
+    return stated_option(extras, cfg_origin(EXTRAS_SECTION), "extras_require")
 
 
 def _extra_value(cfg: configparser.ConfigParser, key: str) -> str:

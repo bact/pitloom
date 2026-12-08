@@ -19,14 +19,23 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
+[wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the
+plan for wiring step 3, model readers) and
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (its rulings),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
+[wiring-step-5/dependencies.md](wiring-step-5/dependencies.md)
+(the plan for wiring step 5, dependencies and lock files),
+[wiring-step-6/remote-routes.md](wiring-step-6/remote-routes.md)
+(the plan for wiring step 6, the Hub, Git and PyPI address routes),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
 (the claim model built as code, 2026-12-08),
 [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code
 stage, step 2; its flip in [wiring-step-2/flip.md](wiring-step-2/flip.md),
 the rulings on the flip as recorded in
 [wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
+[wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
+step 7, licences),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
@@ -189,7 +198,9 @@ mapping targets; none is written into an SBOM.
    from the attribute name; config keys, CLI flags and stdout keys stay.
    Each key changes in its own area's output-change PR, so keys of areas
    not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
-   `fields/1` keep their spelling until then.
+   `fields/1` keep their spelling until then. The ruling as recorded:
+   [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
+   singular".
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.
@@ -239,6 +250,13 @@ mapping targets; none is written into an SBOM.
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
+
+An entry is about a value the SBOM holds (ruled by the owner; recorded
+on the step 4 page under 2026-12-08): a field that no element carries gets no entry, in any area, and
+no conflict record (ruled for `requires_python`, then confirmed for
+any such field, 2026-12-09)
+([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 
 ## Worked examples
 
