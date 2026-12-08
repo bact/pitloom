@@ -16,9 +16,8 @@ facts, by id), [release-gates.md](release-gates.md),
 [default-lookup.md](../default-lookup.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
-Sixteen questions; Q1 is ruled (owner, 2026-12-09), the other
-fifteen are not answered (Q16 was added the same day, with the
-owner's word that a marker's version may restart at 1). Rulings of 2026-12-09 on step 8
+Sixteen questions; two are ruled (owner, 2026-12-09): Q1, and Q16,
+which was added the same day. The other fourteen are not answered. Rulings of 2026-12-09 on step 8
 that this page cites were relayed by the coordinator; they are
 recorded since in
 [step 8, questions.md](../wiring-step-8/questions.md) and
@@ -359,9 +358,10 @@ technique is a new term better ruled on its own.
 
 ## Q16. Every marker restarts at version 1: when
 
-Blocks 9.4c. The owner's words (2026-12-09, quoted in full under Q1)
-end: "we can even restart every schema version to 1". That is a
-permission; what is done with it, and when, is not ruled.
+Blocked 9.4c. The owner's words (2026-12-09, quoted in full under Q1)
+end: "we can even restart every schema version to 1". That was a
+permission; the timing was asked here and is ruled, at the end of
+this question.
 
 Facts (read on `main` at 75c83e99, the unification line again at
 2ddbabf4): the markers sit behind constants
@@ -387,6 +387,12 @@ marker under the present host, and no comment prefix, equals a form
 (what an addition does to a version after the release) is unchanged.
 The `/2` and `/3` spellings on the pages stay: they say what is built
 or planned until 9.4c.
+
+**Ruled (owner, 2026-12-09): A.** The owner's words: "restart timing
+A". Every marker and comment-line kind goes to version 1 in one
+mechanical step 9 PR (9.4c), placed with the other id changes;
+in-flight PRs keep the numbers they have until then. Not chosen: B,
+C. Not ruled, this plan's own: the order after 9.3b. Not built.
 
 ## Settled by a page (no question)
 

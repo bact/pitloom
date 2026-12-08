@@ -48,7 +48,7 @@ date from that page, "taken" and "proposed" are that page's own words.
 | Id | Item | Source page | Standing | In this plan |
 | --- | --- | --- | --- | --- |
 | D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 |
-| D17 | every schema marker and comment-line kind may restart at version 1 | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | a permission the owner gave; whether and when is not ruled (proposed: one mechanical step 9 PR) | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 |
+| D17 | every schema marker and comment-line kind restarts at version 1, in one mechanical step 9 PR | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | ruled, the timing too (owner, 2026-12-09: "restart timing A"; Q16); in-flight PRs keep their numbers until then | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 (ruled) |
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 

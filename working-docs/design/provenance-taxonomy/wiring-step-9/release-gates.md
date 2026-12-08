@@ -68,7 +68,7 @@ renamed or reused. So before the tag:
 | RG-S1. Each marker written resolves at its address, in the form Q4 rules | after the docs build: the page or file exists for `fields/2`, `run/1`, `conflict/2` and step 8's three; a test compares the list with `SCHEMA_BASE` users |
 | RG-S2. The published schema accepts every statement of the sweep corpus and refuses one seeded fault per record kind | the generator's `--check` and a test; the format's own validator where one exists (a JSON Schema validator is a new test dependency: ask first, AGENTS.md "Boundaries") |
 | RG-S3. The version rule of Q5 is on the user page | read |
-| RG-S5. If Q16 is answered with a restart: no marker and no comment-line kind above version 1 is written | a test over the `SCHEMA_BASE` users and the comment prefixes (inventory M8, both copies of the prefix literal); the sweep corpus gives 0 lines with a higher number |
+| RG-S5. After the restart (ruled: Q16, A): no marker and no comment-line kind above version 1 is written | a test over the `SCHEMA_BASE` users and the comment prefixes (inventory M8, both copies of the prefix literal); the sweep corpus gives 0 lines with a higher number |
 | RG-S6. No version 1 marker under the present host, and no comment prefix, equals a form 0.25.x released | verified by 9.4c on SBOMs made by `v0.25.2` (0.25.x wrote under the old host `pitloom.dev`: to verify, not asserted here) |
 | RG-S4. Every SBOM of the corpus validates against SPDX (schema and SHACL) | `loom fragment validate`, as each step's proof; the publish workflow's hard gate stays |
 
