@@ -17,8 +17,15 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import project_document_id
+from pitloom.core import claim as cm
 from pitloom.core import project as project_module
-from pitloom.core.lock_origin import LockOrigin, lock_provenance, lock_seed_text
+from pitloom.core.internal_error import InternalError
+from pitloom.core.lock_origin import (
+    LockOrigin,
+    lock_claim,
+    lock_provenance,
+    lock_seed_text,
+)
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.extract.project import read_project
 
@@ -200,3 +207,31 @@ def test_merge_keeps_the_origin_with_its_provenance() -> None:
     filled = merge_project_metadata(ProjectMetadata(name="demo"), read)
     assert filled.locked_dependencies_origin == read.locked_dependencies_origin
     assert filled.locked_dependencies_seed() == read.locked_dependencies_seed()
+
+
+@pytest.mark.parametrize(("files", "origin", "expected"), _ROUTE_PARAMS)
+def test_each_lock_reader_gives_the_claims_facets(
+    tmp_path: Path, files: dict[str, str], origin: LockOrigin, expected: str
+) -> None:
+    """The claim behind ``locked_dependencies``, through each real reader:
+    the project's own statement (``originator``, ``declared``), read, no
+    technique, rule or note; ``pin-file`` for ``requirements.txt``."""
+    del expected
+    metadata, _config, _path = read_project(_write(tmp_path / "proj", files))
+    recorded = metadata.locked_dependencies_origin
+    assert recorded == origin
+    claim = lock_claim(recorded)
+    pin = origin.source == "requirements.txt"
+    kind: cm.SourceKind = cm.KIND_PIN_FILE if pin else cm.KIND_LOCK_FILE
+    assert claim == cm.Claim(
+        field="locked_dependencies",
+        source=cm.SourceRef(label=origin.source, kind=kind),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+    assert cm.effective_method(claim.asserter, claim.method) == cm.READ
+
+
+def test_a_lock_origin_of_no_known_method_is_an_internal_error() -> None:
+    with pytest.raises(InternalError, match="no known method"):
+        lock_claim(LockOrigin("uv.lock", "resolved"))

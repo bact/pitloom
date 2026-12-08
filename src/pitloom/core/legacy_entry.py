@@ -8,9 +8,10 @@
 A writer of a content fact builds a :class:`~pitloom.core.claim.Claim` and
 gives :func:`claim_entry` a :class:`LegacyForm`, the parts of today's
 string the claim's facets cannot give back (the old ``Method`` word, the
-old ``Field`` text, the old ``Evidence`` level). :func:`claim_entry` is the
-one place the entry's form is chosen: it checks the claim and composes
-today's string through :func:`~pitloom.core.provenance.provenance_source`,
+old ``Field`` text, the old ``Evidence`` level, a ``Note``).
+:func:`claim_entry` is the one place the entry's form is chosen: it
+checks the claim and composes today's string through
+:func:`~pitloom.core.provenance.provenance_source`,
 :func:`~pitloom.core.provenance.provenance_segment` and
 :func:`~pitloom.core.evidence.evidence_segment`, so every label and value
 is sanitised as before. :func:`record_claim` writes the entry under the
@@ -35,6 +36,7 @@ from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
     "NO_FIELD",
+    "PLAIN_FORM",
     "LegacyForm",
     "NoField",
     "claim_entry",
@@ -69,11 +71,19 @@ class LegacyForm:
             ``None``), :data:`NO_FIELD` for no segment.
         evidence: The old ``Evidence`` level, with the claim's reason for
             ``not_measured``; ``None`` for no ``Evidence`` segment.
+        note: The old ``Note`` text (``supersedes poetry.lock``), written
+            as given; ``None`` for no ``Note`` segment.
     """
 
     method: str | None = None
     field: str | NoField | None = None
     evidence: str | None = None
+    note: str | None = None
+
+
+#: The form of an entry with no ``Method``, ``Evidence`` or ``Note``, and
+#: the claim's location as its ``Field``.
+PLAIN_FORM: Final = LegacyForm()
 
 
 def _agrees(row: cm.LegacyMapping, claim: cm.Claim) -> bool:
@@ -122,9 +132,10 @@ def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
 
 def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     """*claim* as today's provenance entry: ``Source`` (the label as read,
-    sanitised), ``File`` (the container), ``Field``, ``Method``, ``Value``
-    (the claim's value, when it has one), then ``Evidence`` with
-    ``Reason``, each present as *form* and the claim give it.
+    sanitised), ``File`` (the container), ``Package`` (the claim's
+    package), ``Field``, ``Method``, ``Value`` (the claim's value),
+    ``Note`` (*form*'s), then ``Evidence`` with ``Reason``, each present as
+    *form* and the claim give it.
 
     Raises:
         pitloom.core.internal_error.InternalError: The claim breaks a rule
@@ -135,6 +146,8 @@ def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     """
     source = _checked_source(claim, form)
     entry = provenance_source(source.label, file=source.container)
+    if claim.package is not None:
+        entry = provenance_segment(entry, "Package", claim.package)
     field = _field_text(source, form)
     if field is not None:
         entry = provenance_segment(entry, "Field", field)
@@ -142,6 +155,8 @@ def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
         entry = provenance_segment(entry, "Method", form.method)
     if claim.value is not None:
         entry = provenance_segment(entry, "Value", claim.value)
+    if form.note is not None:
+        entry = provenance_segment(entry, "Note", form.note)
     if form.evidence is not None:
         entry = f"{entry} | {evidence_segment(form.evidence, claim.reason)}"
     return entry

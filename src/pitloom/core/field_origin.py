@@ -18,22 +18,23 @@ See also: :mod:`pitloom.core.lock_origin` (the same for a lock source) and
 
 from __future__ import annotations
 
-from typing import NamedTuple
+import dataclasses
+from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, claim_entry
 
 __all__ = [
     "FieldOrigin",
     "field_provenance",
     "origin_source",
+    "split_claim",
     "stated_claim",
     "stated_entry",
 ]
 
-#: The form of an entry with no ``Method``, ``Evidence`` or other ``Field``
-#: text than the claim's location.
-_PLAIN_FORM = LegacyForm()
+#: The registered technique of a text split into several values.
+_LIST_SPLIT: Final = "list-split"
 
 
 class FieldOrigin(NamedTuple):
@@ -65,8 +66,14 @@ def stated_claim(field: str, source: cm.SourceRef) -> cm.Claim:
     )
 
 
+def split_claim(claim: cm.Claim) -> cm.Claim:
+    """*claim* for a value split into several (authors): ``parsed``,
+    ``list-split``."""
+    return dataclasses.replace(claim, method=cm.PARSED, technique=_LIST_SPLIT)
+
+
 def stated_entry(
-    field: str, source: cm.SourceRef, form: LegacyForm = _PLAIN_FORM
+    field: str, source: cm.SourceRef, form: LegacyForm = PLAIN_FORM
 ) -> str:
     """:func:`stated_claim` written as today's entry, in *form*
     (``Source``, ``File`` for the container, ``Field`` for the location).

@@ -129,7 +129,7 @@ element). None was left unassigned.
 | D4 | 774 | 0 | 47 |
 | D5 | 215 | 0 | 8 |
 | D6 | 0 | 0 | 2 |
-| D7 | 167 | 170 | 7 |
+| D7 | 167 | 170 | 7 (6 in PR 5.1's proof) |
 | D8 | 16 | 6 | 0 |
 | D9 | 0 | 174 | 0 |
 | D10 | 0 | 0 | 1 |
@@ -144,6 +144,15 @@ elements and licence relationships (96 of them name a dependency with
 
 The assignment reads written keys, not code paths: D3's copies are told
 apart by their label only.
+
+D7's scratch count depends on the environment and on the scratch
+inputs, which were not kept: PR 5.1's proof (macOS, Python 3.10.19, the
+repository's `.venv`, scratch inputs rebuilt from the table below)
+counted 167 in the corpus, as here, and 6 in the scratch runs (`s1b` 3,
+`s2` 2, `s4` 1, `s1` none), against 7 here. Not traced; likely cause
+(read, not run): an installed copy gives authors only when its version
+matches the one chosen, so a rebuilt pin that differs from the
+installed version drops one.
 
 ### Sites the runs do not reach
 

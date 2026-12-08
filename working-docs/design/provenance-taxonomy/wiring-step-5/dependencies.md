@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 5: dependencies and lock files (plan; nothing built)
+# Wiring step 5: dependencies and lock files (plan; PR 5.1 built)
 
 See also: [inventory.md](inventory.md) (every writing site, the corpus
 run, each entry assigned to a site), [claims.md](claims.md) (the claim
@@ -28,9 +28,11 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
 
-Status (2026-12-09): a plan. No file under `src/`, `tests/`, `docs/`,
-`skills/` or `scripts/` was changed. Read and run at commit `5b267982`
-of `main`. Line numbers and counts are of that day; check them again
+Status (2026-12-09): PR 5.1 built, not merged (D1, D7, D9, D11 build
+typed claims and print today's strings; no output change; what it
+deferred: [pull-requests.md](pull-requests.md#pr-51-the-conversion-that-changes-no-output)).
+PR 5.0 and 5.2 not started. The plan below was read and run at commit
+`5b267982` of `main`. Line numbers and counts are of that day; check them again
 before use.
 
 ## Scope
