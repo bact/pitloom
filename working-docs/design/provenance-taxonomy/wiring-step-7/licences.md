@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 7: licences, the plan
 
 See also: [writers.md](writers.md) (who writes licence provenance
-today, W1 to W20, C1 to C3), [typed-run.md](typed-run.md) (the typed
+today, W1 to W21, C1 to C3), [typed-run.md](typed-run.md) (the typed
 modules beside today's reader), [no-record.md](no-record.md) (readings
 with no record; the entries without a `Rule`),
 [agreement-conflict.md](agreement-conflict.md) (where two sources are

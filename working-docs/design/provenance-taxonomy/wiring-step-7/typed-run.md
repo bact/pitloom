@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 7: the typed licence modules beside today's project reader
 
 See also: [licences.md](licences.md) (the step plan),
-[writers.md](writers.md) (the writers W1 to W20),
+[writers.md](writers.md) (the writers W1 to W21),
 [no-record.md](no-record.md) (cases built to show an outcome),
 [licence-statements-typed-digest.md](../../../implementation/licence-statements-typed-digest.md)
 (what `scripts/licence_sweep` already compared).
@@ -102,7 +102,8 @@ By what today writes and the rule the typed side gives:
 So on this corpus the wiring changes no licence value, and it changes
 the relationships of 19 elements (a concluded licence where today
 there is a declared one only: D5 and the direction of 2026-12-04) and
-the rule of all 59.
+the rule of all 59. The limit of these figures: the root on the project route, installed metadata off. They
+predict nothing for a dependency, a wheel, a model or a Hub route.
 
 ## Named fixtures
 
@@ -165,6 +166,7 @@ row is from the run.
    [questions.md](questions.md).
 5. **19 elements gain a concluded licence** by `sole-statement`. Not
    a disagreement on the value; it is the output change that D5 rules.
+   Counted for the root on the project route, installed metadata off only.
 6. **No fixture of the project route shows a conflict, a notice, a
    tie or a file of several texts.** Those are shown on built cases
    in [no-record.md](no-record.md) and

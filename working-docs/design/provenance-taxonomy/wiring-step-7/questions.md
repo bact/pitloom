@@ -58,7 +58,9 @@ element (the licence sweep reads all three places).
 ### Q2. One pull request or two for the reading and the form
 
 Measured: the reading moves relationships on 19 of 71 elements and a
-declared value on 1; the form changes every licence entry (207)
+declared value on 1 (counted for the root on the project route, installed metadata off;
+it predicts nothing for a dependency, a wheel, a model or a Hub
+route); the form changes every licence entry (207)
 ([licences.md](licences.md#the-pull-requests)). Searched: the step
 rule (content-facts.md, the two rulings above the step table) says
 "then one pull request changes that area's output".
@@ -190,12 +192,17 @@ tool of the source it lists.
 | Option | Example (tomli) |
 | --- | --- |
 | A. the stated value stands (a value read needs no tool); the file is in `agrees`; its match is not written | `Source: sdist PKG-INFO \| ... \| Basis: declared \| Agrees: LICENSE \| Value: MIT` |
-| B. the same, and an `agrees` entry may carry `method`, `technique`, `tool` | in the record: `"agrees": [{"label": "LICENSE", "kind": "package-file", "asserter": "originator", "basis": "declared", "method": "matched", "technique": "license-text", "tool": "licenseid==0.10.1"}]` |
+| B. the same, and an `agrees` entry may carry `method`, `technique`, `tool` | in the record: `"agrees": [{"source": "LICENSE", "kind": "package-file", "asserter": "originator", "basis": "declared", "method": "matched", "technique": "license-text", "tool": "licenseid==0.10.1"}]` |
 | C. the matched file stands; the stated value is in `agrees` | `Source: LICENSE \| ... \| Method: matched \| ... \| Agrees: sdist PKG-INFO \| Value: MIT` |
 
 Recommended: B. The stated value is the originator's own words and
 stands by the order of the sources; the match keeps its tool and
-technique, which a reader needs to judge it. B widens the ruled list
+technique, which a reader needs to judge it. The example writes the
+entry with the key names of a claim record (`source`, not `label`),
+so that a source has one shape everywhere: a suggestion of the
+reviewing session, for the owner to rule with this question; the
+ruling's own words are "its label, kind, asserter and basis". B
+widens the ruled list
 of what an `agrees` entry holds, so it needs the owner's word. No new
 key of B has more than one word.
 
