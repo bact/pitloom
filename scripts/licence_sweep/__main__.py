@@ -18,10 +18,14 @@ Usage::
     python scripts/licence_sweep --base MAIN --head TREE --out OUT
     python scripts/licence_sweep --out OUT --manifest OLD/manifest.jsonl
     python scripts/licence_sweep --out OUT --only 'case-*' --files 'probe/*'
+    python scripts/licence_sweep --base MAIN --head TREE --out OUT \\
+        --only 'typed:*' --files none                # the typed trial alone
 
 Written to ``OUT``: ``manifest.jsonl`` (the corpus), ``base.jsonl`` and
 ``head.jsonl`` (the records), ``counters.json`` and ``counters.txt``
-(the base tree's counters), and with two trees ``diff.json`` and
+(the base tree's counters), ``typed.json`` and ``typed.txt`` (what the
+typed licence modules conclude over the installed distributions and
+the sdist roots, in each tree) and with two trees ``diff.json`` and
 ``diff.txt`` (every record that moved, by kind of move, counts on top).
 The same trees and corpus write the same bytes. Stdout is ``KEY=VALUE``
 lines. Exit status: 1 when the sweep itself fails, else 0, whatever
@@ -62,6 +66,13 @@ from _sweep_report import render_counters
 from _sweep_run import Plan, SweepError, Tree, sweep_tree, write_records
 from _sweep_search import search_trial
 from _sweep_stated import stated_trials
+from _sweep_typed_report import (
+    render_typed,
+    typed_report,
+    typed_summary,
+    typed_trials,
+    unread_warnings,
+)
 from _sweep_wheels import wheel_trials
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -94,7 +105,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--only",
         action="append",
-        help="sweep only the targets whose label matches this glob (repeatable)",
+        help=(
+            "sweep only the targets, and the typed elements (typed:dist:<name> "
+            "<version>, typed:sdist:<path>), whose label matches this glob "
+            "(repeatable)"
+        ),
     )
     parser.add_argument(
         "--files", default="*", help="read only the licence files matching this glob"
@@ -137,6 +152,26 @@ def _corpus(args: argparse.Namespace) -> None:
         _write_json(args.out / "manifest-diff.json", moved)
 
 
+def _typed(args: argparse.Namespace, swept: dict[str, list[Any]]) -> None:
+    """Write what the typed licence modules conclude in each tree."""
+    report = typed_report(swept)
+    _write_json(args.out / "typed.json", report)
+    metas = {label: records[0] for label, records in swept.items()}
+    _write_text(args.out / "typed.txt", render_typed(report, metas))
+    for label, records in swept.items():
+        for kind in report:
+            found = typed_summary(records, kind)
+            _say(
+                tree=label,
+                typed=kind,
+                elements=found["elements"],
+                concluded=found["concluded"],
+                skipped=len(found["skipped"]),
+            )
+    for line in unread_warnings(report):
+        print(line, file=sys.stderr)
+
+
 def _sweep(args: argparse.Namespace, work: Path) -> None:
     trees = [Tree("base", args.base.resolve())]
     if args.head is not None:
@@ -158,12 +193,14 @@ def _sweep(args: argparse.Namespace, work: Path) -> None:
     found["trials"].update(wheel_trials(base))
     found["trials"].update(line_trials(base))
     found["trials"].update(stated_trials(base))
+    found["trials"].update(typed_trials(base))
     name = "the search for the next licence file (open decision 6)"
     found["trials"][name] = search_trial(r for r in base if r["record"] == "file")
     _write_json(args.out / "counters.json", found)
     _write_text(args.out / "counters.txt", render_counters(found, base[0]))
     for name, rows in found["lists"].items():
         _say(count=len(rows), counter=name)
+    _typed(args, swept)
     if "head" in swept:
         moves = diff_records(base, swept["head"])
         _write_json(args.out / "diff.json", moves)

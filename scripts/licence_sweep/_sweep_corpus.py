@@ -31,6 +31,7 @@ import json
 import posixpath
 import re
 import tarfile
+import zlib
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
@@ -244,7 +245,7 @@ def sdist_files(corpus_root: Path) -> Iterator[Found]:
         relative = path.relative_to(corpus_root).as_posix()
         try:
             yield from _sdist_members(path, relative)
-        except (tarfile.TarError, OSError, EOFError) as exc:
+        except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
             raise SweepError(
                 f"cannot read the sdist {relative}: {type(exc).__name__}"
             ) from exc
@@ -379,7 +380,7 @@ def _part(corpus_root: Path, part: str) -> bytes:
     refuse_hostile(part)
     try:
         raw = _fixture_part(corpus_root, part)
-    except (tarfile.TarError, OSError, EOFError, KeyError) as exc:
+    except (tarfile.TarError, OSError, EOFError, KeyError, zlib.error) as exc:
         raise SweepError(f"cannot read {part}: {type(exc).__name__}") from exc
     if len(raw) > MAX_BYTES:
         raise SweepError(f"cannot build a text from {part}: {_over_cap(len(raw))}")

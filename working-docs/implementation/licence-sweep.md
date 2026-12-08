@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-07
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,10 @@ ruled from this page), [adoption-0-10-1.md](licenseid/adoption-0-10-1.md) (the
 earlier sweep of 301 files), `scripts/licence_sweep/` (the harness),
 [licence-sweep-thresholds.md](licence-sweep-thresholds.md) (the thresholds,
 measured), [licence-sweep-licence-files.md](licence-sweep-licence-files.md)
-(a root's own licence files), `tests/scripts/test_licence_sweep*.py`.
+(a root's own licence files),
+[licence-statements-typed-measure.md](licence-statements-typed-measure.md)
+(the typed modules over real elements, before and after the rulings),
+`tests/scripts/test_licence_sweep*.py`.
 
 **Status:** the harness is built and changes no behaviour of Pitloom. The
 owner accepted three values on 2026-12-05 (near miss, "matches
@@ -36,6 +39,8 @@ licenseid update --source packaged          # once per environment
 .venv/bin/python scripts/licence_sweep --base MAIN --head TREE --out OUT
 .venv/bin/python scripts/licence_sweep --out OUT --manifest OLD/manifest.jsonl
 .venv/bin/python scripts/licence_sweep --out OUT --only 'case-*' --files 'probe/*'
+.venv/bin/python scripts/licence_sweep --base MAIN --head TREE --out OUT \
+    --only 'typed:*' --files none               # the typed trial alone
 ```
 
 `MAIN` and `TREE` are two checkouts (two git worktrees). Each tree runs in
@@ -67,6 +72,7 @@ Written to `OUT`:
 | `manifest.jsonl` | one line per licence file: shown path, kind, distribution and version, sha256, size |
 | `base.jsonl`, `head.jsonl` | the records of each tree, sorted; no machine path, no clock |
 | `counters.json`, `counters.txt` | the counters of the base tree, with the list behind each and the threshold trials |
+| `typed.json`, `typed.txt` | the typed licence modules over the installed distributions and the sdist roots: the counts of each tree, with two trees the elements that moved, and those that conclude nothing |
 | `diff.json`, `diff.txt` | with two trees: every record that moved, by kind of move, counts on top |
 
 Records: `file` (one licence file read alone: `read_license_text` with
@@ -78,14 +84,25 @@ distribution's file `own`, the reading with the licence its metadata
 states), `target` (one SBOM: its outcome and its `INFO:`, `WARNING:`
 and `ERROR:` lines) and `element` (declared and
 concluded licences, licence conflicts, and the provenance keys on the
-element, the relationship and the licence element).
+element, the relationship and the licence element) and `typed` (one installed distribution or
+sdist root with a `PKG-INFO`: each statement it makes about its
+licence, read alone by the typed modules' `read_statement()`, and what
+`conclude()` gives; `--only 'typed:dist:<name> <version>'` or
+`'typed:sdist:<path>'` chooses them; an sdist whose `PKG-INFO` is a link
+or over the cap gives a `typed-skipped` record with the reason, listed
+under "Not read" and named in a `WARNING: not read, ...` line on
+stderr). The typed modules are wired
+into nothing Pitloom writes: a `typed` record says what they would
+conclude, and stands beside the `element` records, which say what the
+SBOM holds.
 
 Kinds of move: record gained or lost; declared changed; concluded
 gained, lost or changed; conflict gained or lost; provenance key
 changed (a key appears on, or leaves, a role's licences); provenance
 value changed (same keys and licences, another value); root changed;
 stderr line changed; outcome changed; reading changed (per stated
-value, `own` among them); detection changed (LicenseID's rows). A record can be listed
+value, `own` among them); detection changed (LicenseID's rows); typed
+conclusion changed; typed statement changed. A record can be listed
 under several.
 
 Checked: `main` against this branch gives 0 moves and byte-identical
@@ -365,8 +382,11 @@ and the gate (D10).
 - Provenance is read from the `fields` Annotations; the `comment` text
   of an element is not compared. A licence element shared by several
   packages carries the provenance of one (`shared` in the record).
-- The harness imports one private name, `read_license_text` of
-  `pitloom.extract._license_text_match`, and keeps copies of five
+- The harness imports private names: `read_license_text` of
+  `pitloom.extract._license_text_match`, and for the typed trial
+  `read_statement`, `StatementSource`, `conclude`,
+  `license_from_classifiers`, `dist_license_files` and
+  `read_dist_info_text`. It keeps copies of five
   private values (the 256 KiB cap, the 100-character floor, the 0.85
   gate, the 0.8 fragment bound, the project route's file names) and of
   three private rules (the one-line statement, the `License-File`
