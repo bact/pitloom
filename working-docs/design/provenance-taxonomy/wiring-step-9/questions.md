@@ -81,8 +81,8 @@ The owner wrote again the same day:
 > it before, to be honest. we can even restart every schema version to 1"
 
 Ruled by those two statements (the points below were first this
-session's reading, told to the owner; the second statement confirms
-them):
+session's reading, told to the owner; the second statement, given in
+reply, is consistent with them and names none of them one by one):
 
 - No code recognises or reads any old form of a provenance
   annotation: a statement of 0.25.x under the old marker host,
