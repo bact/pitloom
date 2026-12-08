@@ -87,10 +87,15 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     only. Two keys of one object that escape to the same text are one
     entry, the later in key order (that function's rule).
 
-    For a ``fields`` provenance statement and an enrichment statement
-    only. Never the artifact-metadata statement, which keeps the text as
-    read (it is what undoes this escape), nor a statement naming elements
-    by ``spdxId``."""
+    For a ``fields`` provenance statement, an enrichment statement and a
+    conflict record only. Never the artifact-metadata statement, which
+    keeps the text as read (it is what undoes this escape), nor a
+    statement naming elements by an ``spdxId`` a fragment gave (a
+    unification statement): such an id may hold a control, and must stay
+    as the fragment spells it. A conflict record's ``ref`` is an id the
+    build minted (:func:`~pitloom.core.models.generate_spdx_id`, its
+    controls percent-encoded) or an SPDX individual's IRI: it holds none,
+    so the escape leaves it as is."""
     text = canonical_json(statement)
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)

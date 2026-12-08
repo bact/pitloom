@@ -32,8 +32,14 @@ and this project adheres to
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
 
+### Fixed
+
+- Invisible and bidi controls in a conflict record's candidate values and
+  sources are escaped as in other provenance statements ([#NNN])
+
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03
 
