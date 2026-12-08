@@ -60,7 +60,7 @@ was read from the code, not run.
 | 2 | content facts: hash, size, count | this page |
 | 3 | model readers ([plan](../wiring-step-3/model-readers.md): 84 writing sites, 26 entries dropped as no value in the SBOM; [rulings](../wiring-step-3/rulings.md)) | 297 entries |
 | 4 | project metadata ([plan](../wiring-step-4/project-metadata.md): 580 entries on 71 main packages counted as the 215 were, licence and lock entries included; 430 of them project metadata) | 215 entries |
-| 5 | dependencies and lock files | 368 entries |
+| 5 | dependencies and lock files ([plan](../wiring-step-5/dependencies.md): 1946 entries on 774 dependency packages of the corpus run of step 4, 350 on 174 of an environment) | 368 entries |
 | 6 | Hub, Git and PyPI | about 19 sites |
 | 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |

@@ -24,6 +24,8 @@ plan for wiring step 3, model readers) and
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md) (its rulings),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
+[wiring-step-5/dependencies.md](wiring-step-5/dependencies.md)
+(the plan for wiring step 5, dependencies and lock files),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
 (the claim model built as code, 2026-12-08),
 [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code
