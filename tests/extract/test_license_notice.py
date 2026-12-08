@@ -57,6 +57,9 @@ from tests.extract.license_statement_rows import (
     stated,
 )
 
+# Backslash paths, a byte order mark, tabs and line ends: every system.
+pytestmark = pytest.mark.platform
+
 _NAMES_APACHE = TEXT + "Licensed under the Apache License, Version 2.0\n"
 _NAMES_BOTH = _NAMES_APACHE + "and the Functional Source License, Version 1.1\n"
 
@@ -165,6 +168,75 @@ def test_a_plain_notice_is_a_test_of_shape_and_words() -> None:
     assert not is_plain_notice("Copyright HTTPS://EXAMPLE.ORG/TERMS 2020 Jane Doe")
     assert is_plain_notice("Copyright 2020 " + "J" * 285)
     assert not is_plain_notice("Copyright 2020 " + "J" * 286)
+
+
+_SIGN = chr(0xA9)
+#: Licence talk in any case: a word of a statement or a condition, a
+#: short licence name, a token shaped like an id, a token with ``@``
+#: that is no e-mail address.
+_LICENCE_TALK = {
+    "licensed-under": "Copyright 2020 ACME Inc. Licensed Under Apache",
+    "released-under": "Copyright 2020 ACME Inc. Released Under MIT",
+    "cc-id": "Copyright 2020 Jane Doe, CC-BY-NC-4.0",
+    "id": "Copyright 2020 Jane Doe, Apache-2.0",
+    "id-in-brackets": "Copyright 2020 Jane Doe (Apache-2.0)",
+    "id-of-parts": "Copyright 2020 Jane Doe, OGL-UK-3.0",
+    "id-capitals": "Copyright 2020 Jane Doe, EUPL1.2",
+    "id-capitals-v": "Copyright 2020 Jane Doe, EUPLv1.2",
+    "noncommercial": "Copyright 2020 Jane Doe, NonCommercial",
+    "public-domain": "Copyright 2020 Jane Doe, Public Domain",
+    "trade-secret": "Copyright 2020 Jane Doe, Trade Secret",
+    "free-to-redistribute": "Copyright 2020 Jane Doe, Free To Redistribute",
+    "nc": "(c) 2020 Jane Doe, NC",
+    "nc-sign": f"{_SIGN} 2020 Jane Doe, NC",
+    "at-no-dot": "Copyright 2020 Jane Doe GPL@3",
+    "at-end-dot": "Copyright 2020 Jane Doe, GPL@3.",
+    "at-no-local": "Copyright 2020 Jane Doe @example.org",
+    "at-twice": "Copyright 2020 Jane Doe NC@ACME@example.org",
+    "at-in-url": "Copyright 2020 Jane Doe https://jane@example.org/terms",
+    "at-slash": "Copyright 2020 Jane Doe GPL/jane@example.org",
+    "free-software": "Copyright 2020 Free Software Foundation, Inc.",
+    "sa": "Copyright 2020 Nestle SA",
+}
+#: Holders the licence talk above must not catch.
+_HOLDERS = {
+    "digit-first": "Copyright 2020 3M Company",
+    "number": "Copyright 2020 Studio 54 Ltd",
+    "letters-digit": "Copyright 2020 Web3 Labs",
+    "digit-hyphen": "Copyright 2020 7-Zip authors",
+    "year-range": "Copyright 2019-2024 Jane Doe",
+    "years": "Copyright 2020, 2021 Jane Doe",
+    "capitals": "Copyright 2020 ACME Inc. and IBM Corp.",
+    "nasa": "Copyright 2020 NASA",
+    "llc-gmbh": "Copyright 2020 ACME LLC, ACME GmbH",
+    "hyphen": "Copyright 2020 Jean-Paul Sartre",
+    "foundation": "Copyright 2020 The Apache Software Foundation",
+    "e-mail": "Copyright 2020 Jane Doe <jane@example.org>,",
+    "sign": f"{_SIGN} 2020 Jane Doe",
+}
+
+
+@pytest.mark.parametrize(
+    ("line", "plain"),
+    [
+        *((line, False) for line in _LICENCE_TALK.values()),
+        *((line, True) for line in _HOLDERS.values()),
+    ],
+    ids=[*_LICENCE_TALK, *_HOLDERS],
+)
+def test_licence_talk_in_any_case_is_no_plain_notice(line: str, plain: bool) -> None:
+    """Regression: a word in capitals, an id or a token with ``@`` passed
+    as plain. A word of the list in a holder's name (``Free``, ``SA``)
+    keeps the line too: a line kept costs less than a condition lost."""
+    assert is_plain_notice(line) is plain
+
+
+def test_a_text_with_no_notice_line_is_returned_as_given() -> None:
+    """Line ends and the missing last newline are kept, byte for byte."""
+    restricted = "Copyright 2020 Jane Doe; no resale"
+    assert not is_plain_notice(restricted)
+    for text in (f"{restricted}\r\nThe terms.", "The terms.\r\nNo notice."):
+        assert without_copyright_lines(text) == text
 
 
 @pytest.mark.parametrize("filler", [" ", "-", "a", "<", "a.b ", "; ", "x@y "])

@@ -206,22 +206,28 @@ Ruled by the owner after that review (2026-12-08) and built:
   Jane Doe. Not for commercial use." above the Apache header was taken
   out and the rest read 1.0 (run). Now a notice line goes only when it
   holds nothing else (`is_plain_notice()`): it is at most 300
-  characters; an e-mail address and a URL of a host alone aside, it has
-  no other URL; after its first year no sentence goes on (after `;`,
-  `:`, `|`, a `/` or a dash set off by spaces, the full stop of a word
-  that is no `Inc.` or `Ltd.`); every word in small letters is one a
-  notice is written with; and no word, in any case, is one of a
-  condition (`no`, `only`, `use`, `commercial`, ...). It errs towards
-  keeping the line: of the 184 distinct notice lines in the licence
-  files of the 174 distributions, 159 are plain and 25 stay (a holder
-  or project in small letters, `(see AUTHORS file)`, a notice wrapped
-  onto a second line, a Markdown link); such a file declares none. It
-  is a test of shape and of two word lists, so it is not closed: a
-  condition in words of neither list (`Jane Doe Keep Out`) and one in
-  a script with no case pass. A second review found the first form of
-  the test leaky (Title Case after a dash, words in `<>`, words before
-  the year) and slow (20 s for a line of 100 kB, a regular expression
-  that grew with the square of the line); both are fixed and pinned.
+  characters; an e-mail address (`x@y.z`, no `/`) and a URL of a host
+  alone aside, it has no other URL; after its first year no sentence
+  goes on (after `;`, `:`, `|`, a `/` or a dash set off by spaces, the
+  full stop of a word that is no `Inc.` or `Ltd.`) and no token is
+  shaped like a licence id (letters and a version after a hyphen,
+  `Apache-2.0`, `CC-BY-NC-4.0`; capitals and a version, `GPLv3`); every
+  word in small letters is one a notice is written with; and no word,
+  in any case, is one of a condition, a licensing statement or a short
+  licence name (`no`, `only`, `commercial`, `licensed`, `released`,
+  `under`, `terms`, `domain`, `secret`, `free`, `gpl`, `mit`, `nc`,
+  `sa`, ...). It errs towards keeping the line, a line kept costing
+  less than a condition lost: a holder with a word of the list stays
+  (`Free Software Foundation, Inc.`, `Nestle SA`), while `ACME`, `IBM`,
+  `LLC`, `Web3`, `3M` and `7-Zip` do not. Of the 184 distinct notice
+  lines in the licence files of the 174 distributions, 156 are plain
+  and 28 stay (a holder or project in small letters, the FSF's,
+  `(see AUTHORS file)`, a notice wrapped onto a second line, a Markdown
+  link); no conclusion of the 174 depends on them. It is a test of
+  shape and of two word lists, so it is not closed: a condition in
+  words of neither list (`Jane Doe Keep Out`, `Jane Doe, Apache`) and
+  one in a script with no case pass. A line of any length costs no
+  time: a longer one than 300 characters is not read.
 - **Any statement can block,** not only a licence file: a long
   `License` value that is an Apache header with a restriction is the
   same evidence as that text in a file.

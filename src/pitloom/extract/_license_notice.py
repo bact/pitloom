@@ -60,13 +60,40 @@ _HOLDER_WORDS: Final = frozenset(
     "der developers et file for gmbh inc individual its la le llc ltd of "
     "other others present project respective see team the to van von".split()
 )
-#: Words of a condition or restriction, in any case: a line that holds
-#: one is no plain notice.
+#: Words of a condition, a restriction or a licensing statement, and
+#: short names of licences, in any case: a line that holds one is no
+#: plain notice. ``free`` keeps ``Free Software Foundation`` in the text
+#: too: a line kept costs less than a condition lost.
 _CONDITION_WORDS: Final = frozenset(
-    "commercial confidential educational evaluation except internal may "
-    "military must no non not only permitted personal prohibited "
-    "proprietary research resale restricted shall unless use without".split()
+    "agpl bsd cc commercial confidential distributed distribution domain "
+    "educational evaluation except free gfdl gpl internal lgpl licence "
+    "licenced licences license licensed licenses licensing may military mit "
+    "mpl must nc nd no non noncommercial not only permission permitted "
+    "personal prohibited proprietary redistribute redistribution released "
+    "research resale restricted rights sa secret shall subject terms under "
+    "unless use without".split()
 )
+#: A token shaped like a licence id: letters and a version after a
+#: hyphen (``Apache-2.0``, ``CC-BY-NC-4.0``, ``MIT-0``), or capitals and
+#: a version (``GPLv3``, ``LGPL2``). A holder's ``Web3`` or ``7-Zip`` is
+#: none.
+_LICENCE_ID: Final = re.compile(
+    r"[A-Za-z]{2,12}(?:-[A-Za-z]{1,12}){0,4}-\d|[A-Z]{2,12}v?\d"
+)
+#: Characters a token is set off by: brackets, quotes, punctuation.
+_SET_OFF: Final = "<>()[]\"',;."
+
+
+def _is_email(token: str) -> bool:
+    """Whether *token* is an e-mail address: ``x@y.z``, no ``/``."""
+    local, _, host = token.partition("@")
+    return (
+        bool(local)
+        and "." in host.rstrip(_SET_OFF)
+        and "@" not in host
+        and "/" not in token
+    )
+
 
 #: A licence file's name: a licence word alone or set off by ``-``, ``_``
 #: or ``.``. ``NOTICE`` is none: it holds attribution, not terms.
@@ -84,29 +111,35 @@ _NOT_TEXT: Final = frozenset(
 
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
-    else. An e-mail address and a URL of a host alone are not read, nor
-    an ``All rights reserved`` at the end. It is plain when: it is no
-    longer than 300 characters; it has no other URL; after its first
-    year (in the whole line when it has none) no sentence goes on after
-    a ``;``, ``:``, ``|``, a ``/`` or a dash after a word, or the full
-    stop of a word that is no abbreviation of a holder (``Inc.``); every
-    word in small letters is one a notice is written with (``and``,
-    ``contributors``); and no word, in any case, is one of a condition
-    (``no``, ``only``, ``use``, ``commercial``).
+    else. An e-mail address (``x@y.z``) and a URL of a host alone are not
+    read, nor an ``All rights reserved`` at the end. It is plain when: it
+    is no longer than 300 characters; it has no other URL; after its
+    first year (in the whole line when it has none) no sentence goes on
+    after a ``;``, ``:``, ``|``, a ``/`` or a dash after a word, or the
+    full stop of a word that is no abbreviation of a holder (``Inc.``),
+    and no token is shaped like a licence id (``Apache-2.0``, ``GPLv3``);
+    every word in small letters is one a notice is written with (``and``,
+    ``contributors``); and no word, in any case, is one of a condition or
+    a licensing statement (``no``, ``only``, ``commercial``, ``licensed``,
+    ``under``, ``domain``) or a short licence name (``GPL``, ``MIT``,
+    ``NC``).
 
-    It errs towards "not plain": a holder in small letters is none. It
-    is a test of shape and of a word list, so a condition in words of
-    neither (``Jane Doe Keep Out``, a script with no case) passes."""
+    It errs towards "not plain": a holder in small letters is none, nor
+    one with a word of the list (``Free Software Foundation``). It is a
+    test of shape and of a word list, so a condition in words of neither
+    (``Jane Doe Keep Out``, a script with no case) passes."""
     if len(line) > _MAX_NOTICE_LINE:
         return False
-    tokens = [token for token in line.split() if "@" not in token]
+    tokens = [token for token in line.split() if not _is_email(token)]
     kept = [token for token in tokens if not _HOST_URL.match(token)]
     if any("://" in token for token in kept):
         return False
     read = _RESERVED.sub("", " ".join(kept))
     year = _YEAR.search(read)
     tail = _ABBREVIATION.sub(r"\1", read[year.end() :] if year else read)
-    if _GOES_ON.search(tail):
+    if _GOES_ON.search(tail) or any(
+        _LICENCE_ID.match(token.lstrip(_SET_OFF)) for token in tail.split()
+    ):
         return False
     words = _LETTERS.findall(read)
     if any(word.lower() in _CONDITION_WORDS for word in words):

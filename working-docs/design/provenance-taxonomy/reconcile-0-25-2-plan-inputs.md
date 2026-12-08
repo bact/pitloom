@@ -243,7 +243,11 @@ licence file: `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT`, alone or
 set off by `-`, `_` or `.`, at any depth. `NOTICE` is not in the list
 (ruled with it): a `NOTICE` holds attribution, not terms. Any other
 file that matches nothing gives no licence claim, with the `INFO:` line
-of its reading; the file itself stays in the SBOM. Measured (the
+of its reading; the file itself stays in the SBOM. As built, and not
+yet ruled by the owner: the code takes no name with an HTML or XML
+suffix as a licence file's (`LICENSE.html`, `COPYRIGHT.html`; `.md`
+and `.rst` are taken), and REUSE's
+`LICENSES/<id>.txt` files are not covered by this rule. Measured (the
 thresholds report, 28 real files that match nothing, split by hand
 into 12 licence-like and 16 prose):
 
