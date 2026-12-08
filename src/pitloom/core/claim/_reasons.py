@@ -1,0 +1,122 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The reasons of the claim model: their classes and the catalogue table.
+
+A ``Reason`` says why a source gave nothing. Six classes group the
+reasons (``reason.md``, ruled 2026-12-05); the class is a documented
+grouping and is never recorded. The reasons of a source that was read
+and gave no claim (the fifth outcome) are a second, separate list.
+:data:`CATALOGUE_TO_REASON` maps a message catalogue code to the reason
+that can stand behind it; a catalogue variant never enters an SBOM, so
+a variant maps like its family unless it has a reason of its own.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._vocab` (the reason and outcome
+lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Final, Literal
+
+from pitloom.core.claim._vocab import (
+    NO_CLAIM_REASONS,
+    OUTCOME_FAILED,
+    OUTCOME_INCONCLUSIVE,
+    OUTCOME_REFUSED,
+    REASON_ACCESS_DENIED,
+    REASON_DIR_UNLISTABLE,
+    REASON_DOWNLOAD_NETWORK_FAILED,
+    REASON_DOWNLOAD_TIMEOUT,
+    REASON_FILE_UNREADABLE,
+    REASON_LFS_POINTER,
+    REASON_OUTSIDE_PROJECT,
+    REASON_OVER_CAP,
+    REASON_READER_NOT_RUN,
+    REASON_TOOL_MISSING,
+    REASONS,
+)
+
+__all__ = [
+    "CATALOGUE_TO_REASON",
+    "REASON_CLASSES",
+    "REASON_TO_CLASS",
+    "ReasonClass",
+    "reason_class",
+    "reasons_of_class",
+    "reasons_of_outcome",
+]
+
+ReasonClass = Literal["fault", "limit", "policy", "denied", "reference", "not-able"]
+
+#: The six classes, in the order of the design page (names provisional).
+REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
+    "fault",
+    "limit",
+    "policy",
+    "denied",
+    "reference",
+    "not-able",
+)
+
+#: The class of each reason (never recorded).
+REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
+    {
+        REASON_OVER_CAP: "limit",
+        REASON_DOWNLOAD_TIMEOUT: "limit",
+        REASON_DOWNLOAD_NETWORK_FAILED: "fault",
+        REASON_LFS_POINTER: "reference",
+        REASON_FILE_UNREADABLE: "fault",
+        REASON_DIR_UNLISTABLE: "fault",
+        REASON_READER_NOT_RUN: "policy",
+        REASON_OUTSIDE_PROJECT: "policy",
+        REASON_TOOL_MISSING: "not-able",
+        REASON_ACCESS_DENIED: "denied",
+    }
+)
+
+#: The reason behind a message catalogue code, where one can stand behind
+#: a recorded outcome. A test holds the keys to the catalogue and the
+#: values to the reasons. ``library-missing`` and ``license-db-missing``
+#: are the "tool missing" cases of the design page.
+CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "over-cap": REASON_OVER_CAP,
+        "download-timeout": REASON_DOWNLOAD_TIMEOUT,
+        "download-network-failed": REASON_DOWNLOAD_NETWORK_FAILED,
+        "lfs-pointer": REASON_LFS_POINTER,
+        "file-unreadable": REASON_FILE_UNREADABLE,
+        "file-unreadable/outside-project": REASON_OUTSIDE_PROJECT,
+        "dir-unlistable": REASON_DIR_UNLISTABLE,
+        "library-missing": REASON_TOOL_MISSING,
+        "license-db-missing": REASON_TOOL_MISSING,
+    }
+)
+
+
+def reason_class(reason: str) -> ReasonClass | None:
+    """The class of *reason*, or ``None`` when it is not a reason."""
+    return REASON_TO_CLASS.get(reason)
+
+
+def reasons_of_class(class_name: str) -> tuple[str, ...]:
+    """The reasons of a class, in :data:`~pitloom.core.claim._vocab.REASONS`
+    order (none for an unknown class)."""
+    return tuple(r for r in REASONS if REASON_TO_CLASS.get(r) == class_name)
+
+
+def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
+    """The reasons an outcome may carry: ``refused`` and ``failed`` the
+    reasons of a source that gave nothing, ``inconclusive`` those of a
+    source read that gave no claim, any other outcome none."""
+    if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
+        return REASONS
+    if outcome == OUTCOME_INCONCLUSIVE:
+        return NO_CLAIM_REASONS
+    return ()

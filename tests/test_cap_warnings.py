@@ -119,6 +119,7 @@ _ALLOWED = {
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/ai_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
+    "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "core/lfs_pointer.py:LFS_POINTER_MAX_BYTES": "a format rule: longer is content",

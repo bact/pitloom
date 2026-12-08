@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,7 @@ produced it.
 | `core-metadata` | A Core Metadata file of the artefact itself or of the project tree. | `wheel METADATA`, `sdist PKG-INFO`, an in-tree `.egg-info`/`.dist-info` |
 | `lock-file` | A resolver's output. | `pylock.toml`, `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock` |
 | `pin-file` | A hand-kept list of exact pins. | `requirements.txt` |
-| `package-file` | A file inside the package or project the claim is about, other than the kinds above. | `LICENSE`, `CITATION.cff`, `codemeta.json`, a version file, a source file's header tags |
+| `package-file` | A file inside the package or project the claim is about, other than the kinds above; any shipped file that is not the manifest, a licence file inside a distribution included (ruled 2026-12-08: the kind says "shipped inside", which makes a text the originator's own). | `LICENSE`, `CITATION.cff`, `codemeta.json`, a version file, a source file's header tags |
 | `artifact-content` | The bytes of the one file the element *is*: its header, its embedded metadata, its content. | a model file name, `downloaded file`, a dataset file |
 | `artifact-name` | The described file's name. | `wheel filename`, a model's file name stem |
 | `pointer` | A small file that stands in for content stored elsewhere. | a Git LFS pointer |
@@ -63,7 +63,7 @@ produced it.
 | `repository` | The hosting repository: a file of it that is not part of the described artefact, or its refs (a branch or tag that names a commit; widened 2026-11-23, rule C). | Hub repository config files, `AUTHORS` |
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
-| `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is open (below, "Open points") |
+| `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is `package-file` (ruled 2026-12-08, below, "Open points") |
 | `config` | Pitloom's own configuration: `[tool.pitloom]`, a CLI flag, an Action input. | (none today; the file is named) |
 | `caller` | Code that calls Pitloom's library or SDK. | a caller script path |
 | `session` | The SBOM author's answer in an interactive session. | `SBOM author` |
@@ -402,16 +402,15 @@ up.
 ## Open points (2026-11-28)
 
 1. The kind of a licence file read from an installed `.dist-info`
-   (075195ea): `environment` (it was read from the environment, as
-   `installed metadata` is), or `package-file` with `Container:` the
-   `.dist-info` (it is a file of the package the claim is about). Its
-   label too: `installed metadata` with the file in `File`, as today, or
+   (075195ea): ruled 2026-12-08, `package-file` (a file shipped inside a
+   distribution; see the table above). Left: its `Container` and its
+   label: `installed metadata` with the file in `File`, as today, or
    the file's own name.
 2. Ruling C8: the keys of the row "a revision, and another was read"
    (two `Location` values, or a `Rule` with the revision asked for), and
    where on the element it sits (rule B).
-3. Ruling C7: which stand-ins are in the closed list
-   ([method.md](method.md), "Stand-ins").
+3. Ruling C7: the members of the closed list of stand-ins, to confirm
+   by a trace ([method.md](method.md), "Stand-ins").
 
 ## Mappings (loose)
 

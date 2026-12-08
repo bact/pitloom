@@ -86,9 +86,11 @@ format fixes that the model handles text, the wording is Pitloom's.
 field split into several authors by a rule that cannot tell `Doe, Jane`
 from a list is still the originator's statement, cut up; nothing is
 added, and the value does not move to `synthesized`. The doubt is shown
-in two places: the technique names the rule (`list-split`, or a name of
-its own: open), and a [Change](change.md) step says the value was
-divided. What the code does today (read at dfa11c14, not built to this
+in two places: the technique names the rule (`list-split`), and a
+[Change](change.md) step of kind `split` says the value was divided.
+**Ruled (owner, 2026-12-08):** the technique is `list-split` for every
+such split and the change kind is `split`; the word `split` in both is
+an allowed shared word. What the code does today (read at dfa11c14, not built to this
 rule):
 
 - The rule: an address field (`Author-email`) is split on `,` and
@@ -107,8 +109,7 @@ rule):
   `Method: parsed_author_list` (`assemble/spdx3/deps_originator.py`, `_emit_originator_provenance`);
   an ONNX `model_author` split on commas gets `comma_list`
   (`core/model_originators.py`, `COMMA_LIST_METHOD`). Both become `list-split` (the
-  mapping of 2026-11-14 to 2026-11-23; the technique names are open
-  again under C4).
+  mapping of 2026-11-14 to 2026-11-23, confirmed 2026-12-08).
 
 Rules that hang on the class:
 
@@ -118,7 +119,7 @@ Rules that hang on the class:
 - `matched` always carries `Tool`: the result depends on the tool's version
   and data.
 - The class gives the default [basis](basis.md) of an `sbom-tool`
-  claim (table above), so the two cannot disagree. `placeholder-root` is
+  claim (table above), so the two cannot disagree. `stand-in-root` is
   the exception: a structural stand-in is no claim about the world and has
   no basis.
 
@@ -135,6 +136,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `parsed` | `list-split` | one text split into several values | `comma_list`, `parsed_author_list` |
 | `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
 | `parsed` | `url-path` | an identifier picked out of the path of a URL the source states (added 2026-11-23: a dataset's id in the `repo_url` of a GGUF entry) | on `main`: `hub_dataset_id`, for a name |
+| `parsed` | `license-name` | a licence named in prose, looked up to its id (ruled 2026-12-08, below) | (new) |
 | `matched` | `license-text` | a licence text matched to an SPDX id | `licenseid_detection` |
 | `matched` | `content-type` | file content matched to a media type | `magika_content_detection` |
 | `derived` | `content-hash` | digest of the bytes read | (no entry today) |
@@ -148,7 +150,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
-| `synthesized` | `placeholder-root` | a root package standing for an environment | `synthetic environment root` |
+| `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Old values that need no technique, because another facet already says it:
 
@@ -172,10 +174,10 @@ Old values that need no technique, because another facet already says it:
 Ruled 2026-11-28 (C7 of [resweep-rulings.md](resweep-rulings.md)): **a
 stand-in is no claim.** Where a format requires a value that no source
 gives, Pitloom writes a stand-in; it says nothing about the world, so it
-has no asserter's statement behind it and no basis, as `placeholder-root`
+has no asserter's statement behind it and no basis, as `stand-in-root`
 already has none (above, "Rules that hang on the class"). The stand-ins
-form one small closed list, marked as such in the output; the members
-are open. A default source label (`Unknown source`, rule 5 of
+form one small closed list, marked as such in the output (the members:
+below). A default source label (`Unknown source`, rule 5 of
 [source.md](source.md)) is not a stand-in: it is a missing source, a
 fault to fix at the reader.
 
@@ -184,19 +186,21 @@ today):
 
 | Stand-in | Where | What the code does |
 | --- | --- | --- |
-| the root of an environment | `extract/env.py` (`read_environment`) | name `deployed-environment`, version `0.0.0`, provenance `Source: Pitloom generator \| Method: synthetic environment root`: today's `placeholder-root` |
+| the root of an environment | `extract/env.py` (`read_environment`) | name `deployed-environment`, version `0.0.0`, provenance `Source: Pitloom generator \| Method: synthetic environment root`: today's `stand-in-root` |
 | the name `unknown` of a wheel | `extract/wheel.py` (`read_wheel`) | `ProjectMetadata(name="unknown")` before the `.dist-info` is chosen; it stays when there is no own `.dist-info` or `METADATA` (`dist-info-missing`, `dist-info-ambiguous`, as a `WARNING:`: the `did` text, `messages/_wheels.py`, `_DIST_INFO_DID`; that the name survives into the SBOM was taken from that text, not traced) |
 | the name `unknown` of an sdist | `extract/project/sdist.py` (`read_sdist`); `extract/project/_sdist_pyproject.py` (`metadata_from_pyproject`) | no `PKG-INFO` and no `pyproject.toml`; or a `pyproject.toml` with no `name`. The `config-malformed` `did` text says an sdist whose `pyproject.toml` does not parse and that has no `PKG-INFO` "is named unknown" (`messages/_config.py`, `CONFIG_MALFORMED`) |
 | the version `unknown` | `assemble/spdx3/_document_main_package.py` (`build_main_package`) | `metadata.version or "unknown"` (and the same at other call sites, grep) |
 | a creation time of 1970 | `assemble/spdx3/_fragments_envelope.py` (`_NO_CREATED`, `finish_merge_document`) | `_NO_CREATED`, the start of 1970, when neither `SOURCE_DATE_EPOCH` nor a fragment gives one, with the `WARNING:` `datetime-missing` |
 
 **Ruled 2026-12-05 (owner), the marking.** A stand-in is marked by a
-technique of the family `placeholder-`, one name for each kind of
-value, a closed list of four: `placeholder-root` (the root of an
-environment), `placeholder-name` (the name `unknown`, of a wheel and of
-an sdist alike), `placeholder-version` (the version `unknown`) and
-`placeholder-created` (the creation time of 1970). Not taken: one name
-`placeholder` for all, with the field to tell which. The members are
+technique of the family `stand-in-`, one name for each kind of
+value, a closed list of four: `stand-in-root` (the root of an
+environment), `stand-in-name` (the name `unknown`, of a wheel and of
+an sdist alike), `stand-in-version` (the version `unknown`) and
+`stand-in-created` (the creation time of 1970). Not taken: one name
+`placeholder` for all, with the field to tell which. **Ruled (owner,
+2026-12-08):** the names are these; `placeholder` stays only as a value
+strength, a junk value a source wrote ([value-strength.md](value-strength.md)). The members are
 confirmed by a trace in the plan before the list is closed: every
 default of the table above, each run once to see that it reaches the
 SBOM, and a search for a site the table does not have.
@@ -209,10 +213,17 @@ name and version are written as held (`_document_main_package.py`,
 
 | Technique | Sites found |
 | --- | --- |
-| `placeholder-root` | `extract/env.py` (name `deployed-environment`, version `0.0.0`) |
-| `placeholder-name` | the constant `core.document.UNKNOWN_NAME`: `extract/wheel.py`, `extract/project/sdist.py` (two sites), `extract/project/_sdist_pyproject.py`. The code knows it already: `core.document.name_known` is false for it, and no PURL is written then |
-| `placeholder-version` | `"unknown"` written at six sites: the main package (`_document_main_package.py`, `core/document.py`), the environment document (`_document_deployed.py`), a model's package (`_document_model.py`, two sites) and **a dependency no lock or environment gives a version** (`deps_phantom.py`); read back as "no version" at six more (`deps.py`, `deps_pypi.py`, `deps_installed.py`, `core/models.py`) |
-| `placeholder-created` | `_fragments_envelope.py` (`_NO_CREATED`), with `datetime-missing` |
+| `stand-in-root` | `extract/env.py` (name `deployed-environment`, version `0.0.0`) |
+| `stand-in-name` | the constant `core.document.UNKNOWN_NAME`: `extract/wheel.py`, `extract/project/sdist.py` (two sites), `extract/project/_sdist_pyproject.py`. The code knows it already: `core.document.name_known` is false for it, and no PURL is written then |
+| `stand-in-version` | `"unknown"` written at six sites: the main package (`_document_main_package.py`, `core/document.py`), the environment document (`_document_deployed.py`), a model's package (`_document_model.py`, two sites) and **a dependency no lock or environment gives a version** (`deps_phantom.py`); read back as "no version" at six more (`deps.py`, `deps_pypi.py`, `deps_installed.py`, `core/models.py`) |
+| `stand-in-created` | `_fragments_envelope.py` (`_NO_CREATED`), with `datetime-missing` |
+
+**Ruled (owner, 2026-12-08): a version that no source gives is left
+absent in the SBOM; no stand-in is written.** `stand-in-version`
+describes what the code writes today (`"unknown"`) and is retired when
+that code changes; the change alters the output and needs the owner's
+word first. [value-strength.md](value-strength.md) says the same
+("it becomes an absent version").
 
 New against the table above: the version of a model's package and of a
 dependency. The version has no shared constant and no helper, as the
@@ -248,36 +259,25 @@ a technique.
 
 ## Open points (2026-11-28)
 
-1. Ruling C4: the technique name of a split by a rule that can be
-   wrong (`list-split` for every one, or one per rule), and whether its
-   step is a new kind of [Change](change.md) or an existing one.
-2. Ruling C7: the marking is answered (2026-12-05, "Stand-ins": four
-   `placeholder-` techniques). Left: the members, confirmed by a trace
+1. Ruling C7: the marking and the names are answered (2026-12-05 and
+   2026-12-08, "Stand-ins"). Left: the members, confirmed by a trace
    in the plan.
-3. Found 2026-12-08: a licence named in prose. A licence file that is
-   a sentence ("licensed under the Apache License, Version 2.0; see
-   `LICENSE.APACHE`") states the licence by its name. Read as a text it
-   is `matched` and wrong (packaging's pointer file: `similarity`
-   0.7441 to another licence; sweep). The tie-break ruled 2026-12-08
-   ([reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md))
-   already reads the name a notice holds. By "Choosing the class" it
-   falls between two steps: step 1 says a matcher on a reference set,
-   "by similarity", and a name looked up is not similarity; step 2
-   says a value inside free text, `parsed`, but the id is not a part of
-   the text, it is what the name stands for in LicenseID's list. Put
-   forward, then ruled: `parsed`, with a technique of its own (name open) and a
-   [Change](change.md) step from the name to the id, and `Tool`
-   carried as for `matched`, since the answer hangs on the list's
-   version. Then a pointer file is a statement of the originator
-   ([asserter-licence.md](asserter-licence.md)), `declared`, and not a
-   text match. **Ruled (owner, 2026-12-08): as put forward.** As
-   with C4, a rule that can be wrong keeps the class; the doubt is in
-   the technique and the step. Bounds for the plan: only a file named
-   as a licence file, only when its text matches no licence text; a
-   negation, or several names with no "either" or "or", gives no id
-   (the outcome "read, no claim" of [reason.md](reason.md)); the
-   technique's name; how the names of an "either ... or" sentence
-   become one expression.
+
+**Ruled (owner, 2026-12-08): a licence named in prose.** A licence file
+that is a sentence ("licensed under the Apache License, Version 2.0;
+see `LICENSE.APACHE`") states the licence by its name. It is `parsed`,
+technique `license-name` (beside `license-text`, class `matched`), with
+a [Change](change.md) step from the name to the id and `Tool` carried
+as for `matched`, since the answer hangs on the list's version. A
+pointer file is then a statement of the originator
+([asserter-licence.md](asserter-licence.md)), `declared`, and not a
+text match. A name read from a metadata field is `read`, with a
+`respelled` step and no technique. As with C4, a rule that can be wrong
+keeps the class; the doubt is in the technique and the step. Bounds for
+the plan: only a file named as a licence file, only when its text
+matches no licence text; a negation, or several names with no "either"
+or "or", gives no id (the outcome `inconclusive`, [reason.md](reason.md)); how the names of an
+"either ... or" sentence become one expression.
 
 ## Mappings (loose)
 
