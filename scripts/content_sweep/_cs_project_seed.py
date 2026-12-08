@@ -11,7 +11,7 @@ itself is never edited.
 Usage: ``_cs_project_seed.py TREE DEST MUTANT`` with MUTANT
 
 - ``unheld-empty``: the main package's provenance writes the fields no
-  element holds again (``UNHELD_PROJECT_FIELDS`` emptied): the entries of
+  element holds again (``RETIRED_FIELDS`` emptied): the entries of
   ``readme``, ``keywords`` and ``requires_python`` must come back as
   unexplained;
 - ``drop-name``: it writes no ``name`` entry: a loss.

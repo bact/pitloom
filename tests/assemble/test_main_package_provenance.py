@@ -21,7 +21,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.assemble.spdx3._main_package_provenance import (
-    UNHELD_PROJECT_FIELDS,
+    RETIRED_FIELDS,
     held_project_provenance,
 )
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
@@ -95,7 +95,7 @@ def test_held_entries_named_as_the_sbom_names_them() -> None:
     assert held["author"] is metadata.provenance["authors"]
     assert held["license"] == "Source: pyproject.toml | Field: project.license"
     assert isinstance(held["project_url.Source"], cm.ClaimEntry)
-    assert UNHELD_PROJECT_FIELDS.isdisjoint(held)
+    assert RETIRED_FIELDS.isdisjoint(held)
 
 
 def test_entries_of_values_the_package_lacks_are_left_out() -> None:

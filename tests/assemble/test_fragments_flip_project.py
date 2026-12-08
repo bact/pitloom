@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3._fragments_flip import (
@@ -31,6 +32,7 @@ from pitloom.assemble.spdx3._fragments_flip_project import (
     entry_kept,
     same_fact,
 )
+from pitloom.assemble.spdx3.fragments import _merge_comment
 from pitloom.core import claim as cm
 from pitloom.core.provenance import ProvenanceConfig
 
@@ -189,7 +191,32 @@ def test_the_comment_keeps_one_form_per_project_field() -> None:
         "Metadata provenance: license: Source: setup.cfg | Field: metadata.license\n"
         + new
     )
-    assert one_comment_form(old) == old
+    assert one_comment_form(old) == old.replace(
+        "readme: Source: setup.cfg | Field: metadata.long_description; ", ""
+    )
+
+
+_README = "readme: Source: setup.cfg | Field: metadata.long_description"
+_LICENSE = "license: Source: setup.cfg | Field: metadata.license"
+
+
+@pytest.mark.parametrize(
+    ("comment", "expected"),
+    [
+        (f"x\nMetadata provenance: {_README}", "x"),
+        (
+            f"Metadata provenance: {_README}; {_LICENSE}; keywords: Source: a",
+            f"Metadata provenance: {_LICENSE}",
+        ),
+        (f"Metadata provenance: {_LICENSE}", f"Metadata provenance: {_LICENSE}"),
+        ("Metadata provenance/2: requires_python: Source: a | Kind: manifest", ""),
+    ],
+    ids=["retired-alone", "retired-beside-kept", "kept-untouched", "retired-claim"],
+)
+def test_a_merged_comment_drops_the_retired_fields(comment: str, expected: str) -> None:
+    """Ruled 2026-12-09: a field Pitloom no longer writes leaves a merged
+    comment line, whichever line holds it; a line left empty goes."""
+    assert one_comment_form(comment) == expected
 
 
 _PROJECT = (
@@ -217,11 +244,8 @@ def _old_release(graph: list[dict[str, Any]], root: str) -> list[dict[str, Any]]
     return copied
 
 
-@pytest.mark.platform
-@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
-def test_a_merge_of_an_old_and_a_new_project_fragment(
-    old_first: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def _new_fragment(tmp_path: Path) -> dict[str, Any]:
+    """The SBOM of a small setuptools project, both forms, full detail."""
     project = tmp_path / "flipdemo"
     project.mkdir()
     (project / "setup.cfg").write_text(_PROJECT, encoding="utf-8")
@@ -232,7 +256,16 @@ def test_a_merge_of_an_old_and_a_new_project_fragment(
         offline=True,
         provenance=ProvenanceConfig(format="both", detail="full"),
     )
-    document = json.loads(out.read_text(encoding="utf-8"))
+    document: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
+    return document
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
+def test_a_merge_of_an_old_and_a_new_project_fragment(
+    old_first: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    document = _new_fragment(tmp_path)
     graph = document["@graph"]
     (sbom,) = [e for e in graph if e["type"] == "software_Sbom"]
     root = sbom["rootElement"][0]
@@ -254,7 +287,33 @@ def test_a_merge_of_an_old_and_a_new_project_fragment(
     assert "author" in fields[0]["field"]
     # The claim form's comment holds only what `minimal` keeps (none of
     # these plain manifest claims), so no `/2` entry covers an old one: the
-    # old line stays whole, nothing lost.
+    # old line stays, less the fields Pitloom no longer writes.
     (package,) = [e for e in merged if e.get("spdxId") == root]
     assert package["comment"].count("Field: metadata.name") == 1
     assert "Metadata provenance/2:" not in package["comment"]
+    for retired in ("readme:", "keywords:", "requires_python:"):
+        assert retired not in package["comment"]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        (None, f"Metadata provenance: {_README}", None),
+        (
+            f"Metadata provenance: {_README}; {_LICENSE}",
+            None,
+            f"Metadata provenance: {_LICENSE}",
+        ),
+        ("note", "note", "note"),
+        (None, None, "untouched"),
+    ],
+    ids=["only-retired", "one-side", "equal", "none"],
+)
+def test_a_merged_element_comment_drops_retired_fields(
+    first: str | None, second: str | None, expected: str | None
+) -> None:
+    package = spdx3.software_Package(
+        spdxId="urn:x:p", name="p", creationInfo="_:c", comment="untouched"
+    )
+    _merge_comment(package, first, second)
+    assert package.comment == expected

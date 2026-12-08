@@ -94,3 +94,21 @@ after   neither; no WARNING: [metadata-conflict] line for it
 before  {"source": "Source: sampleproject_installed_conflict.egg-info | File: PKG-INFO", "value": "1.0.1"}
 after   {"source": "Source: PKG-INFO | Kind: core-metadata | Location: Version | Container: sampleproject_installed_conflict.egg-info | Asserter: originator | Basis: declared", "value": "1.0.1"}
 ```
+
+## A version the manifest fills (a test's sdist, not in the corpus)
+
+`PKG-INFO` holds `Name: q6demo` only; the archived `pyproject.toml` states
+`version = "2.0"` (pinned by
+`tests/extract/project/test_project_claims_backends.py`,
+`test_a_version_the_manifest_fills_changes_the_ids`; the "before" run on
+`main` 4b589ae3, the library call with `offline=True`):
+
+```text
+before  software_packageVersion "unknown", no software_packageUrl
+        document https://spdx.org/spdxdocs/q6demo-5a864241-c866-5428-b1a4-de3bfb014c7d
+after   software_packageVersion "2.0", software_packageUrl "pkg:pypi/q6demo@2.0"
+        document https://spdx.org/spdxdocs/q6demo-942702d3-7377-588d-b083-0b250352dc99
+```
+
+Every `spdxId` of the SBOM is under the document's id, so every one
+changes.

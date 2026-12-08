@@ -21,7 +21,9 @@ The rule: the claim form is kept wherever it loses nothing.
   (:mod:`pitloom.assemble.spdx3._fragments_flip_project`). Else neither is
   preferred: the merge's conflict rule keeps the first and says so
   (``[fragment-conflict]``).
-- A merged comment: an entry of today's form goes only when the claims
+- A merged comment: an entry of a field Pitloom no longer writes
+  (``readme``, ``keywords``, ``requires_python``) goes from either line
+  (ruled 2026-12-09); an entry of today's form goes only when the claims
   standing for its field on a ``Metadata provenance/2:`` line keep it,
   by the same reading; an entry given twice is kept once; two different
   claims of one field both stay (nothing is lost); a provenance line left
@@ -37,8 +39,10 @@ import json
 from typing import Any
 
 from pitloom.assemble.spdx3._fragments_flip_project import entry_kept
+from pitloom.assemble.spdx3._main_package_provenance import RETIRED_FIELDS
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
+    ProvenanceCommentLine,
     read_provenance_comment_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
@@ -157,19 +161,50 @@ def _covered(name: str, text: str, claims: dict[str, list[ParsedClaim]]) -> bool
     return entry_kept(name, entry, readable, marks)
 
 
+def _claimed(lines: list[str]) -> dict[str, list[ParsedClaim]]:
+    """The claims of the ``Metadata provenance/2:`` lines of *lines*, by
+    field."""
+    claimed: dict[str, list[ParsedClaim]] = {}
+    for line in lines:
+        found = read_provenance_comment_line(line)
+        if found is None or found.prefix != CLAIM_COMMENT_PREFIX:
+            continue
+        for part in found.parts:
+            name, _, text = part.partition(": ")
+            claimed.setdefault(name, []).append(
+                parse_claim_string(unescape_comment_part(text), field=name)
+            )
+    return claimed
+
+
+def _kept_parts(
+    found: ProvenanceCommentLine,
+    claimed: dict[str, list[ParsedClaim]],
+    seen: set[str],
+) -> list[str]:
+    """The parts of the provenance line *found* that stay: not of a field
+    Pitloom no longer writes (ruled 2026-12-09), not given before (*seen*,
+    updated), and, on a line of today's form, not kept by a claim of
+    *claimed*."""
+    claims = found.prefix == CLAIM_COMMENT_PREFIX
+    parts = []
+    for part in found.parts:
+        name, _, text = part.partition(": ")
+        key = f"{found.prefix}{part}"
+        if name in RETIRED_FIELDS or key in seen:
+            continue
+        if claimed and not claims and _covered(name, text, claimed):
+            continue
+        seen.add(key)
+        parts.append(part)
+    return parts
+
+
 def one_comment_form(comment: str) -> str:
     """*comment* with one form per field (see the module): the lines that
     are not provenance kept as they are."""
     lines = comment.split("\n")
-    claimed: dict[str, list[ParsedClaim]] = {}
-    for line in lines:
-        found = read_provenance_comment_line(line)
-        if found is not None and found.prefix == CLAIM_COMMENT_PREFIX:
-            for part in found.parts:
-                name, _, text = part.partition(": ")
-                claimed.setdefault(name, []).append(
-                    parse_claim_string(unescape_comment_part(text), field=name)
-                )
+    claimed = _claimed(lines)
     seen: set[str] = set()
     kept: list[str] = []
     for line in lines:
@@ -177,17 +212,7 @@ def one_comment_form(comment: str) -> str:
         if found is None:
             kept.append(line)
             continue
-        claims = found.prefix == CLAIM_COMMENT_PREFIX
-        parts = []
-        for part in found.parts:
-            name, _, text = part.partition(": ")
-            key = f"{found.prefix}{part}"
-            if key in seen or (
-                claimed and not claims and _covered(name, text, claimed)
-            ):
-                continue
-            seen.add(key)
-            parts.append(part)
+        parts = _kept_parts(found, claimed, seen)
         if parts:
             kept.append(found.with_parts(parts))
     return "\n".join(kept)

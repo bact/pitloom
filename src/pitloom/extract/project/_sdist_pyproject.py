@@ -13,12 +13,12 @@ See also: :mod:`pitloom.extract.project.sdist` (the caller).
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import Any
 
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.extract._core_metadata import archive_container
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
@@ -124,7 +124,9 @@ def metadata_from_pyproject(
         dependencies=dependencies or [],
     )
     if name:
-        metadata.provenance["name"] = pyproject_name_entry(Path(sdist_name).name)
+        metadata.provenance["name"] = pyproject_name_entry(
+            archive_container(sdist_name)
+        )
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)

@@ -37,6 +37,7 @@ from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
+    archive_container,
     archive_metadata_source,
     core_metadata_authors_entry,
     core_metadata_entry,
@@ -436,14 +437,15 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     elif PYPROJECT in members.root:
         pyproject = _optional_pyproject(members.root[PYPROJECT], name)
 
-    declared_authors = _declared_authors(pyproject, sdist_path.name)
+    container = archive_container(sdist_path)
+    declared_authors = _declared_authors(pyproject, container)
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
-            archive_metadata_source(PKG_INFO, sdist_path.name, _LEGACY_PKG_INFO),
+            archive_metadata_source(PKG_INFO, sdist_path, _LEGACY_PKG_INFO),
             quiet_authors=declared_authors is not None,
         )
-        _apply_manifest(metadata, pyproject, sdist_path.name)
+        _apply_manifest(metadata, pyproject, container)
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name)
     else:

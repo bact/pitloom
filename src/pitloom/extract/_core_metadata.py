@@ -18,6 +18,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from importlib.metadata import PackageMetadata
+from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, NamedTuple
 
@@ -335,13 +336,27 @@ class CoreMetadataSource(NamedTuple):
         )
 
 
+def archive_container(archive: Path | str) -> str:
+    """The ``Container`` a claim names for a file read inside the wheel or
+    sdist at *archive*: today its file name as given.
+
+    To be replaced by the shared helper of the canonical archive name (the
+    PEP 427 or PEP 625 name rebuilt from the archive's own metadata, ruled
+    2026-12-09), so that a renamed archive gives the same SBOM; every
+    container of a project claim inside an archive comes from here."""
+    return Path(archive).name
+
+
 def archive_metadata_source(
-    file: str, archive: str, legacy_label: str
+    file: str, archive: Path | str, legacy_label: str
 ) -> CoreMetadataSource:
-    """The Core-Metadata *file* of the archive *archive* (an sdist's
-    ``PKG-INFO``, a wheel's ``METADATA``), named *legacy_label* by the
-    entries not converted yet."""
-    return CoreMetadataSource(file, archive, legacy_label, archive)
+    """The Core-Metadata *file* of the archive at *archive* (an sdist's
+    ``PKG-INFO``, a wheel's ``METADATA``): the container of its claims
+    (:func:`archive_container`), and *legacy_label* with the file name, as
+    the entries not converted yet name it."""
+    return CoreMetadataSource(
+        file, archive_container(archive), legacy_label, Path(archive).name
+    )
 
 
 def folder_metadata_source(file: str, folder: str) -> CoreMetadataSource:

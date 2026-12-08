@@ -36,16 +36,18 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 
-__all__ = ["UNHELD_PROJECT_FIELDS", "held_project_provenance"]
+__all__ = ["RETIRED_FIELDS", "SBOM_FIELD_NAMES", "URLS", "held_project_provenance"]
 
-#: The fields a project reader records that no element of the SBOM holds:
-#: their entries are not written (ruled 2026-12-08, Q8 point 2).
-UNHELD_PROJECT_FIELDS: Final = frozenset({"readme", "keywords", "requires_python"})
+#: The fields Pitloom no longer writes an entry for: no element of the SBOM
+#: holds their value (ruled 2026-12-08, Q8 point 2), on any element (a
+#: dataset's keywords are not written either). A merge drops them from a
+#: merged comment line too (ruled 2026-12-09).
+RETIRED_FIELDS: Final = frozenset({"readme", "keywords", "requires_python"})
 #: A reader's field of the URL table; written per part
 #: (:func:`~pitloom.core.field_origin.project_url_field`).
-_URLS: Final = "urls"
+URLS: Final = "urls"
 #: A reader's field name -> the SBOM's (a name is singular).
-_SBOM_NAMES: Final = {"authors": "author"}
+SBOM_FIELD_NAMES: Final = {"authors": "author"}
 
 
 def _held(field: str, metadata: ProjectMetadata, package: spdx3.Element) -> bool:
@@ -53,7 +55,7 @@ def _held(field: str, metadata: ProjectMetadata, package: spdx3.Element) -> bool
     for *field* (a field of a reader's name): ``False`` for a field no
     element holds, a version or description it has not, and authors with
     neither a name nor an address (no ``originatedBy``)."""
-    if field in UNHELD_PROJECT_FIELDS:
+    if field in RETIRED_FIELDS:
         return False
     if field == "version":
         return bool(getattr(package, "software_packageVersion", None))
@@ -94,10 +96,10 @@ def held_project_provenance(
     """
     held: dict[str, str] = {}
     for field, entry in metadata.provenance.items():
-        if field == _URLS:
+        if field == URLS:
             held.update(_url_entries(entry, used_url_labels(metadata.urls)))
         elif _held(field, metadata, package):
-            held[_SBOM_NAMES.get(field, field)] = entry
+            held[SBOM_FIELD_NAMES.get(field, field)] = entry
     if metadata.name == UNKNOWN_NAME and "name" not in metadata.provenance:
         mark = cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value=UNKNOWN_NAME)
         held = {"name": stand_in_mark(mark), **held}

@@ -135,10 +135,38 @@ in both formats and both detail levels, 356 runs a side: 0 unexplained;
 counts over the four settings), 206 added, 203 left the comment line
 (R-2s), 88 runs lost the version `unknown`, 20 stand-in marks, 16
 conflict sources in the claim form, 42 Annotation ids renumbered by an
-Annotation added or dropped by those; every other `spdxId` unchanged. Real
-examples: [output-change-examples.md](output-change-examples.md). The
-hand-drawn "after" forms below are kept as planned; where the build
-differs it says so in that page.
+Annotation added or dropped by those; every other `spdxId` unchanged in
+the corpus. Not in the corpus, and measured by a review: an sdist whose
+`PKG-INFO` lacks the version that its archived `pyproject.toml` states
+(Q6's reading order) gets that version, so its PURL, its document id and
+every `spdxId` change ([output-change-examples.md](output-change-examples.md),
+"A version the manifest fills"). Real examples:
+[output-change-examples.md](output-change-examples.md). The hand-drawn
+"after" forms below are kept as planned; where the build differs it says
+so in that page.
+
+Taken in the build, proposed and not ruled: the label `scm` of a PDM
+version made from the repository's tags; the comment form of a stand-in
+mark, `<field>: Technique: <technique>` on the `Metadata provenance/2:`
+line. Q3's example (`Stand-ins: name, version (stand-in-root)`) was
+left because that line is parts of `<field>: <claim string>` that a merge
+reads part by part (`_fragments_flip.one_comment_form`): a `Stand-ins`
+part would be a field of that name with no claim string, while
+`<field>: Technique: <technique>` reads as a claim of one key.
+
+Ruled (owner, 2026-12-09): a merged comment line leaves out the fields
+Pitloom no longer writes (`readme`, `keywords`, `requires_python`), from
+either line of either form; no backward compatibility. Built in the fix
+round of this PR (one constant, `RETIRED_FIELDS`).
+
+Ruled (owner, 2026-12-09): the `Container` of a wheel or an sdist is its
+canonical name rebuilt from its own metadata (PEP 427, PEP 625), never the
+file name as given. Not built yet: the shared helper is on another branch;
+every container of a project claim inside an archive comes from one
+function, `pitloom.extract._core_metadata.archive_container`, which gives
+the file name until then, and the two tests that a renamed archive gives
+the same SBOM are marked as expected to fail. This PR is not mergeable
+before the switch.
 
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the

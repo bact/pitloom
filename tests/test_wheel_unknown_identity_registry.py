@@ -173,6 +173,11 @@ def test_identity_seed_leaves_unseeded_uuid_unchanged() -> None:
     assert seeded not in (unseeded, compute_doc_uuid(*args, identity_seed="b.whl"))
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="the claims' Container is the file name until the shared helper "
+    "of the canonical archive name lands (archive_container)",
+)
 def test_named_wheel_unaffected_by_file_name(tmp_path: Path) -> None:
     def wheel(name: str) -> Path:
         path = tmp_path / name
@@ -181,13 +186,9 @@ def test_named_wheel_unaffected_by_file_name(tmp_path: Path) -> None:
             zf.writestr("a/__init__.py", "")
         return path
 
-    first = generate_wheel_sbom(wheel("a-1.0-py3-none-any.whl"))
-    second = generate_wheel_sbom(
+    assert generate_wheel_sbom(wheel("a-1.0-py3-none-any.whl")) == generate_wheel_sbom(
         wheel("a-1.0-py3-none-any.whl").rename(tmp_path / "renamed.whl")
     )
-    # only the claims' ``Container`` holds the wheel's file name
-    assert second != first
-    assert second.replace("renamed.whl", "a-1.0-py3-none-any.whl") == first
 
 
 def test_unknown_wheel_ids_follow_file_name(tmp_path: Path) -> None:

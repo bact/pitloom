@@ -276,7 +276,7 @@ def read_wheel(
     project_files: list[ProjectFile] = []
     provenance: dict[str, str] = {}
     archive = wheel_path_obj.name
-    source = archive_metadata_source("METADATA", archive, _LEGACY_METADATA)
+    source = archive_metadata_source("METADATA", wheel_path_obj, _LEGACY_METADATA)
 
     with open_wheel_zip(wheel_path_obj) as zf:
         members = wheel_members(zf, archive, log)

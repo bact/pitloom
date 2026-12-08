@@ -111,9 +111,10 @@ def build_main_package(
         name=metadata.name,
         creationInfo=spdx_ci,
     )
-    # A version no source gives is left absent (ruled 2026-12-08, Q4); the
-    # document id's own input "unknown" is apart (core.document).
-    if metadata.version and metadata.version != UNKNOWN_VERSION:
+    # A version no source gives is left absent (ruled 2026-12-08, Q4); one a
+    # source states is written, the word "unknown" too (no reader makes it
+    # up). The document id's own input "unknown" is apart (core.document).
+    if metadata.version:
         main_package.software_packageVersion = metadata.version
     # suppliedBy names who supplied the package, so only assert it for a named
     # person, organisation or generic agent -- not for a software agent (the

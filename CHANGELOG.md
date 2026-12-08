@@ -32,11 +32,14 @@ and this project adheres to
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
 - Project-metadata provenance is written as claims, one per URL label used;
-  readme, keywords and Python requirement get no entry ([#NNN])
+  readme, keywords and Python requirement get no entry, also after a merge ([#NNN])
 - A main package with no version has no `software_packageVersion`; stand-in
   values are marked under `stand_in` ([#NNN])
-- A differing Python requirement is no longer a conflict; an sdist fills what
-  `PKG-INFO` lacks from its `pyproject.toml` ([#NNN])
+- A differing Python requirement is no longer a conflict or warning ([#NNN])
+- An sdist fills a version, description or URLs `PKG-INFO` lacks from its
+  `pyproject.toml`; a version so found changes the PURL and every id ([#NNN])
+- `minimal` provenance keeps an sdist's and a wheel's Core Metadata claims
+  ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

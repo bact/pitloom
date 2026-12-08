@@ -15,6 +15,7 @@ reader's plain entries).
 from __future__ import annotations
 
 import io
+import json
 import tarfile
 from importlib.metadata import version
 from pathlib import Path
@@ -23,9 +24,11 @@ from typing import Any
 import pytest
 
 from pitloom._toml_io import load_toml_bytes
+from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract._core_metadata import archive_metadata_source
 from pitloom.extract.env import root_stand_ins
 from pitloom.extract.project._field_agreement import CONFLICT_CHECKED_FIELDS
@@ -37,6 +40,7 @@ from pitloom.extract.project._setuptools_options import (
 )
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import _pdm_entry, resolve_pdm_dynamic_version
+from pitloom.extract.project.pyproject_dynamic import prepare_dynamic_version
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
 from pitloom.extract.project.setuptools import read_setuptools
 
@@ -72,6 +76,27 @@ def test_flit_names_the_file_of_each_value(tmp_path: Path) -> None:
             " | Basis: declared",
         ),
     }
+
+
+def test_flit_gives_no_entry_for_a_blank_value(tmp_path: Path) -> None:
+    """A blank docstring and no version: nothing returned, so the caller
+    folds in no value and sets no source (the falsy-field guard that the
+    caller had is now the resolver's contract)."""
+    (tmp_path / "pyproject.toml").write_text(_FLIT, encoding="utf-8")
+    package = tmp_path / "fpkg"
+    package.mkdir()
+    (package / "__init__.py").write_bytes(b'"""  """\n')
+    data = load_toml_bytes(_FLIT.encode())
+    project = data["project"]
+    assert isinstance(project, dict)
+    assert not resolve_flit_dynamic_metadata(
+        tmp_path / "pyproject.toml", ["version", "description"]
+    )
+    _, dynamic, version_source, description_source = prepare_dynamic_version(
+        data, project, tmp_path / "pyproject.toml", quiet=True
+    )
+    assert (version_source, description_source) == (None, None)
+    assert dynamic == ["version", "description"]
 
 
 _PDM = (
@@ -200,6 +225,54 @@ def test_an_sdist_ignores_a_manifest_it_cannot_use(toml: str, tmp_path: Path) ->
     metadata = read_sdist(sdist, read_config=False).metadata
     assert metadata.urls == {}
     assert "urls" not in metadata.provenance
+
+
+def test_a_version_the_manifest_fills_changes_the_ids(tmp_path: Path) -> None:
+    """Q6: ``PKG-INFO`` names only, the archived manifest states the
+    version, which the package then has; the version is an input of the
+    document id, so the PURL, the document id and every ``spdxId`` differ
+    from an earlier release's (``unknown``, no PURL,
+    ``q6demo-5a864241-c866-5428-b1a4-de3bfb014c7d``)."""
+    path = tmp_path / "q6demo-2.0.tar.gz"
+    files = {
+        "PKG-INFO": "Metadata-Version: 2.1\nName: q6demo\n",
+        "pyproject.toml": '[project]\nname = "q6demo"\nversion = "2.0"\n',
+    }
+    with tarfile.open(path, "w:gz") as archive:
+        for name, text in files.items():
+            data = text.encode()
+            info = tarfile.TarInfo(f"q6demo-2.0/{name}")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    graph = json.loads(generate_project_sbom(path, offline=True))["@graph"]
+    namespace = "https://spdx.org/spdxdocs/q6demo-942702d3-7377-588d-b083-0b250352dc99"
+    (document,) = [e for e in graph if e["type"] == "SpdxDocument"]
+    (package,) = [e for e in graph if e.get("spdxId") == f"{namespace}#Package-1"]
+    assert document["spdxId"] == namespace
+    assert package["software_packageVersion"] == "2.0"
+    assert package["software_packageUrl"] == "pkg:pypi/q6demo@2.0"
+
+
+def test_a_stated_version_unknown_is_kept(tmp_path: Path) -> None:
+    """Q4 leaves absent a version no source gives; one a source states,
+    the word ``unknown`` too, is written with its claim."""
+    project = tmp_path / "said"
+    project.mkdir()
+    (project / "setup.cfg").write_text(
+        "[metadata]\nname = said\nversion = unknown\n", encoding="utf-8"
+    )
+    provenance = ProvenanceConfig(format="annotation", detail="full")
+    graph = json.loads(
+        generate_project_sbom(project, offline=True, provenance=provenance)
+    )["@graph"]
+    (package,) = [e for e in graph if e["type"] == "software_Package"]
+    assert package["software_packageVersion"] == "unknown"
+    assert "software_packageUrl" not in package
+    statements = [
+        json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"
+    ]
+    (fields,) = [s for s in statements if s.get("kind") == "fields"]
+    assert fields["field"]["version"]["location"] == "metadata.version"
 
 
 def test_an_sdist_with_no_pkg_info_names_its_container(tmp_path: Path) -> None:

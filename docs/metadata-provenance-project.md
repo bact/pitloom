@@ -36,7 +36,9 @@ An entry is about a value the SBOM holds. The Python requirement
 (`requires-python`), the keywords and the readme are read and have no
 property in the SBOM: they get no entry, and a disagreement on the Python
 requirement between two files (`setup.py` and `setup.cfg`, a project and
-its installed metadata) is no longer recorded or warned about.
+its installed metadata) is no longer recorded or warned about. A merge
+leaves them out of a merged comment line too
+([fragments](fragments.md)).
 
 The package's download location and home page come from the URL table by a
 fixed mapping:
@@ -71,11 +73,16 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `pyproject.toml` (`[project]`, `[tool.poetry]`) | `manifest` | the TOML key, a key that is not bare quoted as TOML quotes it (`project.urls."Bug Tracker"`) |
 | `setup.cfg` | `manifest` | the section and option (`metadata.author`) |
 | `setup.py` | `manifest` | the keyword of `setup()` (`author`), with `Method: parsed`, `Technique: call-keyword` |
-| `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive | `core-metadata` | the header (`Summary`, `Project-URL`) |
+| `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's file name (to become its canonical name, so that a renamed archive gives the same SBOM) | `core-metadata` | the header (`Summary`, `Project-URL`) |
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |
-| `scm` (a PDM version made from the repository's tags) | `repository` | none |
+| `scm` (a PDM version made from the repository's tags; the label is proposed, not settled) | `repository` | none |
+
+An sdist whose `PKG-INFO` lacks the version and whose `pyproject.toml`
+states one now has that version, and so a package URL; the version is an
+input of the document's id, so that id and every element id differ from
+an earlier release's SBOM of the same sdist.
 
 An sdist's `pyproject.toml` is the source with the archive as `Container`
 where its authors are taken (they keep their list form) and where
@@ -108,7 +115,8 @@ version: Source: src/sampleproject_flit/__init__.py | Kind: package-file | Locat
 
 A value Pitloom writes because the format wants one and no source gives it
 is no claim. The statement marks it in its own map, `stand_in`, field to
-technique, and the comment line as `<field>: Technique: <technique>`:
+technique, and the comment line as `<field>: Technique: <technique>` (this
+comment form is proposed, not settled):
 
 | Technique | Where |
 | --- | --- |

@@ -32,18 +32,19 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Final
 
+from pitloom.assemble.spdx3._main_package_provenance import (
+    RETIRED_FIELDS,
+    SBOM_FIELD_NAMES,
+    URLS,
+)
 from pitloom.core import claim as cm
+from pitloom.core.field_origin import project_url_field
 from pitloom.core.legacy_entry import states_same_fact
 
 __all__ = ["claims_standing_for", "entry_kept", "same_fact"]
 
-#: Today's field name -> the claim form's.
-_RENAMED: Final = {"authors": "author"}
-#: Today's URL table, and the prefix of its parts in the claim form.
-_URLS: Final = "urls"
-_URL_PART: Final = "project_url."
-#: Fields whose value no element holds: the claim form writes no entry.
-_NOT_HELD: Final = frozenset({"readme", "keywords", "requires_python"})
+#: The prefix of a URL table part in the claim form.
+_URL_PART: Final = project_url_field("")
 #: Today's label of an archive's Core Metadata file -> the file's name.
 _ARCHIVE_FILES: Final = {"sdist PKG-INFO": "PKG-INFO", "wheel METADATA": "METADATA"}
 #: The suffixes of a metadata folder today's label names.
@@ -54,9 +55,9 @@ def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
     """The fields of *names* (the claim form's) that stand for today's
     field *name*: the URL parts for ``urls``, the renamed field, else
     *name* itself."""
-    if name == _URLS:
+    if name == URLS:
         return [field for field in names if field.startswith(_URL_PART)]
-    new = _RENAMED.get(name, name)
+    new = SBOM_FIELD_NAMES.get(name, name)
     return [field for field in names if field == new]
 
 
@@ -103,11 +104,11 @@ def entry_kept(
     holds is kept by ruling; a stand-in by its mark; the URL table by its
     parts, none when the package uses no label; any other field by the
     claims of its name (:func:`same_fact`)."""
-    if name in _NOT_HELD:
+    if name in RETIRED_FIELDS:
         return True
     if name in stand_ins:
         return _marked(entry, stand_ins[name])
     standing = claims_standing_for(name, claims)
-    if name == _URLS and not standing:
+    if name == URLS and not standing:
         return True
     return bool(standing) and all(same_fact(entry, claims[f]) for f in standing)
