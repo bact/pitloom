@@ -127,6 +127,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "a size from the file system, content not read",
         "measured_stat",
     ),
+    _t("byte-count", DERIVED, "size counted from the bytes read"),
     _t(
         "tensor-element-sum",
         DERIVED,

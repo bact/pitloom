@@ -27,6 +27,7 @@ import pytest
 from pitloom.core.claim import (
     CONCLUSION_RULES,
     KIND_MANIFEST,
+    ClaimProblem,
     claim_problems,
     claim_string,
     conflict_problems,
@@ -109,22 +110,26 @@ def _records(
     return found
 
 
+def _codes(found: tuple[ClaimProblem, ...], prefix: str = "") -> list[str]:
+    return [f"{prefix}{problem.code}" for problem in found]
+
+
 def problems(found: ClaimRecords) -> list[str]:
-    """Every problem of *found*'s records, and of each claim read back from
-    its string."""
+    """The code of every problem of *found*'s records, and of each claim
+    read back from its string."""
     seen: list[str] = []
     for claim in found.claims:
-        seen += claim_problems(claim)
+        seen += _codes(claim_problems(claim))
         text = claim_string(claim)
         parsed = parse_claim_string(text, field=claim.field, element=claim.element)
-        seen += [f"parse: {problem.code}" for problem in parsed.problems]
-        seen += [f"read back: {problem}" for problem in claim_problems(parsed.claim)]
+        seen += _codes(parsed.problems, "parse: ")
+        seen += _codes(claim_problems(parsed.claim), "read back: ")
         if claim_string(parsed.claim) != text:
             seen.append("read back: the string differs")
     for outcome in found.outcomes:
-        seen += outcome_problems(outcome)
+        seen += _codes(outcome_problems(outcome))
     if found.conflict is not None:
-        seen += conflict_problems(found.conflict)
+        seen += _codes(conflict_problems(found.conflict))
     return seen
 
 
@@ -206,8 +211,11 @@ def test_the_harness_sees_a_broken_claim_and_record() -> None:
     unknown no-conclusion value (R15) are seen."""
     found = statement_claims(stated("MIT"), source=MANIFEST, tool=TOOL)
     broken = found._replace(claims=(replace(found.claims[0], method="read"),))
-    assert [p[:4] for p in problems(broken)] == ["R16:", "read"]
+    assert problems(broken) == [
+        "method-read-written",
+        "read back: method-read-written",
+    ]
     record = _records(CONCLUDED["differ"]).conflict
     assert record is not None
     unknown = ClaimRecords(conflict=replace(record, no_conclusion="made-up"))
-    assert [p[:4] for p in problems(unknown)] == ["R15:"]
+    assert problems(unknown) == ["no-conclusion-unknown"]

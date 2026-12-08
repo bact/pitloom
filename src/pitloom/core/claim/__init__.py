@@ -15,12 +15,19 @@ provisional names and the constants every module shares),
 :mod:`pitloom.core.claim._defaults` (default asserter and basis),
 :mod:`pitloom.core.claim._check` and
 :mod:`pitloom.core.claim._check_conflict` (the rules code can check),
-:mod:`pitloom.core.claim._string` (the claim string and JSON record) and
+:mod:`pitloom.core.claim._problems` (the problem record they report),
+:mod:`pitloom.core.claim._string` (the claim string and JSON record),
+:mod:`pitloom.core.claim._text` (the marker of a claim string in memory),
+:mod:`pitloom.core.claim._fields` (the versions of a ``fields`` statement
+and their readers) and
 :mod:`pitloom.core.claim._legacy` (today's values in the new model). This
 package re-exports the public names of each; import them from here, never
 from a ``_`` module, outside this package.
 
-Nothing Pitloom writes reads this module yet.
+Nothing Pitloom writes is in the claim form yet. The readers of a
+provenance map (:mod:`pitloom.core.evidence`, the ``minimal`` detail
+filter) and the provenance comment's reader tell the two forms apart with
+:class:`ClaimText` and the comment's prefix.
 
 See also: the design pages of the claim model (the provenance taxonomy).
 """
@@ -47,6 +54,15 @@ from pitloom.core.claim._defaults import (
     effective_method,
     licence_slot,
 )
+from pitloom.core.claim._fields import (
+    FIELDS_KIND,
+    FIELDS_SCHEMA_V1,
+    FIELDS_SCHEMA_V2,
+    FieldsStatement,
+    fields_statement_version,
+    parse_claim_record,
+    parse_fields_statement_v2,
+)
 from pitloom.core.claim._legacy import (
     LEGACY_MAPPINGS,
     UNMAPPED_LEGACY,
@@ -54,6 +70,7 @@ from pitloom.core.claim._legacy import (
     legacy_lookup,
     normalise_legacy_method,
 )
+from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem
 from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
     REASON_CLASSES,
@@ -76,16 +93,7 @@ from pitloom.core.claim._records import (
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
-    PROBLEM_BAD_SEPARATOR,
-    PROBLEM_BAD_VALUE,
-    PROBLEM_EMPTY,
-    PROBLEM_NO_KEY,
-    PROBLEM_NO_SOURCE,
-    PROBLEM_NUMBERING,
-    PROBLEM_REPEATED_KEY,
-    PROBLEM_UNKNOWN_KEY,
     ParsedClaim,
-    StringProblem,
     claim_record,
     claim_string,
     parse_claim_string,
@@ -98,6 +106,7 @@ from pitloom.core.claim._techniques import (
     technique_for_was,
     techniques_of_class,
 )
+from pitloom.core.claim._text import ClaimText, claim_text
 from pitloom.core.claim._vocab import (
     AI_AGENT,
     ASSERTERS,
@@ -275,15 +284,21 @@ __all__ = [
     "ChangeKind",
     "ChangeSteps",
     "Claim",
+    "ClaimProblem",
+    "ClaimText",
     "ConflictGrade",
     "ConflictRecord",
     "DECLARED",
     "DECLARED_LICENSE_SLOT",
     "DERIVED",
     "DETECTED",
+    "FIELDS_KIND",
+    "FIELDS_SCHEMA_V1",
+    "FIELDS_SCHEMA_V2",
     "FIELD_DEFAULTS",
     "FIELD_DEFAULTS_BY_KEY",
     "FieldDefault",
+    "FieldsStatement",
     "GRADES",
     "Grade",
     "INCOMPATIBLE",
@@ -345,14 +360,7 @@ __all__ = [
     "Outcome",
     "PARSED",
     "PASSED_OVER",
-    "PROBLEM_BAD_SEPARATOR",
-    "PROBLEM_BAD_VALUE",
-    "PROBLEM_EMPTY",
-    "PROBLEM_NO_KEY",
-    "PROBLEM_NO_SOURCE",
-    "PROBLEM_NUMBERING",
-    "PROBLEM_REPEATED_KEY",
-    "PROBLEM_UNKNOWN_KEY",
+    "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
     "READ",
@@ -403,7 +411,6 @@ __all__ = [
     "SourceRef",
     "StandIn",
     "StandInTechnique",
-    "StringProblem",
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_LICENSE_NAME",
@@ -417,17 +424,21 @@ __all__ = [
     "claim_problems",
     "claim_record",
     "claim_string",
+    "claim_text",
     "conflict_problems",
     "default_asserter",
     "default_basis",
     "effective_method",
+    "fields_statement_version",
     "is_kebab_case",
     "legacy_counts",
     "legacy_lookup",
     "licence_slot",
     "normalise_legacy_method",
     "outcome_problems",
+    "parse_claim_record",
     "parse_claim_string",
+    "parse_fields_statement_v2",
     "reason_class",
     "reasons_of_class",
     "reasons_of_outcome",

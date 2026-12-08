@@ -260,6 +260,18 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         DERIVED,
         technique="element-count",
         kind=KIND_ARTIFACT_CONTENT,
+        variant="whole array",
+    ),
+    claim_row(
+        _MR,
+        "array_length",
+        ORIGINATOR,
+        DECLARED,
+        READ,
+        kind=KIND_ARTIFACT_CONTENT,
+        variant="header budget",
+        note="the read stopped inside the array: the length the header "
+        "states (written with Evidence: declared)",
     ),
     claim_row(
         _MR,

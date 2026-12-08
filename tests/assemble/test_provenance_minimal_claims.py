@@ -1,0 +1,220 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the ``minimal`` detail filter on an entry in the claim form
+(:class:`~pitloom.core.claim.ClaimText`): it drops an entry only when it is
+a plain statement of a transparent manifest (the owner's ruling of
+2026-12-08), and its parity with today's rule over the legacy mapping and
+the golden file of the model readers.
+
+See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`,
+``tests/assemble/test_annotation_provenance_core.py`` (today's form).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from pathlib import Path
+
+import pytest
+
+from pitloom.assemble.spdx3._provenance_encoders import filter_high_signal
+from pitloom.core.claim import (
+    LEGACY_MAPPINGS,
+    READ,
+    ChangeSteps,
+    Claim,
+    ClaimText,
+    SourceRef,
+    claim_string,
+    legacy_lookup,
+)
+from pitloom.core.claim._legacy_methods import LegacyMapping
+from pitloom.core.provenance import parse_provenance_value
+
+pytestmark = pytest.mark.platform  # reads the golden file
+
+_GOLDEN = Path(__file__).parents[1] / "fixtures" / "aimodels" / "provenance-golden.json"
+#: A plain statement of a transparent manifest: the one entry dropped.
+_PLAIN = Claim(
+    field="name",
+    source=SourceRef(label="pyproject.toml", kind="manifest", location="project.name"),
+    asserter="originator",
+    basis="declared",
+)
+#: The labels of today's transparent sources, as the writers spell them, and
+#: two that are not.
+_TRANSPARENT_LABELS = (
+    "pyproject.toml",
+    "Hatchling build backend",
+    "setup.cfg",
+    "setup.py",
+    "wheel METADATA",
+    "sdist PKG-INFO",
+    "Hugging Face Hub",
+)
+_LANDS = ("claim", "rule")
+_OTHER_LABELS = ("README.md", "model.gguf")
+
+
+def _kept(entry: str) -> bool:
+    return bool(filter_high_signal({"f": entry}))
+
+
+def _marked(claim: Claim) -> ClaimText:
+    return ClaimText(claim_string(claim))
+
+
+def test_a_plain_statement_of_a_transparent_manifest_is_dropped() -> None:
+    assert not _kept(_marked(_PLAIN))
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["setup.py, setup.cfg", "PYPROJECT.TOML", "pyproject.toml (dynamic)"],
+    ids=["two-manifests", "case", "qualifier"],
+)
+def test_a_transparent_label_is_read_as_today(label: str) -> None:
+    source = dataclasses.replace(_PLAIN.source or SourceRef(label=""), label=label)
+    assert not _kept(_marked(dataclasses.replace(_PLAIN, source=source)))
+
+
+#: Each condition of the ruling, the only one that fails: the entry is kept.
+_ONE_FAILS: dict[str, dict[str, object]] = {
+    "asserter": {"asserter": "other-party"},
+    "basis": {"basis": "detected"},
+    "method": {"method": "parsed"},
+    "technique": {"technique": "list-split"},
+    "change": {"change": ChangeSteps(written="MIT License", kinds=("respelled",))},
+    "superseded": {"superseded": "GPL-2.0"},
+    "source-other": {"source": SourceRef(label="README.md", location="project.name")},
+    "source-one-other": {"source": SourceRef(label="setup.py, README.md")},
+    "source-empty": {"source": SourceRef(label=" ")},
+    "no-source": {"source": None},
+    "classifier": {
+        "source": SourceRef(label="pyproject.toml", location="project.Classifiers")
+    },
+}
+
+
+@pytest.mark.parametrize("name", sorted(_ONE_FAILS))
+def test_an_entry_failing_one_condition_is_kept(name: str) -> None:
+    changed = dataclasses.replace(_PLAIN, **_ONE_FAILS[name])  # type: ignore[arg-type]
+    assert changed != _PLAIN
+    assert _kept(_marked(changed))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [claim_string(_PLAIN) + " | Zzz: x", claim_string(_PLAIN) + " | Basis: x", ""],
+    ids=["unknown-key", "repeated-key", "empty"],
+)
+def test_a_claim_string_that_cannot_be_read_is_kept(text: str) -> None:
+    assert _kept(ClaimText(text))
+
+
+def test_the_form_is_the_type_never_the_keys() -> None:
+    """The same text unmarked is today's form: ``Asserter`` and ``Basis``
+    are notes to today's parser, so it drops what the claim form keeps."""
+    text = claim_string(dataclasses.replace(_PLAIN, asserter="other-party"))
+    assert _kept(ClaimText(text))
+    assert not _kept(text)
+
+
+# The parity of the two rules: an old-form string and the claim the legacy
+# mapping gives of it.
+
+
+def _claim_of_row(row: LegacyMapping, label: str) -> Claim:
+    return Claim(
+        field="f",
+        source=SourceRef(label=label, kind=row.source_kind),
+        asserter=row.asserter,
+        basis=row.basis,
+        method=None if row.method_class == READ else row.method_class,
+        technique=row.technique,
+        rule=row.rule,
+    )
+
+
+#: Every legacy row that maps to a claim: a ``Method`` read as a claim, and
+#: one that is a selection ``rule`` (``latest-release``,
+#: ``running-environment``). The ``stand-in`` and ``change`` rows are no
+#: claim of their own.
+_CLAIM_ROWS = [
+    row for row in LEGACY_MAPPINGS if row.family == "method" and row.lands_on in _LANDS
+]
+#: The rows where today's rule and the ruling's disagree on a transparent
+#: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
+#: resolved here.
+_DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
+    ("array_length", "header budget", "old-kept-new-dropped"),
+    ("flit_dynamic_metadata", None, "old-kept-new-dropped"),
+    ("hub_dataset_id", "location", "old-kept-new-dropped"),
+    ("lfs_pointer", None, "old-kept-new-dropped"),
+    ("pdm_dynamic_version", None, "old-kept-new-dropped"),
+    ("pinned_requirements", None, "old-kept-new-dropped"),
+    ("resolved_lockfile", None, "old-kept-new-dropped"),
+    ("yaml_frontmatter", None, "old-kept-new-dropped"),
+]
+
+
+def _outcome(row: LegacyMapping, label: str) -> str | None:
+    old = _kept(f"Source: {label} | Method: {row.legacy}")
+    new = _kept(_marked(_claim_of_row(row, label)))
+    if old == new:
+        return None
+    return "old-kept-new-dropped" if old else "old-dropped-new-kept"
+
+
+def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
+    assert len(_CLAIM_ROWS) >= 33
+    diverging: set[tuple[str, str | None, str]] = set()
+    for row in _CLAIM_ROWS:
+        for label in _OTHER_LABELS:
+            assert _outcome(row, label) is None, row
+        for label in _TRANSPARENT_LABELS:
+            if (outcome := _outcome(row, label)) is not None:
+                diverging.add((row.legacy, row.variant, outcome))
+    assert sorted(diverging, key=str) == _DIVERGING_ROWS
+
+
+#: The variant of a ``Method`` value read in two ways, by the ``Evidence``
+#: beside it (the GGUF header budget) and by the source (a model file).
+_VARIANTS: dict[tuple[str, str | None], str] = {
+    ("array_length", None): "whole array",
+    ("array_length", "declared"): "header budget",
+    ("tensor_element_sum", None): "file route",
+}
+
+
+def _claim_of_golden(text: str) -> Claim:
+    """The claim the legacy mapping gives of *text*, a model reader's
+    string: its ``Method`` row (the variant by :data:`_VARIANTS`), else an
+    ``originator`` statement (basis.md, rule 6)."""
+    parsed = parse_provenance_value(text)
+    assert set(parsed) <= {"source", "location", "method", "evidence"}, text
+    source = SourceRef(label=parsed["source"], location=parsed.get("location"))
+    method = parsed.get("method")
+    if method is None:
+        return Claim(field="f", source=source, asserter="originator", basis="declared")
+    variant = _VARIANTS.get((method, parsed.get("evidence")))
+    (row,) = [
+        row
+        for row in legacy_lookup("method", method)
+        if row.lands_on == "claim" and (variant is None or row.variant == variant)
+    ]
+    return _claim_of_row(row, parsed["source"])
+
+
+def test_the_two_rules_agree_on_every_golden_string() -> None:
+    golden: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
+    strings = [text for entries in golden.values() for text in entries.values()]
+    assert len(strings) >= 250
+    for text in strings:
+        assert _kept(text) == _kept(_marked(_claim_of_golden(text))), text

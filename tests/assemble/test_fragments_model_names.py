@@ -311,6 +311,25 @@ def test_a_comment_of_the_old_name_alone_goes(
     assert "comment" not in model
 
 
+def test_a_claim_line_loses_its_name_entry_on_a_rename(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    base = _base("m")
+    package = base.object_set.find_by_id(_MODEL)
+    assert isinstance(package, spdx3.ai_AIPackage)
+    package.comment = (
+        "hello\nMetadata provenance/2: name: Source: x | Method: derived"
+        "; inputs: Source: m.safetensors"
+    )
+    del package.ai_hyperparameter
+    model, _, _ = _merge(tmp_path, caplog, ["loomed"], base, {"comment": None})
+    assert model["name"] == "loomed"
+    assert (
+        model["comment"]
+        == "hello\nMetadata provenance/2: inputs: Source: m.safetensors"
+    )
+
+
 def test_renamed_base_models_are_said_in_id_order(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

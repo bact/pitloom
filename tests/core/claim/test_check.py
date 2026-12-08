@@ -7,7 +7,7 @@
 (R1, R3, R4, R6 to R13, R16 and the one-``Tool`` rule), a source's outcome
 (R10, R12) and the vocabularies (R1, R2).
 
-Each case asserts the exact rules broken, so a case breaks the one rule it
+Each case asserts the exact problem codes, so a case breaks the one rule it
 names and no other.
 
 Nothing Pitloom writes reads this module yet.
@@ -19,7 +19,6 @@ See also: :mod:`pitloom.core.claim._check`, ``test_check_conflict.py``
 from __future__ import annotations
 
 import dataclasses
-import re
 from typing import Any
 
 import pytest
@@ -34,6 +33,7 @@ from pitloom.core.claim._check import (
     vocabulary_problems,
 )
 from pitloom.core.claim._defaults import FIELD_DEFAULTS
+from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import (
     ChangeSteps,
     Claim,
@@ -41,7 +41,6 @@ from pitloom.core.claim._records import (
     SourceRef,
 )
 
-_RULE = re.compile(r"^((?:candidate \d+: )?(?:R\d+|Tool)):")
 _TOOL = "licenseid==0.10.1"
 _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license")
 _LICENSE = SourceRef(label="LICENSE", kind="package-file")
@@ -76,12 +75,9 @@ AGENT = Claim(
 NOT_MEASURED = dataclasses.replace(HASH, basis="not-measured", reason="over-cap")
 
 
-def rules_of(problems: tuple[str, ...]) -> tuple[str, ...]:
-    """The rule ids at the head of *problems*, in order."""
-    found = [_RULE.match(problem) for problem in problems]
-    return tuple(
-        m.group(1) if m else problem for m, problem in zip(found, problems, strict=True)
-    )
+def codes_of(problems: tuple[ClaimProblem, ...]) -> tuple[str, ...]:
+    """The codes of *problems*, in order."""
+    return tuple(problem.code for problem in problems)
 
 
 GOOD_CLAIMS = {
@@ -160,72 +156,95 @@ def test_field_table_rows_are_valid_claims() -> None:
 
 
 BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
-    "asserter-list": (ORIG, {"asserter": "Originator"}, ("R1",)),
-    "basis-reserved": (ORIG, {"basis": "withheld"}, ("R1",)),
-    "method-list": (ORIG, {"method": "guessed"}, ("R1",)),
-    "kind-list": (ORIG, {"source": SourceRef(label="x", kind=_BAD["kind"])}, ("R1",)),
-    "technique-case": (ORIG, {"technique": "File_Directive"}, ("R1", "R8")),
-    "rule-list": (ORIG, {"rule": "newest"}, ("R1",)),
-    "change-list": (ORIG, {"change": ChangeSteps(kinds=(_BAD["change"],))}, ("R1",)),
-    "no-asserter": (ORIG, {"asserter": None}, ("R16",)),
-    "no-basis": (ORIG, {"basis": None}, ("R16",)),
-    "read-written": (ORIG, {"method": "read"}, ("R16",)),
-    "orig-measured": (ORIG, {"basis": "measured"}, ("R4",)),
+    "asserter-list": (ORIG, {"asserter": "Originator"}, ("value-not-in-list",)),
+    "basis-reserved": (ORIG, {"basis": "withheld"}, ("value-not-in-list",)),
+    "method-list": (ORIG, {"method": "guessed"}, ("value-not-in-list",)),
+    "kind-list": (
+        ORIG,
+        {"source": SourceRef(label="x", kind=_BAD["kind"])},
+        ("value-not-in-list",),
+    ),
+    "technique-case": (
+        ORIG,
+        {"technique": "File_Directive"},
+        (
+            "technique-not-kebab",
+            "technique-unregistered",
+        ),
+    ),
+    "rule-list": (ORIG, {"rule": "newest"}, ("rule-unknown",)),
+    "change-list": (
+        ORIG,
+        {"change": ChangeSteps(kinds=(_BAD["change"],))},
+        ("value-not-in-list",),
+    ),
+    "no-asserter": (ORIG, {"asserter": None}, ("facet-missing",)),
+    "no-basis": (ORIG, {"basis": None}, ("facet-missing",)),
+    "read-written": (ORIG, {"method": "read"}, ("method-read-written",)),
+    "orig-measured": (ORIG, {"basis": "measured"}, ("basis-tool-only",)),
     "other-lower": (
         ORIG,
         {"asserter": "other-party", "basis": "lower-bound", "budget": "9"},
-        ("R4",),
+        ("basis-tool-only",),
     ),
-    "tool-declared": (HASH, {"basis": "declared"}, ("R4",)),
-    "agent-declared": (AGENT, {"basis": "declared"}, ("R3",)),
+    "tool-declared": (HASH, {"basis": "declared"}, ("tool-declared",)),
+    "agent-declared": (AGENT, {"basis": "declared"}, ("asserter-basis-pair",)),
     "author-detected": (
         AGENT,
         {"asserter": "sbom-author", "basis": "detected"},
-        ("R3",),
+        ("asserter-basis-pair",),
     ),
-    "orig-inferred": (ORIG, {"basis": "inferred"}, ("R3",)),
-    "tool-by-method": (HASH, {"basis": "inferred"}, ("R3",)),
-    "agent-method": (AGENT, {"method": "parsed"}, ("R7",)),
-    "author-method": (AGENT, {"asserter": "sbom-author", "method": "derived"}, ("R7",)),
-    "orig-derived": (ORIG, {"method": "derived"}, ("R6",)),
-    "orig-match-type": (MATCH, {"technique": "content-type"}, ("R6",)),
-    "orig-match-linked": (MATCH, {"source": _LINKED}, ("R6",)),
-    "other-match": (MATCH, {"asserter": "other-party"}, ("R6",)),
+    "orig-inferred": (ORIG, {"basis": "inferred"}, ("asserter-basis-pair",)),
+    "tool-by-method": (HASH, {"basis": "inferred"}, ("tool-basis-by-method",)),
+    "agent-method": (AGENT, {"method": "parsed"}, ("method-not-allowed",)),
+    "author-method": (
+        AGENT,
+        {"asserter": "sbom-author", "method": "derived"},
+        ("method-not-allowed",),
+    ),
+    "orig-derived": (ORIG, {"method": "derived"}, ("asserter-not-tool",)),
+    "orig-match-type": (MATCH, {"technique": "content-type"}, ("asserter-not-tool",)),
+    "orig-match-linked": (MATCH, {"source": _LINKED}, ("asserter-not-tool",)),
+    "other-match": (MATCH, {"asserter": "other-party"}, ("asserter-not-tool",)),
     "stand-in": (
         HASH,
         {"method": "synthesized", "basis": "inferred", "technique": "stand-in-root"},
-        ("R8",),
+        ("technique-stand-in",),
     ),
-    "agent-technique": (AGENT, {"technique": "list-split"}, ("R8",)),
-    "unregistered": (HASH, {"technique": "magic-guess"}, ("R8",)),
-    "wrong-class": (HASH, {"technique": "license-text"}, ("R8",)),
-    "read-class": (ORIG, {"technique": "list-split"}, ("R8",)),
-    "matched-no-tool": (MATCH, {"tool": None}, ("R9",)),
+    "agent-technique": (
+        AGENT,
+        {"technique": "list-split"},
+        ("technique-without-method",),
+    ),
+    "unregistered": (HASH, {"technique": "magic-guess"}, ("technique-unregistered",)),
+    "wrong-class": (HASH, {"technique": "license-text"}, ("technique-wrong-class",)),
+    "read-class": (ORIG, {"technique": "list-split"}, ("technique-wrong-class",)),
+    "matched-no-tool": (MATCH, {"tool": None}, ("tool-missing-matched",)),
     "license-name-no-tool": (
         GOOD_CLAIMS["license-name"],
         {"tool": None},
-        ("R9",),
+        ("tool-missing-license-name",),
     ),
     "respelled-no-tool": (
         GOOD_CLAIMS["respelled"],
         {"change": ChangeSteps(written="apache 2", kinds=("respelled",))},
-        ("R9",),
+        ("tool-missing-change",),
     ),
     "expanded-no-tool": (
         GOOD_CLAIMS["expanded-claim-tool"],
         {"tool": None},
-        ("R9",),
+        ("tool-missing-change",),
     ),
-    "empty-change": (ORIG, {"change": ChangeSteps()}, ("R13",)),
-    "empty-change-tool": (ORIG, {"change": ChangeSteps(tool=_TOOL)}, ("R13",)),
+    "empty-change": (ORIG, {"change": ChangeSteps()}, ("change-empty",)),
+    "empty-change-tool": (ORIG, {"change": ChangeSteps(tool=_TOOL)}, ("change-empty",)),
     "tool-differs": (
         MATCH,
         {"change": ChangeSteps(kinds=("expanded",), tool="x==1")},
-        ("Tool",),
+        ("tool-differs",),
     ),
-    "no-kind": (ORIG, {"source": SourceRef(label="pyproject.toml")}, ("R10",)),
-    "no-source-orig": (ORIG, {"source": None}, ("R10",)),
-    "no-source-derived": (HASH, {"source": None}, ("R10",)),
+    "no-kind": (ORIG, {"source": SourceRef(label="pyproject.toml")}, ("kind-missing",)),
+    "no-source-orig": (ORIG, {"source": None}, ("source-missing",)),
+    "no-source-derived": (HASH, {"source": None}, ("source-missing",)),
     "no-source-other": (
         ORIG,
         {
@@ -234,28 +253,35 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
             "method": "synthesized",
             "basis": "inferred",
         },
-        ("R6", "R10"),
+        (
+            "asserter-not-tool",
+            "source-missing",
+        ),
     ),
-    "lower-no-budget": (HASH, {"basis": "lower-bound"}, ("R11",)),
+    "lower-no-budget": (HASH, {"basis": "lower-bound"}, ("budget-missing",)),
     "lower-value": (
         HASH,
         {"basis": "lower-bound", "budget": "9", "value": "3"},
-        ("R11",),
+        ("value-not-allowed",),
     ),
-    "not-measured-value": (NOT_MEASURED, {"value": "3"}, ("R11",)),
-    "reason-declared": (ORIG, {"reason": "over-cap"}, ("R12",)),
-    "not-measured-no-reason": (NOT_MEASURED, {"reason": None}, ("R12",)),
+    "not-measured-value": (NOT_MEASURED, {"value": "3"}, ("value-not-allowed",)),
+    "reason-declared": (ORIG, {"reason": "over-cap"}, ("reason-not-allowed",)),
+    "not-measured-no-reason": (NOT_MEASURED, {"reason": None}, ("reason-missing",)),
     "not-measured-no-claim-reason": (
         NOT_MEASURED,
         {"reason": "several-texts"},
-        ("R12",),
+        ("reason-unknown",),
     ),
     "written-form": (
         ORIG,
         {"change": ChangeSteps(written="mit", kinds=("form",))},
-        ("R13",),
+        ("written-form-only",),
     ),
-    "written-no-kind": (ORIG, {"change": ChangeSteps(written="mit")}, ("R13",)),
+    "written-no-kind": (
+        ORIG,
+        {"change": ChangeSteps(written="mit")},
+        ("written-form-only",),
+    ),
     "change-repeated": (
         ORIG,
         {
@@ -263,12 +289,12 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
                 written="x", kinds=("respelled", "respelled"), tool=_TOOL
             )
         },
-        ("R1",),
+        ("change-repeated",),
     ),
     "written-matched": (
         MATCH,
         {"change": ChangeSteps(written="x", kinds=("expanded",))},
-        ("R13",),
+        ("written-matched",),
     ),
 }
 
@@ -281,7 +307,7 @@ def test_bad_claims_break_their_rule(
 ) -> None:
     """Each case breaks exactly the rules it names; the base passes."""
     assert not claim_problems(base)
-    assert rules_of(claim_problems(dataclasses.replace(base, **changes))) == expected
+    assert codes_of(claim_problems(dataclasses.replace(base, **changes))) == expected
 
 
 @pytest.mark.parametrize(
@@ -291,12 +317,12 @@ def test_bad_claims_break_their_rule(
         ("refused", "over-cap", "registry", ()),
         ("failed", "download-timeout", "repository", ()),
         ("inconclusive", "several-texts", "package-file", ()),
-        ("used", "over-cap", "registry", ("R12",)),
-        ("unavailable", None, "registry", ("R12",)),
-        ("failed", None, "registry", ("R12",)),
-        ("inconclusive", "over-cap", "registry", ("R12",)),
-        ("refused", "several-texts", "registry", ("R12",)),
-        ("used", None, None, ("R10",)),
+        ("used", "over-cap", "registry", ("reason-not-allowed",)),
+        ("unavailable", None, "registry", ("outcome-unavailable",)),
+        ("failed", None, "registry", ("reason-not-of-outcome",)),
+        ("inconclusive", "over-cap", "registry", ("reason-not-of-outcome",)),
+        ("refused", "several-texts", "registry", ("reason-not-of-outcome",)),
+        ("used", None, None, ("kind-missing",)),
     ],
     ids=["used", "refused", "failed", "inconclusive", "used-reason", "unavailable"]
     + ["no-reason", "wrong-list", "wrong-list-2", "no-kind"],
@@ -311,7 +337,7 @@ def test_outcome_problems(
     record = SourceOutcome(
         source=SourceRef(label="s", kind=kind), outcome=outcome, reason=reason
     )
-    assert rules_of(outcome_problems(record)) == expected
+    assert codes_of(outcome_problems(record)) == expected
 
 
 @pytest.mark.parametrize(
@@ -333,19 +359,24 @@ def test_the_vocabularies_break_no_rule() -> None:
 @pytest.mark.parametrize(
     ("vocabularies", "expected"),
     [
-        ({"a": ("Foo",)}, ("R1",)),
-        ({"a": ("x",), "b": ("x",)}, ("R2",)),
-        ({"a": ("tie",), "b": ("tie-break",)}, ("R2",)),
+        ({"a": ("ok", "Foo")}, (("vocabulary-not-kebab", "a[1]"),)),
+        ({"b": ("y", "x"), "a": ("x",)}, (("value-in-two-lists", "a[0]"),)),
+        (
+            {"b": ("tie-break",), "a": ("x", "tie")},
+            (("value-is-word-of-other", "a[1]"),),
+        ),
         ({"a": ("tie", "tie-break")}, ()),
         ({"a": ("caller",), "b": ("caller-frame",)}, ()),
     ],
     ids=["case", "value", "word", "same-vocabulary", "shared"],
 )
 def test_vocabulary_problems(
-    vocabularies: dict[str, tuple[str, ...]], expected: tuple[str, ...]
+    vocabularies: dict[str, tuple[str, ...]], expected: tuple[tuple[str, str], ...]
 ) -> None:
-    """R1 per value; R2 across vocabularies only, with the allow-list."""
-    assert rules_of(vocabulary_problems(vocabularies)) == expected
+    """R1 per value; R2 across vocabularies only, with the allow-list; a
+    problem is at the value's place in the first vocabulary by name."""
+    found = vocabulary_problems(vocabularies)
+    assert tuple((p.code, p.place) for p in found) == expected
 
 
 @pytest.mark.parametrize("word", sorted(SHARED_WORDS))
@@ -356,8 +387,9 @@ def test_every_shared_word_is_needed(
     rest = {key: note for key, note in SHARED_WORDS.items() if key != word}
     monkeypatch.setattr(_check, "SHARED_WORDS", rest)
     problems = vocabulary_problems()
-    assert len(problems) == 1
-    assert problems[0].startswith(f"R2: {word} is a word of ")
+    assert codes_of(problems) == ("value-is-word-of-other",)
+    name, index = problems[0].place.rstrip("]").split("[")
+    assert v.VOCABULARIES[name][int(index)] == word
 
 
 def test_r8_names_the_cause_of_a_technique_it_refuses() -> None:
@@ -365,8 +397,8 @@ def test_r8_names_the_cause_of_a_technique_it_refuses() -> None:
     own problem, so the two branches cannot be swapped."""
     no_method = claim_problems(dataclasses.replace(AGENT, technique="list-split"))
     unregistered = claim_problems(dataclasses.replace(HASH, technique="magic-guess"))
-    assert len(no_method) == 1 and "no Method has no Technique" in no_method[0]
-    assert len(unregistered) == 1 and "is not registered" in unregistered[0]
+    assert codes_of(no_method) == ("technique-without-method",)
+    assert codes_of(unregistered) == ("technique-unregistered",)
 
 
 def test_a_tool_on_the_change_only_carries_a_licence_name() -> None:

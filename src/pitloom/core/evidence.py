@@ -25,10 +25,12 @@ in an element's provenance by the levels' precedence, and
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Generic, TypeVar
 
+from pitloom.core import claim
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import (
     parse_provenance_value,
@@ -123,6 +125,38 @@ _RANK: dict[str, int] = {
     LOWER_BOUND: 1,
     NOT_MEASURED: 0,
 }
+
+#: The basis of the claim model each level is written as (``measured_stat``
+#: and ``measured_read`` are one basis; basis.md, rule 7).
+LEVEL_BASIS: Mapping[str, str] = MappingProxyType(
+    {
+        MEASURED_STAT: claim.MEASURED,
+        MEASURED_READ: claim.MEASURED,
+        DECLARED: claim.DECLARED,
+        LOWER_BOUND: claim.LOWER_BOUND,
+        NOT_MEASURED: claim.NOT_MEASURED,
+    }
+)
+
+#: Precedence of a claim's basis, the order of :data:`_RANK` (basis.md,
+#: "Precedence for content facts"): measured beats a value any other
+#: asserter gave (declared, detected, inferred) beats a lower bound beats
+#: not-measured.
+_BASIS_RANK: dict[str, int] = {
+    claim.MEASURED: 3,
+    claim.DECLARED: 2,
+    claim.DETECTED: 2,
+    claim.INFERRED: 2,
+    claim.LOWER_BOUND: 1,
+    claim.NOT_MEASURED: 0,
+}
+
+
+def readable_basis(parsed: claim.ParsedClaim) -> str | None:
+    """The basis of the claim *parsed* holds; ``None`` when its string
+    could not be read whole (a problem) or gives none: a reader then
+    takes its own safe default, never a guess."""
+    return None if parsed.problems else parsed.claim.basis
 
 
 @dataclass(frozen=True)
@@ -219,7 +253,13 @@ def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
 
 
 def _entry_rank(entry: str) -> int:
-    """The precedence of a provenance *entry* already recorded."""
+    """The precedence of a provenance *entry* already recorded: of its
+    ``Basis`` for a claim string (:class:`pitloom.core.claim.ClaimText`),
+    of its ``Evidence`` for any other string; an entry with neither, or a
+    claim string that cannot be read, ranks as declared."""
+    if isinstance(entry, claim.ClaimText):
+        basis = readable_basis(claim.parse_claim_string(entry, field=""))
+        return _RANK[DECLARED] if basis is None else _BASIS_RANK[basis]
     level = parse_provenance_value(entry).get(EVIDENCE_KEY, DECLARED)
     return _RANK.get(level, _RANK[DECLARED])
 
