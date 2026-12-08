@@ -19,6 +19,10 @@ and [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (the pattern),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool of step 2).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
+
 A plan, not built. The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
@@ -51,7 +55,7 @@ merged.
 | 3.1, 3.2 | the writers, output-neutral | none | yes: the shape of `claim_entry` after it (below) | no | byte identity |
 | 3.3 | the output change of the claims | changes | yes: `fields/2`, `legacy`, the `/2` comment line | no | content sweep |
 | 3.4 | limits and failures as source records | changes | yes: the run record lists the two settings | yes: `sources` on `AiModelMetadata`, the `Outcome` writer | content sweep, with `sources`, run record, stderr |
-| 3.5 | ONNX type only when observed | changes | yes: the new claim is written in the claim form | no | content sweep, with property values |
+| 3.5 | the type of a model only when observed (ONNX, NumPy) | changes | yes: the new claim is written in the claim form | no | content sweep, with property values |
 
 ### Why 3.1 and 3.2 need 2.3b's final shape
 
@@ -77,13 +81,14 @@ and file it has is read from 2.3b when it is merged.
 - Vocabulary (`core/claim/_vocab.py`, `_reasons.py`; none exists on
   `main` 5b267982): the outcome `partial`; the reasons
   `over-reader-field-limit` and `over-reader-model-limit` (class limit),
-  `source-malformed` (class fault) and `format-unsupported` (class not
-  able). `outcome_problems` (`core/claim/_check.py`) accepts the limit
-  reasons for `partial` and `refused`, the two others for `failed`;
+  `source-malformed` (class fault), `format-unsupported` and
+  `tool-incompatible` (class not able; `Note` names the library).
+  `outcome_problems` (`core/claim/_check.py`) accepts the limit
+  reasons for `partial` and `refused`, the three others for `failed`;
   `_bounds` keeps a `Reason` on a `not-measured` claim (F7).
 - The technique `format-signature` (`derived`), with no `was`
   ([rulings.md](rulings.md), taken, not ruled). `code-lookup` for the
-  ONNX type (OP3) is registered already.
+  ONNX type (OP3, ruled 2026-12-09) is registered already.
 - Legacy rows: a `hub_dataset_id` variant with kind `artifact-content`
   for the GGUF route (both rows of today have kind `card`; without it
   `claim_entry` raises on D1, [claims.md](claims.md)).
@@ -129,7 +134,7 @@ read; the step-2 PR 2.2 converted 9 writers in one pull request.
   ONNX (O1 to O4, O6 to O11), the archive listing (A1) and the map
   helper's callers in these formats.
 - 3.2: HDF5 and Keras (H3, H4, K1 to K4, KC1, KT1, KT2), NumPy (N2 to
-  N5), PyTorch (Y2 to Y4), PT2 (Q1 to Q7, Q10 to Q12), fastText (T1
+  N4; N5 goes, OP4), PyTorch (Y2 to Y4), PT2 (Q1 to Q7, Q10 to Q12), fastText (T1
   to T7), CRFsuite (C3, C4, C6, C7), and `core/ai_metadata.py` (X1,
   X2). X1 prints `Source: Pitloom generator`, a label its claim cannot
   have: it stays a constant string until PR 3.3, or `LegacyForm` gains
@@ -178,8 +183,9 @@ folders were not checked for one.
 ## PR 3.3: the output change of the claims
 
 Before it: the owner's note, a search for a consumer of the dropped
-entries (skills, `--enrich`, tests, the user pages); OP1 and OP7
-answered.
+entries (skills, `--enrich`, tests, the user pages); OP1, OP5 and OP7
+answered (2026-12-09). Owed for OP5: check whether a model's name
+feeds an element id or a registry key.
 
 - The model readers' entries leave `legacy` for `fields` in the
   `fields/2` statement; the comment line moves them to the `/2` line
@@ -192,7 +198,7 @@ answered.
   `working-docs/design/sbom-format-gaps.md` (none there today).
 - Locations: the addresses of [locations.md](locations.md): the part,
   `#` and a JSON Pointer; an index for one entry, the list and `Note`
-  for several; the ONNX notation (OP1); the brackets by kind (P-4b,
+  for several; the ONNX notation (OP1, ruled); the brackets by kind (P-4b,
   here for every model-reader claim); `(fickling)` to `parsed` plus
   `Tool: fickling <version>`.
 - Classes: the `code-lookup` and `element-count` corrections;
@@ -205,7 +211,9 @@ answered.
   claim. PR 2.3b makes them read both versions for content facts;
   here the two words move.
 - `resolve_name` (`core/ai_metadata.py:510`) adds X2's cut to a claim,
-  not to a string; the stand-in name as OP5 is answered.
+  not to a string. A model with no name of its own and no file-name
+  stem gets the name `unknown` and the mark `"stand_in": {"name":
+  "stand-in-name"}`, not the format word (OP5, ruled 2026-12-09).
 - Docs: the notation table per format in
   `docs/ai-model-formats-fields.md`; `docs/metadata-provenance.md`;
   the skills' references that quote a model entry (grep `skills/` for
@@ -223,7 +231,7 @@ full.
 
 ## PR 3.4: limits and failures
 
-Before it: OP2, OP6 and OP8 answered.
+Before it: OP2, OP6 and OP8 answered (2026-12-09).
 
 - The run record lists `reader_field_limit` and `reader_model_limit`,
   value `fixed` (ruled; snake_case by O-14).
@@ -240,10 +248,13 @@ Before it: OP2, OP6 and OP8 answered.
 - F1 to F10: `Outcome: partial` with `over-reader-field-limit`, one
   record per model file, and `Change: cut` on a kept value cut short;
   F7 and F10's parameter count a `not-measured` claim with the same
-  reason ([limits.md](limits.md)).
+  reason, and F7 also the `partial` record (OP6, ruled 2026-12-09;
+  [limits.md](limits.md)).
 - E1 to E11, and every other read failure of a reader that reaches
   `say_unread`: `Outcome: failed` with `source-malformed` or
-  `format-unsupported` (E5 to E9: OP2).
+  `format-unsupported`; E5 to E9: `tool-incompatible` (OP2, ruled
+  2026-12-09); `Note` names the library (the ruling), which for E5 to
+  E9 is `zipfile` (the plan's application).
 - Message codes take the setting as variant (O-9, O-12): 25 limits'
   lines change their code; the message inventory, the generated
   reference and the skills' message pages with them.
@@ -261,15 +272,21 @@ is large or hostile, and the hostile folder is not read by the sweep
 and called by `scripts/content_sweep/_cs_corpus.py`); a malformed file
 per E case, made the same way or by hand, outside the hostile folder.
 
-## PR 3.5: the type of an ONNX model
+## PR 3.5: the type of a model, only when observed
 
-Before it: OP3 answered; an ONNX fixture with an `ai.onnx.ml` node
+Before it: OP3 answered (2026-12-09); an ONNX fixture with an `ai.onnx.ml` node
 (none exists; to be made or found, with its licence checked).
 
 - `_onnx_type_of_model` (`extract/ai_model/onnx.py:246`) no longer
   returns `neural network`; with an `ai.onnx.ml` operator it returns
   the type the operator gives, with the claim O12 of
-  [claims.md](claims.md). No architecture is guessed from operators.
+  [claims.md](claims.md): `derived`, `code-lookup`, location the first
+  matching node, `/graph/node/<i>/op_type` (OP3, ruled); the table from
+  operator to type word is the builder's, shown in the docs and the pull
+  request. No
+  architecture is guessed from operators.
+- NumPy's constant `numpy array` (site N5) goes too (OP4, ruled
+  2026-12-09): the type is written only when observed, in every format.
 - `skills/sbom-enrich/references/minimum-elements-g7.md`: MDL-009 and
   MDL-011 for an ONNX file with no card; the enrich skill may read the
   operators, as the ruling leaves to it.
@@ -277,7 +294,7 @@ Before it: OP3 answered; an ONNX fixture with an `ai.onnx.ml` node
   CHANGELOG, one bullet (with 3.3's or its own).
 
 Proof (content sweep): `ai_typeOfModel` removed on exactly the 5 ONNX
-corpus elements, nothing else changed; on the new fixture, the type
+and the 4 NumPy corpus elements, nothing else changed; on the new fixture, the type
 and its claim present; `loom fragment validate` on one changed SBOM.
 
 ## What a sweep for step 3 must read that `scripts/content_sweep` does not

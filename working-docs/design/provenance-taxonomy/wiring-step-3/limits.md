@@ -10,10 +10,14 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [model-readers.md](model-readers.md) (the step page),
 [inventory.md](inventory.md), [questions.md](questions.md) (questions Q1, Q2;
-OP2, OP6, OP8), [rulings.md](rulings.md), [../reason.md](../reason.md),
+OP2, OP6, OP8, ruled 2026-12-09), [rulings.md](rulings.md), [../reason.md](../reason.md),
 [../basis.md](../basis.md#outcome-of-a-source),
 [../wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md)
 (the run record and its names).
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
 
 A plan, not built. The list was made from the code
 (`raise ModelOverCap`, `raise ModelLimitExceeded`, `warn_over_cap` and
@@ -85,7 +89,7 @@ where marked, a reading of them).
 | F4 | `crfsuite.py:131` | 1000 labels; 1048576 B labels chunk | every label | read: as F3 | `partial` |
 | F5 | `fasttext.py:313` | 1000 labels | every label | read: as F3 | `partial` |
 | F6 | `onnx.py:298` | 16016 parts of `model_author` | the names after the bound | read: the names read keep their entry, unmarked | `partial`; `Change: cut` on `originators` |
-| F7 | `parameter_count.py:53` | 10**15 elements | the parameter count | read: no count, no entry | `not-measured` with `over-reader-field-limit` (OP6: whether `partial` is written beside it) |
+| F7 | `parameter_count.py:53` | 10**15 elements | the parameter count | read: no count, no entry | `partial`, and `not-measured` with `over-reader-field-limit` on the count (OP6, ruled 2026-12-09) |
 | F8 | `_gguf_datasets.py:339` (warned in `core/dataset_names.py`) | 1000 datasets | the datasets past 1000 | read: `datasets` entry unmarked | `partial`; `Change: cut` on `datasets` |
 | F9 | `_hdf5_warnings.py:80` (and the `model-field-unreadable` line of the same cut) | 500 characters, raw `model_config` | the end of the text | read: H4's entry unmarked | `partial`; `Change: cut` on H4 |
 | F10 | `gguf.py:291` (`_warn_partial`) | five bounds of the header walk: 1000000 units; 4194304 skipped elements; 8388608 B one string; 67108864 B all strings; 4 levels of nesting | the pairs from the bound on, the tensor shapes, so the parameter count | run (1000000 lowered to 120, `stories260K.gguf`): `WARNING: FORMAT=gguf FILE=<path>: larger than the 120-unit GGUF-header cap; tensor shapes not read; parameter count not recorded [over-cap]`; 26 entries became 25, nothing says why. Bound inside an array: that array's length is the stated one (`Evidence: declared`, W3) | `partial` for the pairs; `not-measured` for the count |
@@ -105,12 +109,15 @@ The parameter count (F7, and F10's count): ruled.
 2026-11-28) says "`not-measured` stays for a content fact", and the
 finding on which the `partial` ruling rests says of the two limits
 that leave the count unmeasured that "a `not-measured` claim says"
-so ([rulings.md](rulings.md)). Open only (OP6): whether a `partial`
-record is also written beside that claim for F7, where nothing else
-was dropped. Proposed: no. The alternative basis, not proposed:
-`lower-bound` ([../basis.md](../basis.md): "a read or walk stopped at
-its limit", recorded with the limit in `Budget`, never the partial
-value).
+so ([rulings.md](rulings.md)). Ruled (owner, 2026-12-09; OP6): a limit
+reached inside a source always gives `Outcome: partial` on that source,
+and a field that has a claim also says it on the claim (`not-measured`
+with its reason, or `Change: cut`); so F7 gets the `partial` record
+beside the claim, and the absence of a source record means the source
+was read in full. The plan's earlier proposal (no `partial` for F7) is
+replaced by this ruling. The alternative basis, never proposed: `lower-bound`
+([../basis.md](../basis.md): "a read or walk stopped at its limit",
+recorded with the limit in `Budget`, never the partial value).
 
 ## A broken file or an unknown version: `failed`
 
@@ -122,7 +129,7 @@ through the scanner's read-failure branch (`say_unread`,
 |---|---|---|---|---|
 | E1 to E3 | `_gguf_bounds.py:126`, `:128`, `:129` | a count the file cannot hold (tensors, pairs, array elements) | `WARNING: ... GGUF header declares <N> tensors` (`model-unreadable`), stub | `source-malformed` |
 | E4 | `_gguf_bounds.py:132` | a GGUF version the header reader does not know | as E1, `GGUF version <N>, not bounded` | `format-unsupported` |
-| E5 to E9 | `archive_member.py:191`, `:195`, `:220`, `:228`, `:236` | ZIP not checkable: `zipfile` internals changed | as E1, `ZIP archive not checkable: zipfile internals changed` | the builder sorts it ([../reason.md](../reason.md)); neither ruled reason fits: OP2 proposes a new one |
+| E5 to E9 | `archive_member.py:191`, `:195`, `:220`, `:228`, `:236` | ZIP not checkable: `zipfile` internals changed | as E1, `ZIP archive not checkable: zipfile internals changed` | `tool-incompatible` (OP2, ruled 2026-12-09; [../reason.md](../reason.md)) |
 | E10, E11 | `archive_member.py:241`, `:268` | a malformed central directory | as E1, `malformed ZIP central directory` | `source-malformed` |
 
 `Source: big.gguf | Kind: artifact-content | Outcome: failed | Reason: source-malformed`
@@ -166,7 +173,7 @@ source record. V3 changes nothing in the output; V4 is a read failure
   `core/claim/_check.py:267`; none on a `used` outcome, `:346`) stay
   as they are: the reason sits on the `partial` source record, which
   the outcome check must accept for `partial` (PR 3.0).
-- A fault: E1 to E11 `failed`; the reason of E5 to E9 is OP2.
+- A fault: E1 to E11 `failed`; the reason of E5 to E9 is `tool-incompatible` (OP2, ruled 2026-12-09).
 - Two constants are shared with other routes: the parameter-count
   limit (also the Hub's stated count,
   `extract/remote/huggingface_field.py`) and `MAX_CARD_DATASETS` (also
@@ -185,7 +192,7 @@ as the variant of its message code. With the two reader settings
 listed, the 25 limits above print `[over-cap/reader-model-limit]` or
 `[over-cap/reader-field-limit]`: a change of message, its catalogue,
 the generated reference and the skills' message pages, in PR 3.4. It
-follows from O-9 and O-12 as written; to confirm (OP8 of
+follows from O-9 and O-12 as written (OP8 of
 [questions.md](questions.md)). The
 `model-unreadable` lines of E1 to E11 keep their code; the record, not
 the message, carries the new reason (by C2 of

@@ -11,9 +11,13 @@ SPDX-License-Identifier: CC0-1.0
 See also: [model-readers.md](model-readers.md) (the step page),
 [inventory.md](inventory.md) (the sites, by id),
 [locations.md](locations.md) (the address notation per format),
-[rulings.md](rulings.md), [questions.md](questions.md) (what is still
-open), [../method.md](../method.md), [../basis.md](../basis.md),
+[rulings.md](rulings.md), [questions.md](questions.md) (the open points,
+all ruled 2026-12-09), [../method.md](../method.md), [../basis.md](../basis.md),
 [../source.md](../source.md), [../change.md](../change.md).
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
 
 A plan, not built. Each row applies the taxonomy pages and the owner's
 rulings for step 3 ([rulings.md](rulings.md);
@@ -41,9 +45,9 @@ with `code-lookup`, by step 3 of "Choosing the class" in
 Today four such values are written as a plain read: T2, T3, T5 and
 the GGUF quantization (G3); a fifth, site S4's `framework` from the
 `format` key, goes (question Q3). By the same rule two counts written as
-plain reads today, K3a and N4, are `derived` with `element-count`, and
-N5's constant `numpy array` is `synthesized` with `format-implied`
-(OP4). These corrections come from the class rule of the method page,
+plain reads today, K3a and N4, are `derived` with `element-count`. N5's
+constant `numpy array` goes (OP4, ruled 2026-12-09: a type of model is
+written only when observed). These corrections come from the class rule of the method page,
 not from a legacy row (no old word exists for them).
 
 "Goes (question Q3)": the field is one the SBOM does not hold
@@ -80,7 +84,7 @@ in PR 3.1 and PR 3.2, only removed in PR 3.3.
 | G4 | `originators` | default (each key one name, no split) | JSON list of the keys present, `["general.author", "general.organization"]` (ruled form) | - |
 | G6, G7 | `hyperparameters.<key>`, `properties.<key>` | default | the key; the three header fields as `header/version`, `header/tensor_count`, `header/kv_count` (proposed) | - |
 | G8 (W3) | `properties.<key>.length` | whole array: `sbom-tool`, `derived`, `element-count`, `measured`; budget case: `originator`, `read`, `stated-length`, `declared` | the key | - |
-| G9 | `datasets` | default | `general.datasets`; numbered keys: OP7 | `Change: cut` past 1000 (F8) |
+| G9 | `datasets` | default | `general.datasets`; numbered keys: the list of keys read (OP7, settled by an existing ruling) | `Change: cut` past 1000 (F8) |
 | G10 | `format_version` | goes (question Q3) | - | - |
 | L1, L2 | `license` | default; converted here, written form changed in step 7 (question Q6, taken) | `general.license`, `general.license.name` | - |
 | D1 | dataset `name` | `originator`, `parsed`, `url-path`, `declared` (legacy row; a GGUF variant needed: the row has kind `card`) | the `repo_url` key | - |
@@ -100,14 +104,14 @@ in PR 3.1 and PR 3.2, only removed in PR 3.3.
 | N2 | `properties.header_encoding` | `sbom-tool`, `derived`, `code-lookup`, `measured` (as [renames-and-migration-sweeps.md](../renames-and-migration-sweeps.md) mapped it) | `header/version[bytes 6-7]` | - |
 | N3 | `properties.array_shape`, `array_dtype` | default | `header/shape`, `header/descr` | - |
 | N4 | `properties.array_count` | `sbom-tool`, `derived`, `element-count`, `measured` | none (as W4) | - |
-| N5 | `type_of_model` | `sbom-tool`, `synthesized`, `format-implied`, `inferred` (the constant `numpy array`; OP4) | none | - |
-| O1 | `properties.<key>` | default | `/producer_name`, `/domain`, ...; entries of `opset_import` and `metadata_props` by index: `/opset_import/<i>/version`, `/metadata_props/<i>/value` (proposed, OP1) | - |
-| O2, O6 to O8, O10, O11 | `name`, `writing_tool`, `writing_tool_version`, `description`, `inputs`, `outputs` | default | `/graph/name`, `/producer_name`, `/producer_version`, `/doc_string`, `/graph/input`, `/graph/output` (proposed, OP1) | - |
-| O3 | `license` | default; step as L1 (question Q6) | `/metadata_props/<i>/value` (OP1) | - |
-| O4 | `originators` | `originator`, `parsed`, `list-split`, `declared` when split (legacy row); else default | `/metadata_props/<i>/value` (OP1) | `Change: split` ([../method.md](../method.md), ruled 2026-12-08); `Change: cut` past the bound (F6) |
+| N5 | `type_of_model` | goes (the constant `numpy array`; OP4, ruled 2026-12-09: written only when observed) | - | - |
+| O1 | `properties.<key>` | default | `/producer_name`, `/domain`, ...; entries of `opset_import` and `metadata_props` by index: `/opset_import/<i>/version`, `/metadata_props/<i>/value` (by the ruled rule, OP1) | - |
+| O2, O6 to O8, O10, O11 | `name`, `writing_tool`, `writing_tool_version`, `description`, `inputs`, `outputs` | default | `/graph/name`, `/producer_name`, `/producer_version`, `/doc_string`, `/graph/input`, `/graph/output` (by the ruled rule, OP1) | - |
+| O3 | `license` | default; step as L1 (question Q6) | `/metadata_props/<i>/value` (by the ruled rule, OP1) | - |
+| O4 | `originators` | `originator`, `parsed`, `list-split`, `declared` when split (legacy row); else default | `/metadata_props/<i>/value` (by the ruled rule, OP1) | `Change: split` ([../method.md](../method.md), ruled 2026-12-08); `Change: cut` past the bound (F6) |
 | O5 | `format_version` | goes (question Q3) | - | - |
-| O9 | `version` | SemVer flag set: `sbom-tool`, `derived`, `packed-version`, `measured` (legacy row); else default | `/model_version` (OP1) | - |
-| O12 (new) | `type_of_model`, only when a node uses an `ai.onnx.ml` operator | `sbom-tool`, `derived`, `code-lookup` (proposed, OP3), `measured` | the node: `/graph/node/<i>/op_type` (proposed, OP1, OP3) | - |
+| O9 | `version` | SemVer flag set: `sbom-tool`, `derived`, `packed-version`, `measured` (legacy row); else default | `/model_version` (by the ruled rule, OP1) | - |
+| O12 (new) | `type_of_model`, only when a node uses an `ai.onnx.ml` operator | `sbom-tool`, `derived`, `code-lookup` (ruled, OP3), `measured` | the node: `/graph/node/<i>/op_type`, the first matching node (ruled, OP3; by the ruled rule, OP1) | - |
 | Y2 | `type_of_model` | `originator`, `parsed`, no technique, `declared` (ruled) | the member, `entire_model/data.pkl` (ruled) | `Tool: fickling <version>` (ruled) |
 | Y3 | `properties.format_detail` | `sbom-tool`, `derived`, `format-signature` (taken, not ruled), `measured` | none | - |
 | Y4 | `type_of_model` | as Y2 | none: the whole file | as Y2 |
@@ -124,7 +128,13 @@ in PR 3.1 and PR 3.2, only removed in PR 3.3.
 O12 is no site today: `_onnx_type_of_model` (`onnx.py:246`) writes the
 constant `neural network` with no entry, and nothing for a graph with
 an `ai.onnx.ml` node. By the ruling of 2026-12-09 the constant goes and
-the type is written only when observed (PR 3.5). The licence claims
+the type is written only when observed (PR 3.5); the table from an
+`ai.onnx.ml` operator to a type word is the builder's, shown in the
+user pages (OP3, ruled). The name of a model with no name of its own
+and no file-name stem is `unknown` with the mark
+`"stand_in": {"name": "stand-in-name"}` (OP5, ruled): a stand-in, no
+claim, so no row; the format word as a name goes at PR 3.3
+([questions.md](questions.md)). The licence claims
 (sites L1, L2, O3, S3, Q5) are built in this step and printed as today's
 strings until step 7 (question Q6).
 

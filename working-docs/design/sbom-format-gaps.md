@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -439,3 +439,26 @@ declined or fixed entry with its outcome.
 - Evidence: `tests/id_registry/test_registry_import_placeholder.py`
 - Status: noted
 - Date: 2026-12-03
+
+### FG-20 A package element stands for a release while its digest is of one file
+
+- Format and version: SPDX 3.0.1
+- Element or property: `software_Package` `verifiedUsing` (a `Hash`)
+- Fact to record: a dependency package is a release (a name and a
+  version), and a lock or the index lists one digest for each file of
+  it (many wheels and an sdist); the digest is of one of those files
+- Pitloom today: states the digest of one file (a wheel first, then the
+  lowest file name) as the package's; the claim's location names the file
+  entry used (ruled 2026-12-09, no conflict record, no `tie-break`:
+  [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md),
+  question Q3)
+- Why imprecise: no property says which artefact a package's digest is of,
+  or that the package stands for several; a reader takes the digest as
+  the package's, though another file of the release has another digest
+- Proposal: a way to state a digest per file of a release (a file element
+  with its own digest, related to the package), or a note of which file a
+  package's digest is of, to SPDX
+- Evidence: [wiring-step-5/hashes.md](provenance-taxonomy/wiring-step-5/hashes.md)
+  (H1, H2)
+- Status: noted
+- Date: 2026-12-09
