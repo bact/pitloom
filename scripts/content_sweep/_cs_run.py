@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import os
 import shutil
+import signal
 import subprocess  # nosec B404
 import sys
 import sysconfig
@@ -27,16 +29,22 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO, cast
 
 import _cs_constants as k
 from _cs_corpus import Case
 from _cs_diff import FILES, RunFiles
-from _cs_facts import creation_times
+from _cs_facts import creation_times, usable_sbom
 from _sweep_run import SweepError, Tree, child_env, mask
 
 __all__ = ["RunFiles", "Setting", "plan", "preflight", "run_tree"]
 
-_TIMEOUT = 900
+#: What a run may take, in seconds, and what is waited for its output after
+#: it was killed.
+TIMEOUT = 900.0
+DRAIN = 5.0
+#: The exit status recorded for a run that timed out.
+TIMEOUT_EXIT = 124
 _SBOM = "sbom.json"
 _NAMES = {
     "sbom": _SBOM,
@@ -51,12 +59,13 @@ class Setting:
     """Where a sweep works: the folder it saves to (*where*), the folder
     of the files it writes for the corpus (*stage*), the checkout whose
     fixtures are the corpus (*corpus_root*) and how many runs go at once
-    (*jobs*)."""
+    (*jobs*), each run for at most *timeout* seconds."""
 
     where: Path
     stage: Path
     corpus_root: Path
     jobs: int = 4
+    timeout: float = TIMEOUT
 
 
 def plan(cases: Iterable[Case], only: Iterable[str]) -> list[tuple[Case, str, str]]:
@@ -68,7 +77,7 @@ def plan(cases: Iterable[Case], only: Iterable[str]) -> list[tuple[Case, str, st
     Raises:
         SweepError: a pattern of *only* matches no run (named).
     """
-    every = []
+    every: list[tuple[Case, str, str]] = []
     for case in cases:
         names = [c[0] for c in k.CONFIGS] if case.configured else ["default"]
         every.extend((case, name, f"{case.id}/{name}") for name in names)
@@ -101,7 +110,7 @@ def preflight(tree: Tree, scratch: Path) -> str:
             cwd=scratch,
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            timeout=_TIMEOUT,
+            timeout=TIMEOUT,
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as error:
@@ -189,14 +198,14 @@ def _input_times(case: Case) -> set[str]:
 def _require_pinned_time(case: Case, run: str, sbom: bytes | None) -> None:
     """Fail unless every creation time in the SBOM of *run* is the pinned
     one, or one the input holds: a run on the clock would differ between
-    two sweeps.
+    two sweeps. An SBOM that is not usable has none to check (its run is
+    reported by its status).
 
     Raises:
         SweepError: a ``CreationInfo`` holds another time.
     """
-    try:
-        loaded = json.loads(sbom) if sbom is not None else None
-    except ValueError:
+    loaded = usable_sbom(sbom)
+    if loaded is None:
         return
     allowed = {k.PINNED_CREATED} | _input_times(case)
     stray = sorted(set(creation_times(loaded)) - allowed)
@@ -204,43 +213,93 @@ def _require_pinned_time(case: Case, run: str, sbom: bytes | None) -> None:
         raise SweepError(f"{run}: creation time not pinned: {', '.join(stray)}")
 
 
+def _kill(proc: subprocess.Popen[bytes]) -> None:
+    """Kill *proc* and, where the platform has process groups, its group."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (AttributeError, ProcessLookupError, PermissionError):
+        proc.kill()
+
+
+def execute(
+    command: list[str],
+    env: dict[str, str],
+    cwd: Path,
+    timeout: float,
+    drain: float = DRAIN,
+) -> tuple[int, bytes, bytes, bool]:
+    """Run *command*: its exit status, stdout, stderr and whether it timed
+    out. On a timeout the child (with its group, where there is one, so
+    that a grandchild cannot hold the pipes) is killed, what it had
+    written is kept and the status is :data:`TIMEOUT_EXIT`; the output is
+    waited for *drain* seconds."""
+    # pylint: disable-next=consider-using-with
+    proc = subprocess.Popen(  # nosec B603
+        command,
+        env=env,
+        cwd=cwd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=os.name == "posix",
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout)
+        return proc.returncode, out, err, False
+    except subprocess.TimeoutExpired as first:
+        out, err = first.stdout or b"", first.stderr or b""
+        _kill(proc)
+    try:
+        out, err = proc.communicate(timeout=drain)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+    for pipe in (proc.stdout, proc.stderr):
+        cast(IO[bytes], pipe).close()  # both are pipes: opened above
+    return TIMEOUT_EXIT, out, err, True
+
+
+def _save(save: Path, files: RunFiles) -> None:
+    """Write the files of a run below *save*."""
+    for name in FILES:
+        data = files.file(name)
+        if data is not None:
+            (save / _NAMES[name]).write_bytes(data)
+
+
+def _run_child(
+    tree: Tree, case: Case, config: str, work: Path, setting: Setting
+) -> RunFiles:
+    """Run *case* under *tree* in the folder *work* and gather what it made,
+    every machine path replaced."""
+    command = _argv(case, config, work, setting.corpus_root)
+    masks = _masks(tree, setting, work)
+    env = child_env(tree, work / "net.log")
+    code, out, err, timed_out = execute(command, env, work, setting.timeout)
+    written = work / _SBOM
+    sbom = _scrub(written.read_bytes(), masks) if written.is_file() else None
+    return RunFiles(code, _scrub(out, masks), _scrub(err, masks), sbom, timed_out)
+
+
 def run_one(tree: Tree, item: tuple[Case, str, str], setting: Setting) -> RunFiles:
     """Run one ``(case, config, id)`` of the plan under *tree*, save its
     files below *where* and return them.
 
     Raises:
-        SweepError: the process cannot start or does not end in time.
+        SweepError: the process cannot start (a timeout is a status).
     """
     case, config, run = item
     save = setting.where / tree.label / case.id / config
     work = save / "work"
     work.mkdir(parents=True)
     try:
-        command = _argv(case, config, work, setting.corpus_root)
-        masks = _masks(tree, setting, work)
-        done = subprocess.run(  # nosec B603
-            command,
-            env=child_env(tree, work / "net.log"),
-            cwd=work,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            timeout=_TIMEOUT,
-            check=False,
-        )
-        written = work / _SBOM
-        sbom = _scrub(written.read_bytes(), masks) if written.is_file() else None
+        files = _run_child(tree, case, config, work, setting)
     except (OSError, subprocess.SubprocessError) as error:
         raise SweepError(f"{run}: {tree.label}: {error}") from error
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    files = RunFiles(
-        done.returncode, _scrub(done.stdout, masks), _scrub(done.stderr, masks), sbom
-    )
-    _require_pinned_time(case, run, sbom)
-    for name in FILES:
-        data = files.file(name)
-        if data is not None:
-            (save / _NAMES[name]).write_bytes(data)
+    _require_pinned_time(case, run, files.sbom)
+    _save(save, files)
     return files
 
 

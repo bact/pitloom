@@ -120,6 +120,7 @@ _CS_MODULES = (
     "_cs_facts",
     "_cs_diff",
     "_cs_writers",
+    "_cs_shapes",
     "_cs_synthetic",
     "_cs_corpus",
     "_cs_run",

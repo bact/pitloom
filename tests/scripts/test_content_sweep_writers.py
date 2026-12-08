@@ -200,7 +200,9 @@ def test_a_writer_expected_needs_a_record_with_an_entry_on_the_base_side(
     assert ("ERROR: " in error) is (status == 2)
     if writers == "W1,W3":
         assert "entry for writer W3: " in error
-        assert "W1" not in error
+        assert "W1" not in "".join(
+            x for x in error.splitlines() if x.startswith("ERROR")
+        )
 
 
 def test_a_writer_with_a_record_but_no_entry_is_still_missing(
@@ -230,8 +232,7 @@ def test_the_default_expects_every_writer_the_corpus_reaches(
     status = _sweep(content_sweep, monkeypatch, tmp_path, _sbom("tensor_element_sum"))
     assert status == 2
     assert "writer W2, W3, W4, W6, W7, W8" in capsys.readouterr().err
-    summary = tmp_path / "out0"
-    assert not summary.exists() or not (summary / "summary.md").exists()
+    assert (tmp_path / "out0" / "summary.md").is_file()  # written before the guard
 
 
 def test_the_summary_tells_each_writer_and_those_it_cannot_reach(

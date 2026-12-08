@@ -55,7 +55,7 @@ that matches no run (named), `--base` and `--head` that are one directory
 either side: each case declares its exit status (`Case.exit_code`, 0
 unless it is an allowed failure: only the Git LFS pointer, 1), and a run
 ends as expected when it has that status and an SBOM exactly when it is 0.
-Every run that is not clean (a non-zero exit or no SBOM) is listed in
+Every run that is not clean (a non-zero exit, no usable SBOM or a timeout) is listed in
 `summary.md` and as an `INFO:` line, expected or not. With `--only`, name
 what the smaller corpus is expected to show (`--expect-writers ""` for
 none).
@@ -195,9 +195,8 @@ only when every word holds; `loom-` is the route of the loom driver):
 
 `measured_stat` is W8's: `digest_evidence` writes it for the size of a
 dataset file not read (`count_fact(..., MEASURED_STAT, ...)`), which is
-what the plan lists for W8. The records only W8 can make are the
-`not_measured` ones with a reason (over the ceiling, unreadable,
-unlistable), which the guard needs in `loom-plain`/`loom-posix`.
+what the plan lists for W8. What the guard demands of W8 is the list of
+shapes below, not the word `not_measured`.
 Conditions: W1/W2 write when a reader sums tensor shapes or reads a
 CRFsuite header; W3 when a GGUF array's length is recorded, with
 `Evidence: declared` when a header bound (4,194,304 skipped elements,
@@ -213,12 +212,58 @@ unreadable (Windows, root).
 
 A sweep proves only what it recorded non-empty. The summary shows, per
 kind and per writer, the records seen on each side; the tool fails if a
-kind or a writer expected has none on the base side.
+kind or a writer expected has none on the base side, and, per writer, if
+a shape of record the planned cases are expected to reach is missing
+(`_cs_shapes.py`). A shape is how an entry differs from the writer's
+others; the exact words are the ones real records carry:
+
+| Writer | Shapes demanded | Case |
+| --- | --- | --- |
+| W1 | `tensor_element_sum` | `model-safetensors-*` |
+| W2 | `one_weight_per_feature` | `model-crfsuite-*` |
+| W3 | `measured`; `declared` (`Evidence: declared`) | `model-gguf-*`; `model-gguf-array-over-bound` |
+| W4 | `member_count` | `model-keras-*` |
+| W6 | `lfs_pointer` | `project-lfs-pointer` |
+| W7 | `lfs_pointer` | `loom-plain` |
+| W8, every platform | `measured_stat`, `not_measured/over-cap` | `loom-plain` |
+| W8, POSIX not as root | also `not_measured/file-unreadable`, `not_measured/dir-unlistable` | `loom-posix` |
+| W5, W9 | none: not reachable | |
+
+The shapes are computed from the cases planned (after `--only`), so the
+expectation of a platform that cannot run a case shrinks, and says so:
+on Windows, or as root, `loom-posix` is left out, the run prints
+`INFO: case=loom-posix skipped: <why>` and `INFO: shapes not covered on
+this platform: ...` and the summary has the same two lists; on POSIX the
+two shapes are demanded and their absence is exit 2. W8 is the only
+writer whose shapes differ by platform.
+
+A shape or a writer the base has and the head has not is a finding of its
+own: `INFO: shape lost on head:` and `writer lost on head:` lines and the
+summary section "Shapes lost on head". It makes the exit status 1 even
+under `--expect-diff`, unless `--expect-shape-loss` says the loss is
+expected.
+
+An SBOM is usable when it is JSON, an object, with a `@graph` list of at
+least one element (`usable_sbom`, one definition for the statuses, the
+facts and the creation-time check). A run expected to exit 0 whose SBOM
+is not usable, on either side, is an unexpected status (exit 2, listed as
+`sbom=unusable`).
+
+A run that exceeds `--timeout` (default 900 s) is killed with its process
+group where the platform has one (otherwise the child alone, and what it
+wrote by then is kept), recorded as exit 124 with `TIMED_OUT`, listed as
+an unexpected status; the other runs go on, the summary is written and the
+exit status is 2.
 
 Not covered (a zero-diff here says nothing about them):
 
 - W5 and W9, above.
-- Stderr is compared as bytes; its lines are not parsed into codes.
+- Which shapes are covered depends on the platform (above): a run on
+  Windows or as root proves nothing about an unreadable file or an
+  unlistable directory, and says so.
+- Stderr is compared as bytes: a line that moves, or a code that changes
+  inside a line, shows as a difference of the file, never as a change of
+  a message; its lines are not parsed into codes.
 - An unreadable model file or a dataset directory over the hash ceiling
   as a directory (the loom driver has one file over the ceiling and a
   sealed directory only).

@@ -16,7 +16,7 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -130,7 +130,7 @@ def test_a_run_that_fails_the_same_on_both_sides_is_not_called_identical(
 
 def test_the_statuses_of_the_runs(content_sweep: dict[str, ModuleType]) -> None:
     diff = content_sweep["_cs_diff"]
-    ok = diff.RunFiles(0, b"", b"", b"{}")
+    ok = diff.RunFiles(0, b"", b"", b'{"@graph": [1]}')
     refused = diff.RunFiles(1, b"", b"", None)
     found = diff.run_statuses(
         {"head": {"b": refused, "a": ok}, "base": {"b": refused, "a": ok}}, {"b": 1}
@@ -346,11 +346,11 @@ def test_a_run_whose_sbom_carries_the_clock_is_refused(
     case = content_sweep["_cs_corpus"].Case("c", "model", tmp_path / "m.bin")
     setting = run.Setting(tmp_path / "out", tmp_path / "stage", tmp_path, 1)
 
-    def writes_now(*_a: Any, cwd: Path, **_k: Any) -> Any:
+    def writes_now(_command: Any, _env: Any, cwd: Path, _timeout: float) -> Any:
         (cwd / "sbom.json").write_bytes(_created("2026-12-08T06:57:23Z"))
-        return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+        return 0, b"", b"", False
 
-    monkeypatch.setattr(run.subprocess, "run", writes_now)
+    monkeypatch.setattr(run, "execute", writes_now)
     with pytest.raises(sweep_run.SweepError, match="c/both-minimal: creation time"):
         tree = sweep_run.Tree("base", REPO)
         run.run_one(tree, (case, "both-minimal", "c/both-minimal"), setting)

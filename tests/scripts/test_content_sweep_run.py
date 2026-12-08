@@ -208,7 +208,7 @@ def test_identical_runs_exit_0_and_print_nothing(
     [
         (_sbom_bytes("6"), "CHANGE=value-changed"),
         (_sbom_bytes("5", "b"), "CHANGE=provenance-changed"),
-        (b'{"@graph": []}', "CHANGE=record-lost"),
+        (b'{"@graph": [{"type": "Tool"}]}', "CHANGE=record-lost"),
     ],
     ids=["value", "provenance", "lost"],
 )
@@ -270,7 +270,8 @@ def test_a_kind_with_no_base_record_fails_the_sweep(
         )
         == 0
     )
-    empty = {"base": b"{}", "head": b"{}"}
+    graph = b'{"@graph": [{"type": "Tool"}]}'
+    empty = {"base": graph, "head": graph}
     status = _main(
         content_sweep,
         monkeypatch,
@@ -377,9 +378,9 @@ def test_a_run_that_cannot_start_is_a_sweep_failure(
     setting = run.Setting(tmp_path / "out", tmp_path / "stage", tmp_path, 1)
 
     def boom(*_a: Any, **_k: Any) -> None:
-        raise subprocess.TimeoutExpired("x", 1)
+        raise OSError("cannot start")
 
-    monkeypatch.setattr(run.subprocess, "run", boom)
+    monkeypatch.setattr(run.subprocess, "Popen", boom)
     with pytest.raises(sweep_run.SweepError, match="c/both-minimal"):
         run.run_one(
             sweep_run.Tree("base", REPO),

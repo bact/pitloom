@@ -153,6 +153,9 @@ class Summary(NamedTuple):
     lost: list[str]
     byte_diffs: list[tuple[str, str]]
     statuses: list[RunStatus]
+    skipped: Mapping[str, str]
+    uncovered: list[str]
+    shapes_lost: tuple[list[str], list[str]]
 
 
 def _bytes_section(data: Summary) -> list[str]:
@@ -168,7 +171,8 @@ def status_line(status: RunStatus) -> str:
     """The ``INFO:`` text of a run that did not end clean or as expected."""
     return (
         f"run={status.run} side={status.side} exit={status.exit_code} "
-        f"sbom={'yes' if status.has_sbom else 'no'} expected_exit={status.expected}"
+        f"sbom={status.sbom} expected_exit={status.expected}"
+        f"{' TIMED_OUT' if status.timed_out else ''}"
         f"{'' if status.as_expected else ' UNEXPECTED'}"
     )
 
@@ -178,8 +182,8 @@ def _status_section(data: Summary) -> list[str]:
         [
             f"`{s.run}`",
             s.side,
-            str(s.exit_code),
-            "yes" if s.has_sbom else "no",
+            "timeout" if s.timed_out else str(s.exit_code),
+            s.sbom,
             str(s.expected),
             "yes" if s.as_expected else "NO",
         ]
@@ -188,6 +192,26 @@ def _status_section(data: Summary) -> list[str]:
     header = ["run", "side", "exit", "SBOM", "expected exit", "as expected"]
     body = _table(header, rows) if rows else ["None."]
     return ["## Runs that did not end clean", "", *body, ""]
+
+
+def _skipped_section(data: Summary) -> list[str]:
+    lines = ["## Cases skipped on this platform", ""]
+    if not data.skipped:
+        return [*lines, "None.", ""]
+    lines += [f"- `{case}`: {why}" for case, why in data.skipped.items()]
+    lines += ["", "Shapes of records this platform does not cover:", ""]
+    lines += [f"- `{shape}`" for shape in data.uncovered] or ["- none"]
+    return [*lines, ""]
+
+
+def _shapes_lost_section(data: Summary) -> list[str]:
+    shapes, writers = data.shapes_lost
+    lines = ["## Shapes lost on head", ""]
+    if not shapes:
+        return [*lines, "None.", ""]
+    lines += [f"- shape `{shape}`" for shape in shapes]
+    lines += [f"- writer {writer}: no shape left" for writer in writers]
+    return [*lines, ""]
 
 
 def _kinds_section(data: Summary) -> list[str]:
@@ -293,6 +317,7 @@ def summary_markdown(data: Summary, pitloom: Mapping[str, str]) -> str:
     lines += [f"- {label}: `{path}`" for label, path in sorted(pitloom.items())]
     lines += ["", f"Runs: base {len(data.base)}, head {len(data.head)}", ""]
     lines += _bytes_section(data) + _status_section(data)
+    lines += _skipped_section(data) + _shapes_lost_section(data)
     lines += [
         "## Document size",
         "",

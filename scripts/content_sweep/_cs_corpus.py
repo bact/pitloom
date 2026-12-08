@@ -30,7 +30,15 @@ from pathlib import Path
 from _cs_synthetic import gguf_over_bound, lfs_project, wheel_bytes
 from _sweep_corpus import SweepError, refuse_hostile
 
-__all__ = ["DRIVER", "Case", "SweepError", "build_corpus", "can_chmod", "model_files"]
+__all__ = [
+    "DRIVER",
+    "Case",
+    "SweepError",
+    "build_corpus",
+    "can_chmod",
+    "model_files",
+    "skipped_cases",
+]
 
 _MODELS = ("tests", "fixtures", "aimodels")
 _NOT_MODELS = (".md", ".py", ".json")
@@ -109,9 +117,21 @@ def can_chmod() -> bool:
     return os.name == "posix" and geteuid is not None and geteuid() != 0
 
 
-def _loom_cases() -> list[Case]:
+#: The cases a platform may not run, and why.
+SKIPPED_CASES = {
+    "loom-posix": "a file cannot be made unreadable here (not POSIX, or root)"
+}
+
+
+def skipped_cases(posix: bool) -> dict[str, str]:
+    """The cases left out of the corpus on a platform where *posix* (a file
+    can be made unreadable: :func:`can_chmod`) is false, with the reason."""
+    return {} if posix else dict(SKIPPED_CASES)
+
+
+def _loom_cases(posix: bool) -> list[Case]:
     cases = [Case("loom-plain", "loom", DRIVER, extra=("plain",), configured=False)]
-    if can_chmod():
+    if posix:
         cases.append(
             Case("loom-posix", "loom", DRIVER, extra=("posix",), configured=False)
         )
@@ -159,18 +179,23 @@ def _fixture_cases(root: Path) -> list[Case]:
     return cases
 
 
-def build_corpus(root: Path, stage: Path | None) -> list[Case]:
+def build_corpus(
+    root: Path, stage: Path | None, posix: bool | None = None
+) -> list[Case]:
     """The cases of the checkout *root*, sorted by id. The files the tool
     writes for the corpus (a wheel, a project, a GGUF file) go in *stage*
     (a folder that may not exist yet); with ``None``, those cases and the
-    loom library's are left out.
+    loom library's are left out. *posix*: whether a file can be made
+    unreadable (default: :func:`can_chmod`); if not, ``loom-posix`` is left
+    out (:func:`skipped_cases`).
 
     Raises:
         SweepError: a case's path is under the hostile model fixtures.
     """
     cases = _model_cases(root) + _fixture_cases(root)
     if stage is not None:
-        cases += _synthetic_cases(root, stage) + _loom_cases()
+        found = can_chmod() if posix is None else posix
+        cases += _synthetic_cases(root, stage) + _loom_cases(found)
     for case in cases:
         refuse_hostile(case.source)
     return sorted(cases, key=lambda case: case.id)

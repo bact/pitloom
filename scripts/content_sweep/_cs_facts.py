@@ -175,6 +175,22 @@ def _facts_of_element(
     ]
 
 
+def usable_sbom(raw: bytes | None) -> dict[str, Any] | None:
+    """The SBOM in *raw* when it is usable: JSON, an object, with a
+    ``@graph`` list of at least one element; else ``None``. The one
+    definition every check of the sweep uses."""
+    if raw is None:
+        return None
+    try:
+        loaded = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    graph = loaded.get("@graph") if isinstance(loaded, dict) else None
+    if not isinstance(graph, list) or not graph:
+        return None
+    return dict(loaded)
+
+
 def creation_times(sbom: Any) -> list[str]:
     """The ``created`` time of every ``CreationInfo`` of the loaded SBOM
     *sbom* (none when it is not a graph)."""

@@ -21,7 +21,7 @@ from collections.abc import Iterable, Mapping
 from typing import NamedTuple
 
 import _cs_constants as k
-from _cs_facts import Fact
+from _cs_facts import Fact, usable_sbom
 
 #: The files a run saves, by the name they are compared under.
 FILES = ("sbom", "stdout", "stderr", "exit")
@@ -35,6 +35,7 @@ class RunFiles(NamedTuple):
     stdout: bytes
     stderr: bytes
     sbom: bytes | None
+    timed_out: bool = False
 
     def file(self, name: str) -> bytes | None:
         """The bytes of the file *name* (one of :data:`FILES`)."""
@@ -61,38 +62,52 @@ class Change(NamedTuple):
 
 
 class RunStatus(NamedTuple):
-    """How one run of one *side* ended: its *exit_code*, whether it wrote
-    an SBOM, and the exit code the corpus *expected* of it."""
+    """How one run of one *side* ended: its *exit_code*, its SBOM (*sbom*:
+    ``yes`` usable, ``unusable`` written but not usable, ``no`` none), the
+    exit code the corpus *expected* of it, and whether it *timed_out*."""
 
     run: str
     side: str
     exit_code: int
-    has_sbom: bool
+    sbom: str
     expected: int
+    timed_out: bool = False
+
+    @property
+    def has_sbom(self) -> bool:
+        """Whether it wrote a usable SBOM."""
+        return self.sbom == "yes"
 
     @property
     def as_expected(self) -> bool:
-        """Whether it ended as expected: that exit status, and an SBOM
-        exactly when the status is 0."""
-        return self.exit_code == self.expected and self.has_sbom == (self.expected == 0)
+        """Whether it ended as expected: that exit status in time, and a
+        usable SBOM exactly when the status is 0."""
+        return (
+            not self.timed_out
+            and self.exit_code == self.expected
+            and self.has_sbom == (self.expected == 0)
+        )
 
     @property
     def clean(self) -> bool:
-        """Whether it exited 0 and wrote an SBOM."""
-        return self.exit_code == 0 and self.has_sbom
+        """Whether it exited 0 in time and wrote a usable SBOM."""
+        return self.exit_code == 0 and self.has_sbom and not self.timed_out
 
 
 def run_statuses(
     sides: Mapping[str, Mapping[str, RunFiles]], expected: Mapping[str, int]
 ) -> list[RunStatus]:
-    """The status of every run that is not clean (a non-zero exit or no
-    SBOM) or not as expected, on any side, sorted by run then side. A run
-    of the sides but not in *expected* is expected to exit 0."""
+    """The status of every run that is not clean (a non-zero exit, no
+    usable SBOM, a timeout) or not as expected, on any side, sorted by run
+    then side. A run not in *expected* is expected to exit 0."""
     found = []
     for side, runs in sorted(sides.items()):
         for run, files in sorted(runs.items()):
+            sbom = "no" if files.sbom is None else "unusable"
+            if usable_sbom(files.sbom) is not None:
+                sbom = "yes"
             status = RunStatus(
-                run, side, files.exit_code, files.sbom is not None, expected.get(run, 0)
+                run, side, files.exit_code, sbom, expected.get(run, 0), files.timed_out
             )
             if not (status.clean and status.as_expected):
                 found.append(status)

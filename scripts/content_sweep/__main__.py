@@ -48,7 +48,7 @@ See also: ``working-docs/implementation/content-facts-sweep.md``,
 from __future__ import annotations
 
 import argparse
-import json
+import fnmatch
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -59,9 +59,9 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
-from _cs_corpus import Case, build_corpus  # noqa: E402
+from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
 from _cs_diff import byte_diffs, compare, lost_inputs, run_statuses  # noqa: E402
-from _cs_facts import Fact, facts_of  # noqa: E402
+from _cs_facts import Fact, facts_of, usable_sbom  # noqa: E402
 from _cs_report import (  # noqa: E402
     Summary,
     changes_jsonl,
@@ -74,7 +74,13 @@ from _cs_report import (  # noqa: E402
     summary_markdown,
     total_size,
 )
-from _cs_run import RunFiles, Setting, plan, preflight, run_tree  # noqa: E402
+from _cs_run import TIMEOUT, RunFiles, Setting, plan, preflight, run_tree  # noqa: E402
+from _cs_shapes import (  # noqa: E402
+    expected_shapes,
+    lost_shapes,
+    missing_shapes,
+    uncovered_shapes,
+)  # noqa: E402
 from _cs_writers import (  # noqa: E402
     DEFAULT_EXPECTED,
     UNREACHABLE,
@@ -122,6 +128,18 @@ def _parser() -> argparse.ArgumentParser:
         help="report differences but exit 0 (a flip)",
     )
     parser.add_argument(
+        "--expect-shape-loss",
+        action="store_true",
+        help="a shape of record the head no longer has is expected (a flip)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=TIMEOUT,
+        metavar="SECONDS",
+        help="the most a run may take (default: %(default)s)",
+    )
+    parser.add_argument(
         "--same-tree",
         action="store_true",
         help="allow --base and --head to be one directory (a self-check)",
@@ -133,14 +151,9 @@ def _parser() -> argparse.ArgumentParser:
 def _facts(runs: dict[str, RunFiles]) -> list[Fact]:
     facts: list[Fact] = []
     for run in sorted(runs):
-        raw = runs[run].sbom
-        if raw is None:
-            continue
-        try:
-            document = json.loads(raw)
-        except ValueError:
-            continue
-        facts.extend(facts_of(run, document))
+        document = usable_sbom(runs[run].sbom)
+        if document is not None:
+            facts.extend(facts_of(run, document))
     return facts
 
 
@@ -169,13 +182,14 @@ def _names(text: str) -> list[str]:
     return [name for name in text.split(",") if name]
 
 
-def _guard(args: argparse.Namespace, base_facts: list[Fact]) -> None:
+def _guard(args: argparse.Namespace, base_facts: list[Fact], planned: set[str]) -> None:
     """A sweep proves only what it recorded: fail unless the base side has
     a record of each kind and, with a provenance entry, of each writer
-    expected.
+    expected, and of each shape of those writers the planned cases *planned*
+    reach.
 
     Raises:
-        SweepError: a kind or a writer expected has none.
+        SweepError: a kind, a writer or a shape expected has none.
     """
     kinds = missing_kinds(kind_counts(base_facts), _names(args.expect_kinds))
     if kinds:
@@ -187,6 +201,14 @@ def _guard(args: argparse.Namespace, base_facts: list[Fact]) -> None:
         raise SweepError(
             f"no base record with a provenance entry for writer "
             f"{', '.join(writers)}: the sweep proves nothing about it"
+        )
+    shapes = missing_shapes(
+        base_facts, expected_shapes(planned, _names(args.expect_writers))
+    )
+    if shapes:
+        raise SweepError(
+            f"no base record of shape {', '.join(shapes)}: the sweep no longer "
+            "reaches what its corpus is expected to"
         )
 
 
@@ -217,19 +239,28 @@ def _run_trees(
     return pitloom, results
 
 
-def _sweep(args: argparse.Namespace) -> int:
-    corpus_root = args.corpus_root.resolve()
-    args.out.mkdir(parents=True, exist_ok=True)
-    out = args.out.resolve()
-    stage = out / "_corpus"
-    cases: list[Case] = build_corpus(corpus_root, stage)
-    runs = plan(cases, args.only or ["*"])
-    setting = Setting(out, stage, corpus_root, args.jobs)
-    pitloom, results = _run_trees((args.base, args.head), runs, setting)
+def _skipped(only: list[str], posix: bool) -> dict[str, str]:
+    """The cases this platform leaves out that *only* would have run."""
+    return {
+        case: why
+        for case, why in skipped_cases(posix).items()
+        if any(fnmatch.fnmatchcase(f"{case}/default", p) for p in only)
+    }
+
+
+def _summary(
+    args: argparse.Namespace,
+    runs: list[tuple[Case, str, str]],
+    results: dict[str, dict[str, RunFiles]],
+    cases: tuple[set[str], dict[str, str]],
+) -> Summary:
+    """What the sweep found: *results* of the planned *runs* by tree, and
+    *cases* (the ids planned, the cases this platform skipped)."""
     base, head = results["base"], results["head"]
     base_facts, head_facts = _facts(base), _facts(head)
-    _guard(args, base_facts)
-    data = Summary(
+    planned, skipped = cases
+    expected = {item[2]: item[0].exit_code for item in runs}
+    return Summary(
         base,
         head,
         base_facts,
@@ -237,10 +268,25 @@ def _sweep(args: argparse.Namespace) -> int:
         compare(base_facts, head_facts),
         lost_inputs(base_facts, head_facts),
         byte_diffs(base, head),
-        run_statuses(
-            {"base": base, "head": head}, {item[2]: item[0].exit_code for item in runs}
-        ),
+        run_statuses({"base": base, "head": head}, expected),
+        skipped,
+        uncovered_shapes(planned, skipped, _names(args.expect_writers)),
+        lost_shapes(base_facts, head_facts),
     )
+
+
+def _sweep(args: argparse.Namespace) -> int:
+    corpus_root = args.corpus_root.resolve()
+    args.out.mkdir(parents=True, exist_ok=True)
+    out = args.out.resolve()
+    stage = out / "_corpus"
+    posix = can_chmod()
+    only = args.only or ["*"]
+    runs = plan(build_corpus(corpus_root, stage, posix), only)
+    setting = Setting(out, stage, corpus_root, args.jobs, args.timeout)
+    pitloom, results = _run_trees((args.base, args.head), runs, setting)
+    planned = {item[0].id for item in runs}
+    data = _summary(args, runs, results, (planned, _skipped(only, posix)))
     _write(out, data, pitloom)
     for line in stdout_lines(data.lost, data.changes, data.byte_diffs):
         sys.stdout.write(line + "\n")
@@ -250,11 +296,24 @@ def _sweep(args: argparse.Namespace) -> int:
         for status in unexpected:
             sys.stderr.write(f"ERROR: {status_line(status)}\n")
         return k.EXIT_FAILED
-    if not (data.changes or data.byte_diffs):
-        if args.expect_diff:
-            sys.stderr.write("WARNING: --expect-diff was given but nothing differs\n")
-        return k.EXIT_SAME
-    return k.EXIT_SAME if args.expect_diff else k.EXIT_DIFFERENT
+    _guard(args, data.base_facts, planned)
+    return _verdict(args, data)
+
+
+def _verdict(args: argparse.Namespace, data: Summary) -> int:
+    """The exit status of a sweep whose runs ended as expected."""
+    differs = bool(data.changes or data.byte_diffs)
+    if differs and not args.expect_diff:
+        return k.EXIT_DIFFERENT
+    if data.shapes_lost[0] and not args.expect_shape_loss:
+        sys.stderr.write(
+            "WARNING: shapes of record lost on head; "
+            "--expect-shape-loss says that is expected\n"
+        )
+        return k.EXIT_DIFFERENT
+    if not differs and args.expect_diff:
+        sys.stderr.write("WARNING: --expect-diff was given but nothing differs\n")
+    return k.EXIT_SAME
 
 
 def _info(data: Summary) -> None:
@@ -277,6 +336,16 @@ def _info(data: Summary) -> None:
                 f"INFO: writer={name} base_records={counted.records} "
                 f"base_with_entry={counted.with_entry}\n"
             )
+    for case, why in data.skipped.items():
+        sys.stderr.write(f"INFO: case={case} skipped: {why}\n")
+    if data.uncovered:
+        sys.stderr.write(
+            f"INFO: shapes not covered on this platform: {', '.join(data.uncovered)}\n"
+        )
+    for shape in data.shapes_lost[0]:
+        sys.stderr.write(f"INFO: shape lost on head: {shape}\n")
+    for writer in data.shapes_lost[1]:
+        sys.stderr.write(f"INFO: writer lost on head: {writer}\n")
     for status in data.statuses:
         sys.stderr.write(f"INFO: {status_line(status)}\n")
     sys.stderr.write(
