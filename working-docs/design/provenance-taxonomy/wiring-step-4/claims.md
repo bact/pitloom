@@ -56,6 +56,13 @@ program other than Pitloom did the reading.
 
 Notes on the rows:
 
+- **Fields with no claim after PR 4.2.** The rows give the facets of
+  every field a site reads. By the ruling on Q8 (point 2) an entry is
+  about a value the SBOM holds, so `readme`, `keywords`,
+  `requires_python` and every URL label but `Source` and `Homepage`
+  get no entry in the new form; their rows describe PR 4.1 only,
+  where today's strings are still printed.
+
 - **P10, P13, P15, the label.** [source.md](../source.md) ("Rules",
   rule 7) turns `x.egg-info | File: PKG-INFO` round: the label is the
   file read, the container what holds it. The same turn applied to

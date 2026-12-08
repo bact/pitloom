@@ -163,6 +163,7 @@ What the rulings give each:
   key or file used. Nothing more is recorded.
 - S1, S2: not a choice between sources but the mapping of a read
   field to a property of the element. Ruled (Q8): a fixed mapping in
-  the user page, no record on the entry.
+  the user page, no record on the entry; and a `urls.<label>` entry
+  only for a label the SBOM uses (`Source`, `Homepage`).
 - S3: the supplier comes from the SBOM author's own settings, not
   from project metadata; not seen in a run and not taken further.

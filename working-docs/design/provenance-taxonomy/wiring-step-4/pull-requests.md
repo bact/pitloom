@@ -23,7 +23,7 @@ each becomes), [questions.md](questions.md) (what 4.2 waits for),
 | --- | --- | --- | --- |
 | 4.0 | the sweep learns to read project metadata; corpus cases; a baseline note | none | nothing |
 | 4.1 | typed claims at the sites through `claim_entry`, printed as today's strings; each claim fits today's legacy row | none | nothing, on that condition: a claim with `module-attribute` or `vcs-tag` cannot be built before the names are registered (Q1 and Q2 are answered; `claim_problems` refuses an unregistered technique and one in the wrong class) |
-| 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | the three new techniques registered (all eight questions answered 2026-12-08) |
+| 4.2 | project entries in the claim form; entries for values the SBOM does not hold dropped; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | the three new techniques registered (all eight questions answered 2026-12-08) |
 
 No release from `main` in between, as for every step.
 
@@ -99,7 +99,7 @@ reader has to learn ([computed-fields.md](computed-fields.md)).
 ```text
 before  "urls": {"location": "tool.poetry.homepage/repository/documentation", "source": "pyproject.toml"}
 after   "urls.Homepage": {"source": "pyproject.toml", "kind": "manifest", "location": "tool.poetry.homepage", "asserter": "originator", "basis": "declared"}
-        "urls.Repository": {..., "location": "tool.poetry.repository", ...}
+        (no entry for Repository or Documentation: not in the SBOM, see (i))
 ```
 
 **(d) Several keys of one file** (`projects/sampleproject-setuptools`):
@@ -138,7 +138,23 @@ after   no software_packageVersion (ruled, Q4)
 ```
 
 **(h) An entry that did not exist** (a wheel, scratch): the
-description, URLs and Python requirement get entries of form (f).
+description and the two URLs the SBOM uses get entries of form (f).
+
+**(i) An entry for a value the SBOM does not hold** is dropped (ruled,
+Q8, point 2; `projects/sampleproject-setuptools` and the Poetry
+example of (c)):
+
+```text
+before  "requires_python": {"location": "options.python_requires", "source": "setup.cfg"}
+after   no entry (the SBOM has no property for it); the same for "readme" and "keywords"
+before  "urls": {"location": "tool.poetry.homepage/repository/documentation", "source": "pyproject.toml"}
+after   "urls.Homepage" only; no "urls.Repository", no "urls.Documentation"
+```
+
+In the run this takes away 102 entries on 71 main packages (`readme`
+20, `keywords` 21, `requires_python` 61), plus the unused URL labels,
+which the SBOMs do not let one count. Open: what becomes of a conflict
+record on `requires_python` ([questions.md](questions.md), Q8).
 
 Also changed in 4.2, with no example: `minimal` must keep exactly what
 it keeps today ([flip.md](../wiring-step-2/flip.md), R-3), and today it
@@ -192,7 +208,10 @@ page, "What a sweep for these steps must read", made specific here):
    step 4's string is copied there.
 
 And classify: an entry lost with its value kept is the failure to
-catch (the rule in `CLAUDE.md`, "A ruling that reverses a reading
+catch; an entry lost for `readme`, `keywords`, `requires_python` or an
+unused URL label is expected (Q8, point 2), and the sweep has to list
+those apart, by field, so that nothing else hides among them (the rule
+in `CLAUDE.md`, "A ruling that reverses a reading
 needs a before/after sweep").
 
 ### The corpus

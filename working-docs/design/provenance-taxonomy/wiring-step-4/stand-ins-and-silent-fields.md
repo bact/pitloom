@@ -83,8 +83,9 @@ A property of the main package that has a value and no entry for it.
 | build time (`builtTime`) | 0 | | `--build-datetime` and the like (read) | none; as the supplier |
 
 On a wheel (scratch, one hand-made wheel): the description, the home
-page (`Home-page`), the download location (`Project-URL: Source`) and
-the Python requirement have a value and no entry at all; the wheel
+page (`Home-page`) and the download location (`Project-URL: Source`)
+have a value in the SBOM and no entry at all (the Python requirement
+is read too, and is not in the SBOM); the wheel
 reader writes five entries (name, version, licence, dependencies,
 authors). "An entry in its area's step" covers them: the wheel reader
 gets the missing entries in PR 4.2.
@@ -95,4 +96,8 @@ The other way round, entries with no property on the element: `readme`
 (20 entries), `keywords` (21), `requires_python` (61), `dependencies`
 (48), and every URL label but `Source` and `Homepage`. The value each
 describes is read and not written to the main package (`dependencies`
-goes to the dependency packages). Such an entry stays (ruled, Q8).
+goes to the dependency packages). Ruled (Q8, point 2): an entry is
+about a value the SBOM holds, so the `readme`, `keywords` and
+`requires_python` entries (102) and the entries of unused URL labels
+are dropped in PR 4.2. The `dependencies` entry is read here as held
+(by the dependency packages); step 5 decides its form.

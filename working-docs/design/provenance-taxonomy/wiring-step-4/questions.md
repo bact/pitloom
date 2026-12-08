@@ -266,7 +266,7 @@ today.
 **Ruled (owner, 2026-12-08): `parsed`** (option B). The technique
 name `call-keyword` was proposed with it and not objected to.
 
-## Q8. Which entry stands behind a property; entries for unwritten values
+## Q8. Which entry stands behind a property; entries for values not in the SBOM
 
 Ruled already: the measured page, "Ruled for steps 4 and 6": a table
 gets an entry per part, `urls.Homepage` with the location
@@ -298,12 +298,45 @@ reader with the per-part entries can apply it; dropping entries is a
 loss a later step can still choose (the `requires_python` conflict
 record refers to one).
 
-**Ruled (owner, 2026-12-08): A.** A fixed mapping in the user page;
-entries for unwritten values stay.
+**Ruled (owner, 2026-12-08): A, for point 1.** A fixed mapping in the
+user page says which entry stands behind the download location.
 
-On hold for the second half: a sibling session reports that a ruling
-given to it the same day, for steps 3 and 4, says such entries are
-dropped; the owner has been asked which stands.
+**Ruled (owner, 2026-12-08, final, after an opposite answer the same
+day), for point 2:** entries for values the SBOM does not hold are
+dropped at the output change (PR 4.2): `readme`, `keywords`,
+`requires_python`, and every URL label but those used. The rule, for
+every area: an entry is about a value the SBOM holds. Such a field may
+get its value and its entry later if an SBOM standard gets a property
+for it. The owner's ground: "our goal here is to produce SBOM.
+Property like requires_python may be recorded in the future if it has
+a proper key in SBOM standards." The final word was given to a
+sibling session and relayed here; in this session the owner had
+answered A for both points.
+
+What it takes away, from the run: 102 entries on the 71 main packages
+(`readme` 20, `keywords` 21, `requires_python` 61). The entries of
+unused URL labels cannot be counted from the SBOMs: today the table
+has one `urls` entry, and the labels are not in the output. After the
+change a `urls.<label>` entry is written for `Source` and `Homepage`
+only, and only where the label feeds the download location or the
+home page.
+
+Open, not ruled, and not decided here:
+
+- **The `requires_python` conflict record.** A conflict Annotation
+  names the field `requires_python` when two sources differ: static
+  against installed metadata (`_installed_reconcile.py`,
+  `_reconcile_conflict_checked_field`; 1 in the corpus run,
+  `projects/installed-metadata-conflict`) and `setup.py` against
+  `setup.cfg` (`_setuptools_conflicts.py`; 1 in a scratch run). With
+  the entry gone, the record is about a value the SBOM does not hold.
+  Whether it stays, goes, or becomes a `WARNING:` only is the
+  owner's to say.
+- **The `dependencies` entry on the main package** (48 in the run).
+  Its value is in the SBOM as the dependency packages and their
+  relationships, not as a property of the main package. Read here as
+  "the SBOM holds it", so the entry stays and step 5 decides its
+  form; said, not ruled.
 
 ## Settled by a page: no question
 
