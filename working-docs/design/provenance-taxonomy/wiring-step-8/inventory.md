@@ -9,7 +9,9 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 8: the inventory of conflict records and other statement kinds
 
 See also: [conflicts.md](conflicts.md) (the step plan),
-[pull-requests.md](pull-requests.md), [questions.md](questions.md),
+[pull-requests.md](pull-requests.md), [questions.md](questions.md)
+and [questions-7-to-12.md](questions-7-to-12.md) (the rulings of
+2026-12-09: this page stays the measurement of the forms before them),
 [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md)
 (the first measurement, 2026-12-08: 61 SBOMs),
 [writers.md](../wiring-step-7/writers.md#the-conflict-writers) (C1 to C3).
@@ -45,6 +47,10 @@ project run with `--offline`, nothing built or installed, no network.
   `SCHEMA_BASE + `, every `build_*_annotation` and every `"candidates"`
   over `src/pitloom` and `scripts/`, and over `docs/` and `skills/` for
   the markers; then read.
+
+Merged since: #702 (the display escape of a conflict record) and #703
+(`unification/2`). The line numbers and the hostile case below are of
+the tree before them and were not read again.
 
 ## The statement kinds
 
@@ -178,9 +184,9 @@ identical (measured).
 | --- | --- | --- |
 | `export/_spdx3_credentials/_find.py:127-150` | every string of any statement under `SCHEMA_BASE`; splits notes only of `fields/1` and `fields/2` `legacy` (`_fields.py`, `NOTE_MAPS`) | nothing for `conflict/2` (flat strings); a test names the `/1` marker |
 | `assemble/spdx3/_fragments_flip.py`, `_fragments_evidence.py`, `_run_record_merge.py`, `_run_record_write_out.py` | `fields` and `run` statements only | none |
-| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot`, the facets |
+| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot` (ruled words: `declared_license`, `concluded_license`), the facets |
 | `scripts/manual_cli_checks/_checks_setuptools.py:60-68` | `conflict` records whose candidate `source` names `setup.py` | 8.2: the list key becomes `candidate` (else it counts 0, silently); the `source` key now holds the label |
-| the `sbom-enrich` skill (`SKILL.md` step 6 and step e, about lines 180-186 and 276-278; `references/provenance-roles.md` step 6) | no conflict record. Step 6 overrides a deterministic value only with `Overrides: <value> \| Reason: <why>` in the entry's provenance comment; step e, non-interactive, keeps the base value and records the candidate in the provenance comment | Q11 |
+| the `sbom-enrich` skill (`SKILL.md` step 6 and step e, about lines 180-186 and 276-278; `references/provenance-roles.md` step 6) | no conflict record. Step 6 overrides a deterministic value only with `Overrides: <value> \| Reason: <why>` in the entry's provenance comment; step e, non-interactive, keeps the base value and records the candidate in the provenance comment | 8.2 (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one |
 | `scripts/content_sweep` | no statement other than `fields` and `run` (read: no marker of the four kinds in it) | 8.0 adds them |
 
 No code in `src` reads a conflict, enrichment or unification record

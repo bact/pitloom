@@ -274,7 +274,10 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   reads no file or model: its settings say what was in force, not what was
   read.
 - Two run records in one fragment with conflicting settings are both
-  accepted, with no message.
+  accepted, with no message. Ruled since (owner, 2026-12-09;
+  [step 8, Q6](../wiring-step-8/questions.md)): an element lies in at
+  most one scope; in two that differ it leaves both and its entries
+  are written out, with an `INFO:` line. Not built.
 - No bound on a scope's `element` list. A reviewer measured 5,000 ids as about
   420 KB, 50,000 as about 4.2 MB, and about 2 s more.
 

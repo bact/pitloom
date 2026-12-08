@@ -173,6 +173,15 @@ mapping targets; none is written into an SBOM.
    (`hasDeclaredLicense`, `trainedOn`). In Python the member name is the
    value with `-` as `_`.
 
+   **A word that names a field, a slot or a setting keeps its key
+   spelling also where it is written as a value** (restated by the
+   owner, 2026-12-09, with: a key name is snake_case and singular, a
+   vocabulary value kebab-case): `"field": "verified_using"`,
+   `"slot": "declared_license"`, because it is a key elsewhere (the
+   `field`, `rule` and `setting` maps). A slot word is Pitloom's own,
+   never a name of SPDX
+   ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
+
    **Property names are snake_case** (ruled 2026-12-08; it replaces "a
    key of a JSON record is kebab-case too", `value-type`): every key of
    a JSON record (`value_type`, `applies_to`), every field name
