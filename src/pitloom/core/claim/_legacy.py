@@ -296,12 +296,31 @@ def _evidence(
     )
 
 
-#: The five ``Evidence`` levels (``EVIDENCE_LEVELS``).
+#: The five ``Evidence`` levels (``EVIDENCE_LEVELS``). ``declared`` is
+#: written for a value the source states of itself (an LFS pointer's oid,
+#: the length a GGUF header states for an array the read stopped inside)
+#: and for the digest a registry's index gives, which the registry computed
+#: (asserter.md, the field table: a PyPI file digest).
 LEGACY_EVIDENCE: Final[tuple[LegacyMapping, ...]] = (
-    _evidence("measured_read", SBOM_TOOL, MEASURED, DERIVED),
+    _evidence(
+        "measured_read",
+        SBOM_TOOL,
+        MEASURED,
+        DERIVED,
+        "content-hash",
+        variant="a digest",
+    ),
+    _evidence(
+        "measured_read",
+        SBOM_TOOL,
+        MEASURED,
+        DERIVED,
+        "byte-count",
+        variant="a size",
+    ),
     _evidence("measured_stat", SBOM_TOOL, MEASURED, DERIVED, "file-stat"),
     _evidence("declared", ORIGINATOR, DECLARED, variant="the source's own"),
-    _evidence("declared", OTHER_PARTY, DECLARED, variant="a party's record"),
+    _evidence("declared", OTHER_PARTY, DETECTED, variant="a registry's digest"),
     _evidence("lower_bound", SBOM_TOOL, LOWER_BOUND),
     _evidence("not_measured", SBOM_TOOL, NOT_MEASURED),
 )

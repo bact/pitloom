@@ -11,11 +11,12 @@
 :func:`vocabulary_problems` the vocabularies themselves;
 :func:`pitloom.core.claim._check_conflict.conflict_problems` checks a
 conflict record with the facet rules of this module. Each returns its
-problems as a tuple of strings in a fixed order, empty when there is none;
-each problem starts with the rule it breaks (``R3: ...``), numbered as in
-the plan of the claim model, and a problem of a candidate with its place
-(``candidate 1: R9: ...``). Nothing is raised: a parsed fragment can break
-any rule, and the caller decides what to do with it.
+problems as a tuple of
+:class:`~pitloom.core.claim._problems.ClaimProblem` in a fixed order,
+empty when there is none: each names its code, the rule it breaks
+(numbered as in the plan of the claim model) and its place, never text of
+the value. Nothing is raised: a parsed fragment can break any rule, and
+the caller decides what to do with it.
 
 Nothing Pitloom writes reads this module yet.
 
@@ -36,6 +37,7 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim._defaults import default_basis, effective_method
+from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reasons_of_outcome
 from pitloom.core.claim._techniques import TECHNIQUES, technique_class
 
@@ -123,48 +125,51 @@ def _facets_of(item: Claim | Candidate, tool: str | None) -> _Facets:
     )
 
 
-def member_problems(key: str, value: str | None, values: Iterable[str]) -> list[str]:
-    """R1: *value*, when given, is one of *values*, the closed list *key*."""
+def member_problems(
+    place: str, value: str | None, values: Iterable[str]
+) -> list[ClaimProblem]:
+    """R1: *value*, when given, is one of *values*, the closed list of the
+    key at *place*."""
     if value is None or value in values:
         return []
-    return [f"R1: {key} {value!r} is not a value of its closed list"]
+    return [problem("value-not-in-list", place)]
 
 
-def _facet_lists(facets: _Facets) -> list[str]:
+def _facet_lists(facets: _Facets) -> list[ClaimProblem]:
     kind = None if facets.source is None else facets.source.kind
     problems = [
-        *member_problems("Asserter", facets.asserter, v.ASSERTERS),
-        *member_problems("Basis", facets.basis, v.BASES),
-        *member_problems("Method", facets.method, v.METHOD_CLASSES),
-        *member_problems("Kind", kind, v.SOURCE_KINDS),
+        *member_problems("asserter", facets.asserter, v.ASSERTERS),
+        *member_problems("basis", facets.basis, v.BASES),
+        *member_problems("method", facets.method, v.METHOD_CLASSES),
+        *member_problems("kind", kind, v.SOURCE_KINDS),
     ]
     if facets.technique is not None and not is_kebab_case(facets.technique):
-        problems.append(f"R1: Technique {facets.technique!r} is not kebab-case")
+        problems.append(problem("technique-not-kebab", "technique"))
     return problems
 
 
-def _written(facets: _Facets) -> list[str]:
+def _written(facets: _Facets) -> list[ClaimProblem]:
     problems = [
-        f"R16: {key} is not written"
-        for key, value in (("Asserter", facets.asserter), ("Basis", facets.basis))
+        problem("facet-missing", key)
+        for key, value in (("asserter", facets.asserter), ("basis", facets.basis))
         if value is None
     ]
     if facets.method == v.READ:
-        problems.append("R16: Method read is the default and never written")
+        problems.append(problem("method-read-written", "method"))
     return problems
 
 
-def _pair(facets: _Facets, method: MethodClass | None) -> list[str]:
+def _pair(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     asserter, basis = facets.asserter, facets.basis
     allowed = ALLOWED_PAIRS.get(asserter or "")
     if allowed is None or basis not in v.BASES:
         return []
     if basis in _TOOL_ONLY_BASES and asserter != v.SBOM_TOOL:
-        return [f"R4: Basis {basis} goes with sbom-tool only, not {asserter}"]
+        return [problem("basis-tool-only", "basis")]
     if asserter == v.SBOM_TOOL and basis == v.DECLARED:
-        return ["R4: sbom-tool never has Basis declared"]
+        return [problem("tool-declared", "basis")]
     if basis not in allowed:
-        return [f"R3: Asserter {asserter} does not go with Basis {basis}"]
+        return [problem("asserter-basis-pair", "basis")]
     by_method = default_basis(v.SBOM_TOOL, method)
     if (
         asserter == v.SBOM_TOOL
@@ -172,14 +177,14 @@ def _pair(facets: _Facets, method: MethodClass | None) -> list[str]:
         and by_method is not None
         and by_method != basis
     ):
-        return [f"R3: an sbom-tool claim by Method {method} has Basis {by_method}"]
+        return [problem("tool-basis-by-method", "basis")]
     return []
 
 
-def _asserter_method(facets: _Facets, method: MethodClass | None) -> list[str]:
+def _asserter_method(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     asserter = facets.asserter
     if asserter in (v.SBOM_AUTHOR, v.AI_AGENT) and facets.method is not None:
-        return [f"R7: a claim by {asserter} has no Method"]
+        return [problem("method-not-allowed", "method")]
     kind = None if facets.source is None else facets.source.kind
     if asserter not in (v.ORIGINATOR, v.OTHER_PARTY) or method not in _TOOL_METHODS:
         return []
@@ -192,49 +197,48 @@ def _asserter_method(facets: _Facets, method: MethodClass | None) -> list[str]:
         and kind != v.KIND_LINKED_DOCUMENT
     ):
         return []
-    return [
-        f"R6: a value Pitloom got by Method {method} is sbom-tool's, not {asserter}'s"
-        " (only the element's own licence text matched stays the originator's)"
-    ]
+    # A value Pitloom got by a method of its own is sbom-tool's; only the
+    # element's own licence text matched stays the originator's.
+    return [problem("asserter-not-tool", "asserter")]
 
 
-def _technique(facets: _Facets, method: MethodClass | None) -> list[str]:
+def _technique(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     technique = facets.technique
     if technique is None:
         return []
     if technique in v.STAND_IN_TECHNIQUES:
-        return [f"R8: Technique {technique} marks a stand-in, which is no claim"]
+        return [problem("technique-stand-in", "technique")]
     if method is None:
-        return ["R8: a claim with no Method has no Technique"]
+        return [problem("technique-without-method", "technique")]
     registered = technique_class(technique)
     if registered is None:
-        return [f"R8: Technique {technique!r} is not registered"]
+        return [problem("technique-unregistered", "technique")]
     if registered != method:
-        return [f"R8: Technique {technique} belongs to {registered}, not {method}"]
+        return [problem("technique-wrong-class", "technique")]
     return []
 
 
-def _tool(facets: _Facets, method: MethodClass | None) -> list[str]:
+def _tool(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     if facets.tool is not None:
         return []
     if method == v.MATCHED:
-        return ["R9: a matched claim carries Tool"]
+        return [problem("tool-missing-matched", "tool")]
     if method == v.PARSED and facets.technique == v.TECHNIQUE_LICENSE_NAME:
-        return [f"R9: a {v.TECHNIQUE_LICENSE_NAME} claim carries Tool"]
+        return [problem("tool-missing-license-name", "tool")]
     return []
 
 
-def _source(facets: _Facets, method: MethodClass | None) -> list[str]:
+def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     if facets.source is None:
         if facets.asserter == v.SBOM_TOOL and method == v.SYNTHESIZED:
             return []
-        return ["R10: a claim with no Source is sbom-tool and synthesized"]
+        return [problem("source-missing", "source")]
     if facets.source.kind is None:
-        return ["R10: Kind is written on every claim that has a Source"]
+        return [problem("kind-missing", "kind")]
     return []
 
 
-def facet_problems(item: Claim | Candidate, tool: str | None) -> list[str]:
+def facet_problems(item: Claim | Candidate, tool: str | None) -> list[ClaimProblem]:
     """The facet rules *item* breaks (R1, R16, R4, R3, R7, R6, R8, R9, R10),
     *tool* being its one ``Tool``; shared by a claim and a candidate."""
     facets = _facets_of(item, tool)
@@ -250,57 +254,58 @@ def facet_problems(item: Claim | Candidate, tool: str | None) -> list[str]:
     ]
 
 
-def _bounds(claim: Claim) -> list[str]:
-    problems: list[str] = []
+def _bounds(claim: Claim) -> list[ClaimProblem]:
+    problems: list[ClaimProblem] = []
     if claim.basis == v.LOWER_BOUND and claim.budget is None:
-        problems.append("R11: a lower-bound claim carries Budget")
+        problems.append(problem("budget-missing", "budget"))
     if claim.basis in (v.LOWER_BOUND, v.NOT_MEASURED) and claim.value is not None:
-        problems.append(f"R11: a {claim.basis} claim holds no value")
+        problems.append(problem("value-not-allowed", "value"))
     if claim.reason is not None and claim.basis != v.NOT_MEASURED:
-        problems.append("R12: Reason goes only with not-measured or an outcome")
+        problems.append(problem("reason-not-allowed", "reason"))
     elif claim.basis == v.NOT_MEASURED and claim.reason is None:
-        problems.append("R12: a not-measured claim carries Reason")
+        problems.append(problem("reason-missing", "reason"))
     elif claim.reason is not None and claim.reason not in v.REASONS:
-        problems.append(f"R12: Reason {claim.reason!r} is not a reason")
+        problems.append(problem("reason-unknown", "reason"))
     return problems
 
 
-def rule_problems(rule: str | None) -> list[str]:
-    """R1: *rule*, when given, is a selection or conclusion rule."""
+def rule_problems(rule: str | None, place: str = "rule") -> list[ClaimProblem]:
+    """R1: *rule*, when given, is a selection or conclusion rule; a problem
+    is at *place*."""
     if rule is None or rule in v.SELECTION_RULES or rule in v.CONCLUSION_RULES:
         return []
-    return [f"R1: Rule {rule!r} is not a selection or conclusion rule"]
+    return [problem("rule-unknown", place)]
 
 
 def _change(
     change: ChangeSteps | None, method: MethodClass | None, tool: str | None
-) -> list[str]:
+) -> list[ClaimProblem]:
     if change is None:
         return []
     if change.written is None and not change.kinds:
-        return ["R13: a Change with no Written and no step is not written"]
+        return [problem("change-empty", "change")]
     problems = [
-        f"R1: Change {kind!r} is not a value of its closed list"
+        problem("value-not-in-list", "change")
         for kind in change.kinds
         if kind not in v.CHANGE_KINDS
     ]
     counts = Counter(change.kinds)
     problems.extend(
-        f"R1: Change {kind!r} is repeated"
+        problem("change-repeated", "change")
         for kind in dict.fromkeys(change.kinds)
         if counts[kind] > 1
     )
     if tool is None and _TOOL_CHANGES.intersection(change.kinds):
-        problems.append("R9: a respelled or expanded step carries Tool")
+        problems.append(problem("tool-missing-change", "tool"))
     if change.written is not None:
         if all(kind == v.CHANGE_FORM for kind in change.kinds):
-            problems.append("R13: Written needs a Change step other than form")
+            problems.append(problem("written-form-only", "written"))
         if method == v.MATCHED:
-            problems.append("R13: a matched claim has no Written")
+            problems.append(problem("written-matched", "written"))
     return problems
 
 
-def claim_problems(claim: Claim) -> tuple[str, ...]:
+def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     """The rules *claim* breaks, in a fixed order: R1 (closed lists,
     kebab-case), R16 (always written), R4 and R3 (Asserter-Basis pairs), R7
     and R6 (asserter by method), R8 (technique and class), R9 (``matched``,
@@ -321,27 +326,25 @@ def claim_problems(claim: Claim) -> tuple[str, ...]:
         *_change(claim.change, method, tool),
     ]
     if claim.tool is not None and change_tool not in (None, claim.tool):
-        problems.append("Tool: the claim's and the change's Tool differ")
+        problems.append(problem("tool-differs", "tool"))
     return tuple(problems)
 
 
-def outcome_problems(outcome: SourceOutcome) -> tuple[str, ...]:
+def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     """The rules a source's *outcome* breaks: ``unavailable`` is never
     recorded, ``used`` has no reason, any other outcome has one of the
     reasons it may carry (R12), and the source's ``Kind`` is written
     (R10)."""
-    problems: list[str] = []
+    problems: list[ClaimProblem] = []
     allowed = reasons_of_outcome(outcome.outcome)
     if outcome.outcome == v.OUTCOME_UNAVAILABLE:
-        problems.append("R12: the outcome unavailable is never recorded")
+        problems.append(problem("outcome-unavailable", "outcome"))
     elif outcome.outcome == v.OUTCOME_USED and outcome.reason is not None:
-        problems.append("R12: a used source has no Reason")
+        problems.append(problem("reason-not-allowed", "reason"))
     elif outcome.outcome != v.OUTCOME_USED and outcome.reason not in allowed:
-        problems.append(
-            f"R12: Reason {outcome.reason!r} is not one of outcome {outcome.outcome}"
-        )
+        problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
-        problems.append("R10: Kind is written on every source")
+        problems.append(problem("kind-missing", "kind"))
     return tuple(problems)
 
 
@@ -355,20 +358,22 @@ def _default_vocabularies() -> dict[str, tuple[str, ...]]:
 
 def vocabulary_problems(
     vocabularies: Mapping[str, Iterable[str]] | None = None,
-) -> tuple[str, ...]:
+) -> tuple[ClaimProblem, ...]:
     """The rules the *vocabularies* break (default: every closed vocabulary
     and the technique registry, its stand-ins counted once): R1, every value
     kebab-case; R2, no value in two vocabularies, and no value that is a word
     of another vocabulary's value unless :data:`SHARED_WORDS` lets it
-    through."""
+    through. A problem is at ``<vocabulary>[<n>]``: the value's place in
+    its vocabulary, counted from 0; for R2, its first place in the first
+    by name of the vocabularies that hold it."""
     named = {
         name: tuple(values)
         for name, values in (vocabularies or _default_vocabularies()).items()
     }
     problems = [
-        f"R1: {name} value {value!r} is not kebab-case"
+        problem("vocabulary-not-kebab", f"{name}[{index}]")
         for name, values in named.items()
-        for value in values
+        for index, value in enumerate(values)
         if not is_kebab_case(value)
     ]
     owners: dict[str, set[str]] = {}
@@ -380,10 +385,14 @@ def vocabulary_problems(
             for word in parts if len(parts) > 1 else ():
                 words.setdefault(word, set()).add(name)
     for value in sorted(owners):
+        owner = min(owners[value])
+        place = f"{owner}[{named[owner].index(value)}]"
         if len(owners[value]) > 1:
-            problems.append(f"R2: {value} is in {', '.join(sorted(owners[value]))}")
-        elif value in words and value not in SHARED_WORDS:
-            others = sorted(words[value] - owners[value])
-            if others:
-                problems.append(f"R2: {value} is a word of {', '.join(others)}")
+            problems.append(problem("value-in-two-lists", place))
+        elif (
+            value in words
+            and value not in SHARED_WORDS
+            and words[value] - owners[value]
+        ):
+            problems.append(problem("value-is-word-of-other", place))
     return tuple(problems)

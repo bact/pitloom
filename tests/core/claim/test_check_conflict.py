@@ -6,8 +6,8 @@
 """Tests for the rules of a conflict record (R14, R15, and the facet rules
 of each candidate).
 
-Each case asserts the exact rules broken, so a case breaks the one rule it
-names and no other.
+Each case asserts the exact problem codes and their places, so a case
+breaks the one rule it names and no other.
 
 Nothing Pitloom writes reads this module yet.
 
@@ -18,13 +18,13 @@ rules of one claim).
 from __future__ import annotations
 
 import dataclasses
-import re
 from typing import Any
 
 import pytest
 
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim._check_conflict import conflict_problems
+from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import (
     Candidate,
     ConflictRecord,
@@ -32,7 +32,6 @@ from pitloom.core.claim._records import (
     SourceRef,
 )
 
-_RULE = re.compile(r"^((?:candidate \d+: )?(?:R\d+|Tool)):")
 _TOOL = "licenseid==0.10.1"
 _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license")
 _LICENSE = SourceRef(label="LICENSE", kind="package-file")
@@ -42,12 +41,9 @@ _MODEL = SourceRef(label="model.gguf", kind="artifact-content")
 _BAD_GRADE: Any = "maybe"
 
 
-def rules_of(problems: tuple[str, ...]) -> tuple[str, ...]:
-    """The rule ids at the head of *problems*, in order."""
-    found = [_RULE.match(problem) for problem in problems]
-    return tuple(
-        m.group(1) if m else problem for m, problem in zip(found, problems, strict=True)
-    )
+def found_in(problems: tuple[ClaimProblem, ...]) -> tuple[tuple[str, str], ...]:
+    """The code and place of each of *problems*, in order."""
+    return tuple((problem.code, problem.place) for problem in problems)
 
 
 _DECL = v.DECLARED_LICENSE_SLOT
@@ -112,23 +108,35 @@ def _grades(*grades: Grade) -> ConflictRecord:
     return dataclasses.replace(_PAGE, grades=grades)
 
 
-BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[str, ...]]] = {
+BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
     "one-candidate": (
         dataclasses.replace(_PAGE, candidates=(_MIT,), grades=()),
-        ("R15",),
+        (("candidates-too-few", "candidate"),),
     ),
-    "facet": (_with(_PAGE, 1, basis="measured"), ("candidate 1: R4",)),
-    "status-list": (_with(_PAGE, 0, status="won"), ("candidate 0: R1",)),
-    "no-slot": (_with(_COUNT, 0, slot=None), ("candidate 0: R15",)),
+    "facet": (
+        _with(_PAGE, 1, basis="measured"),
+        (("basis-tool-only", "candidate[1].basis"),),
+    ),
+    "status-list": (
+        _with(_PAGE, 0, status="won"),
+        (("value-not-in-list", "candidate[0].status"),),
+    ),
+    "no-slot": (_with(_COUNT, 0, slot=None), (("slot-missing", "candidate[0].slot"),)),
     "coexisting-elsewhere": (
         _with(_COUNT, 0, status="coexisting"),
-        ("candidate 0: R15",),
+        (("coexisting-wrong-slot", "candidate[0].slot"),),
     ),
-    "selected-declared": (_with(_PAGE, 0, status="selected"), ("candidate 0: R15",)),
-    "two-selected": (dataclasses.replace(_COUNT, candidates=(_SUM, _SUM)), ("R15",)),
+    "selected-declared": (
+        _with(_PAGE, 0, status="selected"),
+        (("selected-in-declared-slot", "candidate[0].slot"),),
+    ),
+    "two-selected": (
+        dataclasses.replace(_COUNT, candidates=(_SUM, _SUM)),
+        (("selected-repeated", "candidate[1].slot"),),
+    ),
     "other-party-slot": (
         _with(_PAGE, 0, asserter="other-party"),
-        ("candidate 0: R14",),
+        (("licence-slot-wrong", "candidate[0].slot"),),
     ),
     "tool-linked-slot": (
         _with(
@@ -140,53 +148,83 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[str, ...]]] = {
             slot=_CONC,
             source=_LINKED,
         ),
-        ("candidate 1: R14",),
+        (("licence-slot-wrong", "candidate[1].slot"),),
     ),
     "rule-list": (
         dataclasses.replace(_COUNT, rules=(("parameter-count", "newest"),)),
-        ("R1",),
+        (("rule-unknown", "rule[0]"),),
     ),
     "two-rules": (
         dataclasses.replace(_COUNT, rules=(("x", "latest"), ("x", "tie-break"))),
-        ("R15",),
+        (("rule-repeated", "rule[1]"),),
     ),
-    "grade-self": (_grades(Grade((0, 0), "compatible")), ("R15",)),
-    "grade-range": (_grades(Grade((0, 2), "compatible")), ("R15",)),
-    "grade-negative": (_grades(Grade((-1, 0), "compatible")), ("R15",)),
+    "grade-self": (
+        _grades(Grade((0, 0), "compatible")),
+        (("grade-pair-invalid", "grade[0]"),),
+    ),
+    "grade-range": (
+        _grades(Grade((0, 2), "compatible")),
+        (("grade-pair-invalid", "grade[0]"),),
+    ),
+    "grade-negative": (
+        _grades(Grade((-1, 0), "compatible")),
+        (("grade-pair-invalid", "grade[0]"),),
+    ),
     "grade-twice": (
         _grades(Grade((0, 1), "compatible"), Grade((1, 0), "incompatible")),
-        ("R15",),
+        (("grade-pair-repeated", "grade[1]"),),
     ),
-    "grade-list": (_grades(Grade((0, 1), _BAD_GRADE)), ("R1",)),
-    "no-conclusion": (dataclasses.replace(_PAGE, no_conclusion="over-cap"), ("R15",)),
+    "grade-list": (
+        _grades(Grade((0, 1), _BAD_GRADE)),
+        (("value-not-in-list", "grade[0]"),),
+    ),
+    "no-conclusion": (
+        dataclasses.replace(_PAGE, no_conclusion="over-cap"),
+        (("no-conclusion-unknown", "no-conclusion"),),
+    ),
     "selected-and-no-conclusion": (
         dataclasses.replace(_COUNT, no_conclusion=v.NO_CONCLUSION_RELATION_UNKNOWN),
-        ("R15",),
+        (("no-conclusion-with-selected", "no-conclusion"),),
     ),
-    "grade-negative-second": (_grades(Grade((0, -1), "compatible")), ("R15",)),
+    "grade-negative-second": (
+        _grades(Grade((0, -1), "compatible")),
+        (("grade-pair-invalid", "grade[0]"),),
+    ),
     "reason-no-match": (
         _with(_COUNT, 1, reason=v.NO_CLAIM_NO_MATCH),
-        ("candidate 1: R15",),
+        (("reason-not-naming", "candidate[1].reason"),),
     ),
     "reason-names-no-license": (
         _with(_COUNT, 1, reason=v.NO_CLAIM_NAMES_NO_LICENSE),
-        ("candidate 1: R15",),
+        (("reason-not-naming", "candidate[1].reason"),),
     ),
-    "kind": (dataclasses.replace(_PAGE, kind="clash"), ("R15",)),
-    "schema": (dataclasses.replace(_PAGE, schema="conflict/1"), ("R15",)),
+    "kind": (
+        dataclasses.replace(_PAGE, kind="clash"),
+        (("record-kind-wrong", "kind"),),
+    ),
+    "schema": (
+        dataclasses.replace(_PAGE, schema="conflict/1"),
+        (("record-schema-wrong", "schema"),),
+    ),
     "rule-not-selection": (
         _with(_COUNT, 1, rule=v.CONCLUSION_SOLE_STATEMENT),
-        ("candidate 1: R15",),
+        (("rule-not-selection", "candidate[1].rule"),),
     ),
     "reason-not-no-claim": (
         _with(_COUNT, 1, reason=v.NO_CONCLUSION_DIFFERS),
-        ("candidate 1: R15",),
+        (("reason-not-naming", "candidate[1].reason"),),
     ),
-    "rule-selected": (_with(_COUNT, 0, rule=_NC), ("candidate 0: R15",)),
-    "reason-selected": (_with(_COUNT, 0, reason=_NEAR), ("candidate 0: R15",)),
+    "rule-selected": (
+        _with(_COUNT, 0, rule=_NC),
+        (("why-not-passed-over", "candidate[0].status"),),
+    ),
+    "reason-selected": (
+        _with(_COUNT, 0, reason=_NEAR),
+        (("why-not-passed-over", "candidate[0].status"),),
+    ),
     "rule-and-reason": (
         _with(_COUNT, 1, rule=_NC, reason=_NEAR),
-        ("candidate 1: R15",),
+        (("rule-and-reason", "candidate[1]"),),
     ),
 }
 
@@ -266,7 +304,24 @@ def test_licence_slot_is_checked_for_a_licence_with_a_slot_only() -> None:
     ("record", "expected"), BAD_RECORDS.values(), ids=BAD_RECORDS.keys()
 )
 def test_bad_records_break_their_rule(
-    record: ConflictRecord, expected: tuple[str, ...]
+    record: ConflictRecord, expected: tuple[tuple[str, str], ...]
 ) -> None:
-    """Each case breaks exactly the rules it names."""
-    assert rules_of(conflict_problems(record)) == expected
+    """Each case breaks exactly the rules it names, at the place named."""
+    assert found_in(conflict_problems(record)) == expected
+
+
+def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
+    """R15: a repeated ``selected`` slot or rule slot is at its second
+    place; several are in the order of their slots."""
+    picked = dataclasses.replace(_SUM, slot="b")
+    record = dataclasses.replace(
+        _COUNT,
+        candidates=(picked, _SUM, _HUB, _SUM, picked),
+        rules=(("y", "latest"), ("x", "latest"), ("x", "latest"), ("y", "latest")),
+    )
+    assert found_in(conflict_problems(record)) == (
+        ("selected-repeated", "candidate[4].slot"),
+        ("selected-repeated", "candidate[3].slot"),
+        ("rule-repeated", "rule[2]"),
+        ("rule-repeated", "rule[3]"),
+    )

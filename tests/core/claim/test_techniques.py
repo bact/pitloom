@@ -38,6 +38,7 @@ _PAGE = {
     "derived": [
         "content-hash",
         "file-stat",
+        "byte-count",
         "tensor-element-sum",
         "element-count",
         "packed-version",
@@ -141,6 +142,12 @@ def test_technique_for_was_none_when_no_technique_replaces_it(old: str) -> None:
 def test_no_old_value_is_claimed_by_two_techniques() -> None:
     olds = [w for t in TECHNIQUES for w in t.was]
     assert len(olds) == len(set(olds))
+
+
+def test_byte_count_is_derived_and_claims_no_old_value() -> None:
+    assert technique_class("byte-count") == "derived"
+    assert not TECHNIQUES_BY_NAME["byte-count"].was
+    assert technique_for_was("measured_read") is None
 
 
 def test_technique_is_frozen_and_keyword_only() -> None:

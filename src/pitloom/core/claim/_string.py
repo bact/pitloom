@@ -12,7 +12,8 @@ as ``Key: value | Key: value``, the keys in the one order of
 value becomes ``/``, so every ``|`` of the string is a separator and a
 name cannot forge a segment. :func:`parse_claim_string` is its inverse for
 a string it wrote; it reports what it cannot read as
-:class:`StringProblem` values and never raises. :func:`claim_record` is
+:class:`~pitloom.core.claim._problems.ClaimProblem` values and never
+raises. :func:`claim_record` is
 the same claim as a dict with kebab-case keys, sorted, for JSON.
 
 The grammar:
@@ -48,9 +49,11 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
 
+from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
 from pitloom.core.claim._vocab import (
     ASSERTERS,
@@ -67,16 +70,7 @@ if TYPE_CHECKING:
 __all__ = [
     "KEY_ORDER",
     "NUMBERED_KEYS",
-    "PROBLEM_BAD_SEPARATOR",
-    "PROBLEM_BAD_VALUE",
-    "PROBLEM_EMPTY",
-    "PROBLEM_NO_KEY",
-    "PROBLEM_NO_SOURCE",
-    "PROBLEM_NUMBERING",
-    "PROBLEM_REPEATED_KEY",
-    "PROBLEM_UNKNOWN_KEY",
     "ParsedClaim",
-    "StringProblem",
     "claim_record",
     "claim_string",
     "parse_claim_string",
@@ -138,42 +132,30 @@ _MAX_NUMBER_DIGITS: Final = 6
 #: Keys that hold a part of :class:`SourceRef` other than its label.
 _SOURCE_PARTS: Final[frozenset[str]] = frozenset({"Kind", "Location", "Container"})
 
-#: The string is empty.
-PROBLEM_EMPTY: Final = "empty-string"
-#: A ``|`` not written as ``" | "``.
-PROBLEM_BAD_SEPARATOR: Final = "bad-separator"
-#: A segment with no ``Key: `` before its value.
-PROBLEM_NO_KEY: Final = "no-key"
-#: A key not in :data:`KEY_ORDER` (spelt exactly, case included).
-PROBLEM_UNKNOWN_KEY: Final = "unknown-key"
-#: A key, or a numbered key's ``n``, given before; the first is kept.
-PROBLEM_REPEATED_KEY: Final = "repeated-key"
-#: A value outside the closed vocabulary of its key; it is dropped.
-PROBLEM_BAD_VALUE: Final = "bad-value"
-#: ``Kind``, ``Location`` or ``Container`` with no ``Source``; dropped.
-PROBLEM_NO_SOURCE: Final = "no-source"
-#: The ``n`` of a numbered key do not run 1, 2, ...; read in order of ``n``.
-PROBLEM_NUMBERING: Final = "numbering-gap"
-
-
-@dataclass(frozen=True)
-class StringProblem:
-    """What :func:`parse_claim_string` could not read: a *code* (a
-    ``PROBLEM_*`` constant) and the *segment* it is in, counted from 1;
-    ``0`` for the whole string. Neither holds text of the string."""
-
-    code: str
-    segment: int
+# The codes of what the parser cannot read (rule `grammar`, but
+# `value-not-in-list`, rule R1):
+# - `empty-string`: the string is empty (place "").
+# - `bad-separator`: a `|` not written as " | ".
+# - `no-key`: a segment with no "Key: " before its value.
+# - `unknown-key`: a key not in KEY_ORDER (spelt exactly, case included).
+# - `repeated-key`: a key, or a numbered key's n, given before; the first
+#   is kept.
+# - `value-not-in-list`: a value outside the closed vocabulary of its key
+#   (place `segment[<n>].<key>`); it is dropped.
+# - `no-source`: Kind, Location or Container with no Source; dropped.
+# - `numbering-gap`: the n of a numbered key do not run 1, 2, ...; read in
+#   order of n.
 
 
 @dataclass(frozen=True, kw_only=True)
 class ParsedClaim:
     """The *claim* :func:`parse_claim_string` read and its *problems*, in
-    the order of the segments; no problems for a string
+    the order of the segments, each at ``segment[<n>]`` (``n`` from 1) or,
+    for an empty string, ``""``; no problems for a string
     :func:`claim_string` wrote."""
 
     claim: Claim
-    problems: tuple[StringProblem, ...] = ()
+    problems: tuple[ClaimProblem, ...] = ()
 
 
 def _tool(claim: Claim) -> str | None:
@@ -267,7 +249,7 @@ def claim_record(claim: Claim) -> dict[str, str | list[str]]:
     return record
 
 
-def _member(value: str, vocabulary: tuple[_T, ...]) -> _T | None:
+def vocabulary_member(value: str, vocabulary: tuple[_T, ...]) -> _T | None:
     """*value* as the member of *vocabulary* it equals, else ``None``."""
     for member in vocabulary:
         if member == value:
@@ -296,22 +278,27 @@ class _Reader:
         self.numbered: dict[str, dict[int, tuple[int, str]]] = {
             stem: {} for stem in sorted(NUMBERED_KEYS)
         }
-        self.problems: list[StringProblem] = []
+        self.problems: list[tuple[int, ClaimProblem]] = []
 
-    def problem(self, code: str, segment: int) -> None:
-        self.problems.append(StringProblem(code, segment))
+    def problem(self, code: str, segment: int, key: str | None = None) -> None:
+        """Record *code* at *segment* (from 1; ``0``, the whole string)
+        and, when given, its *key*."""
+        place = f"segment[{segment}]" if segment else ""
+        if key is not None:
+            place = f"{place}.{key.lower()}"
+        self.problems.append((segment, problem(code, place)))
 
     def read(self, text: str) -> None:
         if not text:
-            self.problem(PROBLEM_EMPTY, 0)
+            self.problem("empty-string", 0)
             return
         for index, segment in enumerate(text.split(_SEPARATOR), start=1):
             if "|" in segment:
-                self.problem(PROBLEM_BAD_SEPARATOR, index)
+                self.problem("bad-separator", index)
                 continue
             key, colon, rest = segment.partition(":")
             if not colon or not rest.startswith(" "):
-                self.problem(PROBLEM_NO_KEY, index)
+                self.problem("no-key", index)
                 continue
             self._key(key, _unescape(rest[1:]), index)
 
@@ -320,11 +307,11 @@ class _Reader:
         if dash:
             number = _number(digits)
             if stem not in NUMBERED_KEYS or number is None:
-                self.problem(PROBLEM_UNKNOWN_KEY, index)
+                self.problem("unknown-key", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
         elif key not in KEY_ORDER or key in NUMBERED_KEYS:
-            self.problem(PROBLEM_UNKNOWN_KEY, index)
+            self.problem("unknown-key", index)
         else:
             self._keep(self.plain, key, value, index)
 
@@ -336,7 +323,7 @@ class _Reader:
         index: int,
     ) -> None:
         if key in into:
-            self.problem(PROBLEM_REPEATED_KEY, index)
+            self.problem("repeated-key", index)
         else:
             into[key] = (index, value)
 
@@ -350,9 +337,9 @@ class _Reader:
         found = self.plain.get(key)
         if found is None:
             return None
-        member = _member(found[1], vocabulary)
+        member = vocabulary_member(found[1], vocabulary)
         if member is None:
-            self.problem(PROBLEM_BAD_VALUE, found[0])
+            self.problem("value-not-in-list", found[0], key)
         return member
 
     def series(self, stem: str) -> tuple[str, ...]:
@@ -361,7 +348,7 @@ class _Reader:
         numbers = sorted(by_number)
         for expected, number in enumerate(numbers, start=1):
             if number != expected:
-                self.problem(PROBLEM_NUMBERING, by_number[number][0])
+                self.problem("numbering-gap", by_number[number][0])
                 break
         return tuple(by_number[number][1] for number in numbers)
 
@@ -369,7 +356,7 @@ class _Reader:
         label = self.text("Source")
         if label is None:
             for key in sorted(_SOURCE_PARTS & self.plain.keys()):
-                self.problem(PROBLEM_NO_SOURCE, self.plain[key][0])
+                self.problem("no-source", self.plain[key][0])
             return None
         return SourceRef(
             label=label,
@@ -383,18 +370,36 @@ class _Reader:
         found = self.plain.get("Change")
         if written is None and found is None:
             return None
-        kinds: list[ChangeKind] = []
+        kinds: tuple[ChangeKind, ...] = ()
         if found is not None:
-            for item in found[1].split(","):
-                kind = _member(item.strip(), CHANGE_KINDS)
-                if kind is None or kind in kinds:
-                    self.problem(PROBLEM_BAD_VALUE, found[0])
-                else:
-                    kinds.append(kind)
-        if written is None and not kinds:
-            # Every kind was bad: an empty change is never made.
-            return None
-        return ChangeSteps(written=written, kinds=tuple(kinds))
+            kinds, bad = change_kinds(item.strip() for item in found[1].split(","))
+            for _ in range(bad):
+                self.problem("value-not-in-list", found[0], "Change")
+        return change_steps(written, kinds)
+
+
+def change_kinds(items: Iterable[str]) -> tuple[tuple[ChangeKind, ...], int]:
+    """The step kinds of *items*, in order, and how many items were bad (not
+    a kind, or a kind given before)."""
+    kinds: list[ChangeKind] = []
+    bad = 0
+    for item in items:
+        kind = vocabulary_member(item, CHANGE_KINDS)
+        if kind is None or kind in kinds:
+            bad += 1
+        else:
+            kinds.append(kind)
+    return tuple(kinds), bad
+
+
+def change_steps(
+    written: str | None, kinds: tuple[ChangeKind, ...]
+) -> ChangeSteps | None:
+    """The change of *written* and *kinds*; ``None`` when there is neither
+    (every kind was bad: an empty change is never made)."""
+    if written is None and not kinds:
+        return None
+    return ChangeSteps(written=written, kinds=kinds)
 
 
 def parse_claim_string(
@@ -412,7 +417,8 @@ def parse_claim_string(
     its ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,
     spaces kept. A segment that cannot be read is left out and reported
-    (:class:`StringProblem`); an unknown key is not a note. Linear in the
+    (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key
+    is not a note. Linear in the
     length of *text*."""
     reader = _Reader()
     reader.read(text)
@@ -438,5 +444,5 @@ def parse_claim_string(
         resolutions=reader.series("Resolution"),
         expansions=reader.series("Expansion"),
     )
-    problems = sorted(reader.problems, key=lambda problem: problem.segment)
-    return ParsedClaim(claim=claim, problems=tuple(problems))
+    found = sorted(reader.problems, key=lambda item: item[0])
+    return ParsedClaim(claim=claim, problems=tuple(p for _, p in found))

@@ -35,7 +35,7 @@ from pitloom.core.claim._techniques import (
     technique_class,
     technique_for_was,
 )
-from pitloom.core.provenance import GENERATED_METHODS
+from pitloom.core.provenance import GENERATED_METHODS, parse_provenance_value
 from tests._provenance_methods import source_methods
 
 # These tests read repository files, which a Windows checkout may hold with
@@ -140,8 +140,9 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
         ("tensor_element_sum", {"file route", "Hub route"}),
         ("hub_dataset_id", {"name", "location"}),
         ("licenseid_detection", {"the element's own text", "any other text"}),
+        ("array_length", {"whole array", "header budget"}),
     ],
-    ids=["tensor", "dataset", "licence"],
+    ids=["tensor", "dataset", "licence", "array"],
 )
 def test_a_value_read_two_ways_has_a_row_for_each(
     legacy: str, variants: set[str]
@@ -150,3 +151,33 @@ def test_a_value_read_two_ways_has_a_row_for_each(
     rows = legacy_lookup("method", legacy)
     assert {row.variant for row in rows} == variants
     assert len({(row.asserter, row.basis, row.method_class) for row in rows}) == 2
+
+
+def test_an_array_length_the_header_states_is_the_originators() -> None:
+    """The whole array counted is Pitloom's ``element-count``; a read that
+    stopped inside the array (``Evidence: declared``) keeps the length the
+    file's header states: the originator's, read."""
+    rows = {row.variant: row for row in legacy_lookup("method", "array_length")}
+    facets = {
+        variant: (row.asserter, row.basis, row.method_class, row.technique)
+        for variant, row in rows.items()
+    }
+    assert facets == {
+        "whole array": ("sbom-tool", "measured", "derived", "element-count"),
+        "header budget": ("originator", "declared", "read", None),
+    }
+    assert {row.source_kind for row in rows.values()} == {"artifact-content"}
+
+
+def test_a_location_qualifier_in_brackets_leaves_the_method_found() -> None:
+    """A ``Field`` with a qualifier in brackets keeps it, and the
+    ``Method`` of the same string finds its rows."""
+    text = (
+        "Source: m.safetensors | Field: tensor shapes (header only)"
+        " | Method: tensor_element_sum"
+    )
+    parsed = parse_provenance_value(text)
+    assert parsed["location"] == "tensor shapes (header only)"
+    rows = legacy_lookup("method", parsed["method"])
+    assert {row.variant for row in rows} == {"file route", "Hub route"}
+    assert legacy_lookup("method", "tensor_element_sum (header only)") == rows

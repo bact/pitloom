@@ -35,11 +35,22 @@ from pitloom.assemble.spdx3._fragments_model_names import (
 )
 from pitloom.assemble.spdx3._fragments_props import _is_empty
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.core.evidence import BYTE_SIZE_FIELD, NOT_MEASURED, VERIFIED_USING_FIELD
+from pitloom.core.evidence import (
+    BYTE_SIZE_FIELD,
+    LEVEL_BASIS,
+    NOT_MEASURED,
+    VERIFIED_USING_FIELD,
+)
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragments import say_not_measured_dropped
 
 log = logging.getLogger(__name__)
+
+#: The two spellings of the level an entry may hold, by its form.
+_NOT_MEASURED_SPELLINGS: Final[tuple[str, ...]] = (
+    NOT_MEASURED,
+    LEVEL_BASIS[NOT_MEASURED],
+)
 
 #: Provenance field -> the property (binding name) holding its value.
 MEASURED_PROPERTIES: Final[dict[str, str]] = {
@@ -52,11 +63,20 @@ MEASURED_PROPERTIES: Final[dict[str, str]] = {
 }
 
 
+def _may_hold_not_measured(text: str | None) -> bool:
+    """A cheap text probe: whether *text* holds either spelling of the
+    level, today's ``not_measured`` or the claim model's ``not-measured``.
+    It only rules text out; the drop helpers parse what passes, and decide
+    by each entry's form."""
+    return any(spelling in (text or "") for spelling in _NOT_MEASURED_SPELLINGS)
+
+
 def _candidate_annotations(
     objects: Iterable[spdx3.SHACLObject],
 ) -> dict[str, list[spdx3.Annotation]]:
     """The Annotations that may hold a ``not_measured`` entry, by subject id
-    (a cheap text probe; the drop helpers parse them)."""
+    (a cheap text probe; the drop helpers parse them). Only today's
+    spelling passes: a statement is JSON, read by its version."""
     by_subject: dict[str, list[spdx3.Annotation]] = {}
     for obj in objects:
         if isinstance(obj, spdx3.Annotation) and NOT_MEASURED in (obj.statement or ""):
@@ -68,7 +88,7 @@ def _drop_from_comment(element: spdx3.Element, field_name: str) -> bool:
     """Drop *field_name*'s ``not_measured`` entry from *element*'s comment;
     True when there was one."""
     comment = element.comment
-    if NOT_MEASURED not in (comment or ""):
+    if not _may_hold_not_measured(comment):
         return False
     kept = drop_comment_provenance(comment, field_name, evidence=NOT_MEASURED)
     if kept == comment:

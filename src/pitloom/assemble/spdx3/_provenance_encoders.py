@@ -18,6 +18,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import (
+    DECLARED,
+    ORIGINATOR,
+    Claim,
+    ClaimText,
+    parse_claim_string,
+)
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value
@@ -120,8 +127,53 @@ def fields_statement_key(field: str) -> str:
 def _source_name(entry: dict[str, str]) -> str:
     """The lower-case source of a parsed provenance entry, without a
     parenthesised qualifier."""
-    source = entry.get("source", "").strip().lower()
-    return source.split(" (", 1)[0].strip()
+    return _label_name(entry.get("source", ""))
+
+
+def _label_name(label: str) -> str:
+    """*label*, a source label, lower-case and without a parenthesised
+    qualifier."""
+    return label.strip().lower().split(" (", 1)[0].strip()
+
+
+def _names_transparent(source: str) -> bool:
+    """Whether *source* (:func:`_label_name`) names one or more manifests
+    (``setup.py, setup.cfg``), each of :data:`TRANSPARENT_SOURCES`."""
+    return bool(source) and all(
+        name.strip() in TRANSPARENT_SOURCES for name in source.split(",")
+    )
+
+
+def _is_classifier(location: str) -> bool:
+    """Whether a value was read from the ``classifiers``, by its location."""
+    return "classifier" in location.lower()
+
+
+def _claim_is_high_signal(text: ClaimText) -> bool:
+    """Whether the claim string *text* carries high signal: anything but a
+    plain statement of a transparent manifest, which is an ``originator``
+    claim, ``declared``, with no method, technique, change or superseded
+    value, a source of :data:`TRANSPARENT_SOURCES` and not read from the
+    ``classifiers``. A string that cannot be read whole is kept."""
+    parsed = parse_claim_string(text, field="")
+    found = parsed.claim
+    source = found.source
+    if parsed.problems or source is None or _says_how(found):
+        return True
+    if found.asserter != ORIGINATOR or found.basis != DECLARED:
+        return True
+    return _is_classifier(source.location or "") or not _names_transparent(
+        _label_name(source.label)
+    )
+
+
+def _says_how(found: Claim) -> bool:
+    """Whether *found* records how its value was got or changed: a method,
+    a technique, a change or a superseded value."""
+    return any(
+        facet is not None
+        for facet in (found.method, found.technique, found.change, found.superseded)
+    )
 
 
 def _is_high_signal(entry: dict[str, str]) -> bool:
@@ -136,13 +188,10 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         or EVIDENCE_KEY in entry
         or entry.get("normalized-from")
         or entry.get("deprecated-license-id")
-        or "classifier" in entry.get("location", "").lower()
+        or _is_classifier(entry.get("location", ""))
     ):
         return True
-    source = _source_name(entry)
-    return not source or any(
-        name.strip() not in TRANSPARENT_SOURCES for name in source.split(",")
-    )
+    return not _names_transparent(_source_name(entry))
 
 
 def is_license_concluded(entry: dict[str, str]) -> bool:
@@ -158,11 +207,18 @@ def is_license_concluded(entry: dict[str, str]) -> bool:
 
 
 def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
-    """Return the subset of provenance whose entries are high-signal."""
+    """Return the subset of provenance whose entries are high-signal, by
+    the form of each: a claim string (:class:`pitloom.core.claim.ClaimText`)
+    by :func:`_claim_is_high_signal`, any other string by
+    :func:`_is_high_signal`."""
     return {
         field: src
         for field, src in provenance.items()
-        if _is_high_signal(parse_provenance_value(src))
+        if (
+            _claim_is_high_signal(src)
+            if isinstance(src, ClaimText)
+            else _is_high_signal(parse_provenance_value(src))
+        )
     }
 
 

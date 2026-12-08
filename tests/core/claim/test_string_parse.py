@@ -19,61 +19,57 @@ import time
 
 import pytest
 
+from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import ChangeSteps, SourceRef
-from pitloom.core.claim._string import (
-    PROBLEM_BAD_SEPARATOR,
-    PROBLEM_BAD_VALUE,
-    PROBLEM_EMPTY,
-    PROBLEM_NO_KEY,
-    PROBLEM_NO_SOURCE,
-    PROBLEM_NUMBERING,
-    PROBLEM_REPEATED_KEY,
-    PROBLEM_UNKNOWN_KEY,
-    StringProblem,
-    parse_claim_string,
-)
+from pitloom.core.claim._string import parse_claim_string
+
+# The closed-list check the parser shares with the checks (R1).
+_NOT_IN_LIST = "value-not-in-list"
 
 
-def _problems(text: str) -> list[tuple[str, int]]:
-    return [(p.code, p.segment) for p in parse_claim_string(text, field="f").problems]
+def _problems(text: str) -> list[tuple[str, str]]:
+    return [(p.code, p.place) for p in parse_claim_string(text, field="f").problems]
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("", [(PROBLEM_EMPTY, 0)]),
-        ("Basis: declared|Note: x", [(PROBLEM_BAD_SEPARATOR, 1)]),
-        ("Basis: declared |Note: x", [(PROBLEM_BAD_SEPARATOR, 1)]),
-        ("Basis: declared| Note: x", [(PROBLEM_BAD_SEPARATOR, 1)]),
-        ("Basis: declared | | Note: x", [(PROBLEM_BAD_SEPARATOR, 2)]),
-        ("Basis: declared | free text", [(PROBLEM_NO_KEY, 2)]),
-        ("Basis:declared", [(PROBLEM_NO_KEY, 1)]),
-        (" Basis: declared", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("basis: declared", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Field: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Evidence: measured", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-0: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-01: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-1a: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-1234567: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Resolution-" + chr(0xB2) + ": x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Note-1: x", [(PROBLEM_UNKNOWN_KEY, 1)]),
-        ("Basis: declared | Basis: measured", [(PROBLEM_REPEATED_KEY, 2)]),
-        ("Expansion-1: a | Expansion-1: b", [(PROBLEM_REPEATED_KEY, 2)]),
-        ("Basis: known", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Asserter: Originator", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Method: readd", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Source: s | Kind: disk", [(PROBLEM_BAD_VALUE, 2)]),
-        ("Change: form, guessed", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Change: ", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Change: cut, cut", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Change: form, , cut", [(PROBLEM_BAD_VALUE, 1)]),
-        ("Note: n | Location: l", [(PROBLEM_NO_SOURCE, 2)]),
-        ("Container: c | Kind: card", [(PROBLEM_NO_SOURCE, 1), (PROBLEM_NO_SOURCE, 2)]),
-        ("Resolution-2: b", [(PROBLEM_NUMBERING, 1)]),
-        ("Resolution-1: a | Resolution-3: c", [(PROBLEM_NUMBERING, 2)]),
+        ("", [("empty-string", "")]),
+        ("Basis: declared|Note: x", [("bad-separator", "segment[1]")]),
+        ("Basis: declared |Note: x", [("bad-separator", "segment[1]")]),
+        ("Basis: declared| Note: x", [("bad-separator", "segment[1]")]),
+        ("Basis: declared | | Note: x", [("bad-separator", "segment[2]")]),
+        ("Basis: declared | free text", [("no-key", "segment[2]")]),
+        ("Basis:declared", [("no-key", "segment[1]")]),
+        (" Basis: declared", [("unknown-key", "segment[1]")]),
+        ("basis: declared", [("unknown-key", "segment[1]")]),
+        ("Field: x", [("unknown-key", "segment[1]")]),
+        ("Evidence: measured", [("unknown-key", "segment[1]")]),
+        ("Resolution: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-0: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-01: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-1a: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-1234567: x", [("unknown-key", "segment[1]")]),
+        ("Resolution-" + chr(0xB2) + ": x", [("unknown-key", "segment[1]")]),
+        ("Note-1: x", [("unknown-key", "segment[1]")]),
+        ("Basis: declared | Basis: measured", [("repeated-key", "segment[2]")]),
+        ("Expansion-1: a | Expansion-1: b", [("repeated-key", "segment[2]")]),
+        ("Basis: known", [(_NOT_IN_LIST, "segment[1].basis")]),
+        ("Asserter: Originator", [(_NOT_IN_LIST, "segment[1].asserter")]),
+        ("Method: readd", [(_NOT_IN_LIST, "segment[1].method")]),
+        ("Source: s | Kind: disk", [(_NOT_IN_LIST, "segment[2].kind")]),
+        ("Change: form, guessed", [(_NOT_IN_LIST, "segment[1].change")]),
+        ("Change: ", [(_NOT_IN_LIST, "segment[1].change")]),
+        ("Change: cut, cut", [(_NOT_IN_LIST, "segment[1].change")]),
+        ("Change: form, , cut", [(_NOT_IN_LIST, "segment[1].change")]),
+        ("Note: n | Location: l", [("no-source", "segment[2]")]),
+        (
+            "Container: c | Kind: card",
+            [("no-source", "segment[1]"), ("no-source", "segment[2]")],
+        ),
+        ("Resolution-2: b", [("numbering-gap", "segment[1]")]),
+        ("Resolution-1: a | Resolution-3: c", [("numbering-gap", "segment[2]")]),
     ],
     ids=[
         "empty",
@@ -112,7 +108,7 @@ def _problems(text: str) -> list[tuple[str, int]]:
     ],
 )
 def test_each_problem_names_its_segment(
-    text: str, expected: list[tuple[str, int]]
+    text: str, expected: list[tuple[str, str]]
 ) -> None:
     assert _problems(text) == expected
 
@@ -121,10 +117,10 @@ def test_problems_are_sorted_by_segment_and_hold_no_text() -> None:
     text = "Basis: known | Kind: card | Field: secret | Basis: declared"
     problems = parse_claim_string(text, field="f").problems
     assert problems == (
-        StringProblem(PROBLEM_BAD_VALUE, 1),
-        StringProblem(PROBLEM_NO_SOURCE, 2),
-        StringProblem(PROBLEM_UNKNOWN_KEY, 3),
-        StringProblem(PROBLEM_REPEATED_KEY, 4),
+        ClaimProblem(_NOT_IN_LIST, "R1", "segment[1].basis"),
+        ClaimProblem("no-source", "grammar", "segment[2]"),
+        ClaimProblem("unknown-key", "grammar", "segment[3]"),
+        ClaimProblem("repeated-key", "grammar", "segment[4]"),
     )
     assert "secret" not in repr(problems)
 
@@ -206,7 +202,7 @@ def test_a_six_digit_number_is_read() -> None:
     value is kept, and only the gap before it is a problem."""
     parsed = parse_claim_string("Resolution-123456: x", field="f")
     assert parsed.claim.resolutions == ("x",)
-    assert parsed.problems == (StringProblem(PROBLEM_NUMBERING, 1),)
+    assert parsed.problems == (ClaimProblem("numbering-gap", "grammar", "segment[1]"),)
 
 
 def test_a_change_of_bad_kinds_only_reads_as_no_change() -> None:
@@ -214,10 +210,10 @@ def test_a_change_of_bad_kinds_only_reads_as_no_change() -> None:
     reads as no change, the bad value reported."""
     parsed = parse_claim_string("Change: guessed", field="f")
     assert parsed.claim.change is None
-    assert parsed.problems == (StringProblem(PROBLEM_BAD_VALUE, 1),)
+    assert parsed.problems == (ClaimProblem(_NOT_IN_LIST, "R1", "segment[1].change"),)
 
 
 def test_a_repeated_change_kind_is_kept_once() -> None:
     parsed = parse_claim_string("Change: cut, escaped, cut", field="f")
     assert parsed.claim.change == ChangeSteps(kinds=("cut", "escaped"))
-    assert parsed.problems == (StringProblem(PROBLEM_BAD_VALUE, 1),)
+    assert parsed.problems == (ClaimProblem(_NOT_IN_LIST, "R1", "segment[1].change"),)

@@ -220,6 +220,17 @@ def test_role_splits(role: str, pairs: set[tuple[str, str]]) -> None:
     assert len(rows) == len(pairs)
 
 
+def test_declared_evidence_by_who_states_the_value() -> None:
+    """``Evidence: declared`` is the source's own statement (an LFS
+    pointer, a GGUF header's array length) or a registry's digest, which
+    the registry computed (asserter.md, field table): ``detected``."""
+    rows = legacy_lookup("evidence", "declared")
+    assert {(r.variant, r.asserter, r.basis) for r in rows} == {
+        ("the source's own", "originator", "declared"),
+        ("a registry's digest", "other-party", "detected"),
+    }
+
+
 def test_lookup() -> None:
     """A method is looked up without its parenthesised suffix."""
     assert normalise_legacy_method("pdm_dynamic_version(file)") == (
@@ -233,6 +244,8 @@ def test_lookup() -> None:
     assert not legacy_lookup("method", "no-such-method")
     assert legacy_lookup("label", "pyproject.toml")[0].source_kind == "manifest"
     assert not legacy_lookup("evidence", "no-such-level")
+    read = {r.variant: r.technique for r in legacy_lookup("evidence", "measured_read")}
+    assert read == {"a digest": "content-hash", "a size": "byte-count"}
 
 
 def test_counts_by_area() -> None:

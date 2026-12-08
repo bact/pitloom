@@ -170,30 +170,103 @@ Proposals for what the shadow package lacks:
 
 ## Open questions (owner)
 
-1. Which schema name holds the new strings: the present fields schema
-   with both vocabularies during the steps, or a second version of it.
-   Proposed: a second version, so a reader knows which parser to use.
-2. Measured values with no entry: a project file's hash has none today.
-   Proposed: no entry for any hash Pitloom measures (the hash is its own
-   record); a size always has one (it does not say whether it came from
-   a file status or from a read).
-3. A size counted from the bytes read: a new technique (`byte-count`),
-   or reuse `content-hash` or `file-stat`. Proposed: `byte-count`.
-4. A location with a qualifier in brackets (`tensor shapes (header
-   only)`): drop the qualifier or move it to `Note`. Proposed: drop it;
-   the technique says how the value was read.
-5. Records for the facts written nowhere today: in step 2 or later.
-   Proposed: step 2, as PR 2.4.
-6. Dependency hashes from PyPI and lock files: now, or in the
-   dependencies step. Proposed: the dependencies step.
-7. `Budget` on an over-cap `not-measured` claim. Proposed: not written;
-   the model asks for it only on `lower-bound`.
-8. A conflict record when a measured value differs from a stated one: in
-   step 2 or in the conflict step. Proposed: the conflict step; step 2
-   keeps today's silent replacement and says so.
-9. One problem record now for the checker and the string parser only.
-   Proposed: yes.
+1. Ruled (owner, 2026-12-08): the new strings live under a second
+   version of the fields schema; a reader picks the parser by the schema
+   marker, never by the keys of an entry. No backward compatibility is
+   kept: once every area is wired, the first version is neither written
+   nor read.
+2. Ruled (owner, 2026-12-08): a hash Pitloom measures itself has no
+   entry of its own; the document states the default once (a hash with
+   no entry: `sbom-tool`, `derived`, `content-hash`, `measured`), so the
+   default is written and not only documented. A hash that is declared
+   or not measured has its own entry. A size always has one (it does not
+   say whether it came from a file status or from a read). To design:
+   the record of a default (the claim model has claims about one value
+   only), where it sits and its key. Not taken now: an entry for every
+   hash; it may come later as a further detail level.
+3. Ruled (owner, 2026-12-08): a size counted from the bytes read has
+   the technique `byte-count` (class `derived`), beside `file-stat` for
+   a size asked of the file system.
+4. Ruled (owner, 2026-12-08): a qualifier in brackets is dropped from
+   the location (`tensor shapes (header only)` becomes `tensor shapes`);
+   the technique says how the value was read. To do before the change
+   of output: list every location with brackets, and put to the owner
+   any that this rule does not fit.
+5. Ruled (owner, 2026-12-08): the records for the facts written nowhere
+   today are built in step 2, as PR 2.4.
+6. Ruled (owner, 2026-12-08): dependency hashes from PyPI and lock
+   files change form in the dependencies step, not in step 2.
+7. Ruled (owner, 2026-12-08): no `Budget` on a `not-measured` claim;
+   `Budget` stays the amount read for a `lower-bound`. The limits of
+   the run are written once, in the run record (below).
+8. Ruled (owner, 2026-12-08): a conflict record when a measured value
+   differs from a stated one waits for the conflict step; step 2 keeps
+   today's silent replacement (a known gap until then).
+9. Ruled (owner, 2026-12-08): one problem record (code, rule, place)
+   for the checker and the string parser, built in PR 2.0.
+
+Ruled for the read side (owner, 2026-12-08):
+
+- While areas are mixed, an element keeps one fields annotation. Its
+  statement carries the marker of the second version and two maps:
+  `fields`, the entries in the new form, and `legacy`, the entries of
+  the areas not yet wired, as the first version writes them. No second
+  annotation is added, so no element id shifts. The `legacy` map goes
+  when every area is wired.
+- The comment form marks a line in the new form by its prefix,
+  `Metadata provenance/2: `; a line in the old form keeps
+  `Metadata provenance: `. Still open: whether the comment form stays
+  after every area is wired, or is documented as the short form with
+  the annotation form for full detail.
+- The `minimal` detail keeps in the new form exactly what it keeps
+  today: an entry is dropped only when its asserter is `originator`, its
+  basis is `declared`, it has no method, technique, change step or
+  superseded value, its source is one of the transparent sources and it
+  is not a classifier entry. Still open, for after every area is wired:
+  what "high signal" should mean in the claim model.
+- That rule alone does not keep today's set: today an entry with any
+  `Method` is kept, and the class `read` is never written in the new
+  form. A parity test over the legacy mapping pins the rows that differ
+  on a transparent source: `flit_dynamic_metadata`,
+  `pdm_dynamic_version`, `pinned_requirements`, `resolved_lockfile`,
+  `yaml_frontmatter`, `hub_dataset_id` (the location), `lfs_pointer` and
+  `array_length` (the header budget case). Ruled (owner, 2026-12-08):
+  each such way of reading gets a technique in the new form (or its
+  class is corrected to `parsed` where it is one), named when its area
+  is wired, so that "has a technique" keeps the entry and what the old
+  `Method` said is not lost. In real output the two of this step
+  (`lfs_pointer`, the header budget case) have a model file or a pointer
+  file as their source, which is not a transparent source: to confirm by
+  the sweep before the change of output.
 
 Not verified by the inventory: whether the Hub route also sums the file,
 so that its count and the Hub's sit on one element; which surfaces reach
 W7 and W8 besides the loom library and the `id` command.
+
+## The run record (ruled in outline, not designed)
+
+Ruled (owner, 2026-12-08), from questions 2 and 7: one Annotation on the
+`SpdxDocument` element records facts about the run, not about an
+artefact. It is common to every field and has two parts:
+
+- defaults: what an entry that is not written means (a hash Pitloom
+  measured itself has no entry of its own);
+- settings: what was in force during the run, where it explains a claim.
+
+A setting is in the record if, and only if, a `Reason` on a claim or a
+source outcome can point at it: a size cap (`over-cap`), a read budget
+(`lower-bound`), a time limit of a source, network access, a reader that
+was not allowed to run. Each has a stable name; all are listed in a
+fixed order, reached or not. A setting that only ends the run with an
+error is not listed.
+
+Merge: the merged document keeps the record of the merging run and one
+record for each fragment whose record differs, each with the fragment's
+root elements as its scope; equal records fold into one. A field of a
+unified element that came from a run other than the root's gets its
+entry written out.
+
+Before the design: read how `merge` treats a fragment's `SpdxDocument`
+element and the Annotations on it today (not measured yet). The sweep
+of PR 2.3 reports the document size before and after, for one run and
+for a merge; the owner sees real output before that pull request.
