@@ -51,6 +51,7 @@ _MAPPED = {row.legacy for row in LEGACY_METHODS}
 _UNSEEN = {
     "_loom_caller.py",
     "assemble/spdx3/provenance_acquisition.py",
+    "core/legacy_entry.py",
     "core/lock_origin.py",
     "extract/project/_setup_cfg_directives.py",
     "extract/project/pdm.py",
@@ -94,7 +95,8 @@ def test_generated_methods_are_synthesized() -> None:
 
 def test_techniques_agree_with_the_registry() -> None:
     """The technique of a row is registered, in the row's class, and the
-    registry's ``was`` of the legacy value names the same technique."""
+    registry's ``was`` of the legacy value names the technique of one of
+    its rows (a value read two ways may have two techniques)."""
     for row in LEGACY_METHODS:
         if row.technique is None:
             continue
@@ -104,7 +106,8 @@ def test_techniques_agree_with_the_registry() -> None:
             assert registered == row.method_class, row.legacy
         was = technique_for_was(row.legacy)
         if was is not None:
-            assert was.name == row.technique, row.legacy
+            named = {r.technique for r in legacy_lookup("method", row.legacy)}
+            assert was.name in named, row.legacy
     assert technique_for_was("synthetic environment root") is not None
 
 
@@ -164,7 +167,7 @@ def test_an_array_length_the_header_states_is_the_originators() -> None:
     }
     assert facets == {
         "whole array": ("sbom-tool", "measured", "derived", "element-count"),
-        "header budget": ("originator", "declared", "read", None),
+        "header budget": ("originator", "declared", "read", "stated-length"),
     }
     assert {row.source_kind for row in rows.values()} == {"artifact-content"}
 

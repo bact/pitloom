@@ -246,3 +246,28 @@ def test_a_file_name_forges_no_segment(
     assert EVIDENCE_KEY not in parse_provenance_value(entries[0])
     assert EVIDENCE_KEY not in fields["verified_using"]
     assert not [r for r in caplog.records if "Merge:" in r.getMessage()]
+
+
+@pytest.mark.skipif(not _POSIX, reason="'|' and a newline in a Windows file name")
+@pytest.mark.parametrize(
+    ("odd", "written"),
+    [
+        ("demo/p.dat", "demo/p.dat"),
+        ("demo/p|q.dat", "demo/p/q.dat"),
+        ("demo/p\nq.dat", "demo/p\\u000aq.dat"),
+        ("demo/p\\q.dat", "demo/p\\q.dat"),
+        ("demo/p" + chr(0x202E) + "q.dat", "demo/p\\u202eq.dat"),
+    ],
+    ids=["plain", "pipe", "newline", "backslash", "bidi"],
+)
+def test_a_pointers_provenance_line_is_pinned(
+    tmp_path: Path, odd: str, written: str
+) -> None:
+    """The one line a pointer's ``verified_using`` provenance is, per file
+    name as a reader gets it."""
+    root = write_project(tmp_path / "p", {**_tree(), odd: lfs_pointer_bytes(b"x")})
+    sbom = _project_sbom(root, provenance=ProvenanceConfig(format="comment"))
+    line = (
+        f"Metadata provenance: verified_using: Source: {written} | Method: lfs_pointer"
+    )
+    assert [e["comment"] for e in _files(sbom).values() if e.get("comment") == line]

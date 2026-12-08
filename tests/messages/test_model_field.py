@@ -151,7 +151,7 @@ def _pickle_member(_: Path) -> None:
         pytorch, "_fickling_get_top_class", side_effect=OSError("bad")
     )
     with broken, _zip({"archive/data.pkl": b""}) as zf:
-        pytorch._read_pytorch_zip(zf, "Source: m.pt")
+        pytorch._read_pytorch_zip(zf, "m.pt")
 
 
 def _gguf(tmp_path: Path) -> None:

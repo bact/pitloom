@@ -19,7 +19,9 @@ behind one constant, so a rename is one line.
 The technique registry and the table from reason to class are not here
 (:mod:`pitloom.core.claim._techniques`, :mod:`pitloom.core.claim._reasons`).
 
-Nothing Pitloom writes reads this module yet.
+The writers of content facts (:mod:`pitloom.core.legacy_entry`) and the
+readers of a claim string use these values. No output is in the claim
+form yet.
 
 See also: :mod:`pitloom.core.claim._records` (the records typed by these
 vocabularies) and the design pages of the claim model.

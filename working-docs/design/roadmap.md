@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,12 +58,15 @@ review before each release tag. See
 
 ### After 0.25.2
 
-- [ ] **Provenance taxonomy, first** (design agreed; no code yet; resumes
-  now): start from
+- [ ] **Provenance taxonomy, first** (design agreed; code stage step 2 in
+  progress, output unchanged so far): start from
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md) (the licence
-  `Rule`s 0.25.2 built, the 2026-12-03 rulings) and
+  `Rule`s 0.25.2 built, the 2026-12-03 rulings),
   [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md) (its
-  points ruled 2026-12-04; next: a plan for the code stage). Groundwork
+  points ruled 2026-12-04) and the step-2 plan
+  [wiring-step-2-content-facts.md](provenance-taxonomy/wiring-step-2-content-facts.md)
+  with [wiring-step-2-typed-claims.md](provenance-taxonomy/wiring-step-2-typed-claims.md)
+  (PR 2.0 and 2.1 merged, 2.2 built; 2.3 and 2.4 not started). Groundwork
   with no change of output first, then the code stage, which seeds the
   document id from typed facts only (ids change once, then). See
   [README.md](provenance-taxonomy/README.md) and hazard 1 of

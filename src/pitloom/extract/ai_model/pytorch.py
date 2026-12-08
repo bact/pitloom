@@ -228,23 +228,24 @@ def _relay_fickling_stderr(text: str) -> None:
 
 def _read_pytorch_zip(
     zf: ZipFile,
-    source: str,
+    label: str,
 ) -> tuple[str | None, dict[str, str], SourceMetadata, dict[str, str]]:
     """Read metadata from a classic ZIP-based PyTorch archive.
 
     Args:
         zf: Open ZipFile handle.
-        source: Provenance source string (e.g. "Source: model.pt").
+        label: The archive's file name, as read.
 
     Returns:
         Tuple of (type_of_model, properties, raw_metadata, provenance).
     """
+    source = provenance_source(label)
     file_list = zf.namelist()
     type_of_model: str | None = None
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
 
-    natives = record_archive_contents(file_list, source, properties, provenance)
+    natives = record_archive_contents(file_list, label, properties, provenance)
 
     # Inspect archive/data.pkl safely via fickling.
     pkl_entry = next(
@@ -356,7 +357,9 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
 
     try:
         with open_model_zip(model_path) as zf:
-            type_of_model, properties, raw, provenance = _read_pytorch_zip(zf, source)
+            type_of_model, properties, raw, provenance = _read_pytorch_zip(
+                zf, model_path.name
+            )
     except (OSError, zipfile.BadZipFile) as exc:
         raise ValueError(
             f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"

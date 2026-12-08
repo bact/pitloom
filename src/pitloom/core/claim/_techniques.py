@@ -8,11 +8,18 @@
 A technique names the operation Pitloom did to get a value, and belongs
 to one method class (``method.md``, "Techniques"). The registry is open:
 a new technique is a new entry here. It holds the registered techniques
-of the design page, the provisional ``license-name`` (a licence named in
-prose) and the four ``stand-in-`` stand-ins. Each entry keeps the old
-provenance ``Method`` values it replaces in :attr:`Technique.was`.
+of the design page (``pointer-oid``, a pointer file's digest, and
+``stated-length``, an array length a header states, ruled 2026-12-08),
+the provisional ``license-name`` (a licence named in prose) and the four
+``stand-in-`` stand-ins.
+Each entry keeps the old provenance ``Method`` values it replaces in
+:attr:`Technique.was`.
 
-Nothing Pitloom writes reads this module yet.
+Each claim a writer of a content fact builds names a technique from here
+(a ``TECHNIQUE_`` constant), and
+:func:`pitloom.core.claim._check.claim_problems` checks it against the
+registry (:mod:`pitloom.core.legacy_entry`). No output is in the claim
+form yet.
 
 See also: :mod:`pitloom.core.claim._vocab` (the method classes and the
 stand-in techniques) and :mod:`pitloom.core.claim._records`.
@@ -43,11 +50,32 @@ from pitloom.core.claim._vocab import (
 __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
+    "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CONTENT_HASH",
+    "TECHNIQUE_ELEMENT_COUNT",
+    "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_POINTER_OID",
+    "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "Technique",
     "technique_class",
     "technique_for_was",
     "techniques_of_class",
 ]
+
+#: The ``derived`` techniques a writer names in its claims; their registry
+#: entries below are built from these.
+TECHNIQUE_CONTENT_HASH: Final = "content-hash"
+TECHNIQUE_FILE_STAT: Final = "file-stat"
+TECHNIQUE_BYTE_COUNT: Final = "byte-count"
+TECHNIQUE_TENSOR_ELEMENT_SUM: Final = "tensor-element-sum"
+TECHNIQUE_ELEMENT_COUNT: Final = "element-count"
+#: The ``read`` technique of the digest a pointer file (a Git LFS
+#: pointer) states for the content it stands for.
+TECHNIQUE_POINTER_OID: Final = "pointer-oid"
+#: The ``read`` technique of an array length as a header states it, the
+#: array not read to its end.
+TECHNIQUE_STATED_LENGTH: Final = "stated-length"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -75,6 +103,17 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         READ,
         "content of the file a file: directive names",
         "file_directive",
+    ),
+    _t(
+        TECHNIQUE_POINTER_OID,
+        READ,
+        "the digest a pointer file states for the content it stands for",
+        "lfs_pointer",
+    ),
+    _t(
+        TECHNIQUE_STATED_LENGTH,
+        READ,
+        "an array length as the header states it, the array not read to its end",
     ),
     _t(
         "assignment-scan",
@@ -120,22 +159,22 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "file content matched to a media type",
         "magika_content_detection",
     ),
-    _t("content-hash", DERIVED, "digest of the bytes read"),
+    _t(TECHNIQUE_CONTENT_HASH, DERIVED, "digest of the bytes read"),
     _t(
-        "file-stat",
+        TECHNIQUE_FILE_STAT,
         DERIVED,
         "a size from the file system, content not read",
         "measured_stat",
     ),
-    _t("byte-count", DERIVED, "size counted from the bytes read"),
+    _t(TECHNIQUE_BYTE_COUNT, DERIVED, "size counted from the bytes read"),
     _t(
-        "tensor-element-sum",
+        TECHNIQUE_TENSOR_ELEMENT_SUM,
         DERIVED,
         "the sum, over every tensor the file lists, of the product of its shape",
         "tensor_element_sum",
     ),
     _t(
-        "element-count",
+        TECHNIQUE_ELEMENT_COUNT,
         DERIVED,
         "count of array elements, archive members, layers or labels, as the "
         "part that holds them gives it",

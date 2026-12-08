@@ -27,12 +27,13 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.model_parameters import (
-    ONE_WEIGHT_PER_FEATURE_METHOD,
-    PARAMETER_COUNT_PROVENANCE_KEY,
-)
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    feature_count_claim,
+)
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.crfsuite import (
     read_crfsuite as read_crfsuite_header,
@@ -163,10 +164,9 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     # crf1dmw_put_feature); a trained model keeps only the non-zero ones.
     parameter_count = model.num_features or None
     if parameter_count:
-        provenance[PARAMETER_COUNT_PROVENANCE_KEY] = provenance_segment(
-            provenance_segment(source, "Field", "FEAT.num"),
-            "Method",
-            ONE_WEIGHT_PER_FEATURE_METHOD,
+        record_claim(
+            provenance,
+            *feature_count_claim(content_source(model_path.name, "FEAT.num")),
         )
 
     outputs: list[dict[str, Any]] = []

@@ -27,7 +27,7 @@ from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.lfs_pointer import LFS_POINTER_METHOD, LfsPointer
+from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.provenance import (
@@ -149,11 +149,10 @@ def _emit_file_header_metadata(
     # instead whenever physical_path isn't project-relative.
     # A file name is untrusted text: a "|" in it would forge a segment
     # (an "Evidence: not_measured" that a merge then acts on).
-    source = provenance_source(
-        project_relative_or_fallback(
-            package_file.physical_path, package_file.distribution_path
-        )
+    label = project_relative_or_fallback(
+        package_file.physical_path, package_file.distribution_path
     )
+    source = provenance_source(label)
     field_provenance: dict[str, str] = {}
     summary_entries: list[tuple[str, str]] = []
 
@@ -195,9 +194,7 @@ def _emit_file_header_metadata(
         field_provenance["content_type"] = content_type
 
     if _stand_in_pointer(package_file) is not None:
-        field_provenance[VERIFIED_USING_FIELD] = provenance_segment(
-            source, "Method", LFS_POINTER_METHOD
-        )
+        field_provenance[VERIFIED_USING_FIELD] = pointer_entry(label)
 
     if package_file.file_contributors:
         summary_entries.extend(

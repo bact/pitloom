@@ -18,7 +18,11 @@ given": ``method=None`` is distinct from ``method="read"``. The records
 hold values only; the checks, the defaults and the string form are in
 the sibling modules.
 
-Nothing Pitloom writes reads this module yet.
+The writers of content facts build a :class:`Claim` and its
+:class:`SourceRef` (written in today's form through
+:mod:`pitloom.core.legacy_entry`), and the parser of a claim string
+builds them for its readers; nothing Pitloom runs builds the other
+records yet. No output is in the claim form yet.
 
 See also: :mod:`pitloom.core.claim._vocab` (the vocabularies),
 :mod:`pitloom.core.claim._check`, :mod:`pitloom.core.claim._defaults`,

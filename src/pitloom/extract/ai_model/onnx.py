@@ -30,6 +30,7 @@ from pitloom.core.model_originators import (
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import content_source
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
@@ -428,8 +429,7 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
 
     parameter_count = derived_parameter_count(
         _initializer_shapes(model, onnx),
-        "graph.initializer, graph.sparse_initializer",
-        source,
+        content_source(model_path.name, "graph.initializer, graph.sparse_initializer"),
         provenance,
         str(model_path),
     )

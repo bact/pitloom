@@ -18,8 +18,9 @@ section 1 and the label set `TRANSPARENT_SOURCES` (`THIRD_PARTY_SOURCES`,
 the second set, is gone on `main` since bdf35a29, pull request 569).
 
 **Status:** draft; re-based on `main` dfa11c14 (release 0.25.1) on
-2026-11-28. Nothing here is built: where the page says what the code does,
-it says so with its evidence.
+2026-11-28. The source kinds exist in the claim model (`core/claim`); the
+output does not use them yet. Where the page says what the code does, it
+says so with its evidence.
 
 ## Definition
 
@@ -409,8 +410,8 @@ up.
 2. Ruling C8: the keys of the row "a revision, and another was read"
    (two `Location` values, or a `Rule` with the revision asked for), and
    where on the element it sits (rule B).
-3. Ruling C7: the members of the closed list of stand-ins, to confirm
-   by a trace ([method.md](method.md), "Stand-ins").
+3. Ruling C7: the four stand-ins are ruled; to confirm by a trace
+   that each reaches the SBOM ([method.md](method.md), "Stand-ins").
 
 ## Mappings (loose)
 

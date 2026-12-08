@@ -6,17 +6,20 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 2: content facts (plan, not built)
+# Wiring step 2: content facts (plan; PR 2.0 to 2.2 built)
 
 See also: [README.md](README.md) (the claim model),
-[handover-0-25-2.md](handover-0-25-2.md) (what is built as shadow code),
+[handover-0-25-2.md](handover-0-25-2.md) (the claim model as built),
+[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md) (PR 2.2),
 [basis.md](basis.md), [reason.md](reason.md), [method.md](method.md),
 [../evidence-levels.md](../evidence-levels.md).
 
-Status: a plan from a read-only inventory of the code on 2026-12-08.
-Nothing here is built. Line numbers and counts are as read on that day
-on the branch of the shadow package; check them again before use. The
-open questions at the end are the owner's.
+Status (2026-12-08): a plan from a read-only inventory of the code. PR 2.0
+is merged (679) and PR 2.1 is merged (680). PR 2.2 is built in the pull
+request that follows 680 ([wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)).
+PR 2.3 and PR 2.4 are not started. Nothing changes the output yet. Line
+numbers and counts are as read on the day of the inventory; check them
+again before use. The open questions at the end are the owner's.
 
 ## Scope
 
@@ -38,8 +41,8 @@ schema flag. Two guards:
    request changes that area's output.
 
 The reason: a name is frozen at the first release that writes it, and
-each area is likely to correct a few names. Step 2 starts after the
-shadow package and the typed licence modules are merged.
+each area is likely to correct a few names. Step 2 started after the
+claim model and the typed licence modules were merged (676 to 678).
 
 ## Who writes a content fact today
 
@@ -51,7 +54,7 @@ Sites that write provenance for a content fact:
 | W2 | `extract/ai_model/crfsuite.py` | `parameter_count` | `... \| Field: FEAT.num \| Method: one_weight_per_feature` | `derived`, `element-count`, `measured` |
 | W3 | `extract/ai_model/gguf.py` (`_categorize_gguf_fields`) | `properties.<key>.length` | `... \| Method: array_length`, with `\| Evidence: declared` when the header budget stops the read | `derived`, `element-count`, `measured`; the budget case is `originator`, `read`, `declared` |
 | W4 | `extract/ai_model/archive_member.py` | `properties.archive_member_count` | `... \| Field: ZIP archive structure \| Method: member_count` | `derived`, `element-count`, `measured` |
-| W5 | `extract/remote/huggingface_field.py` (`hub_producer_and_count`) | `parameter_count` | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` | `other-party`, `read`, `detected`, kind `registry` |
+| W5 | `extract/remote/huggingface_field.py` (`hub_producer_and_count`) | `parameter_count` | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` | `other-party`, `detected`, kind `registry`, location `model_info safetensors.total` (`gguf.total` when the Hub gives that) |
 | W6 | `assemble/spdx3/_document_files.py` (`_emit_file_header_metadata`) | `verified_using` | `Source: <file> \| Method: lfs_pointer` | `originator`, `read`, `declared`, kind `pointer`, location `oid` |
 | W7 | `_loom_caller.py` (`pointer_provenance`) | `verified_using` | as W6 | as W6 |
 | W8 | `_loom_dataset_keys.py` (`digest_evidence`, `record_size`) | `verified_using`, `byte_size` | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap`; `Source: data.csv \| Evidence: measured_stat` | `sbom-tool`, `derived`, `content-hash` or `file-stat`, `not-measured` or `measured` |
@@ -72,11 +75,11 @@ Also found:
   dataset directory's size (no `lower-bound` claim has a writer).
 
 Gaps of the legacy mapping (`core/claim/_legacy*.py`) against this
-inventory: no row for `array_length` with `Evidence: declared` (W3); the
-`declared` evidence row gives `other-party`/`declared` where the PyPI
-digest is ruled `detected` (W9); the `measured_read` row has no technique
-(a size counted from the bytes read); no family for the hash comment
-texts; a location with a qualifier in brackets has no row.
+inventory. Closed: the `array_length` row for `Evidence: declared` (W3;
+technique `stated-length`), the `declared` row for the registry's digest
+(`other-party`, `detected`, W9) and the `measured_read` rows (a digest:
+`content-hash`; a size: `byte-count`). Remaining: no family for the hash
+comment texts; a location with a qualifier in brackets has no row.
 
 ## What changes in the output
 
@@ -106,48 +109,48 @@ keeps.
 
 ## What must be built first
 
-The read side does not know the new keys, so new strings written today
-would be misread:
+The read side did not know the new keys, so new strings written would
+have been misread. Built in PR 2.0 (679): the readers pick the parser by
+the `ClaimText` type or the `/2` marker, never by notes in
+`parse_provenance_value`.
 
-- `parse_provenance_value` takes `Kind`, `Asserter`, `Technique` and
-  `Basis` as notes.
-- The entry ranking reads only `Evidence`, so a `not-measured` entry in
-  the new form ranks as `declared` and would block a later declared fact.
-- The fragment merge matches the text `not_measured`, so a superseded
-  `not-measured` entry would no longer be dropped.
-- The `minimal` detail filter must keep an entry whose asserter is not
-  `originator` or whose basis is not `declared`; else the Hub's count is
-  dropped.
+- The entry ranking (`_entry_rank` in `core/evidence.py`) reads the
+  `Basis` of a claim string, so a `not-measured` entry in the new form
+  does not rank as `declared`.
+- The fragment merge (`_fragments_evidence.py`) knows a superseded
+  `not-measured` claim entry.
+- The `minimal` filter (`_claim_is_high_signal` in
+  `_provenance_encoders.py`) keeps an entry whose asserter is not
+  `originator` or whose basis is not `declared`; the Hub's count stays.
+- One problem record (`_problems.py`; with `_text.py` and `_fields.py`
+  for the string and the fields map) serves the checker and the string
+  parser.
 
-Proposals for what the shadow package lacks:
+Built in PR 2.2: the check runs in one writer, `claim_entry` in
+`core/legacy_entry.py` (`record_claim` is there too); a problem is a
+programming error (`InternalError`), because every facet checked is a
+constant in code and text from a file is only escaped, never judged.
+The legacy builders `provenance_source` and `provenance_segment` stay for
+the areas not yet wired. Facets alone cannot rebuild today's string, so
+`claim_entry` takes a `LegacyForm` hint and checks the claim against the
+legacy mapping's rows.
+
+Not built:
 
 - Written form of a source outcome: one string, `Source: <label> | Kind:
   <kind> | Outcome: <outcome> | Reason: <reason>`, with a new key
   `Outcome`, kept per source and not per field. A content fact keeps its
-  `not-measured` claim instead.
-- One problem record for the checker and the string parser (code, rule,
-  place). The "unmapped" records of the licence adapter and of the legacy
-  mapping are not problems and merge later.
-- Where the checker runs: in one writer, `record_claim`, in
-  `core/evidence.py`; a problem there is a programming error
-  (`InternalError`), because every facet checked is a constant in code
-  and text from a file is only escaped, never judged. In tests, every
-  entry written is parsed and checked.
-- The legacy builders `provenance_source` and `provenance_segment` stay
-  for the areas not yet wired. While both exist, a guard holds the two
-  parsers equal on source, location, reason and basis for every wired
-  claim, and a down-converter built from the legacy mapping must give
-  back today's string byte for byte.
+  `not-measured` claim instead (a proposal).
 
 ## Pull requests, in order
 
-| PR | Content | Output |
-| --- | --- | --- |
-| 2.0 | the problem record; the read side learns the new keys; the gaps of the legacy mapping; a test that `minimal` keeps the same entries | none |
-| 2.1 | a sweep script on the machinery of `scripts/licence_sweep`, with a baseline note | none |
-| 2.2 | typed claims at W1 to W9 through `record_claim`, rendered by the down-converter; sweep with no difference, golden file unchanged | none |
-| 2.3 | content facts written in the new form; docs (`docs/metadata-provenance.md` and the pages that quote these strings), the skills' reference pages, the message catalogue lines that quote `not_measured`, the golden file, the manual CLI checks, one CHANGELOG bullet, the format-gap ledger | changes |
-| 2.4 | one PR per case: records for the facts written nowhere today (a measured size, a model over its cap), each with its own sweep and an id check | changes |
+| PR | Content | Output | Status |
+| --- | --- | --- | --- |
+| 2.0 | the problem record; the read side learns the new keys; the gaps of the legacy mapping; a test that `minimal` keeps the same entries | none | merged (679) |
+| 2.1 | a sweep script on the machinery of `scripts/licence_sweep` (`scripts/content_sweep`), with a baseline note | none | merged (680) |
+| 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | built, not merged |
+| 2.3 | content facts written in the new form; docs (`docs/metadata-provenance.md` and the pages that quote these strings), the skills' reference pages, the message catalogue lines that quote `not_measured`, the golden file, the manual CLI checks, one CHANGELOG bullet, the format-gap ledger | changes | not started |
+| 2.4 | one PR per case: records for the facts written nowhere today (a measured size, a model over its cap), each with its own sweep and an id check | changes | not started |
 
 ## The sweep
 
@@ -238,18 +241,21 @@ Ruled for the read side (owner, 2026-12-08):
   what "high signal" should mean in the claim model.
 - That rule alone does not keep today's set: today an entry with any
   `Method` is kept, and the class `read` is never written in the new
-  form. A parity test over the legacy mapping pins the rows that differ
-  on a transparent source: `flit_dynamic_metadata`,
-  `pdm_dynamic_version`, `pinned_requirements`, `resolved_lockfile`,
-  `yaml_frontmatter`, `hub_dataset_id` (the location), `lfs_pointer` and
-  `array_length` (the header budget case). Ruled (owner, 2026-12-08):
-  each such way of reading gets a technique in the new form (or its
+  form. A parity test over the legacy mapping
+  (`tests/assemble/test_provenance_minimal_claims.py`, `_DIVERGING_ROWS`)
+  pins the six rows that differ on a transparent source:
+  `flit_dynamic_metadata`, `pdm_dynamic_version`, `pinned_requirements`,
+  `resolved_lockfile`, `yaml_frontmatter` and `hub_dataset_id` (the
+  location). `lfs_pointer` and the `array_length` header-budget case
+  agree now: each has a technique (`pointer-oid`, `stated-length`), and
+  "has a technique" keeps the entry. Ruled (owner, 2026-12-08): each
+  other such way of reading gets a technique in the new form (or its
   class is corrected to `parsed` where it is one), named when its area
   is wired, so that "has a technique" keeps the entry and what the old
-  `Method` said is not lost. In real output the two of this step
-  (`lfs_pointer`, the header budget case) have a model file or a pointer
-  file as their source, which is not a transparent source: to confirm by
-  the sweep before the change of output.
+  `Method` said is not lost. In real output the two of this step have a
+  model file or a pointer file as their source, which is not a
+  transparent source: to confirm by the sweep before the change of
+  output.
 
 Not verified by the inventory: whether the Hub route also sums the file,
 so that its count and the Hub's sit on one element; which surfaces reach
@@ -322,9 +328,34 @@ Ruled (owner, 2026-12-08): the schema markers leave the host
 published once the new schemas are settled. These statements are
 Pitloom's own and part of no standard: no backward compatibility is
 kept for them. A marker is
-`https://bact.github.io/pitloom/provenance/<kind>/<version>`. The
-markers nothing writes yet (`fields/2`, `conflict/2`, `run/1`) have the
-new address now; the markers written today (`fields/1`,
-`artifact-metadata/2`, `conflict/1`, `enrichment/1`, `unification/1`)
-change with the flip of PR 2.3, which changes output, with the user
+`https://bact.github.io/pitloom/provenance/<kind>/<version>`. Of
+the markers nothing writes yet, `fields/2` and `conflict/2` have the new
+address now (`SCHEMA_BASE` in `core/claim/_vocab.py`); `run/1` gets it
+when the run record is designed (no constant exists). The markers
+written today (`fields/1`, `artifact-metadata/2`, `conflict/1`,
+`enrichment/1`, `unification/1`) change with the flip of PR 2.3, which changes output, with the user
 pages, the skill reference and the CHANGELOG.
+
+Ruled (owner, 2026-12-08): the namespace of the taxonomy's terms, which
+the SSSOM mapping set declares under `https://pitloom.dev/provenance/terms/`
+today, takes the same base:
+`https://bact.github.io/pitloom/provenance/terms/<term>`. It is applied
+when the terms are settled (the last step), not before: the names still
+move.
+
+Ruled (owner, 2026-12-08): a setting in the run record is named for
+what is limited, `<what>-<dimension>` in kebab case, with its value and
+unit (`file-hash-size: 8 GiB`, `hub-timeout: 30 s`, `network: off`); the
+names do not follow the spelling of a command-line flag. The list of
+settings is not made yet: it comes from an inventory of every limit in
+the code that a reason can point at.
+The owner adds: where it makes sense, a command-line flag may later be
+renamed to match its setting's name in the SBOM (the direction is flag
+follows SBOM, not the reverse); not decided per flag yet.
+
+Ruled (owner, 2026-12-08): PR 2.3 is two pull requests. The first moves
+the schema markers written today to the new address and changes nothing
+else. The second changes the meaning together: content facts in the
+claim form, the run record, no entry of its own for a hash Pitloom
+measured, and the bracketed locations by kind. Each has its own sweep
+report of before and after.

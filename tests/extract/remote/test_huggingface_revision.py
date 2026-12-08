@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract.remote import read_huggingface
-from pitloom.extract.remote.huggingface_field import hub_revision
+from pitloom.extract.remote.huggingface_hub_info import hub_revision
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _SHA = "0123456789abcdef0123456789abcdef01234567"

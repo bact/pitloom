@@ -298,7 +298,7 @@ def test_read_pt2_zip_archive_version_read_failure_logs_and_continues(
     mock_zf.open.side_effect = RuntimeError("bad CRC-32")
 
     with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model.pytorch_pt2"):
-        result = _read_pt2_zip(mock_zf, "Source: model.pt2")
+        result = _read_pt2_zip(mock_zf, "model.pt2")
 
     (_, _, _, _, format_version, _, provenance, _, _, _, _) = result
     assert format_version is None
@@ -418,7 +418,7 @@ def test_read_pt2_zip_large_file_list() -> None:
     mock_zf.namelist.return_value = [f"entry_{i}.bin" for i in range(25)]
     mock_zf.open.return_value.__enter__.return_value.read.return_value = b""
 
-    res = _read_pt2_zip(mock_zf, "Source: test.pt2")
+    res = _read_pt2_zip(mock_zf, "test.pt2")
     properties = res[5]
     assert "... (25 total)" in properties["archive_contents"]
     raw = res[9]
@@ -516,7 +516,7 @@ def test_read_pt2_zip_rich_metadata_combination() -> None:
         }
     )
     with _zipfile.ZipFile(_io.BytesIO(zip_bytes)) as zf:
-        res = _read_pt2_zip(zf, "Source: test.pt2")
+        res = _read_pt2_zip(zf, "test.pt2")
 
     name = res[0]
     description = res[1]

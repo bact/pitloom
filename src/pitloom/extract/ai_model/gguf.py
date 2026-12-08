@@ -19,8 +19,8 @@ from pitloom.core.ai_metadata import (
     value_text,
 )
 from pitloom.core.dataset_metadata import DatasetReference
-from pitloom.core.evidence import DECLARED, evidence_segment
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -29,6 +29,10 @@ from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_text
 from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import (
+    array_length_claim,
+    content_source,
+)
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
     DATASETS_KEY,
@@ -203,7 +207,7 @@ def _originators(
 def _parameter_count(
     shapes: list[list[int]] | None,
     fields: dict[str, Any],
-    source: str,
+    label: str,
     provenance: dict[str, str],
     where: str,
 ) -> int | None:
@@ -213,11 +217,13 @@ def _parameter_count(
     split_count = fields.get(_GGUF_SPLIT_COUNT_KEY)
     if shapes is None or (isinstance(split_count, int) and split_count > 1):
         return None
-    return derived_parameter_count(shapes, "tensor_infos", source, provenance, where)
+    return derived_parameter_count(
+        shapes, content_source(label, "tensor_infos"), provenance, where
+    )
 
 
 def _categorize_gguf_fields(
-    loaded: _Loaded, source: str, provenance: dict[str, str]
+    loaded: _Loaded, source: str, label: str, provenance: dict[str, str]
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Separate hyperparameters from general properties and record provenance.
 
@@ -241,12 +247,12 @@ def _categorize_gguf_fields(
     record_dict_field_provenance(provenance, "properties", properties, source)
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
-        entry = provenance_segment(
-            provenance_segment(source, "Field", array_key), "Method", "array_length"
+        claim, form = array_length_claim(
+            length_key,
+            content_source(label, array_key),
+            declared=length_key in loaded.declared,
         )
-        if length_key in loaded.declared:
-            entry = f"{entry} | {evidence_segment(DECLARED)}"
-        provenance[f"properties.{length_key}"] = entry
+        record_claim(provenance, claim, form)
     return hyperparameters, properties
 
 
@@ -369,7 +375,9 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         quantization,
     ) = _extract_gguf_core_fields(fields, source, provenance)
 
-    hyperparameters, properties = _categorize_gguf_fields(loaded, source, provenance)
+    hyperparameters, properties = _categorize_gguf_fields(
+        loaded, source, model_path.name, provenance
+    )
     license_expr = read_gguf_license(fields, source, provenance)
 
     return AiModelMetadata(
@@ -385,7 +393,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         architecture=architecture,
         quantization=quantization,
         parameter_count=_parameter_count(
-            loaded.shapes, fields, source, provenance, str(model_path)
+            loaded.shapes, fields, model_path.name, provenance, str(model_path)
         ),
         license=license_expr,
         originators=_originators(fields, source, provenance),

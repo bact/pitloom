@@ -151,12 +151,11 @@ _CLAIM_ROWS = [
 ]
 #: The rows where today's rule and the ruling's disagree on a transparent
 #: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
-#: resolved here.
+#: resolved here. ``lfs_pointer`` and the header budget's ``array_length``
+#: agree: their technique (``pointer-oid``, ``stated-length``) keeps them.
 _DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
-    ("array_length", "header budget", "old-kept-new-dropped"),
     ("flit_dynamic_metadata", None, "old-kept-new-dropped"),
     ("hub_dataset_id", "location", "old-kept-new-dropped"),
-    ("lfs_pointer", None, "old-kept-new-dropped"),
     ("pdm_dynamic_version", None, "old-kept-new-dropped"),
     ("pinned_requirements", None, "old-kept-new-dropped"),
     ("resolved_lockfile", None, "old-kept-new-dropped"),

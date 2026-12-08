@@ -22,7 +22,10 @@ from the closed vocabularies of :mod:`pitloom.core.claim._vocab`; one
 that fits none is in :data:`UNMAPPED_LEGACY` with the reason, never
 forced. :func:`legacy_counts` gives the count of each area.
 
-Nothing Pitloom writes reads this module yet.
+:func:`pitloom.core.legacy_entry.claim_entry` looks up the ``Method`` and
+``Evidence`` rows (:func:`legacy_lookup`) to check each claim a writer of
+a content fact builds against the old word it writes; nothing else
+Pitloom runs reads this module yet. No output is in the claim form yet.
 
 See also: :mod:`pitloom.core.claim._legacy_methods` (row types),
 :mod:`pitloom.core.claim._legacy_labels` (labels and keys) and
@@ -89,6 +92,7 @@ __all__ = [
     "LEGACY_METHODS",
     "LEGACY_REASONS",
     "LEGACY_ROLES",
+    "LegacyMapping",
     "UNMAPPED_LEGACY",
     "legacy_counts",
     "legacy_lookup",

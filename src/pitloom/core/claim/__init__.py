@@ -24,8 +24,10 @@ and their readers) and
 package re-exports the public names of each; import them from here, never
 from a ``_`` module, outside this package.
 
-Nothing Pitloom writes is in the claim form yet. The readers of a
-provenance map (:mod:`pitloom.core.evidence`, the ``minimal`` detail
+Nothing Pitloom writes is in the claim form yet. The writers of content
+facts build typed claims and write them in today's form
+(:mod:`pitloom.core.legacy_entry`). The readers of a provenance map
+(:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` detail
 filter) and the provenance comment's reader tell the two forms apart with
 :class:`ClaimText` and the comment's prefix.
 
@@ -66,6 +68,7 @@ from pitloom.core.claim._fields import (
 from pitloom.core.claim._legacy import (
     LEGACY_MAPPINGS,
     UNMAPPED_LEGACY,
+    LegacyMapping,
     legacy_counts,
     legacy_lookup,
     normalise_legacy_method,
@@ -99,6 +102,13 @@ from pitloom.core.claim._string import (
     parse_claim_string,
 )
 from pitloom.core.claim._techniques import (
+    TECHNIQUE_BYTE_COUNT,
+    TECHNIQUE_CONTENT_HASH,
+    TECHNIQUE_ELEMENT_COUNT,
+    TECHNIQUE_FILE_STAT,
+    TECHNIQUE_POINTER_OID,
+    TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_TENSOR_ELEMENT_SUM,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -106,7 +116,7 @@ from pitloom.core.claim._techniques import (
     technique_for_was,
     techniques_of_class,
 )
-from pitloom.core.claim._text import ClaimText, claim_text
+from pitloom.core.claim._text import ClaimText, claim_text, relabel_claim_text
 from pitloom.core.claim._vocab import (
     AI_AGENT,
     ASSERTERS,
@@ -328,6 +338,7 @@ __all__ = [
     "LICENSE_NAME_CHANGE",
     "LOCK_ARTEFACT_ENTRIES",
     "LOWER_BOUND",
+    "LegacyMapping",
     "MATCHED",
     "MEASURED",
     "METHOD_CLASSES",
@@ -415,8 +426,15 @@ __all__ = [
     "StandInTechnique",
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
+    "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CONTENT_HASH",
+    "TECHNIQUE_ELEMENT_COUNT",
+    "TECHNIQUE_FILE_STAT",
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
+    "TECHNIQUE_POINTER_OID",
+    "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "Technique",
     "UNMAPPED_LEGACY",
     "VALUE_STRENGTHS",
@@ -444,6 +462,7 @@ __all__ = [
     "reason_class",
     "reasons_of_class",
     "reasons_of_outcome",
+    "relabel_claim_text",
     "technique_class",
     "technique_for_was",
     "techniques_of_class",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-04
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,11 +25,14 @@ goes to the plan; the thresholds and rule X, ruled 2026-12-05).
 **Status:** ruled by the owner on 2026-12-04, D1 to D11, one by one
 ("The rulings", near the end); where a section above that one says
 "proposed", the ruling took it unless the table says otherwise (D8, D9
-and D11 differ). Nothing is built. The page reads the code of `main`
+and D11 differ). Built since: the typed licence modules (676) and the claim model (678);
+the code stage has a plan for step 2
+([wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)). The
+rulings below are not yet in the output. The page reads the code of `main`
 d60a1473 (release 0.25.2, LicenseID 0.10.1) against the claim model; its
 second version took in an independent review (ten findings), its third
-the owner's direction (next section). The code stage starts only after a
-plan of its own and the owner's go.
+the owner's direction (next section). Each later step of the code stage
+needs a plan of its own and the owner's go.
 
 Evidence words: "read" (the function was opened on d60a1473), "hand-over"
 (said by [handover-0-25-2.md](handover-0-25-2.md), not read again), "run"

@@ -39,7 +39,12 @@ The grammar:
   it is. This escaping is part of the string form, not a ``Change`` step
   (the JSON record needs none: JSON escapes the value).
 
-Nothing Pitloom writes reads this module yet.
+The readers of a provenance map (the ranking of
+:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` filter
+and the provenance comment) call :func:`parse_claim_string` on a
+:class:`~pitloom.core.claim._text.ClaimText`. No output is in the claim
+form yet: nothing Pitloom writes calls :func:`claim_string` or
+:func:`claim_record` to make one.
 
 See also: :mod:`pitloom.core.claim._records` (the records),
 :mod:`pitloom.core.claim._check` (the rules a claim must meet) and

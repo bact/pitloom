@@ -18,7 +18,10 @@ empty when there is none: each names its code, the rule it breaks
 the value. Nothing is raised: a parsed fragment can break any rule, and
 the caller decides what to do with it.
 
-Nothing Pitloom writes reads this module yet.
+Pitloom runs :func:`claim_problems` on each claim a writer of a content
+fact builds (:func:`pitloom.core.legacy_entry.claim_entry` refuses one
+with a problem); nothing Pitloom runs calls the other checks yet. No
+output is in the claim form yet.
 
 See also: :mod:`pitloom.core.claim._check_conflict` (the rules of a
 conflict record), :mod:`pitloom.core.claim._defaults` (the defaults the
@@ -93,7 +96,8 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "synthesized": "found: method class, in the rule synthesized-yields",
         "environment": "found: source kind, in the rule running-environment",
-        "pointer": "found: source kind, in the reason lfs-pointer",
+        "pointer": "found: source kind, in the reason lfs-pointer and the "
+        "technique pointer-oid",
         "failed": "found: outcome, in the reason download-network-failed",
         "caller": "found: source kind, in the technique caller-frame",
         "split": "found: change kind (provisional), in the technique list-split",

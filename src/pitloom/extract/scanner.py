@@ -44,6 +44,7 @@ from pitloom.core.ai_metadata import (
     model_file_suffixes,
 )
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.legacy_entry import relabel_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
@@ -219,18 +220,16 @@ def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> N
     *path* to *dist_name*, when a copy under another name was read: in the
     model's provenance and in that of each dataset the reader found.
 
-    Exact prefix only: a model's own metadata may contain the same text.
+    The source label only (:func:`~pitloom.core.legacy_entry.relabel_entry`):
+    a model's own metadata may contain the same text.
     """
     if path.name == dist_name:
         return
-    copied = provenance_source(path.name)
-    real = provenance_source(dist_name)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            if value == copied or value.startswith(copied + " |"):
-                provenance[key] = real + value[len(copied) :]
+            provenance[key] = relabel_entry(value, path.name, dist_name)
 
 
 def _set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:

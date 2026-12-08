@@ -339,7 +339,7 @@ def _find_pt2_metadata_entry(
 # pylint: disable-next=too-many-locals
 def _read_pt2_zip(
     zf: ZipFile,
-    source: str,
+    label: str,
 ) -> tuple[
     str | None,
     str | None,
@@ -353,8 +353,9 @@ def _read_pt2_zip(
     SourceMetadata,
     str | None,
 ]:
-    """Read metadata from a PT2 Archive ZIP; the last item is the PyTorch
-    version that exported it."""
+    """Read metadata from a PT2 Archive ZIP of the file *label*; the last
+    item is the PyTorch version that exported it."""
+    source = provenance_source(label)
     file_list = zf.namelist()
     description: str | None = None
     version: str | None = None
@@ -362,7 +363,7 @@ def _read_pt2_zip(
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
 
-    natives = record_archive_contents(file_list, source, properties, provenance)
+    natives = record_archive_contents(file_list, label, properties, provenance)
 
     prefix = _detect_root_prefix(file_list)
 
@@ -469,8 +470,6 @@ def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
             of its members is over a bound (``open_model_zip``,
             ``read_archive_member``).
     """
-    source = provenance_source(model_path.name)
-
     try:
         if not zipfile.is_zipfile(str(model_path)):
             raise ValueError(
@@ -494,11 +493,11 @@ def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
             outputs,
             raw,
             torch_version,
-        ) = _read_pt2_zip(zf, source)
+        ) = _read_pt2_zip(zf, model_path.name)
         parameter_count = read_pt2_parameter_count(
             zf,
             _detect_root_prefix(zf.namelist()),
-            source,
+            model_path.name,
             provenance,
             str(model_path),
         )

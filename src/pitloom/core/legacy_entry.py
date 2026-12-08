@@ -1,0 +1,174 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Typed claims written as provenance entries of today's form.
+
+A writer of a content fact builds a :class:`~pitloom.core.claim.Claim` and
+gives :func:`claim_entry` a :class:`LegacyForm`, the parts of today's
+string the claim's facets cannot give back (the old ``Method`` word, the
+old ``Field`` text, the old ``Evidence`` level). :func:`claim_entry` is the
+one place the entry's form is chosen: it checks the claim and composes
+today's string through :func:`~pitloom.core.provenance.provenance_source`,
+:func:`~pitloom.core.provenance.provenance_segment` and
+:func:`~pitloom.core.evidence.evidence_segment`, so every label and value
+is sanitised as before. :func:`record_claim` writes the entry under the
+claim's field. :func:`relabel_entry` rewrites the source label of an entry
+of either form.
+
+See also: :mod:`pitloom.core.claim` (the claim model and the legacy
+mapping) and :mod:`pitloom.core.evidence` (:func:`record_fact`, whose
+``entry`` takes a :func:`claim_entry` result).
+"""
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass
+from typing import Final
+
+from pitloom.core import claim as cm
+from pitloom.core.evidence import NOT_MEASURED, evidence_segment
+from pitloom.core.internal_error import InternalError
+from pitloom.core.provenance import provenance_segment, provenance_source
+
+__all__ = [
+    "NO_FIELD",
+    "LegacyForm",
+    "NoField",
+    "claim_entry",
+    "record_claim",
+    "relabel_entry",
+]
+
+
+class NoField(enum.Enum):
+    """The type of :data:`NO_FIELD`: a signal apart from every string, so an
+    empty ``Field`` text (a key of length 0 read from a file) is still
+    written."""
+
+    NO_FIELD = "no Field segment"
+
+
+#: :attr:`LegacyForm.field` for an entry written with no ``Field`` segment,
+#: whatever the claim's location.
+NO_FIELD: Final = NoField.NO_FIELD
+
+
+@dataclass(frozen=True)
+class LegacyForm:
+    """The parts of today's entry a claim's facets do not give back.
+
+    Attributes:
+        method: The old ``Method`` word, written as given; ``None`` for no
+            ``Method`` segment.
+        field: The old ``Field`` text, written as given (an empty one too);
+            ``None`` for the claim's location (no segment when it is
+            ``None``), :data:`NO_FIELD` for no segment.
+        evidence: The old ``Evidence`` level, with the claim's reason for
+            ``not_measured``; ``None`` for no ``Evidence`` segment.
+    """
+
+    method: str | None = None
+    field: str | NoField | None = None
+    evidence: str | None = None
+
+
+def _agrees(row: cm.LegacyMapping, claim: cm.Claim) -> bool:
+    """Whether *claim* has every facet *row* sets (the class as the claim
+    has it, ``read`` when unwritten)."""
+    pairs = (
+        (row.asserter, claim.asserter),
+        (row.basis, claim.basis),
+        (row.method_class, cm.effective_method(claim.asserter, claim.method)),
+        (row.technique, claim.technique),
+        (row.source_kind, claim.kind),
+        (row.rule, claim.rule),
+    )
+    return all(want is None or want == got for want, got in pairs)
+
+
+def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
+    """*claim*'s source, once the claim breaks no rule and agrees with a
+    legacy row of *form*'s ``Method`` and of its ``Evidence``.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: It does not (every facet
+            checked is a constant of the writer).
+    """
+    problems = cm.claim_problems(claim)
+    if problems:
+        codes = ", ".join(p.code for p in problems)
+        raise InternalError(f"a claim written as a legacy entry breaks: {codes}")
+    for family, legacy in (("method", form.method), ("evidence", form.evidence)):
+        rows = () if legacy is None else cm.legacy_lookup(family, legacy)
+        if legacy is not None and not any(_agrees(row, claim) for row in rows):
+            raise InternalError(f"a claim's facets fit no legacy {family} {legacy!r}")
+    if claim.reason is not None and form.evidence != NOT_MEASURED:
+        raise InternalError("a claim's reason needs the legacy evidence not_measured")
+    if claim.source is None:
+        raise InternalError("a legacy entry needs a claim with a source")
+    return claim.source
+
+
+def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
+    """The ``Field`` text of the entry, ``None`` for no segment."""
+    if form.field is NO_FIELD:
+        return None
+    return source.location if form.field is None else form.field
+
+
+def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
+    """*claim* as today's provenance entry: ``Source`` (the label as read,
+    sanitised), ``File`` (the container), ``Field``, ``Method``, ``Value``
+    (the claim's value, when it has one), then ``Evidence`` with
+    ``Reason``, each present as *form* and the claim give it.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The claim breaks a rule
+            of :func:`pitloom.core.claim.claim_problems`, or a facet it has
+            differs from every legacy row of *form*'s ``Method`` or
+            ``Evidence`` (a row is compared on the facets it sets), or it
+            has a reason without ``not_measured``, or no source.
+    """
+    source = _checked_source(claim, form)
+    entry = provenance_source(source.label, file=source.container)
+    field = _field_text(source, form)
+    if field is not None:
+        entry = provenance_segment(entry, "Field", field)
+    if form.method is not None:
+        entry = provenance_segment(entry, "Method", form.method)
+    if claim.value is not None:
+        entry = provenance_segment(entry, "Value", claim.value)
+    if form.evidence is not None:
+        entry = f"{entry} | {evidence_segment(form.evidence, claim.reason)}"
+    return entry
+
+
+def record_claim(provenance: dict[str, str], claim: cm.Claim, form: LegacyForm) -> None:
+    """Write *claim* in *provenance* under its field, as
+    :func:`claim_entry` gives it, replacing what was there. A fact ranked
+    against an entry already held goes through
+    :func:`pitloom.core.evidence.record_fact` with ``entry=claim_entry(...)``
+    instead.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`claim_entry`.
+    """
+    provenance[claim.field] = claim_entry(claim, form)
+
+
+def relabel_entry(entry: str, old: str, new: str) -> str:
+    """*entry* with its source label *old* written as *new*: a claim string
+    (:class:`pitloom.core.claim.ClaimText`) through
+    :func:`pitloom.core.claim.relabel_claim_text`, a string of today's form
+    when it is ``Source: <old>`` exactly or starts with it and ``" |"``.
+    Any other entry comes back unchanged: text inside a value that looks
+    like the label is never touched."""
+    if isinstance(entry, cm.ClaimText):
+        return cm.relabel_claim_text(entry, old, new)
+    copied = provenance_source(old)
+    if entry == copied or entry.startswith(copied + " |"):
+        return provenance_source(new) + entry[len(copied) :]
+    return entry

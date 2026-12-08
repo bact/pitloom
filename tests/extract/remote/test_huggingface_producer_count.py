@@ -33,7 +33,7 @@ from pitloom.core.model_parameters import (
     PARAMETER_COUNT_PROVENANCE_KEY,
 )
 from pitloom.extract.remote.huggingface import read_huggingface
-from pitloom.extract.remote.huggingface_field import (
+from pitloom.extract.remote.huggingface_hub_info import (
     HubProducer,
     hub_producer_and_count,
 )

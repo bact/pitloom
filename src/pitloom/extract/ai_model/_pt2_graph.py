@@ -21,6 +21,7 @@ from zipfile import ZipFile
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_segment
+from pitloom.extract.ai_model._content_claims import content_source
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.archive_member import read_archive_member
 from pitloom.extract.ai_model.limits import ModelLimitExceeded
@@ -222,7 +223,7 @@ def _weight_shapes(raw: bytes) -> list[Sequence[object]]:
 
 
 def read_pt2_parameter_count(
-    zf: ZipFile, prefix: str, source: str, provenance: dict[str, str], where: str
+    zf: ZipFile, prefix: str, label: str, provenance: dict[str, str], where: str
 ) -> int | None:
     """The element sum of the model's stored weights (its weights config:
     parameters and buffers; lifted constants, in their own config, are not
@@ -244,5 +245,8 @@ def read_pt2_parameter_count(
         warn_pt2_unread(log, PT2_VERSION_LINE, exc, ("parameter_count",), entry=path)
         return None
     return derived_parameter_count(
-        shapes, f"{WEIGHTS_CONFIG} tensor_meta.sizes", source, provenance, where
+        shapes,
+        content_source(label, f"{WEIGHTS_CONFIG} tensor_meta.sizes"),
+        provenance,
+        where,
     )
