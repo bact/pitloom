@@ -56,6 +56,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, provenance_note
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 from pitloom.extract.lock.common import is_same_version
@@ -103,7 +104,7 @@ def _enrich_from_pypi(
     if {"originator", "license", "hash"}.issubset(already_filled):
         return set()
 
-    version = dep_version if dep_version != "unknown" else None
+    version = dep_version if dep_version != UNKNOWN_VERSION else None
     release_info = (
         release_info_cache.get((canonicalize_name(dep_name), version))
         if release_info_cache is not None
@@ -199,7 +200,7 @@ def _finish_dependency_enrichment(
     *pypi* false reads no PyPI record, as *offline* does, for a package
     PyPI's record of the name may not describe (a direct reference)."""
     dep_package.software_packageUrl = build_pypi_purl(
-        dep_name, dep_version if dep_version != "unknown" else None
+        dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
     )
 
     weak = WeakLicense()

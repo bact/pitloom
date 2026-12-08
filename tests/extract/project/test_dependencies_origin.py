@@ -27,7 +27,10 @@ from hatchling.plugin.manager import PluginManager
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.extract.project import _optional_dependencies
-from pitloom.extract.project._optional_dependencies import add_optional_dependencies
+from pitloom.extract.project._optional_dependencies import (
+    add_optional_dependencies,
+    extras_table,
+)
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
@@ -61,7 +64,9 @@ def test_an_origin_is_not_used_once_its_string_changed(later: str | None) -> Non
     else:
         metadata.provenance["dependencies"] = later
     assert metadata.stated_dependencies_origin() is None
-    add_optional_dependencies(metadata, {}, declared=True, own="setup.cfg", field="x")
+    add_optional_dependencies(
+        metadata, {}, declared=True, own=extras_table("setup.cfg", "x")
+    )
     source = "setup.cfg" if later is None else "wheel metadata, setup.cfg"
     assert metadata.provenance["dependencies"] == f"Source: {source} | Field: x"
 

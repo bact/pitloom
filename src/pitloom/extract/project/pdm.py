@@ -51,7 +51,8 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import LegacyForm
+from pitloom.extract.project._pyproject_fields import backend_entry
 from pitloom.extract.project._setup_cfg_directives import listed_file_readable
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
@@ -195,6 +196,6 @@ def resolve_pdm_dynamic_version(
             )
         return None, None
 
-    return version, provenance_segment(
-        provenance_source("pyproject.toml"), "Method", f"pdm_dynamic_version({source})"
-    )
+    # the PDM source rides in the old word; the claim fits its legacy row
+    form = LegacyForm(f"pdm_dynamic_version({source})")
+    return version, backend_entry("version", form)

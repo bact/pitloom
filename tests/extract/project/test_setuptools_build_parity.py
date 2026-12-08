@@ -36,7 +36,10 @@ from typing import Any
 
 import pytest
 
-from pitloom.extract._core_metadata import parse_core_metadata_authors
+from pitloom.extract._core_metadata import (
+    core_metadata_source,
+    parse_core_metadata_authors,
+)
 from pitloom.extract.project.installed import read_installed_metadata
 from pitloom.extract.project.setuptools import read_setuptools
 from tests._setuptools_build import run_build
@@ -68,7 +71,7 @@ def _built_view(copy: Path, tmp_path: Path) -> dict[str, Any]:
     out.mkdir()
     run_build(["-c", _BUILD, str(out)], cwd=copy)
     path = next(out.glob("*.dist-info/METADATA"))
-    meta = read_installed_metadata(path, "built", quiet=True)
+    meta = read_installed_metadata(path, core_metadata_source("built"), quiet=True)
     assert meta is not None
     msg = email.message_from_bytes(path.read_bytes())
     author = (msg.get("Author"), msg.get("Author-email"))

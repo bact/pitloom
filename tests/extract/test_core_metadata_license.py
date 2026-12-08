@@ -29,6 +29,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata import (
     core_metadata_license_with_source,
+    core_metadata_source,
     first_license,
     license_or_classifier,
 )
@@ -100,7 +101,7 @@ def test_core_metadata_license_is_tri_state(extra: str, expected: str | None) ->
 def test_sdist_pkg_info_reads_license_expression(
     extra: str, expected: str | None
 ) -> None:
-    metadata = _parse_pkg_info(_BASE + extra, "Source: PKG-INFO")
+    metadata = _parse_pkg_info(_BASE + extra, core_metadata_source("PKG-INFO"))
     assert metadata.license_name == expected
     assert ("license" in metadata.provenance) is bool(expected)
 
@@ -260,12 +261,17 @@ def test_license_readers_agree(
     classifier in provenance when one was used."""
     msg = _msg(extra)
     readers = {
-        "sdist": _parse_pkg_info(_BASE + extra, "Source: sdist PKG-INFO"),
+        "sdist": _parse_pkg_info(_BASE + extra, core_metadata_source("sdist PKG-INFO")),
         "wheel": ProjectMetadata(name="pkg"),
-        "installed": _parse_installed_metadata(msg, "Source: x.dist-info"),
+        "installed": _parse_installed_metadata(
+            msg, core_metadata_source("x.dist-info")
+        ),
     }
     _populate_metadata_from_email(
-        readers["wheel"], readers["wheel"].provenance, msg, "Source: wheel METADATA"
+        readers["wheel"],
+        readers["wheel"].provenance,
+        msg,
+        core_metadata_source("wheel METADATA"),
     )
     for metadata in readers.values():
         metadata.version = "1.0.0"

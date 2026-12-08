@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,12 @@ for the owner, and what was not checked),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md)
 (the first measurement and the rulings of 2026-12-08).
 
-Status (2026-12-08): a plan. No file under `src/`, `tests/`, `docs/`,
+Status (2026-12-09): PR 4.1 built, not merged: the writers build typed
+claims and print today's strings; no output change (byte comparison in
+[pull-requests.md](pull-requests.md), "PR 4.1: the conversion that
+changes no output"). PR 4.2 not started.
+
+Status of the plan (2026-12-08): no file under `src/`, `tests/`, `docs/`,
 `skills/` or `scripts/` was changed. Read and run at commit `00c18018`
 of `main`; the corpus was run a second time at `2924fb07` (the merge
 of PR 683, which moved the schema markers), with the result under

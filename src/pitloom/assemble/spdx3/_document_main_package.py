@@ -21,6 +21,7 @@ from pitloom.assemble.spdx3.creation_info import (
 )
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, agent_key, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 from pitloom.messages.config import Parameter
@@ -87,7 +88,7 @@ def build_main_package(
         name=metadata.name,
         creationInfo=spdx_ci,
     )
-    main_package.software_packageVersion = metadata.version or "unknown"
+    main_package.software_packageVersion = metadata.version or UNKNOWN_VERSION
     # suppliedBy names who supplied the package, so only assert it for a named
     # person, organisation or generic agent -- not for a software agent (the
     # default "Pitloom", or a service that ran Pitloom), which made the SBOM and
@@ -128,7 +129,7 @@ def build_main_package(
     # name was read and a real version is known: a placeholder name is no
     # PyPI project (core.document.placeholder_identity reads its absence).
     # Mirrors the dependency PURL logic in deps.py.
-    if doc.identity_known and metadata.version and metadata.version != "unknown":
+    if doc.identity_known and metadata.version and metadata.version != UNKNOWN_VERSION:
         main_package.software_packageUrl = build_pypi_purl(
             metadata.name, metadata.version
         )

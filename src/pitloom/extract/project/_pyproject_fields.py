@@ -19,8 +19,10 @@ from typing import Any
 
 from pyproject_metadata import StandardMetadata
 
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import FieldOrigin, field_provenance, stated_entry
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import LegacyForm
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import collapse_whitespace
@@ -31,18 +33,51 @@ log = logging.getLogger(__name__)
 #: The suffixes from which ``pyproject-metadata`` infers a readme's type.
 _README_SUFFIXES = (".md", ".rst")
 
-#: Where ``[project]`` states its dependencies.
-PROJECT_DEPENDENCIES_ORIGIN = FieldOrigin("pyproject.toml", "project.dependencies")
+#: The manifest the ``[project]`` and ``[tool.poetry]`` readers read.
+PYPROJECT = "pyproject.toml"
 
-FIELD_PROVENANCE = {
-    "description": "Source: pyproject.toml | Field: project.description",
-    "urls": "Source: pyproject.toml | Field: project.urls",
-    "dependencies": field_provenance(PROJECT_DEPENDENCIES_ORIGIN),
-    "authors": "Source: pyproject.toml | Field: project.authors",
-    "license": "Source: pyproject.toml | Field: project.license",
-    "keywords": "Source: pyproject.toml | Field: project.keywords",
-    "readme": "Source: pyproject.toml | Field: project.readme",
-}
+#: Where ``[project]`` states its dependencies.
+PROJECT_DEPENDENCIES_ORIGIN = FieldOrigin(PYPROJECT, "project.dependencies")
+
+#: The entry of a ``[project]`` licence. The licence entries are converted
+#: to claims in their own step, so it stays a literal string here.
+PROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
+
+#: The fields :func:`build_provenance` gives an entry when their key is
+#: declared, in entry order; each is its ``[project]`` key.
+_PROJECT_FIELDS = (
+    "description",
+    "urls",
+    "dependencies",
+    "authors",
+    "license",
+    "keywords",
+    "readme",
+)
+
+
+def pyproject_entry(field: str, key: str) -> str:
+    """The entry of *field* as the key *key* of ``pyproject.toml`` states it
+    (``project.name``, ``tool.poetry.authors``): ``Source: pyproject.toml |
+    Field: <key>``."""
+    return field_provenance(FieldOrigin(PYPROJECT, key), field)
+
+
+def pyproject_keys_entry(field: str, text: str) -> str:
+    """The entry of *field* read from several keys of ``pyproject.toml``,
+    ``Field`` today's fixed *text* (``tool.poetry.homepage/...``). The
+    claim has no location: its list of keys waits for the output change."""
+    source = cm.SourceRef(label=PYPROJECT, kind=cm.KIND_MANIFEST)
+    return stated_entry(field, source, LegacyForm(field=text))
+
+
+def backend_entry(field: str, form: LegacyForm) -> str:
+    """The entry of *field* as a build backend's library computed it for
+    ``pyproject.toml`` (Flit, PDM): ``Source: pyproject.toml | Method:
+    <method of form>``. The claim fits that method's legacy row: ``read``
+    from a source of the kind ``build-backend``, no location."""
+    source = cm.SourceRef(label=PYPROJECT, kind=cm.KIND_BUILD_BACKEND)
+    return stated_entry(field, source, form)
 
 
 def build_provenance(
@@ -52,15 +87,13 @@ def build_provenance(
     description_source: str | None = None,
 ) -> dict[str, str]:
     """Build the provenance dict from the raw project section data."""
-    prov: dict[str, str] = {
-        "name": "Source: pyproject.toml | Field: project.name",
-    }
+    prov: dict[str, str] = {"name": pyproject_entry("name", "project.name")}
     if version_source:
         prov["version"] = version_source
     elif field_declared(project_data, "version"):
-        prov["version"] = "Source: pyproject.toml | Field: project.version"
+        prov["version"] = pyproject_entry("version", "project.version")
 
-    for field_key, source in FIELD_PROVENANCE.items():
+    for field_key in _PROJECT_FIELDS:
         if field_key == "description" and description_source:
             prov["description"] = description_source
         elif field_key == "license":
@@ -70,9 +103,9 @@ def build_provenance(
             if license_prov_override:
                 prov["license"] = license_prov_override
             elif field_declared(project_data, field_key):
-                prov["license"] = source
+                prov["license"] = PROJECT_LICENSE_SOURCE
         elif field_declared(project_data, field_key):
-            prov[field_key] = source
+            prov[field_key] = pyproject_entry(field_key, f"project.{field_key}")
 
     return prov
 

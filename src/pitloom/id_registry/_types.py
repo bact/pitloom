@@ -31,6 +31,7 @@ from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.pep440 import parse_version
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -92,7 +93,7 @@ _REGISTRY_VERSION = 4
 
 #: The texts that state no version (Pitloom's ``unknown``, SPDX's
 #: ``NOASSERTION``, blank), compared stripped and case-folded.
-_NO_VERSION = frozenset({"", "unknown", "noassertion"})
+_NO_VERSION = frozenset({"", UNKNOWN_VERSION, "noassertion"})
 
 
 @dataclass
