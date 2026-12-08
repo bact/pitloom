@@ -361,16 +361,21 @@ the flag, so the two conditions agree). `_cs_network.open_network` then
 takes the guard off the child's `PYTHONPATH`, drops its switch and
 `HF_HUB_OFFLINE`, and drops `HF_ENDPOINT`, `HF_TOKEN`, `HF_TOKEN_PATH` and
 `HUGGING_FACE_HUB_TOKEN`, so the fetch goes to the public Hub. It is
-anonymous because the environment also sets `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`:
-`pitloom.extract.remote._hub_files.hub_token()` (the one place the Hub token
-is read; `hub_credential()` uses it) returns `None` when
-`huggingface_hub.constants.HF_HUB_DISABLE_IMPLICIT_TOKEN` is set, before it
-asks `get_token()`, which would read a stored login (`$HF_HOME/token`,
+anonymous because the environment also sets `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`.
+Two routes could send a token. Pitloom's own requests ask
+`pitloom.extract.remote._hub_files.hub_token()` (`hub_credential()` uses
+it), which returns `None` under the setting before it asks `get_token()`,
+which would read a stored login (`$HF_HOME/token`,
 `~/.cache/huggingface/token`). Checked by a test that runs `hub_token()` in a
 child process with a fake token file under a scratch `HF_HOME`: it returns the
-token without the setting and `None` with it. Not checked: a token that
-`huggingface_hub` gets by OIDC (`HF_OIDC_RESOURCE`), which `hub_token()` does
-not reach once the setting is on; the PyPI fetch sends no credential. Every other run, in the same sweep, keeps the block. The runs of a
+token without the setting and `None` with it. The other route is
+`huggingface_hub`'s own `model_info` call, made with no token: read in
+`huggingface_hub` 2.5.0 by a reviewer, not run, its `get_token_to_send`
+returns `None` under the setting before a stored login or an OIDC token
+(`HF_OIDC_RESOURCE`) is looked for. Not covered: a credential inside a
+proxy address (`HTTPS_PROXY`) still reaches the proxy. The PyPI fetch
+sends no credential.
+Every other run, in the same sweep, keeps the block. The runs of a
 network case use the four provenance settings and the per-run timeout
 (`--timeout`).
 

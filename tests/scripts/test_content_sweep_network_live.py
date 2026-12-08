@@ -34,8 +34,10 @@ def test_the_sweep_reaches_w5_and_w9_over_the_real_network(
     code = content_sweep["main"].main(argv)
     shown = capsys.readouterr()
     # The hint is printed for a fetch that failed only, never for a run that
-    # ended well without the record of its writer (a failure of the tree).
-    if code == 2 and "run the sweep again" in shown.err:
+    # ended well without the record of its writer (a failure of the tree);
+    # with both in one sweep the test fails.
+    refetch = "run the sweep again" in shown.err and "ended well" not in shown.err
+    if code == 2 and refetch:
         network_unavailable("a fetch of the sweep failed:\n" + shown.err[-600:])
     assert code == 0, shown.err
     assert shown.out == ""
