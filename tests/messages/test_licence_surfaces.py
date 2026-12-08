@@ -32,6 +32,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.extract import _license_text_match
 from pitloom.extract._license import license_from_candidates
 from pitloom.extract._license_detect import LicenseCandidate
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import detect_license_from_text
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
@@ -261,9 +262,9 @@ def test_a_notice_is_said_once_per_file_and_text(
     """Each file once, its name escaped; the next file is still read."""
     mit = (_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_text(encoding="utf-8")
     candidates = [
-        LicenseCandidate(_APACHE_NOTICE, "Source: LICENSE", file),
-        LicenseCandidate(_APACHE_NOTICE, "Source: COPYING", "COPYING"),
-        LicenseCandidate(mit, "Source: LICENSE.txt", "LICENSE.txt"),
+        LicenseCandidate(_APACHE_NOTICE, file_origin("LICENSE"), file),
+        LicenseCandidate(_APACHE_NOTICE, file_origin("COPYING"), "COPYING"),
+        LicenseCandidate(mit, file_origin("LICENSE.txt"), "LICENSE.txt"),
     ]
     with caplog.at_level(logging.DEBUG, logger=_license_text_match.__name__):
         for _ in range(2):

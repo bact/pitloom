@@ -19,7 +19,10 @@ step table and the rule of the steps),
 [handover-0-25-2.md](../handover-0-25-2.md) and
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
 
-Status (2026-12-09): a plan, nothing built; the owner answered all
+Status (2026-12-09): PR 7.0 and PR 7.1 built in one pull request, not
+merged, with what was left out and where the code differs from this
+plan in [typed-claims-built.md](typed-claims-built.md); the rest is a
+plan. The owner answered all
 seven questions on 2026-12-09 and the plan follows the answers.
 Written on `main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in

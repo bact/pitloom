@@ -19,23 +19,27 @@ project readers' one call, ``apply_in_package_license_files``).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Final
 
+from pitloom.core import claim as cm
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_detect import (
     decode_text,
-    member_source,
     pick_license_names,
     read_license_file,
 )
 
 __all__ = [
+    "COPYRIGHT_FIELD",
     "COPYRIGHT_NOASSERTION",
     "COPYRIGHT_NOTICE_LINE_RE",
     "COPYRIGHT_NOTICE_METHOD",
     "apply_in_package_copyright",
+    "copyright_claim",
+    "copyright_entry",
     "copyright_from_members",
     "find_copyright_notices",
     "join_copyright_notices",
@@ -48,6 +52,12 @@ COPYRIGHT_NOASSERTION = "NOASSERTION"
 
 #: Provenance method: notice lines of the named licence files, verbatim.
 COPYRIGHT_NOTICE_METHOD = "copyright_notice_lines"
+
+#: The provenance field of the copyright text.
+COPYRIGHT_FIELD: Final = "copyright_text"
+
+#: The registered technique of notice lines picked out of a licence file.
+_COPYRIGHT_LINES: Final = "copyright-lines"
 
 #: A line shaped as a copyright notice: ``Copyright`` with ``(c)``, a
 #: copyright sign or a year, or ``(c)``/the sign with a year. Prose
@@ -201,8 +211,33 @@ def copyright_from_members(
     if found is None:
         return None
     text, names = found
-    source = member_source(", ".join(names), archive)
-    return text, provenance_segment(source, "Method", COPYRIGHT_NOTICE_METHOD)
+    return text, copyright_entry(names, archive)
+
+
+def copyright_claim(names: Sequence[str], archive: str | None) -> cm.Claim:
+    """The claim that the licence files *names* of the element (in the
+    archive named *archive* when read from one) hold its copyright
+    notices: the originator's, ``parsed`` out of them by
+    ``copyright-lines``. Several files are one source under their joined
+    names: a claim per file waits for the output change."""
+    source = cm.SourceRef(
+        label=", ".join(names), kind=cm.KIND_PACKAGE_FILE, container=archive
+    )
+    return cm.Claim(
+        field=COPYRIGHT_FIELD,
+        source=source,
+        asserter=cm.ORIGINATOR,
+        method=cm.PARSED,
+        technique=_COPYRIGHT_LINES,
+        basis=cm.DECLARED,
+    )
+
+
+def copyright_entry(names: Sequence[str], archive: str | None) -> str:
+    """:func:`copyright_claim` as today's entry: ``Source: <names>``,
+    ``File: <archive>``, ``Method: copyright_notice_lines``."""
+    form = LegacyForm(method=COPYRIGHT_NOTICE_METHOD)
+    return legacy_claim_entry(copyright_claim(names, archive), form)
 
 
 def apply_in_package_copyright(
@@ -217,4 +252,4 @@ def apply_in_package_copyright(
     if found is not None:
         text, provenance = found
         metadata.copyright_text = text
-        metadata.provenance["copyright_text"] = provenance
+        metadata.provenance[COPYRIGHT_FIELD] = provenance

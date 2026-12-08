@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pitloom.core._models_wheel_types import is_dist_info_path
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
     license_from_classifiers,
@@ -37,6 +37,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_classify import tag_license_normalization
 from pitloom.extract._license_detect import LicenseCandidate, pick_license_names
+from pitloom.extract._license_entries import LicenceOrigin
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -103,6 +104,15 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     return [by_entry[entry] for entry in dict.fromkeys(found)]
 
 
+def dist_file_origin(dist_name: str, entry: str, source: str) -> LicenceOrigin:
+    """The origin of the licence file *entry* (its ``RECORD`` entry) of the
+    installed distribution *dist_name*: a file of the package, which
+    today's entry writes as ``File`` after ``Package``, under *source*,
+    the label of the distribution's metadata record."""
+    ref = SourceRef(label=entry, kind=KIND_PACKAGE_FILE)
+    return LicenceOrigin(ref, package=dist_name, label=source, file=entry)
+
+
 def license_from_dist_files(
     dist_name: str,
     pkg_meta: CoreMetadata,
@@ -119,7 +129,10 @@ def license_from_dist_files(
     several licences; the licence its ``License ::`` classifiers name wins
     among the licences ranked first (a verbatim LGPL-3.0 text scores
     ``-only`` and ``-or-later`` alike; ``LGPLv3+`` says which). Each
-    provenance is *source* with the file's ``RECORD`` entry as ``File``.
+    provenance is the entry of the claim about the file
+    (:func:`dist_file_origin`): under *source*, the label of the
+    distribution's metadata record, with *dist_name* as ``Package`` and
+    the file's ``RECORD`` entry as ``File``.
 
     ``None`` too when the ``License ::`` classifiers name several licences
     (python-dateutil's ``BSD License`` and ``Apache Software License``): a
@@ -135,7 +148,9 @@ def license_from_dist_files(
         return None
     files = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
     candidates = [
-        LicenseCandidate(text, provenance_segment(source, "File", str(path)), str(path))
+        LicenseCandidate(
+            text, dist_file_origin(dist_name, str(path), source), str(path)
+        )
         for path in files
         if (text := read_dist_info_text(path, dist)) is not None
     ]
@@ -161,7 +176,9 @@ def with_dist_license_files(
     :func:`~pitloom.extract._license.stated_text_agrees`) is that licence,
     its provenance keeping the text as ``Normalized-From``; other stated
     text (``Apache Software License``) stays, the files' licence a second
-    declared licence (``other``). ``(None, None)`` when there is none."""
+    declared licence (``other``). ``(None, None)`` when there is none.
+    *source* is the label of the metadata record
+    (:func:`license_from_dist_files`)."""
     license_id, provenance = stated
     found = license_from_dist_files(dist_name, pkg_meta, license_id, source)
     if found is None:
@@ -171,7 +188,7 @@ def with_dist_license_files(
         return found[0], found[1], (None, None)
     text = str(license_id)
     if stated_text_agrees(text, found[0], hint=_classifier_expression(pkg_meta)):
-        noted = tag_license_normalization(found[1], text, found[0], resolver=False)
+        noted = tag_license_normalization(found[1], text, found[0])
         return found[0], noted, (None, None)
     return license_id, provenance, found
 
@@ -187,6 +204,7 @@ def _classifier_expression(pkg_meta: CoreMetadata) -> str | None:
 
 
 __all__ = [
+    "dist_file_origin",
     "dist_license_files",
     "license_from_dist_files",
     "read_dist_info_text",

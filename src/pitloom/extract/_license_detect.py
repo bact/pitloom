@@ -22,7 +22,11 @@ from pitloom.core.lfs_pointer import log_pointer_not_read, parse_lfs_pointer
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.extract._license_entries import (
+    LicenceOrigin,
+    file_origin,
+    stated_licence_entry,
+)
 from pitloom.messages.files import (
     Cap,
     warn_file_unreadable,
@@ -175,29 +179,27 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
 
 class LicenseCandidate(NamedTuple):
     """One licence source to read: *value*, an id, an expression or a
-    licence text; *source*, its provenance; *file*, the file it was read
-    from as a message names it (``LICENSE``, ``<archive>:LICENSE``, a
-    ``RECORD`` entry)."""
+    licence text; *origin*, where it was read
+    (:class:`~pitloom.extract._license_entries.LicenceOrigin`); *file*, the
+    file it was read from as a message names it (``LICENSE``,
+    ``<archive>:LICENSE``, a ``RECORD`` entry)."""
 
     value: str
-    source: str
+    origin: LicenceOrigin
     file: str
+
+    @property
+    def source(self) -> str:
+        """The provenance of the source, with nothing said of the reading:
+        the entry of a licence it states
+        (:func:`~pitloom.extract._license_entries.stated_licence_entry`)."""
+        return stated_licence_entry(self.origin)
 
 
 def member_file(label: str, archive: str | None) -> str:
     """*label*, a project file, as a message names it: ``<archive>:<label>``
     when read from the archive named *archive*, else *label*."""
     return label if archive is None else f"{archive}:{label}"
-
-
-def member_source(label: str, archive: str | None, *, field: str | None = None) -> str:
-    """The provenance of what *label*, a project file, held: ``Source:
-    <label>``, then ``File: <archive>`` when it was read from the archive
-    named *archive*, then ``Field: <field>`` when given. The names are
-    untrusted and go through
-    :func:`~pitloom.core.provenance.provenance_source`."""
-    source = provenance_source(label, file=archive)
-    return source if field is None else provenance_segment(source, "Field", field)
 
 
 def license_candidates_from_members(
@@ -220,7 +222,7 @@ def license_candidates_from_members(
         candidates.append(
             LicenseCandidate(
                 cff_id,
-                member_source(CITATION_CFF, archive, field="license"),
+                file_origin(CITATION_CFF, archive, field="license"),
                 member_file(CITATION_CFF, archive),
             )
         )
@@ -233,7 +235,7 @@ def license_candidates_from_members(
         candidates.append(
             LicenseCandidate(
                 codemeta_id,
-                member_source(CODEMETA_JSON, archive, field="license"),
+                file_origin(CODEMETA_JSON, archive, field="license"),
                 member_file(CODEMETA_JSON, archive),
             )
         )
@@ -243,7 +245,7 @@ def license_candidates_from_members(
         if text.strip():
             candidates.append(
                 LicenseCandidate(
-                    text, member_source(name, archive), member_file(name, archive)
+                    text, file_origin(name, archive), member_file(name, archive)
                 )
             )
 

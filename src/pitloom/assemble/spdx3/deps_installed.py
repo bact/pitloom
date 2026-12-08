@@ -468,7 +468,7 @@ def _enrich_from_installed(
     source = package_provenance_source(installed_source, dep_name)
     license_id, provenance = core_metadata_license_with_source(pkg_meta, source)
     license_id, provenance, other = with_dist_license_files(
-        dep_name, pkg_meta, (license_id, provenance), source
+        dep_name, pkg_meta, (license_id, provenance), installed_source
     )
     if _apply_license(
         license_id,

@@ -34,6 +34,7 @@ from pitloom.extract._license_detect import (
     collect_license_candidates,
     find_license_files,
 )
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
     detect_license_from_text,
@@ -356,7 +357,7 @@ def test_detect_project_hint_text_detection_fails_returns_hint() -> None:
         assert result_id == hint
 
 
-_FILES = [LicenseCandidate("Apache-2.0", "Source: LICENSE", "LICENSE")]
+_FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
 
 
 @pytest.mark.parametrize(
