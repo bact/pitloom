@@ -168,7 +168,7 @@ Each was seen in a run; none is fixed by this plan.
 
 ## What the step needs from the owner
 
-Eight questions, in [questions.md](questions.md); five were narrowed
+Eight questions, in [questions.md](questions.md); four were narrowed
 after a review to what the pages leave open. The conversion PR (4.1 in
 [pull-requests.md](pull-requests.md)) needs none of them as long as
 its claims fit today's legacy rows, which is how it is planned; the
