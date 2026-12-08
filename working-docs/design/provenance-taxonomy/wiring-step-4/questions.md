@@ -14,7 +14,9 @@ See also: [project-metadata.md](project-metadata.md) (the step page),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
 [pull-requests.md](pull-requests.md).
 
-Eight questions. For each, the taxonomy pages were searched first
+Eight questions; the owner answered five on 2026-12-08 (Q1, Q2, Q3,
+Q7, Q8; the ruling is under each), and Q4, Q5 and Q6 are open. For
+each, the taxonomy pages were searched first
 (`source.md`, `method.md`, `basis.md`, `conflict.md`,
 `value-strength.md`, `reason.md`, `change.md`, and the measured page);
 "Searched" says what was found and why it does not settle the point.
@@ -53,6 +55,9 @@ technique never says. Beside it: the text line scan is not a parse (it
 ends a run on a computed version, finding 2); moving it to the `attr:`
 reader before it carries the name is recommended, as a fix of its own.
 
+**Ruled (owner, 2026-12-08): A.** `assignment-scan` is renamed
+`module-attribute`.
+
 ## Q2. `vcs-tag`: one technique, two classes
 
 Mostly decided: [method.md](../method.md), "Choosing the class", gives
@@ -80,6 +85,9 @@ from the string; the value is what a build at this checkout would get,
 and a fragment's value then replaces it. The location stays empty: the
 tag's name is not returned.
 
+**Ruled (owner, 2026-12-08): B.** `vcs-tag` is one technique of the
+class `synthesized`: `sbom-tool`, `inferred`, the backend in `Tool`.
+
 ## Q3. The written form of a stand-in mark
 
 Searched: [method.md](../method.md), "Stand-ins" (a stand-in is
@@ -100,6 +108,9 @@ Recommendation: B. It keeps "every entry under `fields` is a claim",
 matches the record the code already has, and says which element. With
 it: the environment root's mark covers the name, the version and the
 description together.
+
+**Ruled (owner, 2026-12-08): B.** A map of its own, `stand_ins`, in
+the `fields/2` statement.
 
 ## Q4. When the version `unknown` goes
 
@@ -151,6 +162,13 @@ minimum count on `software_copyrightText`; not validated by a run).
 Either way decided in step 7, and the measured page's sentence is
 corrected to match.
 
+Owner's note (2026-12-08), on what SPDX says: `NoAssertionElement`
+shall be used if the SPDX creator has attempted to but cannot reach a
+reasonable objective determination, has made no attempt to determine
+the field, or has intentionally provided no information. Read here as
+option B (the format's own word, written on purpose, no stand-in
+mark); to be confirmed by the owner before it is recorded as ruled.
+
 ## Q6. An sdist's authors and name: which file stands
 
 Ruled already, for the general point:
@@ -180,6 +198,30 @@ Recommendation: A: the manifest holds authors as a list, `PKG-INFO` as
 free text that has to be split. Not measured: how often the two differ
 in the 21 sdists.
 
+Measured after the owner asked how `PKG-INFO` is made (2026-12-08, a
+script over the 21 sdists, files read inside the archive, nothing
+extracted; one pass). A backend writes `PKG-INFO` from the manifest
+when it builds the sdist, so the two say the same thing, in two
+encodings:
+
+- 20 of 21 hold both files (`flake8` has no `pyproject.toml`). The
+  name is equal in 19; `PyYAML`'s manifest has no `[project]` name.
+- Authors: the manifest has a list of name and address pairs;
+  `PKG-INFO` has one or two text headers, and backends differ. Flit,
+  Hatchling, PDM and setuptools write `Author-email: Name <address>`;
+  poetry-core writes `Author` and `Author-email` apart; uv_build
+  writes both forms.
+- The header form loses data in 2 of 20: `pydocstyle` lists two
+  authors in the manifest and one in `PKG-INFO`; `netcal` has one
+  entry with a name only and one with an address only, which the
+  headers put side by side as if one person.
+- The other way round, `PKG-INFO` holds what the manifest only marks
+  as `dynamic` (the version in 9 of 20), with the value of that build.
+
+So neither file wins whole: the manifest is the original for what it
+states as a literal, `PKG-INFO` the only place for what the backend
+computed.
+
 ## Q7. A literal keyword of `setup.py`
 
 Searched: [method.md](../method.md), "Choosing the class", step 2:
@@ -197,6 +239,9 @@ make a value found in source without running it `parsed`.
 Recommendation: B, for one rule on every value taken from Python
 source. Its cost: `minimal` must still drop these entries as it does
 today.
+
+**Ruled (owner, 2026-12-08): `parsed`** (option B). The technique
+name `call-keyword` was proposed with it and not objected to.
 
 ## Q8. Which entry stands behind a property; entries for unwritten values
 
@@ -229,6 +274,9 @@ Recommendation: A. The mapping is two fixed lines of code, and a
 reader with the per-part entries can apply it; dropping entries is a
 loss a later step can still choose (the `requires_python` conflict
 record refers to one).
+
+**Ruled (owner, 2026-12-08): A.** A fixed mapping in the user page;
+entries for unwritten values stay.
 
 ## Settled by a page: no question
 
