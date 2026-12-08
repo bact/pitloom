@@ -23,7 +23,7 @@ from pitloom.core.wheel_canonical_name import (
     same_wheel_name,
     wheel_canonical_name,
 )
-from pitloom.messages import emit
+from pitloom.messages import cut_name, emit
 from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
 
@@ -80,7 +80,9 @@ def say_container(
 
 
 def _say_name(given: str, container: WheelContainer) -> None:
-    """One ``WARNING:`` for a canonical name over :data:`_NAME_CAP`; else
+    """One ``WARNING:`` for a canonical name over :data:`_NAME_CAP`, named
+    cut (:func:`~pitloom.messages.cut_name`: a long version or many tags
+    could make one line as long as the ``WHEEL`` file); else
     one ``INFO:`` when the wheel's file name *given* names another wheel
     than the name its metadata gives, as the ecosystem compares them
     (:func:`~pitloom.core.wheel_canonical_name.same_wheel_name`: tags in
@@ -88,6 +90,6 @@ def _say_name(given: str, container: WheelContainer) -> None:
     reader says why)."""
     if container.over_cap is not None:
         outcome = f"the source outcome names it {WHEEL_KIND}"
-        warn_over_cap(log, _NAME_CAP, container.over_cap, outcome)
+        warn_over_cap(log, _NAME_CAP, cut_name(container.over_cap), outcome)
     elif container.name != WHEEL_KIND and not same_wheel_name(given, container.name):
         emit(log, WHEEL_NAME_CONFLICT, logging.INFO, archive=given, name=container.name)

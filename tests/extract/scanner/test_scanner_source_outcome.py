@@ -377,3 +377,23 @@ def test_a_clone_root_named_through_a_link_finds_the_path(tmp_path: Path) -> Non
         gated = read_model_file(path)
     expected = _refused("models/stories260K.gguf", "reader-not-run", None)
     assert gated.source_outcome == expected
+
+
+def test_a_name_far_over_the_cap_is_cut_in_its_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A canonical name of thousands of characters (many tags) is named cut
+    in its ``over-cap`` line, so the line stays short; the record has the
+    kind word and the limit."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    tags = tuple(f"py3-none-platform_{'x' * 40}_{n}" for n in range(100))
+    wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=tags)
+    caplog.set_level(logging.INFO)
+    model = _scan(wheel, trust=False)
+    note = "wheel name, limit 255 characters"
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run", "wheel", note)
+    (line,) = _said(caplog, "over-cap")
+    assert len(".".join(tags)) > 5000
+    assert len(line) < 700
+    assert line.startswith("WHEEL=demo-1.0.0-py3-none-platform_")
+    assert "...: larger than the 255-character wheel-name cap" in line
