@@ -260,6 +260,28 @@ any such field, 2026-12-09)
 An entry not written, and a run-record default: the two layers and how
 a reader looks a field up are in [default-lookup.md](default-lookup.md).
 
+## Key names of a statement
+
+A key of a provenance statement or of a run record is singular, also
+when it holds a list or a map (ruled by the owner, 2026-12-09), as SPDX 3
+names its multi-valued properties (`element`, `verifiedUsing`,
+`externalIdentifier`). The keys written today (read in the code on
+2026-12-09):
+
+| Statement | Key | Holds |
+| --- | --- | --- |
+| `fields/2` | `field` | a map: field to claim record |
+| `fields/2` | `legacy` | a map: field to today's entry |
+| `fields/2` | `source_outcome` | a list: outcome strings |
+| claim record | `change` | a list: step kinds |
+| run record | `setting` | a map: setting to value |
+| run record | `default` | a map: field to default record |
+| run record | `scope.element` | a list: element ids |
+
+`fields` is the statement kind (`"kind": "fields"`), not a key; a
+`fields/1` statement of an earlier release keeps its plural map `fields`.
+The rule's scope and history: rule 3 above, "A name is singular".
+
 ## Worked examples
 
 Old and new form of the same claim. The new strings are illustrations of the
