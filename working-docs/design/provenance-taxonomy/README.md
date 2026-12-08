@@ -74,7 +74,8 @@ names stand. They are the facet `Asserter` and its five values;
 six values; the conflict rule `basis-order` and the grades
 `compatible` and `incompatible` ([conflict.md](conflict.md)). Each
 was ruled "for now" before (2026-11-16, 2026-11-18, 2026-11-22).
-The casing of values is ruled (kebab-case, 2026-11-14).
+The casing is ruled: values kebab-case (2026-11-14), property names
+snake_case (2026-12-08; design rule 3 below).
 
 ## Why
 
@@ -155,10 +156,29 @@ mapping targets; none is written into an SBOM.
    never enters the SBOM (ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md), C2;
    [reason.md](reason.md)).
-   Keys are one capitalised word; a key of a JSON record is kebab-case
-   too (`value-type`). A term of another vocabulary keeps its own spelling
+   A term of another vocabulary keeps its own spelling
    (`hasDeclaredLicense`, `trainedOn`). In Python the member name is the
    value with `-` as `_`.
+
+   **Property names are snake_case** (ruled 2026-12-08; it replaces "a
+   key of a JSON record is kebab-case too", `value-type`): every key of
+   a JSON record (`value_type`, `applies_to`), every field name
+   (`verified_using`, `parameter_count`, as written today) and every
+   setting name of the run record (`dataset_hash_size`). A name is typed
+   as an identifier, where a hyphen reads as a minus (JavaScript, jq,
+   Python); a value is compared as a string. So no hyphen is in a name
+   and no underscore in a value of the taxonomy. Where a value is made
+   from a name, `_` is written as `-`: the reason for the setting
+   `dataset_hash_size` is `over-dataset-hash-size`. A key of the string
+   form stays one capitalised word (`Source`, `Method`), a numbered one
+   as it is (`Resolution-1`). A part of a field name quoted from a source
+   keeps the source's spelling (`properties.tokenizer.ggml.tokens.length`).
+   Not built: the JSON form of a claim on `main` still writes hyphens
+   (`normalized-from`, `resolution-1`; `core/claim/_string.py`); it
+   changes with `fields/2`. That a numbered key becomes `resolution_1`
+   there follows from the rule and was not asked on its own. Not taken:
+   kebab-case for field names too (the owner's first answer that day,
+   withdrawn by the owner for this rule).
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.

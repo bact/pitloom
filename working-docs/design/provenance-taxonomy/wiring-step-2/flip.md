@@ -75,7 +75,7 @@ below.
 | RR-5 | always | in every SBOM, at every detail level | "every SBOM Pitloom generates" |
 | RR-6 | own statement | `kind` `run`, its own marker; not a fields statement | "a statement of its own" |
 | RR-7 | names | `<what>-<dimension>` with value and unit; a flag may later follow it | "named for what is limited" |
-| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model-readers` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size-number-limit`); step 3 adds `reader-field-limit` and `reader-model-limit` (`fixed`); the default is a record (O-2) and names its element types (O-13); later steps add `network-access` and three more defaults ([measured](../wiring-steps-3-to-6-measured.md)) | "the run record after PR 2.3 and PR 2.4" |
+| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model_readers` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size_number_limit`); step 3 adds `reader_field_limit` and `reader_model_limit` (`fixed`); the default is a record (O-2) and names its element types (O-13); later steps add `network_access` and three more defaults ([measured](../wiring-steps-3-to-6-measured.md)) | "the run record after PR 2.3 and PR 2.4" |
 | RN | reason | `over-<setting>`; `over-cap` goes; only a limit is named so (O-7) | "names the setting that stopped" |
 | SO | source outcome | `Source \| Kind \| Outcome \| Reason` in the list `sources` of `fields/2`; every outcome but `used`, and a `used` source no claim cites | "the written form of a source outcome" |
 | M-1 | schema address | `https://bact.github.io/pitloom/provenance/<kind>/<version>` | "leave the host" |
@@ -88,14 +88,17 @@ below.
 | O-3 | short comment | R-2s shortens the `/2` line only; the old line stays as written | O-3 |
 | O-4 | P-4b in 2.3b | the content-fact claims only: taken as (a) from O-3, not ruled on its own | O-4 |
 | O-5 | setting off the route | listed all the same, with what was in force | O-5 |
-| O-6 | size over 2**53-1 | reason `over-size-number-limit`; setting `size-number-limit`, value `fixed` | O-6 |
-| O-7 | `reader-not-run` | stays, paired with `model-readers` in the docs; only a limit is `over-<setting>` | O-7 |
+| O-6 | size over 2**53-1 | reason `over-size-number-limit`; setting `size_number_limit`, value `fixed` | O-6 |
+| O-7 | `reader-not-run` | stays, paired with `model_readers` in the docs; only a limit is `over-<setting>` | O-7 |
 | O-8 | credential scan | after 2.3a, the new host only; an old-marker statement is not read, silently | O-8 |
 | O-9 | message code | the setting as variant: `[over-cap/model-extract-size]` | O-9 |
 | O-10 | encoder id | `pitloom/2`; `pitloom/1` refused by the existing check | O-10 |
 | O-11 | equal run records | equal when their canonical statements are, scope aside; the root's kept | O-11 |
 | O-12 | variant of the code | only for a cap with a setting in the run record; every other cap keeps the bare `[over-cap]`; the line's text keeps the flag's name | O-12 |
 | O-13 | scope of the hash default | the default names the element types it holds for: a file and a model, not a package | O-13 |
+| O-14 | casing | property names snake_case (record keys, field names, setting names); values kebab-case; a reason is `over-` and the setting's name with `_` as `-` | [flip-rulings.md](flip-rulings.md#names-and-words-of-the-run-record) |
+| O-15 | names in `defaults` | Pitloom's field names, as in `fields`; never a property name of one SBOM format | same |
+| O-16 | words of `applies_to` | a closed list of Pitloom's own (words proposed: `file`, `package`, `ai-model`, `dataset`); never a type name of one format | same |
 
 ## Example: one GGUF model
 
@@ -147,15 +150,16 @@ Metadata provenance/2: parameter_count: Source: stories260K.gguf | Kind: artifac
 ```
 
 **(iv) The run record. A sketch**, drawn by hand from RR-1 to RR-8 and O-1,
-O-2, O-5, O-6; no builder exists. `settings` is an object in RFC 8785 order
-(O-1), with four settings (O-6 adds `size-number-limit`); `all`: on
+O-2, O-5, O-6, O-13 to O-16 (the two `applies_to` words are
+proposed ones); no builder exists. `settings` is an object in RFC 8785 order
+(O-1), with four settings (O-6 adds `size_number_limit`); `all`: on
 `loom model` no reader is gated, and the setting is listed all the same (O-5).
 The model's two hashes keep no entry, as today; the default now says what that
 means. It is a record with no source (O-2), from the RR-8 string; on that
 string, as first drawn, `claim_problems` reported `source-missing`.
 
 ```text
-{"defaults":{"verified_using":{"asserter":"sbom-tool","basis":"measured","method":"derived","technique":"content-hash"}},"kind":"run","schema":"https://bact.github.io/pitloom/provenance/run/1","settings":{"dataset-hash-size":"4294967296 B","model-extract-size":"536870912 B","model-readers":"all","size-number-limit":"fixed"}}
+{"defaults":{"verified_using":{"applies_to":["ai-model","file"],"asserter":"sbom-tool","basis":"measured","method":"derived","technique":"content-hash"}},"kind":"run","schema":"https://bact.github.io/pitloom/provenance/run/1","settings":{"dataset_hash_size":"4294967296 B","model_extract_size":"536870912 B","model_readers":"all","size_number_limit":"fixed"}}
 ```
 
 Size estimate: 12481 bytes (+1466, +13 %): (i) with the statement of (iii) (3218
@@ -287,7 +291,7 @@ unchanged.
   `core/evidence.py` `OVER_CAP`, `REASON_CODES`; `core/claim/_reasons.py` and
   `CATALOGUE_TO_REASON`). `tests/messages/test_drift_sources.py` holds a reason
   equal to a message code: the pair splits. A size over 2**53-1: reason
-  `over-size-number-limit`, setting `size-number-limit` with value `fixed`
+  `over-size-number-limit`, setting `size_number_limit` with value `fixed`
   (O-6). The message code takes the setting as its variant,
   `[over-cap/model-extract-size]` (O-9), with a drift test that each variant
   is the name of a setting in the run record.
@@ -326,7 +330,7 @@ unchanged.
 - An `Outcome` writer and reader in `core/claim/_string.py` (no `Outcome` key in
   `KEY_ORDER` today); the reason registered for `refused`.
 - Both routes with the gate: wheel and Git URL (`reader-unsafe/remote`).
-- `reader-not-run` stays; the docs pair it with the setting `model-readers`
+- `reader-not-run` stays; the docs pair it with the setting `model_readers`
   (O-7).
 - Docs: `ai-model-scan-limits-caps.md`, `cli-flags.md`
   (`--max-model-extract-bytes`, `--trust-model-files`), the skills'
@@ -375,14 +379,14 @@ from O-3). Each keeps its wording.
   (no work); (b) rewrite `legacy` too. Taken as (a), from ruling O-3; not
   ruled on its own.
 - **O-5.** Ruled (owner, 2026-12-08): a setting that cannot act on the route
-  (`model-readers` on `loom model`; `dataset-hash-size` outside the loom
+  (`model_readers` on `loom model`; `dataset_hash_size` outside the loom
   library) is listed all the same, with what was in force (`all` on
   `loom model`).
 - **O-6.** Ruled (owner, 2026-12-08): a size over 2**53-1 (W8, TC item 4) has
   the reason `over-size-number-limit`, and the run record lists the setting
-  `size-number-limit` with the value `fixed`, as for a reader's limit.
+  `size_number_limit` with the value `fixed`, as for a reader's limit.
 - **O-7.** Ruled (owner, 2026-12-08): `reader-not-run` stays; its pair with
-  `model-readers` is documented. Only a limit is named `over-<setting>`.
+  `model_readers` is documented. Only a limit is named `over-<setting>`.
 - **O-8.** Ruled (owner, 2026-12-08): after 2.3a the credential scan reads
   statements under the new host only. Stated limit: a statement with the old
   marker (a fragment of 0.25.x) is not read by it, silently.
@@ -404,14 +408,14 @@ from O-3). Each keeps its wording.
   file, the usage scan). The text of the
   line keeps the name of the flag the user gave.
 - **O-13.** Ruled (owner, 2026-12-08): the hash default carries the
-  element types it holds for (key `applies-to`: `software_File`,
-  `ai_AIPackage`). Measured the same day (29 offline runs, one sub-agent, not
+  element types it holds for (key `applies_to`: a file and an AI model,
+  in the words of O-16). Measured the same day (29 offline runs, one sub-agent, not
   checked twice): 184 of 184 package hashes have no entry; those a lock
   file or the index states are not measured by Pitloom, and a Merkle
   root is computed from other hashes, not from the package's bytes.
   A package's hash gets its entry in the dependencies step (Q6); until
-  then it has neither an entry nor a default. Example (iv) and the
-  build list above predate this and draw the default without the key. Not chosen: the entries in
+  then it has neither an entry nor a default. The build list above
+  predates this and names the default without the key. Not chosen: the entries in
   2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one
