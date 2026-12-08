@@ -14,6 +14,7 @@ See also: ``_cs_project_classify.py`` (the compare),
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, NamedTuple
 
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, FIELDS_KIND
@@ -23,6 +24,7 @@ __all__ = [
     "UNEXPLAINED",
     "Finding",
     "claim_of_text",
+    "container_only",
     "source_only",
     "transparent",
 ]
@@ -36,6 +38,7 @@ CONFLICT_SOURCE = "conflict-source-claim-form"
 ADDED = "entry-added"
 RENUMBERED = "annotation-renumbered"
 FILLED = "filled-from-manifest"
+CONTAINER = "archive-container-canonical"
 UNEXPLAINED = "UNEXPLAINED"
 CLASSES = (
     UNEXPLAINED,
@@ -47,6 +50,7 @@ CLASSES = (
     CONFLICT_SOURCE,
     ADDED,
     FILLED,
+    CONTAINER,
     RENUMBERED,
 )
 #: Fields whose entry ruling Q8 (point 2) drops: the SBOM holds no value.
@@ -185,3 +189,21 @@ def source_only(left: Any, right: Any) -> bool:
         if not (source.startswith("Source: ") and " | Kind: " in source):
             return False
     return True
+
+
+#: An archive's ``File:``/``Container:`` value: a given or canonical file
+#: name, or the kind word where the archive's metadata gives no name; in a
+#: provenance string or as a statement's JSON key (escaped or not).
+_ARCHIVE_NAME = re.compile(
+    r"(\b(?:File|Container): |\\*\"(?:file|container)\\*\"\s*:\s*\\*\")"
+    r"(?:wheel|sdist|[^|;\n\"\\]*?\.(?:whl|tar\.gz|zip))(?=$|[ |;\n\"\\])"
+)
+
+
+def container_only(left: Any, right: Any) -> bool:
+    """Whether *left* and *right* differ only in an archive's container
+    name (the head names it by the name its metadata gives)."""
+    one, two = as_text(left), as_text(right)
+    if one == two:
+        return False
+    return _ARCHIVE_NAME.sub(r"\1#", one) == _ARCHIVE_NAME.sub(r"\1#", two)

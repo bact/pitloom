@@ -11,7 +11,9 @@ not_measured | Reason: over-cap`` would otherwise add the ``Evidence`` and
 ``Reason`` keys a merge acts on. Each surface runs once with a benign name
 and once with a hostile one over the same content: every provenance entry
 keeps the key set the benign run has, and the hostile text is written
-escaped (``|`` as ``/``, display controls as ``\\uXXXX``).
+escaped (``|`` as ``/``, display controls as ``\\uXXXX``). A wheel's or
+an sdist's file name reaches no provenance at all: its provenance names the
+file name the archive's metadata gives.
 
 The pipe and the line break cannot be in a file name on Windows
 (``_POSIX``); the rows that need such a file are skipped there. The rows
@@ -235,9 +237,6 @@ def _hatch_version(root: Path, token: str) -> str:
 
 #: surface -> (builder, a field whose provenance names the token).
 _NAME_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
-    "wheel-file": (_wheel, "copyright_text"),
-    "sdist-zip": (_sdist, "copyright_text"),
-    "sdist-tar": (_sdist_tar, "copyright_text"),
     "dist-info-dir": (_dist_info, "description"),
     "license-file": (_license_file, "license"),
     "hatch-version-path": (_hatch_version, "version"),
@@ -267,6 +266,28 @@ def test_hostile_file_name_keeps_the_keys(
 ) -> None:
     build, field = _NAME_SURFACES[surface]
     _check(tmp_path, build, field, hostile)
+
+
+#: An archive's file name: its provenance names the file name its metadata
+#: gives, so the given one reaches no provenance text.
+_ARCHIVE_SURFACES: dict[str, Callable[[Path, str], str]] = {
+    "wheel-file": _wheel,
+    "sdist-zip": _sdist,
+    "sdist-tar": _sdist_tar,
+}
+
+
+@pytest.mark.parametrize("hostile", _NAMES)
+@pytest.mark.parametrize("surface", sorted(_ARCHIVE_SURFACES))
+def test_hostile_archive_file_name_reaches_no_provenance(
+    tmp_path: Path, surface: str, hostile: str
+) -> None:
+    build = _ARCHIVE_SURFACES[surface]
+    benign = provenance_texts(build(tmp_path / "benign", "ok"))
+    texts = provenance_texts(build(tmp_path / "hostile", hostile))
+    assert any("copyright_notice_lines" in text for text in benign), benign
+    assert texts == benign
+    assert not any(sanitize_provenance_text(hostile) in text for text in texts)
 
 
 @pytest.mark.parametrize("hostile", _CFG_NAMES)

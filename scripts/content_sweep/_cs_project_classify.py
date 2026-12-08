@@ -26,6 +26,7 @@ from _cs_project_rules import (
     CLAIM_FORM,
     CLAIM_KEYS,
     CONFLICT_SOURCE,
+    CONTAINER,
     DROPPED,
     DROPPED_FIELDS,
     FILLED,
@@ -44,6 +45,7 @@ from _cs_project_rules import (
     claim_keys,
     claim_of_text,
     claims_of,
+    container_only,
     field_of,
     is_dropped_key,
     source_only,
@@ -67,6 +69,7 @@ class _Run:
         self.minimal = run.endswith("-minimal")
         case = run.split("/", 1)[0]
         self.sdist = case.startswith("sdist-") or case.endswith((".tar.gz", ".zip"))
+        self.archive = self.sdist or case.endswith(".whl")
         self.found: list[Finding] = []
         #: The claim keys a base entry was matched to (not "added").
         self.matched: set[tuple[str, str]] = set()
@@ -75,6 +78,12 @@ class _Run:
         self.found.append(
             Finding(cls, self.run, fld, detail, as_text(base), as_text(head))
         )
+
+    def renamed(self, base: Any, head: Any) -> str:
+        """The class of a changed entry: :data:`CONTAINER` for an archive's
+        input whose only change is the container's name, else
+        :data:`UNEXPLAINED`."""
+        return CONTAINER if self.archive and container_only(base, head) else UNEXPLAINED
 
     def holds(self, fld: str) -> bool:
         """Whether the head's main package holds a value of *fld*."""
@@ -89,7 +98,11 @@ class _Run:
             if key in base and key in head:
                 if base[key] != head[key]:
                     self.add(
-                        UNEXPLAINED, fld, f"{name} entry changed", base[key], head[key]
+                        self.renamed(base[key], head[key]),
+                        fld,
+                        f"{name} entry changed",
+                        base[key],
+                        head[key],
                     )
             elif key in base:
                 self._lost(name, fld, base[key])
@@ -211,7 +224,7 @@ class _Compare(_Run):
             line, fld = key
             if key in base and key in head and base[key] != head[key]:
                 self.add(
-                    UNEXPLAINED,
+                    self.renamed(base[key], head[key]),
                     fld,
                     f"comment {line} entry changed",
                     base[key],
@@ -304,7 +317,7 @@ class _Compare(_Run):
         for key in sorted(set(base.elements) | set(head.elements)):
             left, right = base.elements.get(key), head.elements.get(key)
             if left != right:
-                self.add(UNEXPLAINED, "element", key, left, right)
+                self.add(self.renamed(left, right), "element", key, left, right)
         self._renumbered()
 
     def _renumbered(self) -> None:

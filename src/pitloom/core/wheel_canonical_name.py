@@ -145,10 +145,13 @@ def same_sdist_name(given: str, canonical: str) -> bool:
     (``{name}-{version}.tar.gz``), as the ecosystem compares them: the same
     PEP 503 name and PEP 440 version, whatever the archive's suffix
     (``.tar.gz``, ``.zip``)."""
-    return _sdist_parts(given) == _sdist_parts(canonical) is not None
+    found = _sdist_parts(given)
+    if found is None:
+        return False
+    return found == _sdist_parts(canonical)
 
 
-def _sdist_parts(file_name: str) -> tuple[str, object] | None:
+def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
     """The name (PEP 503) and version (PEP 440) of the sdist file name
     *file_name*, or ``None`` where it is not one."""
     for suffix in (".tar.gz", ".zip"):

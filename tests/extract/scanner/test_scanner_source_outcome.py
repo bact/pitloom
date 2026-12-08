@@ -24,7 +24,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract import scanner, scanner_wheel
+from pitloom.extract import _archive_names, scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
@@ -280,7 +280,7 @@ def test_a_container_longer_than_its_cap_is_the_kind_word(
     wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=_TAGS)
     limit = len(_WHEEL) - extra
     monkeypatch.setattr(
-        scanner_wheel, "_NAME_CAP", Cap(limit, "character", "wheel-name")
+        _archive_names, "_WHEEL_NAME_CAP", Cap(limit, "character", "wheel-name")
     )
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)

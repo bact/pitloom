@@ -76,6 +76,7 @@ the dependency packages, must be byte-identical or is unexplained.
 | `entry-added` | a head entry with no base counterpart (a field kept at `minimal`; the wheel route's new fields) |
 | `filled-from-manifest` | a property absent on the base that an sdist run now holds |
 | `annotation-renumbered` | an Annotation whose number moved while the main package's fields or conflict Annotation was added or dropped |
+| `archive-container-canonical` | on a wheel or sdist input, an entry or element whose only change is an archive's `File:` or `Container:` value: the head names the file name the archive's metadata gives, or the kind word (`wheel`, `sdist`) where it gives none |
 
 Unexplained, besides anything no class takes: an entry changed in place;
 a base entry of a covered field lost while the head has no claim of it;
