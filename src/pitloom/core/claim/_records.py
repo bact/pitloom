@@ -64,10 +64,11 @@ class SourceRef:
     (``Kind``), *location* inside it (``Location``) and the *container*
     that holds it (``Container``: an archive, repository or directory).
 
-    A *location* is one address, or a tuple of two or more for one value
-    read from several keys of the source (``metadata.author`` and
-    ``metadata.author_email``): a list in the JSON record, the keys joined
-    by ``", "`` in the claim string, which does not read back as a list."""
+    A value read from several keys of one file has the keys read, in the
+    order read, as a tuple *location* (``source.md``, rule 4): a list in
+    the record, joined by ``", "`` in the string
+    (:func:`~pitloom.core.claim._string.location_text`).
+    One key stays a string."""
 
     label: str
     kind: SourceKind | None = None
@@ -75,11 +76,10 @@ class SourceRef:
     container: str | None = None
 
     def one_location(self) -> str | None:
-        """:attr:`location` of one address, for a writer of today's form
-        that has no list.
+        """:attr:`location` of one address, for a writer that takes one key.
 
         Raises:
-            pitloom.core.internal_error.InternalError: It is a list of keys.
+            pitloom.core.internal_error.InternalError: It is several keys.
         """
         if isinstance(self.location, tuple):
             raise InternalError("a location of several keys where one is read")

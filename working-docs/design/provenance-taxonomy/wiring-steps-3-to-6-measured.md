@@ -198,6 +198,10 @@ is retired as `over-cap` was (O-17 of
 Where a ruling below names `download-timeout`, read the reason of the
 setting. Not measured: the list of time limits in the code (known:
 the Hub's, 30 s by default; a PyPI lookup's, 5 s, fixed).
+Since: the step 6 plan lists them
+([wiring-step-6/failures-and-limits.md](wiring-step-6/failures-and-limits.md#time-limits));
+the owner's rulings on that plan (2026-12-09) are in
+[wiring-step-6/questions.md](wiring-step-6/questions.md).
 
 ## Steps 5 and 6 over the network
 
@@ -303,6 +307,10 @@ today.
 Not chosen: an outcome on every element of an offline run (147 equal
 lines for 147 dependencies). To check at the build: whether a run can be online with one
 route offline by its own rule.
+Since (owner, 2026-12-09, step 6 question Q4 of
+[wiring-step-6/questions.md](wiring-step-6/questions.md)): the Hub
+route switched off or refused by its own rule is the run-record setting
+`hub_access` (`on`, `off`, `endpoint-refused`), beside `network_access`.
 
 ## Ruled for steps 3 to 5: a value the tool composes
 

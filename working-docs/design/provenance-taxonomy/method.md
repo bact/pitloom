@@ -143,6 +143,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
 | `parsed` | `url-path` | an identifier picked out of the path of a URL the source states (added 2026-11-23: a dataset's id in the `repo_url` of a GGUF entry) | on `main`: `hub_dataset_id`, for a name |
 | `parsed` | `license-name` | a licence named in prose, looked up to its id (ruled 2026-12-08, below) | (new) |
+| `parsed` | `tag-prefix` | the rest of a list item after a fixed prefix (`doi:`, `arxiv:`, `dataset:`, `base_model:<relation>:`) (ruled 2026-12-09, Q10 of [wiring-step-6/questions-9-to-11.md](wiring-step-6/questions-9-to-11.md); not registered: PR 6.2) | (new) |
+| `parsed` | `first-paragraph` | the first prose paragraph of a card's body, by a fixed rule of what is not prose (ruled 2026-12-09, as above; not registered: PR 6.2) | (new) |
 | `matched` | `license-text` | a licence text matched to an SPDX id | `licenseid_detection` |
 | `matched` | `content-type` | file content matched to a media type | `magika_content_detection` |
 | `derived` | `content-hash` | digest of the bytes read | (no entry today) |
@@ -152,6 +154,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `element-count` | count of array elements, archive members, layers or labels, as the part that holds them gives it; for a CRFsuite model's parameter count, the feature count of the `FEAT` chunk (`FEAT.num`), each feature storing one weight (ruled 2026-11-23) | `array_length`, `member_count`; on `main` also `one_weight_per_feature` |
 | `derived` | `packed-version` | integer decoded as a packed version | `semver_bit_packed` |
 | `derived` | `code-lookup` | a header code mapped to its documented meaning | `crfsuite_model_type` |
+| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |

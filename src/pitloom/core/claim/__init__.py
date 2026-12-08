@@ -7,17 +7,9 @@
 its facets (Source, Asserter, Basis, Method, Change), and the records
 about several claims (value strength, conflict).
 
-Modules (``_``-prefixed, each re-exported here; import from here only):
-``_vocab`` (vocabularies and shared constants), ``_records`` (the
-records), ``_techniques`` (the technique registry), ``_reasons``,
-``_defaults`` (default asserter and basis), ``_check`` and
-``_check_conflict`` (the rules), ``_problems``, ``_string`` (the claim
-string and JSON record), ``_text`` (the in-memory markers), ``_fields``
-(the ``fields`` statements) and ``_legacy`` (today's values in the model).
-
-Content facts and project metadata are written in the claim form, the
-other areas in today's form (:mod:`pitloom.core.legacy_entry`); readers
-tell the two apart by :class:`ClaimText` and the comment's prefix.
+The ``_`` modules hold the parts (vocabularies, records, techniques,
+reasons, defaults, checks, the claim string, the in-memory markers, the
+``fields`` statements, the legacy mapping); import their names from here.
 
 See also: the design pages of the claim model (the provenance taxonomy).
 """
@@ -90,20 +82,26 @@ from pitloom.core.claim._string import (
     ParsedClaim,
     claim_record,
     claim_string,
+    location_text,
     parse_claim_string,
 )
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BYTE_COUNT,
     TECHNIQUE_CALL_KEYWORD,
+    TECHNIQUE_CODE_LOOKUP,
     TECHNIQUE_CONTENT_HASH,
     TECHNIQUE_ELEMENT_COUNT,
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_FILE_STAT,
+    TECHNIQUE_FORMAT_SIGNATURE,
+    TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_MODULE_DOCSTRING,
+    TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
+    TECHNIQUE_URL_PATH,
     TECHNIQUE_VCS_TAG,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
@@ -217,6 +215,7 @@ from pitloom.core.claim._vocab import (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
+    REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
     REASONS,
     RESERVED_BASES,
@@ -396,6 +395,7 @@ __all__ = [
     "REASON_OVER_DATASET_HASH_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
+    "REASON_TOOL_INCOMPATIBLE",
     "REASON_TOOL_MISSING",
     "REASON_TO_CLASS",
     "RESERVED_BASES",
@@ -441,17 +441,22 @@ __all__ = [
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
     "TECHNIQUE_CALL_KEYWORD",
+    "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
+    "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
+    "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
+    "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",
     "Technique",
     "UNMAPPED_LEGACY",
@@ -475,6 +480,7 @@ __all__ = [
     "legacy_counts",
     "legacy_lookup",
     "licence_slot",
+    "location_text",
     "normalise_legacy_method",
     "outcome_problems",
     "parse_claim_record",

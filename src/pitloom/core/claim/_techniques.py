@@ -9,7 +9,8 @@ A technique names the operation Pitloom did to get a value, and belongs
 to one method class (``method.md``, "Techniques"). The registry is open:
 a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
-``stated-length``, an array length a header states, ruled 2026-12-08),
+``stated-length``, an array length a header states, ruled 2026-12-08;
+``format-signature``, taken for the model readers, not ruled),
 the provisional ``license-name`` (a licence named in prose) and the four
 ``stand-in-`` stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
@@ -52,15 +53,20 @@ __all__ = [
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
     "TECHNIQUE_CALL_KEYWORD",
+    "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FORMAT_SIGNATURE",
+    "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
+    "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
+    "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",
     "Technique",
     "technique_class",
@@ -75,6 +81,15 @@ TECHNIQUE_FILE_STAT: Final = "file-stat"
 TECHNIQUE_BYTE_COUNT: Final = "byte-count"
 TECHNIQUE_TENSOR_ELEMENT_SUM: Final = "tensor-element-sum"
 TECHNIQUE_ELEMENT_COUNT: Final = "element-count"
+TECHNIQUE_PACKED_VERSION: Final = "packed-version"
+TECHNIQUE_CODE_LOOKUP: Final = "code-lookup"
+#: A file's format or container told from its signature bytes (taken for
+#: wiring step 3, not ruled).
+TECHNIQUE_FORMAT_SIGNATURE: Final = "format-signature"
+#: The ``parsed`` technique of one text split into several values.
+TECHNIQUE_LIST_SPLIT: Final = "list-split"
+#: The ``parsed`` technique of an identifier picked out of a URL's path.
+TECHNIQUE_URL_PATH: Final = "url-path"
 #: The ``read`` technique of the digest a pointer file (a Git LFS
 #: pointer) states for the content it stands for.
 TECHNIQUE_POINTER_OID: Final = "pointer-oid"
@@ -159,7 +174,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "running it",
     ),
     _t(
-        "list-split",
+        TECHNIQUE_LIST_SPLIT,
         PARSED,
         "one text split into several values",
         "comma_list",
@@ -172,7 +187,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "copyright_notice_lines",
     ),
     _t(
-        "url-path",
+        TECHNIQUE_URL_PATH,
         PARSED,
         "an identifier picked out of the path of a URL the source states",
         "hub_dataset_id",
@@ -218,16 +233,21 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "one_weight_per_feature",
     ),
     _t(
-        "packed-version",
+        TECHNIQUE_PACKED_VERSION,
         DERIVED,
         "integer decoded as a packed version",
         "semver_bit_packed",
     ),
     _t(
-        "code-lookup",
+        TECHNIQUE_CODE_LOOKUP,
         DERIVED,
         "a header code mapped to its documented meaning",
         "crfsuite_model_type",
+    ),
+    _t(
+        TECHNIQUE_FORMAT_SIGNATURE,
+        DERIVED,
+        "a file's format or container told from its signature bytes",
     ),
     _t(
         "caller-frame",

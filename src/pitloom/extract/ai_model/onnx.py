@@ -3,7 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""ONNX model metadata extractor."""
+"""ONNX model metadata extractor.
+
+See also: :mod:`pitloom.extract.ai_model._onnx_properties` (the properties
+and the typed claims of the fields read).
+"""
 
 from __future__ import annotations
 
@@ -16,31 +20,23 @@ from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
-    record_scalar_property,
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_originators import (
-    COMMA_LIST_METHOD,
-    ORIGINATOR_PARTS_CAP,
-    ORIGINATOR_PARTS_SKIPPED,
-    ORIGINATORS_PROVENANCE_KEY,
-    originator_names_cut,
-)
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._extract_utils import record_dict_field_provenance
 from pitloom.extract.ai_model._content_claims import content_source
+from pitloom.extract.ai_model._onnx_properties import (
+    onnx_properties,
+    record_read,
+    record_version,
+    resolve_onnx_license,
+    resolve_onnx_originators,
+)
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
-from pitloom.logging_config import loggable, one_line
-from pitloom.messages import emit
-from pitloom.messages.files import warn_over_cap
-from pitloom.messages.model_fields import (
-    MODEL_FIELD_CONFLICT,
-    ONNX_REPEATED_LINE,
-)
+from pitloom.logging_config import loggable
 
 log = logging.getLogger(__name__)
 
@@ -68,18 +64,6 @@ _EXPORTER_DEFAULT_GRAPH_NAMES = frozenset(
 # A graph name that is the writing tool's name, or that name and one of
 # these then more, names the tool (spox writes "spox_graph"), not the model.
 _PRODUCER_NAME_SEPARATORS = ("_", "-")
-
-# metadata_props keys sit under this prefix in properties, so a free-form
-# key never collides with a field-derived one (domain, opset.<domain>)
-_METADATA_PROPS_PREFIX = "metadata_props."
-
-# Characters of a metadata_props key shown in a warning
-_SHOWN_KEY_CHARS = 40
-
-# Standard metadata_props key defined by the ONNX IR spec ("Optional Metadata"):
-# https://onnx.ai/onnx/repo-docs/IR.html#optional-metadata
-_MODEL_LICENSE_KEY = _METADATA_PROPS_PREFIX + "model_license"
-_MODEL_AUTHOR_KEY = _METADATA_PROPS_PREFIX + "model_author"
 
 # model_version packs SemVer as MAJOR (16 bits), MINOR (16), PATCH (32); zero
 # upper 32 bits mark a simple number instead. See "Serializing SemVer version
@@ -147,57 +131,6 @@ def _onnx_tensor_specs(
     return specs
 
 
-def _extract_onnx_properties(
-    model: Any, source: str, provenance: dict[str, str]
-) -> tuple[dict[str, str], dict[str, int]]:
-    """Extract the producer, domain, opset versions, and metadata_props into
-    a properties dict.
-
-    Returns ``(properties, natives)``: *natives* holds each opset version as
-    the integer it is, for :func:`~pitloom.core.ai_metadata.source_metadata`.
-
-    ``metadata_props`` keys get the ``metadata_props.`` prefix, so they never
-    collide with ``producer_name``, ``domain`` or ``opset.<domain>``. A key
-    the file repeats (the ONNX checker rejects that) keeps its last value;
-    one warning per file names how many keys repeat and the first few.
-    """
-    properties: dict[str, str] = {}
-    natives: dict[str, int] = {}
-    for field in ("producer_name", "producer_version", "domain"):
-        if getattr(model, field):
-            properties[field] = getattr(model, field)
-    for opset in model.opset_import:
-        opset_domain = opset.domain if opset.domain else "ai.onnx"
-        record_scalar_property(
-            properties, natives, f"opset.{opset_domain}", opset.version
-        )
-    repeated: dict[str, None] = {}  # insertion-ordered set
-    for prop in model.metadata_props:
-        key = _METADATA_PROPS_PREFIX + prop.key
-        if key in properties:
-            repeated[prop.key] = None
-        properties[key] = prop.value
-    if repeated:
-        _warn_repeated_keys(list(repeated))
-    record_dict_field_provenance(provenance, "properties", properties, source)
-    return properties, natives
-
-
-def _warn_repeated_keys(keys: list[str]) -> None:
-    """One warning for every repeated ``metadata_props`` key in a file,
-    naming the first few, each cut short."""
-    shown = ", ".join(one_line(key, limit=_SHOWN_KEY_CHARS) for key in keys[:3])
-    more = ", ..." if len(keys) > 3 else ""
-    emit(
-        log,
-        MODEL_FIELD_CONFLICT,
-        logging.WARNING,
-        line=ONNX_REPEATED_LINE,
-        number=len(keys),
-        name=shown + more,
-    )
-
-
 def _names_the_producer(name: str, producer_name: str) -> bool:
     """Whether *name* is the writing tool's name *producer_name*, or that
     name, a separator and more (casefolded, stripped); never for a blank
@@ -212,7 +145,7 @@ def _names_the_producer(name: str, producer_name: str) -> bool:
 
 
 def _resolve_onnx_name(
-    graph_name: str, producer_name: str, source: str, provenance: dict[str, str]
+    graph_name: str, producer_name: str, label: str, provenance: dict[str, str]
 ) -> str | None:
     """Return ``graph.name``, stripped, unless blank, an exporter default or
     a name made from the writing tool's (:func:`_names_the_producer`).
@@ -227,7 +160,7 @@ def _resolve_onnx_name(
         or _names_the_producer(name, producer_name)
     ):
         return None
-    provenance["name"] = provenance_segment(source, "Field", "graph.name")
+    record_read(provenance, "name", label, "/graph/name", "graph.name")
     return name
 
 
@@ -269,41 +202,6 @@ def _decode_model_version(value: int) -> tuple[str, bool]:
     minor = (packed >> _SEMVER_FLAG_SHIFT) & _MINOR_MASK
     patch = packed & _PATCH_MASK
     return f"{major}.{minor}.{patch}", True
-
-
-def _resolve_onnx_license(
-    properties: dict[str, str], source: str, provenance: dict[str, str]
-) -> str | None:
-    """Return the ``model_license`` metadata property, if it has a value."""
-    license_expr = properties.get(_MODEL_LICENSE_KEY, "").strip()
-    if not license_expr:
-        return None
-    provenance["license"] = provenance_segment(source, "Field", _MODEL_LICENSE_KEY)
-    return license_expr
-
-
-def _resolve_onnx_originators(
-    properties: dict[str, str],
-    source: str,
-    provenance: dict[str, str],
-    where: str,
-) -> list[str]:
-    """The names in the ``model_author`` metadata property, which the IR spec
-    defines as a comma-separated list; ``Method: comma_list`` is recorded
-    only when the text has a comma to split on. One ``WARNING:`` naming
-    *where* (the model) when the parts bound leaves names unread."""
-    text = properties.get(_MODEL_AUTHOR_KEY, "")
-    names, cut = originator_names_cut(text, comma_list=True)
-    if cut:
-        warn_over_cap(log, ORIGINATOR_PARTS_CAP, where, ORIGINATOR_PARTS_SKIPPED)
-    if names:
-        field = provenance_segment(source, "Field", _MODEL_AUTHOR_KEY)
-        provenance[ORIGINATORS_PROVENANCE_KEY] = (
-            provenance_segment(field, "Method", COMMA_LIST_METHOD)
-            if "," in text
-            else field
-        )
-    return names
 
 
 def _initializer_shapes(model: Any, onnx: Any) -> Iterator[list[int]]:
@@ -376,56 +274,59 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
             f"Failed to load ONNX model from {quote_source(model_path)}: {exc}"
         ) from exc
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     provenance: dict[str, str] = {}
 
     format_version: str | None = None
     if model.ir_version:
         format_version = str(model.ir_version)
-        provenance["format_version"] = provenance_segment(source, "Field", "ir_version")
+        # No claim: the SBOM holds no format version, and the entry goes
+        # with the output change of wiring step 3.
+        provenance["format_version"] = provenance_segment(
+            provenance_source(label), "Field", "ir_version"
+        )
 
     # The exporter or converter that wrote the file (``pytorch``,
     # ``tf2onnx``, ``skl2onnx``): neither the model's producer nor, for a
     # converter, its framework.
     writing_tool = stated_text(model.producer_name)
     if writing_tool:
-        provenance["writing_tool"] = provenance_segment(
-            source, "Field", "producer_name"
+        record_read(
+            provenance, "writing_tool", label, "/producer_name", "producer_name"
         )
     writing_tool_version = stated_text(model.producer_version)
     if writing_tool_version:
-        provenance["writing_tool_version"] = provenance_segment(
-            source, "Field", "producer_version"
+        record_read(
+            provenance,
+            "writing_tool_version",
+            label,
+            "/producer_version",
+            "producer_version",
         )
 
-    name = _resolve_onnx_name(model.graph.name, model.producer_name, source, provenance)
+    name = _resolve_onnx_name(model.graph.name, model.producer_name, label, provenance)
     description = stated_text(model.doc_string)
     if description:
-        provenance["description"] = provenance_segment(source, "Field", "doc_string")
+        record_read(provenance, "description", label, "/doc_string", "doc_string")
 
     version: str | None = None
     if model.model_version:
         version, is_semver = _decode_model_version(model.model_version)
-        field = provenance_segment(source, "Field", "model_version")
-        provenance["version"] = (
-            provenance_segment(field, "Method", "semver_bit_packed")
-            if is_semver
-            else field
-        )
+        record_version(provenance, label, is_semver=is_semver)
 
-    properties, natives = _extract_onnx_properties(model, source, provenance)
-    license_expr = _resolve_onnx_license(properties, source, provenance)
+    properties, natives, locations = onnx_properties(model, label, provenance)
+    license_expr = resolve_onnx_license(properties, label, provenance, locations)
 
     type_names = onnx.TensorProto.DataType
     inputs = _onnx_tensor_specs(
         model.graph.input, type_names, _initializer_names(model)
     )
     if inputs:
-        provenance["inputs"] = provenance_segment(source, "Field", "graph.input")
+        record_read(provenance, "inputs", label, "/graph/input", "graph.input")
 
     outputs = _onnx_tensor_specs(model.graph.output, type_names)
     if outputs:
-        provenance["outputs"] = provenance_segment(source, "Field", "graph.output")
+        record_read(provenance, "outputs", label, "/graph/output", "graph.output")
 
     parameter_count = derived_parameter_count(
         _initializer_shapes(model, onnx),
@@ -446,8 +347,8 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         description=description,
         version=version,
         license=license_expr,
-        originators=_resolve_onnx_originators(
-            properties, source, provenance, str(model_path)
+        originators=resolve_onnx_originators(
+            properties, label, provenance, locations, str(model_path)
         ),
         parameter_count=parameter_count,
         # ONNX has no model-type field. ``domain`` is the owner's reverse-DNS

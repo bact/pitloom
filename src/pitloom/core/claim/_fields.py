@@ -183,18 +183,17 @@ class _RecordReader:
         )
 
     def location(self) -> str | tuple[str, ...] | None:
-        """``location``: a string, or a list of two or more strings (the
-        keys of one value); any other list is a problem and reads as
-        ``None``."""
-        value = self.values.get("location")
-        if isinstance(value, list):
-            items = self.items("location")
-            if len(items) >= 2:
-                return items
-            if len(items) == len(value):  # none or one string: no list
-                self.problems.append(problem("value-not-string", "location"))
+        """``location``: a string, or a list of strings (several keys of
+        one source) as a tuple; anything else, an empty list too, is a
+        problem and reads as ``None``."""
+        if not isinstance(self.values.get("location"), list):
+            return self.text("location")
+        keys = self.items("location")
+        if self.values["location"] == []:
+            self.problems.append(problem("value-not-in-list", "location"))
+        if not keys:
             return None
-        return self.text("location")
+        return keys
 
     def change(self) -> tuple[str | None, tuple[str, ...]]:
         """``Written`` and the list of ``Change``, as given."""

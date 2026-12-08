@@ -32,6 +32,7 @@ from pitloom.core.claim import (
     StandInText,
     claim_record,
     entry_claims,
+    location_text,
     parse_claim_string,
 )
 from pitloom.core.evidence import EVIDENCE_KEY
@@ -189,13 +190,6 @@ def _claim_is_high_signal(text: ClaimText) -> bool:
     return claims is None or any(_one_claim_is_high_signal(c) for c in claims)
 
 
-def location_text(location: str | tuple[str, ...] | None) -> str:
-    """*location* as one text: the keys of several joined by ``", "``."""
-    if isinstance(location, tuple):
-        return ", ".join(location)
-    return location or ""
-
-
 def _one_claim_is_high_signal(found: Claim) -> bool:
     """Whether *found* carries high signal: anything but a plain statement
     of a transparent manifest, which is an ``originator`` claim,
@@ -210,7 +204,7 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
     transparent = source.kind in TRANSPARENT_KINDS or _names_transparent(
         _label_name(source.label)
     )
-    return _is_classifier(location_text(source.location)) or not transparent
+    return _is_classifier(location_text(source.location) or "") or not transparent
 
 
 def _says_how(found: Claim) -> bool:

@@ -156,10 +156,13 @@ def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
 
 
 def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
-    """The ``Field`` text of the entry, ``None`` for no segment."""
+    """The ``Field`` text of the entry (a location of several keys joined
+    by ``", "``), ``None`` for no segment."""
     if form.field is NO_FIELD:
         return None
-    return source.one_location() if form.field is None else form.field
+    if form.field is None:
+        return cm.location_text(source.location)
+    return form.field
 
 
 def legacy_claim_entry(claim: cm.Claim, form: LegacyForm) -> str:

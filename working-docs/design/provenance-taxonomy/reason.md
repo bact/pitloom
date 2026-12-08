@@ -241,3 +241,22 @@ a new reason.
 The class of `entry-unusable` was not ruled; it is for the builder to
 propose. A package pinned at several versions is not this reason: it is
 a conflict record (step 8). Not built.
+
+## Ruled 2026-12-09: the Hub route's fetch limits and a refused address
+
+**Ruled (owner, 2026-12-09)**, step 6, questions Q4 and Q5 of
+[wiring-step-6/questions.md](wiring-step-6/questions.md): two new
+reasons.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `over-hub-fetch-limit` | not ruled (read: `limit`, as for `over-hub-timeout`) | a fixed cap of the Hub route stopped a fetch: a file over the cap of its kind, or a dataset past the 20 looked up; it names the run-record setting `hub_fetch_limit` (value `fixed`), the exact limit in `Note` |
+| `address-refused` | not ruled | a Hub file whose download redirects to a host not allowed: `Outcome: refused` on that file's source |
+
+The class of `address-refused` is open; this session reads it as the
+class of `outside-project` (`policy` in the table of 2026-11-28
+above). The same ruling (Q4) adds the run-record setting `hub_access`
+(`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
+`HF_ENDPOINT`), at which no reason on an element points, as for
+`network_access`. Not built: none of the three words is in
+`src/pitloom/core/claim/` (searched).

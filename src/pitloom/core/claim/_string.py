@@ -24,15 +24,15 @@ The grammar:
 - Segments are joined by ``" | "``.
 - ``Change`` holds the step kinds in order, joined by ``", "``, each
   once; the parser reads an empty or a repeated kind as a bad value.
-- A ``Location`` of several keys holds them joined by ``", "``: the short
-  form (a key may hold a comma); the parser reads it as one string, and
-  the JSON record is the exact form, a list.
 - ``Resolution-<n>`` and ``Expansion-<n>`` (``n`` from 1) stand after
   ``Change``, all resolutions first.
 - One ``Tool``: :attr:`Claim.tool` if set, else the change's tool; the
   parser fills :attr:`Claim.tool` only.
 - ``None`` and an empty tuple are not written; ``field`` and ``element``
   are not part of the string.
+- A tuple ``Location`` (several keys of one source) holds the keys joined
+  by ``", "``; the parser reads it back as one string (the record keeps
+  the list).
 - The string is one line, and its own escapes can be told apart from
   the sanitiser's: each value is escaped first, a backslash as two
   backslashes, an LF as ``\\u000a`` and a CR as ``\\u000d``, and only
@@ -83,6 +83,7 @@ __all__ = [
     "ParsedClaim",
     "claim_record",
     "claim_string",
+    "location_text",
     "parse_claim_string",
 ]
 
@@ -139,6 +140,8 @@ _SEPARATOR: Final = " | "
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
 _MAX_NUMBER_DIGITS: Final = 6
+#: Keys whose record value is always a list.
+_LISTED_KEYS: Final[frozenset[str]] = frozenset({"Change", *NUMBERED_KEYS})
 #: Keys that hold a part of :class:`SourceRef` other than its label.
 _SOURCE_PARTS: Final[frozenset[str]] = frozenset({"Kind", "Location", "Container"})
 
@@ -177,10 +180,11 @@ def _tool(claim: Claim) -> str | None:
 
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
-    one value for a plain key, the kinds for ``Change``, one per ``n`` for
-    a numbered key."""
+    one value for a plain key, the kinds for ``Change``, the keys of a
+    tuple ``Location``, one per ``n`` for a numbered key."""
     source = claim.source or SourceRef(label="")
     change = claim.change or ChangeSteps()
+    locations = _location_values(source.location)
     single: dict[str, str | None] = {
         "Source": None if claim.source is None else source.label,
         "Kind": source.kind,
@@ -200,11 +204,8 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Value": claim.value,
         "Note": claim.note,
     }
-    location = source.location
-    if not isinstance(location, tuple):
-        location = _optional(location)
     many: dict[str, tuple[str, ...]] = {
-        "Location": location,
+        "Location": locations,
         "Change": change.kinds,
         "Resolution": claim.resolutions,
         "Expansion": claim.expansions,
@@ -215,6 +216,32 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         if values:
             found[key] = values
     return found
+
+
+def location_text(location: str | tuple[str, ...] | None) -> str | None:
+    """*location* as one text: a tuple's keys joined by ``", "`` (as the
+    string writes them), a string as it is, ``None`` for none."""
+    if isinstance(location, tuple):
+        return _CHANGE_SEPARATOR.join(location)
+    return location
+
+
+def _location_values(location: str | tuple[str, ...] | None) -> tuple[str, ...]:
+    """The keys of *location*: a tuple's own, one string's, none for
+    ``None``."""
+    if isinstance(location, tuple):
+        return location
+    return _optional(location)
+
+
+def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
+    """Whether the record writes *key* as a list: always ``Change`` and a
+    numbered key, ``Location`` when the claim's *location* is a tuple."""
+    if key in _LISTED_KEYS:
+        return True
+    if key != "Location":
+        return False
+    return isinstance(location, tuple)
 
 
 def _optional(value: str | None) -> tuple[str, ...]:
@@ -250,19 +277,20 @@ def claim_string(claim: Claim) -> str:
 
 def claim_record(claim: Claim) -> dict[str, str | list[str]]:
     """*claim* as a dict for JSON: each written key lower-cased (one word),
-    sorted; ``change``, ``resolution`` and ``expansion`` as lists in order,
-    ``location`` as a list when the claim holds several, every other value
-    a string; values through
+    sorted; ``change``, ``resolution``, ``expansion`` and a tuple
+    ``location`` as lists in order, every other value a string; values through
     :func:`pitloom.core.provenance.sanitize_provenance_text`, as in
     :func:`claim_string`, a line break kept (JSON escapes it)."""
     record: dict[str, str | list[str]] = {}
-    several = claim.source is not None and isinstance(claim.source.location, tuple)
+    location = None
+    if claim.source is not None:
+        location = claim.source.location
     for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
         shown = [sanitize_provenance_text(value) for value in values]
-        listed = (
-            key == "Change" or key in NUMBERED_KEYS or (key == "Location" and several)
-        )
-        record[key.lower()] = shown if listed else shown[0]
+        if _listed(key, location):
+            record[key.lower()] = shown
+        else:
+            record[key.lower()] = shown[0]
     return record
 
 

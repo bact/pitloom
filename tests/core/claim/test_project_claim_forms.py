@@ -54,17 +54,14 @@ def test_one_location_is_a_string() -> None:
     assert cm.claim_record(_claim("metadata.author"))["location"] == "metadata.author"
 
 
-@pytest.mark.parametrize(
-    "value",
-    [[], ["metadata.author"], ["metadata.author", 3]],
-    ids=["empty", "one", "not-string"],
-)
-def test_location_list_not_two_strings_is_a_problem(value: list[Any]) -> None:
-    record = {**cm.claim_record(_claim(None)), "location": value}
+def test_a_location_list_of_one_key_is_refused_by_the_checks() -> None:
+    """The record reader reads a list; rule R10 refuses fewer than two keys
+    (a writer of project metadata writes one key as a string)."""
+    record = {**cm.claim_record(_claim(None)), "location": ["metadata.author"]}
     parsed = cm.parse_claim_record(record, field="author")
-    assert [p.code for p in parsed.problems] == ["value-not-string"]
-    assert parsed.claim.source is not None
-    assert parsed.claim.source.location is None
+    assert not parsed.problems
+    codes = [p.code for p in cm.claim_problems(parsed.claim)]
+    assert codes == ["location-not-several"]
 
 
 def test_one_location_refuses_a_list() -> None:
