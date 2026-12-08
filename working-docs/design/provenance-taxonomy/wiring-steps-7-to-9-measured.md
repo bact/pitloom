@@ -85,3 +85,61 @@ bundled in distribution artifact`), three of the model readers (`AI
 model metadata`, `model file / Hugging Face Hub`, `Dataset metadata`),
 and one each of dependencies (`lock file`), licences (`LICENSE`) and
 project metadata (`setup.py, setup.cfg`).
+
+A second look (2026-12-08, one sub-agent, 61 offline SBOMs; "read" is
+read in the code). Of the seven labels of no one area, none needs a
+kind of its own from a run of today's code:
+
+| Label | Where it comes from | Seen |
+|---|---|---|
+| `SBOM author`, `AI agent`, the agent-with-vendor label | no code in `src`; the enrichment skill writes them (read) | not run |
+| `unknown` | only when the caller of the loom library cannot be found (read) | 0 |
+| `Unknown source` | a default, only when a dependency has no provenance (read) | 0 |
+| `Version resolved: Project lock file` | a note on the version, not a source | 80 entries (and 85 of the build-time text) |
+| `Phantom dependency bundled in distribution artifact` | free text on a bundled dependency (read) | 0 |
+
+The lookup of the legacy mapping matches the whole string only: it does
+not use a row's pattern, nor the older spellings a technique lists.
+
+The classes of reasons ([reason.md](reason.md)): fault, limit, policy,
+denied, reference, not able. The page calls the class names
+provisional; a class is not written in the SBOM, only the reason.
+
+## A second look at conflicts and licences
+
+Measured 2026-12-08 (one sub-agent, 61 offline SBOMs, not checked a
+second time; "read" is read in the code, not run). The rules of the
+conflict record are in [conflict.md](conflict.md).
+
+Where two sources are compared and agree, nothing is written at any
+site:
+
+| Site | What is compared | Agreed, in the runs |
+|---|---|---|
+| project metadata against the installed metadata | version, `requires_python`, licence | 4 fields, one fixture |
+| declared against concluded licence | the licence id after classification | 30 of 61 SBOMs; seen only as two relationships to one licence element |
+| a declared range or pin against the locked version | the version | 206 (40 pins, 166 ranges) |
+| the PyPI index's hash against the downloaded file's | the digest | read; the route writes both entries |
+| fragments with equal digests | the digest | read; recorded as a unification |
+
+Not compared anywhere: a lock file's hash against the bytes, a wheel's
+`RECORD` against the bytes, a model's licence in its file against its
+card (a cascade: the card, else the file).
+
+Other findings:
+
+| Finding | Detail |
+|---|---|
+| Selections with no record, listed in [conflict.md](conflict.md) | all 17 sites still exist |
+| Selections with no record, not listed there | 6: the order of lock files, pin over lock over environment, a fragment over a generated value, the first licence file that states a licence, the model card over the file for a licence, the first dataset field met |
+| Sites that use a tie-break | 5; what each would lose under `no-rule`: a later dataset reference's value, a later fragment's value, all installed metadata of the project, a second file's element, ONNX's earlier values of a repeated key |
+| The order of a format's library | ONNX keeps the last of a repeated key, as its library does, and names up to 3 keys in a warning; fragments are merged in the order of their file names |
+| `registry-key-ambiguous` | a key of the ID registry shared by several things; what is lost is a key, not a value of a field; no claim record |
+| The typed licence modules | build a conflict record when two or more candidates stand and nothing is concluded or one is passed over; a source outcome with one of six reasons when a file gives no licence; no record for a licence file that matches nothing, nor for a file not read |
+| The 2 detection entries with no rule | one package (`license = {file = "LICENSE"}`): the text reaches a function that returns the expression only and drops the rule |
+| `enrichment/1` | 3 writing sites; keys `field`, `before`, `after`, `role`, `source`; it has no asserter and no method; `before` has no place in a claim (a claim's change holds the source's wording, not an earlier value) |
+| `unification/1` | criteria in the code: `id`, `license`, `sha256`, `structural`; only `license` and `sha256` are recorded |
+
+Not measured: the network routes, what the typed modules would write on
+these 61 runs (no writer exists), Windows.
+

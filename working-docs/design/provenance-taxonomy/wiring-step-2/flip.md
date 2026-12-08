@@ -93,6 +93,8 @@ below.
 | O-9 | message code | the setting as variant: `[over-cap/model-extract-size]` | O-9 |
 | O-10 | encoder id | `pitloom/2`; `pitloom/1` refused by the existing check | O-10 |
 | O-11 | equal run records | equal when their canonical statements are, scope aside; the root's kept | O-11 |
+| O-12 | variant of the code | only for a cap with a setting in the run record; every other cap keeps the bare `[over-cap]`; the line's text keeps the flag's name | O-12 |
+| O-13 | scope of the hash default | the default names the element types it holds for: a file and a model, not a package | O-13 |
 
 ## Example: one GGUF model
 
@@ -372,6 +374,22 @@ from O-3). Each keeps its wording.
   existing check.
 - **O-11.** Ruled (owner, 2026-12-08): run records are equal (RR-3 folds them)
   when their canonical statements are, scope aside; the root's is kept.
+
+- **O-12.** Ruled (owner, 2026-12-08), completing O-9: the code has a
+  variant only where the cap has a setting in the run record
+  (`[over-cap/model-extract-size]`), so a variant on stderr means a
+  reason of the same name in the SBOM. Every other cap (about 30 purposes
+  in `messages/_over_cap.py`, read 2026-12-08: licence detection, a lock
+  file, the usage scan ...) keeps the bare `[over-cap]`. The text of the
+  line keeps the name of the flag the user gave.
+- **O-13.** Ruled (owner, 2026-12-08): the hash default carries the
+  element types it holds for (key `applies-to`: `software_File`,
+  `ai_AIPackage`). Measured the same day (one run, not checked twice):
+  184 of 184 package hashes with no entry are stated by a lock file or
+  the index, or are a Merkle root, so "measured" would be false of them.
+  A package's hash gets its entry in the dependencies step (Q6); until
+  then it has neither an entry nor a default. Not chosen: the entries in
+  2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one
 string per source in `sources`, and a `used` source no claim cites is listed

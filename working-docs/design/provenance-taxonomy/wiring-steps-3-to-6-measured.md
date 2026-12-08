@@ -81,8 +81,37 @@ Measured on 33 project packages (34 projects run; two gave no SBOM),
 | Fields with no entry at all | primary purpose 33 of 33, package URL 32 of 32, hashes 11 of 11 |
 | Conflicts recorded | 3 version, 1 `requires_python`, 4 licence |
 
+Ruled (owner, 2026-12-08): a field the build backend computes gets a
+technique named for how the value is obtained, not for the backend:
+`module-attribute` (a version from `__version__`), `module-docstring`
+(a description), `vcs-tag` (a version from a Git tag). The same names
+then serve every backend, and `pdm_dynamic_version` splits in two. Not
+chosen: a technique per backend, one general technique. To read before
+the build: whether Pitloom reads the module itself or takes the
+backend's answer, per site (it sets the asserter and the basis).
+
 The environment root writes `Method: synthetic environment root`, which
 the legacy lookup does not find (the row is `synthetic`).
+
+### A second look at step 4
+
+Measured 2026-12-08 (one sub-agent, 61 offline SBOMs, one environment
+run, one scratch project; not checked a second time). "Read" means
+read in the code, not run.
+
+| Question | What was found |
+|---|---|
+| Kind of `LICENSE`, `LICENSE.txt`, `LICENSE.md` | the label is the file's real name; [source.md](source.md) already gives the kind `package-file` ("a licence file inside a distribution included"); the legacy mapping has a pattern row for it that the exact lookup misses |
+| Kind of an `__init__.py` or `__about__.py` path | header tags of a source file, or a version line: also `package-file` by the same definition; no row |
+| `setup.py, setup.cfg` | one label for two files, written for the author (read) |
+| Locations naming several keys (3 strings, 6 sites) | `tool.poetry.homepage/repository/documentation`, `metadata.author/author_email`, `metadata.url/project_urls`: every key is read and the values are joined in one field; none is "the first that is present" |
+| Version `unknown` | 106 packages in 27 SBOMs; none has an entry or a mark |
+| Copyright `NOASSERTION` | 571 packages in 55 SBOMs; none has an entry |
+| What the taxonomy says of these | [value-strength.md](value-strength.md): a stand-in Pitloom makes itself "is no claim and has no strength", marked by the technique `stand-in-name`, `stand-in-version`, `stand-in-created` or `stand-in-root` |
+| `Method: synthetic environment root` | written for the name and version of the environment root; the row `synthetic` exists, the exact lookup misses the longer spelling |
+
+So the kinds and the stand-ins need no new ruling: the taxonomy has
+them, and the work is the lookup and the writers.
 
 ## Step 5: dependencies
 
@@ -143,6 +172,137 @@ Read from the code; nothing run over the network.
 | Entries that name several sources at once | 2 (`hub API / model card / tokenizer_config.json`) |
 | Hub request that fails (timeout, 403, 429, bad response) | a warning; the element lacks author, revision, tags and licence, with no trace in the SBOM |
 | An id not found, and any Git or PyPI failure | ends the run; no SBOM |
+
+## Steps 5 and 6 over the network
+
+A third measurement (2026-12-08, one sub-agent, not checked a second
+time) ran eight commands over the real network, without a token: five
+small projects, the Hub model `openai-community/gpt2`, a Hub id that
+does not exist, and the PyPI address of `six` 1.16.0. A row marked
+"read" was read in the code and not run.
+
+| Finding | Result |
+|---|---|
+| What the PyPI lookup adds to a dependency | originator and licence, each with an entry (`PyPI JSON API`); a hash when the version is known, with no entry |
+| A dependency not pinned and not installed | version `unknown`; its licence and originator come from the latest release; nothing in the SBOM or on stderr says "latest" |
+| A dependency not pinned but installed | the installed version, with the note `Version resolved: Build-time environment (importlib.metadata)`; copyright, description and home page from the installed metadata, with no entry |
+| A hash in the lock file | kept; the hash PyPI states is then never read; nothing compares the two (a lock file with a wrong hash for `idna` passed with no line) |
+| A lookup that fails (a name PyPI does not know) | nothing on stderr, exit 0; the dependency has no originator, licence or hash; not to be told from "PyPI has nothing" or from `--offline` |
+| PyPI lookup timeout | 5 s, fixed, no flag; any failure returns nothing, silently (read) |
+| Version texts written | two only: `Version resolved: Project lock file`, `Version resolved: Build-time environment (importlib.metadata)` (read) |
+| Hub entries naming several sources | `extra_data` (`hub API / model card / tokenizer_config.json`), `extra_lists` (`model card YAML (language / tags) / model_info tags (arxiv:*)`) |
+| `repository_owner` | the Hub's `author` field, one name, used for originator and supplier |
+| The Hub's stated tensor count | `model_info safetensors.total`, else `gguf.total` |
+| Hub id not found; a Hub id with `--offline` | an `ERROR:` with a code, exit 1, no SBOM |
+| Hub timeout, HTTP error (403 and 429 too), unreadable answer | a `WARNING:` (`download-timeout`, `download-network-failed`, `hub-response-invalid`), exit 0, the element lacks what the Hub gives; no code of its own for 429 (read, not run) |
+| The PyPI address route | records the measured hash and the stated hash as two entries, also when they are equal; it is the only route that compares them (a difference ends the run) |
+| Git route | no provenance entry of its own found (read) |
+
+Not run: a timeout, 403, 429 or a malformed answer; `hub_dataset_id`;
+the Git route; a lock format other than `uv.lock`.
+
+## Ruled for steps 5 and 6: a lookup that gave nothing
+
+Ruled (owner, 2026-12-08). A fact of the whole run is written once, in
+the run record; an element carries only what happened to it.
+
+- `--offline`: the run record lists the setting `network-access`
+  (`on` or `off`). No line on the elements: nothing was tried.
+- A lookup that was tried and failed (a network error, a timeout): a
+  source outcome on the element, `Outcome: failed` with its reason
+  (`download-timeout`, `download-network-failed`).
+- A lookup that worked and found nothing (the registry does not know
+  the package): `Outcome: unavailable` on the element.
+
+How to read a dependency with no data from the registry: an outcome on
+the element says what happened; none, and `network-access: off`, says
+the lookup was not tried. The same holds for the Hub in step 6 (a
+timeout, 403 or 429 is `failed` on the model element).
+
+Already ruled in [conflict.md](conflict.md) ("What is recorded"), and
+writer work for this step: a value taken from the latest release, for a
+dependency with no version, carries `Rule: latest`. Nothing says so
+today.
+
+Not chosen: an outcome on every element of an offline run (147 equal
+lines for 147 dependencies); no record for a package the registry does
+not know. To check at the build: whether a run can be online with one
+route offline by its own rule.
+
+## Ruled for steps 3 to 5: a value the tool composes
+
+Ruled (owner, 2026-12-08). Some values come from no source: Pitloom
+composes them by a fixed rule (a package URL from the name and the
+version, the primary purpose of a Python package, a hash it computes).
+They have no entry today (see the tables above). Each such field gets a
+default in the run record, as the hash already has; an element gets an
+entry of its own only where its case differs.
+
+A sketch (the technique names are placeholders, not ruled). By the
+taxonomy a value Pitloom composes has the method `synthesized` and the
+basis `inferred` ([basis.md](basis.md), [method.md](method.md)); a hash
+it computes from the bytes is `derived` and `measured`:
+
+```json
+"defaults": {
+  "software_packageUrl": {"asserter": "sbom-tool", "method": "synthesized",
+                          "technique": "identifier-composition",
+                          "basis": "inferred"},
+  "verified_using": {"asserter": "sbom-tool", "method": "derived",
+                     "technique": "content-hash", "basis": "measured"}
+}
+```
+
+How a field of an element is read:
+
+1. The element has an entry for the field: that entry answers.
+2. No entry, and the run record has a default for the field: the
+   default answers.
+3. Neither: the SBOM does not say.
+
+A default describes a value that exists and has no entry; it never says
+that a value exists. For 147 dependencies this is one line in the run
+record, where an entry on each element would be 147.
+
+Ruled (owner, 2026-12-08), from the measurement below: three fields
+get a default beside the hash. The package URL (always composed, by one
+of four rules that the URL itself shows), the primary purpose of a
+package (the constant `library`), and the kind of a file element. Each
+is `sbom-tool`, `synthesized`, `inferred`; a default names the element
+types it holds for where it is not every type (`applies-to`). The
+technique names proposed, not ruled: `identifier-composition`,
+`type-default`, `element-kind`. No default: a package's hash (stated by
+a lock file or the index; an entry in the dependencies step), a
+stand-in (`unknown`, `NOASSERTION`: marked as a stand-in, no claim), and
+a field read from a source whose entry is not written today (name,
+description, home page: an entry in its area's step). Not chosen: an
+entry for the package URL on each element; no default for the two
+constants.
+
+Measured for that question (2026-12-08, one sub-agent, not checked a
+second time): 29 offline runs (12 projects, 5 lock fixtures, 13 model
+files); the code was read, not run, for where each value comes from.
+
+| Property | With a value | With an entry | Where the value comes from |
+|---|---|---|---|
+| package URL, packages | 248 | 0 | composed, never read; four rules (`pkg:pypi` from name and version, `pkg:huggingface` from owner, name and commit, `pkg:generic` from a file name and its hash, `pkg:generic` for a dataset) |
+| package URL, models | 13 | 0 | composed |
+| primary purpose, packages | 250 | 0 | the constant `library`, one rule |
+| kind of a file element (file or folder) | 26 | 0 | fixed by what the element is |
+| hash, packages | 184 | 0 | mixed: stated by a lock file or by the PyPI index, or a Merkle root Pitloom computes from the file hashes |
+| hash, files and models | 27 | 0 | computed from the bytes; a Git LFS pointer's `oid` is stated |
+| copyright text, packages | 250 | 2 | 233 are the stand-in `NOASSERTION` |
+| version, packages | 250 | 58 | 9 are the stand-in `unknown` |
+| name, packages | 250 | 16 | read; a dependency has one entry for the whole element (`dependencies`) |
+
+What follows for the hash default of the content-facts step (P-2: a
+hash with no entry was measured by Pitloom): it is true of a file and a
+model, and not of a package whose hash a lock file or the index states.
+Those hashes get their entries in the dependencies step (question 6 of
+the step page), so between the two steps the default must not reach
+them. Ruled since (owner, 2026-12-08): the hash default names its
+element types, a file and a model
+([flip.md](wiring-step-2/flip.md), O-13).
 
 ## What a sweep for these steps must read
 
