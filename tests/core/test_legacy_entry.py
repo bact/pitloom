@@ -6,7 +6,7 @@
 """Tests for typed claims written as today's provenance entries
 (:mod:`pitloom.core.legacy_entry`).
 
-Each shape of the writers W1 to W9 (wiring-step-2-typed-claims.md) is
+Each shape of the writers W1 to W9 (wiring-step-2/typed-claims.md) is
 written from its claim and :class:`LegacyForm` and compared with the
 string the writer gave before it built claims: the old builders
 (``provenance_source``, ``provenance_segment``, ``evidence_segment``)

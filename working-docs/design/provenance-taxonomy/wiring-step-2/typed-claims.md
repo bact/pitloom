@@ -8,10 +8,10 @@ Last-Modified: 2026-12-08
 
 # Wiring step 2, PR 2.2: typed claims that still print today's strings
 
-See also: [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)
+See also: [content-facts.md](content-facts.md)
 (the plan of the step and the owner's rulings),
-[wiring-step-2-flip.md](wiring-step-2-flip.md) (PR 2.3a, 2.3b, 2.4),
-[content-facts-sweep.md](../../implementation/content-facts-sweep.md)
+[flip.md](flip.md) (PR 2.3a, 2.3b, 2.4),
+[content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep: it found no difference on its corpus, for the writers
 W1 to W4 and W6 to W8).
 
@@ -25,7 +25,7 @@ pinned by unit tests. A reviewer also called all nine writers on both
 trees over 15,189 generated inputs and found one difference: an array
 whose GGUF key is the empty string lost its empty `Field` segment. It is
 fixed and pinned by a test. PR 2.3b then changes the rendering
-([wiring-step-2-flip.md](wiring-step-2-flip.md)).
+([flip.md](flip.md)).
 
 ## Design
 
@@ -60,7 +60,7 @@ What travels from the writers to the encoders stays a plain `str` in
 this pull request, so no encoder changes. In PR 2.3b `claim_entry`
 returns the claim string (`claim_text`); the encoders, the comment
 writer and the readers of a `fields` statement change with it
-([wiring-step-2-flip.md](wiring-step-2-flip.md), "What to build").
+([flip.md](flip.md), "What to build").
 
 A typed claim carries the source label as read, not the cleaned one: the
 claim string escapes a backslash that the old cleaner leaves alone, so a

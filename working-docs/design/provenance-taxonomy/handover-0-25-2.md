@@ -204,7 +204,7 @@ The claim model of this folder exists as code, **not yet changing any
 output**: no SBOM, message or option shows it. The readers of provenance
 know the claim form (679) and the writers of content facts build typed
 claims that print today's strings (PR 2.2,
-[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)). It is
+[wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md)). It is
 the reference for the spelling of every token; the owner's rulings of 2026-12-08 on names and
 structure are written into the pages.
 
@@ -264,9 +264,9 @@ Still open:
   conclusion and conflict part (from `_candidate` on) to
   `_license_claims_conflict.py`, as `_check_conflict.py` does.
 - More in the step plan:
-  [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md); the
+  [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md); the
   content-fact writers in
-  [wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md).
+  [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md).
 
 Ruled (owner, 2026-12-08): a licence a source names without declaring it
 is passed over also beside a concluded licence; a tie that a stated id

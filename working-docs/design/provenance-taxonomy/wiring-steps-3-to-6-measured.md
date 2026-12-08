@@ -1,16 +1,16 @@
-<!--
+---
+Created: 2026-12-08
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
-Created: 2026-12-08
-Last-Modified: 2026-12-08
--->
+---
 
 # Wiring steps 3 to 6: what was measured, what is ruled
 
-See also: [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)
+See also: [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md)
 (the step plan and how the steps ship),
-[wiring-step-2-flip.md](wiring-step-2-flip.md) (the change of output for
+[wiring-step-2/flip.md](wiring-step-2/flip.md) (the change of output for
 content facts).
 
 Not built. This page holds the measurements taken on 2026-12-08 to
@@ -46,6 +46,14 @@ it (`entire_model/data.pkl (fickling)`), becomes: the location without
 the bracket, the method class `parsed`, and the tool in the `Tool` key
 (`Tool: fickling <version>`). No technique of its own. `(header only)`
 and `(unparsed)` are dropped: the location says what was read.
+
+Ruled (owner, 2026-12-08): a location written as words becomes an
+address in the notation of its format. A root attribute of an HDF5 file
+is `/@keras_version`, not `keras_version attribute`; the version bytes
+of a NumPy header are `header/version[bytes 6-7]`. A part of the value
+(`(major version)`) goes to `Note`. The notation of each format is
+listed in the user pages. Four of about nine such sites were read for
+this ruling.
 
 Ruled (owner, 2026-12-08): the fixed limits inside the model readers
 (30 sites: 11 on one field, 19 on the whole model), which no flag
@@ -89,7 +97,7 @@ with one working project per lock format follows the table.
 | `pinned_requirements` | written for a requirements file; 0 in the corpus |
 | Version entries that are a free-text note only | 42 (`Version resolved: Project lock file`, `... Build-time environment`) |
 | An exact `==` pin from a requirement | writes no entry |
-| Version written as `unknown` | 17 of 147, no entry; the unpinned PyPI lookup runs for exactly these, and nothing marks "latest" |
+| Version written as `unknown` | 17 of 147, no entry (measured); the unpinned PyPI lookup runs for exactly these, and nothing marks "latest" (read from the code: the run was offline) |
 | Fields with no entry at all | name 147 of 147, package URL 147, copyright 147, hashes 60 of 60, version 105 |
 | Silent gaps | lookups skipped by `--offline` (no log line), a lookup that fails or times out, an absent lock file |
 

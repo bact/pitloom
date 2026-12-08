@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 
 # The content-facts sweep, and its runs
 
-See also: [wiring-step-2-content-facts.md](../design/provenance-taxonomy/wiring-step-2-content-facts.md)
+See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-step-2/content-facts.md)
 (the plan: writers W1 to W9, "Pull requests, in order", "The sweep"),
 [licence-sweep.md](licence-sweep.md) (the machinery this reuses),
 `scripts/content_sweep/` (the tool),
@@ -321,7 +321,7 @@ four settings), four `BYTES=differs ... FILE=sbom` lines and exit 1.
 
 Run on 2026-12-08 by the session lead, `main` at `4f83029c` against the tree of
 PR 2.2 (the typed claims of
-[wiring-step-2-typed-claims.md](../design/provenance-taxonomy/wiring-step-2-typed-claims.md),
+[wiring-step-2/typed-claims.md](../design/provenance-taxonomy/wiring-step-2/typed-claims.md),
 commit `9957584b`): 147 runs, `changes=0 lost_inputs=0
 files_different=0`. This run is not the first one's repeat. The first
 shows the tool finds nothing where nothing changed (the tree of its own
@@ -393,8 +393,8 @@ What changes with the flag, and what does not:
   exit 2, and `INFO: a network case failed: ... run the sweep again`. A
   run that ended well with a usable SBOM but no record of its writer with
   an entry (W5 for the Hub case, W9 for the PyPI case; every run of the
-  case, except W9 under `comment-full`) is `ERROR: network run <run>
-  <side>: ended well, but its SBOM has no record of its writer; the tree
+  case, except W9 under `comment-full`) is `ERROR: network run
+  <run> <side>: ended well, but its SBOM has no record of its writer; the tree
   no longer writes it`, exit 2, and no hint to run again. The live test
   skips on the hint only, so a tree that stopped writing W5 or W9 fails
   it.
@@ -420,22 +420,6 @@ still writing W5 and W9) gates a release: with that variable a failed fetch
 fails the test instead of skipping it. The rest of the logic is tested with
 a faked child.
 
-Determinism, checked: two network runs of the same two trees, some minutes
-apart, wrote the same bytes in every file (`diff -r` of the two output
-folders; the redirect `INFO:` lines of the Hub carry each file's ETag, equal
-in both runs). Pitloom masks its download folder in a message as
-`<download>` (`pitloom.core.url_masking`), but the output of the runs of
-2026-12-08 held neither that placeholder nor a temporary path (searched, not
-exercised), so the masking is not evidence for these two runs.
-
-Re-run after the anonymity and per-run guard changes (network available,
-two runs of the same trees): both exit 0, 8 runs a side, W5 4 of 4 and W9 6
-of 6 with an entry, `changes=0 lost_inputs=0 files_different=0`, the same
-commit, and `diff -r` of the two output folders empty. The live test
-(`pytest -m network`) passed (1 test, 8 s). The times and the 147-run
-offline figures above are from the earlier run and were not re-run for
-this change.
-
 Run on 2026-12-08, Python 3.10, macOS, network available:
 
 ```shell
@@ -454,6 +438,22 @@ above (both trees). So the rewrite of PR 2.2 changes no byte of the W5 and W9
 output either. The offline sweep of the same two trees, after the change of
 the tool, still ends `changes=0 lost_inputs=0 files_different=0` with 147
 runs and 1,062,383 SBOM bytes on each side.
+
+Determinism, checked: two network runs of the same two trees, some minutes
+apart, wrote the same bytes in every file (`diff -r` of the two output
+folders; the redirect `INFO:` lines of the Hub carry each file's ETag, equal
+in both runs). Pitloom masks its download folder in a message as
+`<download>` (`pitloom.core.url_masking`), but the output of the runs of
+2026-12-08 held neither that placeholder nor a temporary path (searched, not
+exercised), so the masking is not evidence for these two runs.
+
+Re-run after the anonymity and per-run guard changes (network available,
+two runs of the same trees): both exit 0, 8 runs a side, W5 4 of 4 and W9 6
+of 6 with an entry, `changes=0 lost_inputs=0 files_different=0`, the same
+commit, and `diff -r` of the two output folders empty. The live test
+(`pytest -m network`) passed (1 test, 8 s). The times and the 147-run
+offline figures above are from the earlier run and were not re-run for
+this change.
 
 ## Choices the plan left open
 

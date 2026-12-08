@@ -8,19 +8,21 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 2: content facts (plan; PR 2.0 to 2.2 merged)
 
-See also: [README.md](README.md) (the claim model),
-[handover-0-25-2.md](handover-0-25-2.md) (the claim model as built),
-[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md) (PR 2.2),
-[wiring-step-2-flip.md](wiring-step-2-flip.md) (PR 2.3a, 2.3b, 2.4 and the
+See also: [README.md](../README.md) (the claim model),
+[handover-0-25-2.md](../handover-0-25-2.md) (the claim model as built),
+[typed-claims.md](typed-claims.md) (PR 2.2),
+[flip.md](flip.md) (PR 2.3a, 2.3b, 2.4 and the
 run record),
-[basis.md](basis.md), [reason.md](reason.md), [method.md](method.md),
-[../evidence-levels.md](../evidence-levels.md).
+[flip-rulings.md](flip-rulings.md) (the rulings
+on the flip, as recorded),
+[basis.md](../basis.md), [reason.md](../reason.md), [method.md](../method.md),
+[../evidence-levels.md](../../evidence-levels.md).
 
 Status (2026-12-08): a plan from a read-only inventory of the code. PR 2.0
 (679), PR 2.1 (680) and PR 2.2 (681,
-[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)) are merged;
+[typed-claims.md](typed-claims.md)) are merged;
 nothing a user sees has changed. PR 2.3a, PR 2.3b and PR 2.4 are designed in
-[wiring-step-2-flip.md](wiring-step-2-flip.md), not built. Line numbers and
+[flip.md](flip.md), not built. Line numbers and
 counts are as read on the day of the inventory; check them again before use.
 
 ## Scope
@@ -46,9 +48,11 @@ The reason: a name is frozen at the first release that writes it, and
 each area is likely to correct a few names. Step 2 started after the
 claim model and the typed licence modules were merged (676 to 678).
 
-The steps (owner, 2026-12-08). The entry counts are measurements
-([steps 3 to 6](wiring-steps-3-to-6-measured.md),
-[steps 7 to 9](wiring-steps-7-to-9-measured.md)), not checked twice.
+The steps (owner, 2026-12-08). The counts come from
+[steps 3 to 6](../wiring-steps-3-to-6-measured.md) and
+[steps 7 to 9](../wiring-steps-7-to-9-measured.md), not checked twice. Steps 3,
+4, 5, 7 and 8 were measured by running Pitloom offline; the count of step 6
+was read from the code, not run.
 
 | Step | Area | Measured |
 | --- | --- | --- |
@@ -157,8 +161,8 @@ the areas not yet wired. Facets alone cannot rebuild today's string, so
 legacy mapping's rows.
 
 The written form of a source outcome is ruled: see
-[wiring-step-2-flip.md](wiring-step-2-flip.md) (SO). A content fact keeps
-its `not-measured` claim ([basis.md](basis.md#outcome-of-a-source)).
+[flip.md](flip.md) (SO). A content fact keeps
+its `not-measured` claim ([basis.md](../basis.md#outcome-of-a-source)).
 
 ## Pull requests, in order
 
@@ -167,9 +171,9 @@ its `not-measured` claim ([basis.md](basis.md#outcome-of-a-source)).
 | 2.0 | the problem record; the read side learns the new keys; the gaps of the legacy mapping; a test that `minimal` keeps the same entries | none | merged (679) |
 | 2.1 | a sweep script on the machinery of `scripts/licence_sweep` (`scripts/content_sweep`), with a baseline note | none | merged (680) |
 | 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | merged (681) |
-| 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | designed ([flip](wiring-step-2-flip.md)) |
-| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | designed ([flip](wiring-step-2-flip.md)) |
-| 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | designed ([flip](wiring-step-2-flip.md)) |
+| 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | designed ([flip](flip.md)) |
+| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | designed ([flip](flip.md)) |
+| 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | designed ([flip](flip.md)) |
 
 ## The sweep
 
@@ -222,19 +226,20 @@ its `not-measured` claim ([basis.md](basis.md#outcome-of-a-source)).
      is dropped, as above;
    - a part or a fallback of the value
      (`keras_version attribute (major version)`,
-     `version (archive_version fallback)`, `(unparsed)`) moves to its own key: a fallback to the rule or technique, a part
-     to `Change`, a read status to `Note`.
+     `version (archive_version fallback)`, `(unparsed)`) moves to its own
+     key: a fallback to the rule or technique, a part to `Change`, a read
+     status to `Note`.
    Not run in the inventory: the Hub, wheel, sdist and environment
    routes; each is listed when its area is wired.
 5. Ruled (owner, 2026-12-08): the records for the facts written nowhere
    today are built in step 2, as PR 2.4. Narrowed since to two gaps
-   ([wiring-step-2-flip.md](wiring-step-2-flip.md), F-2).
+   ([flip.md](flip.md), F-2).
 6. Ruled (owner, 2026-12-08): dependency hashes from PyPI and lock
    files change form in the dependencies step, not in step 2.
 7. Ruled (owner, 2026-12-08): no `Budget` on a `not-measured` claim;
    `Budget` stays the amount read for a `lower-bound`. The limits of
    the run are written once, in the run record
-   ([wiring-step-2-flip.md](wiring-step-2-flip.md)).
+   ([flip.md](flip.md)).
 8. Ruled (owner, 2026-12-08): a conflict record when a measured value
    differs from a stated one waits for the conflict step; step 2 keeps
    today's silent replacement (a known gap until then).
@@ -244,7 +249,8 @@ its `not-measured` claim ([basis.md](basis.md#outcome-of-a-source)).
 The rulings on the flip, the read side (statement shape, comment prefix,
 `minimal`), the run record, the reason `over-<setting>`, the source
 outcome and the schema address are in
-[wiring-step-2-flip.md](wiring-step-2-flip.md) ("Rulings as recorded").
+[flip-rulings.md](flip-rulings.md), listed by
+id in [flip.md](flip.md#the-rulings).
 
 Not verified by the inventory: whether the Hub route also sums the file,
 so that its count and the Hub's sit on one element; which surfaces reach
@@ -273,12 +279,16 @@ inventory; two points checked again by a run, below):
   and the size. `file-unreadable` and `dir-unlistable` are faults, not
   limits. `--max-source-metadata-bytes` leaves `truncated` keys in the
   Annotation and no reason.
-- Every other limit only warns (`WARNING ... [over-cap]`) and records
-  nothing: the model extract cap (512 MiB; metadata not read),
-  `--trust-model-files` (reader not run), `--offline` (lookups
-  skipped), the licence file and usage-scan caps, the Hub and PyPI
-  lookup timeouts, the fixed caps of the model readers. Others end the
-  run with an error and no SBOM (download size, build timeout, Git).
+- Every other limit records nothing; most warn. The model extract cap
+  (512 MiB; metadata not read) prints `WARNING ... [over-cap]` (checked
+  by a run); the licence file and usage-scan caps, the Hub and PyPI
+  lookup timeouts and the fixed caps of the model readers warn too (the
+  code of each line not checked). `--offline` skips lookups and, by the
+  later measurement for dependencies, prints no line.
+  `--trust-model-files` off (reader not run) prints
+  `INFO ... [reader-unsafe]` (checked by a run, below) and records
+  nothing. Others end the run with an error and no SBOM (download size,
+  build timeout, Git).
 - No code writes a lower bound: `lower-bound` and `Budget` are in the
   model and have no writer.
 - A downloaded PyPI file whose hash differs from the index's ends the
@@ -293,7 +303,7 @@ inventory; two points checked again by a run, below):
 So the run record's settings, by the rule "listed only if a reason can
 point at it", would hold one entry today. Which of the limits that only
 warn become recorded facts is ruled as the scope of PR 2.4
-([wiring-step-2-flip.md](wiring-step-2-flip.md), F-2).
+([flip.md](flip.md), F-2).
 
 Checked by a run (2026-12-08, GGUF fixture in a wheel): a model reader
 not allowed prints `INFO: ... [reader-unsafe]`, not a `WARNING`; and

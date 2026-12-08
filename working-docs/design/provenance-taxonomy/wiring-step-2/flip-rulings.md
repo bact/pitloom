@@ -1,0 +1,188 @@
+---
+Created: 2026-12-08
+Last-Modified: 2026-12-08
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 2: the flip, rulings as recorded
+
+See also: [flip.md](flip.md) (the design of the
+flip and the table of rulings, by id),
+[content-facts.md](content-facts.md) (the step
+plan).
+
+The owner's rulings on the flip and the run record, in the words recorded
+when each was made, moved here word for word from the flip page. A line
+starting "Since:" is added beside a ruling that a later ruling extends; the
+ruling's own text is not changed.
+
+## Rulings as recorded
+
+Moved here from
+[content-facts.md](content-facts.md), in the order
+made; an example name is the one ruled later.
+
+Ruled for the read side (owner, 2026-12-08):
+
+- While areas are mixed, an element keeps one fields annotation. Its statement
+  carries the marker of the second version and two maps: `fields`, the entries
+  in the new form, and `legacy`, the entries of the areas not yet wired, as the
+  first version writes them. No second annotation is added, so no element id
+  shifts. The `legacy` map goes when every area is wired.
+- The comment form marks a line in the new form by its prefix,
+  `Metadata provenance/2: `; a line in the old form keeps
+  `Metadata provenance: `. Still open: whether the comment form stays after
+  every area is wired, or is documented as the short form with the annotation
+  form for full detail.
+
+  Since: settled by the later ruling "comment line stays and is short" (R-2s)
+  and by O-3 of the flip page (the `/2` line is the short one; the old line
+  stays as written until each area is wired).
+- The `minimal` detail keeps in the new form exactly what it keeps today: an
+  entry is dropped only when its asserter is `originator`, its basis is
+  `declared`, it has no method, technique, change step or superseded value, its
+  source is one of the transparent sources and it is not a classifier entry.
+  Still open, for after every area is wired: what "high signal" should mean in
+  the claim model.
+- That rule alone does not keep today's set: today an entry with any `Method` is
+  kept, and the class `read` is never written in the new form. A parity test
+  over the legacy mapping (`tests/assemble/test_provenance_minimal_claims.py`,
+  `_DIVERGING_ROWS`) pins the six rows that differ on a transparent source:
+  `flit_dynamic_metadata`, `pdm_dynamic_version`, `pinned_requirements`,
+  `resolved_lockfile`, `yaml_frontmatter` and `hub_dataset_id` (the location).
+  `lfs_pointer` and the `array_length` header-budget case agree now: each has a
+  technique (`pointer-oid`, `stated-length`), and "has a technique" keeps the
+  entry. Ruled (owner, 2026-12-08): each other such way of reading gets a
+  technique in the new form (or its class is corrected to `parsed` where it is
+  one), named when its area is wired, so that "has a technique" keeps the entry
+  and what the old `Method` said is not lost. In real output the two of this
+  step have a model file or a pointer file as their source, which is not a
+  transparent source: to confirm by the sweep before the change of output.
+
+Ruled (owner, 2026-12-08), from questions 2 and 7: one Annotation on the
+`SpdxDocument` element records facts about the run, not about an artefact. It is
+common to every field and has two parts:
+
+- defaults: what an entry that is not written means (a hash Pitloom measured
+  itself has no entry of its own);
+- settings: what was in force during the run, where it explains a claim.
+
+A setting is in the record if, and only if, a `Reason` on a claim or a source
+outcome can point at it: a size cap (`over-cap`), a read budget (`lower-bound`),
+a time limit of a source, network access, a reader that was not allowed to run.
+Each has a stable name; all are listed in a fixed order, reached or not. A
+setting that only ends the run with an error is not listed.
+
+Merge: the merged document keeps the record of the merging run and one record
+for each fragment whose record differs, each with the fragment's root elements
+as its scope; equal records fold into one. A field of a unified element that
+came from a run other than the root's gets its entry written out.
+
+How `merge` treats a fragment's `SpdxDocument` and its Annotations is measured
+in the step page ("Measured", by running `merge`).
+
+Ruled (owner, 2026-12-08): the scope of a run record is stated, never read from
+the spelling of an id. One record in a document needs no scope: it covers every
+element. After a merge that leaves several records, each record that is not the
+root's states its scope: a namespace, written only when the merge has checked
+that every element of that run has the prefix and no other element has it; an
+element that fails the check is listed by its id (or its entries are written
+out). Measured since: with ids from an ID registry, 2 of 19 elements of each run
+lie outside the run's namespace; without a registry, none
+([content-facts.md](content-facts.md), "Measured").
+
+Ruled (owner, 2026-12-08): every SBOM Pitloom generates has its run record, at
+every detail level and also when every default applies and no limit was reached:
+an entry that is not written is a claim only where the default is stated.
+
+Ruled (owner, 2026-12-08): the run record is a statement of its own, with `kind`
+`run` and its own schema marker; it is not a fields statement with more maps. A
+reader picks its parser by the marker.
+
+Ruled (owner, 2026-12-08): the schema markers leave the host `pitloom.dev`,
+which does not exist, for an address under `https://bact.github.io/pitloom/`,
+where the schema files can be published once the new schemas are settled. These
+statements are Pitloom's own and part of no standard: no backward compatibility
+is kept for them. A marker is
+`https://bact.github.io/pitloom/provenance/<kind>/<version>`. Of the markers
+nothing writes yet, `fields/2` and `conflict/2` have the new address now
+(`SCHEMA_BASE` in `core/claim/_vocab.py`); `run/1` gets it when the run record
+is designed (no constant exists). The markers written today (`fields/1`,
+`artifact-metadata/2`, `conflict/1`, `enrichment/1`, `unification/1`) change
+with the flip (PR 2.3a), with the user pages, the skill reference and the
+CHANGELOG.
+
+Ruled (owner, 2026-12-08): the namespace of the taxonomy's terms, which the
+SSSOM mapping set declares under `https://pitloom.dev/provenance/terms/` today,
+takes the same base: `https://bact.github.io/pitloom/provenance/terms/<term>`.
+It is applied when the terms are settled (the last step), not before: the names
+still move.
+
+Ruled (owner, 2026-12-08): a setting in the run record is named for what is
+limited, `<what>-<dimension>` in kebab case, with its value and unit
+(`dataset-hash-size: 4294967296 B`, `hub-timeout: 30 s`, `network: off`); the
+names do not follow the spelling of a command-line flag. The list of settings
+comes from an inventory of every limit in the code that a reason can point at
+(made: the step page, "Measured"; the list: the last ruling below). The owner
+adds: where it makes sense, a command-line flag may later be renamed to match
+its setting's name in the SBOM (the direction is flag follows SBOM, not the
+reverse); not decided per flag yet.
+
+Ruled (owner, 2026-12-08): PR 2.3 is two pull requests. The first moves the
+schema markers written today to the new address and changes nothing else. The
+second changes the meaning together: content facts in the claim form, the run
+record, no entry of its own for a hash Pitloom measured, and the bracketed
+locations by kind. Each has its own sweep report of before and after.
+
+Ruled (owner, 2026-12-08): a claim names the setting that stopped a read in its
+reason: `over-` and the setting's name (`Reason: over-dataset-hash-size`), so
+the reason and the run record's entry meet by name and the claim needs no key
+for it. `over-cap` as one general word goes at the flip; the messages and pages
+that say it follow the taxonomy.
+
+Ruled (owner, 2026-12-08): after the flip the comment line stays and is short:
+it holds only the entries the `minimal` rule keeps, at every detail level; the
+full record is in the Annotation. With the comment form alone a reader gets less
+than today at `full`: stated in the user pages at the flip.
+
+Ruled (owner, 2026-12-08): PR 2.4 records two of the gaps that only warn today,
+both about a model file: the file is over the extract cap (no metadata read),
+and its reader is not allowed to run (`--trust-model-files` off). The others go
+with their own area's step: lookups skipped offline (dependencies), a Hub or
+PyPI lookup that timed out (remote sources), the fixed caps inside the model
+readers (model readers), a licence file or usage scan over its size (licence).
+This narrows ruling 5 of the step page, which was made before the inventory.
+
+Ruled (owner, 2026-12-08), the written form of a source outcome: one string in
+the grammar of a claim with the key `Outcome`
+(`Source: big.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size`),
+kept per source in a third map, `sources`, of the element's `fields/2`
+statement: a list in the order the sources were tried. Listed: every outcome
+other than `used`, and a `used` source that no claim of the element cites (it
+was read and gave nothing). Listing every source, the `used` ones too, stays
+open for later (a detail level, for audit).
+
+Ruled (owner, 2026-12-08), the run record after PR 2.3 and PR 2.4:
+
+- settings: `dataset-hash-size` (flag `--max-dataset-hash-bytes`, reason
+  `over-dataset-hash-size`), `model-extract-size` (`--max-model-extract-bytes`,
+  `over-model-extract-size`) and `model-readers` (`--trust-model-files`, reason
+  `reader-not-run`);
+- a size is written exactly, in bytes, with its unit (`4294967296 B`), not
+  rounded to a larger unit;
+- `model-readers` is `safe-only` or `all`: what ran, not the flag's spelling;
+- defaults: one entry by field, `verified_using`:
+  `Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured`.
+  It applies to a hash that has no entry of its own on its element, and not
+  where another claim for the same hash is recorded.
+
+Since: after PR 2.3b and PR 2.4 the run record has four settings, not three:
+O-6 of the flip page adds `size-number-limit` (value `fixed`), so they are
+`dataset-hash-size`, `model-extract-size`, `model-readers` and
+`size-number-limit`. Step 3 adds `reader-field-limit` and `reader-model-limit`
+(value `fixed`;
+[wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)).
+The default is written as a record, not as this string (O-2), and `settings`
+is an object in RFC 8785 order (O-1).

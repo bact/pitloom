@@ -27,7 +27,7 @@ goes to the plan; the thresholds and rule X, ruled 2026-12-05).
 "proposed", the ruling took it unless the table says otherwise (D8, D9
 and D11 differ). Built since: the typed licence modules (676) and the claim model (678);
 the code stage has a plan for step 2
-([wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)). The
+([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md)). The
 rulings below are not yet in the output. The page reads the code of `main`
 d60a1473 (release 0.25.2, LicenseID 0.10.1) against the claim model; its
 second version took in an independent review (ten findings), its third

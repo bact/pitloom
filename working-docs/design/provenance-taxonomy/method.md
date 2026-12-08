@@ -134,7 +134,7 @@ format or product name; no basis word (`detected`, `declared`,
 | Class | Technique | What it does | Was |
 | --- | --- | --- | --- |
 | `read` | `file-directive` | content of the file a `file:` directive names | `file_directive` |
-| `read` | `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08, PR 2.2 of [wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)) | `lfs_pointer` |
+| `read` | `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08, PR 2.2 of [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md)) | `lfs_pointer` |
 | `read` | `stated-length` | an array length as the header states it, the array not read to its end (name ruled 2026-12-08, as above) | `array_length` with `Evidence: declared` |
 | `parsed` | `assignment-scan` | the string assigned to a named attribute, found in module source without running it | `attr_directive`, `dynamic_extraction` |
 | `parsed` | `list-split` | one text split into several values | `comma_list`, `parsed_author_list` |

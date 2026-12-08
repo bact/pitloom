@@ -1,22 +1,22 @@
-<!--
+---
+Created: 2026-12-08
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
-Created: 2026-12-08
-Last-Modified: 2026-12-08
--->
+---
 
 # Wiring steps 7 to 9: what was measured
 
 See also: [wiring-steps-3-to-6-measured.md](wiring-steps-3-to-6-measured.md)
 (the areas before these),
-[wiring-step-2-content-facts.md](wiring-step-2-content-facts.md) (the
+[wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the
 step plan).
 
-Not built. No page yet says which area is step 7, 8 or 9; the pages say
-only "steps 2 to 9" and "the conflict step". The three areas measured
-here are the ones left after steps 2 to 6: licences, conflict records
-with the other statement kinds, and the clean-up at the end.
+Not built. The step page lists the steps (owner, 2026-12-08;
+[wiring-step-2/content-facts.md](wiring-step-2/content-facts.md#how-steps-2-to-9-ship-owner-2026-12-08)):
+step 7 licences, step 8 the conflict record with the other statement
+kinds, step 9 the clean-up. These are the three areas measured here.
 
 Measured on 2026-12-08 by one sub-agent, offline, not checked a second
 time: 61 project SBOMs (from 64 sources: project fixtures, real source
