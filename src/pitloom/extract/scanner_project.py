@@ -27,6 +27,7 @@ from pitloom.core.clone_mark import (
     in_remote_clone,
     remote_clone_root,
     remote_clone_trusted,
+    remote_clone_url,
 )
 from pitloom.core.lfs_pointer import LfsPointer, read_lfs_pointer
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
@@ -133,6 +134,7 @@ def local_model_candidate(
         gate=gate,
         pointer=_pointer_reader(path),
         source_label=_clone_path(path),
+        container=remote_clone_url(),
     )
 
 
@@ -156,6 +158,7 @@ def project_candidates(
             gate=gate,
             pointer=_pointer_reader(path),
             source_label=_clone_path(path),
+            container=remote_clone_url(),
         )
 
 

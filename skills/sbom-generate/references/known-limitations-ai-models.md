@@ -41,7 +41,7 @@ Pitloom did, what to tell the user):
   (`source_outcome: Source: <path in the wheel> | Kind: artifact-content |
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
   or `over-model-extract-size`; a Git URL's file: its path in the
-  repository, no `Container`); no other stub does.
+  repository, `Container` the repository's URL); no other stub does.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file

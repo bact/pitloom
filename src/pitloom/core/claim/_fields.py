@@ -85,7 +85,7 @@ FIELDS_KIND: Final = "fields"
 _CLAIMS_MAP: Final = "field"
 _LEGACY_MAP: Final = "legacy"
 #: Every key a version 2 statement may hold (``source_outcome``, the list
-#: of source outcomes: its name is proposed, not ruled).
+#: of source outcomes: its name ruled by the owner, 2026-12-09).
 V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, SOURCE_OUTCOME_KEY}
 )

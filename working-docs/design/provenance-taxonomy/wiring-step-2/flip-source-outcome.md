@@ -39,7 +39,7 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   Outcome: refused | Reason: over-model-extract-size` (or `reader-not-run`),
   one string in the
   list `source_outcome` of the model's `fields/2` statement (the key
-  proposed, not ruled), and one entry `source_outcome: <string>` of its
+  ruled by the owner, 2026-12-09), and one entry `source_outcome: <string>` of its
   `Metadata provenance/2:` comment line (taken, not ruled: the page does not
   say how the comment form carries an outcome; without it a run with
   `format = "comment"` would lose it). Kept at every `detail` (the page is
@@ -52,10 +52,16 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   name (a wheel from a PyPI URL: the file name the index publishes), never a
   local or temporary path. The value "the wheel's file name as container"
   is this session's proposal, not ruled in words. A Git URL's file: `Source`
-  is its path in the repository (from the clone's root); no `Container` is
-  written, as no Git URL route writes the repository's URL anywhere in the
-  SBOM today (the clone mark knows the root, not the URL); a clone of no
-  known root gives the file's name. Two files `a/m.gguf` and `b/m.gguf`
+  is its path in the repository (from the clone's root), `Container` the
+  repository's URL as cloned (`GitCheckout.repo_url`, after redirects),
+  user information dropped and a secret parameter's value left out (step 6
+  Q3 B). The URL was at hand where the clone is marked
+  (`extract/remote/git.py`, `GitCheckout.reading` and
+  `fetch_git_project`): the clone mark now carries it
+  (`core/clone_mark.py`, `remote_clone_url`), and the scanner's project
+  and single-file producers read it (`extract/scanner_project.py`). A
+  clone of no known root gives the file's name; one of no known URL, no
+  `Container`. Two files `a/m.gguf` and `b/m.gguf`
   now give two strings. Interim mismatch, accepted by the owner: the claims
   of the same file keep their base-name label until step 3's output change
   (PR 3.3) moves them to path and `Container`.
@@ -69,8 +75,14 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   `outcome_problems`. Any other value is dropped from its statement and
   the rest of the statement kept (the merge checks no claim entry of
   `field` either, so no existing rule drops the whole statement), with one
-  `WARNING: ... [fragment-invalid/provenance]` per fragment. The comment
-  form's `source_outcome` entries are not checked (free text, kept as read).
+  `WARNING: ... [fragment-invalid/provenance]` per fragment.
+- Open point: the comment form is not checked at a merge. A fragment's
+  `Metadata provenance/2:` line is copied as read, a malformed
+  `source_outcome:` entry (`Outcome: used | Reason: reader-not-run`) as a
+  malformed claim entry (`Basis: nonsense`): no warning, nothing dropped
+  (`tests/assemble/test_fragments_outcomes.py` pins it). Checking the
+  outcome entries alone would treat the line's two kinds of entry apart;
+  the check of the comment form belongs with the claim entries'.
 - `Note`: in the grammar (written and read, `SourceOutcome.note`), written
   by no case of PR 2.4; step 3's PR 3.4 needs it for the limit of a reader
   ([../wiring-step-3/limits.md](../wiring-step-3/limits.md)).
@@ -97,8 +109,8 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   `generate_model_sbom` on a local file and the Hatchling hook (a project
   scan): no gate and no extract cap there.
 
-Left by PR 2.4: O-12 and a stated count ([flip.md](flip.md), "Open for the owner"); the key
-`source_outcome` and the comment entry to rule; a `used` source no claim
+Left by PR 2.4: O-12 and a stated count ([flip.md](flip.md), "Open for the owner"); the
+check of the comment form at a merge (above); a `used` source no claim
 cites (SO) is not listed; every other unread or failed source (step 3 and
 later steps) records nothing yet.
 

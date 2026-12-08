@@ -36,8 +36,7 @@ A file over the cap whose reader is not run anyway records only
 A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
 `Outcome`. The model's `fields/2` statement holds each in the list
-`source_outcome` (the name is proposed, not settled; it can change before a
-release), in the order the sources were tried. Real output of a wheel
+`source_outcome`, in the order the sources were tried. Real output of a wheel
 holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 `sweepdemo/model.safetensors`, generated with `--max-model-extract-bytes 1`:
 
@@ -68,7 +67,8 @@ Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artif
 a wheel, its path in the installed package, and `Container` the wheel's file
 name (for a wheel from a PyPI URL, the name the index publishes), never a
 local path; for a file of a Git URL's repository, its path in the
-repository, with no `Container` (no repository URL is written). So two
+repository, and `Container` the repository's URL as cloned, without its
+user information or a secret parameter's value. So two
 files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
 was read still name it by its file name alone; they take the path and
 `Container` in a later release.

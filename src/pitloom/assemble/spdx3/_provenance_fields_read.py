@@ -8,7 +8,7 @@ merge reads and edits it.
 
 Version 1 holds every entry under ``fields``; version 2 holds the claim
 records under ``field``, today's entries under ``legacy`` and the
-source outcomes under ``source_outcome`` (a name proposed, not ruled).
+source outcomes under ``source_outcome`` (the name ruled by the owner, 2026-12-09).
 The version is read from the marker alone
 (:func:`pitloom.core.claim.fields_statement_version`), never from the keys
 of an entry.

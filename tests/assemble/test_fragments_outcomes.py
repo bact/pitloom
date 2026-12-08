@@ -194,6 +194,10 @@ def test_a_written_out_hash_goes_before_the_outcomes() -> None:
     )
     plain = _with_comment_claim("Metadata provenance/2: a: Source: x", "Source: y")
     assert plain.endswith("a: Source: x; verified_using: Source: y")
+    both = _with_comment_claim(
+        f"Metadata provenance: b: Source: z\n{line}", "Source: y"
+    )
+    assert both == f"Metadata provenance: b: Source: z\n{found}"
 
 
 def test_an_outcome_entry_names_no_field_of_a_generated_value() -> None:
@@ -202,3 +206,24 @@ def test_an_outcome_entry_names_no_field_of_a_generated_value() -> None:
         f"Metadata provenance/2: source_outcome: {_GATED}"
     )
     assert _comment_methods(comment) == {"description": "generated_from_labels"}
+
+
+def test_a_comment_line_is_kept_as_read(
+    fragment: dict[str, Any], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The comment form is not checked at a merge, its outcomes as its
+    claims: a malformed ``source_outcome`` entry, like a malformed claim
+    entry, is copied as read, with no line (an open point)."""
+    copy = json.loads(json.dumps(fragment))
+    (model,) = [e for e in copy["@graph"] if e["type"] == "ai_AIPackage"]
+    model["comment"] = (
+        "Metadata provenance/2: parameter_count: Source: x | Basis: nonsense; "
+        "source_outcome: Source: m.gguf | Outcome: used | Reason: reader-not-run"
+    )
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "f.json").write_text(json.dumps(copy), encoding="utf-8")
+    merged, lines = _merge(folder, caplog)
+    (out,) = [e for e in json.loads(merged)["@graph"] if e["type"] == "ai_AIPackage"]
+    assert out["comment"] == model["comment"]
+    assert lines == []

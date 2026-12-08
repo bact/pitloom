@@ -158,7 +158,8 @@ def test_a_gated_reader_never_runs_on_a_git_urls_project(
             # its subdir).
             assert (
                 f"source_outcome: Source: clone/demo/{name} | "
-                "Kind: artifact-content | Outcome: refused | Reason: reader-not-run"
+                f"Kind: artifact-content | Container: {_URL} | "
+                "Outcome: refused | Reason: reader-not-run"
             ) in entry, fmt
             if has_reader_library(fmt):  # read in full outside a clone
                 assert "Field:" in json.dumps(local[name]), fmt

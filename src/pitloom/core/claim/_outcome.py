@@ -14,7 +14,7 @@ over-model-extract-size``. ``Note`` is part of the grammar (step 3 of the
 plan writes the limit there); no writer sets it yet.
 
 A ``fields/2`` statement holds an element's outcomes as a list of these
-strings under ``source_outcome`` (a name proposed, not ruled), in the
+strings under ``source_outcome`` (the name ruled by the owner, 2026-12-09), in the
 order the sources were tried; the comment form writes each as an entry
 ``source_outcome: <string>`` of its ``Metadata provenance/2:`` line.
 

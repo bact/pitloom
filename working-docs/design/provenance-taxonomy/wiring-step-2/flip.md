@@ -372,5 +372,5 @@ from O-3). Each keeps its wording.
   2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one
-string per source in `source_outcome` (proposed to the owner, not ruled; the claim key `source` means another thing), and a `used` source no claim cites is listed
+string per source in `source_outcome` (the name ruled by the owner, 2026-12-09; the claim key `source` means another thing), and a `used` source no claim cites is listed
 too). The other form offered then stays possible later.

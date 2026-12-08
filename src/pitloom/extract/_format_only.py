@@ -7,10 +7,11 @@
 source outcome that says why.
 
 A source outcome names the file by its path inside what holds it (a
-wheel, a Git URL's repository) and that by its name, ``Container`` (a
-wheel's file name; a repository has none written, as the Git URL routes
-write no repository URL): ``Source: demo/a/m.gguf | Kind: artifact-content
-| Container: demo-1.0-py3-none-any.whl | Outcome: refused | Reason: ...``.
+wheel, a Git URL's repository) and that by ``Container``: a wheel's file
+name, a repository's URL without its user information
+(:func:`pitloom.core.clone_mark.remote_clone_url`): ``Source:
+demo/a/m.gguf | Kind: artifact-content | Container:
+demo-1.0-py3-none-any.whl | Outcome: refused | Reason: ...``.
 
 See also: :mod:`pitloom.extract.scanner` (the caller) and
 :mod:`pitloom.core.claim._outcome` (the string).
@@ -40,8 +41,8 @@ def refused_source(
 ) -> SourceOutcome:
     """The source outcome of a model file Pitloom did not read, for
     *reason* (``over-model-extract-size``, ``reader-not-run``): the file,
-    named *label* (its path inside *container*, the wheel that holds it,
-    when there is one), as its own content (``artifact-content``),
+    named *label* (its path inside *container*, the wheel or repository
+    that holds it, when there is one), as its own content (``artifact-content``),
     ``refused``. The one builder of
     :attr:`pitloom.core.ai_metadata.AiModelMetadata.source_outcome`."""
     source = SourceRef(label=label, kind=KIND_ARTIFACT_CONTENT, container=container)

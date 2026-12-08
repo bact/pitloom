@@ -158,16 +158,19 @@ def test_another_stub_records_none(
 def test_the_model_route_records_it_in_a_clone_only(tmp_path: Path) -> None:
     """``loom model`` on a Git URL's file (a remote clone, its readers
     gated) records the outcome, labelled by the file's path in the
-    repository, no container (the route writes no repository URL); the
-    same file read locally does not. A clone of no known root, or one that
-    does not hold the file, gives the file's name."""
+    repository, the repository's URL its container (no user information,
+    no secret parameter's value); the same file read locally does not. A
+    clone of no known root, or one that does not hold the file, gives the
+    file's name; one of no known URL, no container."""
     path = tmp_path / "repo" / "models" / "stories260K.gguf"
     path.parent.mkdir(parents=True)
     path.write_bytes((_GGUF / "stories260K.gguf").read_bytes())
     reason = "reader-not-run"
-    with reading_remote_clone(str(tmp_path / "repo")):
+    url = "https://u:pw@git.example.org/o/r?token=abc&x=1"
+    with reading_remote_clone(str(tmp_path / "repo"), url=url):
         gated = read_model_file(path)
-    expected = _refused("models/stories260K.gguf", reason, None)
+    container = "https://git.example.org/o/r?token&x=1"
+    expected = _refused("models/stories260K.gguf", reason, container)
     assert gated.source_outcome == expected
     for root in (None, str(tmp_path / "other")):
         with reading_remote_clone(root):

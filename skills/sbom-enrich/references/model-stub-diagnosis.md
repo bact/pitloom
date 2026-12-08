@@ -27,7 +27,8 @@ string of the list `source_outcome` in the model's `fields/2` Annotation
 (each where `provenance.format` writes that form),
 `Source: <path in the wheel> | Kind: artifact-content | Container: <wheel
 file name> | Outcome: refused | Reason: reader-not-run` (a Git URL's file:
-its path in the repository, no `Container`) for a gated format (`[reader-unsafe]`,
+its path in the repository, `Container` the repository's URL) for a gated
+format (`[reader-unsafe]`,
 `[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
 file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). Use it
 when the base run's stderr is not at hand; any other stub has none, so its

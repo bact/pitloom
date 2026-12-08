@@ -167,7 +167,7 @@ source record. V3 changes nothing in the output; V4 is a read failure
   Since PR 2.4 was built (2026-12-09, its code read): it tells the two
   apart already. Only a `ModelOverCap` whose `Cap` has a run-record
   setting records an outcome, so M1 to M8 record none yet; the key is
-  `source_outcome` (proposed), not `sources`; `Note` is in the grammar
+  `source_outcome` (ruled by the owner, 2026-12-09), not `sources`; `Note` is in the grammar
   (`SourceOutcome.note`) and written by no case yet.
   Left for PR 3.4: the reason `over-reader-model-limit` and the `Note`
   for a cap raised inside a reader, told from the extract limit by the

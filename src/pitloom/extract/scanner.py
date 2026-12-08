@@ -196,8 +196,9 @@ class ModelCandidate:
             so a pointer-like header is a defect. Never raises.
         source_label: The file's path inside :attr:`container` (POSIX), the
             label of its source outcome; ``None``: its base name.
-        container: The name of what holds the file (a wheel's file name),
-            when its source outcome names one; ``None`` otherwise.
+        container: The name of what holds the file (a wheel's file name, a
+            Git URL's repository URL), when its source outcome names one;
+            ``None`` otherwise.
     """
 
     distribution_path: str
