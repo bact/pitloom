@@ -26,6 +26,7 @@ from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originato
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import content_source
 from pitloom.extract.ai_model._stated_text import first_stated_text, stated_text
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
@@ -108,7 +109,7 @@ def _stable_metadata(raw: dict[str, str]) -> dict[str, str]:
 
 
 def _read_header(
-    model_path: Path, safe_open: Any, source: str, provenance: dict[str, str]
+    model_path: Path, safe_open: Any, provenance: dict[str, str]
 ) -> tuple[dict[str, str], int | None]:
     """The ``__metadata__`` map and the parameter count (its provenance set in
     *provenance*) of *model_path*, read with *safe_open*.
@@ -129,10 +130,10 @@ def _read_header(
             # is read.
             parameter_count = derived_parameter_count(
                 (f.get_slice(k).get_shape() for k in f.keys()),
-                "tensor shapes (header only)",
-                source,
+                content_source(model_path.name, "tensor shapes"),
                 provenance,
                 str(model_path),
+                field="tensor shapes (header only)",
             )
     except ModelLimitExceeded:
         raise
@@ -243,7 +244,7 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
 
     source = provenance_source(model_path.name)
     provenance: dict[str, str] = {}
-    metadata, parameter_count = _read_header(model_path, safe_open, source, provenance)
+    metadata, parameter_count = _read_header(model_path, safe_open, provenance)
 
     # Some Safetensors files record the originating framework under "format"
     # (e.g. "pt" for PyTorch) or "modelspec.implementation".

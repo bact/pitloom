@@ -62,7 +62,8 @@ See also: this module is a thin facade. Fetching raw Hugging Face Hub data
 and resolving the licence lives in
 :mod:`pitloom.extract.remote.huggingface_fetch`; mapping that raw data onto
 :class:`~pitloom.core.ai_metadata.AiModelMetadata` fields lives in
-:mod:`pitloom.extract.remote.huggingface_field`.
+:mod:`pitloom.extract.remote.huggingface_field` and
+:mod:`pitloom.extract.remote.huggingface_hub_info`.
 """
 
 from __future__ import annotations
@@ -109,6 +110,8 @@ from pitloom.extract.remote.huggingface_field import (
     _parse_config_data,
     _parse_info_tags,
     _resolve_base_model_id,
+)
+from pitloom.extract.remote.huggingface_hub_info import (
     hub_producer_and_count,
     hub_revision,
 )

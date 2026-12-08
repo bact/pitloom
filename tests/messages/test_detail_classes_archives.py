@@ -28,7 +28,7 @@ from pitloom.core._models_wheel_setuptools import discover
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.model_parameters import MAX_PARAMETER_COUNT, PARAMETER_COUNT_CAP
 from pitloom.extract import scanner_wheel
-from pitloom.extract.remote.huggingface_field import hub_producer_and_count
+from pitloom.extract.remote.huggingface_hub_info import hub_producer_and_count
 from tests._wheel_fixtures import DIST_INFO, make_wheel
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.messages.test_detail_classes import (

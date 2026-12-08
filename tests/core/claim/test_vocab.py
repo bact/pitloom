@@ -56,7 +56,10 @@ _PINNED_PROVISIONAL = frozenset(
 #: is no closed vocabulary of this module.
 _SLOTS: dict[str, frozenset[str]] = {
     "technique": frozenset(
-        {_vocab.TECHNIQUE_LICENSE_NAME, _vocab.TECHNIQUE_LICENSE_TEXT}
+        {
+            _vocab.TECHNIQUE_LICENSE_NAME,
+            _vocab.TECHNIQUE_LICENSE_TEXT,
+        }
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),
     "licence slot": frozenset(

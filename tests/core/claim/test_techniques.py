@@ -19,6 +19,8 @@ import pytest
 
 from pitloom.core.claim import _vocab
 from pitloom.core.claim._techniques import (
+    TECHNIQUE_POINTER_OID,
+    TECHNIQUE_STATED_LENGTH,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -32,7 +34,7 @@ _BASIS_WORDS = {"detected", "declared", "inferred", "measured"}
 
 #: The registry of method.md, "Techniques", by class (the page's names).
 _PAGE = {
-    "read": ["file-directive"],
+    "read": ["file-directive", "pointer-oid", "stated-length"],
     "parsed": ["assignment-scan", "list-split", "copyright-lines", "url-path"],
     "matched": ["license-text", "content-type"],
     "derived": [
@@ -86,6 +88,9 @@ def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
         "stand-in-created",
     }
     assert TECHNIQUES_BY_NAME[_vocab.TECHNIQUE_LICENSE_NAME].method_class == "parsed"
+    for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_LENGTH):
+        assert TECHNIQUES_BY_NAME[name].method_class == "read"
+        assert name not in _vocab.PROVISIONAL  # ruled 2026-12-08
 
 
 def test_stand_in_techniques_are_synthesized() -> None:
@@ -125,8 +130,9 @@ def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None
         ("parsed_author_list", "list-split"),
         ("synthetic environment root", "stand-in-root"),
         ("measured_stat", "file-stat"),
+        ("lfs_pointer", "pointer-oid"),
     ],
-    ids=["match", "second-was", "list", "spaced", "stat"],
+    ids=["match", "second-was", "list", "spaced", "stat", "pointer"],
 )
 def test_technique_for_was(old: str, name: str) -> None:
     found = technique_for_was(old)

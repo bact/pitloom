@@ -14,9 +14,10 @@ so these facts are one ``field -> provenance string`` map, which
 package as every other provenance record is (an Annotation, a comment or
 both, as the provenance settings say). Each string is built only by
 :func:`~pitloom.core.provenance.provenance_source`,
-:func:`~pitloom.core.provenance.provenance_segment` and
-:func:`~pitloom.core.evidence.evidence_segment`, so text from the index (a
-file name, a yank reason, a URL) cannot add a segment.
+:func:`~pitloom.core.provenance.provenance_segment` and, for the two
+digests, a typed claim through :func:`~pitloom.core.legacy_entry.claim_entry`
+(which uses the same builders), so text from the index (a file name, a yank
+reason, a URL) cannot add a segment.
 
 See also: :class:`pitloom.core.acquisition.Acquisition` (the record) and
 :func:`pitloom.assemble.generate_pypi_sbom` (which sets it).
@@ -24,8 +25,10 @@ See also: :class:`pitloom.core.acquisition.Acquisition` (the record) and
 
 from __future__ import annotations
 
+from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition
-from pitloom.core.evidence import DECLARED, MEASURED_READ, evidence_segment
+from pitloom.core.evidence import DECLARED, MEASURED_READ
+from pitloom.core.legacy_entry import LegacyForm, claim_entry
 from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
@@ -69,10 +72,37 @@ def _release_status(acquisition: Acquisition) -> str:
     return status
 
 
-def _digest(source: str, filename: str, value: str, level: str) -> str:
-    """A digest of *filename* from *source* at evidence *level*."""
-    found = provenance_segment(provenance_source(source, file=filename), "Value", value)
-    return f"{found} | {evidence_segment(level)}"
+def _measured_digest(filename: str, value: str) -> str:
+    """The SHA-256 Pitloom measured of the downloaded *filename*."""
+    measured = claim.Claim(
+        field="sha256",
+        source=claim.SourceRef(
+            label=DOWNLOADED_FILE_SOURCE,
+            kind=claim.KIND_ARTIFACT_CONTENT,
+            container=filename,
+        ),
+        asserter=claim.SBOM_TOOL,
+        method=claim.DERIVED,
+        technique=claim.TECHNIQUE_CONTENT_HASH,
+        basis=claim.MEASURED,
+        value=value,
+    )
+    return claim_entry(measured, LegacyForm(evidence=MEASURED_READ))
+
+
+def _declared_digest(declared_by: str, filename: str, value: str) -> str:
+    """The SHA-256 the index *declared_by* gives for *filename*: the
+    registry computed it."""
+    declared = claim.Claim(
+        field="sha256_declared",
+        source=claim.SourceRef(
+            label=declared_by, kind=claim.KIND_REGISTRY, container=filename
+        ),
+        asserter=claim.OTHER_PARTY,
+        basis=claim.DETECTED,
+        value=value,
+    )
+    return claim_entry(declared, LegacyForm(evidence=DECLARED))
 
 
 def _wheel_choice(acquisition: Acquisition, skipped: int) -> str:
@@ -100,17 +130,9 @@ def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
             "Value",
             acquisition.file_url,
         ),
-        "sha256": _digest(
-            DOWNLOADED_FILE_SOURCE,
-            acquisition.filename,
-            acquisition.sha256,
-            MEASURED_READ,
-        ),
-        "sha256_declared": _digest(
-            acquisition.declared_by,
-            acquisition.filename,
-            acquisition.declared_sha256,
-            DECLARED,
+        "sha256": _measured_digest(acquisition.filename, acquisition.sha256),
+        "sha256_declared": _declared_digest(
+            acquisition.declared_by, acquisition.filename, acquisition.declared_sha256
         ),
         "release_version": _release_version(acquisition),
     }

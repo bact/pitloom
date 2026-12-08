@@ -13,15 +13,15 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable, Sequence
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_CAP,
-    PARAMETER_COUNT_PROVENANCE_KEY,
-    TENSOR_ELEMENT_SUM_METHOD,
     ParameterCountRejected,
     tensor_element_sum,
 )
-from pitloom.core.provenance import provenance_segment
+from pitloom.extract.ai_model._content_claims import tensor_sum_claim
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_fields import (
@@ -59,10 +59,10 @@ def warn_parameter_count(
 
 def derived_parameter_count(
     shapes: Iterable[Sequence[object]],
-    field: str,
-    source: str,
+    source: cm.SourceRef,
     provenance: dict[str, str],
     where: str,
+    field: str | None = None,
 ) -> int | None:
     """The sum of the elements of *shapes*, with its provenance set; ``None``
     (and no provenance) when there is no element, or, with one
@@ -71,10 +71,11 @@ def derived_parameter_count(
 
     Args:
         shapes: One shape per tensor; may be a generator.
-        field: Where the reader took the shapes from (a fixed literal).
-        source: The ``Source: <file name>`` part of the provenance text.
+        source: The file (its label as read) and, as its location, where
+            the reader took the shapes from (a fixed literal).
         provenance: The reader's provenance map, set on a count.
         where: The model's path, for an over-cap warning.
+        field: The ``Field`` text when it is not the source's location.
     """
     try:
         count = tensor_element_sum(shapes)
@@ -82,9 +83,6 @@ def derived_parameter_count(
         warn_parameter_count(_log, exc, where)
         return None
     if count is not None:
-        provenance[PARAMETER_COUNT_PROVENANCE_KEY] = provenance_segment(
-            provenance_segment(source, "Field", field),
-            "Method",
-            TENSOR_ELEMENT_SUM_METHOD,
-        )
+        claim, form = tensor_sum_claim(source, field)
+        record_claim(provenance, claim, form)
     return count

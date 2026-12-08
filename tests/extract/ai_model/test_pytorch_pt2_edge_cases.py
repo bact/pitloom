@@ -143,7 +143,7 @@ def test_read_pt2_zip_whitespace_only_version_file_skips_provenance() -> None:
     mock_zf.namelist.return_value = ["version"]
     mock_zf.open.return_value.__enter__.return_value.read.return_value = b"  \n"
 
-    res = _read_pt2_zip(mock_zf, "Source: model.pt2")
+    res = _read_pt2_zip(mock_zf, "model.pt2")
     (_, _, version, _, format_version, _, provenance, _, _, _, _) = res
     assert version is None
     assert format_version is None

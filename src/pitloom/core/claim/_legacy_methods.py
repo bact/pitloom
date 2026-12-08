@@ -15,7 +15,9 @@ fits none is a :class:`LegacyUnmapped` row (in
 :mod:`pitloom.core.claim._legacy`), never forced. A value read in two ways
 has one row for each way (``variant``).
 
-Nothing Pitloom writes reads this module yet.
+Its rows are read through :func:`pitloom.core.claim._legacy.legacy_lookup`
+by :func:`pitloom.core.legacy_entry.claim_entry`, for the writers of
+content facts. No output is in the claim form yet.
 
 See also: :mod:`pitloom.core.claim._legacy` (the whole mapping and its
 lookups), :mod:`pitloom.core.claim._legacy_labels` (source labels and
@@ -28,6 +30,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from pitloom.core.claim._techniques import (
+    TECHNIQUE_POINTER_OID,
+    TECHNIQUE_STATED_LENGTH,
+)
 from pitloom.core.claim._vocab import (
     DECLARED,
     DERIVED,
@@ -220,6 +226,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         READ,
+        technique=TECHNIQUE_POINTER_OID,
         kind=KIND_POINTER,
         note="Location: oid; the file's content was not read",
     ),
@@ -268,6 +275,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         READ,
+        technique=TECHNIQUE_STATED_LENGTH,
         kind=KIND_ARTIFACT_CONTENT,
         variant="header budget",
         note="the read stopped inside the array: the length the header "

@@ -28,7 +28,12 @@ from typing import IO, Any, NamedTuple
 
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.extract.ai_model._content_claims import (
+    ARCHIVE_FIELD,
+    archive_member_count_claim,
+)
 from pitloom.extract.ai_model.limits import (
     ModelLimitExceeded,
     ModelOverCap,
@@ -59,7 +64,7 @@ ARCHIVE_CONTENTS_SHOWN = 20
 
 def record_archive_contents(
     names: list[str],
-    source: str,
+    label: str,
     properties: dict[str, str],
     provenance: dict[str, str],
 ) -> dict[str, Any]:
@@ -79,11 +84,11 @@ def record_archive_contents(
     properties["archive_contents"] = text
     natives: dict[str, Any] = {"archive_contents": shown}
     record_scalar_property(properties, natives, "archive_member_count", len(names))
-    field = provenance_segment(source, "Field", "ZIP archive structure")
-    provenance["properties.archive_contents"] = field
-    provenance["properties.archive_member_count"] = provenance_segment(
-        field, "Method", "member_count"
+    provenance["properties.archive_contents"] = provenance_segment(
+        provenance_source(label), "Field", ARCHIVE_FIELD
     )
+    claim, form = archive_member_count_claim(label)
+    record_claim(provenance, claim, form)
     return natives
 
 

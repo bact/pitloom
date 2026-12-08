@@ -33,7 +33,7 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.ai_model._hdf5_warnings import (
     log_config_kept,
     log_member_problem,
@@ -82,7 +82,7 @@ class KerasFields:
     """What the members of a ``.keras`` archive state, filled in place.
 
     Attributes:
-        source: Provenance source string.
+        label: The archive's file name, as read.
         framework_version: The Keras version that saved the model.
         type_of_model: The model class.
         name: The model name.
@@ -94,7 +94,7 @@ class KerasFields:
         provenance: Per-field source descriptions.
     """
 
-    source: str
+    label: str
     framework_version: str | None = None
     type_of_model: str | None = None
     name: str | None = None
@@ -103,6 +103,11 @@ class KerasFields:
     properties: dict[str, str] = field(default_factory=dict)
     natives: dict[str, Any] = field(default_factory=dict)
     provenance: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def source(self) -> str:
+        """The provenance ``Source`` segment of :attr:`label`."""
+        return provenance_source(self.label)
 
 
 def member_json(

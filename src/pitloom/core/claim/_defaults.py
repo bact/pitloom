@@ -16,7 +16,11 @@ relationship an asserter may fill (asserter-licence.md, "Licence
 relationships"). A default says what Pitloom writes when nothing says
 otherwise; ``None`` means "no default": the value has to be stated.
 
-Nothing Pitloom writes reads this module yet.
+Pitloom reads :func:`effective_method`, and :func:`default_basis`
+through :func:`pitloom.core.claim._check.claim_problems`, for each claim a
+writer of a content fact builds (:mod:`pitloom.core.legacy_entry`);
+nothing Pitloom runs reads the other defaults yet. No output is in the
+claim form yet.
 
 See also: :mod:`pitloom.core.claim._check` (the rules a claim is checked
 against), :mod:`pitloom.core.claim._vocab`.

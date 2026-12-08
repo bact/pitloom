@@ -271,6 +271,23 @@ def test_a_key_in_the_warning_is_escaped(
 
 
 @pytest.mark.usefixtures("_tight")
+@pytest.mark.parametrize(
+    ("n_strings", "evidence"),
+    [(1, ""), (2, " | Evidence: declared")],
+    ids=["whole", "declared"],
+)
+def test_an_array_with_an_empty_key_keeps_its_empty_field(
+    tmp_path: Path, n_strings: int, evidence: str
+) -> None:
+    """A key of length 0 is a key read: its ``Field`` segment is written,
+    empty, never dropped."""
+    meta = read_gguf(_write(tmp_path, _partial(b"", n_strings)))
+    assert meta.provenance["properties..length"] == (
+        f"Source: m.gguf | Field:  | Method: array_length{evidence}"
+    )
+
+
+@pytest.mark.usefixtures("_tight")
 def test_a_header_within_its_bounds_is_read_whole(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

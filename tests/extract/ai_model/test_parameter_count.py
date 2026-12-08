@@ -23,6 +23,7 @@ from pitloom.core.model_parameters import (
     PARAMETER_COUNT_PROVENANCE_KEY,
     ParameterCountRejected,
 )
+from pitloom.extract.ai_model._content_claims import content_source
 from pitloom.extract.ai_model.parameter_count import (
     derived_parameter_count,
     warn_parameter_count,
@@ -100,7 +101,7 @@ def test_the_file_and_the_value_are_escaped(caplog: pytest.LogCaptureFixture) ->
 def test_a_sum_records_its_provenance(caplog: pytest.LogCaptureFixture) -> None:
     provenance: dict[str, str] = {"name": "n"}
     count = derived_parameter_count(
-        [[2, 3], [4]], "tensor_infos", "Source: m.gguf", provenance, "m.gguf"
+        [[2, 3], [4]], content_source("m.gguf", "tensor_infos"), provenance, "m.gguf"
     )
     assert count == 10
     assert provenance == {
@@ -119,7 +120,10 @@ def test_no_element_is_quiet_and_unrecorded(
     shapes: list[list[int]], caplog: pytest.LogCaptureFixture
 ) -> None:
     provenance: dict[str, str] = {}
-    assert derived_parameter_count(shapes, "f", "Source: m", provenance, "m") is None
+    assert (
+        derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
+        is None
+    )
     assert not provenance
     assert logged_warnings(caplog) == []
 
@@ -153,7 +157,10 @@ def test_a_rejection_is_one_warning_and_no_count(
     shapes: Any, message: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     provenance: dict[str, str] = {}
-    assert derived_parameter_count(shapes, "f", "Source: m", provenance, "m") is None
+    assert (
+        derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
+        is None
+    )
     assert not provenance
     assert logged_warnings(caplog) == [message]
     (record,) = caplog.records
@@ -166,4 +173,4 @@ def test_another_error_from_the_shapes_is_not_swallowed() -> None:
         raise ValueError("reader failure")
 
     with pytest.raises(ValueError, match="reader failure"):
-        derived_parameter_count(broken(), "f", "Source: m", {}, "m")
+        derived_parameter_count(broken(), content_source("m", "f"), {}, "m")

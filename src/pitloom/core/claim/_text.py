@@ -5,13 +5,16 @@
 
 """The in-memory marker of a provenance value written in the claim form.
 
-A provenance map (``field -> provenance string``) holds strings of two
-forms while the areas are wired one by one: today's (parsed by
+A provenance map (``field -> provenance string``) may hold strings of
+two forms while the areas are wired one by one: today's (parsed by
 :func:`pitloom.core.provenance.parse_provenance_value`) and the claim
 string of
 :func:`~pitloom.core.claim._string.claim_string`. A reader tells them
 apart by type, never by the keys of the text: a :class:`ClaimText` is a
-claim string, any other ``str`` is today's form.
+claim string, any other ``str`` is today's form. No writer makes a
+:class:`ClaimText` yet, so :func:`relabel_claim_text` (reached from the
+scanner through :func:`pitloom.core.legacy_entry.relabel_entry`) meets
+none outside the tests.
 
 See also: :mod:`pitloom.core.claim._string` (the claim string) and
 :mod:`pitloom.core.claim._fields` (the marker of a ``fields`` statement).
@@ -19,10 +22,10 @@ See also: :mod:`pitloom.core.claim._string` (the claim string) and
 
 from __future__ import annotations
 
-from pitloom.core.claim._records import Claim
-from pitloom.core.claim._string import claim_string
+from pitloom.core.claim._records import Claim, SourceRef
+from pitloom.core.claim._string import claim_string, parse_claim_string
 
-__all__ = ["ClaimText", "claim_text"]
+__all__ = ["ClaimText", "claim_text", "relabel_claim_text"]
 
 
 class ClaimText(str):
@@ -42,3 +45,24 @@ class ClaimText(str):
 def claim_text(claim: Claim) -> ClaimText:
     """*claim* as its claim string, marked as one (:class:`ClaimText`)."""
     return ClaimText(claim_string(claim))
+
+
+def _source_segment(label: str) -> str:
+    """The ``Source`` segment a claim string writes for *label*."""
+    return claim_string(Claim(field="", source=SourceRef(label=label)))
+
+
+def relabel_claim_text(text: ClaimText, old: str, new: str) -> ClaimText:
+    """*text* with its source label *old* (as read, unsanitised) written as
+    *new*, still a :class:`ClaimText`; *text* itself when it does not parse
+    whole or names another source.
+
+    The parser checks the string; the ``Source`` segment, always first, is
+    then replaced and the rest kept byte for byte: a value the sanitiser
+    escaped is read back as its escape, so writing the parsed claim again
+    would escape its backslash a second time."""
+    parsed = parse_claim_string(text, field="")
+    copied = _source_segment(old)
+    if parsed.problems or not (text == copied or text.startswith(copied + " | ")):
+        return text
+    return ClaimText(_source_segment(new) + text[len(copied) :])

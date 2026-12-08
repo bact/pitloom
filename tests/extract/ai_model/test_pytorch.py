@@ -162,7 +162,7 @@ def test_read_pytorch_zip_inspect_failure_logs_and_continues(
 
     with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model.pytorch"):
         type_of_model, properties, _, provenance = _read_pytorch_zip(
-            mock_zf, "Source: model.pt"
+            mock_zf, "model.pt"
         )
 
     assert type_of_model is None
@@ -194,9 +194,7 @@ def test_read_pytorch_zip_large_file_list() -> None:
     mock_zf = MagicMock()
     mock_zf.namelist.return_value = [f"file_{i}.bin" for i in range(25)]
 
-    _, properties, raw_metadata, provenance = _read_pytorch_zip(
-        mock_zf, "Source: model.pt"
-    )
+    _, properties, raw_metadata, provenance = _read_pytorch_zip(mock_zf, "model.pt")
     assert "... (25 total)" in properties["archive_contents"]
     raw = raw_metadata["raw_metadata"]
     assert raw["archive_contents"] == [f"file_{i}.bin" for i in range(20)]

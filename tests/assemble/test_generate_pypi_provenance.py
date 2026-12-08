@@ -300,3 +300,49 @@ def test_a_record_without_a_choice_says_none() -> None:
         "source": _JSON_API,
         "value": "3",
     }
+
+
+@pytest.mark.parametrize(
+    ("filename", "shown"),
+    [
+        (SDIST_NAME, SDIST_NAME),
+        (_HOSTILE, "broken / Evidence: not_measured / Reason: over-cap\nSource: x"),
+    ],
+    ids=["plain", "hostile"],
+)
+def test_the_digest_entries_exactly(filename: str, shown: str) -> None:
+    """The two digest entries, byte for byte: the measured one and the one
+    the index declared, the file name sanitised in each."""
+    record = acquisition_provenance(_acquisition(filename=filename))
+    digest = "a" * 64
+    assert record["sha256"] == (
+        f"Source: downloaded file | File: {shown} | Value: {digest}"
+        " | Evidence: measured_read"
+    )
+    assert record["sha256_declared"] == (
+        f"Source: {_JSON_API} | File: {shown} | Value: {digest} | Evidence: declared"
+    )
+
+
+@pytest.mark.parametrize(
+    ("measured", "declared", "filename"),
+    [("a" * 64, "b" * 64, SDIST_NAME), ("", "", "")],
+    ids=["differ", "empty"],
+)
+def test_each_digest_entry_holds_its_own_value(
+    measured: str, declared: str, filename: str
+) -> None:
+    """The measured entry holds the measured hash and the declared entry the
+    declared one; an empty file name or value is written as an empty
+    segment, never dropped."""
+    record = acquisition_provenance(
+        _acquisition(sha256=measured, declared_sha256=declared, filename=filename)
+    )
+    assert record["sha256"] == (
+        f"Source: downloaded file | File: {filename} | Value: {measured}"
+        " | Evidence: measured_read"
+    )
+    assert record["sha256_declared"] == (
+        f"Source: {_JSON_API} | File: {filename} | Value: {declared}"
+        " | Evidence: declared"
+    )
