@@ -21,7 +21,6 @@ from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
-    REPOSITORY_OWNER_METHOD,
     SUPPLIER_PROVENANCE_KEY,
     originator_names,
 )
@@ -30,9 +29,9 @@ from pitloom.core.model_parameters import (
     ParameterCountRejected,
     stated_parameter_count,
 )
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.purl import commit_hash
 from pitloom.extract.ai_model.parameter_count import warn_parameter_count
+from pitloom.extract.remote._hub_claims import api_claim, hub_entry, owner_entry
 
 _log = logging.getLogger(__name__)
 
@@ -50,14 +49,6 @@ def _stated_count_claim(field: str) -> cm.Claim:
         asserter=cm.OTHER_PARTY,
         basis=cm.DETECTED,
     )
-
-
-#: The provenance of the repository owner, as originator and as supplier.
-_OWNER_PROVENANCE = provenance_segment(
-    "Source: Hugging Face Hub | Field: model_info author",
-    "Method",
-    REPOSITORY_OWNER_METHOD,
-)
 
 
 class HubProducer(NamedTuple):
@@ -86,8 +77,8 @@ def hub_producer_and_count(
     originators = originator_names(hub_info.get("author"))
     supplier = originators[0] if originators else None
     if originators:
-        provenance[ORIGINATORS_PROVENANCE_KEY] = _OWNER_PROVENANCE
-        provenance[SUPPLIER_PROVENANCE_KEY] = _OWNER_PROVENANCE
+        for field in (ORIGINATORS_PROVENANCE_KEY, SUPPLIER_PROVENANCE_KEY):
+            provenance[field] = owner_entry(field, "model_info author")
     key, field = (
         ("safetensors_total", "safetensors.total")
         if "safetensors_total" in hub_info
@@ -112,17 +103,22 @@ class HubRevision(NamedTuple):
 
 def hub_revision(hub_info: dict[str, Any], provenance: dict[str, str]) -> HubRevision:
     """Read the revision's commit hash and time from *hub_info*, recording
-    their provenance. Either is ``None``, silently, when the Hub gave none (the
+    their provenance (the commit is the head of the default branch: no
+    revision is asked for). Either is ``None``, silently, when the Hub gave none (the
     time is parsed where it is written, with the other SBOM times)."""
     version = commit_hash(hub_info.get("sha"))
     if version:
-        provenance["version"] = "Source: Hugging Face Hub | Field: model_info sha"
+        provenance["version"] = hub_entry(
+            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
+            "model_info sha",
+        )
     stated = hub_info.get("last_modified")
     release_time = (
         stated.strip() if isinstance(stated, str) and stated.strip() else None
     )
     if release_time:
-        provenance["release_time"] = (
-            "Source: Hugging Face Hub | Field: model_info last_modified"
+        provenance["release_time"] = hub_entry(
+            api_claim("release_time", "#/lastModified", cm.OTHER_PARTY),
+            "model_info last_modified",
         )
     return HubRevision(version, release_time)

@@ -30,6 +30,24 @@ No release from `main` in between, as for every step.
 
 ## PR 6.1: the conversion that changes no output
 
+Status (2026-12-09): built, not merged. Sites converted: H1 to H13, H15,
+H16, D1 to D4, A1, A2, A5 to A8; H14, A3 and A4 were typed claims already
+and are left as they are. The Git route has no site. Kept as plain
+strings, as planned: every licence entry (L1 to L5). The printer of
+today's string, `legacy_claim_entry`, gained one hint, `LegacySource`
+(the old `Source` label and `File`, where the claim names its source
+another way). The builders: `extract/remote/_hub_claims.py`
+(`api_claim`, `tag_claim`, `card_claim`, `file_claim`, `name_claim`;
+`hub_entry`, `owner_entry` and `joint_entry` print) and
+`_hub_part_claims.py` (a claim per part of `extra_data` and
+`extra_lists`, printed as the table's one entry); the acquisition record
+builds its claims in `provenance_acquisition.py`. No technique, reason or
+rule was registered: `tag-prefix` and `first-paragraph` wait for PR 6.2,
+as "Also in 6.2" below says. What each claim carries, what is deferred
+and the proof: [Built in PR 6.1](#built-in-pr-61), at the end of this
+section. PR 6.0 (the sweep's offline drivers) is not built; the proof
+below was run without it.
+
 Each writer builds a `Claim` and prints today's string from it. Order,
 smallest risk first:
 
@@ -50,6 +68,93 @@ keep today's text from a `LegacyForm`-like hint, as in step 4.
 What stays a plain string in 6.1: `AiModelMetadata.provenance`,
 `DatasetMetadata.provenance` (`dict[str, str]`), the licence entries
 (L1 to L5), and the sweep's reading of them.
+
+### Built in PR 6.1
+
+Facets a claim carries, where they differ from today's text: the
+source's own label and kind (`Hugging Face Hub API`, `registry`;
+`README.md`, `card`; the JSON file's name, `repository`), a JSON Pointer
+as location, the repository's page URL as the container of a card or a
+file, the asserter and basis of the registry table of
+[asserter.md](../asserter.md), `parsed` for a tag's rest and for a
+card's first paragraph, `Rule: default-branch` on the two commits (H15,
+D1, `hf.sha`), `#/tags/<index>` of the tag kept (H9, H10),
+`#/base_model/0` for a list (H8), `generation_config.json` and
+`#/<key>` for a generation hyperparameter (H5), and a claim for each
+part of the two tables (H11, H12). On the PyPI record: `Rule: latest`
+(A5), `Rule: running-environment` (A8), `#/info/version` (A5), the
+index's API as the source of the file URL (A2).
+
+Deferred to PR 6.2 (step 7 where said), each needing an output change, a
+model change or a registration that the plan puts there:
+
+| Site | Planned facet | Why not in 6.1 |
+| --- | --- | --- |
+| H2, D3 | technique `first-paragraph` | not registered (6.2) |
+| H2, D3 | `Change: cut` over 500 characters | `card_description` does not say that it cut (a reader change, with the `source_outcome` of finding 3) |
+| H7 tag form, H9, H10, `hf.arxiv` | technique `tag-prefix` | not registered (6.2) |
+| H1, the id as typed | no entry | dropping an entry changes the output; meanwhile a claim of the `target as given`, `config`, `sbom-author`, `declared` (taken by the build, not ruled) |
+| H6 | location `["#/pipeline_tag", "#/tags"]` with `Note: task names only`; an entry when only tags gave a domain | `SourceRef.location` holds one string (model change); a new entry changes the output |
+| H7, a dataset's `name` and `download_url` | `#/datasets/<index>`; `parsed`, `url-path` for a name from a page URL | the entry is written by `core/hub_dataset_id.py` (shared with the local card, step 3) from one string per card; the Hub route gives it the string printed from its `datasets` claim, and the helper still appends `Method: hub_dataset_id` itself |
+| H7, a composed `download_url`; `hf.url` | two run-record defaults | new run-record content; `identifier-composition` is not ruled |
+| H11, H12 | an entry per part | one entry per part changes the output; the claim per part is built and checked, and all print the table's one string |
+| `hf.license_name`, `hf.license_raw` | their claims | step 7; no claim is built |
+| H5 `generation.<key>` | the printed location (finding 2) | changes the output; the claim has it right |
+| H14 | `#/safetensors/total`, `#/gguf/total` | already in the claim form (W5): changing it changes the output |
+| H16, `hf.last_modified`, `hf.created_at` | `#/lastModified`, `#/createdAt` | carried as planned, not printed; the spelling is still unverified ([questions.md](questions.md), "Not checked") |
+| A2 | location `#/urls/<i>/url`; `Rule: running-environment` | `Acquisition` does not hold the file's index (a record change); the rule stays on A8, where today's `Method` word prints it, until A8 is dropped |
+| A5 | the spelling asked for, in the run record's `asked` | new run-record content; `Normalized-From` is appended to the printed entry and is no facet of the claim |
+| A6 | `prerelease` as Pitloom's own reading of the version | one claim, one source: the index's record of the yank; the entry is dropped at 6.2 |
+| A1, A6, A7, A8 | dropped | an output change; their facets here are taken by the build, not ruled (A1 `sbom-tool`, `synthesized`, `inferred`; A6 `other-party`, `declared`; A7 `originator`, `declared`, `parsed`, location `name`; A8 `sbom-tool`, `derived`, `measured`) |
+
+Found while building, for the next pull requests:
+
+- The legacy row of `hub_dataset_id` asks for a `card` source. A
+  `dataset:` tag whose rest is a dataset page URL gives today
+  `model_info tags (dataset:*) | Method: hub_dataset_id`: a `registry`
+  claim fits no row.
+- Q1 (ruled B) speaks of the Hub answering. For a model the Hub has
+  moved, the Hub answers and the name written is still the id given
+  (`hub_model_name`): the claim built is then the one of the id as typed,
+  not `#/id`. The ruling does not name this case.
+- `Acquisition.chosen_by` is free text (a test gives `c`): a word that
+  names no rule is written as given, with no rule on the claim.
+- "Tests that hold the strings" below names
+  `test_generator_model_enrichment.py` under `tests/assemble/`; no file
+  of that name is there.
+
+The proof, run offline (Linux, Python 3.13.18, huggingface_hub 2.6.0;
+`main` is `6aa8df83`, its `src` a `git archive` copy given to pytest
+with `-o pythonpath=`):
+
+- The route tests, once per tree: `tests/extract/remote` (the two new
+  claim test files left out), the `tests/assemble` files
+  `test_generate_git_{model,project_dotgit,project_gate,project_outside,url}.py`,
+  `test_generate_pypi{,_config,_hosts,_provenance}.py`,
+  `test_trust_model_files_pypi.py`, `test_annotation_provenance_emit.py`
+  and the `tests/cli` files
+  `test_cli_{model_git_url,project_git_url,project_pypi_url,wheel_pypi_url,pypi_url_hosts}.py`
+  (3,110 tests pass on each tree). A pytest plugin kept every exported
+  SBOM, every provenance table of the Hub reader and every acquisition
+  record: 1,152 records of 876 tests (338 SBOMs, 664 Hub tables, 150
+  acquisition records), in 52 test files.
+- `main` twice, then this tree: 804 of the 1,152 are the same bytes in
+  both runs of `main`, and all 804 are the same bytes here. With the
+  loopback port, pytest's folder names and the clock time of `created`
+  made equal, 1,152 pairs compared, 0 differences.
+- Not vacuous: the count of records holding each site is the same on
+  both sides, and none is zero: H1 665, H2 660, H3 509, H4 502, H5 511,
+  H6 571, H7 143 (8 more in the tag form), H8 126, H9 126, H10 7, H11
+  665, H12 485, H13 675, H15 7, H16 1, D1 13, D2 19, D3 11, D4 8, A1
+  279, A2 279, A5 279, A6 19, A7 158, A8 173.
+- A scratch Hub driver (canned `model_info`, `dataset_info` and files;
+  12 cases, with a timeout, a 403 and an answer of the wrong shape,
+  under the detail and network settings): 45 SBOMs and 45 stderr texts
+  per tree, 90 pairs, 0 differences.
+- No provenance golden file changed.
+- Not run: Windows and macOS, any test marked `network`, and the sweep
+  drivers of PR 6.0, which are not built (the capture above stands in
+  for them and is not in the repository).
 
 ## PR 6.2: the output change
 

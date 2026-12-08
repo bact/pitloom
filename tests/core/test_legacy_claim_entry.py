@@ -32,6 +32,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import (
     NO_FIELD,
     LegacyForm,
+    LegacySource,
     legacy_claim_entry,
     record_legacy_claim,
 )
@@ -445,3 +446,32 @@ def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
     unread = Fact[int].not_measured("d.csv", "over-size-number-limit")
     record_fact(by_claim, "byte_size", unread, entry="never written")
     assert by_claim == by_fact
+
+
+@pytest.mark.parametrize(
+    ("old", "expected"),
+    [
+        (None, "Source: config.json | File: https://h/o/m | Field: #/k"),
+        (LegacySource("Hub"), "Source: Hub | Field: #/k"),
+        (LegacySource("Hub", "a | b"), "Source: Hub | File: a / b | Field: #/k"),
+    ],
+    ids=["claim", "label", "label-and-file"],
+)
+def test_an_old_source_is_written_in_place_of_the_claims(
+    old: LegacySource | None, expected: str
+) -> None:
+    """The form's old ``Source`` and ``File`` replace the claim's label and
+    container (no ``File`` when it gives none); without one the claim's
+    are written. The old text is sanitised as any other."""
+    found = cm.Claim(
+        field="k",
+        source=cm.SourceRef(
+            label="config.json",
+            kind=cm.KIND_REPOSITORY,
+            location="#/k",
+            container="https://h/o/m",
+        ),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+    assert legacy_claim_entry(found, LegacyForm(source=old)) == expected
