@@ -207,3 +207,36 @@ Not chosen: `file-unreadable` for all (its meaning would widen from
 access to content); nothing until a later step. Not built: neither word
 is in `core/claim/_vocab.py`. Not checked: which of the two each of the
 five `zipfile` cases is; each is sorted when the step is built.
+
+## Ruled 2026-12-09: a library that is present and does not behave
+
+The five `zipfile` cases above (E5 to E9 of
+[wiring-step-3/limits.md](wiring-step-3/limits.md)) fit neither
+`source-malformed` nor `format-unsupported`: the archive may be sound,
+the format is not the cause, and `tool-missing` is for a library that
+is absent.
+
+**Ruled (owner, 2026-12-09):** a new reason.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `tool-incompatible` | not able | a library Pitloom needs is present and does not behave as Pitloom requires; `Note` names the library |
+
+`tool-missing` keeps its meaning (absent). Not chosen: widening
+`tool-missing`; an internal error that stops the run. Not built: the
+word is not in `core/claim/_vocab.py`.
+
+## Ruled 2026-12-09: a lock entry that cannot be used
+
+**Ruled (owner, 2026-12-09)**, with the outcome `partial` for a source
+some of whose entries were not used ([basis.md](basis.md#outcome-of-a-source);
+[wiring-step-5/questions.md](wiring-step-5/questions.md), question Q7):
+a new reason.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `entry-unusable` | not ruled | an entry of the source cannot be used (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+
+The class of `entry-unusable` was not ruled; it is for the builder to
+propose. A package pinned at several versions is not this reason: it is
+a conflict record (step 8). Not built.

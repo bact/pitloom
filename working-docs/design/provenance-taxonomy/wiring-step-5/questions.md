@@ -14,7 +14,12 @@ See also: [dependencies.md](dependencies.md) (the step page),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
 [pull-requests.md](pull-requests.md).
 
-Eight questions; two answered (Q1, Q2: owner, 2026-12-09), six open. Before each was listed these were
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ("Names are singular", the last section of this page)
+makes them singular at each output change.
+
+Eight questions, all answered (Q1, Q2 and Q3 to Q8: owner, 2026-12-09).
+Before each was listed these were
 searched (by `grep` on the words of the question and by reading the
 sections found): `source.md`, `method.md`, `basis.md`, `conflict.md`,
 `value-strength.md`, `reason.md`, `change.md`, `asserter.md`,
@@ -132,6 +137,13 @@ file the digest is of. C changes what `verifiedUsing` holds for a
 package (several SHA-256 values for one element), a larger change than
 this step's.
 
+**Ruled (owner, 2026-12-09): A.** The digests of a release's several
+files are not rival values for one field: no `tie-break`, no conflict
+record; the hash claim's location names the file entry used (for
+example `packages[12].wheels[0].hashes.sha256`). Not chosen: B, C. A
+line in `working-docs/design/sbom-format-gaps.md`, FG-20: a package
+element stands for a release while its digest is of one file.
+
 ## Q4. A lock hash beside the index's hash
 
 Nearest rulings: [conflict.md](../conflict.md), "Grade of a conflict"
@@ -157,6 +169,13 @@ candidate lists, so equal sets can give different single digests
 Recommendation: A for this step, B as the issue it files. B compares a
 digest against a set, which no rule of [conflict.md](../conflict.md)
 names yet, and it needs the network, which no offline sweep can check.
+
+**Ruled (owner, 2026-12-09): A.** Step 5 writes one claim for the
+lock's hash; the lock's hash is not compared with the index's in this
+step. The comparison (a lock digest that is not among the release's
+digests gives a conflict record and a `WARNING:`) is planned work, an
+item of `working-docs/design/roadmap.md`. Not chosen: B and C in this
+step.
 
 ## Q5. The facets of the main package's Merkle root
 
@@ -192,6 +211,14 @@ true of the computation, and the note says on the element which leaves
 are a party's word, which basis rule 2 keeps apart; FG-11 already holds
 the gap. B drops a hash that is right whenever the pointers are; C
 leaves the one package hash with no claim, against O-13.
+
+**Ruled (owner, 2026-12-09): B.** The main package's Merkle root:
+`sbom-tool`, `derived`, technique `merkle-root` (new), basis `measured`,
+written only when every leaf was measured. When any leaf is a Git LFS
+pointer's stated `oid`, no root is written (each file keeps its own hash
+with its own basis); an `INFO:` line may suggest `git lfs pull`. Not
+chosen: the root with `measured` and a note; a root with basis
+`declared`.
 
 ## Q6. The fixed limits of this step as settings
 
@@ -232,6 +259,13 @@ sources a reader can name, so one setting each names the reason exactly
 grouped thirty limits inside readers, where a setting per limit would
 have filled the record. If step 6 is planned before 5.2 is built, B and
 A meet.
+
+**Ruled (owner, 2026-12-09): B.** The three fixed size limits of this
+step get one run-record setting each now (`lock_file_size`,
+`pypi_answer_size`, `authors_file_size`; exact bytes; reasons
+`over-<setting>`); the two time limits (`pypi_timeout`,
+`authors_file_timeout`, 5 s) join the list of time limits that step 6
+makes. Not chosen: a grouped setting with the value `fixed`.
 
 ## Q7. Lock entries the reader skips
 
@@ -274,6 +308,18 @@ learns that the list is not the whole lock for the other causes, which
 nothing else says (no `completeness`). A widens a word ruled for limits,
 so it needs the owner's word.
 
+**Ruled (owner, 2026-12-09): A.** A package pinned at several versions:
+the conflict record of step 8 on the main package's `locked_dependency`
+field (already ruled in principle; `locked_dependencies` in older text).
+The other causes of a skipped entry (a directory or path source, a
+version per marker): `Outcome: partial` on the lock source with the new
+reason `entry-unusable` and the package in `Note`. `partial` therefore
+means: the source gave claims and not all of it was used; the reason
+says why (an `over-...` limit, or `entry-unusable`). `entry-unusable`
+is added to [../reason.md](../reason.md) and the sentence to
+[../basis.md](../basis.md#outcome-of-a-source). Not chosen: B (the
+other causes on stderr only); C.
+
 ## Q8. The names of the renamed fields
 
 Nearest rulings: [README.md](../README.md#rules-for-every-vocabulary),
@@ -293,6 +339,11 @@ scratch) are written today; the main package's originators are under
 
 Recommendation: A: one field, one key, whichever element it is on, and
 a reader of both looks up one word.
+
+**Ruled (owner, 2026-12-09): A, in the singular form** the naming
+ruling below requires. The renamed fields are `author`,
+`attribution_text`, and `package` split into `name` and `version` (the
+edge under the dependency field). Not chosen: `originators`.
 
 ## Settled by a page: no question
 
@@ -358,3 +409,34 @@ a reader of both looks up one word.
   (`package_version_key`), so an absent version moves no registry key;
   not run.
 - **Nothing under `tests/fixtures/aimodels`** was opened or listed.
+
+## Names are singular
+
+Ruled (owner, 2026-12-09), for every area, not for step 5 alone: a
+Pitloom name is always singular (snake_case), also when it holds a list
+or a map. The owner's words: "Always singular for consistency."
+
+Scope, as ruled: every key Pitloom writes into the SBOM: the provenance
+field keys and the keys of its JSON records (`field`, `setting`,
+`default`, `element`, `candidate`, `change`, `fragment`, `stand_in`).
+Python attributes are renamed only where a key is taken from the
+attribute name; config keys, CLI flags and stdout keys stay. Each key
+changes in its own area's output-change pull request; the keys of the
+`fields/2` statement and of the run record change in PR 2.3b. Not
+chosen: singular or plural by the number of values (as `pyproject.toml`
+does). Keys in pages written before this ruling are not renamed in the
+text; each page says so under its "See also".
+
+Shown to the owner as proposals and not ruled one by one (proposed):
+
+- `urls` becomes `project_url` (a field `url` exists on a model);
+- the list of source outcomes is keyed `source_outcome` (the claim key
+  `source` exists);
+- `properties.*` becomes `property.*`, with the file's own sub-keys kept
+  as read and Pitloom-made sub-keys singular (`archive_content`,
+  `label`, `tag`);
+- the camelCase keys of the artifact-metadata record become
+  `value_type`, `truncated_key`, `entry_limit`.
+
+Schema marker names such as `fields/2` were not discussed and do not
+change.

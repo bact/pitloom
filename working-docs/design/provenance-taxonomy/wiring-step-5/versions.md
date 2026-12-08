@@ -10,13 +10,17 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [dependencies.md](dependencies.md) (the step page),
 [claims.md](claims.md) (D5 and the exact pin),
-[questions.md](questions.md) (Q2, Q7),
+[questions.md](questions.md) (Q2, Q3, Q7),
 [../conflict.md](../conflict.md) ("Rules": `explicit-pin`, `latest`,
 `source-order`, `tie-break`, `no-rule`; "What is recorded"),
 [../source.md](../source.md) (rule B1: `Package: <name>==<release>`
 with `Rule: latest`),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md)
 ("Ruled for steps 5 and 6: a lookup that gave nothing").
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change.
 
 Read in the code at `5b267982`; counts from the runs of
 [inventory.md](inventory.md).
@@ -82,10 +86,10 @@ Each chooses one of several candidates and records nothing in the SBOM.
 | a lock's version over the environment's | `_resolve_version` | the note `Version resolved: Project lock file`; the environment is not read | corpus 80 | no rule unless a candidate in hand was passed over (Q2, ruled A) |
 | the environment's version over the latest release | `_resolve_version`, then `_enrich_from_pypi` | the environment note | corpus 135 | none: the latest release is no version candidate; only its licence and originator are used, and only when no installed copy filled them |
 | the first lock of the cascade | `extract/lock/cascade.py`, `apply_locked_dependencies` | the first usable source wins; a lower one present is not mentioned, except `poetry.lock` already read (`Note: supersedes poetry.lock`, with `lock-file-conflict` on stderr) | scratch `s2` | no rule: [conflict.md](../conflict.md), item 3, writes nothing for a `source-order` cascade whose later sources agree or are absent; here the lower lock was present and its list was not compared with the winner's. Equal lists are agreement; differing lists are a conflict (item 1), whose record is step 8's. Until then the claim keeps `Note: supersedes <file>` (this plan's reading; README's "Keys" lists the note only as what `Rule` replaces) |
-| a lock file over its cap, then the next source | `_lock_io.py`, `read_lock_bytes` | `WARNING: ... [over-cap]`; the next lock, or the environment, gives the versions | scratch `s3` | the lock file's outcome `refused` with the reason of its setting (Q6 for the name) |
-| a package pinned at several versions in a lock | `_pins.py`, `_document_locked_deps.py`, `_dedup_and_locked_versions` | `WARNING: ... [lock-entry-conflict]`; the package is left out | corpus 7, scratch 14 | `no-rule`, and a conflict record to write ([conflict.md](../conflict.md), "Sites of rules 9 and 10", under item 1); the package is in no element, so the record can sit only on the held field `locked_dependencies` of the main package: Q7 |
-| a lock entry with a directory, path or per-marker source | the lock readers | `WARNING: ... [lock-entry-unusable]`; left out | corpus 3, scratch 1 | Q7 |
-| one artefact's hash of several | `select_sha256_hash` | the first by a fixed order; nothing said | every hashed package | Q3 |
+| a lock file over its cap, then the next source | `_lock_io.py`, `read_lock_bytes` | `WARNING: ... [over-cap]`; the next lock, or the environment, gives the versions | scratch `s3` | the lock file's outcome `refused` with the reason of its setting, `over-lock-file-size` (Q6, ruled 2026-12-09) |
+| a package pinned at several versions in a lock | `_pins.py`, `_document_locked_deps.py`, `_dedup_and_locked_versions` | `WARNING: ... [lock-entry-conflict]`; the package is left out | corpus 7, scratch 14 | `no-rule`, and a conflict record to write ([conflict.md](../conflict.md), "Sites of rules 9 and 10", under item 1); the package is in no element, so the record can sit only on the held field `locked_dependency` of the main package (`locked_dependencies` in older text): Q7, ruled 2026-12-09, A |
+| a lock entry with a directory, path or per-marker source | the lock readers | `WARNING: ... [lock-entry-unusable]`; left out | corpus 3, scratch 1 | `Outcome: partial` on the lock source, `Reason: entry-unusable`, the package in `Note` (Q7, ruled 2026-12-09) |
+| one artefact's hash of several | `select_sha256_hash` | the first by a fixed order; nothing said | every hashed package | no rule, no conflict record: the digests are of different files; the claim's location names the file entry used (Q3, ruled 2026-12-09, A) |
 | an author or a maintainer | `extract/dependency_authors.py`, `dependency_originator_pairs` | authors first, maintainers when there are none (read) | | `source-order` within one Core Metadata file: no record ([conflict.md](../conflict.md), "What is recorded", item 3) |
 | `Source`, else `Homepage`, for a download location; the homepage labels | `deps_originator.py`, `_resolve_metadata_url` (called from `deps_installed.py` and `deps.py`) | the first label present (read) | | step 4's ruling Q8, point 1: a fixed mapping in the user page; no record |
 | the branch of the AUTHORS file | `deps_originator.py`, `_resolve_remote_authors_file` | `HEAD`, nothing written (read) | | `Rule: default-branch` (ruled C8, [source.md](../source.md), rule C) |

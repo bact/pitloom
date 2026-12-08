@@ -17,7 +17,13 @@ step, updated to these rulings; the questions they answer in
 (the run record), [../reason.md](../reason.md),
 [../basis.md](../basis.md#outcome-of-a-source),
 [../wiring-step-4/questions.md](../wiring-step-4/questions.md) (the
-rule on entries, Q8).
+rule on entries, question Q8),
+[../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular)
+(the naming ruling of 2026-12-09, for every area: a Pitloom name is
+always singular).
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling makes them singular at each output change.
 
 The owner's answers to the questions the plan of this step raised,
 given on 2026-12-08 and 2026-12-09. The plan itself (an inventory of
@@ -57,6 +63,17 @@ which leaves a dropped entry with no trace. Not checked: that the word
 fits the other areas (a lock file with entries past a limit, a file
 list of the Hub that was cut); looked at when those steps are planned.
 
+Ruled (owner, 2026-12-09), added to the ruling above, which is not
+rewritten: `partial` widens from "a limit dropped something" to "a
+limit stopped the reading of something". A limit reached inside a
+source always gives `Outcome: partial` on that source; a field that has
+a claim also says it on the claim (`not-measured` with its reason, or
+`Change: cut`). So the absence of a source record means the source was
+read in full. The definition is in
+[../basis.md](../basis.md#outcome-of-a-source); step 5 widens it once
+more (a source whose entries were not all used, question Q7 of
+[../wiring-step-5/questions.md](../wiring-step-5/questions.md)).
+
 ## A model file that is broken or of an unknown version
 
 Ruled (owner, 2026-12-08): `Outcome: failed` with `source-malformed`
@@ -71,7 +88,7 @@ values. The plan of step 4 found the same for `readme`, `keywords`,
 
 Ruled (owner; the final word of two given on the same day, given to
 the session that wrote this page and recorded, as relayed, in
-[../wiring-step-4/questions.md](../wiring-step-4/questions.md), Q8):
+[../wiring-step-4/questions.md](../wiring-step-4/questions.md), question Q8:
 such entries are dropped when the area's output changes; so is a
 conflict record that names such a field. (Ruled first for the record
 on `requires_python`, in the words "drop it. don't take it as special
@@ -123,7 +140,8 @@ list and the selection is in `Note`
 Not chosen: a filter form in the location
 (`layers[?(@.class_name=='InputLayer')]`), a second notation that a
 reader has to run. Open, to propose with the plan: the notation for an
-address inside an ONNX file, which is protobuf and not JSON.
+address inside an ONNX file, which is protobuf and not JSON (ruled
+2026-12-09: "The open points, ruled 2026-12-09", below).
 
 ## The type of an ONNX model
 
@@ -159,3 +177,67 @@ reading a type as a training technique.
   then).
 - One technique name is proposed for this step: `format-signature`
   (`derived`: a format told from the signature bytes of a file).
+
+## The open points, ruled 2026-12-09
+
+The owner's answers to OP1 to OP8 of [questions.md](questions.md), given
+on 2026-12-09 to the session that reviews the plans. Where a ruling
+changes the plan, the page that holds the plan says so.
+
+**OP1. The address inside an ONNX file.** Ruled (owner, 2026-12-09): the
+field names of `onnx.proto` joined by `/`; a repeated field by its
+index (`/metadata_props/2/value`, `/producer_name`); a key goes in
+`Note` if wanted. Not chosen: a map entry by its key (a selection, and
+`metadata_props` is a repeated list that can hold duplicate keys);
+protobuf field numbers. Recorded in [locations.md](locations.md), "ONNX".
+
+**OP2. A reason for the five `zipfile` cases (E5 to E9).** Ruled
+(owner, 2026-12-09): a new reason `tool-incompatible`, class not able: a
+library Pitloom needs is present and does not behave as Pitloom
+requires; `Note` names the library. `tool-missing` keeps its meaning
+(absent). Not chosen: widening `tool-missing`; an internal error that
+stops the run. In [../reason.md](../reason.md), "a library that is
+present and does not behave".
+
+**OP3. The technique of an ONNX type read from an `ai.onnx.ml`
+operator.** Ruled (owner, 2026-12-09): `derived`, technique
+`code-lookup` (existing), location the node,
+`/graph/node/<i>/op_type` (the first matching node). The table from
+operator to type word is the builder's, shown in the user pages. Not
+chosen: a new technique `operator-lookup`; no technique.
+
+**OP4. NumPy's constant `numpy array`.** Ruled (owner, 2026-12-09): it
+goes. One rule for every format: the type of model is written only when
+observed. The owner's note: a setting for a default value may be adopted
+later (not built now). Its cost: the same G7 elements become `missing`
+for a bare NumPy file as for a bare ONNX file.
+
+**OP5. The model's stand-in name.** Ruled (owner, 2026-12-09): a model
+with no name of its own and no file-name stem gets the name `unknown`
+and the mark `"stand_in": {"name": "stand-in-name"}` (the key is
+singular by the naming ruling of
+[../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular)),
+the same word and mark as a wheel or an sdist with no name. The format
+word as a name (`gguf`) goes at this step's output change. Not chosen:
+the format word kept with the mark; a `format-implied` claim. Owed
+before the build: check whether the name feeds an element id or a
+registry key.
+
+**OP6. A `partial` record beside a claim.** Ruled (owner, 2026-12-09): a
+limit reached inside a source always gives `Outcome: partial` on that
+source; a field that has a claim also says it on the claim
+(`not-measured` with its reason, or `Change: cut`). So the absence of a
+source record means the source was read in full. `partial` widens from
+"a limit dropped something" to "a limit stopped the reading of
+something" (step 5 widens it once more); the sentence is added above
+and to [../basis.md](../basis.md#outcome-of-a-source).
+
+**OP7. The address of the GGUF datasets.** Settled by an existing
+ruling, applied: one value from several keys of one file is one claim
+whose location is the list of keys read ([../source.md](../source.md),
+rule 4; [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#ruled-for-steps-4-and-6-a-field-from-several-keys-or-sources),
+"Ruled for steps 4 and 6").
+
+**OP8. The variant codes of the reader limits.** Settled by an existing
+ruling, applied: it follows from O-9 and O-12 of
+[../wiring-step-2/flip.md](../wiring-step-2/flip.md) as written.

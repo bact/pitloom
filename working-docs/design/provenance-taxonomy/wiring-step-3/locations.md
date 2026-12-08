@@ -15,6 +15,10 @@ claims), [rulings.md](rulings.md) ("Locations"),
 [../source.md](../source.md) (rule 6: "`Location` is a locator, not
 prose"), [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (P-4b).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
+
 A plan, not built. Every location below was read in the code of its
 site (all 84), and checked against the entries of the 27 fixture runs
 where a fixture reaches it: once, by one sub-agent, on 2026-12-08. The
@@ -71,19 +75,20 @@ Other qualifiers, not in round brackets, rewritten by the rulings
 | K1 | `<where>.config.layers[InputLayer].config.batch_shape` (the first layer whose `class_name` is `InputLayer`) | the index the reader used: `/@model_config#/config/layers/0/config/batch_shape` (HDF5, ruled example); `config.json#/config/layers/0/config/batch_shape` (Keras v3) |
 | K2 | `<where>.config.layers[<i>].build_config.input_shape` | `/@model_config#/config/layers/<i>/build_config/input_shape`; Keras v3 as K1 |
 | Q11, Q12 | `models/model.json signature.input_specs user_input` (the entries of kind `user_input`) | the list and `Note`: `models/model.json#/signature/input_specs`, `Note: kind user_input` (ruled example); Q12 `.../output_specs`, `Note: kind user_output` |
-| G9 | `general.dataset.<id>.*`, `general.datasets` (a pattern) | proposed: `general.datasets` when the array is read; for numbered keys see OP7 below |
-| O1, O3, O4 | `metadata_props.<key>`, `opset.<domain>` (a list entry picked by its key) | the index, in the ONNX notation proposed below: `/metadata_props/<i>/value`, `/opset_import/<i>/version` |
+| G9 | `general.dataset.<id>.*`, `general.datasets` (a pattern) | proposed: `general.datasets` when the array is read; for numbered keys the list of keys read (OP7, below) |
+| O1, O3, O4 | `metadata_props.<key>`, `opset.<domain>` (a list entry picked by its key) | the index, in the ONNX notation ruled below (OP1): `/metadata_props/<i>/value`, `/opset_import/<i>/version`; a key goes in `Note` if wanted |
 | KC1 | `metadata.json keras_version`, `metadata.json date_saved` | `metadata.json#/date_saved` (ruled form); the `keras_version` entry goes (`framework_version`), so the ruling's own example has no case left |
 | Q13 | `models/model.json torch_version` | goes (`framework_version`) |
 | P1 (PT2) | `data/weights/model_weights_config.json tensor_meta.sizes` | step 2's content fact (P-4b, O-4); by the ruling of question Q4 the part and a JSON Pointer, not decided here |
 | G4; P1 (ONNX) | `general.author, general.organization`; `graph.initializer, graph.sparse_initializer` | a JSON list of the keys present (ruled form); P1 is step 2's |
 
-OP7 (proposed, open): GGUF has no list to address for its numbered
-dataset keys. The model's `datasets` entry then gets no location of its
-own and `Note: numbered keys`; each dataset element keeps the exact
-keys it was read from (D2, D3, `general.dataset.<n>.name`). Not
-checked: whether the reader reads `general.dataset.count`, which would
-be an address for the whole.
+OP7 (settled by an existing ruling, applied, 2026-12-09): one value
+from several keys of one file is one claim whose location is the list
+of keys read ([rulings.md](rulings.md)). The earlier proposal of this
+page (no location of its own and `Note: numbered keys`) is replaced by
+it: the `datasets` claim takes the list of the keys read. Each dataset element keeps the exact keys it was read from
+(D2, D3, `general.dataset.<n>.name`). Not checked: whether the reader
+reads `general.dataset.count`, which would be an address for the whole.
 
 ## (b) Every location written as words
 
@@ -101,7 +106,7 @@ header names only and P1, which step 2 owns.
 | N2 | `.npy header encoding (from format version)` | `header/version[bytes 6-7]` | proposed: the value is decoded from it; the ruled notation keeps this case |
 | N3 | `.npy header` | `header/shape`, `header/descr` | proposed: the header dictionary's keys |
 | N4 | `.npz archive members` | none (a count; what is counted is told by the field) | proposed, as W4 |
-| N5 | `format type` | none (the value is a constant of the format) | proposed; OP4 |
+| N5 | `format type` | goes (the constant `numpy array` goes; OP4, ruled 2026-12-09) | - |
 | Y3 | `raw pickle format` | none | proposed |
 | Y4 | `raw pickle (fickling)` | none: the whole file | proposed |
 | Q9 | `version file` | goes (`format_version`) | - |
@@ -112,11 +117,18 @@ header names only and P1, which step 2 owns.
 | G7 | `GGUF.version`, `GGUF.tensor_count`, `GGUF.kv_count` (names the `gguf` package gives the header's own fields, no key in the file) | `header/version`, `header/tensor_count`, `header/kv_count` | proposed, by the NumPy ruling; G10's `GGUF.version` goes (`format_version`) |
 | P1 (Safetensors) | `tensor shapes (header only)` | step 2's content facts decide (P-4b, O-4) | not step 3 |
 
-## ONNX (proposed)
+## ONNX (ruled 2026-12-09)
 
-The rulings page leaves open the notation of an address inside an ONNX
+The rulings page left open the notation of an address inside an ONNX
 file, which is protobuf and not JSON, "to propose with the plan".
-Proposed (OP1 of [questions.md](questions.md)):
+Ruled (owner, 2026-12-09; OP1 of [questions.md](questions.md)): the
+field names of `onnx.proto` joined by `/`; a repeated field by its index
+(`/metadata_props/2/value`, `/producer_name`); a key goes in `Note` if
+wanted. Not chosen: a map entry by its key (a selection, and
+`metadata_props` is a repeated list with possible duplicate keys);
+protobuf field numbers. The details below are this plan's proposal
+unless marked ruled; the two marked "proposed" are not part of the
+ruling:
 
 - The field names of `onnx.proto` as the file's schema names them
   (snake_case), joined by `/`, from a leading `/` for the
@@ -124,12 +136,12 @@ Proposed (OP1 of [questions.md](questions.md)):
   `/model_version`, `/graph/name`, `/graph/input`, `/graph/output`.
 - An entry of a repeated field by its index in the file, as JSON
   Pointer does for an array: `/metadata_props/2/value`,
-  `/opset_import/0/version`, `/graph/node/17/op_type`. Where a key is
-  repeated, ONNX keeps the last, as its library does
+  `/opset_import/0/version`, `/graph/node/17/op_type`. Proposed: where
+  a key is repeated, ONNX keeps the last, as its library does
   ([../conflict.md](../conflict.md)); the index is that of the entry
   kept.
-- `~` and `/` in a name escaped as JSON Pointer does (`~0`, `~1`);
-  protobuf field names hold neither.
+- Proposed: `~` and `/` in a name escaped as JSON Pointer does (`~0`,
+  `~1`); protobuf field names hold neither.
 
 Why: one notation for every "path of names and indexes" in this step,
 the same shape as the JSON Pointer of the ruling; the names are those
@@ -156,7 +168,7 @@ after PR 3.3.
 | NumPy `.npy` | a header field at fixed bytes | `header/<field>[bytes a-b]` (proposed; only the example is ruled) | `header/version[bytes 6-7]` (ruled) |
 | NumPy `.npy` | a key of the header dictionary | `header/<key>` | `header/shape` |
 | NumPy `.npz` | a member array | its member name | `weights.npy` |
-| ONNX | a field of `ModelProto`; an entry of a repeated field | proposed above | `/graph/name`, `/metadata_props/2/value` |
+| ONNX | a field of `ModelProto`; an entry of a repeated field | ruled above (OP1) | `/graph/name`, `/metadata_props/2/value` |
 | GGUF | a key/value pair | the key as written (one flat key; its dots are part of it) | `general.name` |
 | GGUF | a field of the fixed header | `header/<field>` | `header/kv_count` |
 | GGUF | the tensor infos | `tensor_infos` | as today |

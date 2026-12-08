@@ -16,13 +16,17 @@ each becomes), [questions.md](questions.md) (what 5.2 waits for),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change.
+
 ## In order
 
 | PR | Content | Output | Waits for |
 | --- | --- | --- | --- |
 | 5.0 | the sweep learns to read dependency packages, relationships and the run record; corpus cases; every dependency case run with `--offline`; a pinned environment | none | nothing |
 | 5.1 | typed claims at the sites through `claim_entry`, printed as today's strings; `claim_entry` learns to print `Package` and a note | none | PR 4.1 merged (shared files, below) |
-| 5.2 | dependency entries in the claim form; the version `unknown` goes; hash entries; the `declared_constraint` entry goes; source outcomes of lookups and lock files; `network_access` and the new settings; renamed fields; docs, skills, tests, CHANGELOG, format-gap ledger | changes | the six open questions (Q1, Q2 ruled 2026-12-09); the proposed names registered; PR 4.2 merged |
+| 5.2 | dependency entries in the claim form; the version `unknown` goes; hash entries; the `declared_constraint` entry goes; source outcomes of lookups and lock files; `network_access` and the new settings; renamed fields; docs, skills, tests, CHANGELOG, format-gap ledger | changes | nothing open in questions.md (all eight ruled 2026-12-09); the proposed names registered; PR 4.2 merged |
 
 No release from `main` in between, as for every step.
 
@@ -63,8 +67,8 @@ of a conflict candidate, every licence entry.
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
 rulings and the proposals of [claims.md](claims.md) (no builder exists),
-trimmed to the keys that matter, JSON keys snake_case. Where a question
-is open, the recommended option is drawn and marked.
+trimmed to the keys that matter, JSON keys snake_case. All eight questions
+are ruled (2026-12-09): the ruled option is drawn.
 
 **(a) The lock list on the main package** (`real-world-locks/uv/flask-3.1.3`):
 
@@ -132,14 +136,14 @@ before  "dependencies": {"method": "resolved_lockfile", "note": "supersedes poet
         "declared_constraint": {"note": "colorama==0.4.6"}
 after   "dependencies": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "asserter": "originator", "basis": "declared", "note": "supersedes poetry.lock"}   (Q1, ruled A)
         "version": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "location": "version", "asserter": "originator", "basis": "declared"}
-        "verified_using": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "location": "packages[<i>].wheels[<j>].hashes.sha256", "asserter": "other-party", "basis": "declared"}   (Q3, recommended A: no rule, no record)
+        "verified_using": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "location": "packages[<i>].wheels[<j>].hashes.sha256", "asserter": "other-party", "basis": "declared"}   (Q3, ruled A: no rule, no record; the location names the file entry used)
 ```
 
 **(i) The authors of a dependency** (`loom env`, `pipdeptree`):
 
 ```text
 before  "originatedBy": {"method": "parsed_author_list", "package": "pipdeptree", "source": "deployed package metadata"}
-after   "authors": {"source": "deployed package metadata", "kind": "environment", "package": "pipdeptree", "location": "Author-email", "asserter": "originator", "method": "parsed", "technique": "list-split", "basis": "declared"}   (Q8)
+after   "author": {"source": "deployed package metadata", "kind": "environment", "package": "pipdeptree", "location": "Author-email", "asserter": "originator", "method": "parsed", "technique": "list-split", "basis": "declared"}   (Q8, ruled: the field is `author`)
 ```
 
 The header that gave the authors is not in today's output; the reader
@@ -149,7 +153,7 @@ knows it (`dependency_originator_pairs`) and has to pass it on.
 
 ```text
 before  "software_attributionText": {"note": "Fetched from AUTHORS at https://github.com/numpy/numpy"}
-after   "attribution_text": {"asserter": "sbom-tool", "method": "synthesized", "technique": "reference-sentence", "basis": "inferred"}   (Q8 for the name)
+after   "attribution_text": {"asserter": "sbom-tool", "method": "synthesized", "technique": "reference-sentence", "basis": "inferred"}   (Q8, ruled)
 ```
 
 **(k) A package of an environment** (`loom env`, `pipdeptree`):
@@ -169,14 +173,24 @@ after   "name": {"source": "s4demo.libs/libfoo-1a2b3c.so", "kind": "artifact-nam
 ```
 
 **(m) The main package's hash** (`projects/sampleproject-setuptools`
-and the like, 10 in the corpus): a new entry as in Q5, recommended A.
+and the like, 10 in the corpus): a new entry; Q5 ruled B: written only
+when every leaf was measured, and none when a leaf is a Git LFS
+pointer's stated `oid`.
 
 **(n) The run record**: `"network_access": "off"` in `settings`;
-`package_url` and `primary_purpose` in `defaults`; the limits as Q6
-rules them.
+`package_url` and `primary_purpose` in `defaults`; the settings
+`lock_file_size`, `pypi_answer_size` and `authors_file_size` (Q6, ruled
+B; the two time limits join step 6's list).
 
 **(o) A failed lookup, online** (none in an offline run): the package's
 `sources` gains `Source: PyPI JSON API | Kind: registry | Package: <name> | Outcome: failed | Reason: over-pypi-timeout`.
+
+**(p) A lock entry that cannot be used** (a directory or path source, a
+version per marker): the lock source gains `Source: pylock.toml | Kind:
+lock-file | Outcome: partial | Reason: entry-unusable | Note: <package>`
+(Q7, ruled A). A package pinned at several versions is not this record:
+it is step 8's conflict record on the main package's `locked_dependency`
+field.
 
 Also changed in 5.2, with no example: `minimal` must keep what it keeps
 today ([../wiring-step-2/flip.md](../wiring-step-2/flip.md), R-3). Lock
@@ -194,7 +208,7 @@ Faults seen and not part of the form; each needs its own issue or PR:
 - reading `info.version` of the latest release for `Package:
   <name>==<release>`;
 - a lock's own graph edges (finding 6);
-- comparing a lock hash with the index's (Q4);
+- comparing a lock hash with the index's (Q4, ruled 2026-12-09: planned work in `roadmap.md`);
 - the AUTHORS fetch at `HEAD` with a 64 KiB cut (finding 5), beyond
   recording it.
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,6 +72,8 @@ review before each release tag. See
   document id from typed facts only (ids change once, then). See
   [README.md](provenance-taxonomy/README.md) and hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md).
+- [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
+  needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A file of several texts gives the licence its own name declares**
   (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).

@@ -17,6 +17,10 @@ environment fields; a lock file's two kinds of statement),
 [../source.md](../source.md) (kinds; rule B1, `Package`),
 [../method.md](../method.md), [../basis.md](../basis.md).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change.
+
 Techniques are the constants of `src/pitloom/core/claim/_techniques.py`
 by name; "new, proposed" means not registered and not ruled. Every row
 was derived by reading the code and the pages; no claim was built and
@@ -55,9 +59,9 @@ Notes on the rows:
 - **Field names.** By rule 3 of [README.md](../README.md#rules-for-every-vocabulary)
   a field name is snake_case and Pitloom's own. Today's keys
   `originatedBy` and `software_attributionText` are SPDX property names,
-  and `package` names no field. The names proposed here, `authors` (as
-  on the main package), `attribution_text`, and `name` and `version` in
-  place of `package`, are asked in Q8.
+  and `package` names no field. The names ruled for them (Q8, owner,
+  2026-12-09, in the singular form of the naming ruling): `author`,
+  `attribution_text`, and `name` and `version` in place of `package`.
 - **D5 against D9.** The asserter table gives one row to "which
   versions are installed" for both `installed metadata` and
   `pipdeptree`: Pitloom's own look at the environment. So the same
@@ -85,7 +89,7 @@ Notes on the rows:
 | `dependency-tree` | `derived` | the requirements between installed distributions, as a tool reports them for one environment | new, proposed |
 | `bundled-library` | `synthesized` | a dependency taken to exist because a shared library that is no extension module is bundled in the artefact | new, proposed |
 | `reference-sentence` | `synthesized` | a sentence that names the file holding a value, written where the file was not read | new, proposed |
-| `merkle-root` | `derived` | the root of a hash tree over the hashes of an artefact's files | new, proposed (Q5) |
+| `merkle-root` | `derived` | the root of a hash tree over the hashes of an artefact's files | new; ruled 2026-12-09 (Q5): written only when every leaf was measured |
 
 Each "has a technique" so that `minimal` keeps it, as ruled for every
 other way of reading (R-3b, [flip-rulings.md](../wiring-step-2/flip-rulings.md)).
@@ -95,15 +99,23 @@ other way of reading (R-3b, [flip-rulings.md](../wiring-step-2/flip-rulings.md))
 | Name | Value | Reason that points at it | Status |
 | --- | --- | --- | --- |
 | `network_access` | `on` or `off` | none on an element (the measured page: "a run-wide `refused` said once") | ruled |
-| `pypi_timeout` | `5 s`, fixed | `over-pypi-timeout`, on a `failed` outcome | name proposed (O-17); one setting per limit or grouped: Q6 |
-| lock file size | `52428800 B`, fixed | a `refused` outcome of the lock file | Q6 |
-| PyPI answer size | `52428800 B`, fixed (`fetch_json`'s default) | a `failed` or `refused` lookup | Q6 |
-| AUTHORS fetch time and size | `5 s`; `65536 B` | a `failed` outcome; a `partial` outcome with `Change: cut` | Q6 |
+| `pypi_timeout` | `5 s`, fixed | `over-pypi-timeout`, on a `failed` outcome | name proposed (O-17); joins the list of time limits that step 6 makes (Q6, ruled 2026-12-09) |
+| `lock_file_size` | `52428800 B` | `over-lock-file-size`, a `refused` outcome of the lock file | ruled 2026-12-09 (Q6): one setting each |
+| `pypi_answer_size` | `52428800 B` (`fetch_json`'s default) | `over-pypi-answer-size`, a `failed` or `refused` lookup | ruled 2026-12-09 (Q6) |
+| `authors_file_timeout`; `authors_file_size` | `5 s`; `65536 B` | `over-authors-file-timeout`, a `failed` outcome; `over-authors-file-size`, a `partial` outcome with `Change: cut` | the time limit joins step 6's list; the size is one setting (Q6, ruled 2026-12-09) |
 | defaults `package_url`, `primary_purpose` | records with no source | | ruled; names proposed |
 
 The element that carries a lock file's outcome is the main package (its
 `locked_dependencies` claim names the file): a reading, since the lock
 feeds the dependency packages too and no page says which element.
+
+A lock entry that cannot be used (a directory or path source, a version
+per marker) gives `Outcome: partial` on the lock source with the reason
+`entry-unusable` and the package in `Note`; a package pinned at several
+versions is the conflict record of step 8 on the main package's
+`locked_dependency` field (Q7, ruled 2026-12-09;
+[../reason.md](../reason.md)). H4's root is written only when every
+leaf was measured (Q5, ruled 2026-12-09; [hashes.md](hashes.md)).
 
 ## The legacy lookup
 

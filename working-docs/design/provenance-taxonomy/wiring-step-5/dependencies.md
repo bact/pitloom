@@ -24,6 +24,10 @@ checked), [../wiring-step-2/content-facts.md](../wiring-step-2/content-facts.md)
 [../wiring-step-4/project-metadata.md](../wiring-step-4/project-metadata.md)
 (the step before, whose PR 4.1 is being built).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change.
+
 Status (2026-12-09): a plan. No file under `src/`, `tests/`, `docs/`,
 `skills/` or `scripts/` was changed. Read and run at commit `5b267982`
 of `main`. Line numbers and counts are of that day; check them again
@@ -142,7 +146,9 @@ this plan.
    at several versions (7 in the corpus, 14 in scratch,
    `lock-entry-conflict`), a directory or path source, a version per
    marker (3 in the corpus, `lock-entry-unusable`). The package is not
-   in the SBOM; nothing there says so. Asked as Q7.
+   in the SBOM; nothing there says so. Q7, ruled 2026-12-09: the first
+   is a conflict record of step 8; the others `Outcome: partial`,
+   `Reason: entry-unusable`.
 4. **A lock file over its size cap falls back silently in the SBOM**
    (run): a `requirements.txt` of 53 MB gives `WARNING: ... larger than
    the 52428800-byte lock-file cap; no dependency pins read [over-cap]`,
@@ -163,8 +169,10 @@ this plan.
 
 ## The owner's answers
 
-Eight questions, in [questions.md](questions.md); two answered (Q1,
-Q2, owner, 2026-12-09), six open. The
-conversion (PR 5.1) needs none of them as long as its claims fit today's
-legacy rows; the output change (PR 5.2) needs the six open ones, and the names
-marked "proposed" in [claims.md](claims.md).
+Eight questions, in [questions.md](questions.md); all answered by the
+owner on 2026-12-09 (Q1 and Q2 first, then Q3 to Q8). The conversion
+(PR 5.1) needs none of them as long as its claims fit today's legacy
+rows; the output change (PR 5.2) follows the eight rulings, and the
+names marked "proposed" in [claims.md](claims.md) remain to be ruled.
+The naming ruling ("Names are singular", last section of
+[questions.md](questions.md)) holds for every area.

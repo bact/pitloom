@@ -18,6 +18,10 @@ See also: [rulings.md](rulings.md) (the owner's rulings for this step),
 [../wiring-step-4/project-metadata.md](../wiring-step-4/project-metadata.md)
 (the plan of step 4).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
+
 Status (2026-12-09): a plan, not built, updated to the owner's rulings
 of 2026-12-08 and 2026-12-09. Step 3 wires the model readers,
 `src/pitloom/extract/ai_model/`, to the claim model: first
@@ -32,11 +36,11 @@ limits and failures, then the type of an ONNX model. It depends on PR
 |---|---|
 | [inventory.md](inventory.md) | the 84 writing sites, today's string shape, entries per site |
 | [claims.md](claims.md) | the claim each site becomes; the legacy lookup on every old word |
-| [locations.md](locations.md) | every bracket and prose location, rewritten in the ruled notation; the ONNX notation proposed |
+| [locations.md](locations.md) | every bracket and prose location, rewritten in the ruled notation; the ONNX notation (ruled 2026-12-09) |
 | [limits.md](limits.md) | every fixed limit inside the readers, and the record each gets (`refused`, `partial`, `failed`) |
 | [fields-without-entry.md](fields-without-entry.md) | model values with no entry, and entries with no value |
 | [pull-requests.md](pull-requests.md) | PR 3.0 to PR 3.5, what each needs of step 2, and the proof of each |
-| [questions.md](questions.md) | questions Q1 to Q8 with their rulings; what is still open |
+| [questions.md](questions.md) | questions Q1 to Q8 with their rulings; the open points OP1 to OP8, all ruled 2026-12-09 |
 | [rulings.md](rulings.md) | the owner's answers (2026-12-08, 2026-12-09) |
 
 ## What the rulings changed in the plan
@@ -52,9 +56,20 @@ limits and failures, then the type of an ONNX model. It depends on PR
   follows from the ruling and has no ruling of its own).
 - Locations: the part, `#` and a JSON Pointer for JSON inside another
   part; an index for one entry, the list and `Note` for several; the
-  ONNX notation proposed here ([locations.md](locations.md)).
-- The type of an ONNX model only when observed: the constant `neural
-  network` goes (PR 3.5).
+  ONNX notation ruled 2026-12-09, the field names of `onnx.proto`
+  joined by `/`, a repeated field by its index
+  ([locations.md](locations.md)).
+- The type of a model only when observed, in every format: the
+  constants `neural network` (ONNX) and `numpy array` (NumPy) go
+  (PR 3.5); an `ai.onnx.ml` operator gives the type, `derived`,
+  `code-lookup`, at `/graph/node/<i>/op_type`.
+- A limit reached inside a source always gives `Outcome: partial` on
+  that source, and the parameter count's claim (F7) gets it too;
+  `tool-incompatible` is the reason of the five `zipfile` cases
+  (E5 to E9).
+- A model with no name and no file-name stem is named `unknown` with
+  the mark `"stand_in": {"name": "stand-in-name"}`; the format word as a
+  name goes at PR 3.3.
 - Taken, not ruled: the licence entries converted here and changed in
   step 7; the technique `format-signature`.
 - Names: settings `reader_field_limit`, `reader_model_limit`; new JSON
@@ -84,7 +99,9 @@ first run.
 
 After the planned changes (expected, not run): 271 model-element
 entries in the corpus at PR 3.3 (297 less 26), the golden file 251
-strings; no `ai_typeOfModel` on the 5 ONNX elements at PR 3.5.
+strings; no `ai_typeOfModel` on the 5 ONNX elements and the 4 NumPy
+elements at PR 3.5 (the 4 NumPy: ruled 2026-12-09, not measured by the
+run that gave the 5).
 
 ## Against the first measurement
 

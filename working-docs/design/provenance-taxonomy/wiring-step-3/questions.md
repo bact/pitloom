@@ -14,6 +14,14 @@ See also: [model-readers.md](model-readers.md) (the step page),
 [claims.md](claims.md), [fields-without-entry.md](fields-without-entry.md),
 [pull-requests.md](pull-requests.md).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
+
+A bare `Qn` in these pages is a PT2 site of
+[inventory.md](inventory.md) (Q1 to Q13), unless it is written
+"question Qn" (the questions of this page, Q1 to Q8).
+
 The eight questions were drafted on 2026-12-08, before the owner
 answered them. Each keeps its facts, now short, and gets its ruling
 under it. The options that were not chosen are named in
@@ -30,16 +38,16 @@ measured pages.
 
 | Draft question | Answered by ([rulings.md](rulings.md) section) | Kind |
 | --- | --- | --- |
-| Q1 a read that stops for a fault | "A model file that is broken or of an unknown version" | ruled 2026-12-08 |
-| Q2 where a field limit's reason goes | "A source read in part: the outcome `partial`" | ruled 2026-12-08 |
-| Q3 entries for fields the SBOM does not show | "An entry is about a value the SBOM holds" | ruled 2026-12-08, confirmed 2026-12-09 |
-| Q4 a JSON document inside another part | "Locations", first ruling | ruled 2026-12-08 |
-| Q5 a location that selects | "Locations", second ruling | ruled 2026-12-08; the ONNX notation left open |
-| Q6 licence entries: step 3 or 7 | "Taken, not ruled", first item | taken, not ruled |
-| Q7 ONNX's type of model | "The type of an ONNX model" | ruled 2026-12-09 |
-| Q8 two technique names | "Taken, not ruled", second item; and the consequence of question Q3 | `format-signature` taken, not ruled; `version-generation` not needed (follows from question Q3, no ruling of its own) |
+| question Q1: a read that stops for a fault | "A model file that is broken or of an unknown version" | ruled 2026-12-08 |
+| question Q2: where a field limit's reason goes | "A source read in part: the outcome `partial`" | ruled 2026-12-08 |
+| question Q3: entries for fields the SBOM does not show | "An entry is about a value the SBOM holds" | ruled 2026-12-08, confirmed 2026-12-09 |
+| question Q4: a JSON document inside another part | "Locations", first ruling | ruled 2026-12-08 |
+| question Q5: a location that selects | "Locations", second ruling | ruled 2026-12-08; the ONNX notation ruled 2026-12-09 (OP1) |
+| question Q6: licence entries: step 3 or 7 | "Taken, not ruled", first item | taken, not ruled |
+| question Q7: ONNX's type of model | "The type of an ONNX model" | ruled 2026-12-09 |
+| question Q8: two technique names | "Taken, not ruled", second item; and the consequence of question Q3 | `format-signature` taken, not ruled; `version-generation` not needed (follows from question Q3, no ruling of its own) |
 
-## Q1. A model read that stops for a fault, not a limit
+## Question Q1. A model read that stops for a fault, not a limit
 
 Facts (read in the code, [limits.md](limits.md), E1 to E11): 11 of the
 19 "whole model" raise sites of the first measurement are no limit: a
@@ -60,10 +68,10 @@ section).
 Sorting each case is left to the build ([../reason.md](../reason.md),
 "Not checked"): a builder's choice, not an owner question. Proposed
 sort, from the code as read: E1 to E3 and E10, E11 `source-malformed`;
-E4 `format-unsupported`. E5 to E9 fit neither ruled reason (OP2
-below).
+E4 `format-unsupported`. E5 to E9 fit neither ruled reason: the new
+reason `tool-incompatible` (OP2, ruled 2026-12-09, below).
 
-## Q2. Where a field limit's reason goes
+## Question Q2. Where a field limit's reason goes
 
 Facts: the checks allow a `Reason` only on a `not-measured` claim
 (`core/claim/_check.py:267`, in `_bounds`) and none on a `used`
@@ -84,7 +92,7 @@ also has `Change: cut`; `used` keeps its rule, no record and no reason
 named the per-field entry limit, not the header walk's limit the run
 met.) Each F row of [limits.md](limits.md) now says which record it gets.
 
-## Q3. Entries for fields the SBOM does not show
+## Question Q3. Entries for fields the SBOM does not show
 
 Facts (run on the 27 fixtures, re-run 2026-12-09 on `main` 5b267982:
 same): 26 entries on 22 SBOMs are for `format_version` (16),
@@ -97,7 +105,7 @@ holds. The 26 entries are dropped at the output change of this area
 (PR 3.3, [pull-requests.md](pull-requests.md)). Such a field may get
 its value and its entry later, if an SBOM standard gets a property for
 it ([rulings.md](rulings.md);
-[../wiring-step-4/questions.md](../wiring-step-4/questions.md), Q8).
+[../wiring-step-4/questions.md](../wiring-step-4/questions.md), question Q8).
 
 It follows, with no ruling of its own: the technique
 `version-generation` (question Q8) is not needed, and the qualifier
@@ -106,7 +114,7 @@ before the build: look for a consumer of these entries (skills,
 `--enrich`, tests, the user pages); [pull-requests.md](pull-requests.md),
 PR 3.3.
 
-## Q4. A JSON document inside another part
+## Question Q4. A JSON document inside another part
 
 Facts (read; 18 sites write such a location, 11 reached by a
 fixture): Keras v3, HDF5, PT2 and Safetensors joined a part and a key
@@ -120,7 +128,7 @@ TOML's dotted keys with TOML's quoting ([rulings.md](rulings.md),
 "Locations"). Every such site is rewritten in
 [locations.md](locations.md).
 
-## Q5. A location that selects instead of addressing
+## Question Q5. A location that selects instead of addressing
 
 Facts (read): `layers[InputLayer]` (site K1), `signature.input_specs
 user_input` (sites Q11, Q12), `general.dataset.<id>.*` (site G9),
@@ -134,10 +142,10 @@ the list as the location and the selection in `Note`
 ([rulings.md](rulings.md), "Locations").
 
 Left open by the ruling: the notation of an address inside an ONNX
-file (protobuf, not JSON), "to propose with the plan". Proposed in
-[locations.md](locations.md), "ONNX (proposed)"; OP1 below.
+file (protobuf, not JSON), "to propose with the plan". Proposed, then ruled (OP1), in
+[locations.md](locations.md), "ONNX"; OP1 below (ruled 2026-12-09).
 
-## Q6. The licence entries of model files: step 3 or step 7
+## Question Q6. The licence entries of model files: step 3 or step 7
 
 Facts: five licence sites, site L1, site L2, site O3, site S3 and site
 Q5 ([inventory.md](inventory.md)); one fixture reaches one (PT2, site
@@ -150,7 +158,7 @@ this step, with no output change; their written form changes in step
 lets them stay in `legacy` until then). The owner did not object; it
 is recorded as taken, not as a ruling.
 
-## Q7. ONNX's type of model
+## Question Q7. ONNX's type of model
 
 Facts (run): 5 of 5 ONNX elements have `ai_typeOfModel` `neural
 network` and no entry; `_onnx_type_of_model` (`onnx.py:246`) returns
@@ -166,9 +174,9 @@ constant goes ([rulings.md](rulings.md), "The type of an ONNX model").
 Its cost: for an ONNX file with no card, the G7 elements MDL-009 and
 MDL-011 become `missing` unless hyperparameters or training
 information are present. PR 3.5 ([pull-requests.md](pull-requests.md))
-builds it; the technique of the observed type is OP3 below.
+builds it; the technique of the observed type is OP3 below (ruled 2026-12-09).
 
-## Q8. Two technique names
+## Question Q8. Two technique names
 
 R-3b ([../wiring-step-2/flip.md](../wiring-step-2/flip.md)) asks each
 way of reading to get a technique, named when its area is wired.
@@ -180,17 +188,24 @@ way of reading to get a technique, named when its area is wired.
   `format_version`, dropped by the ruling of question Q3; this follows
   from that ruling and has no ruling of its own.
 
-## Still open
+## The open points (all ruled 2026-12-09)
 
-Open points are numbered OP1 to OP8, apart from the question ids Q1 to
-Q8 and the site ids of [inventory.md](inventory.md). Each needs the
-owner's word before the PR named; each choice below is marked
-"proposed" where it is this plan's.
+Open points were numbered OP1 to OP8, apart from the question ids Q1 to
+Q8 and the site ids of [inventory.md](inventory.md). Each needed the
+owner's word before the PR named; each choice below was marked
+"proposed" where it was this plan's. The owner's answers, given on
+2026-12-09, are under each point and in
+[rulings.md](rulings.md), "The open points, ruled 2026-12-09".
 
 - **OP1. The address inside an ONNX file** (question Q5). Proposed in
   [locations.md](locations.md): the field names of `onnx.proto`, `/`
   between them, a repeated field by its index
   (`/metadata_props/2/value`, `/graph/name`). Needed for PR 3.3.
+  Ruled (owner, 2026-12-09): the field names of `onnx.proto` joined by
+  `/`, a repeated field by its index (`/metadata_props/2/value`,
+  `/producer_name`); a key goes in `Note` if wanted. Not chosen: a map
+  entry by its key (a selection, and `metadata_props` is a repeated
+  list with possible duplicate keys); protobuf field numbers.
 - **OP2. A reason for the five `zipfile` cases** (E5 to E9). Sorting
   each case is the builder's ([../reason.md](../reason.md) leaves it to
   the build), but neither ruled reason fits: the archive may be sound,
@@ -201,18 +216,33 @@ owner's word before the PR named; each choice below is marked
   a new reason `tool-incompatible`, class not able (a library Pitloom
   needs is present and does not work as Pitloom requires). A new word
   of the reason list needs the owner's ruling. Needed for PR 3.4.
+  Ruled (owner, 2026-12-09): a new reason `tool-incompatible`, class
+  not able: a library Pitloom needs is present and does not behave as
+  Pitloom requires; `Note` names the library. `tool-missing` keeps its
+  meaning (absent). Not chosen: widening `tool-missing`; an internal
+  error that stops the run. Added to [../reason.md](../reason.md).
 - **OP3. The technique of an ONNX type read from an `ai.onnx.ml`
   operator** (question Q7). The ruling gives the class (`derived`), not
   the technique. Proposed: `code-lookup` (an operator name looked up in
   a table of types), registered today. Also open with it: the table
   itself (which operator gives which word) and the location (proposed:
   the node, `/graph/node/<i>/op_type`). Needed for PR 3.5.
+  Ruled (owner, 2026-12-09): `derived`, technique `code-lookup`
+  (existing), location the node, `/graph/node/<i>/op_type` (the first
+  matching node). The table from operator to type word is the
+  builder's, shown in the user pages. Not chosen: a new technique
+  `operator-lookup`; no technique.
 - **OP4. NumPy's constant `numpy array`** (site N5): noted by the
   owner, not asked ([rulings.md](rulings.md), "The type of an ONNX
   model"). It is no model type and is written for every NumPy file.
   Whether the ONNX rule ("only when observed") covers it, which would
   drop it, needs the owner's word. Until then [claims.md](claims.md)
   keeps it as `synthesized`, `format-implied` (proposed).
+  Ruled (owner, 2026-12-09): the constant goes. One rule for every
+  format: the type of model is written only when observed. The owner's
+  note: a setting for a default value may be adopted later (not built
+  now). Cost: the same G7 elements become `missing` for a bare NumPy
+  file as for a bare ONNX file.
 - **OP5. The model's stand-in name** (`resolve_name`: the format word
   when there is no name and no file-name stem). The closed list of
   stand-in techniques ([../method.md](../method.md), "Stand-ins")
@@ -225,6 +255,15 @@ owner's word before the PR named; each choice below is marked
   "stand-in-name"}`, widening that technique to models) or a
   `format-implied` claim. No fixture reaches it
   ([fields-without-entry.md](fields-without-entry.md)).
+  Ruled (owner, 2026-12-09): a model with no name of its own and no
+  file-name stem gets the name `unknown` and the mark
+  `"stand_in": {"name": "stand-in-name"}` (singular by the naming
+  ruling, [../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular)),
+  the same word and mark as a wheel or sdist with no name; the format
+  word as a name (`gguf`) goes at this step's output change. Not
+  chosen: the format word kept with the mark; a `format-implied`
+  claim. Owed before the build: check whether the name feeds an element
+  id or a registry key.
 - **OP6. A `partial` record beside the parameter count's claim** (F7).
   The claim itself is ruled: `not-measured` with
   `over-reader-field-limit` ([../basis.md](../basis.md), "Outcome of a
@@ -235,10 +274,25 @@ owner's word before the PR named; each choice below is marked
   both. The alternative basis, not proposed: `lower-bound`
   ([../basis.md](../basis.md), the limit in `Budget`, never the partial
   value). Needed for PR 3.4.
+  Ruled (owner, 2026-12-09): a limit reached inside a source always
+  gives `Outcome: partial` on that source; a field that has a claim
+  also says it on the claim (`not-measured` with its reason, or
+  `Change: cut`). So F7 gets both, and the absence of a source record
+  means the source was read in full. `partial` widens from "a limit
+  dropped something" to "a limit stopped the reading of something"
+  (step 5 widens it once more); the dated sentence is in
+  [../basis.md](../basis.md#outcome-of-a-source) and
+  [rulings.md](rulings.md). The proposal "no" for F7 and the
+  alternative basis `lower-bound` are not chosen.
 - **OP7. The address of the GGUF datasets** (site G9): several
   datasets, but GGUF has no list to address for its numbered keys.
   Proposed in [locations.md](locations.md); to confirm with OP1.
   Needed for PR 3.3.
+  Settled by an existing ruling, applied: one value from several keys
+  of one file is one claim whose location is the list of keys read
+  ([../source.md](../source.md), rule 4;
+  [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#ruled-for-steps-4-and-6-a-field-from-several-keys-or-sources),
+  "Ruled for steps 4 and 6"). Not an owner question.
 - **OP8. The variant codes of the reader limits.** By O-9 and O-12 of
   [../wiring-step-2/flip.md](../wiring-step-2/flip.md), with the two
   settings in the run record the 25 limits print
@@ -246,6 +300,8 @@ owner's word before the PR named; each choice below is marked
   ([limits.md](limits.md), "Messages"). It follows from the rulings as
   written; to confirm, as it changes 25 message lines, the catalogue
   and the skills' message pages. Needed for PR 3.4.
+  Settled by an existing ruling, applied: it follows from O-9 and O-12
+  as written. Not an owner question.
 
 The wording of a limit's `Note` is no open point: the builder takes it
 from the `Cap` (proposed in [limits.md](limits.md)), and the example on

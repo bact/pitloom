@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [dependencies.md](dependencies.md) (the step page),
 [inventory.md](inventory.md) (sites H1 to H4),
-[questions.md](questions.md) (Q3, Q4, Q5),
+[questions.md](questions.md) (Q3, Q4, Q5: ruled 2026-12-09),
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (O-13: the hash
 default holds for a file and a model, and a package's hash gets its
 entry in this step), [../basis.md](../basis.md) ("Rules", rule 2: "a
@@ -18,6 +18,10 @@ hash recorded in a lock file or in `RECORD`" stays `declared`),
 [../asserter.md](../asserter.md) (a lock file's record of the
 artefact is `other-party`; a PyPI file digest is `other-party`,
 `detected`).
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change.
 
 Read in the code at `5b267982` and counted in the runs of
 [inventory.md](inventory.md). No hash has an entry today.
@@ -48,7 +52,12 @@ Read, and in part run:
   ("Steps 5 and 6 over the network"). Yet the index's answer is in hand:
   the prefetch (`_prefetch_pypi_release_infos`) fetches every
   `(name, version)` pair of the document before any package is built,
-  whatever the lock gives (read).
+  whatever the lock gives (read). Ruled (owner, 2026-12-09, Q4): step 5
+  writes one claim for the lock's hash and does not compare it with the
+  index's; the comparison is planned work in
+  [roadmap.md](../../roadmap.md). It needs a rule for a digest
+  against a set of digests, works only online, and each side picks one
+  file from a different list.
 - **Lock hash against the version: yes.** A lock hash is dropped when
   the package's chosen version differs from the lock's (an exact pin
   that won against the lock), so the hash never describes another
@@ -58,16 +67,20 @@ Read, and in part run:
   W9 of step 2), where a difference ends the run.
 - **Two artefacts' hashes: not a comparison.** The digests of a
   release's files differ by right; one is picked by a fixed order and
-  the others are dropped with no line (H1, H2, "Chosen how").
+  the others are dropped with no line (H1, H2, "Chosen how"). Ruled
+  (owner, 2026-12-09, Q3): they are not rival values for one field; no
+  `tie-break`, no conflict record; the claim's location names the file
+  entry used. The gap is FG-20 of
+  [sbom-format-gaps.md](../../sbom-format-gaps.md).
 
 ## The claim each gets
 
 | Id | Claim | Ruled by | Open |
 | --- | --- | --- | --- |
-| H1 | `Source: <lock file> \| Kind: lock-file \| Package: <name> \| Location: <the key of the chosen digest> \| Asserter: other-party \| Basis: declared`, class `read`, no technique | asserter.md (a lock's record of the artefact is `other-party`); basis.md rule 2 (`declared`); O-13 (an entry in this step) | how the chosen file is said: Q3 |
-| H2 | `Source: PyPI JSON API \| Kind: registry \| Package: <name> \| Location: urls[<n>].digests.sha256 \| Asserter: other-party \| Basis: detected`, class `read` | asserter.md field table (a PyPI file digest is `detected`) | Q3; whether it is read beside H1: Q4 |
+| H1 | `Source: <lock file> \| Kind: lock-file \| Package: <name> \| Location: <the key of the chosen digest> \| Asserter: other-party \| Basis: declared`, class `read`, no technique | asserter.md (a lock's record of the artefact is `other-party`); basis.md rule 2 (`declared`); O-13 (an entry in this step) | none: the location names the file entry used (Q3, ruled 2026-12-09) |
+| H2 | `Source: PyPI JSON API \| Kind: registry \| Package: <name> \| Location: urls[<n>].digests.sha256 \| Asserter: other-party \| Basis: detected`, class `read` | asserter.md field table (a PyPI file digest is `detected`) | none: not read beside H1 in this step (Q3, Q4, ruled 2026-12-09) |
 | H3 | `Source: <the file's path> \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: measured` | O-13: the default names a file and a model, not a package, so the bundled library's package gets the entry | none |
-| H4 | `Asserter: sbom-tool \| Method: derived \| Technique: merkle-root \| Basis: measured` (technique new, proposed), no source, on the main package | O-13 ("a Merkle root is computed from other hashes"); FG-11 of `working-docs/design/sbom-format-gaps.md` (stated leaves) | Q5 |
+| H4 | `Asserter: sbom-tool \| Method: derived \| Technique: merkle-root \| Basis: measured` (technique new), no source, on the main package, written only when every leaf was measured | O-13 ("a Merkle root is computed from other hashes"); FG-11 of `working-docs/design/sbom-format-gaps.md` (stated leaves) | none: Q5 ruled 2026-12-09, B; with a Git LFS pointer's stated `oid` as a leaf, no root is written (each file keeps its own hash with its own basis); an `INFO:` line may suggest `git lfs pull` |
 
 The location of H1 per format, as an address that does not select
 (the ruling on locations, [../wiring-step-3/rulings.md](../wiring-step-3/rulings.md),
@@ -82,8 +95,9 @@ The location of H1 per format, as an address that does not select
 | `Pipfile.lock` | `default.<name>.hashes[<j>]` |
 
 With `Package: <name>` the record is named already; the index of the
-package (`<i>`) repeats it, and Q3 asks whether the artefact's index is
-written at all. The keys were read in the five hash readers
+package (`<i>`) repeats it; the location names the file entry used (Q3,
+ruled 2026-12-09), so the artefact's index is written. The keys were
+read in the five hash readers
 (`*_hash.py`, `_hash.py`); the addresses were not produced by a run.
 
 ## What changes in the output

@@ -10,10 +10,14 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [model-readers.md](model-readers.md) (the step page),
 [claims.md](claims.md), [rulings.md](rulings.md),
-[questions.md](questions.md) (questions Q3, Q7; open points OP4, OP5),
+[questions.md](questions.md) (questions Q3, Q7; OP4 and OP5, ruled 2026-12-09),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#ruled-for-steps-3-to-5-a-value-the-tool-composes)
 (the defaults for composed values),
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (O-13).
+
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
 
 Measured on the 27 fixture SBOMs (script `no_entry_fields.py`; run
 once on 2026-12-08 and once on 2026-12-09 on `main` 5b267982, each by
@@ -37,6 +41,10 @@ cost, read in `skills/sbom-enrich/references/minimum-elements-g7.md`:
 for an ONNX file with no card, MDL-009 and MDL-011 become `missing`
 unless hyperparameters or training information are present; that
 page and the skill's reading of operators are updated with PR 3.5.
+The same holds for NumPy's constant `numpy array` (OP4, ruled
+2026-12-09): the same G7 elements become `missing` for a bare NumPy file
+as for a bare ONNX file. The owner's note: a setting for a default
+value may be adopted later (not built now).
 
 Every other property with a value has an entry for a field that feeds
 it on all 27 elements: `name`, `description`, `software_packageVersion`,
@@ -73,7 +81,7 @@ Read in the code; on the corpus where a fixture reaches it.
 
 | Site | Value | Entry today | What the value is |
 |---|---|---|---|
-| N5 | `numpy array` (4 of 4 NumPy) | `Field: format type`, a plain read | a constant of the format: `format-implied`; whether it stays at all is OP4 |
+| N5 | `numpy array` (4 of 4 NumPy) | `Field: format type`, a plain read | a constant of the format: it goes (OP4, ruled 2026-12-09: a type of model is written only when observed) |
 | Y3 | `raw pickle` (0 reached) | `Field: raw pickle format` | told from the file not being a ZIP: `format-signature` (taken, not ruled) |
 | G3, T2, T3, T5 | a word for a code (`Q4_K_M`, `supervised`) | a plain read | `derived`, `code-lookup` ([claims.md](claims.md)) |
 | K3a, N4 | a count (2 and 1 reached) | a plain read, `(count)` or `archive members` | `derived`, `element-count` |
@@ -87,13 +95,19 @@ is named for its format (`resolve_name`, `core/ai_metadata.py:510`,
 the branch at `:524`), and the reader's `name` entry is dropped. No
 fixture reaches it. The form of a stand-in mark is ruled: a map
 `stand_ins` in the `fields/2` statement
-([../wiring-step-4/questions.md](../wiring-step-4/questions.md), question Q3).
-Whether the format word is a stand-in is not: the closed list of
-stand-in techniques ([../method.md](../method.md), "Stand-ins") gives
-`stand-in-name` to the name `unknown` of a wheel and an sdist, not to a
-model's format word. Open as OP5 of [questions.md](questions.md): a
-stand-in (`"stand_ins": {"name": "stand-in-name"}`) or a
-`format-implied` claim.
+([../wiring-step-4/questions.md](../wiring-step-4/questions.md), question Q3);
+singular, `stand_in`, by the naming ruling.
+The closed list of stand-in techniques ([../method.md](../method.md),
+"Stand-ins") gives `stand-in-name` to the name `unknown` of a wheel and
+an sdist.
+
+Ruled (owner, 2026-12-09; OP5 of [questions.md](questions.md)): a model
+with no name of its own and no file-name stem gets the name `unknown`
+and the mark `"stand_in": {"name": "stand-in-name"}`, the same word and
+mark as a wheel or sdist with no name; the format word as a name
+(`gguf`) goes at this step's output change. Not chosen: the format word
+kept with the mark; a `format-implied` claim. Owed before the build:
+check whether the name feeds an element id or a registry key.
 
 ## Not checked
 

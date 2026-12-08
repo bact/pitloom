@@ -18,6 +18,11 @@ map `stand_ins`; Q4: the version `unknown` goes for dependencies in this
 step; Q5: `NOASSERTION` is no stand-in), [../method.md](../method.md)
 ("Stand-ins").
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([questions.md](questions.md#names-are-singular))
+makes them singular at each output change (the map `stand_ins` is
+`stand_in`).
+
 Counts are of the dependency packages of the runs, counted by a script
 from the SBOMs: 774 in the corpus, 174 in the environment run, 48 in
 scratch. An offline run fills a dependency's fields from the installed
@@ -72,8 +77,8 @@ in the corpus run (the environment run in brackets).
 | description | 167 (172) | 167 (172) | the installed copy's `Summary` | a claim, `installed metadata`, `originator`, `declared`, location `Summary` ("an entry in its area's step", the measured page) |
 | home page | 111 (145) | 111 (145) | the installed copy's `Home-page` or `Project-URL` labels | the same; location the header or `Project-URL` |
 | download location | 7 (11) | 7 (11) | `Download-URL` or the label `download` | the same |
-| originators | 167 (170) | 0: the entry is `originatedBy` | the installed copy; online the PyPI JSON API | the claim of D7 under the name of Q8 |
-| attribution text | 16 (6) | 0: a wrong note | a sentence or the AUTHORS file | D8 |
+| originators | 167 (170) | 0: the entry is `originatedBy` | the installed copy; online the PyPI JSON API | the claim of D7 under the field `author` (Q8, ruled 2026-12-09) |
+| attribution text | 16 (6) | 0: a wrong note | a sentence or the AUTHORS file | D8, the field `attribution_text` (Q8, ruled 2026-12-09) |
 | package URL | 774 (174) | 774 | composed | default |
 | primary purpose | 774 (174) | 774 | a constant | default |
 | copyright text | 134 not `NOASSERTION` (122) | 134 | the installed copy's licence files | step 7 |

@@ -14,6 +14,14 @@ site becomes), [rulings.md](rulings.md),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md)
 (the first measurement).
 
+Keys in this page written before 2026-12-09 are in their plural form;
+the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
+makes them singular at each output change.
+
+A bare `Qn` in these pages is a PT2 site (Q1 to Q13 below), unless it
+is written "question Qn" (the questions of [questions.md](questions.md),
+Q1 to Q8).
+
 A plan, not built. Every site below was found by a script walking the
 syntax tree of `src/pitloom/extract/ai_model/*.py` and
 `extract/ai_model/formats/*.py` on the tree of 2026-12-08, then read in
