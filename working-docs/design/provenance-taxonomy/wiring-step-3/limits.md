@@ -168,7 +168,9 @@ source record. V3 changes nothing in the output; V4 is a read failure
   apart already. Only a `ModelOverCap` whose `Cap` has a run-record
   setting records an outcome, so M1 to M8 record none yet; the key is
   `source_outcome` (ruled by the owner, 2026-12-09), not `sources`; `Note` is in the grammar
-  (`SourceOutcome.note`) and written by no case yet.
+  (`SourceOutcome.note`) and written by one case: a wheel's name over its
+  cap (`Note: wheel name, limit 255 characters`, the wording built from
+  the `Cap`).
   Left for PR 3.4: the reason `over-reader-model-limit` and the `Note`
   for a cap raised inside a reader, told from the extract limit by the
   `Cap` the exception carries; and a test that the extract limit keeps

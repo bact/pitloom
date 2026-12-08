@@ -41,16 +41,15 @@ from pitloom.core.model_extract_limit import (
 )
 from pitloom.core.run_settings import SETTING_MODEL_EXTRACT_SIZE
 from pitloom.core.temp_dirs import registered_temp_dir
-from pitloom.core.wheel_canonical_name import (
-    MAX_WHEEL_NAME_CHARS,
-    WHEEL_KIND,
-    same_wheel_name,
-    wheel_canonical_name,
-)
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
     resolve_own_dist_info,
     wheel_members,
+)
+from pitloom.extract._wheel_container import (
+    WheelContainer,
+    say_container,
+    wheel_container,
 )
 from pitloom.extract.ai_model import SNIFF_BYTES
 from pitloom.extract.ai_model.limits import (
@@ -64,7 +63,7 @@ from pitloom.extract.scanner import (
     UsageSource,
     scan_ai_models,
 )
-from pitloom.messages import SCAN_FRAME, Message, emit
+from pitloom.messages import SCAN_FRAME, Message
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import (
     Cap,
@@ -75,7 +74,6 @@ from pitloom.messages.models import (
     READER_UNSAFE_REMOTE,
     USAGE_TARGET_WHEEL,
 )
-from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
 
 log = logging.getLogger(__name__)
 
@@ -151,10 +149,6 @@ def _wheel_gate(
 
 #: The wheel's overall extraction budget, in multiples of the per-model ceiling.
 BUDGET_FACTOR = 4
-
-#: :data:`~pitloom.core.wheel_canonical_name.MAX_WHEEL_NAME_CHARS` as its
-#: warning names it.
-_NAME_CAP = Cap(MAX_WHEEL_NAME_CHARS, "character", "wheel-name")
 
 
 class _Scratch:
@@ -325,11 +319,12 @@ def _wheel_candidates(
     members: list[_Member],
     scratch: _Scratch,
     gate: ReaderGate | None,
-    container: str,
+    container: WheelContainer,
 ) -> Iterator[ModelCandidate]:
     """One :class:`ModelCandidate` per member; no member is read here. A
     source outcome names the member by its install-location name inside
-    the wheel, the wheel by *container* (:func:`_container`), never by the
+    the wheel, the wheel by *container*
+    (:func:`~pitloom.extract._wheel_container.wheel_container`), never by the
     file name as given or a local path."""
     for index, member in enumerate(members):
         name, info = member
@@ -341,43 +336,9 @@ def _wheel_candidates(
             gate=gate,
             pointer=_pointer_reader(zf, info),
             source_label=name,
-            container=container,
+            container=container.name,
+            container_note=container.note,
         )
-
-
-def _container(zf: zipfile.ZipFile, members: list[_Member], archive: str) -> str:
-    """The wheel's name in a source outcome: the file name its own metadata
-    gives (:func:`~pitloom.core.wheel_canonical_name.wheel_canonical_name`),
-    else :data:`~pitloom.core.wheel_canonical_name.WHEEL_KIND`, also for a
-    name longer than :data:`_NAME_CAP` (said with one ``WARNING:``)."""
-    canonical = wheel_canonical_name(zf, members, archive)
-    if canonical is None:
-        return WHEEL_KIND
-    if len(canonical) > _NAME_CAP.limit:
-        warn_over_cap(log, _NAME_CAP, archive, f"named {WHEEL_KIND} in the SBOM")
-        return WHEEL_KIND
-    return canonical
-
-
-def _say_container(models: list[AiModelMetadata], given: str, container: str) -> None:
-    """One ``INFO:`` when a model of the wheel has a source outcome and
-    the wheel's file name *given* names another wheel than *container*, the
-    name its metadata gives, as the ecosystem compares them
-    (:func:`~pitloom.core.wheel_canonical_name.same_wheel_name`: tags in
-    another order are the same name); none for the kind word (the wheel's
-    reader says why)."""
-    if container == WHEEL_KIND or same_wheel_name(given, container):
-        return
-    for model in models:
-        if model.source_outcome:
-            emit(
-                log,
-                WHEEL_NAME_CONFLICT,
-                logging.INFO,
-                archive=given,
-                name=container,
-            )
-            return
 
 
 def _own_dist_info(archive: str, members: list[_Member]) -> tuple[str, ...]:
@@ -422,8 +383,10 @@ def scan_wheel_for_ai_models(
 
     Members are the wheel's install-location names as
     :func:`pitloom.extract.wheel.read_wheel` records them, minus the
-    wheel's own ``.dist-info`` directory (the one its file name names, where
-    exactly one does; every member otherwise). A
+    wheel's own ``.dist-info`` directory, chosen as that function chooses
+    it (:func:`~pitloom.core.wheel_dist_info.resolve_own_dist_info`: the
+    one top-level ``.dist-info``, whatever the file name; of several, the
+    one the file name names; with none, every member is scanned). A
     model's ``distribution_path`` is that name and its ``physical_path`` the
     raw archive name.
 
@@ -461,7 +424,7 @@ def scan_wheel_for_ai_models(
             wheel_name = downloaded_as
         scratch = _Scratch(guard, max_bytes, wheel_name)
         gate = _wheel_gate(trust, gate_hint, downloaded_as)
-        container = _container(zf, all_members, wheel_name)
+        container = wheel_container(zf, all_members, wheel_name)
         try:
             models = scan_ai_models(
                 _wheel_candidates(zf, members, scratch, gate, container),
@@ -476,5 +439,5 @@ def scan_wheel_for_ai_models(
         # SBOM is written, and the line would describe one that is not.
         if gate is not None:
             gate.report()
-        _say_container(models, wheel_name, container)
+        say_container(models, wheel_name, container)
         return models

@@ -280,8 +280,8 @@ DIST_INFO_CONFLICT: Final = Message(
 #: model's source outcome names it by the name its metadata gives.
 WHEEL_NAME_LINE: Final = Line(
     level="INFO",
-    template=f"{_ARCHIVE}: not the file name its metadata gives; the SBOM "
-    "names the wheel %(name)s",
+    template=f"{_ARCHIVE}: not the file name its metadata gives; the source "
+    "outcome names the wheel %(name)s",
     since="0.26.0",
 )
 
@@ -291,15 +291,15 @@ WHEEL_NAME_CONFLICT: Final = Message(
     lines=(WHEEL_NAME_LINE,),
     summary="A wheel's file name, as given, names another wheel than the "
     "PEP 427 name its own METADATA and WHEEL give (another name, version, "
-    "build or set of tags: a renamed file). Tags in another order are the "
-    "same name.",
+    "build or set of tags: a renamed file). Tags in another order or case, "
+    "and build tags of the same number, are the same name.",
     did="Named the wheel by the name its metadata gives in the Container of "
     "a model's source outcome, so that record does not depend on the file "
     "name; the package's own provenance still names the file as given. Said "
     "once per scan, only where a model of the wheel has a source outcome.",
     effect="none",
     actor="none",
-    advice="Nothing to do; the line says which name the SBOM uses.",
+    advice="Nothing to do; the line says which name the source outcome uses.",
     subject_key="ARCHIVE",
     since="0.26.0",
 )

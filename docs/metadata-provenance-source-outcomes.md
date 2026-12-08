@@ -69,11 +69,14 @@ a wheel, its path in the installed package, and `Container` the wheel's
 file name as its own `METADATA` and `WHEEL` give it (PEP 427: name, version,
 build, tags), never the name the file was given or a local path, so a
 renamed wheel gives the same record (one `INFO: ...
-[wheel-name-conflict]` line says which name the SBOM uses). Its
-compressed tags are sorted, so it can list them in another order than the
-file name an index publishes (the same wheel: no line). A wheel whose
-metadata gives no such name, or one longer than 255 characters (said in a
-`WARNING: ... [over-cap]`), is named `wheel`; for a file of a Git URL's repository, its path in the
+[wheel-name-conflict]` line says which name the source outcome uses). Its
+compressed tags are sorted and lower-case, so it can list them in another
+order or case than the file name an index publishes (the same wheel: no
+line; nor for build tags of the same number, `01` and `1`). A wheel whose
+metadata gives no such name is named `wheel`; so is one whose name is longer
+than 255 characters, said in a `WARNING: WHEEL=... [over-cap]` line and in
+the record's `Note: wheel name, limit 255 characters`. For a file of a Git
+URL's repository, its path in the
 repository, and `Container` the repository's URL as cloned, without its
 user information or a secret parameter's value. So two
 files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that

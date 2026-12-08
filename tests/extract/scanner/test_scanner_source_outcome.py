@@ -24,7 +24,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract import scanner, scanner_wheel
+from pitloom.extract import _wheel_container, scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
@@ -46,10 +46,10 @@ _TAGS = ("py3-none-any",)
 
 
 def _refused(
-    label: str, reason: str, container: str | None = _WHEEL
+    label: str, reason: str, container: str | None = _WHEEL, note: str | None = None
 ) -> list[SourceOutcome]:
     source = SourceRef(label=label, kind="artifact-content", container=container)
-    return [SourceOutcome(source=source, outcome="refused", reason=reason)]
+    return [SourceOutcome(source=source, outcome="refused", reason=reason, note=note)]
 
 
 def _scan(wheel: Path, *, trust: bool, max_bytes: int = 1 << 20) -> AiModelMetadata:
@@ -125,7 +125,7 @@ def test_the_wheel_is_named_by_its_metadata(
     if said:
         assert lines[0] == (
             f"ARCHIVE='{given}': not the file name its metadata gives; the "
-            f"SBOM names the wheel {_WHEEL}"
+            f"source outcome names the wheel {_WHEEL}"
         )
 
 
@@ -265,6 +265,17 @@ def test_a_wheel_named_in_another_tag_order_says_nothing(
     assert "wheel-name-conflict" not in codes
 
 
+def _lower_cap(monkeypatch: pytest.MonkeyPatch, limit: int) -> None:
+    cap = Cap(limit, "character", "wheel-name", subject="WHEEL")
+    monkeypatch.setattr(_wheel_container, "_NAME_CAP", cap)
+
+
+def _said(caplog: pytest.LogCaptureFixture, code: str) -> list[str]:
+    return [
+        r.getMessage() for r in caplog.records if getattr(r, CODE_ATTR, None) == code
+    ]
+
+
 @pytest.mark.parametrize(("extra", "capped"), [(0, False), (1, True)])
 def test_a_container_longer_than_its_cap_is_the_kind_word(
     tmp_path: Path,
@@ -274,20 +285,62 @@ def test_a_container_longer_than_its_cap_is_the_kind_word(
     capped: bool,
 ) -> None:
     """A canonical name of the cap's length is written; one character more
-    is not: the container is ``wheel``, said once in an ``over-cap``
-    line."""
+    is not: the container is ``wheel``, the record's ``Note`` names the
+    limit reached, one ``over-cap`` line names the canonical name."""
     data = (_GGUF / "stories260K.gguf").read_bytes()
     wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=_TAGS)
     limit = len(_WHEEL) - extra
-    monkeypatch.setattr(
-        scanner_wheel, "_NAME_CAP", Cap(limit, "character", "wheel-name")
-    )
+    _lower_cap(monkeypatch, limit)
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)
-    container = "wheel" if capped else _WHEEL
-    assert model.source_outcome == _refused(_MEMBER, "reader-not-run", container)
-    over = [r for r in caplog.records if getattr(r, CODE_ATTR, None) == "over-cap"]
-    assert len(over) == int(capped)
+    if capped:
+        note = f"wheel name, limit {limit} characters"
+        expected = _refused(_MEMBER, "reader-not-run", "wheel", note)
+        assert outcome_string(model.source_outcome[0]).endswith(f" | Note: {note}")
+    else:
+        expected = _refused(_MEMBER, "reader-not-run")
+    assert model.source_outcome == expected
+    lines = [
+        f"WHEEL={_WHEEL}: larger than the {limit}-character wheel-name cap; "
+        "the source outcome names it wheel"
+    ]
+    assert _said(caplog, "over-cap") == lines[: int(capped)]
+
+
+def test_a_long_name_with_no_outcome_says_nothing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A wheel whose models were all read (no source outcome) writes no
+    container: its name over the cap is not said."""
+    members = {"demo/m.safetensors": safetensors_bytes()}
+    wheel = write_model_wheel(tmp_path / "w", members, tags=_TAGS)
+    _lower_cap(monkeypatch, len(_WHEEL) - 1)
+    caplog.set_level(logging.INFO)
+    assert _scan(wheel, trust=False).source_outcome == []
+    assert not _said(caplog, "over-cap")
+
+
+@pytest.mark.parametrize("capped", [False, True])
+def test_two_refused_models_say_the_name_once(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    capped: bool,
+) -> None:
+    """Two models with a source outcome in a renamed wheel: one ``INFO:``
+    for the name, or with the name over the cap one ``WARNING:`` and no
+    ``INFO:``."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    members = {"demo/a/m.gguf": data, "demo/b/m.gguf": data}
+    wheel = write_model_wheel(tmp_path / "w", members, tags=_TAGS)
+    renamed = wheel.rename(wheel.with_name("x.whl"))
+    if capped:
+        _lower_cap(monkeypatch, len(_WHEEL) - 1)
+    caplog.set_level(logging.INFO)
+    models = _scan_all(renamed)
+    assert [len(m.source_outcome) for m in models] == [1, 1]
+    assert len(_said(caplog, "over-cap")) == int(capped)
+    assert len(_said(caplog, "wheel-name-conflict")) == int(not capped)
 
 
 def test_a_renamed_wheel_scans_the_same_members(tmp_path: Path) -> None:

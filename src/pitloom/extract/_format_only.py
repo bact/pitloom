@@ -39,16 +39,18 @@ __all__ = ["format_only", "refused_source", "set_paths"]
 
 
 def refused_source(
-    label: str, reason: str, container: str | None = None
+    label: str, reason: str, container: str | None = None, note: str | None = None
 ) -> SourceOutcome:
     """The source outcome of a model file Pitloom did not read, for
     *reason* (``over-model-extract-size``, ``reader-not-run``): the file,
     named *label* (its path inside *container*, the wheel or repository
     that holds it, when there is one), as its own content (``artifact-content``),
-    ``refused``. The one builder of
+    ``refused``; *note*, the limit a name in it reached. The one builder of
     :attr:`pitloom.core.ai_metadata.AiModelMetadata.source_outcome`."""
     source = SourceRef(label=label, kind=KIND_ARTIFACT_CONTENT, container=container)
-    return SourceOutcome(source=source, outcome=OUTCOME_REFUSED, reason=reason)
+    return SourceOutcome(
+        source=source, outcome=OUTCOME_REFUSED, reason=reason, note=note
+    )
 
 
 def set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
@@ -64,13 +66,15 @@ def format_only(
     """A format-only entry: the model's file and format, no metadata read;
     with *reason*, the file's source outcome ``refused`` for it, labelled
     by :attr:`~pitloom.extract.scanner.ModelCandidate.source_label` (none:
-    the file's name) in its ``container``."""
+    the file's name) in its ``container``, with its ``container_note``."""
     stub = AiModelMetadata(format_info=AiModelFormatInfo(model_format=fmt))
     set_paths(stub.format_info, candidate)
     if reason is not None:
         label = candidate.source_label
         if label is None:  # no path inside a container known: its name
             label = PurePosixPath(candidate.distribution_path).name
-        outcome = refused_source(label, reason, candidate.container)
+        outcome = refused_source(
+            label, reason, candidate.container, candidate.container_note
+        )
         stub.source_outcome.append(outcome)
     return stub

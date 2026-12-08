@@ -200,6 +200,8 @@ class ModelCandidate:
             file name, a Git URL's repository URL), when its source outcome
             names one;
             ``None`` otherwise.
+        container_note: The ``Note`` of its source outcome: the limit a
+            name of :attr:`container` reached; ``None``: none reached.
     """
 
     distribution_path: str
@@ -211,6 +213,7 @@ class ModelCandidate:
     pointer: Callable[[], LfsPointer | None] | None = None
     source_label: str | None = None
     container: str | None = None
+    container_note: str | None = None
 
 
 @dataclass(frozen=True)
