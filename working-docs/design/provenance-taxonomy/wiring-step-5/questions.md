@@ -14,7 +14,7 @@ See also: [dependencies.md](dependencies.md) (the step page),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
 [pull-requests.md](pull-requests.md).
 
-Eight questions, none answered yet. Before each was listed these were
+Eight questions; two answered (Q1, Q2: owner, 2026-12-09), six open. Before each was listed these were
 searched (by `grep` on the words of the question and by reading the
 sections found): `source.md`, `method.md`, `basis.md`, `conflict.md`,
 `value-strength.md`, `reason.md`, `change.md`, `asserter.md`,
@@ -48,14 +48,19 @@ today (8 and 19), so an entry on a relationship can be written.
 | --- | --- |
 | A. On the dependency package, field `dependencies`, one claim per package, as today | `colorama`: `"dependencies": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", ...}` |
 | B. On the relationship element | the `dependsOn` from `pastel` to `colorama` gets `"relationship": {...}`; the package has none |
-| C. Only on the main package: its `dependencies` and `locked_dependencies` claims; a package carries none | 774 entries fewer; a reader tells a declared package from a lock-only one by finding it in neither list |
+| C. Only on the main package: its `dependencies` and `locked_dependencies` claims; a package carries none | 774 entries fewer; a reader tells a declared package from a lock-only one by finding its name in the main package's declared list or in the lock list |
 
 Recommendation: A. The element stays the place a reader looks for a
 field's source, the key is the main package's key (one key in both
 places, as O-15 asks of defaults), and a lock-only package is told from a
 declared one without a second lookup. B puts entries on 774 more
-elements and has no use outside this field; C loses which list a
-package came from, which no relationship property holds.
+elements and has no use outside this field; C makes a reader look the
+package up in two lists to learn how it came to be listed.
+
+**Ruled (owner, 2026-12-09, given to the session that reviews this
+plan): A.** The claim for a dependency edge sits on the dependency
+package, field `dependencies`, as today. The docs state the field's
+meaning: how this package came to be listed as a dependency.
 
 ## Q2. When a version claim carries `Rule: explicit-pin`
 
@@ -86,6 +91,12 @@ Recommendation: A. It writes what Pitloom did, and C would put a rule
 on claims where nothing was passed over, which the `Rule` key's
 definition excludes. B adds a read of the environment that only feeds
 a rule, and the installed copy is not the artefact the SBOM describes.
+
+**Ruled (owner, 2026-12-09, given to the session that reviews this
+plan): A.** `Rule: explicit-pin` only where two candidates were in hand
+and one was passed over. The owner accepted the reading that a lock
+version standing over a declared range it does not meet is
+`explicit-pin`. No read of the environment only to feed a rule.
 
 ## Q3. Which of a release's files the package hash is
 
@@ -172,8 +183,8 @@ project was checked for pointers).
 | C. No claim: the hash's own comment is the record, as for a project file's hash (basis rule 8) | as today |
 
 Not an option: `inferred` for the root over stated leaves. Basis rule 4
-gives an `sbom-tool` claim its basis "by method", and `derived` gives
-`measured`; `inferred` comes with `synthesized`, which a root computed
+gives an `sbom-tool` claim its basis "by method", and rule 5 says which:
+`derived` gives `measured`; `inferred` comes with `synthesized`, which a root computed
 by one rule is not ([method.md](../method.md), "Choosing the class").
 
 Recommendation: A, with the owner's word on the basis. `measured` is
@@ -187,14 +198,20 @@ leaves the one package hash with no claim, against O-13.
 Nearest rulings: O-17 of
 [flip-rulings.md](../wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record)
 (a time limit is a setting written with its unit, `30 s`, and its reason
-names it; "Not chosen: ... one word for every time limit"; `pypi_timeout`
+names it; "Not chosen: keeping `download-timeout`, one word for every
+time limit, which leaves the reader to guess the setting"; `pypi_timeout`
 proposed; "the list of time limits is made when the Hub step is
 planned"); RR-8 (a size is written exactly, in bytes); RR-2 (a setting
-is listed if and only if a reason can point at it); step 3, the measured
-page (30 fixed limits inside the model readers became two settings with
-the value `fixed`). So a grouped setting with the value `fixed` is out
-for a time limit, and a size is written exactly. Open: which limits get
-a setting in this step, and how the sizes are named.
+is listed if and only if a reason can point at it); and step 3's ruling
+on the fixed limits inside the model readers
+([../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)):
+30 such limits became two settings, `reader_field_limit` and
+`reader_model_limit`, each with the value `fixed`, the exact limit in
+the `Note` of the claim that reached it; "Not chosen: a `Limit` key, a
+setting per limit, a name per kind of limit". So O-17 excludes grouping
+for a time limit only; for a size both patterns are ruled, each for its
+case. Open: which limits get a setting in this step, and whether the
+sizes are one setting each or grouped as step 3's were.
 
 Facts (read): five fixed limits, no flag for any: the lock file's size
 (52428800 B, `_lock_io.py`), the PyPI answer's size (52428800 B,
@@ -205,11 +222,16 @@ file over its cap (scratch `s3`).
 | Option | Example |
 | --- | --- |
 | A. One setting per limit, now, named for what is limited | `lock_file_size: 52428800 B`, `pypi_answer_size: 52428800 B`, `pypi_timeout: 5 s`, `authors_file_timeout: 5 s`, `authors_file_size: 65536 B` |
-| B. The three sizes now; the two time limits proposed here and listed with the Hub's when step 6 makes the list (O-17) | `lock_file_size`, `pypi_answer_size`, `authors_file_size` now; `pypi_timeout`, `authors_file_timeout` in step 6's list |
+| B. The three sizes now, one setting each; the two time limits proposed here and listed with the Hub's when step 6 makes the list (O-17) | `lock_file_size`, `pypi_answer_size`, `authors_file_size` now; `pypi_timeout`, `authors_file_timeout` in step 6's list |
+| C. The three sizes now, grouped as step 3's were; the time limits as B | `dependency_read_size_limit: fixed`, the exact limit in the claim's or outcome's `Note` (`Note: lock file, limit 52428800 B`) |
 
 Recommendation: B. It keeps O-17's order (the list of time limits is
-the Hub step's), while every size this step can reach gets its exact
-value now. If step 6 is planned before 5.2 is built, B and A meet.
+the Hub step's), and the three sizes are few, of three different
+sources a reader can name, so one setting each names the reason exactly
+(`over-lock-file-size`), as RR-8 and O-17 want of a limit; step 3
+grouped thirty limits inside readers, where a setting per limit would
+have filled the record. If step 6 is planned before 5.2 is built, B and
+A meet.
 
 ## Q7. Lock entries the reader skips
 
@@ -279,7 +301,7 @@ a reader of both looks up one word.
 | `--offline` | `network_access` in the run record, nothing on the elements (measured page, "Ruled for steps 5 and 6") |
 | A lookup that failed; a registry that does not know the package | `failed` with its reason; nothing (same section). That a PyPI 404 is "not known" is this plan's reading; [reason.md](../reason.md) says "a 404 stays a fault" of a Hub 404 that may hide a private repository |
 | A value from the latest release | `Package: <name>==<release>`, `Rule: latest` ([source.md](../source.md), B1; [conflict.md](../conflict.md), rule 6) |
-| `Note: supersedes <file>` | no rule now: [conflict.md](../conflict.md), item 3, writes nothing for a `source-order` cascade whose later sources agree or are absent; two lists that differ are a conflict (item 1), step 8's record. README's `Rule` row only names the note as something `Rule` replaces. The note stays until step 8 (a reading) |
+| `Note: supersedes <file>` (a reading, not settled: listed here to keep it with its neighbours) | no rule now: [conflict.md](../conflict.md), item 3, writes nothing for a `source-order` cascade whose later sources agree or are absent; two lists that differ are a conflict (item 1), step 8's record. README's `Rule` row only names the note as something `Rule` replaces. The note stays until step 8 (a reading) |
 | A lock's version; a lock's hash | `originator`, `declared`; `other-party`, `declared` ([asserter.md](../asserter.md), the lock paragraph; [basis.md](../basis.md), rule 2) |
 | An installed version, the pipdeptree tree | `sbom-tool`, `measured` ([asserter.md](../asserter.md), field table, ruled 2026-11-23) |
 | A PyPI file digest | `other-party`, `detected` (same table) |

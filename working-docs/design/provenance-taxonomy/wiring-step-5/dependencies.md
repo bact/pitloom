@@ -83,7 +83,7 @@ unless marked "read" (read in the code).
 | Dependency packages | 774 (corpus), 174 (environment), 48 (scratch) |
 | Entries on dependency packages | 1946 (corpus), 350 (environment) |
 | of these by field (corpus) | `dependencies` 774, `declared_constraint` 774, `version` 215, `originatedBy` 167, `software_attributionText` 16 |
-| Entries on the main packages | 580 (corpus), the same number as step 4's run; 17 of them are this step's (`locked_dependencies`, as step 4 assigned them). The 48 `dependencies` entries are counted by step 4 (in its 430: P7, P9, P10); this step decides their form only (Q1; step 4, Q8, "said, not ruled") |
+| Entries on the main packages | 580 (corpus), the same number as step 4's run; 17 of them are this step's (`locked_dependencies`, as step 4 assigned them). The 48 `dependencies` entries are counted by step 4 (in its 430: P7, P9, P10); this step decides their form only (Q1, ruled A; step 4, Q8, "said, not ruled") |
 | Conflict records on dependencies | 0 `dependency_version` in the corpus (2 in scratch); 18 licence (step 7) |
 | Relationships main to dependency | 774: 585 `dependsOn` (scope `runtime`), 189 `hasOptionalDependency` (comment `extras: ...`); none has an entry or `completeness` |
 | Writing sites of this step | 11 entry sites (D1 to D11), 5 relationship sites, 4 hash sites with no entry |
@@ -126,10 +126,11 @@ this plan.
    Pitloom composes ("Attribution: This package includes contributions
    from additional authors detailed in the AUTHORS file at ...",
    `deps_originator.py`, `get_or_create_originator_agent`, read). The
-   same note is written with nothing fetched in four more cases (read,
+   same note is written with nothing fetched in five more cases (read,
    `_resolve_remote_authors_file`): `--content-type-method extension`, a
-   host other than `github.com` or `gitlab.com`, a repository URL that
-   is not `http` or `https`, and a fetch that failed.
+   repository URL with fewer than two path segments, a host other than
+   `github.com` or `gitlab.com`, a repository URL that is not `http` or
+   `https`, and a fetch that failed.
 2. **A registry that does not know a package cannot be told from a
    failed lookup** (read). `fetch_json` turns an HTTP 404 into
    `download-network-failed`, as any other network error
@@ -162,7 +163,8 @@ this plan.
 
 ## The owner's answers
 
-Eight questions, in [questions.md](questions.md), none answered yet. The
+Eight questions, in [questions.md](questions.md); two answered (Q1,
+Q2, owner, 2026-12-09), six open. The
 conversion (PR 5.1) needs none of them as long as its claims fit today's
-legacy rows; the output change (PR 5.2) needs all eight, and the names
+legacy rows; the output change (PR 5.2) needs the six open ones, and the names
 marked "proposed" in [claims.md](claims.md).

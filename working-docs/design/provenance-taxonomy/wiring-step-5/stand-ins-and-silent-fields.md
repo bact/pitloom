@@ -36,7 +36,7 @@ measured").
 | copyright `NOASSERTION` | `deps.py` when no copyright was found; `deps_phantom.py` | 640 | 52 | nothing | as today: the format's own word, no mark (ruled, step 4 Q5); the field is step 7's |
 | name of a bundled library (the file name's stem) | `extract/binary.py`, `find_phantom_dependencies` | 0 | 0 | the note `Phantom dependency bundled in distribution artifact` | a claim, `synthesized`, `file-name-stem` ([claims.md](claims.md), D10) |
 | version `unknown` of a bundled library | `deps_phantom.py` | 0 (scratch 1) | | nothing | no version |
-| the attribution sentence | `deps_originator.py`, `get_or_create_originator_agent` (offline; `--content-type-method extension`; a host other than `github.com` or `gitlab.com`; a URL that is not `http` or `https`; a failed fetch) | 16 | 6 | a wrong note, "Fetched from AUTHORS" | a `synthesized` claim with no source ([claims.md](claims.md), D8) |
+| the attribution sentence | `deps_originator.py`, `get_or_create_originator_agent` (offline; `--content-type-method extension`; a repository URL with fewer than two path segments; a host other than `github.com` or `gitlab.com`; a URL that is not `http` or `https`; a failed fetch) | 16 | 6 | a wrong note, "Fetched from AUTHORS" | a `synthesized` claim with no source ([claims.md](claims.md), D8) |
 | `unknown` as the scope of a contributor group's agent key | `deps_originator.py` (`repo_url or package_name or "unknown"`) | | | | not a stand-in: part of an internal key ([method.md](../method.md), "Stand-ins", "looked at and not members") |
 
 The literal `unknown` is written or read back for a dependency at these
@@ -84,7 +84,7 @@ The other way round, entries with no property:
 | Entry | Count | Why no property | After PR 5.2 |
 | --- | --- | --- | --- |
 | `declared_constraint` | 774 | SPDX 3.0.1 has no property for a requirement's version range or marker (run: of the public attributes of the bindings' `software_Package`, only `software_packageVersion` names a version; not checked against the specification text); the relationship holds the edge, its comment the extras | dropped by the rule on entries; a format-gap entry for the range |
-| `dependencies` on a dependency package | 774 | its value is the relationship (R1), held by the SBOM | kept as the edge's claim; where it sits is Q1 |
+| `dependencies` on a dependency package | 774 | its value is the relationship (R1), held by the SBOM | kept as the edge's claim; where it sits: on the dependency package (Q1, ruled A) |
 | `dependencies` and `locked_dependencies` on the main package | 48 and 17 | the lists are held as relationships | kept ("said, not ruled" in step 4, Q8; read here as held) |
 | `version` notes | 215 | a version is held | become version claims |
 

@@ -22,7 +22,7 @@ each becomes), [questions.md](questions.md) (what 5.2 waits for),
 | --- | --- | --- | --- |
 | 5.0 | the sweep learns to read dependency packages, relationships and the run record; corpus cases; every dependency case run with `--offline`; a pinned environment | none | nothing |
 | 5.1 | typed claims at the sites through `claim_entry`, printed as today's strings; `claim_entry` learns to print `Package` and a note | none | PR 4.1 merged (shared files, below) |
-| 5.2 | dependency entries in the claim form; the version `unknown` goes; hash entries; the `declared_constraint` entry goes; source outcomes of lookups and lock files; `network_access` and the new settings; renamed fields; docs, skills, tests, CHANGELOG, format-gap ledger | changes | the eight questions; the proposed names registered; PR 4.2 merged |
+| 5.2 | dependency entries in the claim form; the version `unknown` goes; hash entries; the `declared_constraint` entry goes; source outcomes of lookups and lock files; `network_access` and the new settings; renamed fields; docs, skills, tests, CHANGELOG, format-gap ledger | changes | the six open questions (Q1, Q2 ruled 2026-12-09); the proposed names registered; PR 4.2 merged |
 
 No release from `main` in between, as for every step.
 
@@ -94,7 +94,7 @@ before  "version": {"note": "Version resolved: Project lock file"}
 after   "version": {"source": "uv.lock", "kind": "lock-file", "package": "jinja2", "location": "version", "asserter": "originator", "basis": "declared"}
 ```
 
-No `rule`: nothing else was read (Q2, recommended A).
+No `rule`: nothing else was read (Q2, ruled A).
 
 **(d) A version from the environment** (scratch `s1b`, `idna`):
 
@@ -130,7 +130,7 @@ after   no entry (no element holds the value); the edge keeps hasOptionalDepende
 ```text
 before  "dependencies": {"method": "resolved_lockfile", "note": "supersedes poetry.lock", "source": "pylock.toml"}
         "declared_constraint": {"note": "colorama==0.4.6"}
-after   "dependencies": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "asserter": "originator", "basis": "declared", "note": "supersedes poetry.lock"}   (Q1, recommended A)
+after   "dependencies": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "asserter": "originator", "basis": "declared", "note": "supersedes poetry.lock"}   (Q1, ruled A)
         "version": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "location": "version", "asserter": "originator", "basis": "declared"}
         "verified_using": {"source": "pylock.toml", "kind": "lock-file", "package": "colorama", "location": "packages[<i>].wheels[<j>].hashes.sha256", "asserter": "other-party", "basis": "declared"}   (Q3, recommended A: no rule, no record)
 ```

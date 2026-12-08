@@ -34,8 +34,8 @@ string. A package of an environment takes pipdeptree's
 
 | Way | What is recorded today | Corpus (774) | Env (174) | The rule after PR 5.2 |
 | --- | --- | --- | --- | --- |
-| an exact pin in the requirement | nothing | 80 | | `parsed` from the requirement; `Rule: explicit-pin` when a lock or installed version was passed over (Q2) |
-| the lock, for a declared range | `Note: Version resolved: Project lock file` | 80 | | the lock's claim (`read`, `lock-file`, `Location: version`, `Package`); `Rule: explicit-pin` only when another candidate was passed over (Q2) |
+| an exact pin in the requirement | nothing | 80 | | `parsed` from the requirement; `Rule: explicit-pin` when a lock or installed version was passed over (Q2, ruled A) |
+| the lock, for a declared range | `Note: Version resolved: Project lock file` | 80 | | the lock's claim (`read`, `lock-file`, `Location: version`, `Package`); `Rule: explicit-pin` only when another candidate was passed over (Q2, ruled A) |
 | the lock, for a lock-only package | nothing (the `name==version` note of D4) | 326 | | the lock's claim, no rule |
 | the environment, for a declared range | `Note: Version resolved: Build-time environment (importlib.metadata)` | 135 | | `sbom-tool`, `derived`, `installed-version`, `measured` |
 | pipdeptree | nothing | | 174 | the same, `Tool: pipdeptree <version>` |
@@ -65,12 +65,12 @@ rule is `explicit-pin` or `latest` (among others). The `Rule` key holds
   with `Rule: explicit-pin`;
 - a lock and a range it does not meet: a conflict (D6 today); the
   lock's version stands; that it is `explicit-pin` too ("exact pin over
-  lock over environment") is this plan's reading of rule 4's example;
+  lock over environment") is a reading of rule 4's example, accepted by the owner (Q2, ruled A);
 - a pin and a lock that agree: agreement, recorded once (item 5);
 - a lock where nothing else was read: no selection, no rule. Today the
   code does not look at the environment once a lock gave a version, so
   whether an installed copy of another version was passed over is not
-  known (Q2).
+  known, and it is not read only to feed a rule (Q2, ruled A).
 
 ## Silent selections in this area
 
@@ -79,7 +79,7 @@ Each chooses one of several candidates and records nothing in the SBOM.
 
 | Selection | Where | Today | Seen | The record the pages ask for |
 | --- | --- | --- | --- | --- |
-| a lock's version over the environment's | `_resolve_version` | the note `Version resolved: Project lock file`; the environment is not read | corpus 80 | Q2 |
+| a lock's version over the environment's | `_resolve_version` | the note `Version resolved: Project lock file`; the environment is not read | corpus 80 | no rule unless a candidate in hand was passed over (Q2, ruled A) |
 | the environment's version over the latest release | `_resolve_version`, then `_enrich_from_pypi` | the environment note | corpus 135 | none: the latest release is no version candidate; only its licence and originator are used, and only when no installed copy filled them |
 | the first lock of the cascade | `extract/lock/cascade.py`, `apply_locked_dependencies` | the first usable source wins; a lower one present is not mentioned, except `poetry.lock` already read (`Note: supersedes poetry.lock`, with `lock-file-conflict` on stderr) | scratch `s2` | no rule: [conflict.md](../conflict.md), item 3, writes nothing for a `source-order` cascade whose later sources agree or are absent; here the lower lock was present and its list was not compared with the winner's. Equal lists are agreement; differing lists are a conflict (item 1), whose record is step 8's. Until then the claim keeps `Note: supersedes <file>` (this plan's reading; README's "Keys" lists the note only as what `Rule` replaces) |
 | a lock file over its cap, then the next source | `_lock_io.py`, `read_lock_bytes` | `WARNING: ... [over-cap]`; the next lock, or the environment, gives the versions | scratch `s3` | the lock file's outcome `refused` with the reason of its setting (Q6 for the name) |
