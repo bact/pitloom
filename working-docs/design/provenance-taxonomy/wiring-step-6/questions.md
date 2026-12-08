@@ -21,10 +21,10 @@ the folders `wiring-step-2/`, `wiring-step-3/`, `wiring-step-4/` and
 the two measured pages), then the nearest hit read. Each question cites
 that ruling and what it leaves open.
 
-Status (2026-12-09): eight of eleven are ruled (Q1 to Q8: owner,
+Status (2026-12-09): nine of eleven are ruled (Q1 to Q8 here: owner,
 2026-12-09); Q9 to Q11 are in
-[questions-9-to-11.md](questions-9-to-11.md): of Q9 the Hub half is
-ruled, the rest is open. Each ruling is under its
+[questions-9-to-11.md](questions-9-to-11.md): Q9 is ruled, Q10
+and Q11 are open. Each ruling is under its
 question: what the owner ruled, the owner's words only where they were
 noted, and apart from it what this session took or proposed. The time
 limit ruling asked before these (O-17, `hub_timeout`) is in
@@ -366,8 +366,9 @@ the commit in the download location).
 
 ## Q9 to Q11
 
-In [questions-9-to-11.md](questions-9-to-11.md) (split for size): of Q9
-the Hub half is ruled, its PyPI half, Q10 and Q11 are open.
+In [questions-9-to-11.md](questions-9-to-11.md) (split for size): Q9
+is ruled (both halves, with the run-record key `asked`); Q10 and Q11
+are open.
 
 ## Not checked
 

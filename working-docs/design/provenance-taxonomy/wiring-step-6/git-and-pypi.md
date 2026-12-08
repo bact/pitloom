@@ -84,7 +84,7 @@ changes ([README.md](../README.md#keys);
 
 | Id | At PR 6.2 |
 | --- | --- |
-| A5 | stays, as a claim on the package's `version`, beside the wheel's or sdist's own (step 4): `Source: PyPI JSON API \| Kind: registry \| Location: #/info/version` (the notation of Q2, ruled A) `\| Asserter: originator \| Basis: declared` (`info.*` row of [asserter.md](../asserter.md)), and `Rule: latest` when the URL named no version (the legacy row of `latest-release`). The spelling as given (`Normalized-From`): Q9 |
+| A5 | stays, as a claim on the package's `version`, beside the wheel's or sdist's own (step 4): `Source: PyPI JSON API \| Kind: registry \| Location: #/info/version` (the notation of Q2, ruled A) `\| Asserter: originator \| Basis: declared` (`info.*` row of [asserter.md](../asserter.md)), and `Rule: latest` when the URL named no version (the legacy row of `latest-release`). The spelling as given (`Normalized-From`) goes to the run record's `asked` (Q9, ruled) |
 | A2 | stays, as the claim of the package's `software_downloadLocation`, which becomes the exact file URL fetched (Q6, ruled C, 2026-12-09): `Source: PyPI JSON API \| Kind: registry \| Location: #/urls/<i>/url \| Asserter: other-party`, and `Rule: running-environment` when the wheel was picked among several. Today the package's download location is the project URL labelled `Source`, else `Homepage`, of the archive's metadata (`_document_main_package.py`, line 84), or none: an output value change on this route |
 | A1, A6, A7, A8 | dropped: no element holds the value |
 | A3, A4 (W9) | written in the claim form by PR 2.3b; dropped at 6.2 for the same reason (no element holds the file's digest; the package's hash is a Merkle root, with no entry by the hash default) |

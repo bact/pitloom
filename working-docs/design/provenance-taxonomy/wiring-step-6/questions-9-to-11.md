@@ -13,8 +13,8 @@ how each question was searched for first, and what was not checked),
 [remote-routes.md](remote-routes.md) (the step page),
 [pull-requests.md](pull-requests.md).
 
-Status (2026-12-09): of Q9 the Hub half is ruled (owner); its PyPI
-half, Q10 and Q11 are open.
+Status (2026-12-09): Q9 is ruled (owner; both halves, with the key
+`asked`); Q10 and Q11 are open.
 
 ## Q9. The keys of "a revision asked for, and another read"
 
@@ -84,13 +84,55 @@ model URL can name a revision (`extract/remote/_hub_url.py`,
 of each repository, not of the run (the model's files at the Hub's
 `sha`, each dataset repository at its own).
 
-Proposed by this session, not ruled: the key names, for example
-`"asked": {"container": "https://huggingface.co/owner/name",
-"revision": "main-v2"}`; that the run-record check accepts the key
-(a record with an unknown key is refused at a merge today: to verify
-at the build).
+The key and its form were ruled next (below). To verify at the
+build: that the run-record check accepts the new key (a record with
+an unknown key is refused at a merge today).
 
-Open: the PyPI half (`Normalized-From`).
+### Ruled (owner, 2026-12-09): one key `asked`, and the PyPI half
+
+Put to the owner after the Hub half, as option C of the PyPI half
+(beside A and B above), then in two forms (one key `asked`; a key per
+kind, `version` and `revision`). Ruled: "C with single `asked` key +
+`target` + the rule and criteria of redirection, and measure it".
+
+- The run record has one key `asked`, written only when the SBOM
+  differs from what was asked for; absent otherwise.
+- `target` in it is the address asked for (the Pitloom word for what
+  the user pointed at; not `container`, which on a claim says where a
+  source file sits).
+- The Hub half above takes this form:
+  `"asked": {"target": "https://huggingface.co/owner/name", "revision": "main-v2"}`.
+- The PyPI half: a version the URL spells otherwise than PyPI is kept,
+  `"asked": {"target": "https://pypi.org/project/demo/", "version": "1.0"}`;
+  the `version` claim reads `1.0.0` from the PyPI answer and carries
+  no `Note`. `Normalized-From` goes.
+- A redirect:
+  1. one that changes which repository or project was read (a rename,
+     a move, a name PyPI spells otherwise): the SBOM writes what was
+     read, and `asked` keeps the address asked for (`target` alone
+     means the address differs);
+  2. one that only changes where the bytes come from (a file host, a
+     content network, `http` to `https`): not recorded;
+  3. one refused: a source outcome `refused` with `address-refused`
+     (Q4), not `asked`.
+
+Put to the owner in the same exchange, with no objection (not ruled in
+words): `target` holds the address as asked, credentials dropped and
+nothing else changed; a soft link given as a local path writes no
+`asked` (the request was honoured, and the link's target is a path of
+the machine that ran Pitloom; a link out of the project or a dangling
+one is a source outcome); a later kind of request not honoured adds a
+field (`path`, for a Hub URL naming a file where the repository is
+read).
+
+Not chosen: A (let the spelling go), B (a `Note` on the `version`
+claim), a key per kind.
+
+Owed (the owner asked to measure): which redirects each client follows
+today and whether the final address is known (Hub, PyPI, `git`); the
+name written for a soft-linked model file. Known limit, to verify: a
+redirect followed inside `git` is not reported to Pitloom, so the
+address asked for is the one written.
 
 ## Q10. Technique names for this step
 
