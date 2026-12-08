@@ -19,8 +19,9 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
-[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (the rulings
-for wiring step 3, model readers),
+[wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the
+plan for wiring step 3, model readers) and
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (its rulings),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)

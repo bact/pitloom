@@ -58,7 +58,7 @@ was read from the code, not run.
 | Step | Area | Measured |
 | --- | --- | --- |
 | 2 | content facts: hash, size, count | this page |
-| 3 | model readers | 297 entries |
+| 3 | model readers ([plan](../wiring-step-3/model-readers.md): 84 writing sites, 26 entries dropped as no value in the SBOM; [rulings](../wiring-step-3/rulings.md)) | 297 entries |
 | 4 | project metadata ([plan](../wiring-step-4/project-metadata.md): 580 entries on 71 main packages counted as the 215 were, licence and lock entries included; 430 of them project metadata) | 215 entries |
 | 5 | dependencies and lock files | 368 entries |
 | 6 | Hub, Git and PyPI | about 19 sites |
