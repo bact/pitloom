@@ -132,8 +132,8 @@ claim), a key per kind.
 ### Measured after the ruling (2026-12-09)
 
 Read in the code on main, except the soft link, which was run (offline,
-one benign GGUF fixture). No network run: what the servers really
-answer is not measured.
+one benign GGUF fixture), and three requests to the servers (below).
+No Pitloom run over the network.
 
 | Route | Redirects today | In the SBOM today | What the ruling changes at the build |
 | --- | --- | --- | --- |
@@ -146,8 +146,34 @@ So the limit named when the question was put ("a redirect followed
 inside `git` is not reported") was wrong: Pitloom knows the final
 address on the Git route and writes it.
 
-Not determined: the redirect rules of the Hub library's own call for
-the repository's record (`model_info()`, not Pitloom's client).
+The repository's record (`model_info()`) is asked by the Hub library's
+own client, not Pitloom's. Read in the library installed here
+(`huggingface_hub` 2.5.0, `utils/_http.py`, `default_client_factory`;
+other versions in the supported range were not read): the client
+follows redirects (`follow_redirects=True`, the client library's own
+cap on hops), to any host; Pitloom sets no client of its own
+(`extract/remote/huggingface_fetch.py`, `_load_model_info`), so its
+host list does not act on this call and the final address is not
+reported to it. What Pitloom learns is the answer's `id`, which is
+enough for kind 1 (a moved repository). A hop of this call to a host
+not allowed is neither refused nor recorded: kind 3 holds for the
+files only. Already on the roadmap ("Hub API calls bypass the fetch
+policy", [roadmap.md](../../roadmap.md)); not fixed by step 6.
+
+Asked of the servers (2026-12-09, with the owner's leave to use the
+network; headers only, one name each, so a sample, not a rule):
+
+| Asked | Answer |
+| --- | --- |
+| Hub API, a model that moved (`bert-base-uncased`) | `307`, `location: /api/models/google-bert/bert-base-uncased` (the same host); followed, the answer's `id` is `google-bert/bert-base-uncased` |
+| PyPI JSON API, a name spelled otherwise (`Flask_SQLAlchemy`) | `200`, no redirect |
+| GitHub, the Git address of a repository that moved (`mitsuhiko/flask.git/info/refs`) | `200`, no redirect: the server answers under the old name |
+
+So on the Hub a move is seen through the answer's `id` (kind 1 can be
+written). On GitHub this one moved repository gave no redirect at
+all: there the address asked for is the address written, the move is
+not known to Pitloom, and `asked` is not due. The commit still pins
+the content.
 
 The soft link: a link `snap/model.gguf` to `blobs/abc123` and a plain
 copy named `model.gguf` gave byte-identical SBOMs; neither `abc123`
