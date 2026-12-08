@@ -73,7 +73,7 @@ class ChangeSteps:
     ``respelled`` or ``expanded`` step (``Tool``, one key with
     :attr:`Claim.tool` in the string). One with neither *written* nor a
     kind is never made (:attr:`Claim.change` is then ``None``): it writes
-    nothing, and the checks report it (R13)."""
+    no ``Written`` and no ``Change``, and the checks report it (R13)."""
 
     written: str | None = None
     kinds: tuple[ChangeKind, ...] = ()

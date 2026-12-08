@@ -241,8 +241,25 @@ Still open:
   `pitloom.core.project.project_relative_or_fallback`, never absolute or
   with backslashes, or the SBOM differs by operating system. Today
   `_license_claims.statement_source` uses `statement.path` as given.
-- A licence a source names without declaring it is passed over also
-  beside a concluded licence (ruled 2026-12-08): so a tie that a stated
-  id breaks lists the tied licence that lost, passed over with the
-  file's reason `tie-unbroken`; the one concluded is not listed as passed
-  over (ruled 2026-12-08).
+- Not ruled: a licence a source names without declaring it, beside a
+  concluded compound expression that holds it (`MIT OR Apache-2.0`
+  stated, a tie of `MIT` and `JSON`). The adapter compares the candidate
+  with the whole concluded expression as spelt, so `MIT` is listed as
+  passed over though it is part of what is concluded; a deprecated id
+  beside its concluded variant is listed the same way. To settle before
+  the licence area is wired: compare with the members of the expression,
+  by canonical id.
+- Before wiring: the candidates passed over keep the order of the
+  statements given, so the caller sorts the statements by a stable key,
+  or the adapter sorts the candidates by source label and value; else
+  the record's order follows the listing order.
+- `_license_claims.py` is at the size limit: the next change moves the
+  conclusion and conflict part (from `_candidate` on) to
+  `_license_claims_conflict.py`, as `_check_conflict.py` does.
+- More in the step plan:
+  [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md).
+
+Ruled (owner, 2026-12-08): a licence a source names without declaring it
+is passed over also beside a concluded licence; a tie that a stated id
+breaks lists the tied licence that lost, with the file's reason
+`tie-unbroken`, and the one concluded is not listed as passed over.
