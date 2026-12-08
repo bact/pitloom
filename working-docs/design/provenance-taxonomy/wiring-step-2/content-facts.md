@@ -63,7 +63,7 @@ was read from the code, not run.
 | 6 | Hub, Git and PyPI ([plan](../wiring-step-6/remote-routes.md): 20 Hub sites and 8 acquisition entries, run with the network stood in for; the Git route writes none) | 20 Hub sites (the first reading said about 19) |
 | 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
-| 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
+| 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release (plan: [final-switch.md](../wiring-step-9/final-switch.md)) | none |
 
 Licences come before the conflict record because 17 of the 21 conflict
 records measured are about a licence, and the typed licence modules

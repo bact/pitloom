@@ -298,6 +298,7 @@ def build_license_elements(
                 annotation_spdx_id=generate_spdx_id(
                     "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
                 ),
+                escapes=escapes,
             )
         )
 

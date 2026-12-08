@@ -108,8 +108,8 @@ _STATEMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "/statement/changes/0/before",
     ),
     "unification-fragment": (
-        {"schema": _SCHEMAS["unification"], "fragments": [_URL]},
-        "/statement/fragments/0",
+        {"schema": _SCHEMAS["unification"], "fragment": [_URL]},
+        "/statement/fragment/0",
     ),
     "fields-value-segment": (
         {"schema": _SCHEMAS["fields"], "fields": {"f": {"value": _URL}}},
