@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.creation import CreationMetadata
@@ -389,3 +390,24 @@ def test_each_outcome_is_a_comment_line_of_its_own() -> None:
         "Outcome: refused | Reason: over-model-extract-size"
     )
     assert build_provenance_comment({}) is None
+
+
+def test_a_control_or_a_lone_surrogate_is_escaped_in_both_forms() -> None:
+    """A bidi control and a lone surrogate in an outcome's ``Source``, an
+    invisible one in its ``Reason``: each is written as its escape in the
+    statement and in the comment, and the statement says it escaped one."""
+    outcome = SourceOutcome(
+        source=SourceRef(label="a\u202eb\ud800.gguf", kind="artifact-content"),
+        outcome="refused",
+        reason="reader-not-run\u200b",
+    )
+    shown = PitloomV2Encoder().encode_display({}, [outcome])
+    (text,) = json.loads(shown.text)["source_outcome"]
+    comment = build_provenance_comment({}, [outcome])
+    assert comment is not None
+    for written in (text, comment):
+        assert "Source: a\\u202eb\\ud800.gguf" in written
+        assert written.endswith("Reason: reader-not-run\\u200b")
+        assert not {"\u202e", "\u200b"} & set(written)
+    assert "\ud800" not in shown.text + comment
+    assert shown.escaped

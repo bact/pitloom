@@ -32,7 +32,7 @@ and this project adheres to
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
 - A model file not read, over `max-model-extract-bytes` or its reader not
-  run, records why as a source outcome in its provenance ([#NNN])
+  run, records why as a source outcome in its provenance ([#705])
 
 ### Fixed
 
@@ -43,11 +43,8 @@ and this project adheres to
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
-<<<<<<< HEAD
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
-=======
 [#702]: https://github.com/bact/pitloom/pull/702
->>>>>>> origin/main
+[#705]: https://github.com/bact/pitloom/pull/705
 
 ## [0.25.2] - 2026-12-03
 
