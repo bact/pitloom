@@ -150,6 +150,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `element-count` | count of array elements, archive members, layers or labels, as the part that holds them gives it; for a CRFsuite model's parameter count, the feature count of the `FEAT` chunk (`FEAT.num`), each feature storing one weight (ruled 2026-11-23) | `array_length`, `member_count`; on `main` also `one_weight_per_feature` |
 | `derived` | `packed-version` | integer decoded as a packed version | `semver_bit_packed` |
 | `derived` | `code-lookup` | a header code mapped to its documented meaning | `crfsuite_model_type` |
+| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |

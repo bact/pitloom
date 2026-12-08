@@ -23,7 +23,8 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan, not built. The order follows step 2: every writer first builds
+A plan; PR 3.0 (in part) and PR 3.1 built, not merged (section
+"Built", below). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
 No release from `main` in between, as for every step.
@@ -109,6 +110,68 @@ Proof (byte identity): the 27 fixture SBOMs bit-for-bit equal to
 `main`'s; the golden file unchanged; unit tests of the record and
 string forms of a list location and of each new word;
 `claim_problems` on a claim per new technique and reason.
+
+## Built: PR 3.0 (in part) and PR 3.1 (2026-12-09)
+
+On the branch `model-reader-typed-claims`, from `main` 4b589ae3, not
+merged. Built before PR 2.3b, as `main` has the shared printer since
+PR 694: `legacy_claim_entry(claim, LegacyForm)` prints today's string
+(the section "Why 3.1 and 3.2 need 2.3b's final shape" above predates
+it).
+
+PR 3.0, built: `SourceRef.location` takes a tuple (a JSON list in
+`claim_record`, read back by `parse_claim_record` and
+`parse_fields_statement_v2`; joined by `, ` in the string, which reads
+back as one string; `location_text`); `format-signature` (`derived`,
+no old word) and `tool-incompatible` (class not able, not provisional);
+the `hub_dataset_id` rows `GGUF name` and `GGUF location` (kind
+`artifact-content`); in `extract/ai_model/_content_claims.py`
+`model_claim` (the `(Claim, LegacyForm)` pair), `record_key_claims`
+(the claim version of `record_dict_field_provenance`; the Hub route
+keeps the old helper until step 6), `measured_claim`, `json_pointer`,
+`keys_location`, `archive_contents_claim`. Not built: the outcome `partial`, the reasons
+`over-reader-field-limit`, `over-reader-model-limit`,
+`source-malformed`, `format-unsupported` and the `outcome_problems` and
+`_bounds` changes (PR 2.4 changes the outcomes now; they wait for it,
+and no 3.1 claim needs them).
+
+PR 3.1, converted, every site of the list: GGUF G1 to G4, G6, G7, G9,
+L1, L2, D1 to D4; Safetensors S2, S3, S4 (not its `framework`), S5;
+ONNX O1 to O4, O6 to O11; the archive listing A1 (every caller). Not
+converted, by the plan: G10, O5 and S4's `framework` (no claim; the
+entries go at PR 3.3). Locations: the GGUF key as written, the header
+counts `header/version`, `header/tensor_count`, `header/kv_count`;
+`#/__metadata__/<key>` (JSON Pointer, `~0`, `~1`); ONNX by OP1,
+`/metadata_props/<i>/value` and `/opset_import/<i>/version` at the
+entry kept; G4 and G9 a list of the keys read (OP7; G9: the keys each
+kept dataset was read from, its later spellings too). G3 is `derived`,
+`code-lookup`, except a code the enum does not know (its number, read);
+O9 with the SemVer flag `packed-version`; O4 split `list-split` with
+`Change: split`; D1's name `url-path`; A1 `Change: cut` over 20 names.
+
+Deferred, with the reason (facets that need an output or model change,
+or a later PR):
+
+| Site | Facet | Why | To |
+|---|---|---|---|
+| G9 | `Change: cut` past 1000 datasets (F8) | a limit's record | 3.4 |
+| O4 | `Change: cut` past the parts bound (F6) | a limit's record | 3.4 |
+| D1 | `download_url` from the id: `Written` and `Change: respelled` | rule R9 needs a `Tool` on `respelled`; no tool is named | 3.3 |
+| O1, O3, O4 | a key in `Note` | optional by OP1; no note written | 3.3 |
+| L1, L2, O3, S3 | the licence's written form | step 7 (question Q6) | step 7 |
+
+Proof: `loom model <file> --offline`, `SOURCE_DATE_EPOCH=1767225600`,
+the 27 fixtures named one by one, three configurations (`annotation`
+`full`, `comment` `full`, `annotation` `minimal`), base (`git archive`
+of `origin/main`) and head: 81 pairs, SBOM bytes, stderr and exit code
+equal (stdout differs only by the output path); entries per site equal
+in both trees (297 on the model elements; reached converted sites: A1
+4, G1 7, G3 3, G6 29, G7 57, O1 13, O2 2, O6 4, O7 3, O10 5, O11 5, S5 5;
+S4's 5 are its `framework`); the golden file unchanged. The sites no
+fixture reaches (G2, G4, G9, L1, L2, D1 to D4, S2, S3, S4's other
+fields, O3, O4, O8, O9) are pinned by the strings of
+`tests/extract/ai_model/test_model_reader_claims*.py`, whose string
+tests pass on the base tree too and whose facets tests fail there.
 
 ## PR 3.0a: the sweep reads every model entry
 

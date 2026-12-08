@@ -102,6 +102,7 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
         "failed": "found: outcome, in the reason download-network-failed",
         "caller": "found: source kind, in the technique caller-frame",
         "split": "found: change kind (provisional), in the technique list-split",
+        "incompatible": "found: grade, in the reason tool-incompatible",
     }
 )
 
