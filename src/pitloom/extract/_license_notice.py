@@ -65,13 +65,14 @@ _HOLDER_WORDS: Final = frozenset(
 #: plain notice. ``free`` keeps ``Free Software Foundation`` in the text
 #: too: a line kept costs less than a condition lost.
 _CONDITION_WORDS: Final = frozenset(
-    "agpl bsd cc commercial confidential distributed distribution domain "
-    "educational evaluation except free gfdl gpl internal lgpl licence "
-    "licenced licences license licensed licenses licensing may military mit "
-    "mpl must nc nd no non noncommercial not only permission permitted "
+    "agpl artistic asl bsd cc cecill commercial confidential copyleft "
+    "distributed distribution domain educational epl eupl evaluation except "
+    "free gfdl gpl internal isc lgpl licence licenced licences license "
+    "licensed licenses licensing may military mit mpl must nc nd no non "
+    "noncommercial not ofl only patent patented permission permitted "
     "personal prohibited proprietary redistribute redistribution released "
     "research resale restricted rights sa secret shall subject terms under "
-    "unless use without".split()
+    "unless unlicense unlicensed use without wtfpl zlib".split()
 )
 #: A token shaped like a licence id: letters and a version after a
 #: hyphen (``Apache-2.0``, ``CC-BY-NC-4.0``, ``MIT-0``), or capitals and
@@ -80,6 +81,10 @@ _CONDITION_WORDS: Final = frozenset(
 _LICENCE_ID: Final = re.compile(
     r"[A-Za-z]{2,12}(?:-[A-Za-z]{1,12}){0,4}-\d|[A-Z]{2,12}v?\d"
 )
+#: A token shaped like a version: a number of up to three digits (a year
+#: has four), with up to three parts after a full stop, after letters or
+#: none (``2``, ``2.0``, ``Apache2``, ``v1.1``).
+_VERSION_TOKEN: Final = re.compile(r"[A-Za-z]{0,12}\d{1,3}(?:\.\d{1,3}){0,3}")
 #: Characters a token is set off by: brackets, quotes, punctuation.
 _SET_OFF: Final = "<>()[]\"',;."
 
@@ -93,6 +98,28 @@ def _is_email(token: str) -> bool:
         and "@" not in host
         and "/" not in token
     )
+
+
+def _holds_licence_token(tokens: Sequence[str]) -> bool:
+    """Whether a token of *tokens* is shaped like a licence id
+    (``GPLv3``), or like a version (``2``, ``2.0``, ``Apache2``) that has
+    letters or follows a token with a letter and either has a full stop
+    or ends the line or its clause (``Apache 2)``, ``Apache 2,``). A year
+    is none, nor a number a word follows (``Studio 54 Ltd``)."""
+    last = len(tokens) - 1
+    for index, token in enumerate(tokens):
+        core = token.strip(_SET_OFF)
+        if _LICENCE_ID.match(token.lstrip(_SET_OFF)):
+            return True
+        if not _VERSION_TOKEN.fullmatch(core):
+            continue
+        after_word = not core[0].isdigit() or (
+            index > 0 and bool(_LETTERS.search(tokens[index - 1]))
+        )
+        closes = "." in core or index == last or token[-1] in _SET_OFF
+        if after_word and closes:
+            return True
+    return False
 
 
 #: A licence file's name: a licence word alone or set off by ``-``, ``_``
@@ -113,22 +140,26 @@ def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
     else. An e-mail address (``x@y.z``) and a URL of a host alone are not
     read, nor an ``All rights reserved`` at the end. It is plain when: it
-    is no longer than 300 characters; it has no other URL; after its
-    first year (in the whole line when it has none) no sentence goes on
-    after a ``;``, ``:``, ``|``, a ``/`` or a dash after a word, or the
-    full stop of a word that is no abbreviation of a holder (``Inc.``),
-    and no token is shaped like a licence id (``Apache-2.0``, ``GPLv3``);
+    is no longer than 300 characters and has a letter; it has no other
+    URL; after its first year (in the whole line when it has none) no
+    sentence goes on after a ``;``, ``:``, ``|``, a ``/`` or a dash after
+    a word, or the full stop of a word that is no abbreviation of a
+    holder (``Inc.``); no token is shaped like a licence id
+    (``Apache-2.0``, ``GPLv3``) or a version after a word
+    (``Apache 2.0``, ``(Apache 2)``, ``Apache2``; :func:`_holds_licence_token`);
     every word in small letters is one a notice is written with (``and``,
     ``contributors``); and no word, in any case, is one of a condition or
     a licensing statement (``no``, ``only``, ``commercial``, ``licensed``,
-    ``under``, ``domain``) or a short licence name (``GPL``, ``MIT``,
-    ``NC``).
+    ``under``, ``domain``, ``patent``) or a short licence name (``GPL``,
+    ``MIT``, ``NC``, ``ISC``, ``OFL``).
 
     It errs towards "not plain": a holder in small letters is none, nor
-    one with a word of the list (``Free Software Foundation``). It is a
-    test of shape and of a word list, so a condition in words of neither
-    (``Jane Doe Keep Out``, a script with no case) passes."""
-    if len(line) > _MAX_NOTICE_LINE:
+    one with a word of the list (``Free Software Foundation``), nor one
+    that ends in a number (``Studio 54, Inc.``, ``Web3``). It is a test
+    of shape and of a word list, so a condition in words of neither
+    (``Jane Doe Keep Out``, ``Apache 2 and others``, a script with no
+    case) passes."""
+    if len(line) > _MAX_NOTICE_LINE or not _LETTERS.search(line):
         return False
     tokens = [token for token in line.split() if not _is_email(token)]
     kept = [token for token in tokens if not _HOST_URL.match(token)]
@@ -137,9 +168,7 @@ def is_plain_notice(line: str) -> bool:
     read = _RESERVED.sub("", " ".join(kept))
     year = _YEAR.search(read)
     tail = _ABBREVIATION.sub(r"\1", read[year.end() :] if year else read)
-    if _GOES_ON.search(tail) or any(
-        _LICENCE_ID.match(token.lstrip(_SET_OFF)) for token in tail.split()
-    ):
+    if _GOES_ON.search(tail) or _holds_licence_token(read.split()):
         return False
     words = _LETTERS.findall(read)
     if any(word.lower() in _CONDITION_WORDS for word in words):
