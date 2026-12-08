@@ -15,8 +15,16 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.assemble.spdx3.document import build_deployed
+from pitloom.core import claim as cm
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.extract import env as env_module
 from pitloom.extract.env import read_environment
 from pitloom.messages import code_of
+from tests.id_registry.package_ids_base import make_doc
+
+#: Today's ``package`` entry of each package of an environment.
+_PACKAGE_ENTRY = "Source: pipdeptree (deployed environment)"
 
 
 def _fake_pipdeptree_result(
@@ -235,3 +243,52 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
         ("1", "b"),
         ("2", "A"),
     ]
+
+
+def test_tree_and_package_claims_print_todays_entries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The root's ``dependencies`` is Pitloom's own look at the environment
+    (``sbom-tool``, ``measured``, ``derived``); each package's ``package``
+    is its metadata relayed (``originator``, ``declared``, read); both
+    print today's strings, through the real routes."""
+    seen: list[tuple[cm.Claim, str]] = []
+
+    def spy(claim: cm.Claim, form: LegacyForm) -> str:
+        seen.append((claim, legacy_claim_entry(claim, form)))
+        return seen[-1][1]
+
+    monkeypatch.setattr(env_module, "legacy_claim_entry", spy)
+    tree = [
+        {"package": {"key": k, "package_name": k, "installed_version": "1"}}
+        for k in ("a", "b")
+    ]
+    with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+        metadata, _tree = read_environment()
+    build_deployed(make_doc(name="env"), tree, offline=True)
+
+    assert seen == [
+        (env_module.tree_claim(), "Source: pipdeptree"),
+        *[(env_module.package_claim(), _PACKAGE_ENTRY)] * 2,
+    ]
+    assert metadata.provenance["dependencies"] == "Source: pipdeptree"
+    environment: cm.SourceKind = cm.KIND_ENVIRONMENT
+    root = env_module.tree_claim()
+    assert root.source == cm.SourceRef(label="pipdeptree", kind=environment)
+    assert (root.field, root.asserter, root.method, root.basis) == (
+        "dependencies",
+        cm.SBOM_TOOL,
+        cm.DERIVED,
+        cm.MEASURED,
+    )
+    package = env_module.package_claim()
+    assert package.source == cm.SourceRef(
+        label="pipdeptree (deployed environment)", kind=environment
+    )
+    assert (package.field, package.asserter, package.basis) == (
+        "package",
+        cm.ORIGINATOR,
+        cm.DECLARED,
+    )
+    assert cm.effective_method(package.asserter, package.method) == cm.READ
+    assert env_module.package_entry() == _PACKAGE_ENTRY

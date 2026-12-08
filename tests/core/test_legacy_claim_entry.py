@@ -356,6 +356,23 @@ def test_the_container_goes_before_the_location() -> None:
     assert legacy_claim_entry(found, LegacyForm()) == expected
 
 
+@pytest.mark.parametrize("text", ["p", "p | Method: x", "p\nq"], ids=_LABEL_IDS[2:5])
+def test_package_after_the_file_and_note_before_the_evidence(text: str) -> None:
+    """``Package`` (the claim's) after ``File``, before ``Field`` (an order
+    PR 5.2 may revisit: no entry of today has both); ``Note`` (the form's)
+    after ``Value``, before ``Evidence``; both sanitised."""
+    found, form, _expected = _w9_measured("d.tar.gz", value="v")
+    assert found.source is not None
+    located = dataclasses.replace(found.source, location="loc")
+    found = dataclasses.replace(found, package=text, source=located)
+    entry = legacy_claim_entry(found, dataclasses.replace(form, note=text))
+    clean = provenance_segment("", "Package", text)[len(" | Package: ") :]
+    assert entry == (
+        f"Source: downloaded file | File: d.tar.gz | Package: {clean} | Field: loc"
+        f" | Value: v | Note: {clean} | Evidence: measured_read"
+    )
+
+
 #: One claim per facet that fits no legacy row of its form, each passing
 #: the claim checks: (shape, the change, the form's override or ``None``).
 _MISFITS: dict[str, tuple[_Shape, dict[str, object], LegacyForm | None]] = {

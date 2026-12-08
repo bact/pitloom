@@ -16,6 +16,10 @@ each becomes), [questions.md](questions.md) (what 5.2 waits for),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool).
 
+After PR 694 (2026-12-09) the two-argument printer named `claim_entry`
+on this page is `legacy_claim_entry(claim, form)`; `claim_entry(claim)`
+prints the claim form of an area flipped.
+
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
@@ -40,20 +44,70 @@ environment changes; plus the sweep's own unit tests for each new reader.
 
 ## PR 5.1: the conversion that changes no output
 
+Status (2026-12-09): built, not merged. `LegacyForm` gained `note`;
+`claim_entry` prints `Package` (the claim's, after `File`) and `Note`
+(the form's, after `Value`). Sites converted, in the order below: D1
+(`lock_claim` in `core/lock_origin.py`; `lock_provenance` prints it, so
+every D3 copy of D1 follows), D7 (`dependency_author_claim` in
+`deps_originator.py`, called by `deps_installed.py` and `deps.py`;
+`package_provenance_source` unchanged, still the licence's), D9 and D11
+(`package_claim`, `package_entry` and `tree_claim` in `extract/env.py`).
+`split_claim` moved to `core/field_origin.py`, shared with
+`_setuptools_claims.py`. Left as planned: D2 to D6, D8, D10, every
+licence entry; H1 to H4 not built (row 5 left to 5.2). No technique
+registered: `installed-version` and `dependency-tree` are still
+proposed, so the claims carry none (as step 4 did for `call-keyword`).
+The proof, run: the offline CLI on the 73 inputs, scratch `s1`, `s1b`,
+`s2`, the wheel `s4` and `loom env`, both formats, `detail = "full"`,
+`SOURCE_DATE_EPOCH=1767225600`, on `main` (`de82e29d`) and this tree:
+156 pairs, no difference in SBOM bytes, stderr, stdout (the output
+path apart) or exit code; per tree D1 19 (one `pinned_requirements`,
+one with the supersedes note), D3 copies of D1 360, D7 343 (173
+`installed metadata`, 170 `deployed package metadata`; 30 split), D9
+174, D11 1. D7's `PyPI JSON API` label is held by unit tests (offline
+runs do not reach it).
+
+Facets deferred to 5.2, each needing an output change or a model change:
+
+| Site | Planned facet | Why not in 5.1 |
+| --- | --- | --- |
+| D1 | the note on the claim | printed from the form, as row 1 says; the claim holds it when the claim form is printed |
+| D7 | the header as location (`Author-email`, ...) | the reader returns pairs, not headers, and one pair can come from two headers (a location list: model change, as step 4's P9) |
+| D7, PyPI with no version | `Package: <name>==<release>`, `Rule: latest` | needs `info.version` read (left out of step 5) and prints new text |
+| D9 | label `pipdeptree`; `Package: <name>`; `Tool: pipdeptree <version>`; two claims (name; version `sbom-tool`, `measured`, `derived`, `installed-version`) | each prints a changed or new segment; pipdeptree's version is not read; one entry today; the technique is not registered. The 5.1 claim has the name's facets |
+| D9, R2, R3, the tree | the edge claim on each package, field `dependencies` (Q1, ruled A): `pipdeptree`, `environment`, `sbom-tool`, `measured`, `derived`, `dependency-tree` ([claims.md](claims.md), the D9 tree row) | no entry today on a package for the tree (a new entry is an output change); the technique is not registered |
+| D11 | technique `dependency-tree`; `Tool`; the claim's place | not registered; `Tool` is not printed and the version not read; by Q1 (ruled A) the tree claim sits on each dependency package, so the root's one entry moves at 5.2. In 5.1 `tree_claim` is printed on the root as today |
+
+`claim_entry` prints `Package` after `File` and before `Field`
+(`tests/core/test_legacy_entry.py` pins it); no entry of today has both,
+so the order is this PR's choice and 5.2 may revisit it.
+
+Where the pages and the code disagreed, found while building 5.1:
+
+| Point | Pages | Code (run or read) | Right side |
+| --- | --- | --- | --- |
+| Why D5 stays a string | "`claim_entry` cannot print a claim with no source" (this page before 5.1, now corrected); [claims.md](claims.md) gives D5's lock case a source | today's D5 string has no `Source` segment; a claim with a source would print one | the code: the reason is the missing segment, not a missing source ([claims.md](claims.md) corrected) |
+| D9 | two claims, name (`originator`) and version (`sbom-tool`, `measured`) | one `package` entry | both, for different times: one entry until 5.2 splits it (Q8); the 5.1 claim carries the name's facets |
+| `Package` on D9 | [claims.md](claims.md) gives the name claim `Package: <name>` | today's string has no `Package` | the page, for 5.2; in 5.1 the claim has none, else the output changes |
+| D1's note | row 1: from the form; examples (b) and (h): on the claim | built from the form | both: the form in 5.1, the claim at 5.2 |
+| D7 installed count | [inventory.md](inventory.md): 167 corpus + 7 scratch (macOS, Python 3.10.19, run at `5b267982`) | 167 corpus + 6 scratch (macOS, Python 3.10.19, the repository's `.venv`, at `de82e29d`) | neither: the corpus agrees; the scratch inputs were rebuilt from their description and the count depends on the installed versions (inventory.md, note under the site table) |
+
 Each writer builds a `Claim` and prints it through
-`claim_entry(claim, LegacyForm(method, field, evidence))`
-(`src/pitloom/core/legacy_entry.py`). Order, smallest risk first:
+`claim_entry(claim, LegacyForm(method, field, evidence, note))`
+(`src/pitloom/core/legacy_entry.py`; `note` added by 5.1, and
+`PLAIN_FORM` for an entry with none of the four). Order, smallest risk
+first:
 
 | # | Sites | Why here |
 | --- | --- | --- |
 | 1 | `core/legacy_entry.py`: print `Package` from the claim, and a `Note` from the form (a new `LegacyForm` member) | D1 (`Note: supersedes ...`) and D7 (`Package`) cannot be printed today ([claims.md](claims.md), "The legacy lookup"); the shared helper that PR 4.1 also extends |
 | 2 | D1, `core/lock_origin.py`, `lock_provenance`, from `LockOrigin` | one function, 17 + 2 entries and every lock-only package's D3 copy (326 + 34); `lock_seed_text` stays as it is: an id input, frozen |
-| 3 | D7, `deps_originator.py`, `_emit_originator_provenance`, and `deps_installed.py`, `package_provenance_source` | 167 + 170 + 7 entries; three labels from two callers. `package_provenance_source` also makes the source of a dependency's licence (`_enrich_from_installed`, `deps.py` `_enrich_from_pypi`), which step 7 owns: a merge point; 5.1 changes the function only through new callers, or both steps agree its form first |
+| 3 | D7, `deps_originator.py`, `_emit_originator_provenance` (built: a new `dependency_author_claim`, called by `deps_installed.py` and `deps.py` in place of `package_provenance_source`) | 167 + 170 + 7 entries; three labels from two callers. `package_provenance_source` is left unchanged for the licence code (`_enrich_from_installed`, `deps.py` `_enrich_from_pypi`), which step 7 owns |
 | 4 | D9 and D11, `_document_deployed.py` and `extract/env.py` | `loom env` only; D11 is a line of step 4's P16, which PR 4.1 also touches (merge point) |
 | 5 | the hash sites H1 to H4 | no entry today and none in 5.1: the claims are built and not printed, so that 5.2 only switches the printing (or left to 5.2, to keep 5.1 smaller) |
 
-Left as strings in 5.1, since `claim_entry` cannot print a claim with no
-source: D4, D5, D8, D10. D2 and D3's `Unknown source` default stay as
+Left as strings in 5.1, since today's string has no `Source` (and
+`claim_entry` refuses a claim with no source): D4, D5, D8, D10. D2 and D3's `Unknown source` default stay as
 they are until 5.2 removes them. D3 is a copy, converted where its
 string is made (D1 here; step 4's P7, P9, P10, P14, P15 in PR 4.1).
 

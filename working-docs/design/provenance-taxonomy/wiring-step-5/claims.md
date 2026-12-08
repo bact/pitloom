@@ -17,6 +17,10 @@ environment fields; a lock file's two kinds of statement),
 [../source.md](../source.md) (kinds; rule B1, `Package`),
 [../method.md](../method.md), [../basis.md](../basis.md).
 
+After PR 694 (2026-12-09) the two-argument printer named `claim_entry`
+on this page is `legacy_claim_entry(claim, form)`; `claim_entry(claim)`
+prints the claim form of an area flipped.
+
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
@@ -144,17 +148,20 @@ all runs (a script, once).
 
 What follows for PR 5.1. `claim_entry` (`core/legacy_entry.py`) checks a
 claim against `claim_problems` and the legacy rows of the form's method
-and evidence, and prints `Source`, `File`, `Field`, `Method`, `Value`
-and `Evidence` only (read). So:
+and evidence. Before PR 5.1 it printed `Source`, `File`, `Field`,
+`Method`, `Value` and `Evidence` only; PR 5.1 (built) added `Package`
+from the claim (after `File`) and `Note` from the form
+(`LegacyForm.note`, after `Value`). So:
 
-- D1 fits the `resolved_lockfile` and `pinned_requirements` rows, but
-  its `Note: supersedes ...` cannot be printed; D7 fits its rows, but its
-  `Package` cannot be printed. Both need `claim_entry` to print
-  `Package` from the claim and a note from the form: a small change to
-  the shared helper, to merge with PR 4.1 ([pull-requests.md](pull-requests.md)).
-- D4, D5, D8 and D10 are notes with no source: `claim_entry` refuses a
-  claim with no source. They stay strings in 5.1, as step 4 kept the
-  strings it could not print.
+- D1 fits the `resolved_lockfile` and `pinned_requirements` rows and
+  prints its `Note: supersedes ...` from the form; D7 fits its rows and
+  prints its `Package` from the claim (built in 5.1,
+  [pull-requests.md](pull-requests.md)).
+- D4, D5, D8 and D10 have no `Source` in today's string: a claim with a
+  source would print one, and `claim_entry` refuses a claim with none
+  (D5's lock case has a source in its claim, the table above, but
+  today's string does not). They stay strings in 5.1, as step 4 kept
+  the strings it could not print.
 - D9 and D11 fit the `environment` label rows; D9 writes `package`,
   which no claim field is: printed from a claim with field `package` in
   5.1, renamed in 5.2 (Q8).

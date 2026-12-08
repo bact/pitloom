@@ -4,8 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Which lock/pin source gave a project's locked dependencies, as typed
-facts, and the two texts made from them: the provenance string and the
-seed text of the document id.
+facts, the claim made from them (:func:`lock_claim`) and the two texts:
+the provenance string (:func:`lock_provenance`, the claim written in
+today's form) and the seed text of the document id.
+
+The claim is the project's own statement of the versions it uses:
+``originator``, ``declared``, read, no technique; the source's kind is
+``lock-file``, or ``pin-file`` for ``requirements.txt``. The ``Method``
+word and ``Note: supersedes <file>`` are today's text, printed from the
+:class:`~pitloom.core.legacy_entry.LegacyForm`.
 
 See also: :mod:`pitloom.extract.lock.cascade` (which source wins),
 :func:`pitloom.core.models.compute_doc_uuid` (what the seed text feeds).
@@ -13,11 +20,19 @@ See also: :mod:`pitloom.extract.lock.cascade` (which source wins),
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core import claim as cm
+from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 
-__all__ = ["LockOrigin", "lock_provenance", "lock_seed_text"]
+__all__ = ["LockOrigin", "lock_claim", "lock_provenance", "lock_seed_text"]
+
+#: The source kind of each ``Method`` word a lock source is read with.
+_KIND_BY_METHOD: Final[dict[str, cm.SourceKind]] = {
+    "resolved_lockfile": cm.KIND_LOCK_FILE,
+    "pinned_requirements": cm.KIND_PIN_FILE,
+}
 
 
 class LockOrigin(NamedTuple):
@@ -36,16 +51,34 @@ class LockOrigin(NamedTuple):
     supersedes: str | None = None
 
 
-def lock_provenance(origin: LockOrigin) -> str:
-    """The ``provenance["locked_dependencies"]`` string of *origin*."""
-    provenance = provenance_segment(
-        provenance_source(origin.source), "Method", origin.method
+def lock_claim(origin: LockOrigin) -> cm.Claim:
+    """The claim that *origin*'s source states ``locked_dependencies``.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *origin*'s method is no
+            lock source's (a constant of the cascade).
+    """
+    kind = _KIND_BY_METHOD.get(origin.method)
+    if kind is None:
+        raise InternalError(f"a lock source read by no known method: {origin.method}")
+    return cm.Claim(
+        field="locked_dependencies",
+        source=cm.SourceRef(label=origin.source, kind=kind),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
     )
-    if origin.supersedes is not None:
-        provenance = provenance_segment(
-            provenance, "Note", f"supersedes {origin.supersedes}"
-        )
-    return provenance
+
+
+def lock_provenance(origin: LockOrigin) -> str:
+    """The ``provenance["locked_dependencies"]`` string of *origin*:
+    :func:`lock_claim` as today's entry, ``Source: <file> | Method:
+    <method>``, then ``Note: supersedes <file>`` when it replaced one.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`lock_claim`.
+    """
+    note = None if origin.supersedes is None else f"supersedes {origin.supersedes}"
+    return legacy_claim_entry(lock_claim(origin), LegacyForm(origin.method, note=note))
 
 
 def lock_seed_text(origin: LockOrigin) -> str:

@@ -5,6 +5,12 @@
 
 """Originator resolution for dependency enrichment.
 
+The ``originatedBy`` entry is a typed claim (:func:`dependency_author_claim`)
+written as today's string through
+:func:`~pitloom.core.legacy_entry.claim_entry`: the package's own metadata,
+relayed (``originator``, ``declared``), read, or ``parsed`` with
+``list-split`` when the fields name several people.
+
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
 to populate a dependency package's ``originatedBy``.
 """
@@ -17,7 +23,7 @@ import re
 import urllib.request
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 from urllib.error import URLError
 from urllib.parse import urlparse
 
@@ -27,14 +33,18 @@ from pitloom.assemble.spdx3._deps_license_files import (
     dist_license_files,
     read_dist_info_text,
 )
-from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
-from pitloom.core.internal_error import reraise_internal
-from pitloom.core.models import generate_spdx_id
-from pitloom.core.provenance import (
-    ProvenanceConfig,
-    provenance_note,
-    provenance_segment,
+from pitloom.assemble.spdx3.provenance import (
+    DEPLOYED_PACKAGE_SOURCE,
+    INSTALLED_DEPENDENCY_SOURCE,
+    ProvenanceEncoder,
+    emit_provenance,
 )
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import split_claim
+from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
+from pitloom.core.models import generate_spdx_id
+from pitloom.core.provenance import ProvenanceConfig, provenance_note
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     agent_key,
@@ -46,9 +56,43 @@ from pitloom.extract._file_headers import guess_content_type
 from pitloom.extract.authors import is_contributor_group
 from pitloom.extract.copyright_notices import join_copyright_notices
 from pitloom.extract.dependency_authors import dependency_originator_pairs
+from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
+
+#: The kind of each source a dependency's authors are read from.
+_AUTHOR_SOURCE_KINDS: Final[dict[str, cm.SourceKind]] = {
+    INSTALLED_DEPENDENCY_SOURCE: cm.KIND_ENVIRONMENT,
+    DEPLOYED_PACKAGE_SOURCE: cm.KIND_ENVIRONMENT,
+    PYPI_JSON_API: cm.KIND_REGISTRY,
+}
+#: The form of an ``originatedBy`` entry for several people: today's
+#: ``parsed_author_list`` (one person: :data:`PLAIN_FORM`).
+_SPLIT_AUTHORS_FORM: Final = LegacyForm("parsed_author_list")
+
+
+def dependency_author_claim(label: str, package: str) -> cm.Claim:
+    """The claim that *label* states the authors of the dependency
+    *package*: ``originator``, ``declared``, read, ``Package: <package>``,
+    the kind of *label* (``environment`` for installed metadata,
+    ``registry`` for the PyPI JSON API). No location: the reader does not
+    pass on which header the authors came from.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *label* is no source of a
+            dependency's authors (a constant of the caller).
+    """
+    kind = _AUTHOR_SOURCE_KINDS.get(label)
+    if kind is None:
+        raise InternalError(f"no source of a dependency's authors: {label}")
+    return cm.Claim(
+        field="originatedBy",
+        source=cm.SourceRef(label=label, kind=kind),
+        package=package,
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
 
 
 def _resolve_author_or_maintainer(
@@ -288,7 +332,7 @@ def _collect_originator_agents(
 def _emit_originator_provenance(
     dep_package: spdx3.software_Package,
     originators_count: int,
-    provenance_source: str,
+    author_claim: cm.Claim | None,
     repo_url: str | None,
     creation_info: spdx3.CreationInfo,
     doc_name: str,
@@ -297,15 +341,15 @@ def _emit_originator_provenance(
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
 ) -> None:
-    """Emit provenance annotations for originator assignment."""
-    if not provenance_source:
+    """Emit provenance annotations for originator assignment: *author_claim*
+    (``None`` for none), split when *originators_count* is over one."""
+    if author_claim is None:
         return
-    prov_str = (
-        provenance_segment(provenance_source, "Method", "parsed_author_list")
-        if originators_count > 1
-        else provenance_source
-    )
-    prov_dict = {"originatedBy": prov_str}
+    if originators_count > 1:
+        entry = legacy_claim_entry(split_claim(author_claim), _SPLIT_AUTHORS_FORM)
+    else:
+        entry = legacy_claim_entry(author_claim, PLAIN_FORM)
+    prov_dict = {"originatedBy": entry}
     if dep_package.software_attributionText and repo_url:
         prov_dict["software_attributionText"] = provenance_note(
             f"Fetched from AUTHORS at {repo_url}"
@@ -334,7 +378,7 @@ def _apply_originator(
     *,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
-    provenance_source: str = "",
+    author_claim: cm.Claim | None = None,
     offline: bool = False,
     content_type_method: str = "auto",
 ) -> bool:
@@ -361,7 +405,7 @@ def _apply_originator(
     _emit_originator_provenance(
         dep_package,
         len(originators),
-        provenance_source,
+        author_claim,
         repo_url,
         creation_info,
         doc_name,

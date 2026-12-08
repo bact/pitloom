@@ -17,7 +17,7 @@ from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
 from pitloom.core.file_hash import FileDigests, HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.lock_origin import LockOrigin, lock_provenance, lock_seed_text
 
@@ -340,7 +340,7 @@ class ProjectMetadata:
         self.dependencies_origin = origin
         self.dependencies_kind = kind
         self.provenance["dependencies"] = legacy_claim_entry(
-            self._dependencies_claim(origin), LegacyForm()
+            self._dependencies_claim(origin), PLAIN_FORM
         )
 
     def _dependencies_claim(self, origin: FieldOrigin) -> Claim:
@@ -362,7 +362,7 @@ class ProjectMetadata:
         origin = self.dependencies_origin
         if origin is None:
             return None
-        entry = legacy_claim_entry(self._dependencies_claim(origin), LegacyForm())
+        entry = legacy_claim_entry(self._dependencies_claim(origin), PLAIN_FORM)
         same = self.provenance.get("dependencies") == entry
         return origin if same else None
 

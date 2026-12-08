@@ -185,9 +185,10 @@ def _originator_provenance(repo_url: str) -> str:
     """The ``software_attributionText`` provenance value written for *repo_url*."""
     package = MagicMock(spec=spdx3.software_Package)
     package.software_attributionText = ["text"]
+    claim = deps_originator.dependency_author_claim("PyPI JSON API", "pkg")
     with patch.object(deps_originator, "emit_provenance") as emit:
         deps_originator._emit_originator_provenance(  # pylint: disable=protected-access
-            package, 1, "Source: PyPI JSON API", repo_url,
+            package, 1, claim, repo_url,
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
     return str(emit.call_args.kwargs["provenance"]["software_attributionText"])

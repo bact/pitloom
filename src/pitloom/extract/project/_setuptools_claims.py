@@ -23,7 +23,7 @@ from __future__ import annotations
 import dataclasses
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin, stated_claim
+from pitloom.core.field_origin import FieldOrigin, split_claim, stated_claim
 from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 
 __all__ = [
@@ -37,9 +37,6 @@ __all__ = [
 
 SETUP_PY = "setup.py"
 SETUP_CFG = "setup.cfg"
-
-#: The registered technique of a text split into several values.
-_LIST_SPLIT = "list-split"
 
 
 def option_claim(field: str, origin: FieldOrigin, location: str) -> cm.Claim:
@@ -59,12 +56,6 @@ def option_entry(claim: cm.Claim, origin: FieldOrigin, *, split: bool = False) -
     return legacy_claim_entry(
         split_claim(claim) if split else claim, LegacyForm(field=origin.field)
     )
-
-
-def split_claim(claim: cm.Claim) -> cm.Claim:
-    """*claim* for a value split into several (authors): ``parsed``,
-    ``list-split``."""
-    return dataclasses.replace(claim, method=cm.PARSED, technique=_LIST_SPLIT)
 
 
 def joint_entry(field: str, files: list[str], texts: list[str], *, split: bool) -> str:

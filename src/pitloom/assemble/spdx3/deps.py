@@ -40,6 +40,7 @@ from pitloom.assemble.spdx3.deps_license import (
 from pitloom.assemble.spdx3.deps_originator import (
     _apply_originator,
     _resolve_metadata_url,
+    dependency_author_claim,
 )
 from pitloom.assemble.spdx3.deps_pypi import (
     _extract_pypi_license,
@@ -139,7 +140,7 @@ def _enrich_from_pypi(
             repo_url=repo_url,
             provenance_config=provenance_config,
             encoder=encoder,
-            provenance_source=package_provenance_source(PYPI_JSON_API, dep_name),
+            author_claim=dependency_author_claim(PYPI_JSON_API, dep_name),
             offline=offline,
             content_type_method=content_type_method,
         ):
