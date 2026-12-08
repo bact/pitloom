@@ -281,8 +281,9 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md)): "they
    stay" no longer holds. `unification/2` writes `fragment`;
    the artifact metadata record keeps `value_type`, `truncated`,
-   `truncated_key_count`, `truncated_key`, and its two limits move to
-   the run record (Q8); `enrichment/2` has the shape of a `fields`
+   `truncated_key_count`, `truncated_key` (the middle two unless the
+   builder's check finds them derivable; outcome not ruled), and its
+   two limits move to the run record (Q8); `enrichment/2` has the shape of a `fields`
    statement, `field` a map from field name to claim record, with no
    `before`, `role` or `change` list (Q7); `conflict/2` has the words
    of Q2; every record kind gets the id `Annotation-<kind>-<n>` (Q4);

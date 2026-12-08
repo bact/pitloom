@@ -56,9 +56,10 @@ shape of a `fields` statement:
 ```
 
 that is `field`, a map from each field name to its claim record. No
-`before`, no `role`, and no `change` list: the word `change` is
-already a claim key with another meaning. Not chosen: A, C, and B's
-`change` list. Drawn by this session from the ruling, not run, with
+`before`, no `role`, and no `change` list (the reason given with the
+pick, which the owner accepted, not the owner's own words: the word
+`change` is already a claim key with another meaning). Not chosen: A,
+C, and B's `change` list. Drawn by this session from the ruling, not run, with
 the facets of the option's example:
 
 ```json
@@ -167,25 +168,31 @@ code and the words of the line.
 **b. A record the merge makes from two runs.** Options: each candidate
 names its fragment file in `container`; a key `fragment`; nothing.
 Recommendation: `container`, as for any file a claim was read from.
-Example (scratch merge of three sdist SBOMs; drawn by hand):
+Example (scratch merge of three sdist SBOMs; drawn by hand, in the
+ruled form below; the option not chosen wrote `"container": "b.json"`
+and `"container": "c.json"` where `fragment` stands, and no container
+of the claim's own):
 
 ```json
 {"schema": ".../conflict/2", "kind": "conflict", "field": "name",
- "candidate": [{"status": "selected", "slot": "name", "value": "cachetools-7.1.8/setup.cfg", "container": "b.json"},
-               {"status": "passed-over", "value": "numpydoc-1.10.0/setup.cfg", "container": "c.json"}],
+ "candidate": [{"status": "selected", "slot": "name", "value": "cachetools-7.1.8/setup.cfg",
+                "container": "cachetools-7.1.8.tar.gz", "fragment": "b.json"},
+               {"status": "passed-over", "value": "numpydoc-1.10.0/setup.cfg",
+                "container": "numpydoc-1.10.0.tar.gz", "fragment": "c.json"}],
  "rule": {"name": "tie-break"}}
 ```
 
 (The other facets of each candidate are those of the fragment's own
-claim, not drawn.)
+claim, not drawn; the archive names are drawn from the values, not
+read from the scratch SBOMs.)
 
 **Ruled (owner, 2026-12-09): the key `fragment`.** A candidate of a
 record the merge makes names its fragment under an own key `fragment`
 (as `unification/2` does), **not** `container`: the claim's own
-container stays, and `Container` is ruled as the archive, repository
-or directory that holds the source. Not chosen: `container`; nothing.
-So the example above reads `"fragment": "b.json"` and
-`"fragment": "c.json"`.
+container stays. `Container` is defined (not marked as ruled there) in
+[README.md](../README.md#keys), "Keys", row `Container`: "archive,
+repository or directory that holds the source". Not chosen:
+`container`; nothing.
 
 ## Q10. The record in every format and at every detail level
 

@@ -39,8 +39,8 @@ date from that page, "taken" and "proposed" are that page's own words.
 | D10 | `fields/1` read "until step 9" | conflicts.md of step 8, section 2 | proposed there | D3 |
 | D11 | a unification "out of scope (step 9, other statement kinds)" | [agreement-conflict.md](../wiring-step-7/agreement-conflict.md), row 7 | superseded: the step table puts unification in step 8, and step 8's plan follows it (conflicts.md, section 2) | none; listed so that nobody looks for it here |
 | D12 | options that would move work here: step 8, Q5 option D ("Records at these sites after step 9"), Q7 option C ("Keep `enrichment/1` until step 9"); step 4, Q4 option C ("Keep `unknown` and the mark through step 9") | the three question pages | not recommended by their plans; step 4's is ruled A (owner, 2026-12-08); step 8's Q5 is ruled since (below), its Q7 open as far as this session knows | none unless the owner picks one; then [pull-requests.md](pull-requests.md) grows |
-| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, step 8 Q3; not yet on a page (an answers PR follows) | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled | 9.2b; Q13 |
-| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, step 8 Q4; not yet on a page | ruled | 9.4b; inventory X4; Q14 |
+| D13 | a `\|` in a value kept without loss, for all areas at once. Today every value of a claim passes `sanitize_provenance_text`, which writes `\|` as `/` (read: `core/provenance.py:189-215`, the `replace` at `:215`; called for the string at `core/claim/_string.py:275` and for the JSON record at `:289`) | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q3 | ruled: a conflict record's candidates are sanitised exactly as claims are (`\|` becomes `/`), stated as a loss; lossless handling is an open point for step 9, its design not ruled | 9.2b; Q13 |
+| D14 | every record kind but the conflict record takes the id `Annotation-<kind>-<n>`, all in one step 9 PR | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4 | ruled | 9.4b; inventory X4; Q14 |
 | D15 | the comment lines (`Metadata provenance:` and `/2`) and "the three hash comments that are not provenance" are "no statement kinds: step 9 and the areas" | [conflicts.md of step 8](../wiring-step-8/conflicts.md), the last paragraph (lines 336-338) | that plan's sentence, proposed | the lines: D2; the hash comments: inventory X5; Q15 |
 
 ## Ruled with no step named
@@ -51,8 +51,12 @@ date from that page, "taken" and "proposed" are that page's own words.
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 
-As relayed to this session by the coordinator; "not yet on a page (an
-answers PR follows)" holds for each, and none was read on a page.
+As relayed to this session by the coordinator, and none was read on a
+page then. Since recorded, each under its question:
+[step 8, questions.md](../wiring-step-8/questions.md)
+(Q1 to Q6, the naming convention) and
+[questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md)
+(Q7 to Q12).
 
 | Step 8 question | Ruling, as relayed | What it means here |
 | --- | --- | --- |

@@ -111,7 +111,8 @@ In step 9 (proposed, from the step table and the pages named in
    ([inventory.md](inventory.md#ruled-changes-with-no-step)): the three
    names that only shared a word (ruled 2026-11-23; Q10); the id
    `Annotation-<kind>-<n>` for every record kind but the conflict
-   record, in one PR (owner, 2026-12-09, step 8 Q4, not yet on a page;
+   record, in one PR (owner, 2026-12-09,
+   [step 8, questions.md](../wiring-step-8/questions.md), Q4;
    Q14); and the three hash comments step 8's plan leaves here (Q15).
 9. **The release**: the gates of [release-gates.md](release-gates.md).
 

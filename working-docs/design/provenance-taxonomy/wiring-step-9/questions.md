@@ -17,9 +17,11 @@ facts, by id), [release-gates.md](release-gates.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
 Fifteen questions, none answered. Rulings of 2026-12-09 on step 8
-that this page cites were relayed by the coordinator and are "not yet
-on a page (an answers PR follows)"; [deferred.md](deferred.md) lists
-them. Before each was listed, its words
+that this page cites were relayed by the coordinator; they are
+recorded since in
+[step 8, questions.md](../wiring-step-8/questions.md) and
+[questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md);
+[deferred.md](deferred.md) lists them. Before each was listed, its words
 were searched by `grep` in this folder's pages and the sections found
 were read. Blocking ones first; each names the PR it holds up. A
 "pick" is this plan's recommendation, not a ruling.
@@ -35,7 +37,7 @@ is kept for them" (2026-12-08, flip-rulings.md, the markers); O-8
 statement is not read, silently". Against them, older and not
 withdrawn: hazard 5 of renames-and-migration.md, "Read the old keys
 and values for one release". Ruled since for a conflict record
-(owner, 2026-12-09, step 8 Q9 a; not yet on a page): a fragment's old
+(owner, 2026-12-09, step 8 Q9 a): a fragment's old
 `conflict/1` passes a merge unchanged, with one coded `WARNING:` per
 fragment. So this question asks to extend a treatment already ruled
 for one record kind to the other old forms. Its answer must also
@@ -95,7 +97,7 @@ Metadata provenance: copyright_text: Source: src/sampleproject_setuptools/__init
 
 Blocks 9.2a.
 
-Ruled since (owner, 2026-12-09, step 8 Q7; not yet on a page): the
+Ruled since (owner, 2026-12-09, step 8 Q7): the
 enrichment record Pitloom writes, `enrichment/2`, has the shape of a
 `fields` statement, a `field` map of claim records, with no `before`,
 no `role` and no list of changes. That rules the record; the lines an
@@ -200,7 +202,7 @@ Pick: yes.
 Blocks gate RG-N5; some block 9.5b.
 
 P1 to P12 of [deferred.md](deferred.md#open-points-no-step-holds).
-Step 8's Q6 is ruled since (owner, 2026-12-09; not yet on a page): an
+Step 8's Q6 is ruled since (owner, 2026-12-09): an
 element lies in at most one run-record scope, and in two differing
 scopes its entries are written out, with an `INFO:` line. This plan
 reads no P point as answered by it; P9's pick below follows its
@@ -268,8 +270,7 @@ change; B. settled and published now. Pick: A.
 
 Blocks 9.2b.
 
-Ruled (owner, 2026-12-09, step 8 Q3; not yet on a page, an answers PR
-follows): a conflict record's candidates are sanitised exactly as
+Ruled (owner, 2026-12-09, step 8 Q3): a conflict record's candidates are sanitised exactly as
 claims are, `|` becoming `/`, stated as a loss; lossless handling is
 an open point for step 9. Its design is not ruled: every row below is
 this plan's proposal. Read: `sanitize_provenance_text` writes `|` as
@@ -289,7 +290,7 @@ this plan's proposal. Read: `sanitize_provenance_text` writes `|` as
 
 Blocks 9.4b.
 
-Ruled (owner, 2026-12-09, step 8 Q4; not yet on a page): every record
+Ruled (owner, 2026-12-09, step 8 Q4): every record
 kind takes `Annotation-<kind>-<n>`, one counter per kind, the word
 being the record's `kind`; conflict records move in step 8 (8.2), all
 other kinds together in one step 9 PR. Facts: inventory X4.
@@ -325,7 +326,7 @@ technique is a new term better ruled on its own.
 | The term namespace's address | M-2 (2026-12-08) |
 | Names are singular snake_case; values kebab-case | step 5, questions.md, "Names are singular" (2026-12-09); flip-rulings.md; O-14 |
 | Three names that only shared a word are renamed | renames-and-migration.md:41-47 (2026-11-23); Q10 asks only when |
-| Record ids are `Annotation-<kind>-<n>`; slot words are Pitloom's own; a candidate's pipe is written `/` for now | owner, 2026-12-09, step 8 Q4, Q2 g, Q3; not yet on a page |
+| Record ids are `Annotation-<kind>-<n>`; slot words are Pitloom's own; a candidate's pipe is written `/` for now | owner, 2026-12-09, step 8 Q4, Q2 g, Q3 (its questions.md) |
 | The taxonomy leads, a message is reworded to fit it | renames-and-migration.md, hazard 17 (2026-11-28) |
 | A unification is step 8's | the step table; conflicts.md of step 8 |
 | The message code `over-cap` stays, with variants | O-9, O-12 |
