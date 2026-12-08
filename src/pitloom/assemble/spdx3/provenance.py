@@ -62,7 +62,7 @@ from pitloom.core.provenance import (
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
-UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/1"
+UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
 #: Statement-schema URL for a multi-source field-value disagreement (G2).
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
@@ -127,7 +127,11 @@ def build_unification_annotation(
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording why fragment elements were unified (A1)."""
+    """Return an Annotation recording why fragment elements were unified (A1).
+
+    The statement's key ``fragment`` holds the sorted list *fragments*: a
+    statement key is singular even when it holds a list.
+    """
     statement = {
         "schema": UNIFICATION_SCHEMA_URL,
         "kind": "unification",
@@ -136,7 +140,7 @@ def build_unification_annotation(
         # order but not *array* order, so these sorts are load-bearing
         # for output determinism, not redundant with canonical_json().
         "unified": sorted(unified_ids),
-        "fragments": sorted(fragments),
+        "fragment": sorted(fragments),
     }
     return build_json_annotation(
         subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id

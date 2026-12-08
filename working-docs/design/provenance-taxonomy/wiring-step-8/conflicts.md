@@ -81,7 +81,8 @@ In step 8 (proposed, from the step table and the pages named):
    is 5 sites new to conflict.md and 1 it names. Planned as the last
    group.
 4. `enrichment/1`, `unification/1` and `artifact-metadata/2` in the new
-   form (point 2 below).
+   form (point 2 below); the unification record is built (#703,
+   `unification/2`).
 5. Proposed, not assigned by any page: the two run-record points, two
    records with different defaults reaching one element
    (default-lookup.md, Open 6) and two records in one fragment with
@@ -324,7 +325,7 @@ Listed from the code (read: every `SCHEMA_BASE + "..."` and every
 | `run/1` | `_run_record.py` | keep; step 2's | ruled (RR-1) |
 | `conflict/1` | `provenance.py:146` | change to `conflict/2` | this step |
 | `enrichment/1` | `provenance.py:175`, from 3 call sites | change: options in Q7 | `role` and a whole old `source` string; `before` is always `null` (read: `enrich/readme.py:286`, `:346`, the only producer) |
-| `unification/1` | `provenance.py:122`, from `fragments.py:313` | change to `unification/2`: `fragments` becomes `fragment` | ruled by the singular rule (`fragment` is named in it); no claim, an event of identity, so no facets (proposed) |
+| `unification/2` (was `unification/1` until #703) | `provenance.py:122`, from `fragments.py:313` | built in #703: `fragments` became `fragment`; a fragment's old `unification/1` passes a merge as it is | ruled by the singular rule (`fragment` is named in it); no claim, an event of identity, so no facets (proposed) |
 | `artifact-metadata/2` | `_provenance_artifact_metadata.py:60` | change to `artifact-metadata/3`: snake_case singular keys | camelCase today (`valueTypes`, `truncatedKeyCount`, `truncatedKeys`, `maxMetadataBytes`, `maxEntries`); words proposed (step 5, "Names are singular", not ruled one by one); Q8 |
 
 A unification by `sha256` is not an `agrees` (the measured page names

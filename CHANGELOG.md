@@ -31,6 +31,8 @@ and this project adheres to
   with a run record in every SBOM ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- A merge's unification record is `unification/2`: its key `fragments` is now
+  `fragment` ([#703])
 
 ### Fixed
 
@@ -42,6 +44,7 @@ and this project adheres to
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
+[#703]: https://github.com/bact/pitloom/pull/703
 
 ## [0.25.2] - 2026-12-03
 
