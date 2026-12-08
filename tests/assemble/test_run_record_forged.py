@@ -110,7 +110,8 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
     with caplog.at_level(logging.WARNING):
         merged = _merge(tmp_path / "m", forged, other)
     assert not set(foreign) & _reached(merged)
-    assert _codes(caplog).count(_CODE) == 1
+    # One for the names outside, one for its own hashes left unreached.
+    assert _codes(caplog).count(_CODE) == 2
 
 
 @pytest.mark.parametrize(
@@ -124,6 +125,7 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         lambda s: s.update(defaults=s.pop("default")),
         lambda s: s["scope"].update(elements=[]),
         lambda s: s["setting"].update(network_access="off"),
+        lambda s: s.pop("scope"),
     ],
     ids=[
         "forged-default",
@@ -132,6 +134,7 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         "defaults",
         "elements",
         "name",
+        "no-scope",
     ],
 )
 def test_a_malformed_record_is_not_adopted_and_said_once(
@@ -227,3 +230,42 @@ def test_of_two_fields_annotations_the_first_by_id_gets_the_entry(
             and '"verified_using"' in e["statement"]
         ]
         assert written == ["Annotation-aa"] or written[0] < "Annotation-zz"
+
+
+def _hashed_ids(graph: list[Any]) -> set[str]:
+    return {
+        e["spdxId"]
+        for e in graph
+        if e.get("type") in ("software_File", "ai_AIPackage") and e.get("verifiedUsing")
+    }
+
+
+@pytest.mark.parametrize("scope", [{}, "packages"], ids=["empty", "packages-only"])
+def test_a_scope_reaching_no_hashed_element_is_said_once(
+    runs: dict[str, list[Any]],
+    scope: Any,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Must-fix of the fourth review: valid, but its run's hashes get no
+    default: the WARNING says so, with the fragment's file."""
+    packages = [e["spdxId"] for e in runs["both"] if e["type"] == "software_Package"]
+    value = {"element": packages} if scope == "packages" else scope
+    forged = _edit_record(runs["both"], lambda s: s.update(scope=value))
+    with caplog.at_level(logging.WARNING):
+        merged = _merge(tmp_path / "m", forged)
+    assert _codes(caplog).count(_CODE) == 1
+    assert "FILE=0.json" in caplog.text and "reaches none" in caplog.text
+    assert not _hashed_ids(runs["both"]) & _reached(merged)
+
+
+def test_every_record_written_carries_its_scope(
+    runs: dict[str, list[Any]], tmp_path: Path
+) -> None:
+    """O-18: the build's record and a merge's own, an empty one when it
+    reaches nothing (another tool's fragment alone)."""
+    assert all("scope" in r for r in _records(runs["both"]))
+    merged = _merge(tmp_path / "m", _other())
+    records = _records(merged)
+    assert records and all("scope" in r for r in records)
+    assert records[0]["scope"] == {}

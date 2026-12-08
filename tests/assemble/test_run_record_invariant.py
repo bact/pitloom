@@ -159,3 +159,19 @@ def test_a_default_reaches_only_what_its_run_carried(
     merged = _merge(tmp_path / "one", graphs)
     _check(graphs, merged)
     assert merged == _merge(tmp_path / "two", graphs)
+
+
+@pytest.mark.parametrize("names", [("A", "A"), ("A", "B"), ("B", "A")], ids="-".join)
+def test_the_same_value_from_two_honest_runs_stays_covered(
+    inputs: dict[str, list[Any]], names: tuple[str, str], tmp_path: Path
+) -> None:
+    """A fold of one element from two fragments that carry the same hashes
+    under honest records leaves it reached by a default, with no entry
+    written out (a merge that marked every fold touched would write one)."""
+    merged = _merge(tmp_path / "m", [inputs[name] for name in names])
+    written = _written_out(merged)
+    hashed = [e for e in merged if e.get("type") in _KINDS and _hashes(e)]
+    assert hashed
+    for element in hashed:
+        assert element["spdxId"] not in written
+        assert any(_reaches(s, element["spdxId"]) for _, s in _records(merged))

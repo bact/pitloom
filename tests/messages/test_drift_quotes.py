@@ -184,7 +184,7 @@ _MARKERS: dict[str, tuple[str, ...]] = {
     "generated-value-conflict": (
         "generated from the model file replaced by",
         "name replaced by the one the fragments agree on",
-        "dropped its not_measured provenance",
+        "dropped its not-measured provenance",
     ),
     "git-filter-unusable": ("rejected the blob filter",),
     "git-link-unsafe": ("symbolic link(s) leading out of the repository",),

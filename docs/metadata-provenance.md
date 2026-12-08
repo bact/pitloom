@@ -339,7 +339,11 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the elements of the run that wrote it. `namespace` is the id of the
   document; `element` lists the run's element ids outside it, only elements
   of the kinds the default applies to (files and models today), not
-  Annotations or Relationships. A key is left out when empty. An element from
+  Annotations or Relationships. A key is left out when empty. Every run
+  record carries `scope`: an empty `{}` means the record reaches nothing, so
+  no default applies to any element (a `loom merge` of fragments none of
+  which has a record writes its own record with `"scope":{}`). A record read
+  from a fragment without `scope` is malformed and not read. An element from
   a fragment with no run record (another tool's, or a 0.25.x fragment) is in
   no scope and gets no default.
 - A [merge](fragments.md) puts each fragment's record on the merged
@@ -352,9 +356,14 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key or setting, a value of the wrong shape, a forged default, an
-  old plural key such as `settings`, `defaults` or `scope.elements`) is not
+  old plural key such as `settings`, `defaults` or `scope.elements`, or no
+  `scope`) is not
   adopted: it is left out of the merge, no default reaches its run's
   elements, and a `WARNING:` with `[fragment-invalid/provenance]` says so.
+  A valid record whose scope reaches none of its fragment's hashed files or
+  models (an empty scope, or one naming only packages) is adopted, with a
+  `WARNING:` of the same code. Each such line names the fragment's file
+  (`FILE=`) before `ELEMENT=`.
 - A default reaches a hash only if the run that wrote the record wrote it.
   When a merge folds two elements into one and the hashes of the result are
   not those either run wrote (another tool adds a SHA-1 to a file, under

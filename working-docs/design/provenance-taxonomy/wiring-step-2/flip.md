@@ -270,6 +270,13 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   `SpdxDocument`, the record's subject (RR-1), so it carries none; its
   measured dataset hash has neither an entry nor a default (O-13 names
   no dataset). After a merge its elements are in no scope (O-18).
+- A merge's own run record lists the default settings although a merge
+  reads no file or model: its settings say what was in force, not what was
+  read.
+- Two run records in one fragment with conflicting settings are both
+  accepted, with no message.
+- No bound on a scope's `element` list. A reviewer measured 5,000 ids as about
+  420 KB, 50,000 as about 4.2 MB, and about 2 s more.
 
 ### PR 2.4: two source outcomes
 

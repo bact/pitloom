@@ -60,7 +60,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   length as declared` for an array of an empty key): the fields before it
   are recorded, no parameter count, and the artifact-metadata annotation
   is `truncated` when pairs are left unread. An array cut there
-  keeps its length as declared (`Evidence: declared`).
+  keeps its length as declared (`Technique: stated-length | Basis: declared`).
 - Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
   scalar config entries (`ai_hyperparameter`), input shape, the Keras version
   (provenance only) and, as properties in the artifact-metadata annotation,

@@ -150,11 +150,13 @@ GENERATED_REPLACED_LINE: Final = _merge_line(
 MODEL_NAME_REPLACED_LINE: Final = _merge_line(
     "INFO", f"name replaced by the one the fragments agree on; {_KEPT_DROPPED}"
 )
-#: A ``not_measured`` provenance entry of a property that now holds a value.
-NOT_MEASURED_DROPPED_LINE: Final = _merge_line(
-    "INFO",
-    "%(property)s now holds a value; dropped its not_measured provenance of "
-    "%(provenance_field)s",
+#: A ``not-measured`` provenance entry of a property that now holds a value
+#: (the claim form's word since 0.26.0; ``not_measured`` before).
+NOT_MEASURED_DROPPED_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}%(property)s now holds a value; dropped its "
+    "not-measured provenance of %(provenance_field)s",
+    since="0.26.0",
 )
 
 GENERATED_VALUE_CONFLICT: Final = Message(
@@ -169,9 +171,9 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     "fragment's statement wins, by design: in a project build, a base "
     "model's value generated from the model file, or its name, replaced by "
     "the one the fragments agree on; or a merged element now holds a value "
-    "its not_measured provenance entry says was not measured.",
+    "its not-measured provenance entry says was not measured.",
     did="Kept the fragment's value and dropped the generated one, or "
-    "dropped the not_measured provenance entry that no longer holds; the "
+    "dropped the not-measured provenance entry that no longer holds; the "
     "SBOM states what the fragments state.",
     effect="none",
     actor="none",

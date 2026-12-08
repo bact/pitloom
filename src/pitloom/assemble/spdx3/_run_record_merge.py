@@ -175,35 +175,56 @@ class RunReach:
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
             self.covered |= {id(e) for e in reached}
 
-    def open_fragment(self, fragment_set: spdx3.SHACLObjectSet) -> None:
-        """Check, resolve and adopt the run records of a fragment about to
-        merge (see the module); warn of a statement this schema cannot
-        read."""
+    def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
+        """Check, resolve and adopt the run records of the fragment *file*
+        about to merge (see the module); warn of a statement this schema
+        cannot read."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         dropped = []
         for annotation, statement in _records(objects):
             if not run_record_is_valid(statement):
-                warn_run_record(log, str(annotation.spdxId))
+                warn_run_record(log, file, str(annotation.spdxId))
                 dropped.append(annotation)
-                continue
-            reached, outside = _reach(statement, objects)
-            if outside:
-                warn_run_record(log, str(annotation.spdxId), outside)
-            digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
-            if self.root_id is not None:
-                hexdigest = digest.hexdigest()[:_DIGEST_CHARS]
-                annotation.spdxId = f"{self.root_id}#{RUN_RECORD_PREFIX}-{hexdigest}"
-                annotation.subject = self.root_id
-            members = self.members.setdefault(str(annotation.spdxId), {})
-            for element in reached:
-                members[id(element)] = element
-                self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
+            else:
+                self._adopt(annotation, statement, objects, file)
         for annotation in dropped:
             fragment_set.objects.discard(annotation)
         if dropped:
             fragment_set.create_index()
-        _warn_unreadable_statements(objects)
+        _warn_unreadable_statements(objects, file)
+
+    def _adopt(
+        self,
+        annotation: spdx3.Annotation,
+        statement: dict[str, Any],
+        objects: list[spdx3.SHACLObject],
+        file: str,
+    ) -> None:
+        """Resolve a valid record to its fragment's elements, say what it
+        names outside them or that it reaches none of its fragment's hashed
+        ones, and put it on the merged document (see the module)."""
+        record_id = str(annotation.spdxId)
+        reached, outside = _reach(statement, objects)
+        if outside:
+            warn_run_record(log, file, record_id, outside=outside)
+        kinds = default_kinds(statement)
+        hashed = [
+            o
+            for o in objects
+            if type(o).__name__ in kinds and getattr(o, "verifiedUsing", None)
+        ]
+        if hashed and not {id(e) for e in reached} & {id(o) for o in hashed}:
+            warn_run_record(log, file, record_id, unreached=len(hashed))
+        if self.root_id is not None:
+            digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
+            hexdigest = digest.hexdigest()[:_DIGEST_CHARS]
+            annotation.spdxId = f"{self.root_id}#{RUN_RECORD_PREFIX}-{hexdigest}"
+            annotation.subject = self.root_id
+        members = self.members.setdefault(str(annotation.spdxId), {})
+        for element in reached:
+            members[id(element)] = element
+            self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
@@ -285,13 +306,14 @@ class RunReach:
             if isinstance(o, spdx3.Element) and o.spdxId and type(o).__name__ in kinds
         }
         namespace = _scope_parts(first)[0] or str(self.root_id)
-        scope = scope_of(namespace, ids, of_kinds)
-        if scope:
-            statement[SCOPE_KEY] = scope
+        # Always written (O-18): an empty scope reaches nothing.
+        statement[SCOPE_KEY] = scope_of(namespace, ids, of_kinds)
         survivor.statement = canonical_json(statement)
 
 
-def _warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject]) -> None:
+def _warn_unreadable_statements(
+    objects: Iterable[spdx3.SHACLObject], file: str
+) -> None:
     """Warn of each ``fields/2`` statement this schema cannot read (a key it
     has not), by Annotation id, in id order."""
     for obj in sorted(
@@ -307,7 +329,7 @@ def _warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject]) -> None:
             isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA_V2
         )
         if is_v2 and fields_annotation(statement) is None:
-            warn_statement_key_unknown(log, str(obj.spdxId))
+            warn_statement_key_unknown(log, file, str(obj.spdxId))
 
 
 def fold_run_records(exporter: Spdx3JsonExporter, reach: RunReach) -> None:

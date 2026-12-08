@@ -8,7 +8,8 @@ adopts it: the keys of ``run/1`` and no other (an old plural key, such as
 ``settings``, is malformed: the schema is unreleased, so no alias), each
 setting a known name with a value of its shape, each default a known
 field's claim that the default check passes with ``applies_to`` from the
-closed list, and a scope of a namespace and a list of ids.
+closed list, and a scope (always: a record without one is malformed,
+O-18) of a namespace and a list of ids.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -106,4 +107,4 @@ def run_record_is_valid(statement: Mapping[str, Any]) -> bool:
         return False
     if not all(_default_valid(name, record) for name, record in defaults.items()):
         return False
-    return "scope" not in statement or _scope_valid(statement["scope"])
+    return "scope" in statement and _scope_valid(statement["scope"])

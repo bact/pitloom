@@ -21,9 +21,11 @@ from typing import Final
 from pitloom.messages._fragments import MERGE_PREFIX
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
-_ELEMENT: Final = f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: "
+#: Every line's start: the prefix, the fragment's file and the element.
+_ELEMENT: Final = f"{MERGE_PREFIX}FILE=%(file)s ELEMENT=%(spdx_id)s: "
 
-#: A run record that breaks its rules: not adopted.
+#: A run record that breaks its rules (a ``scope`` missing among them):
+#: not adopted.
 RUN_RECORD_MALFORMED_LINE: Final = Line(
     level="WARNING",
     template=f"{_ELEMENT}run record malformed; not adopted, no default "
@@ -35,6 +37,14 @@ RUN_RECORD_OUTSIDE_LINE: Final = Line(
     level="WARNING",
     template=f"{_ELEMENT}run record names %(number)s element(s) outside its "
     "fragment; no default reaches them from it",
+    since="0.26.0",
+)
+#: A run record whose scope reaches none of its fragment's hashed files
+#: or models, while the fragment has some.
+RUN_RECORD_EMPTY_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}run record reaches none of its fragment's "
+    "%(number)s hashed element(s); no default reaches them",
     since="0.26.0",
 )
 #: A ``fields`` statement with a key its schema has not.
@@ -50,12 +60,14 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
     lines=(
         RUN_RECORD_MALFORMED_LINE,
         RUN_RECORD_OUTSIDE_LINE,
+        RUN_RECORD_EMPTY_LINE,
         STATEMENT_KEY_UNKNOWN_LINE,
     ),
     summary="A provenance record of an SBOM fragment breaks the rules of "
     "its schema: a run record with an unknown key, a setting or default "
     "Pitloom does not write, or a scope naming elements of another "
-    "fragment; or a fields statement with a key its schema has not.",
+    "fragment, or a scope reaching none of the fragment's hashed files and "
+    "models; or a fields statement with a key its schema has not.",
     did="Did not take the record as it is: a malformed run record is left "
     "out, so no default reaches the elements of its run; a scope reaches "
     "only its own fragment's elements; a statement with an unknown key is "

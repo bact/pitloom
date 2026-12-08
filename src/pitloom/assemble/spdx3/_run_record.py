@@ -112,15 +112,16 @@ def run_statement(
     settings: RunSettings, scope: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
     """The ``run/1`` statement of a run with *settings*, reaching the
-    elements of *scope* (``namespace``, ``element``; none when not
-    given)."""
+    elements of *scope* (``namespace``, ``element``; an empty one reaches
+    nothing; no key when not given, as a statement for a test only: every
+    record written carries one, O-18)."""
     statement: dict[str, Any] = {
         "schema": RUN_SCHEMA,
         "kind": RUN_KIND,
         "setting": settings.written(),
         "default": {VERIFIED_USING_FIELD: hash_default()},
     }
-    if scope:
+    if scope is not None:
         statement[SCOPE_KEY] = dict(scope)
     return statement
 

@@ -61,6 +61,7 @@ from pitloom.messages._fragments_merge import (
 )
 from pitloom.messages._fragments_provenance import (
     FRAGMENT_INVALID_PROVENANCE,
+    RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
@@ -159,6 +160,7 @@ __all__ = [
     "REQUIRED_NOT_SPDX_LINE",
     "REQUIRED_SAME_DOCUMENT_LINE",
     "REQUIRED_UNREADABLE_LINE",
+    "RUN_RECORD_EMPTY_LINE",
     "RUN_RECORD_MALFORMED_LINE",
     "RUN_RECORD_OUTSIDE_LINE",
     "SAME_DOCUMENT_LINE",

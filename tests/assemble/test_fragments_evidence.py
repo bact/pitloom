@@ -137,7 +137,7 @@ def _merge(
 def _info(prop: str, field: str) -> str:
     return (
         f"Merge: ELEMENT={_D}: {prop} now holds a value; dropped its "
-        f"not_measured provenance of {field}"
+        f"not-measured provenance of {field}"
     )
 
 

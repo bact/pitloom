@@ -381,7 +381,7 @@ def _merge_fragment_set(
     holds ids, and the two must compare equal. A kept element is renamed
     in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
     to it follow; its old id stays the other element's."""
-    index.run_reach.open_fragment(fragment_set)
+    index.run_reach.open_fragment(fragment_set, fragment_file)
     id_map: dict[str, str] = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []

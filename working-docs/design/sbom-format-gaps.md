@@ -469,6 +469,7 @@ declined or fixed entry with its outcome.
 
 ### FG-21 and FG-22
 
-Moved to [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md)
-(the run record's settings and defaults; a value's source outcomes), to
-keep this page within its size; the numbering goes on there.
+New in this change, recorded in
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
+record's settings and defaults; a value's source outcomes), to keep this page
+within its size; the numbering goes on there.

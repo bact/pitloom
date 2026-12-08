@@ -89,7 +89,8 @@ in the step page ("Measured", by running `merge`).
 
 Ruled (owner, 2026-12-08): the scope of a run record is stated, never read from
 the spelling of an id. One record in a document needs no scope: it covers every
-element. After a merge that leaves several records, each record that is not the
+element. (Superseded (2026-12-09) by O-18: every run record carries its scope;
+one without it is not read.) After a merge that leaves several records, each record that is not the
 root's states its scope: a namespace, written only when the merge has checked
 that every element of that run has the prefix and no other element has it; an
 element that fails the check is listed by its id (or its entries are written
@@ -265,9 +266,12 @@ claim per element (`sbom-tool`, `derived`, `content-hash`, `measured`)
 whose `Value` names each hash (`sha256:<hex>, sha512:<hex>`); a hash from a
 fragment with no record gets none. Limits: an element that already has a
 `verified_using` entry keeps it, now beside a foreign hash; the entry is
-written in the Annotation, not on the comment line; a field other than the
-hash has no default, so nothing else is written out; a fragment element
-renamed apart from a holder of its id is in no scope. Each fragment's
+written in the element's Annotation, its `Metadata provenance/2:` comment
+line, or both (the forms its provenance takes; with none, the document's;
+with none there, both); a field other than the hash has no default, so
+nothing else is written out; a fragment element renamed apart from a holder
+of its id (kept apart) stays reached by its own record, as the reach set
+holds the element and follows the rename. Each fragment's
 record is moved onto the merged document under
 `<document>#RunRecord-<16 hex of the SHA-256 of its statement>`, so records
 of one document id that differ never meet as one element, equal ones do in

@@ -45,9 +45,12 @@ id's namespace belongs to its one fragment. A tie keeps the earlier. An
 `Annotation` records each unification. The run records fold as [the run record](metadata-provenance.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
 formed (an unknown key or setting, a wrong value, a forged default, an old
-plural key) is not adopted, and a `fields/2` statement with a key its schema
-lacks is unreadable (no entry is read from it); each gives a `WARNING:` with
-`[fragment-invalid/provenance]`. A kept licence keeps its own `name`
+plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
+its schema lacks is unreadable (no entry is read from it); each gives a
+`WARNING:` with `[fragment-invalid/provenance]`. A valid record whose scope
+reaches none of its fragment's hashed files or models (an empty scope, or one
+naming only packages) is adopted but warned the same way. Every such line
+names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
 and `comment`. Fields merge into the kept element: lists as a union,
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is
 filled, a differing one is dropped with a
@@ -69,7 +72,7 @@ replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from
 and the property's provenance is dropped, with what a fragment that restated
 the generated value says of it. A property whose provenance says it
 was not measured, and that a fragment now gives a value, drops that entry with
-one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not_measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
+one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not-measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
 conflicts with it as above. Either provenance form (`annotation`, `comment`,
 `both`) says a value was generated. The value is replaced, not merged: a
 generated `domain` is not unioned with the fragment's, and the text of the
