@@ -14,8 +14,8 @@ See also: [project-metadata.md](project-metadata.md) (the step page),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
 [pull-requests.md](pull-requests.md).
 
-Eight questions; the owner answered five on 2026-12-08 (Q1, Q2, Q3,
-Q7, Q8; the ruling is under each), and Q4, Q5 and Q6 are open. For
+Eight questions; the owner answered seven on 2026-12-08 (the ruling
+is under each), and Q6 has the owner's proposal, to be confirmed. For
 each, the taxonomy pages were searched first
 (`source.md`, `method.md`, `basis.md`, `conflict.md`,
 `value-strength.md`, `reason.md`, `change.md`, and the measured page);
@@ -137,6 +137,11 @@ every document id. That an SBOM with no package version is valid: read
 in the SPDX 3.0.1 Python bindings by a reviewer (no minimum count on
 `software_packageVersion`), not validated by a run.
 
+**Ruled (owner, 2026-12-08): A.** PR 4.1 brings the literal to one
+place; PR 4.2 leaves the version absent for the main package and the
+environment document; step 5 does the dependency packages. The
+`"unknown"` that feeds the document id stays.
+
 ## Q5. A copyright text of `NOASSERTION` that Pitloom writes
 
 Searched, and the pages disagree: [method.md](../method.md),
@@ -162,12 +167,14 @@ minimum count on `software_copyrightText`; not validated by a run).
 Either way decided in step 7, and the measured page's sentence is
 corrected to match.
 
-Owner's note (2026-12-08), on what SPDX says: `NoAssertionElement`
-shall be used if the SPDX creator has attempted to but cannot reach a
-reasonable objective determination, has made no attempt to determine
-the field, or has intentionally provided no information. Read here as
-option B (the format's own word, written on purpose, no stand-in
-mark); to be confirmed by the owner before it is recorded as ruled.
+**Ruled (owner, 2026-12-08): B.** `NOASSERTION` is the format's own
+word and Pitloom writes it on purpose: not a stand-in, no mark. The
+owner's ground, from SPDX: `NoAssertionElement` shall be used if the
+SPDX creator has attempted to but cannot reach a reasonable objective
+determination, has made no attempt to determine the field, or has
+intentionally provided no information. The sentence of the measured
+page that calls it a stand-in ("Ruled for steps 3 to 5") is to be
+corrected; this plan does not edit that page.
 
 ## Q6. An sdist's authors and name: which file stands
 
@@ -221,6 +228,31 @@ encodings:
 So neither file wins whole: the manifest is the original for what it
 states as a literal, `PKG-INFO` the only place for what the backend
 computed.
+
+**Proposed by the owner (2026-12-08), to be confirmed:** one rule for
+every field: the archived manifest first, and `PKG-INFO` as the
+fallback for what the manifest does not give.
+
+Assessed against the measurement above: it works. A field the manifest
+states as a literal is the original, and `PKG-INFO` repeats it; a
+field the manifest marks `dynamic` or lacks (10 of 20 versions; all of
+`flake8` and `PyYAML`) is found in `PKG-INFO` only. It is simpler than
+option A (one order, not one per field). What it costs:
+
+- It changes what the code does. Today `PKG-INFO` is read first for
+  every field but authors and name, so the source named on most sdist
+  entries moves from `PKG-INFO` to `pyproject.toml` (120 entries in the
+  run name `PKG-INFO` today). The values should be equal; a sweep has
+  to show it, and a difference is a conflict record by the ruling on
+  one statement.
+- "Gives" has to mean a literal value: a field listed under `dynamic`,
+  or a Poetry or setuptools table that defers to a file or a plug-in,
+  counts as not given.
+- A Poetry manifest states dependencies in Poetry's own notation,
+  `PKG-INFO` in the standard one; the manifest-first read spells them
+  as Pitloom's Poetry reader does.
+- It is a change of behaviour, so it is a PR of its own beside 4.2,
+  not part of the change of form.
 
 ## Q7. A literal keyword of `setup.py`
 

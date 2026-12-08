@@ -169,8 +169,8 @@ Each was seen in a run; none is fixed by this plan.
 ## What the step needs from the owner
 
 Eight questions, in [questions.md](questions.md); four were narrowed
-after a review to what the pages leave open. Five are answered (Q1,
-Q2, Q3, Q7, Q8: owner, 2026-12-08); Q4, Q5 and Q6 are open. The
+after a review to what the pages leave open. Seven are answered (owner,
+2026-12-08); Q6 has the owner's proposal, to be confirmed. The
 conversion PR (4.1 in [pull-requests.md](pull-requests.md)) needs none
 of them as long as its claims fit today's legacy rows, which is how it
-is planned; the output change (4.2) needs the three that are open.
+is planned; the output change (4.2) needs Q6 confirmed.

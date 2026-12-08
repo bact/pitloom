@@ -24,12 +24,12 @@ made for this plan) or "read" (read in the code).
 
 | Value | Where written | Seen | Recorded today | The mark the rulings give |
 | --- | --- | --- | --- | --- |
-| version `unknown` | `_document_main_package.py`, `build_main_package` (`metadata.version or "unknown"`). The same literal in `core/document.py` (line 168) is an input to the document id, not a written value | 18 of 71; scratch: a project with no version, PDM `source = "call"`, a wheel with no `METADATA` | no entry, no comment; no package URL is written for it | technique `stand-in-version`; then the value goes: "a version that no source gives is left absent" ([method.md](../method.md), "Stand-ins", ruled 2026-12-08), which "needs the owner's word first": Q4 |
+| version `unknown` | `_document_main_package.py`, `build_main_package` (`metadata.version or "unknown"`). The same literal in `core/document.py` (line 168) is an input to the document id, not a written value | 18 of 71; scratch: a project with no version, PDM `source = "call"`, a wheel with no `METADATA` | no entry, no comment; no package URL is written for it | technique `stand-in-version`; then the value goes: "a version that no source gives is left absent" ([method.md](../method.md), "Stand-ins", ruled 2026-12-08). The owner's word is given (Q4, A): absent after PR 4.2 for the main package, after step 5 for dependencies |
 | name `unknown` | `UNKNOWN_NAME`: `extract/wheel.py`, `extract/project/sdist.py` (two places), `_sdist_pyproject.py` | 0 of 71; scratch: a wheel with no `METADATA` (with `WARNING:` `dist-info-missing`) | no entry | technique `stand-in-name` |
 | name `""` | `pyproject.py`, `_read_pyproject_fallback`: `ProjectMetadata(name="")` for a `pyproject.toml` with no `[project]` name | 1 of 71 (`pylock/pip-26.2.1-build-project`); exit 0, nothing on stderr | no entry; the document id is built from the empty name | none: `stand-in-name` is defined for the name `unknown` only. A fault at the reader, not a fifth stand-in: [pull-requests.md](pull-requests.md), "Left out" |
 | root of an environment: name `deployed-environment`, version `0.0.0`, description `Deployed Python environment` | `extract/env.py`, `read_environment` | scratch: `loom env` | name and version: `Source: Pitloom generator \| Method: synthetic environment root`; the description: no entry | technique `stand-in-root`, no source (`Pitloom generator` is retired: [source.md](../source.md), "Rules", rule 5); the description is not named by the ruling (covered if the root as a whole is the stand-in; said with Q3) |
 | package URL of that root, `pkg:pypi/deployed-environment@0.0.0` | the main-package builder: the name is "known" and the version is not `unknown` | scratch: `loom env` | no entry | none fits: the run-record default says a package URL is composed from the element's name and version, and here both are stand-ins. A fault, not a form: "Left out" |
-| copyright `NOASSERTION` | `build_main_package` (`metadata.copyright_text or COPYRIGHT_NOASSERTION`) | 37 of 71 | no entry | the pages disagree: Q5. A licence-area field (step 7) |
+| copyright `NOASSERTION` | `build_main_package` (`metadata.copyright_text or COPYRIGHT_NOASSERTION`) | 37 of 71 | no entry | none: the format's own word, not a stand-in (ruled, Q5) |
 | package URL | `build_main_package`, `build_pypi_purl` | 53 of 71, none with an entry; the other 18 are the `unknown` versions | no entry | run-record default: `sbom-tool`, `synthesized`, `inferred`; technique proposed there `identifier-composition` (not ruled) |
 | primary purpose `library` | `build_main_package`, a constant | 71 of 71 | no entry | run-record default; technique proposed there `type-default` (not ruled) |
 | hash of the package (a Merkle root over the payload files) | `build_main_package`, `merkle_root` | 10 of 71 (9 in `projects`, 1 lock fixture) | no entry; the hash element's own comment says what it is | neither an entry nor a default in this step: the hash default holds for a file and an AI model only, and "a Merkle root is computed from other hashes, not from the package's bytes"; a package's hash gets its entry in the dependencies step ([flip.md](../wiring-step-2/flip.md), O-13). So these 10 stay without a record until step 5, whose plan has to name the main package's hash beside the dependencies' |
@@ -70,12 +70,12 @@ A property of the main package that has a value and no entry for it.
 | Property | With value | No entry | Where the value comes from | Covered by |
 | --- | --- | --- | --- | --- |
 | name | 71 | 1 (the `""` name) | the reader | the fault above |
-| version | 71 | 18, all `unknown` | the builder's fallback | stand-in; Q4 |
+| version | 71 | 18, all `unknown` | the builder's fallback | left absent after PR 4.2 (ruled, Q4) |
 | description | 59 | 0 | the reader's `description` | has its entry |
 | originator (`originatedBy`) | 50 | 0 by field: the entry is `authors` | one agent per author (`_main_authors.py`) | the `authors` entry; a fixed mapping in the user page (ruled, Q8) |
 | download location | 40 | 40 by name: the entry is `urls`, for the whole table | the label `Source`, else `Homepage` | per-part entries; a fixed mapping in the user page (ruled, Q8) |
 | home page | 32 | 32 by name, as above | the label `Homepage` | per-part entries; the same mapping |
-| copyright text | 71 | 37, all `NOASSERTION` | the builder's fallback | Q5 (step 7) |
+| copyright text | 71 | 37, all `NOASSERTION` | the builder's fallback | stays, with no entry and no mark (ruled, Q5) |
 | package URL | 53 | 53 | composed | run-record default |
 | primary purpose | 71 | 71 | a constant | run-record default |
 | hash | 10 | 10 | a Merkle root over the payload files | none in this step; an entry in step 5 (O-13) |
