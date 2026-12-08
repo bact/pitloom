@@ -134,21 +134,17 @@ def _licence(root: Path) -> AbstractContextManager[Any]:
 
 
 def _dependency(root: Path) -> AbstractContextManager[Any]:
-    """A dependency whose version candidates hold the controls (a version
-    a lock file states passes PEP 440 first, so none reaches the record
-    from a file today)."""
+    """An arbitrary-equality pin (``===``, any text) with the controls
+    against the version a ``pylock.toml`` resolves."""
     (root / "pyproject.toml").write_bytes(
-        b'[project]\nname = "p"\nversion = "1"\ndependencies = ["requests"]\n'
+        b'[project]\nname = "p"\nversion = "1"\n'
+        b'dependencies = ["requests===1.2.3\\u202e\\u200b\\ufeff\\u0007"]\n'
     )
-    candidates: list[ConflictCandidate] = [
-        {"value": "1.2.3", "role": "declared", "source": "Source: pyproject.toml"},
-        {"value": "1.2.4" + _HOSTILE, "role": "declared", "source": "Source: lock"},
-    ]
-    return patch(
-        "pitloom.assemble.spdx3.deps.merge_conflict_candidates",
-        autospec=True,
-        return_value=candidates,
+    (root / "pylock.toml").write_bytes(
+        b'lock-version = "1.0"\ncreated-by = "x"\n'
+        b'[[packages]]\nname = "requests"\nversion = "1.2.4"\n'
     )
+    return nullcontext()
 
 
 @pytest.mark.parametrize(
@@ -156,7 +152,7 @@ def _dependency(root: Path) -> AbstractContextManager[Any]:
     [
         (_setuptools, "requires_python", ">=3.9" + _SHOWN),
         (_licence, "license", "Custom" + _SHOWN + " terms"),
-        (_dependency, "dependency_version", "1.2.4" + _SHOWN),
+        (_dependency, "dependency_version", "1.2.3" + _SHOWN),
     ],
     ids=["field-conflicts", "licence", "dependency-version"],
 )
@@ -164,7 +160,8 @@ def test_each_route_writes_its_conflict_record_escaped(
     project: Any, field: str, shown: str, tmp_path: Path
 ) -> None:
     with project(tmp_path):
-        graph = json.loads(generate_project_sbom(tmp_path, offline=True))["@graph"]
+        sbom = generate_project_sbom(tmp_path, offline=True, use_lockfile=True)
+    graph = json.loads(sbom)["@graph"]
     (text,) = (
         e["statement"]
         for e in graph
@@ -177,6 +174,26 @@ def test_each_route_writes_its_conflict_record_escaped(
     # The ids it names are byte-exact: each names an element of the graph.
     ids = {e.get("spdxId") for e in graph}
     assert {c["ref"] for c in record["candidates"] if "ref" in c} <= ids
+
+
+def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(
+    tmp_path: Path,
+) -> None:
+    _dependency(tmp_path)
+    sbom = generate_project_sbom(tmp_path, offline=True, use_lockfile=True)
+    (text,) = (
+        e["statement"]
+        for e in json.loads(sbom)["@graph"]
+        if e.get("type") == "Annotation" and CONFLICT_SCHEMA_URL in e["statement"]
+    )
+    assert text == (
+        '{"candidates":[{"role":"declared","source":"Source: pyproject.toml'
+        ' | Field: project.dependencies","value":"1.2.3'
+        + _SHOWN_JSON
+        + '"},{"role":"declared","source":"Source: pylock.toml | Method:'
+        ' resolved_lockfile","value":"1.2.4"}],"field":"dependency_version",'
+        '"kind":"conflict","schema":"' + CONFLICT_SCHEMA_URL + '"}'
+    )
 
 
 @pytest.mark.parametrize(

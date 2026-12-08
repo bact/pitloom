@@ -106,11 +106,12 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      `fields` statement, of a conflict annotation's `candidates` (`value`,
      `source`; a `ref` is an id Pitloom minted, which holds none) and of
      an enrichment annotation's `changes` (`field`, `after`), where a new
-     dataset is named as its package is, cut to the name cap. The warning names such a statement of the
-     model's elements `statement`, after the element's label (`license
-     statement`), and a provenance `comment` quoting such a name
-     `comment`. A file or key name that holds the six characters `\u202e`
-     as its own text is named too: it reads the same. Two keys of one
+     dataset is named as its package is, cut to the name cap. The warning
+     names such a statement of the model's elements `statement`, after the
+     element's label (`license statement`), and a provenance `comment`
+     quoting such a name `comment`. A file or key name that holds the
+     six characters `\u202e` as its own text is named too: it reads
+     the same. Two keys of one
      `fields` or `field` object that differ only in a code point and its escape are
      one entry, and a `fields` or `field` key that held a control differs from the
      raw key in the artifact-metadata annotation. In the provenance

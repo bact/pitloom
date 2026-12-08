@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,17 @@ entries stay in the last section for history.
   or key with `\u202e` there is written `\u202e` and no `text-unsafe` line
   names it. Pre-existing; the catalogue summary states the scope. Give
   each such subject a collector and one line (`PACKAGE=`, `FILE=`).
+  The conflict records of those routes are escaped the same way, with
+  no line too (#NNN; only `build_license_elements` passes a collector),
+  and a lone surrogate `display_statement` writes as text is said by no
+  `text-malformed` line.
   *Found 2026-12-02, review of #630.*
+- [ ] **A conflict de-duplicates candidates on raw text (S).**
+  `merge_conflict_candidates` (`deps_installed.py`) and `add_conflict`
+  compare values before the display escape, so a raw U+202E and the six
+  characters `\u202e` are two candidates that read the same once
+  escaped. Compare the escaped text, or say which was kept.
+  *Found 2026-12-09, review of #NNN.*
 
 - [ ] **`loom enrich a/..` names the path absolute (S).** Found in the
   0.25.2 docs sweep: its `model-wrong-format` error quotes the resolved
