@@ -39,6 +39,7 @@ import email
 import fnmatch
 import importlib.metadata
 import tarfile
+import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -47,18 +48,29 @@ from typing import Any
 
 from _sweep_corpus import FIXTURES, MAX_BYTES, SweepError, header, sdist_paths
 
+# pylint: disable-next=wrong-import-order
+from packaging.utils import canonicalize_name
+
 Record = dict[str, Any]
 #: A statement's source and what it says: label, path (a file's), text.
 Said = tuple[str, "str | None", "str | None"]
 #: An element not read yet: its label, and what gives its name and
 #: statements (``None``: no element after all).
-Pending = tuple[str, Callable[[], "tuple[str, list[Said]] | None"]]
+Pending = tuple[str, Callable[[], "tuple[str, list[Said]] | Skipped | None"]]
 
 #: The metadata fields read as a statement each, in this order; the
 #: classifiers follow as one value under :data:`CLASSIFIERS`.
 FIELDS = ("License-Expression", "License")
 CLASSIFIERS = "classifiers"
 _DIGITS = 4
+
+
+@dataclass(frozen=True)
+class Skipped:
+    """An element that has a ``PKG-INFO`` which is not read: the
+    *reason* is named in a ``typed-skipped`` record, never dropped."""
+
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -121,6 +133,16 @@ def typed_record(typed: Typed, label: str, name: str, said: Sequence[Said]) -> R
     }
 
 
+def skipped_record(label: str, skipped: Skipped) -> Record:
+    """The record of an element left unread, with the reason."""
+    return {
+        "record": "typed-skipped",
+        "id": label,
+        "kind": label.split(":")[1],
+        "reason": skipped.reason,
+    }
+
+
 def _metadata_said(typed: Typed, metadata: Any) -> list[Said]:
     """The three metadata statements of *metadata* (an
     :class:`email.message.Message` or an installed distribution's):
@@ -150,17 +172,18 @@ def installed_elements(
     typed: Typed, dists: Iterable[Any] | None = None
 ) -> Iterator[Pending]:
     """Each distribution of *dists* (default: the installed ones), by
-    name and version, each once, as ``typed:dist:<name> <version>``."""
+    name (PEP 503) and version, each once, as ``typed:dist:<name> <version>``."""
     found = dists if dists is not None else importlib.metadata.distributions()
     named = sorted(
         ((header(d.metadata, "Name"), header(d.metadata, "Version"), d) for d in found),
-        key=lambda item: item[:2],
+        key=lambda item: (canonicalize_name(item[0]), item[1], item[0]),
     )
     seen: set[tuple[str, str]] = set()
     for name, version, dist in named:
-        if not name or (name, version) in seen:
+        key = (canonicalize_name(name), version)
+        if not name or key in seen:
             continue
-        seen.add((name, version))
+        seen.add(key)
         shown = f"{name} {version}"
         yield f"typed:dist:{shown}", partial(_dist_made, typed, dist, shown)
 
@@ -181,11 +204,26 @@ def _member_text(archive: tarfile.TarFile, name: str) -> str | None:
         return handle.read(MAX_BYTES + 1).decode("utf-8", "replace")
 
 
+def _pkg_info(archive: tarfile.TarFile, name: str) -> str | Skipped:
+    """The text of the ``PKG-INFO`` *name*, or why it is not read: a
+    link, no regular file, or over the cap."""
+    member = archive.getmember(name)
+    if member.issym() or member.islnk():
+        return Skipped("PKG-INFO is a link")
+    if not member.isfile():
+        return Skipped("PKG-INFO is no regular file")
+    if member.size > MAX_BYTES:
+        return Skipped(f"PKG-INFO is over the cap of {MAX_BYTES} bytes")
+    return _member_text(archive, name) or ""
+
+
 def _sdist_said(
     typed: Typed, path: Path, relative: str
-) -> tuple[str, list[Said]] | None:
+) -> tuple[str, list[Said]] | Skipped | None:
     """The name and the statements of the sdist at *path*; ``None``
-    when its one folder holds no ``PKG-INFO``.
+    when its one folder holds no ``PKG-INFO``, :class:`Skipped` when
+    that is not read. A ``License-File`` value repeated is read once
+    (the paths as written).
 
     Raises:
         SweepError: the fixture is no readable archive.
@@ -195,20 +233,22 @@ def _sdist_said(
             roots = sorted(
                 m.name
                 for m in archive.getmembers()
-                if m.isfile()
-                and PurePosixPath(m.name).name == "PKG-INFO"
+                if PurePosixPath(m.name).name == "PKG-INFO"
                 and len(PurePosixPath(m.name).parts) == 2
             )
-            info = _member_text(archive, roots[0]) if roots else None
-            if info is None:
-                return None
+            info = _pkg_info(archive, roots[0]) if roots else None
+            if info is None or isinstance(info, Skipped):
+                return info
             metadata: Any = email.message_from_string(info)
             said = _metadata_said(typed, metadata)
             top = PurePosixPath(roots[0]).parent
-            for value in metadata.get_all("License-File") or []:
-                text = _member_text(archive, (top / str(value)).as_posix())
-                said.append((str(value), str(value), text))
-    except (tarfile.TarError, OSError, EOFError) as exc:
+            values = dict.fromkeys(
+                str(v) for v in metadata.get_all("License-File") or []
+            )
+            for value in values:
+                text = _member_text(archive, (top / value).as_posix())
+                said.append((value, value, text))
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
         raise SweepError(
             f"cannot read the sdist {relative}: {type(exc).__name__}"
         ) from exc
@@ -239,6 +279,8 @@ def typed_records(
     records = []
     for label, make in wanted[index::count]:
         made = make()
-        if made is not None:
+        if isinstance(made, Skipped):
+            records.append(skipped_record(label, made))
+        elif made is not None:
             records.append(typed_record(typed, label, made[0], made[1]))
     return records

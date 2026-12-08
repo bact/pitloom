@@ -88,7 +88,10 @@ element, the relationship and the licence element) and `typed` (one installed di
 sdist root with a `PKG-INFO`: each statement it makes about its
 licence, read alone by the typed modules' `read_statement()`, and what
 `conclude()` gives; `--only 'typed:dist:<name> <version>'` or
-`'typed:sdist:<path>'` chooses them). The typed modules are wired
+`'typed:sdist:<path>'` chooses them; an sdist whose `PKG-INFO` is a link
+or over the cap gives a `typed-skipped` record with the reason, listed
+under "Not read" and named in a `WARNING: not read, ...` line on
+stderr). The typed modules are wired
 into nothing Pitloom writes: a `typed` record says what they would
 conclude, and stands beside the `element` records, which say what the
 SBOM holds.

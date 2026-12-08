@@ -166,11 +166,17 @@ def _typed(before: Record, after: Record) -> Iterator[Move]:
         yield "typed statement changed", was, now
 
 
+def _typed_skipped(before: Record, after: Record) -> Iterator[Move]:
+    if before["reason"] != after["reason"]:
+        yield "typed statement changed", before["reason"], after["reason"]
+
+
 _COMPARE: dict[str, Callable[[Record, Record], Iterator[Move]]] = {
     "element": _element,
     "target": _target,
     "file": _file,
     "typed": _typed,
+    "typed-skipped": _typed_skipped,
 }
 
 

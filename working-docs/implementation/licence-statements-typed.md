@@ -17,7 +17,7 @@ See also:
 (every statement of each real distribution),
 [licence-statements-typed-measure.md](licence-statements-typed-measure.md)
 (the same measure as a trial of the sweep harness, before and after
-the rulings, on Linux),
+the rulings),
 [licence-statements-typed-notice-over-text.md](licence-statements-typed-notice-over-text.md)
 (rows 3, 11 and 14),
 [licence-statements-typed-digest.md](licence-statements-typed-digest.md)
@@ -190,7 +190,7 @@ a scratch script, before on `main` 45710c62 and after on this tree:
 - Still nothing: 10 by a file of several texts, flit_core, h5py and pip
   by the files of bundled parts, ply (it states nothing).
 
-Run again on Linux as a trial of the sweep harness, with the sdist
+Run again as a trial of the sweep harness, with the sdist
 roots:
 [licence-statements-typed-measure.md](licence-statements-typed-measure.md).
 

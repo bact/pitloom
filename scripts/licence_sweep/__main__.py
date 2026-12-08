@@ -66,7 +66,13 @@ from _sweep_report import render_counters
 from _sweep_run import Plan, SweepError, Tree, sweep_tree, write_records
 from _sweep_search import search_trial
 from _sweep_stated import stated_trials
-from _sweep_typed_report import render_typed, typed_report, typed_summary, typed_trials
+from _sweep_typed_report import (
+    render_typed,
+    typed_report,
+    typed_summary,
+    typed_trials,
+    unread_warnings,
+)
 from _sweep_wheels import wheel_trials
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -160,7 +166,10 @@ def _typed(args: argparse.Namespace, swept: dict[str, list[Any]]) -> None:
                 typed=kind,
                 elements=found["elements"],
                 concluded=found["concluded"],
+                skipped=len(found["skipped"]),
             )
+    for line in unread_warnings(report):
+        print(line, file=sys.stderr)
 
 
 def _sweep(args: argparse.Namespace, work: Path) -> None:

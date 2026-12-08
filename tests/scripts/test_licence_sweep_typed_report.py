@@ -93,8 +93,10 @@ def test_the_counts_and_the_moves_of_two_trees(sweep: dict[str, ModuleType]) -> 
         "concluded": 5,
         "rules": {"sole-statement": 5},
         "nothing": {"unknown": 3},
+        "skipped": [],
         "left out": [],
         "statement-blocks": [],
+        "variant": [],
     }
     after = report.typed_summary(head, "dist")
     assert (after["elements"], after["concluded"]) == (8, 6)
@@ -140,7 +142,7 @@ def test_the_counts_and_the_moves_of_two_trees(sweep: dict[str, ModuleType]) -> 
     assert "concluded                              5       6\n" in text
     assert "nothing: unknown                       3       0\n" in text
     assert "### Moved, gained (1)\n\n- typed:dist:gains 1.0\n" in text
-    assert text.endswith("### Statement-blocks (0)\n\n")
+    assert text.endswith("### Variant near miss (0)\n\n")
 
     trial = report.typed_trials(head)[
         "the typed modules over the installed distributions"
@@ -152,6 +154,8 @@ def test_the_counts_and_the_moves_of_two_trees(sweep: dict[str, ModuleType]) -> 
         "nothing: statement-blocks": 1,
         "a value left out": 1,
         "a statement blocks": 1,
+        "a variant of the licence concluded": 0,
+        "not read": 0,
     }
 
 
@@ -184,3 +188,91 @@ def test_the_diff_lists_a_typed_element_that_moved(
         "reads 1.0",
         "reason 1.0",
     ]
+
+
+def _near_miss(concluded: str, *candidates: str, expression: str | None = None) -> Any:
+    record = _element("v 1.0", expression=concluded, rule="sole-statement")
+    record["statements"].append(
+        {
+            "label": "COPYING",
+            "outcome": "notice",
+            "expression": expression,
+            "candidates": list(candidates),
+            "similarity": 0.9,
+        }
+    )
+    return record
+
+
+@pytest.mark.parametrize(
+    ("concluded", "candidates", "expression", "variant"),
+    [
+        ("GPL-2.0-only", ("GPL-2.0-or-later",), None, True),
+        ("GPL-2.0-or-later", ("GPL-2.0-only",), None, True),
+        ("GPL-2.0+", ("GPL-2.0-only",), None, True),
+        ("GPL-2.0-only", ("GPL-2.0-only",), None, False),
+        ("GPL-2.0-only", ("GPL-3.0-or-later",), None, False),
+        ("GPL-2.0-only", ("GPL-2.0-or-later",), "GPL-2.0-or-later", False),
+        ("MIT", ("MIT-0", "X11"), None, False),
+        ("GPL-2.0-only", (), None, False),
+        ("MIT OR GPL-2.0-only", ("GPL-2.0-or-later",), None, True),
+        ("GPL-2.0-only OR MIT", ("GPL-2.0-or-later OR MIT",), None, True),
+        ("(MIT AND GPL-2.0-only)", ("GPL-2.0+",), None, True),
+        ("MIT OR GPL-3.0-only", ("GPL-2.0-or-later",), None, False),
+        ("MIT OR ISC", ("MIT OR ISC",), None, False),
+        ("GPL-2.0-only WITH X", ("GPL-2.0-or-later",), None, True),
+    ],
+    ids=[
+        "only",
+        "later",
+        "plus",
+        "same",
+        "other",
+        "declared",
+        "prefix",
+        "none",
+        "or",
+        "both-compound",
+        "paren",
+        "compound-other",
+        "compound-same",
+        "with",
+    ],
+)
+def test_a_variant_near_miss_is_counted(
+    sweep: dict[str, ModuleType],
+    concluded: str,
+    candidates: tuple[str, ...],
+    expression: str | None,
+    variant: bool,
+) -> None:
+    report = sweep["_sweep_typed_report"]
+    record = _near_miss(concluded, *candidates, expression=expression)
+    assert report.is_variant_near_miss(record) is variant
+    assert len(report.typed_summary([record], "dist")["variant"]) == int(variant)
+    nothing = _element("n 1.0")
+    nothing["statements"] = record["statements"]
+    assert not report.is_variant_near_miss(nothing)
+
+
+def test_an_element_not_read_is_listed_not_dropped(
+    sweep: dict[str, ModuleType],
+) -> None:
+    report = sweep["_sweep_typed_report"]
+    skipped = {
+        "record": "typed-skipped",
+        "id": "typed:sdist:a/x.tar.gz",
+        "kind": "sdist",
+        "reason": "PKG-INFO is a link",
+    }
+    records = [skipped, _element("r 1.0", "sdist")]
+    assert report.typed_summary(records, "sdist")["skipped"] == [
+        "typed:sdist:a/x.tar.gz: PKG-INFO is a link"
+    ]
+    assert report.typed_summary(records, "dist")["skipped"] == []
+    whole = report.typed_report({"base": records})
+    text = report.render_typed(whole, {"base": {"id": "tree"}})
+    assert report.unread_warnings(whole) == [
+        "WARNING: not read, typed:sdist:a/x.tar.gz: PKG-INFO is a link"
+    ]
+    assert "### Not read (1)\n\n- typed:sdist:a/x.tar.gz: PKG-INFO is a link\n" in text

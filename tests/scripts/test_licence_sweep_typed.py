@@ -22,6 +22,7 @@ import json
 import subprocess  # nosec B404
 import sys
 import tarfile
+import zlib
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -43,6 +44,13 @@ _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _MIT = (_FIXTURES / "license-texts" / "six-1.17.0-LICENSE").read_bytes()
 _MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
+
+
+def _no_path(text: str, path: Path) -> bool:
+    """*text* holds *path* in none of its spellings: native, POSIX, and
+    as JSON escapes it (a Windows backslash doubled)."""
+    spellings = {str(path), path.as_posix(), json.dumps(str(path))[1:-1]}
+    return bool(text) and not any(spelling in text for spelling in spellings)
 
 
 def _typed(sweep: dict[str, ModuleType]) -> Any:
@@ -158,8 +166,8 @@ def test_an_installed_distribution_is_read_statement_by_statement(
         "gone-1.0.dist-info/licenses/LICENSE",
     ]
     assert gone["no_text"] == ["gone-1.0.dist-info/licenses/NOTICE"]
-    # No machine path in a record.
-    assert str(tmp_path) not in json.dumps(found)
+    # No machine path in a record, however the platform spells or escapes it.
+    assert _no_path(json.dumps(found), tmp_path)
 
 
 def test_elements_are_chosen_before_they_are_read(
@@ -222,6 +230,7 @@ def test_an_sdist_root_is_read_through_its_pkg_info(
                 "License-File: LICENSE",
                 "License-File: docs/MISSING",
                 "License-File: BIG",
+                "License-File: LICENSE",
             ),
             "pkg-2.0__LICENSE": _MIT,
             "pkg-2.0__BIG": b"x" * (cap + 1),
@@ -260,6 +269,92 @@ def test_an_sdist_root_is_read_through_its_pkg_info(
     pending = typed.sdist_elements(_typed(sweep), tmp_path)
     with pytest.raises(sweep["_sweep_corpus"].SweepError, match="broken-1.0.tar.gz"):
         typed.typed_records(_typed(sweep), pending)
+
+
+def _link(path: Path, name: str, target: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(path, "w:gz") as archive:
+        info = tarfile.TarInfo(name)
+        info.type = tarfile.SYMTYPE
+        info.linkname = target
+        archive.addfile(info)
+
+
+def test_an_sdist_whose_pkg_info_is_not_read_is_listed_with_its_reason(
+    sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    typed = sweep["_sweep_typed"]
+    fixtures = tmp_path / "tests" / "fixtures"
+    cap = sweep["_sweep_corpus"].MAX_BYTES
+    big = _pkg_info("License: MIT") + b"X-Padding: " + b"x" * cap + b"\n"
+    _sdist(fixtures / "a" / "big-1.0.tar.gz", **{"big-1.0__PKG-INFO": big})
+    _link(fixtures / "b" / "link-1.0.tar.gz", "link-1.0/PKG-INFO", "../outside")
+    _sdist(fixtures / "c" / "ok-1.0.tar.gz", **{"ok-1.0__PKG-INFO": _pkg_info()})
+    records = typed.typed_records(
+        _typed(sweep), typed.sdist_elements(_typed(sweep), tmp_path)
+    )
+    skipped = {r["id"]: r["reason"] for r in records if r["record"] == "typed-skipped"}
+    assert skipped == {
+        "typed:sdist:a/big-1.0.tar.gz": f"PKG-INFO is over the cap of {cap} bytes",
+        "typed:sdist:b/link-1.0.tar.gz": "PKG-INFO is a link",
+    }
+    assert [r["id"] for r in records if r["record"] == "typed"] == [
+        "typed:sdist:c/ok-1.0.tar.gz"
+    ]
+
+
+def test_a_corrupt_archive_member_is_a_sweep_error(
+    sweep: dict[str, ModuleType],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    typed = sweep["_sweep_typed"]
+    _sdist(
+        tmp_path / "tests" / "fixtures" / "a" / "bad-1.0.tar.gz",
+        **{"bad-1.0__PKG-INFO": _pkg_info()},
+    )
+
+    def corrupt(_self: tarfile.TarFile) -> list[tarfile.TarInfo]:
+        # What reading a damaged deflate stream raises: no TarError.
+        raise zlib.error("Error -3 while decompressing data")
+
+    assert not issubclass(zlib.error, (tarfile.TarError, OSError, EOFError))
+    monkeypatch.setattr(tarfile.TarFile, "getmembers", corrupt)
+    for read in (
+        lambda: typed.typed_records(
+            _typed(sweep), typed.sdist_elements(_typed(sweep), tmp_path)
+        ),
+        lambda: list(sweep["_sweep_corpus"].sdist_files(tmp_path)),
+    ):
+        with pytest.raises(sweep["_sweep_corpus"].SweepError, match="bad-1.0"):
+            read()
+
+
+def test_a_corrupt_member_of_a_built_text_is_a_sweep_error(
+    sweep: dict[str, ModuleType],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    corpus = sweep["_sweep_corpus"]
+
+    def corrupt(_root: Path, _part: str) -> bytes:
+        raise zlib.error("Error -3 while decompressing data")
+
+    monkeypatch.setattr(corpus, "_fixture_part", corrupt)
+    with pytest.raises(corpus.SweepError, match="cannot read a.tar.gz!m"):
+        corpus.build_text(tmp_path, ("a.tar.gz!m",))
+
+
+def test_distribution_names_are_compared_the_pep_503_way(
+    sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    typed = sweep["_sweep_typed"]
+    _install(tmp_path / "x", "Foo_Bar", ["License: MIT"])
+    _install(tmp_path / "y", "foo.bar", ["License: MIT"])
+    paths = [str(tmp_path / "x"), str(tmp_path / "y")]
+    dists = list(importlib.metadata.distributions(path=paths))
+    pending = list(typed.installed_elements(_typed(sweep), dists))
+    assert len(dists) == 2 and len(pending) == 1
 
 
 def test_a_tree_without_the_new_fields_gives_them_empty(
@@ -313,6 +408,8 @@ def test_the_trial_runs_from_the_command_line(
 ) -> None:
     repo = scripts_dir.parent
     out = tmp_path / "out"
+    # The glob below names a fixture that is there.
+    assert list((repo / "tests" / "fixtures").rglob("tomli-*.tar.gz"))
     done = subprocess.run(  # nosec B603
         [
             sys.executable,
@@ -327,12 +424,15 @@ def test_the_trial_runs_from_the_command_line(
         check=False,
     )
     assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
+    # Nothing is unread here; stdout is KEY=VALUE lines only.
+    assert b"WARNING: not read" not in done.stderr
+    assert all("=" in line for line in done.stdout.decode().splitlines())
     assert b"MOVES=0" in done.stdout
-    assert b"TREE=head TYPED=sdist ELEMENTS=1 CONCLUDED=1" in done.stdout
-    assert b"TREE=head TYPED=dist ELEMENTS=0 CONCLUDED=0" in done.stdout
+    assert b"TREE=head TYPED=sdist ELEMENTS=1 CONCLUDED=1 SKIPPED=0" in done.stdout
+    assert b"TREE=head TYPED=dist ELEMENTS=0 CONCLUDED=0 SKIPPED=0" in done.stdout
     base = (out / "base.jsonl").read_bytes()
     assert base == (out / "head.jsonl").read_bytes()
-    assert b"\r" not in base and str(tmp_path).encode() not in base
+    assert b"\r" not in base and _no_path(base.decode("ascii"), tmp_path)
     records = [json.loads(line) for line in base.splitlines()]
     assert [r["record"] for r in records] == ["meta", "typed"]
     assert records[1]["id"] == (

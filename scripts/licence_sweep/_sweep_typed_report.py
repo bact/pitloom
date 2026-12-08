@@ -28,6 +28,48 @@ Record = dict[str, Any]
 #: The kinds of element, with the words a heading names them by.
 KINDS = {"dist": "installed distributions", "sdist": "sdist roots"}
 BLOCKS = "statement-blocks"
+VARIANT = "variant"
+_SUFFIXES = ("-only", "-or-later", "+")
+
+
+def _base_id(licence: str) -> str:
+    """*licence* without one trailing ``-only``, ``-or-later`` or ``+``."""
+    for suffix in _SUFFIXES:
+        if licence.endswith(suffix):
+            return licence[: -len(suffix)]
+    return licence
+
+
+def _operands(expression: str) -> set[str]:
+    """The licence ids of *expression*: a plain split on whitespace and
+    parentheses, dropping ``AND``, ``OR`` and ``WITH`` (no parser; an
+    exception id after ``WITH`` is an operand too)."""
+    tokens = expression.replace("(", " ").replace(")", " ").split()
+    return {t for t in tokens if t not in ("AND", "OR", "WITH")}
+
+
+def is_variant_near_miss(record: Record) -> bool:
+    """Whether the element concludes a licence beside a statement that
+    declares none and names a candidate that is another variant of it:
+    operand by operand (:func:`_operands`), some operand of a candidate
+    has the same id as some operand of the concluded expression once
+    a trailing ``-only``, ``-or-later`` or ``+`` is removed, and is not
+    the identical id (``GPL-2.0-only`` and a near miss of
+    ``GPL-2.0-or-later``; ``MIT OR GPL-2.0-only`` likewise)."""
+    concluded = record["conclusion"]["expression"]
+    if not concluded:
+        return False
+    mine = _operands(concluded)
+    return any(
+        not s["expression"]
+        and any(
+            c != m and _base_id(c) == _base_id(m)
+            for candidate in s["candidates"]
+            for c in _operands(candidate)
+            for m in mine
+        )
+        for s in record["statements"]
+    )
 
 
 def _said(statement: Record) -> str:
@@ -71,11 +113,31 @@ def _of(records: Iterable[Record], kind: str) -> list[Record]:
     return sorted(found, key=lambda r: r["id"])
 
 
+def skipped_lines(records: Iterable[Record], kind: str) -> list[str]:
+    """The elements of *kind* that were not read, each with its reason:
+    ``<id>: <reason>``, sorted."""
+    return sorted(
+        f"{r['id']}: {r['reason']}"
+        for r in records
+        if r["record"] == "typed-skipped" and r["kind"] == kind
+    )
+
+
+def unread_warnings(report: dict[str, Any]) -> list[str]:
+    """One ``WARNING: not read, <id>: <reason>`` line for each element
+    of *report* (:func:`typed_report`) that was not read, in either
+    tree, sorted and each once."""
+    unread = {line for found in report.values() for line in found["skipped"]}
+    return [f"WARNING: not read, {line}" for line in sorted(unread)]
+
+
 def typed_summary(records: Iterable[Record], kind: str) -> dict[str, Any]:
     """The counts of the elements of *kind* (:data:`KINDS`): how many,
     how many conclude a licence, the rules of those, the reasons of
-    the others, and the lines of the elements with a value left out
-    and of those a statement blocks."""
+    the others, and the lines of the elements with a value left out,
+    of those a statement blocks and of those with a statement that
+    declares none and names another variant of the concluded licence
+    (:func:`is_variant_near_miss`)."""
     found = _of(records, kind)
     ends = [r["conclusion"] for r in found]
     concluded = [c for c in ends if c["expression"]]
@@ -86,8 +148,10 @@ def typed_summary(records: Iterable[Record], kind: str) -> dict[str, Any]:
         "concluded": len(concluded),
         "rules": dict(sorted(rules.items())),
         "nothing": dict(sorted(reasons.items())),
+        "skipped": skipped_lines(records, kind),
         "left out": [element_line(r) for r in found if r["conclusion"]["left_out"]],
         BLOCKS: [element_line(r) for r in found if r["conclusion"]["reason"] == BLOCKS],
+        VARIANT: [element_line(r) for r in found if is_variant_near_miss(r)],
     }
 
 
@@ -109,11 +173,13 @@ def typed_trials(records: Iterable[Record]) -> dict[str, dict[str, list[str]]]:
                 else f"nothing: {end['reason']}"
             )
             out.setdefault(name, []).append(element_line(record))
-        summary = typed_summary(found, kind)
+        summary = typed_summary(records, kind)
         trials[f"the typed modules over the {words}"] = {
             **dict(sorted(out.items())),
             "a value left out": summary["left out"],
             "a statement blocks": summary[BLOCKS],
+            "a variant of the licence concluded": summary[VARIANT],
+            "not read": summary["skipped"],
         }
     return trials
 
@@ -189,6 +255,7 @@ def typed_report(trees: dict[str, list[Record]]) -> dict[str, Any]:
                 for r in _of(last, kind)
                 if not r["conclusion"]["expression"]
             ],
+            "skipped": skipped_lines(last, kind),
         }
         if "head" in trees:
             report[kind]["moves"] = typed_moves(trees["base"], trees["head"], kind)
@@ -201,7 +268,9 @@ def _table(summaries: dict[str, dict[str, Any]]) -> list[str]:
     for key, word in (("nothing", "nothing"), ("rules", "rule")):
         names = sorted({name for s in summaries.values() for name in s[key]})
         rows.extend(f"{word}: {name}" for name in names)
-    rows.extend(["a value left out", "a statement blocks"])
+    rows.extend(
+        ["a value left out", "a statement blocks", "a variant near miss", "not read"]
+    )
 
     def count(summary: dict[str, Any], row: str) -> int:
         if row in ("elements", "concluded"):
@@ -210,6 +279,10 @@ def _table(summaries: dict[str, dict[str, Any]]) -> list[str]:
             return len(summary["left out"])
         if row == "a statement blocks":
             return len(summary[BLOCKS])
+        if row == "not read":
+            return len(summary["skipped"])
+        if row == "a variant near miss":
+            return len(summary[VARIANT])
         key, _, name = row.partition(": ")
         return int(summary["rules" if key == "rule" else key].get(name, 0))
 
@@ -238,10 +311,16 @@ def render_typed(report: dict[str, Any], metas: dict[str, Record]) -> str:
                 lines.append(f"- {move['id']}")
                 lines.append(f"    before: {move['before']}")
                 lines.append(f"    after:  {move['after']}")
+        lines.extend(["", f"### Not read ({len(found['skipped'])})", ""])
+        lines.extend(f"- {line}" for line in found["skipped"])
         lines.extend(["", f"### Concludes nothing ({len(found['nothing'])})", ""])
         lines.extend(f"- {line}" for line in found["nothing"])
         last = found["summary"][list(found["summary"])[-1]]
-        for name in ("left out", BLOCKS):
-            lines.extend(["", f"### {name.capitalize()} ({len(last[name])})", ""])
+        for name, heading in (
+            ("left out", "Left out"),
+            (BLOCKS, "Statement-blocks"),
+            (VARIANT, "Variant near miss"),
+        ):
+            lines.extend(["", f"### {heading} ({len(last[name])})", ""])
             lines.extend(f"- {line}" for line in last[name])
     return "\n".join(lines) + "\n"
