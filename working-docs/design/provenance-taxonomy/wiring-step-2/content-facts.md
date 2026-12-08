@@ -281,9 +281,10 @@ inventory; two points checked again by a run, below):
   Annotation and no reason.
 - Every other limit records nothing; most warn. The model extract cap
   (512 MiB; metadata not read) prints `WARNING ... [over-cap]` (checked
-  by a run); the licence file and usage-scan caps, the Hub and PyPI
-  lookup timeouts and the fixed caps of the model readers warn too (the
-  code of each line not checked). `--offline` skips lookups and, by the
+  by a run); the licence file and usage-scan caps, the Hub timeout and
+  the fixed caps of the model readers warn too (the code of each line
+  not checked). A PyPI lookup for a dependency that fails or times out
+  prints nothing (a later run over the network). `--offline` skips lookups and, by the
   later measurement for dependencies, prints no line.
   `--trust-model-files` off (reader not run) prints
   `INFO ... [reader-unsafe]` (checked by a run, below) and records

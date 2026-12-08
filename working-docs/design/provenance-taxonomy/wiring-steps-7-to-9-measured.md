@@ -86,8 +86,8 @@ model metadata`, `model file / Hugging Face Hub`, `Dataset metadata`),
 and one each of dependencies (`lock file`), licences (`LICENSE`) and
 project metadata (`setup.py, setup.cfg`).
 
-A second look (2026-12-08, one sub-agent, 61 offline SBOMs; "read" is
-read in the code). Of the seven labels of no one area, none needs a
+A second look (2026-12-08, one sub-agent, 61 offline SBOMs, not checked
+a second time; "read" is read in the code). Of the seven labels of no one area, none needs a
 kind of its own from a run of today's code:
 
 | Label | Where it comes from | Seen |
@@ -139,6 +139,20 @@ Other findings:
 | The 2 detection entries with no rule | one package (`license = {file = "LICENSE"}`): the text reaches a function that returns the expression only and drops the rule |
 | `enrichment/1` | 3 writing sites; keys `field`, `before`, `after`, `role`, `source`; it has no asserter and no method; `before` has no place in a claim (a claim's change holds the source's wording, not an earlier value) |
 | `unification/1` | criteria in the code: `id`, `license`, `sha256`, `structural`; only `license` and `sha256` are recorded |
+
+Ruled (owner, 2026-12-08), from the first table: an agreement is
+written on the claim that stands, in a key `agrees` that lists each
+source that gave the same value (its label, kind, asserter and basis);
+in the string form, `Agrees: <source>`. Of two that agree, the one with
+the stronger basis stands (a measured hash over a stated one). This
+gives [conflict.md](conflict.md) ("What is recorded", item 5: "recorded
+once; the sources of an agreeing value may be listed") its form, and it
+takes the place of the two entries the PyPI address route writes side by
+side. Only what the code compares can be recorded so: today a licence, a
+version against the installed one, a hash on that route. A declared
+range that the locked version satisfies is not an agreement of two
+values and is not part of this ruling. Not chosen: a record of its own
+with a grade `equal`; two entries with no word that they were compared.
 
 Not measured: the network routes, what the typed modules would write on
 these 61 runs (no writer exists), Windows.

@@ -184,5 +184,7 @@ O-6 of the flip page adds `size-number-limit` (value `fixed`), so they are
 `size-number-limit`. Step 3 adds `reader-field-limit` and `reader-model-limit`
 (value `fixed`;
 [wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)).
-The default is written as a record, not as this string (O-2), and `settings`
-is an object in RFC 8785 order (O-1).
+The default is written as a record, not as this string (O-2), names its
+element types (O-13), and `settings` is an object in RFC 8785 order (O-1).
+The example name `network: off` above became `network-access`, added in the
+dependencies step with three more defaults (same page).

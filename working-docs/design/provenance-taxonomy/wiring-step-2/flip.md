@@ -46,7 +46,7 @@ Each read in the code on 2026-12-08 (`core/` is `src/pitloom/core/`).
 All by the owner on 2026-12-08, except O-4, taken from O-3. A phrase in quotes is in
 [flip-rulings.md](flip-rulings.md); CF is the step
 page (its questions), TC is the PR 2.2 page ("Choices ruled before PR 2.3", by
-item), O-1 to O-11 are in [Rulings on the design](#rulings-on-the-design)
+item), O-1 to O-13 are in [Rulings on the design](#rulings-on-the-design)
 below.
 
 | Id | Topic | Ruling | Recorded |
@@ -74,7 +74,7 @@ below.
 | RR-5 | always | in every SBOM, at every detail level | "every SBOM Pitloom generates" |
 | RR-6 | own statement | `kind` `run`, its own marker; not a fields statement | "a statement of its own" |
 | RR-7 | names | `<what>-<dimension>` with value and unit; a flag may later follow it | "named for what is limited" |
-| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model-readers` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size-number-limit`); step 3 adds `reader-field-limit` and `reader-model-limit` (`fixed`); the default is a record (O-2) | "the run record after PR 2.3 and PR 2.4" |
+| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model-readers` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size-number-limit`); step 3 adds `reader-field-limit` and `reader-model-limit` (`fixed`); the default is a record (O-2) and names its element types (O-13); later steps add `network-access` and three more defaults ([measured](../wiring-steps-3-to-6-measured.md)) | "the run record after PR 2.3 and PR 2.4" |
 | RN | reason | `over-<setting>`; `over-cap` goes; only a limit is named so (O-7) | "names the setting that stopped" |
 | SO | source outcome | `Source \| Kind \| Outcome \| Reason` in the list `sources` of `fields/2`; every outcome but `used`, and a `used` source no claim cites | "the written form of a source outcome" |
 | M-1 | schema address | `https://bact.github.io/pitloom/provenance/<kind>/<version>` | "leave the host" |
@@ -378,17 +378,21 @@ from O-3). Each keeps its wording.
 - **O-12.** Ruled (owner, 2026-12-08), completing O-9: the code has a
   variant only where the cap has a setting in the run record
   (`[over-cap/model-extract-size]`), so a variant on stderr means a
-  reason of the same name in the SBOM. Every other cap (about 30 purposes
-  in `messages/_over_cap.py`, read 2026-12-08: licence detection, a lock
-  file, the usage scan ...) keeps the bare `[over-cap]`. The text of the
+  reason of the same name in the SBOM. Every other cap keeps the bare `[over-cap]`: each caller
+  names its cap by a purpose word (`Cap.purpose`,
+  `messages/_over_cap.py`; a reviewer's count over `src`, run once: 60
+  calls, 45 distinct literal purposes, such as licence detection, a lock
+  file, the usage scan). The text of the
   line keeps the name of the flag the user gave.
 - **O-13.** Ruled (owner, 2026-12-08): the hash default carries the
   element types it holds for (key `applies-to`: `software_File`,
-  `ai_AIPackage`). Measured the same day (one run, not checked twice):
-  184 of 184 package hashes with no entry are stated by a lock file or
-  the index, or are a Merkle root, so "measured" would be false of them.
+  `ai_AIPackage`). Measured the same day (29 offline runs, one sub-agent, not
+  checked twice): 184 of 184 package hashes have no entry; those a lock
+  file or the index states are not measured by Pitloom, and a Merkle
+  root is computed from other hashes, not from the package's bytes.
   A package's hash gets its entry in the dependencies step (Q6); until
-  then it has neither an entry nor a default. Not chosen: the entries in
+  then it has neither an entry nor a default. Example (iv) and the
+  build list above predate this and draw the default without the key. Not chosen: the entries in
   2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one

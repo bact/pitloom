@@ -17,8 +17,9 @@ Not built. This page holds the measurements taken on 2026-12-08 to
 prepare the owner's questions for the areas after content facts, and the
 rulings made from them. The numbers come from sub-agents that scanned
 the syntax tree of the source and ran Pitloom offline on the
-repository's fixtures; no number here was checked a second time, and no
-route that needs the network was run.
+repository's fixtures; no number here was checked a second time. One
+later measurement ran over the network ("Steps 5 and 6 over the
+network"); every other table is from offline runs.
 
 ## Step 3: model readers
 
@@ -171,7 +172,7 @@ Read from the code; nothing run over the network.
 | Rows of class `read` with no technique | `repository_owner`, the Hub's stated tensor count, `hub_dataset_id` (location variant) |
 | Entries that name several sources at once | 2 (`hub API / model card / tokenizer_config.json`) |
 | Hub request that fails (timeout, 403, 429, bad response) | a warning; the element lacks author, revision, tags and licence, with no trace in the SBOM |
-| An id not found, and any Git or PyPI failure | ends the run; no SBOM |
+| An id not found, and any failure of the Git or the PyPI address route | ends the run; no SBOM (a PyPI lookup for a dependency is another case: see the network table) |
 
 ## Steps 5 and 6 over the network
 
@@ -212,7 +213,17 @@ the run record; an element carries only what happened to it.
   source outcome on the element, `Outcome: failed` with its reason
   (`download-timeout`, `download-network-failed`).
 - A lookup that worked and found nothing (the registry does not know
-  the package): `Outcome: unavailable` on the element.
+  the package): `Outcome: unavailable` on the element. This goes
+  against [basis.md](basis.md) ("Outcome of a source": "`unavailable`
+  stays silent"; the code's vocabulary says "never recorded"), a point
+  the owner was not shown when ruling. To confirm with the owner; until
+  then this line is not settled.
+
+The setting `network-access` is one no reason on an element points at,
+which the earlier rule for the list of settings asked for
+([flip-rulings.md](wiring-step-2/flip-rulings.md)); the offline case is
+a run-wide `refused` said once, where [basis.md](basis.md) has one
+record per source.
 
 How to read a dependency with no data from the registry: an outcome on
 the element says what happened; none, and `network-access: off`, says

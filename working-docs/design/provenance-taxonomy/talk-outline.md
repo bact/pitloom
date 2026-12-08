@@ -159,7 +159,7 @@ setting.
 
 - Some values come from no source: the tool composes a package URL from
   the name and the version, and computes a hash from the bytes.
-- Measured (one offline run, not checked twice): the package URL has no
+- Measured (offline runs over the fixtures, not checked twice): the package URL has no
   entry on 147 of 147 dependencies, so "the tool made it" and "a source
   said it, the entry is missing" look the same.
 - One record about the run sits on the document: the limits in force,
