@@ -189,9 +189,21 @@ Proposals for what the shadow package lacks:
    a size asked of the file system.
 4. Ruled (owner, 2026-12-08): a qualifier in brackets is dropped from
    the location (`tensor shapes (header only)` becomes `tensor shapes`);
-   the technique says how the value was read. To do before the change
-   of output: list every location with brackets, and put to the owner
-   any that this rule does not fit.
+   the technique says how the value was read. The inventory (about 16
+   shapes, most in the model readers, most with round brackets) found
+   three kinds; ruled (owner, 2026-12-08) by kind:
+   - an address inside the source (`layers[InputLayer].config`,
+     `(bytes 6-7)`, `model card YAML (license)`) stays in
+     the location: a path in square brackets as written, a round one
+     rewritten as a path;
+   - how the value was read (`(header only)`, `(fickling)`, `(count)`)
+     is dropped, as above;
+   - a part or a fallback of the value (`keras_version attribute (major
+     version)`, `version (archive_version fallback)`, `(unparsed)`)
+     moves to its own key: a fallback to the rule or technique, a part
+     to `Change`, a read status to `Note`.
+   Not run in the inventory: the Hub, wheel, sdist and environment
+   routes; each is listed when its area is wired.
 5. Ruled (owner, 2026-12-08): the records for the facts written nowhere
    today are built in step 2, as PR 2.4.
 6. Ruled (owner, 2026-12-08): dependency hashes from PyPI and lock
@@ -270,3 +282,49 @@ Before the design: read how `merge` treats a fragment's `SpdxDocument`
 element and the Annotations on it today (not measured yet). The sweep
 of PR 2.3 reports the document size before and after, for one run and
 for a merge; the owner sees real output before that pull request.
+
+Measured (2026-12-08, by running `merge` on made fragments): no
+Annotation has the `SpdxDocument` as its subject today (0 in 33 SBOMs),
+and one validates (schema and SHACL). An Annotation of a fragment whose
+subject is the fragment's own document survives the merge unchanged; its
+subject stays the fragment's document id, which the merged document
+lists under `import` with the file name. So a record per run can stay
+with its own document id as its scope. What is missing: an element is
+tied to its run only by the namespace of its id, nothing is recorded per
+field, and equal `CreationInfo`, tool and agent of two runs fold into
+one. Where two sources give one field, the first in the graph wins (the
+base, then the fragments in the order of their file names), with a
+`WARNING:`.
+
+Ruled (owner, 2026-12-08): the scope of a run record is stated, never
+read from the spelling of an id. One record in a document needs no
+scope: it covers every element. After a merge that leaves several
+records, each record that is not the root's states its scope: a
+namespace, written only when the merge has checked that every element of
+that run has the prefix and no other element has it; an element that
+fails the check is listed by its id (or its entries are written out).
+To measure before the design: a merge of two SBOMs whose ids come from
+an ID registry (ids outside the document's namespace), to see how often
+the list of exceptions appears.
+
+Ruled (owner, 2026-12-08): every SBOM Pitloom generates has its run
+record, at every detail level and also when every default applies and no
+limit was reached: an entry that is not written is a claim only where
+the default is stated.
+
+Ruled (owner, 2026-12-08): the run record is a statement of its own,
+with `kind` `run` and its own schema marker; it is not a fields
+statement with more maps. A reader picks its parser by the marker.
+
+Ruled (owner, 2026-12-08): the schema markers leave the host
+`pitloom.dev`, which does not exist, for an address under
+`https://bact.github.io/pitloom/`, where the schema files can be
+published once the new schemas are settled. These statements are
+Pitloom's own and part of no standard: no backward compatibility is
+kept for them. A marker is
+`https://bact.github.io/pitloom/provenance/<kind>/<version>`. The
+markers nothing writes yet (`fields/2`, `conflict/2`, `run/1`) have the
+new address now; the markers written today (`fields/1`,
+`artifact-metadata/2`, `conflict/1`, `enrichment/1`, `unification/1`)
+change with the flip of PR 2.3, which changes output, with the user
+pages, the skill reference and the CHANGELOG.

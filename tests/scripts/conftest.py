@@ -113,3 +113,44 @@ def sweep_fixture(scripts_dir: Path) -> Iterator[dict[str, ModuleType]]:
         sys.path.remove(folder)
         for name in [n for n in sys.modules if n.startswith("_sweep_")]:
             del sys.modules[name]
+
+
+_CS_MODULES = (
+    "_cs_constants",
+    "_cs_facts",
+    "_cs_diff",
+    "_cs_writers",
+    "_cs_shapes",
+    "_cs_synthetic",
+    "_cs_corpus",
+    "_cs_run",
+    "_cs_report",
+)
+
+
+@pytest.fixture(name="content_sweep")
+def content_sweep_fixture(scripts_dir: Path) -> Iterator[dict[str, ModuleType]]:
+    """The content-facts sweep modules (``scripts/content_sweep``), loaded
+    as its runner loads them, and its ``__main__`` as ``main``."""
+    saved = list(sys.path)
+    folder = scripts_dir / "content_sweep"
+    sys.path[:0] = [str(folder), str(scripts_dir / "licence_sweep")]
+    loaded: dict[str, ModuleType] = {}
+    try:
+        for name in _CS_MODULES:
+            loaded[name] = importlib.import_module(name)
+        spec = importlib.util.spec_from_file_location(
+            "content_sweep_main", folder / "__main__.py"
+        )
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Cannot load {folder}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["content_sweep_main"] = module
+        spec.loader.exec_module(module)
+        loaded["main"] = module
+        yield loaded
+    finally:
+        sys.path[:] = saved
+        for name in [n for n in sys.modules if n.startswith(("_cs_", "_sweep_"))]:
+            del sys.modules[name]
+        sys.modules.pop("content_sweep_main", None)

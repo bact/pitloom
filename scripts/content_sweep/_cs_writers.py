@@ -1,0 +1,162 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The writers of a content fact's provenance (W1 to W9 of the plan) and
+which of them the corpus reaches.
+
+A record is attributed to a writer from its field, the words of its
+provenance entry and the route of its run (a ``loom-`` run is the loom
+library). The words are the ones a writer puts there; when no rule
+matches, the record is ``unattributed`` rather than guessed, and a record
+with no provenance entry has no writer to tell (``no-entry``).
+
+See also: ``working-docs/design/provenance-taxonomy/wiring-step-2-content-facts.md``
+("Who writes a content fact today"), ``_cs_report.py``.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from typing import NamedTuple
+
+import _cs_constants as k
+from _cs_facts import Fact
+
+#: The run-id prefix of the cases that call the loom library.
+LOOM_PREFIX = "loom-"
+NO_ENTRY = "no-entry"
+UNATTRIBUTED = "unattributed"
+
+#: Writer to the case that reaches it (``None``: the corpus cannot).
+REACHED_BY: dict[str, str | None] = {
+    "W1": "model-safetensors-*, model-gguf-*, model-onnx-*, model-pytorch_pt2-*",
+    "W2": "model-crfsuite-*",
+    "W3": (
+        "model-gguf-* (array lengths), model-gguf-array-over-bound "
+        "(a bound stops the walk: Evidence: declared)"
+    ),
+    "W4": "model-keras-*, model-numpy-*",
+    "W5": None,
+    "W6": "project-lfs-pointer (a pointer file in the package)",
+    "W7": "loom-plain (a pointer as dataset and as model)",
+    "W8": "loom-plain (over the ceiling), loom-posix (unreadable, unlistable)",
+    "W9": None,
+}
+#: Why the corpus cannot reach a writer.
+UNREACHABLE: dict[str, str] = {
+    "W5": (
+        "needs a Hugging Face Hub: HF_ENDPOINT must be https on an allowed "
+        "host, and the tests reach their fake Hub only by patching it in process"
+    ),
+    "W9": (
+        "needs a PyPI URL: the resolver reaches the loopback fake only "
+        "through an in-process patch, and a real URL needs the network"
+    ),
+}
+WRITERS = tuple(REACHED_BY)
+#: The writers a full corpus must show with a provenance entry.
+DEFAULT_EXPECTED = tuple(w for w in WRITERS if REACHED_BY[w] is not None)
+
+
+class WriterCount(NamedTuple):
+    """Records a side has for a writer, and how many have an entry."""
+
+    records: int
+    with_entry: int
+
+
+def entry_words(fact: Fact) -> dict[str, str]:
+    """The words of the provenance entry of *fact*, lower-cased keys
+    (``source``, ``method``, ``evidence``, ``reason``, ``field``...): from
+    the annotation's JSON object, else from the ``Key: value | Key: value``
+    text of either form. Read as words, not searched as text."""
+    words: dict[str, str] = {}
+    for text in (fact.comment, fact.annotation):
+        if text is None:
+            continue
+        try:
+            loaded = json.loads(text)
+        except ValueError:
+            loaded = None
+        if isinstance(loaded, dict):
+            words.update({str(key).lower(): str(val) for key, val in loaded.items()})
+            continue
+        for part in text.split(" | "):
+            key, sep, value = part.partition(": ")
+            if sep:
+                words[key.strip().lower()] = value.strip()
+    return words
+
+
+def _count_writer(fact: Fact, words: dict[str, str]) -> str | None:
+    """W1, W2 (``parameter_count`` summed from tensors or one weight per
+    feature), W5 (the Hub's own count), W3 (an array's length) and W4 (an
+    archive's members), each by the ``Method`` its writer sets."""
+    method = words.get("method")
+    if fact.field == k.PARAMETER_FIELD:
+        if words.get("source") == "Hugging Face Hub":
+            return "W5"
+        return {"tensor_element_sum": "W1", "one_weight_per_feature": "W2"}.get(
+            method or ""
+        )
+    if fact.field.endswith(".length") and method == "array_length":
+        return "W3"
+    is_members = fact.field == f"{k.PROPERTIES_PREFIX}archive_member_count"
+    return "W4" if is_members and method == "member_count" else None
+
+
+def _loom_evidence_writer(fact: Fact, words: dict[str, str]) -> str | None:
+    """W8: the loom dataset's evidence on a hash or a size: a hash or a
+    size not measured with its reason, or a size taken from ``stat()``."""
+    evidence = words.get("evidence")
+    if evidence == "not_measured" and words.get("reason"):
+        return "W8"
+    return "W8" if evidence == "measured_stat" and fact.kind == k.SIZE else None
+
+
+def _hash_or_size_writer(fact: Fact, words: dict[str, str]) -> str | None:
+    loom = fact.run.startswith(LOOM_PREFIX)
+    if words.get("method") == "lfs_pointer":
+        return "W7" if loom else "W6"
+    if fact.field in k.PROV_OWN_DIGEST_KEYS:
+        known = words.get("evidence") in ("measured_read", "declared")
+        return "W9" if known and "value" in words else None
+    return _loom_evidence_writer(fact, words) if loom else None
+
+
+def writer_of(fact: Fact) -> str:
+    """The writer of *fact*: ``W1`` to ``W9``, ``no-entry`` for a record
+    with no provenance entry, ``unattributed`` when no rule matches. Each
+    rule reads the words its writer sets (see the page of the sweep)."""
+    if fact.annotation is None and fact.comment is None:
+        return NO_ENTRY
+    words = entry_words(fact)
+    found = (
+        _count_writer(fact, words)
+        if fact.kind == k.COUNT
+        else _hash_or_size_writer(fact, words)
+    )
+    return found or UNATTRIBUTED
+
+
+def writer_counts(facts: Iterable[Fact]) -> dict[str, WriterCount]:
+    """:class:`WriterCount` for each of :data:`WRITERS`, ``no-entry`` and
+    ``unattributed`` (zero when a side has none)."""
+    every = list(facts)
+    seen = Counter(writer_of(f) for f in every)
+    entry = Counter(
+        writer_of(f) for f in every if f.annotation is not None or f.comment is not None
+    )
+    names = (*WRITERS, NO_ENTRY, UNATTRIBUTED)
+    return {n: WriterCount(seen[n], entry[n]) for n in names}
+
+
+def missing_writers(
+    counts: Mapping[str, WriterCount], expected: Iterable[str]
+) -> list[str]:
+    """The writers of *expected* with no record that has a provenance
+    entry on the side of *counts*."""
+    return [w for w in expected if counts.get(w, WriterCount(0, 0)).with_entry == 0]

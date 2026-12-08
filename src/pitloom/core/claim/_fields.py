@@ -46,6 +46,7 @@ from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
     METHOD_CLASSES,
+    SCHEMA_BASE,
     SOURCE_KINDS,
 )
 from pitloom.core.provenance import PROVENANCE_SEGMENT_KEYS
@@ -60,10 +61,10 @@ __all__ = [
     "parse_fields_statement_v2",
 ]
 
-#: The ``schema`` of a version 1 ``fields`` statement.
+#: The ``schema`` of a version 1 ``fields`` statement, as written today.
 FIELDS_SCHEMA_V1: Final = "https://pitloom.dev/provenance/fields/1"
 #: The ``schema`` of a version 2 ``fields`` statement.
-FIELDS_SCHEMA_V2: Final = "https://pitloom.dev/provenance/fields/2"
+FIELDS_SCHEMA_V2: Final = SCHEMA_BASE + "fields/2"
 #: The ``kind`` of a ``fields`` statement, either version.
 FIELDS_KIND: Final = "fields"
 
