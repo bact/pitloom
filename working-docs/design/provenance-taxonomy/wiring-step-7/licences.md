@@ -86,6 +86,20 @@ Not in step 7, with the step that has it:
 If step 3 or 6 has not reached W12, W15 to W17 when step 7 starts,
 PR 7.1 wires their strings too: the work is the same per writer.
 
+### Rulings of step 4 that reach this step
+
+Owner, 2026-12-08, in
+[wiring-step-4/questions.md](../wiring-step-4/questions.md); the
+counts are from a scratch script over the 71 SBOMs of this plan (one
+run).
+
+| Ruling | What it means here | Counted |
+| --- | --- | --- |
+| Q5 there: a copyright text of `NOASSERTION` is the format's own word; not a stand-in, no mark | the copyright field is this step's, and nothing is planned for the `NOASSERTION` case: no stand-in mark, no entry, the property stays. A notice that was found keeps its entry (`copyright_text`), wired in PR 7.1 as any writer | 759 of 854 `software_copyrightText` values are `NOASSERTION`, none with an entry; 43 `copyright_text` entries (34 packages, 9 files) |
+| Q8 there, point 2: an entry, and a conflict record, is about a value the SBOM holds; one for a field the SBOM does not hold is dropped at the area's output change | every licence entry on a package has its relationship: nothing to drop in this corpus. The rule binds PR 7.3 for the cases this plan adds: a source outcome is about a source, not a value, and stays; a `passed-over` candidate lives in the conflict record of a field the SBOM holds (the licence), and stays; an `other-party` licence, which makes no relationship, is ruled an entry with its value in `Value` (asserter-licence.md, "Licence relationships"), a case this plan leaves as that ruling has it | 59 `license` and 40 `license_concluded` entries on packages, each with a `hasDeclaredLicense` or `hasConcludedLicense` from that package |
+| Q6 there: for an sdist, `PKG-INFO` first and the archived manifest fills in; a difference is recorded as a conflict | today the sdist reader takes the licence from `PKG-INFO` when it is there and from the archived `pyproject.toml` only when it is not (W21; `sdist.py`, 389 to 397, read). New in PR 7.2: the manifest's licence fills in when `PKG-INFO` states none, and the two are compared when both state one. They are one statement (asserter-licence-points.md, 2026-11-23): one declared licence, a difference recorded with a `WARNING:` | not measured: how often the two differ in the 21 sdists |
+| Q3 there: a stand-in mark is a map `stand_ins` of the `fields/2` statement | this plan introduces no stand-in. Should the licence area need one, it goes in that map and never under `fields` | - |
+
 ## The pull requests
 
 The pattern of step 2: an area is first made output-neutral, a sweep

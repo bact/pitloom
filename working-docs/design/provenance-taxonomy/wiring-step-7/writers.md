@@ -114,6 +114,14 @@ the library's `license_concluded=` and `license_name=` and the SDK's
 `declared_license=`; a fragment's licence entries, which `merge` passes
 through.
 
+W21 is the sdist reader's fallback: it runs when the archive has no
+readable `PKG-INFO`. By the ruling on an sdist (`PKG-INFO` first, the
+archived manifest fills in, a difference is a conflict:
+[wiring-step-4/questions.md](../wiring-step-4/questions.md), Q6) it
+becomes the fill-in source for a licence `PKG-INFO` lacks
+([licences.md](licences.md), "Rulings of step 4 that reach this
+step").
+
 W21 was added on review (2026-12-08). The script had listed it (a
 `KEY` hit at line 127, a `NAME` hit for the constant); the reading
 took the store for a copy of W1's string, because the two strings are

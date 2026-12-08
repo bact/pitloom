@@ -305,3 +305,12 @@ Limits of what was run:
     metadata off, and predict nothing for a dependency.
 21. The review's eight points were each checked against the page or
     the code line it names before a page was changed; all held.
+22. Added after step 4's rulings (2026-12-08): that every licence
+    entry on a package has its relationship, and the copyright
+    counts, are from one run of a scratch script over the 71 SBOMs
+    (the project route; dependencies as this environment has them).
+    Routes not run may hold a licence entry with no relationship
+    (a library caller's value, a fragment). How often an sdist's
+    `PKG-INFO` and archived manifest differ on the licence was not
+    measured. The copyright writers were not inventoried: the script
+    of [writers.md](writers.md) looks for licence keys only.
