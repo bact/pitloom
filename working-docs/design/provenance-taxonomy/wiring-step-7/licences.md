@@ -227,9 +227,12 @@ repository's environment (174 distributions by the stored page) was
 not measured.
 
 The setting is not named by a ruling. Proposed, by the cascade: the
-flag `--read-dependency-license-files` and the key
-`read_dependency_license_files` under `[tool.pitloom]` (snake_case,
-ruled 2026-12-08), default off; it reads files already on disk and
+flag `--read-dependency-license-files`, the key
+`read-dependency-license-files` under `[tool.pitloom]` (hyphens, as
+the keys there are spelt today: `id-registry`, `url-credentials`) and
+the setting name `read_dependency_license_files` in the run record
+(snake_case: README.md, "Rules for every vocabulary", rule 3),
+default off; it reads files already on disk and
 fetches none (plan-inputs, D11 confirmed 2026-12-05). It needs an
 entry in `scripts/manual_cli_checks/_matrix_plan.py` and a look at
 the skills that describe a dependency's licence. Whether a

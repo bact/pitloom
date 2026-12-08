@@ -283,14 +283,19 @@ Limits of what was run:
     `https://bact.github.io/pitloom/provenance/`); nothing was run
     again. The one schema address quoted and the one line number in
     `assemble/spdx3/provenance.py` were corrected by reading.
-19. The ruling of 2026-12-08 that property names are snake_case
-    (values stay kebab-case). Quoted strings of today's output are
-    left as measured (`normalized-from`, `resolution-1`), and the keys
-    of conflict.md's record shape are as that page has them. New
-    names these pages introduce follow the rule: the proposed setting
-    key `read_dependency_license_files` ([licences.md](licences.md),
-    PR 7.2); the `agrees` entry of Q7 uses one-word keys only. No
-    other example was changed for it.
+19. Casing (README.md, "Rules for every vocabulary", rule 3, on
+    `main` since 686: property names snake_case, values kebab-case,
+    string-form keys unchanged). Quoted strings of today's output are
+    left as measured (`normalized-from`, `resolution-1`: the JSON
+    form on `main` still writes hyphens and changes with `fields/2`),
+    and the keys of conflict.md's record shape are as that page has
+    them. New names these pages introduce: the run-record setting
+    name `read_dependency_license_files` is snake_case; its
+    `pyproject.toml` key is proposed with hyphens, as the existing
+    keys of `[tool.pitloom]` are, which rule 3 does not name; the
+    `agrees` entry of Q7 uses one-word keys only. No other example
+    was changed for it. The pages cited were not read whole again
+    after the merge of 686.
 20. Added on review (2026-12-08): the dependency measure of D11 is
     one run of a scratch script over the 42 distributions of this
     environment; the repository's environment (174 by the stored
