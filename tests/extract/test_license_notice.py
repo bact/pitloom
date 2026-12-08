@@ -13,6 +13,7 @@ real LicenseID), license_statement_rows.py (the rows).
 
 from __future__ import annotations
 
+import time
 from typing import cast
 
 # pylint: disable-next=unused-import
@@ -95,34 +96,86 @@ def test_the_copyright_lines_are_taken_out() -> None:
     assert without_copyright_lines(unchanged) is unchanged
 
 
+_PLAIN = [
+    "Copyright 2020 Jane Doe",
+    "Copyright (c) 2010-2020, Google Inc. All rights reserved.",
+    "Copyright 2014-2019 Grant Jenks.  ALL RIGHTS RESERVED",
+    "Copyright (C) 2008-2011 INADA Naoki <songofacandy@gmail.com>",
+    "Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>",
+    "Copyright (c) 2010 - 2023 Holger Krekel and others",
+    "Copyright 2012 Google, Inc & contributors.",
+    "Copyright 2020 ACME Corp. and contributors",
+    "Copyright (c) Meta Platforms, Inc. and affiliates.",
+    "Copyright (c) 2017 to present Pydantic Services Inc. and individual contributors.",
+    "Copyright 2020 The Regents of the University of California",
+    "Copyright (c) 2008-present J. R. Hacker and others",
+    "Copyright (c) Jane Doe",
+    "Copyright 2020 Jane Doe https://example.org/",
+    "Copyright 2020 Jane Doe <https://example.org>.",
+]
+#: One reason each: a sentence that goes on, a word of a condition, a
+#: word in small letters, a URL of a page, the length.
+_NOT_PLAIN = [
+    "Copyright 2020 Jane Doe; Acme Holdings",
+    "Copyright 2020 Jane Doe: Acme Holdings",
+    "Copyright 2020 Jane Doe | Acme Holdings",
+    "Copyright 2020 Jane Doe. Acme Holdings",
+    "Copyright 2020 Jane Doe / Acme Holdings",
+    "Copyright 2020 Jane Doe -- Acme Holdings",
+    "Copyright 2020 ACME CONFIDENTIAL",
+    "Copyright 2020 Jane Doe NOT FOR RESALE",
+    "Copyright 2020 Jane Doe All Rights Reserved Except Resale",
+    "Copyright 2020 Jane Doe\tNo\tResale",
+    "Copyright 2020 bell hooks",
+    "Copyright (c) for sale 2020 Jane Doe",
+    "Copyright 2020 Jane Doe <for sale here>",
+    "Copyright 2020 Jane Doe https://example.org/terms.html",
+    "Copyright 2020 Jane Doe <https://example.org/not-for-commercial-use>",
+    "Copyright 2020 Jane Doe. Not for commercial use.",
+    "Copyright 2020 Jane Doe. Not For Commercial Use.",
+    "Copyright (c) 2020 ACME Corp; no military use permitted",
+    "Copyright 2020 Jane Doe, not for commercial use",
+    "Copyright 2020 Jane Doe, Non-Commercial Use Only",
+    "Copyright 2020 Jane Doe. All rights reserved. No resale.",
+    "Copyright 2020 " + "Jane Doe " * 32,
+]
+
+
 @pytest.mark.parametrize(
     ("line", "plain"),
-    [
-        ("Copyright 2020 Jane Doe", True),
-        ("Copyright (c) 2010-2020, Google Inc. All rights reserved.", True),
-        ("Copyright 2014-2019 Grant Jenks.  ALL RIGHTS RESERVED", True),
-        ("Copyright (C) 2008-2011 INADA Naoki <songofacandy@gmail.com>", True),
-        ("Copyright 2012 Google, Inc & contributors.", True),
-        ("Copyright 2020 The Regents of the University of California", True),
-        ("Copyright (c) 2008-present J. R. Hacker and others", True),
-        ("Copyright (c) Jane Doe", True),
-        ("Copyright 2020 Jane Doe https://example.org/terms.html", True),
-        ("Copyright 2020 Jane Doe. Not for commercial use.", False),
-        ("Copyright 2020 Jane Doe. Not For Commercial Use.", False),
-        ("Copyright (c) 2020 ACME Corp; no military use permitted", False),
-        ("Copyright 2020 Jane Doe, not for commercial use", False),
-        ("Copyright 2020 Jane Doe: research only", False),
-        ("Copyright 2020 Jane Doe. All rights reserved. No resale.", False),
-        ("Copyright 2020 ACME Corp. and contributors", False),
-        ("Copyright 2020 bell hooks", False),
-    ],
+    [*((line, True) for line in _PLAIN), *((line, False) for line in _NOT_PLAIN)],
 )
 def test_a_notice_line_that_holds_nothing_else(line: str, plain: bool) -> None:
     """Ruled 2026-12-08: a restriction on a copyright line stays in the
-    text. The test errs towards "not plain" (the last two)."""
+    text. The test errs towards "not plain"."""
     assert is_plain_notice(line) is plain
     text = f"{line}\nThe terms.\n"
     assert without_copyright_lines(text) == ("The terms.\n" if plain else text)
+
+
+def test_a_plain_notice_is_a_test_of_shape_and_words() -> None:
+    """Its limit, pinned so that a change is seen: a condition in words of
+    no list, and in a script with no case, passes; the length is counted
+    to the character."""
+    assert is_plain_notice("Copyright 2020 Jane Doe Keep Out")
+    # a sentence goes on only after the first year: the word and its colon
+    assert is_plain_notice("Copyright: 2020 Jane Doe")
+    assert not is_plain_notice("Copyright: Jane Doe")
+    # a URL of a page is none, whatever its letters
+    assert not is_plain_notice("Copyright HTTPS://EXAMPLE.ORG/TERMS 2020 Jane Doe")
+    assert is_plain_notice("Copyright 2020 " + "J" * 285)
+    assert not is_plain_notice("Copyright 2020 " + "J" * 286)
+
+
+@pytest.mark.parametrize("filler", [" ", "-", "a", "<", "a.b ", "; ", "x@y "])
+def test_a_long_notice_line_costs_no_time(filler: str) -> None:
+    """Regression: a line of 100 kB took 20 s; it is not read at all."""
+    line = "Copyright 2020 " + filler * (100_000 // len(filler))
+    started = time.monotonic()
+    rest = without_copyright_lines(f"{line}\nThe terms.\n")
+    assert time.monotonic() - started < 5
+    # trailing spaces are no part of a notice: that line is plain, and goes
+    assert rest.startswith("Copyright") is bool(filler.strip())
 
 
 @pytest.mark.parametrize(

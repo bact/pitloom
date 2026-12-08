@@ -34,17 +34,38 @@ _WORDS: Final = re.compile(r"[a-z0-9]+")
 #: Where the name of a licence ends and its version starts.
 _VERSION: Final = re.compile(r"\s(?:v|version)?\s?\d")
 
+#: The longest line taken as a plain notice: a longer one stays in the
+#: text, so no test here runs on a line of any length.
+_MAX_NOTICE_LINE: Final = 300
 _YEAR: Final = re.compile(r"\d{4}")
-_RESERVED: Final = re.compile(r"\W*all rights reserved\W*$", re.IGNORECASE)
-_ADDRESS: Final = re.compile(r"<[^<>]*>|\S+@\S+|https?://\S+")
-#: A sentence that goes on: a ``;`` or ``:``, or the full stop of a word
-#: of two letters or more (an initial has one), then more text.
-_GOES_ON: Final = re.compile(r"(?:[;:]|(?<=[^\W\d_]{2})\.)\s+\S")
+_RESERVED: Final = re.compile(r"all rights reserved\W*$", re.IGNORECASE)
+#: A URL that names a host and no page.
+_HOST_URL: Final = re.compile(r"^[<(]?https?://[^/\s]+/?[>).,]*$", re.IGNORECASE)
+#: The full stop of an abbreviation a holder is written with ends no
+#: sentence.
+_ABBREVIATION: Final = re.compile(
+    r"\b(inc|ltd|co|corp|llc|gmbh|jr|sr)\.", re.IGNORECASE
+)
+#: A sentence that goes on: a ``;``, ``:`` or ``|``, the full stop of a
+#: word of two letters or more (an initial has one), a ``/`` between
+#: spaces or a dash between a word and a space; then more text.
+_GOES_ON: Final = re.compile(
+    r"(?:[;:|]\s*|(?<=[^\W\d_]{2})\.\s+|\s/\s*|"
+    r"(?<=[^\W\d_])\s[-\u2013\u2014]{1,2}\s+)\S"
+)
 _LETTERS: Final = re.compile(r"[^\W\d_]+")
-#: The words in small letters a copyright holder is written with.
+#: The words in small letters a copyright notice is written with.
 _HOLDER_WORDS: Final = frozenset(
-    "al and authors by c co contributors corp de del der developers et gmbh "
-    "inc la le llc ltd of others present project team the van von".split()
+    "affiliates al and authors by c co contributors copyright corp de del "
+    "der developers et file for gmbh inc individual its la le llc ltd of "
+    "other others present project respective see team the to van von".split()
+)
+#: Words of a condition or restriction, in any case: a line that holds
+#: one is no plain notice.
+_CONDITION_WORDS: Final = frozenset(
+    "commercial confidential educational evaluation except internal may "
+    "military must no non not only permitted personal prohibited "
+    "proprietary research resale restricted shall unless use without".split()
 )
 
 #: A licence file's name: a licence word alone or set off by ``-``, ``_``
@@ -63,21 +84,34 @@ _NOT_TEXT: Final = frozenset(
 
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
-    else: after its first year (the whole line when it has none) and an
-    ``All rights reserved`` at its end taken off, no sentence goes on
-    after a ``;``, a ``:`` or the full stop of a word, and every word in
-    small letters is one a holder is written with (``and``,
-    ``contributors``). An address in ``<>``, an e-mail address and a URL
-    are not words. It errs towards "not plain": a holder in small
-    letters is none, and neither is ``ACME Corp. and contributors``."""
-    year = _YEAR.search(line)
-    tail = _RESERVED.sub("", line[year.end() :] if year else line)
-    tail = _ADDRESS.sub(" ", tail)
+    else. An e-mail address and a URL of a host alone are not read, nor
+    an ``All rights reserved`` at the end. It is plain when: it is no
+    longer than 300 characters; it has no other URL; after its first
+    year (in the whole line when it has none) no sentence goes on after
+    a ``;``, ``:``, ``|``, a ``/`` or a dash after a word, or the full
+    stop of a word that is no abbreviation of a holder (``Inc.``); every
+    word in small letters is one a notice is written with (``and``,
+    ``contributors``); and no word, in any case, is one of a condition
+    (``no``, ``only``, ``use``, ``commercial``).
+
+    It errs towards "not plain": a holder in small letters is none. It
+    is a test of shape and of a word list, so a condition in words of
+    neither (``Jane Doe Keep Out``, a script with no case) passes."""
+    if len(line) > _MAX_NOTICE_LINE:
+        return False
+    tokens = [token for token in line.split() if "@" not in token]
+    kept = [token for token in tokens if not _HOST_URL.match(token)]
+    if any("://" in token for token in kept):
+        return False
+    read = _RESERVED.sub("", " ".join(kept))
+    year = _YEAR.search(read)
+    tail = _ABBREVIATION.sub(r"\1", read[year.end() :] if year else read)
     if _GOES_ON.search(tail):
         return False
-    return all(
-        word in _HOLDER_WORDS for word in _LETTERS.findall(tail) if word.islower()
-    )
+    words = _LETTERS.findall(read)
+    if any(word.lower() in _CONDITION_WORDS for word in words):
+        return False
+    return all(word in _HOLDER_WORDS for word in words if word.islower())
 
 
 def without_copyright_lines(text: str) -> str:

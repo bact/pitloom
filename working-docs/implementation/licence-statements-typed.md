@@ -205,18 +205,41 @@ Ruled by the owner after that review (2026-12-08) and built:
   `find_copyright_notices()` gives the whole line, so "Copyright 2020
   Jane Doe. Not for commercial use." above the Apache header was taken
   out and the rest read 1.0 (run). Now a notice line goes only when it
-  holds nothing else (`is_plain_notice()`): after its first year and a
-  closing "All rights reserved", no sentence goes on after `;`, `:` or
-  the full stop of a word, and every word in small letters is one a
-  holder is written with. It errs towards keeping the line:
-  `ACME Corp. and contributors` stays, and that file declares none. A
-  restriction in capitals with no sentence break before it
-  (`Jane Doe NOT FOR RESALE`) still passes.
+  holds nothing else (`is_plain_notice()`): it is at most 300
+  characters; an e-mail address and a URL of a host alone aside, it has
+  no other URL; after its first year no sentence goes on (after `;`,
+  `:`, `|`, a `/` or a dash set off by spaces, the full stop of a word
+  that is no `Inc.` or `Ltd.`); every word in small letters is one a
+  notice is written with; and no word, in any case, is one of a
+  condition (`no`, `only`, `use`, `commercial`, ...). It errs towards
+  keeping the line: of the 184 distinct notice lines in the licence
+  files of the 174 distributions, 159 are plain and 25 stay (a holder
+  or project in small letters, `(see AUTHORS file)`, a notice wrapped
+  onto a second line, a Markdown link); such a file declares none. It
+  is a test of shape and of two word lists, so it is not closed: a
+  condition in words of neither list (`Jane Doe Keep Out`) and one in
+  a script with no case pass. A second review found the first form of
+  the test leaky (Title Case after a dash, words in `<>`, words before
+  the year) and slow (20 s for a line of 100 kB, a regular expression
+  that grew with the square of the line); both are fixed and pinned.
 - **Any statement can block,** not only a licence file: a long
   `License` value that is an Apache header with a restriction is the
   same evidence as that text in a file.
 
-Open after that review, for the plan:
+Open after the reviews, for the plan:
+
+- **A variant by convention is not held against a candidate.**
+  `GPL-2.0` stated, the GPL 2 text and a near miss that names
+  `GPL-2.0-or-later` conclude `GPL-2.0-only` by `variant-default`, with
+  no block: the candidate agrees with the bare id that was stated, and
+  `-only` is the convention's, not a statement's. The ruling of
+  2026-12-07 ("the licence the other statements would conclude") can
+  be read the other way.
+- **What a tie measures.** Its `similarity` and `coverage` are those of
+  the row first by id, which is stable and means nothing in particular.
+- **The words a restriction is told by** are a list in
+  `_license_notice.py`; LicenseID could say which words of the input
+  its first match leaves unmatched (the hand-off's "residue").
 
 - **The name rule** takes plurals (`LICENSES`,
   `THIRD_PARTY_LICENSES.txt`), a REUSE sidecar (`foo.png.license`) and
