@@ -31,10 +31,10 @@ and this project adheres to
   `Metadata provenance/2:` comment line); every SBOM gets a run record;
   `over-cap` reasons and codes are named for their setting;
   `provenance.schema` is `pitloom/2`; a merge checks fragments' provenance
-  records on read, with the new `[fragment-invalid/provenance]` warning ([#NNN])
+  records on read, with the new `[fragment-invalid/provenance]` warning ([#694])
 
 [#683]: https://github.com/bact/pitloom/pull/683
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#694]: https://github.com/bact/pitloom/pull/694
 
 ## [0.25.2] - 2026-12-03
 
