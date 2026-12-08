@@ -41,6 +41,7 @@ from pitloom.core.models import (
 )
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
 from pitloom.id_registry import (
@@ -66,7 +67,7 @@ def _deployed_version(pkg_info: dict[str, Any]) -> str:
     """The version a deployed package states and is looked up by: its
     ``installed_version``, ``unknown`` when absent or not a string."""
     version = pkg_info.get("installed_version")
-    return version if isinstance(version, str) else "unknown"
+    return version if isinstance(version, str) else UNKNOWN_VERSION
 
 
 def _deployed_lookup_key(pkg_info: dict[str, Any], dep_name: str) -> str:

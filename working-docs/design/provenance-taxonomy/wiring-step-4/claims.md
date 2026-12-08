@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -115,7 +115,7 @@ Method words:
 
 | Word | Row found | Gives | Should give |
 | --- | --- | --- | --- |
-| `attr_directive` | yes | `originator`, `declared`, `parsed`, `assignment-scan`, `package-file` | the same, under the name `module-attribute` (ruled, Q1) |
+| `attr_directive` | yes | `originator`, `declared`, `parsed`, `module-attribute`, `package-file` (renamed from `assignment-scan` in PR 4.1; ruled, Q1) | the same |
 | `dynamic_extraction` | yes | the same | the same |
 | `file_directive` | yes | `read`, `file-directive`, `package-file` | the same |
 | `flit_dynamic_metadata` | yes | `originator`, `declared`, `read`, no technique, `build-backend` | by the ruling of 2026-12-08: `parsed`, `module-attribute` or `module-docstring` by field, `package-file`. One word, two techniques: the row cannot say which without the field |

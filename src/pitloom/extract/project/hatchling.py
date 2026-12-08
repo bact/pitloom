@@ -19,6 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.project import ProjectMetadata
@@ -33,7 +34,11 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.authors import collapse_whitespace
-from pitloom.extract.project._optional_dependencies import add_optional_dependencies
+from pitloom.extract.project._optional_dependencies import (
+    OPTIONAL_DEPENDENCIES_FIELD,
+    add_optional_dependencies,
+    extras_table,
+)
 from pitloom.extract.project._pyproject_license import PEP_639_LICENSE_FIELD
 from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
@@ -82,9 +87,24 @@ def _declared_authors(authors: list[dict[str, str]]) -> list[dict[str, str]]:
     return result
 
 
-def _field_provenance(field_name: str) -> str:
-    """Return the standard provenance string for a resolved core-metadata field."""
-    return provenance_segment(_PROVENANCE_SOURCE, "Field", f"project.{field_name}")
+def _hatch_origin(key: str) -> FieldOrigin:
+    """``project.<key>`` as Hatchling resolved it, in memory (a source of
+    the kind ``build-backend``)."""
+    return FieldOrigin(_SOURCE_NAME, f"project.{key}")
+
+
+def _hatch_entry(field: str, key: str | None = None) -> str:
+    """The entry of *field* as Hatchling resolved ``project.<key>`` (*key*
+    is *field* unless given)."""
+    origin = _hatch_origin(field if key is None else key)
+    return field_provenance(origin, field, cm.KIND_BUILD_BACKEND)
+
+
+def _licence_provenance(key: str) -> str:
+    """The entry of a licence Hatchling resolved from ``project.<key>``:
+    the licence entries are converted to claims in their own step, so it
+    stays a plain string here."""
+    return provenance_segment(_PROVENANCE_SOURCE, "Field", f"project.{key}")
 
 
 def _hatchling_field_declared(core: Any, project_key: str) -> bool:
@@ -131,11 +151,11 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
         license_hint, core.classifiers or []
     )
     if from_classifier:
-        provenance["license"] = _field_provenance("classifiers")
+        provenance["license"] = _licence_provenance("classifiers")
         return license_hint
     if expression is not None:
         warn_unless_expression(expression, PEP_639_LICENSE_FIELD)
-    field = _field_provenance(_license_field(core, expression))
+    field = _licence_provenance(_license_field(core, expression))
     license_name, license_prov = stated_license(license_hint, field)
     if license_prov:
         provenance["license"] = license_prov
@@ -167,25 +187,27 @@ def metadata_from_hatchling(
     core = hatch_metadata.core
     version = str(hatch_metadata.version) if hatch_metadata.version else None
     provenance: dict[str, str] = {
-        "name": _field_provenance("name"),
+        "name": _hatch_entry("name"),
     }
     if version:
-        provenance["version"] = _field_provenance("version")
+        provenance["version"] = _hatch_entry("version")
 
     description = core.description or None
     if description:
-        provenance["description"] = _field_provenance("description")
+        provenance["description"] = _hatch_entry("description")
 
     readme = _resolve_hatchling_readme(core)
     if _hatchling_field_declared(core, "readme"):
-        provenance["readme"] = _field_provenance("readme")
+        provenance["readme"] = _hatch_entry("readme")
 
     requires_python = core.requires_python or None
     # Presence-gated, not truthy-gated -- see AGENTS.md's "``None``/absent
     # vs ``[]``/``{}``" rule: an explicit `requires-python = ""` is PEP 621's
     # equivalent of Poetry's `python = "*"`.
     if _hatchling_field_declared(core, "requires-python"):
-        provenance["requires_python"] = _field_provenance("requires-python")
+        provenance["requires_python"] = _hatch_entry(
+            "requires_python", "requires-python"
+        )
 
     # Provenance for a container field is gated on presence in the raw
     # [project] table (`_hatchling_field_declared`), not on the resolved
@@ -195,27 +217,29 @@ def metadata_from_hatchling(
     # lower-priority source ([tool.poetry] gap-fill below).
     authors = _declared_authors(core.authors or [])
     if _hatchling_field_declared(core, "authors"):
-        provenance["authors"] = _field_provenance("authors")
+        provenance["authors"] = _hatch_entry("authors")
 
     urls = dict(core.urls or {})
     if _hatchling_field_declared(core, "urls"):
-        provenance["urls"] = _field_provenance("urls")
+        provenance["urls"] = _hatch_entry("urls")
 
     dependencies = [
         normalize_dependency_specifier(dep) for dep in (core.dependencies or [])
     ]
     dependencies_origin = (
-        FieldOrigin(_SOURCE_NAME, "project.dependencies")
+        _hatch_origin("dependencies")
         if _hatchling_field_declared(core, "dependencies")
         else None
     )
     if dependencies_origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` below.
-        provenance["dependencies"] = field_provenance(dependencies_origin)
+        provenance["dependencies"] = field_provenance(
+            dependencies_origin, "dependencies", cm.KIND_BUILD_BACKEND
+        )
 
     if _hatchling_field_declared(core, "keywords"):
-        provenance["keywords"] = _field_provenance("keywords")
+        provenance["keywords"] = _hatch_entry("keywords")
 
     license_name = _resolve_hatchling_license(core, provenance)
 
@@ -233,7 +257,7 @@ def metadata_from_hatchling(
         provenance=provenance,
     )
     if dependencies_origin is not None:
-        metadata.record_dependencies_origin(dependencies_origin)
+        metadata.record_dependencies_origin(dependencies_origin, cm.KIND_BUILD_BACKEND)
     apply_in_package_license_files(metadata, read_license_members(project_dir))
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
@@ -245,7 +269,9 @@ def metadata_from_hatchling(
         core.optional_dependencies,
         declared=_hatchling_field_declared(core, "optional-dependencies")
         and not from_poetry,
-        own=_SOURCE_NAME,
+        own=extras_table(
+            _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
+        ),
     )
 
     return metadata

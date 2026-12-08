@@ -53,7 +53,9 @@ __all__ = [
     "TECHNIQUE_BYTE_COUNT",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
+    "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
@@ -76,6 +78,13 @@ TECHNIQUE_POINTER_OID: Final = "pointer-oid"
 #: The ``read`` technique of an array length as a header states it, the
 #: array not read to its end.
 TECHNIQUE_STATED_LENGTH: Final = "stated-length"
+#: The ``read`` technique of the content of a file a ``file:`` directive
+#: names.
+TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
+#: The ``parsed`` technique of the string assigned to a named attribute of
+#: a module (``__version__``), found in its source without running it
+#: (ruled 2026-12-08: the name serves every backend).
+TECHNIQUE_MODULE_ATTRIBUTE: Final = "module-attribute"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -99,7 +108,7 @@ def _t(name: str, method_class: MethodClass, definition: str, *was: str) -> Tech
 #: Every technique, in the order of the design page.
 TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
-        "file-directive",
+        TECHNIQUE_FILE_DIRECTIVE,
         READ,
         "content of the file a file: directive names",
         "file_directive",
@@ -116,10 +125,10 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "an array length as the header states it, the array not read to its end",
     ),
     _t(
-        "assignment-scan",
+        TECHNIQUE_MODULE_ATTRIBUTE,
         PARSED,
-        "the string assigned to a named attribute, found in module source "
-        "without running it",
+        "the string assigned to a named attribute of a module, found in its "
+        "source without running it",
         "attr_directive",
         "dynamic_extraction",
     ),

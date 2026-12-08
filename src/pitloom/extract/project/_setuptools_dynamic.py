@@ -39,6 +39,7 @@ from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
     add_optional_dependencies,
+    extras_table,
 )
 from pitloom.extract.project._requirements_files import (
     RequirementsFiles,
@@ -130,9 +131,8 @@ class SetuptoolsDynamic:
             metadata,
             self.optional if dynamic else static,
             declared=dynamic or declared,
-            own=own,
+            own=extras_table(own, field),
             quiet=quiet,
-            field=field,
         )
 
 

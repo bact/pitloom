@@ -25,6 +25,7 @@ from pitloom.core._models_wheel_types import FileHeaderExtras
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 
 if TYPE_CHECKING:
     from pathlib import PurePath
@@ -70,7 +71,7 @@ __all__ = [
 def build_pypi_purl(name: str, version: str | None) -> str:
     """Return a canonical ``pkg:pypi/<name>[@<version>]`` Package URL."""
     base = f"pkg:pypi/{canonicalize_name(name)}"
-    if version and version != "unknown":
+    if version and version != UNKNOWN_VERSION:
         return f"{base}@{version.replace('+', '%2B')}"
     return base
 

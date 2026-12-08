@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3._license_elements import _without_blank_ends
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectMetadata
+from pitloom.extract._core_metadata import core_metadata_source
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
@@ -96,7 +97,7 @@ def _wheel(tmp: Path) -> list[dict[str, Any]]:
         metadata,
         metadata.provenance,
         email.message_from_string(_metadata_file(tmp)),
-        "Source: wheel METADATA",
+        core_metadata_source("wheel METADATA"),
     )
     return _built(metadata)
 
@@ -110,7 +111,9 @@ def _sdist(tmp: Path) -> list[dict[str, Any]]:
 
 def _installed(tmp: Path) -> list[dict[str, Any]]:
     msg = email.message_from_string(_metadata_file(tmp))
-    return _built(_parse_installed_metadata(msg, "Source: demo.dist-info"))
+    return _built(
+        _parse_installed_metadata(msg, core_metadata_source("demo.dist-info"))
+    )
 
 
 def _installed_value(tmp: Path) -> str:

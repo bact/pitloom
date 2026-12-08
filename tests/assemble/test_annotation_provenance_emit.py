@@ -329,7 +329,7 @@ def test_filter_high_signal_keeps_nonmanifest_sources() -> None:
     "source",
     [
         classifier_provenance("Source: wheel metadata"),  # wheel, sdist, installed
-        field_provenance(cfg_origin("metadata.classifiers")),
+        field_provenance(cfg_origin("metadata.classifiers"), "license"),
         "Source: setup.py | Field: setup(classifiers=...)",
         "Source: pyproject.toml | Field: project.classifiers",
         "Source: hatchling build backend | Field: project.classifiers",

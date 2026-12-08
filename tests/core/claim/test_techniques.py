@@ -35,7 +35,7 @@ _BASIS_WORDS = {"detected", "declared", "inferred", "measured"}
 #: The registry of method.md, "Techniques", by class (the page's names).
 _PAGE = {
     "read": ["file-directive", "pointer-oid", "stated-length"],
-    "parsed": ["assignment-scan", "list-split", "copyright-lines", "url-path"],
+    "parsed": ["module-attribute", "list-split", "copyright-lines", "url-path"],
     "matched": ["license-text", "content-type"],
     "derived": [
         "content-hash",
@@ -126,7 +126,7 @@ def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None
     ("old", "name"),
     [
         ("licenseid_detection", "license-text"),
-        ("dynamic_extraction", "assignment-scan"),
+        ("dynamic_extraction", "module-attribute"),
         ("parsed_author_list", "list-split"),
         ("synthetic environment root", "stand-in-root"),
         ("measured_stat", "file-stat"),

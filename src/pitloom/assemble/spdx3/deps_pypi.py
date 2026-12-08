@@ -18,6 +18,7 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract._core_metadata import classifier_provenance, license_cascade
 from pitloom.extract._extract_utils import fetch_json
 from pitloom.extract._license import warn_unless_expression
@@ -171,7 +172,7 @@ def _prefetch_pypi_release_infos(
     share a single fetch instead of one per occurrence.
     """
     canon_keys: set[tuple[str, str | None]] = {
-        (str(canonicalize_name(name)), version if version != "unknown" else None)
+        (str(canonicalize_name(name)), version if version != UNKNOWN_VERSION else None)
         for name, version in name_versions
     }
     if not canon_keys:

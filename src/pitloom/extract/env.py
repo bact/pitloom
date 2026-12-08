@@ -12,7 +12,9 @@ import subprocess  # nosec B404
 import sys
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import stand_in_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
@@ -25,6 +27,21 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
 )
+
+#: The root package standing for the environment: no source gives it.
+_ROOT_NAME = "deployed-environment"
+_ROOT_VERSION = "0.0.0"
+#: The label today's entries of the root show.
+_GENERATOR = "Pitloom generator"
+
+
+def root_stand_ins() -> tuple[cm.StandIn, ...]:
+    """The stand-ins of the environment root, name and version, each marked
+    ``stand-in-root``."""
+    return tuple(
+        cm.StandIn(field=field, technique=cm.STAND_IN_ROOT, value=value)
+        for field, value in (("name", _ROOT_NAME), ("version", _ROOT_VERSION))
+    )
 
 
 def _last_line(stderr: bytes | None) -> str:
@@ -122,16 +139,16 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     tree = _canonical_order(_validated_node_list(raw))
 
     # Create a synthetic root package representing the environment
-    metadata = ProjectMetadata(name="deployed-environment", version="0.0.0")
+    metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
     metadata.description = "Deployed Python environment"
 
-    # name/version are Pitloom's own placeholder for this synthetic root,
-    # not values pipdeptree reported -- only the package list is.
+    # name/version are Pitloom's own stand-ins for this synthetic root, no
+    # claim: not values pipdeptree reported -- only the package list is.
     provenance = {
-        "name": "Source: Pitloom generator | Method: synthetic environment root",
-        "version": "Source: Pitloom generator | Method: synthetic environment root",
-        "dependencies": "Source: pipdeptree",
+        stand_in.field: stand_in_entry(stand_in, _GENERATOR)
+        for stand_in in root_stand_ins()
     }
+    provenance["dependencies"] = "Source: pipdeptree"
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.

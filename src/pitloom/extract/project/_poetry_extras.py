@@ -92,6 +92,7 @@ def defer_to_poetry_lists(
         return False
     metadata.provenance.pop("dependencies", None)
     metadata.dependencies_origin = None
+    metadata.dependencies_kind = None
     return True
 
 

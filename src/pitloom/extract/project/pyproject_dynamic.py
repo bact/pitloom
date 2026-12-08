@@ -24,6 +24,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pitloom.core.legacy_entry import LegacyForm
+from pitloom.extract.project._pyproject_fields import backend_entry
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
@@ -31,6 +33,9 @@ from pitloom.extract.project._setup_cfg_directives import (
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import resolve_pdm_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
+
+#: The old ``Method`` word of a field flit-core computed.
+_FLIT_METHOD = "flit_dynamic_metadata"
 
 
 def _resolve_field(
@@ -94,13 +99,9 @@ def prepare_dynamic_version(
             if not value:
                 continue
             if field == "version":
-                version_source = (
-                    "Source: pyproject.toml | Method: flit_dynamic_metadata"
-                )
+                version_source = backend_entry(field, LegacyForm(_FLIT_METHOD))
             elif field == "description":
-                description_source = (
-                    "Source: pyproject.toml | Method: flit_dynamic_metadata"
-                )
+                description_source = backend_entry(field, LegacyForm(_FLIT_METHOD))
 
     if backend == "pdm" and "version" in dynamic_fields:
         version, source = resolve_pdm_dynamic_version(
@@ -238,5 +239,5 @@ def _read_dynamic_version(
             version = value.strip().strip('"').strip("'")
             if not version:
                 return None, None
-            return version, directive_source(name, "dynamic_extraction")
+            return version, directive_source(name, "dynamic_extraction", "__version__")
     return None, None

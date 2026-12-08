@@ -13,9 +13,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar, NamedTuple, TypedDict
 
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind
+from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
 from pitloom.core.file_hash import FileDigests, HexDigests
 from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import LegacyForm, claim_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.lock_origin import LockOrigin, lock_provenance, lock_seed_text
 
@@ -276,6 +278,9 @@ class ProjectMetadata:
     #: ``provenance["dependencies"]`` (:meth:`record_dependencies_origin`
     #: writes both); ``None`` when no reader set it.
     dependencies_origin: FieldOrigin | None = None
+    #: The source kind of :attr:`dependencies_origin`'s file, recorded with
+    #: it (``None`` with it; read as ``manifest`` when not recorded).
+    dependencies_kind: SourceKind | None = None
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
     #: ``[tool.setuptools.dynamic]`` or ``setup.cfg``'s ``file:`` names):
@@ -326,11 +331,29 @@ class ProjectMetadata:
         }
         return dataclasses.replace(self, **fresh_containers, **changes)
 
-    def record_dependencies_origin(self, origin: FieldOrigin) -> None:
-        """Record *origin* as where ``dependencies`` is stated: the typed
-        fact and its provenance string, together."""
+    def record_dependencies_origin(
+        self, origin: FieldOrigin, kind: SourceKind = KIND_MANIFEST
+    ) -> None:
+        """Record *origin*, a file of the kind *kind*, as where
+        ``dependencies`` is stated: the typed fact and its provenance
+        string, together."""
         self.dependencies_origin = origin
-        self.provenance["dependencies"] = field_provenance(origin)
+        self.dependencies_kind = kind
+        self.provenance["dependencies"] = claim_entry(
+            self._dependencies_claim(origin), LegacyForm()
+        )
+
+    def _dependencies_claim(self, origin: FieldOrigin) -> Claim:
+        """The claim *origin* states ``dependencies``, its file of the kind
+        recorded with it."""
+        kind = self.dependencies_kind or KIND_MANIFEST
+        return stated_claim("dependencies", origin_source(origin, kind))
+
+    def stated_dependencies_claim(self) -> Claim | None:
+        """The claim behind ``provenance["dependencies"]`` while that string
+        is still the one recorded (:meth:`stated_dependencies_origin`)."""
+        origin = self.stated_dependencies_origin()
+        return None if origin is None else self._dependencies_claim(origin)
 
     def stated_dependencies_origin(self) -> FieldOrigin | None:
         """:attr:`dependencies_origin` when the provenance string is still
@@ -339,7 +362,8 @@ class ProjectMetadata:
         origin = self.dependencies_origin
         if origin is None:
             return None
-        same = self.provenance.get("dependencies") == field_provenance(origin)
+        entry = claim_entry(self._dependencies_claim(origin), LegacyForm())
+        same = self.provenance.get("dependencies") == entry
         return origin if same else None
 
     def record_lock_origin(self, origin: LockOrigin) -> None:
@@ -382,7 +406,8 @@ class ProjectMetadata:
 #:   sharing its ``provenance["locked_dependencies"]`` record so hashes stay
 #:   bound to the winning lock-derived dependency set and never drift.
 #: - ``locked_dependencies_origin``: the same record as typed facts.
-#: - ``dependencies_origin``: ``provenance["dependencies"]`` as typed facts.
+#: - ``dependencies_origin``, ``dependencies_kind``: ``provenance["dependencies"]``
+#:   as typed facts.
 #:
 #: Consulted by :func:`merge_project_metadata`'s "explicitly declared" check
 #: so it looks up the key extractors actually use instead of a field name
@@ -392,6 +417,7 @@ _PROVENANCE_KEY_ALIASES: dict[str, str] = {
     "locked_dependency_hashes": "locked_dependencies",
     "locked_dependencies_origin": "locked_dependencies",
     "dependencies_origin": "dependencies",
+    "dependencies_kind": "dependencies",
 }
 
 
