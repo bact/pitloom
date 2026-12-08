@@ -150,10 +150,8 @@ def _w4(label: str) -> tuple[cm.Claim, LegacyForm, str]:
 
 
 def _w5(label: str) -> tuple[cm.Claim, LegacyForm, str]:
-    """W5: ``huggingface_field.hub_producer_and_count`` through
-    ``_hub_field_provenance`` (the function now lives in
-    ``huggingface_hub_info``); the label is fixed, the location carries the
-    hostile text."""
+    """W5: ``huggingface_hub_info.hub_producer_and_count``; the label is
+    fixed, the location carries the hostile text."""
     location = "model_info " + label
     found = cm.Claim(
         field="parameter_count",

@@ -28,9 +28,15 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
+Built so far: PR 6.1 alone (GitHub PR 701). That pull request holds no
+part of PR 6.0: no sweep driver and no baseline note are in it, and
+`scripts/content_sweep` is unchanged. The capture that stood in for the
+sweep in its proof is not in the repository.
+
 ## PR 6.1: the conversion that changes no output
 
-Status (2026-12-09): built, not merged. Sites converted: H1 to H13, H15,
+Status (2026-12-09): built, not merged (GitHub PR 701, which is PR 6.1
+and nothing of PR 6.0). Sites converted: H1 to H13, H15,
 H16, D1 to D4, A1, A2, A5 to A8; H14, A3 and A4 were typed claims already
 and are left as they are. The Git route has no site. Kept as plain
 strings, as planned: every licence entry (L1 to L5). The printer of
@@ -60,6 +66,9 @@ smallest risk first:
 | 5 | A1, A2, A5 to A8 (`provenance_acquisition.py`) | A3, A4 are W9 (PR 2.3b) |
 | 6 | H11, H12 | the joint label stays one printed string; the parts come in 6.2 |
 
+`_hub_field_provenance` is the name at the plan's commit; PR 6.1
+removes it (`hub_entry` of `_hub_claims.py` prints in its place).
+
 H14 (W5) is already a typed claim and PR 2.3b prints it in the claim
 form. What 6.1 cannot express in today's strings: a claim with two
 sources (H11, H12, A6), a location list, `Rule` on a Hub claim. These
@@ -80,13 +89,15 @@ file, the asserter and basis of the registry table of
 card's first paragraph, `Rule: default-branch` on the two commits (H15,
 D1, `hf.sha`), `#/tags/<index>` of the tag kept (H9, H10),
 `#/base_model/0` for a list (H8), `generation_config.json` and
-`#/<key>` for a generation hyperparameter (H5), and a claim for each
-part of the two tables (H11, H12). On the PyPI record: `Rule: latest`
+`#/<key>` for a generation hyperparameter (H5), a claim for each
+part of the two tables (H11, H12), and a card claim at `#/tags` for a
+dataset's `keywords` (D4, below). On the PyPI record: `Rule: latest`
 (A5), `Rule: running-environment` (A8), `#/info/version` (A5), the
 index's API as the source of the file URL (A2).
 
-Deferred to PR 6.2 (step 7 where said), each needing an output change, a
-model change or a registration that the plan puts there:
+Deferred to PR 6.2 (PR 6.3 or step 7 where said), each needing an
+output change, a model change, a wiring change or a registration that
+the plan puts there:
 
 | Site | Planned facet | Why not in 6.1 |
 | --- | --- | --- |
@@ -98,6 +109,9 @@ model change or a registration that the plan puts there:
 | H7, a dataset's `name` and `download_url` | `#/datasets/<index>`; `parsed`, `url-path` for a name from a page URL | the entry is written by `core/hub_dataset_id.py` (shared with the local card, step 3) from one string per card; the Hub route gives it the string printed from its `datasets` claim, and the helper still appends `Method: hub_dataset_id` itself |
 | H7, a composed `download_url`; `hf.url` | two run-record defaults | new run-record content; `identifier-composition` is not ruled |
 | H11, H12 | an entry per part | one entry per part changes the output; the claim per part is built and checked, and all print the table's one string |
+| every card and file claim: H2 to H8, D3, D4, the card and file parts of H11 and H12 | `Rule: default-branch` on each claim of a file read at the default branch (Q9, ruled E, [questions-9-to-11.md](questions-9-to-11.md)) | `card_claim` and `file_claim` (`extract/remote/_hub_claims.py`) take no rule, and their callers are not told whether the Hub stated a `sha`: a wiring change. Only the claim of the commit carries the rule (H15, D1, `hf.sha`), so when the Hub states no `sha` no claim of the run carries it |
+| the run record, Hub route (H1, H15, D1) | the key `asked`: `target` and `revision` when the URL names a revision (`log_hf_url_revision`, `extract/remote/huggingface.py`), `target` alone for a repository the Hub has moved (`hub_model_name`, `_hub_api.py`) (Q9, ruled) | new run-record content: the revision in PR 6.3, the moved repository in PR 6.2 with its value change; nothing of `asked` is built |
+| D4 `keywords` | no entry: no element holds the value ([claims.md](claims.md)) | `DatasetMetadata.provenance["keywords"]` is written today and dropped at assembly (`UNWRITTEN_DATASET_FIELDS`, `assemble/spdx3/dataset.py`), so no SBOM shows it; the table itself is returned by the reader and held by a test, and dropping the entry there changes what the library returns. Meanwhile the entry is printed from a card claim at `#/tags` (`_apply_card`, `huggingface_dataset.py`), its facets taken by the build, not ruled (`originator`, `declared`, read). Open: whether PR 6.2 stops writing the entry or keeps it for a caller of the reader |
 | `hf.license_name`, `hf.license_raw` | their claims | step 7; no claim is built |
 | H5 `generation.<key>` | the printed location (finding 2) | changes the output; the claim has it right |
 | H14 | `#/safetensors/total`, `#/gguf/total` | already in the claim form (W5): changing it changes the output |

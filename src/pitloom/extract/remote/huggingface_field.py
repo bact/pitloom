@@ -98,11 +98,11 @@ def _extract_description(
     hf_data: dict[str, Any],
     provenance: dict[str, str],
     *,
-    repository: str | None = None,
+    repository: str,
 ) -> str | None:
     """Return prose description from the model card, or ``None``.
-    *repository*: the model's page URL, the container of the card's claim
-    (``None`` when the caller has none)."""
+    *repository*: the model's page URL, the container of the card's
+    claim."""
     card_text: str | None = hf_data.get("card_text")
     if not card_text:
         return None
@@ -238,14 +238,14 @@ def _extract_datasets(
     provenance: dict[str, str],
     where: str,
     *,
-    repository: str | None = None,
+    repository: str,
 ) -> list[DatasetReference]:
     """The training dataset references the card lists (else the tags state):
     :func:`~pitloom.core.hub_dataset_id.hub_card_datasets`, each once, at
     most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS`, with one
     ``WARNING:`` naming *where* (the model) when more are listed.
-    *repository*: the model's page URL, the container of the card's claim
-    (``None`` when the caller has none)."""
+    *repository*: the model's page URL, the container of the card's
+    claim."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     # A card may state one dataset as a bare string; non-text items are left out.
     card_dataset_ids = stated_texts(

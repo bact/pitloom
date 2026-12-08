@@ -35,6 +35,7 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
 )
 
 _DS = "https://huggingface.co/datasets/"
+_REPO = "https://huggingface.co/o/m"
 _SOURCE = "Source: Hugging Face Hub | Field: model card YAML (datasets)"
 
 #: Card entry -> (name, download location, name's provenance method).
@@ -104,7 +105,9 @@ _CASES = {
 @pytest.mark.parametrize("entry", list(_CASES), ids=range(len(_CASES)))
 def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
     name, location, method = _CASES[entry]
-    (ref,) = _extract_datasets({"card_data": {"datasets": [entry]}}, [], {}, "m")
+    (ref,) = _extract_datasets(
+        {"card_data": {"datasets": [entry]}}, [], {}, "m", repository=_REPO
+    )
     meta = ref.metadata
     assert (meta.name, meta.download_url) == (name, location)
     named_by = f"{_SOURCE} | Method: {method}" if method else _SOURCE
@@ -118,7 +121,7 @@ def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
 )
 def test_a_page_and_its_id_are_one_dataset_located_by_the_first(page: str) -> None:
     card = {"card_data": {"datasets": [f"{page}o/d", "O/D"]}}
-    (ref,) = _extract_datasets(card, [], {}, "m")
+    (ref,) = _extract_datasets(card, [], {}, "m", repository=_REPO)
     assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{page}o/d")
 
 

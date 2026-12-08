@@ -31,6 +31,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import LegacyForm, LegacySource, legacy_claim_entry
 from pitloom.core.model_originators import REPOSITORY_OWNER_METHOD
 
@@ -108,16 +109,16 @@ def tag_claim(field: str, pointer: str, *, note: str | None = None) -> cm.Claim:
 def card_claim(
     field: str,
     pointer: str | None,
-    repository: str | None,
+    repository: str,
     *,
     parsed: bool = False,
     note: str | None = None,
 ) -> cm.Claim:
-    """The claim that the card of *repository* (its page URL; ``None`` when
-    the caller has none) states *field* at *pointer* of its front matter
-    (``None``: the card's body, which has no address): the originator's,
-    ``declared``, read, or ``parsed`` when *parsed* (a paragraph picked out
-    of the body). *note*: what of the location was taken."""
+    """The claim that the card of *repository* (its page URL) states
+    *field* at *pointer* of its front matter (``None``: the card's body,
+    which has no address): the originator's, ``declared``, read, or
+    ``parsed`` when *parsed* (a paragraph picked out of the body). *note*:
+    what of the location was taken."""
     method: cm.MethodClass | None = None
     if parsed:
         method = cm.PARSED
@@ -136,7 +137,7 @@ def card_claim(
     )
 
 
-def file_claim(field: str, file: str, pointer: str, repository: str | None) -> cm.Claim:
+def file_claim(field: str, file: str, pointer: str, repository: str) -> cm.Claim:
     """The claim that the JSON *file* of *repository* (its page URL) states
     *field* at *pointer*: the originator's, ``declared``, read."""
     return cm.Claim(
@@ -199,6 +200,10 @@ def joint_entry(parts: Sequence[cm.Claim], field: str) -> str:
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`hub_entry`,
-            for any part.
+            for any part; *parts* is empty (a table with no part has no
+            entry, and a caller writes none).
     """
-    return [hub_entry(part, field) for part in parts][0]
+    entries = [hub_entry(part, field) for part in parts]
+    if not entries:
+        raise InternalError(f"joint_entry: no part given for {field!r}")
+    return entries[0]

@@ -55,7 +55,7 @@ _OLD_OWNER = (
         tag_claim("doi", "#/tags/0"),
         tag_claim("datasets", "#/tags", note="prefix dataset:"),
         card_claim("description", None, _REPO, parsed=True),
-        card_claim("domain", "#/pipeline_tag", None),
+        card_claim("domain", "#/pipeline_tag", _REPO),
         file_claim("architecture", "config.json", "#/architectures/0", _REPO),
         name_claim("name", True),
         name_claim("name", False),
@@ -119,6 +119,13 @@ def test_a_table_prints_one_entry_and_checks_every_part() -> None:
         joint_entry([_OWNER, broken], "a / b")
 
 
+def test_a_table_with_no_part_is_a_programming_error() -> None:
+    """No part, no entry to print: the caller's slip, never an
+    ``IndexError``."""
+    with pytest.raises(InternalError, match="no part"):
+        joint_entry([], "a / b")
+
+
 def test_a_part_with_no_source_of_its_own_has_no_claim() -> None:
     """``hf.url`` is composed and the licence parts are the licence's: no
     claim here; a part that repeats a field takes that field's claim under
@@ -148,11 +155,11 @@ def test_a_tag_is_located_by_its_place_in_the_list() -> None:
     assert _parse_info_tags([]).relation_at is None
 
 
-def test_a_caller_with_no_repository_gets_a_claim_with_no_container(
+def test_the_card_claims_of_the_two_readers_name_the_repository(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The two readers a test may call alone: the entry is the same with or
-    without the repository's page, which only the claim carries."""
+    """The description and the datasets of a card: today's entry does not
+    show the repository's page, which the claim carries as its container."""
     seen: list[cm.Claim] = []
     real = hub_entry
 
@@ -161,13 +168,13 @@ def test_a_caller_with_no_repository_gets_a_claim_with_no_container(
         return real(claim, field)
 
     monkeypatch.setattr("pitloom.extract.remote.huggingface_field.hub_entry", spy)
-    entries: list[dict[str, str]] = []
-    for repository in (None, _REPO):
-        provenance: dict[str, str] = {}
-        data = {"card_text": "---\n---\n\nA model.", "card_data": {"datasets": ["o/d"]}}
-        _extract_description(data, provenance, repository=repository)
-        _extract_datasets(data, [], provenance, "m", repository=repository)
-        entries.append(provenance)
-    assert entries[0] == entries[1] and len(entries[0]) == 2
+    provenance: dict[str, str] = {}
+    data = {"card_text": "---\n---\n\nA model.", "card_data": {"datasets": ["o/d"]}}
+    _extract_description(data, provenance, repository=_REPO)
+    _extract_datasets(data, [], provenance, "m", repository=_REPO)
+    assert provenance == {
+        "description": "Source: Hugging Face Hub | Field: model card",
+        "datasets": "Source: Hugging Face Hub | Field: model card YAML (datasets)",
+    }
     containers = [c.source.container for c in seen if c.source is not None]
-    assert containers == [None, None, _REPO, _REPO]
+    assert containers == [_REPO, _REPO]

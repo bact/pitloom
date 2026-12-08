@@ -68,7 +68,7 @@ _CARD_LISTS: Final[Mapping[str, tuple[str, str | None]]] = {
 
 
 def extra_data_claims(
-    keys: Iterable[str], shared: Mapping[str, cm.Claim], repository: str | None
+    keys: Iterable[str], shared: Mapping[str, cm.Claim], repository: str
 ) -> list[cm.Claim]:
     """The claim of each of *keys* (the parts of ``extra_data`` held) that
     has one, in their order. *shared*: the parts that repeat a field of the
@@ -94,7 +94,7 @@ def extra_data_claims(
     return claims
 
 
-def extra_lists_claims(keys: Iterable[str], repository: str | None) -> list[cm.Claim]:
+def extra_lists_claims(keys: Iterable[str], repository: str) -> list[cm.Claim]:
     """The claim of each of *keys* (the parts of ``extra_lists`` held:
     ``hf.language`` and ``hf.tags`` of the card, ``hf.arxiv`` of the tags
     the Hub adds), in their order. *repository*: as
