@@ -151,17 +151,12 @@ def _drop_annotation_field(
     is left of it."""
     parsed = annotation_fields_statement(annotation)
     key = fields_statement_key(field_name)
-    if (
-        parsed is None
-        or key not in parsed[1]
-        or not _at_level(parsed[1][key], evidence)
-    ):
+    entries = {} if parsed is None else parsed.entries()
+    if parsed is None or key not in entries or not _at_level(entries[key], evidence):
         return annotation
-    statement, fields = parsed
-    del fields[key]
-    if not fields:
+    if parsed.drop(key):
         return None
-    annotation.statement = canonical_json(statement)
+    annotation.statement = canonical_json(parsed.statement)
     return annotation
 
 

@@ -133,7 +133,6 @@ def _read_header(
                 content_source(model_path.name, "tensor shapes"),
                 provenance,
                 str(model_path),
-                field="tensor shapes (header only)",
             )
     except ModelLimitExceeded:
         raise

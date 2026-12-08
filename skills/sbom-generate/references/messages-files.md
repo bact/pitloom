@@ -28,6 +28,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
 | [`file-unwritable/mode`](#file-unwritablemode) | WARNING | An embed wrote the wheel with its SBOM through a new file put in place of the old one, then could not give it the old file's mode (its permission bits): the operating system refused (a file system without POSIX modes, a file owned by another account). | 0.25.0 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
+| [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
+| [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
+| [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
 | [`temp-dir-unusable`](#temp-dir-unusable) | ERROR, WARNING | A file downloaded from PyPI or a Hugging Face repository could not be written to the temporary directory: the disk is full, the path is too long (Windows), or the directory cannot be written to. | 0.24.0 |
 
 ### `dir-unlistable`
@@ -333,6 +336,59 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```
 
 - **Since**: 0.22.0; lines 3-7, 12: 0.25.0
+
+### `over-cap/dataset-hash-size`
+
+- **Level**: WARNING.
+- **Means**: A dataset is larger than the max-dataset-hash-bytes cap (the
+  setting dataset_hash_size of the run record).
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Did not hash it: its hash, and its size when not known, are
+  recorded as not measured, reason over-dataset-hash-size.
+- **Tell the user**: which dataset has no hash for it. For a dataset they trust
+  they can raise the cap (its key, --max-dataset-hash-bytes of loom id generate,
+  or max_dataset_hash_bytes of loom.Run) and generate again. Do not raise a cap
+  or generate again for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: <key>=<name>: larger than the <limit>-byte <cap> cap; <outcome> [over-cap/dataset-hash-size]
+  ```
+
+### `over-cap/model-extract-size`
+
+- **Level**: WARNING.
+- **Means**: A model file in a wheel is larger than the max-model-extract-bytes
+  cap (the setting model_extract_size of the run record).
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Did not read its metadata; the model is kept with what its
+  name gives.
+- **Tell the user**: which model has no metadata for it. For a wheel they trust
+  they can raise the cap (--max-model-extract-bytes or its [tool.pitloom] key)
+  and generate again. Do not raise a cap or generate again for them; ask first,
+  and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-byte <cap> cap; <outcome> [over-cap/model-extract-size]
+  ```
+
+### `over-cap/size-number-limit`
+
+- **Level**: WARNING.
+- **Means**: A size or count is larger than the largest integer canonical JSON
+  writes, 2**53-1 (the fixed setting size_number_limit of the run record).
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Did not write it; a size loom measured is recorded as not
+  measured, reason over-size-number-limit.
+- **Tell the user**: which value was too large to write; the limit is fixed. Do
+  not raise a cap or generate again for them; ask first, and with nobody to ask,
+  report it only.
+- **Lines**:
+
+  ```text
+  WARNING: <key>=<name>: larger than the <limit>-item <cap> cap; <outcome> [over-cap/size-number-limit]
+  ```
 
 ### `temp-dir-unusable`
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,7 +23,7 @@ Values are exact; "stub" is the format-only entry described in
 
 | Cap | Value | Applies to | Configurable | When it is hit |
 | :-- | :---- | :--------- | :----------- | :------------- |
-| Per-model size ceiling | 512 MiB (536870912 bytes) | Wheel scans, every format | `--max-model-extract-bytes BYTES` or `max_model_extract_bytes=`, else `[tool.pitloom] max-model-extract-bytes` from `--config` or `pitloom_config=` (positive integer; zero is an error, not "unlimited") | Stub, per model. Declared size over the ceiling, checked before copying, and the bytes the copy really reads, so an archive that understates its size is stopped too: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the <limit>-byte max-model-extract-bytes cap; metadata not read` |
+| Per-model size ceiling | 512 MiB (536870912 bytes) | Wheel scans, every format | `--max-model-extract-bytes BYTES` or `max_model_extract_bytes=`, else `[tool.pitloom] max-model-extract-bytes` from `--config` or `pitloom_config=` (positive integer; zero is an error, not "unlimited") | Stub, per model. Declared size over the ceiling, checked before copying, and the bytes the copy really reads, so an archive that understates its size is stopped too: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the <limit>-byte max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]` |
 | Per-wheel budget | 4 times the ceiling (2 GiB by default) | Wheel scans: bytes copied plus bytes read from inside models | Derived from the ceiling; no key of its own | Models in path order are read until it is spent; later ones are stubs. One `WARNING: FILE=<wheel>: larger than the <N>-byte per-wheel model-scan budget cap; the model that would pass it and the models not yet read are listed without metadata` per wheel |
 | Inner archive member | 8 MiB | Every scan. Keras v3 `metadata.json` and `config.json`; PyTorch `.pt`/`.pth` `data.pkl` (a raw pickle `.pt` is read to the same cap; its stub names `the 8388608-byte first-pickle cap`); PT2 `version`, `archive_version`, `METADATA.json`, `models/model.json` and `extra/` files | No | Stub: `WARNING: FORMAT=<fmt> FILE=<path>:<member>: larger than the 8388608-byte archive-member cap; metadata not read`. Read bounded, so a few KiB that inflate to gigabytes are refused |
 | ZIP entries | 100,000 entries, counted by walking the central directory as Python's `zipfile` does (the counts in the end record are not trusted), and a central directory of at most 25,600,000 bytes (256 bytes per entry at the cap), both checked before the archive is opened | Keras v3, PyTorch `.pt`/`.pth`, PT2, `.npz` | No | Stub: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 100000-entry ZIP-archive cap; metadata not read` (or `the 25600000-byte ZIP-central-directory cap`). If Python's internal ZIP code cannot be asked, the archive is refused too: `ZIP archive not checkable: zipfile internals changed`. A real checkpoint has a file per tensor, a few thousand at most; without the check 3 million empty entries in 16 MiB peaked at 1.8 GB |

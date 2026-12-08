@@ -1,0 +1,158 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A merged document's run records claim nothing of an element no record's
+run wrote (owner, 2026-12-09): every record carries its scope, an element
+of a fragment with no record (another tool's, one of 0.25.x) is in none;
+records equal scope aside fold into one reaching each run's elements, a
+differing one keeps its own. Through ``loom merge``'s library half.
+
+See also: tests/assemble/test_run_record.py (the record and its fold).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_merged_sbom, generate_model_sbom
+
+pytestmark = pytest.mark.platform  # fragment files on disk
+
+_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "aimodels"
+_GGUF = _FIXTURES / "gguf" / "stories260K.gguf"
+_SAFETENSORS = _FIXTURES / "safetensors" / "phi-tiny-random.safetensors"
+_OTHER_FILE = "https://example.org/other-tool#File-1"
+
+
+def _graph(text: str) -> list[dict[str, Any]]:
+    graph: list[dict[str, Any]] = json.loads(text)["@graph"]
+    return graph
+
+
+def _is_record(element: dict[str, Any]) -> bool:
+    return element.get("type") == "Annotation" and '"kind":"run"' in str(
+        element.get("statement")
+    )
+
+
+def _model_fragment(source: Path, tmp_path: Path) -> list[dict[str, Any]]:
+    out = tmp_path / f"{source.stem}.json"
+    generate_model_sbom(source, output_path=out, offline=True)
+    return _graph(out.read_text(encoding="utf-8"))
+
+
+def _write(folder: Path, name: str, graph: list[dict[str, Any]]) -> None:
+    folder.mkdir(exist_ok=True)
+    document = {"@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"}
+    document["@graph"] = graph  # type: ignore[assignment]
+    (folder / name).write_text(json.dumps(document), encoding="utf-8")
+
+
+def _reached(graph: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Each run record's statement (settings) to the ids its scope reaches."""
+    ids = {str(e["spdxId"]) for e in graph if "spdxId" in e and not _is_record(e)}
+    found: dict[str, set[str]] = {}
+    for element in filter(_is_record, graph):
+        statement = json.loads(element["statement"])
+        scope = statement["scope"]
+        namespace = scope.get("namespace", "\0")
+        reached = {i for i in ids if i == namespace or i.startswith(namespace + "#")}
+        found[json.dumps(statement["setting"], sort_keys=True)] = reached | set(
+            scope.get("element", ())
+        )
+    return found
+
+
+def _other_tool() -> list[dict[str, Any]]:
+    """A fragment of another tool: a file with a SHA-256, no run record."""
+    return [
+        {
+            "type": "CreationInfo",
+            "@id": "_:ci",
+            "specVersion": "3.0.1",
+            "created": "2026-01-01T00:00:00Z",
+            "createdBy": ["https://example.org/other-tool#Agent-1"],
+        },
+        {
+            "type": "Agent",
+            "spdxId": "https://example.org/other-tool#Agent-1",
+            "creationInfo": "_:ci",
+            "name": "another tool",
+        },
+        {
+            "type": "software_File",
+            "spdxId": _OTHER_FILE,
+            "creationInfo": "_:ci",
+            "name": "data.bin",
+            "verifiedUsing": [
+                {"type": "Hash", "algorithm": "sha256", "hashValue": "ab" * 32}
+            ],
+        },
+    ]
+
+
+@pytest.mark.parametrize("other", ["another-tool", "release-0.25"])
+def test_an_element_of_a_fragment_with_no_record_is_in_no_scope(
+    other: str, tmp_path: Path
+) -> None:
+    pitloom = _model_fragment(_GGUF, tmp_path)
+    if other == "another-tool":
+        foreign = _other_tool()
+        outside = {_OTHER_FILE}
+    else:  # a Pitloom fragment of 0.25.x: no run record
+        foreign = [
+            e for e in _model_fragment(_SAFETENSORS, tmp_path) if not _is_record(e)
+        ]
+        outside = {str(e["spdxId"]) for e in foreign if "spdxId" in e}
+    folder = tmp_path / "fragments"
+    _write(folder, "a.json", pitloom)
+    _write(folder, "b.json", foreign)
+    merged = _graph(generate_merged_sbom(folder))
+    reached = set().union(*_reached(merged).values())
+    present = {str(e["spdxId"]) for e in merged if "spdxId" in e}
+    assert outside & present  # the foreign elements are merged
+    assert not outside & reached
+    assert {str(e["spdxId"]) for e in pitloom if "spdxId" in e} & present & reached
+
+
+def test_two_pitloom_runs_of_one_setting_fold_into_one_reaching_both(
+    tmp_path: Path,
+) -> None:
+    one = _model_fragment(_GGUF, tmp_path)
+    two = _model_fragment(_SAFETENSORS, tmp_path)
+    folder = tmp_path / "fragments"
+    _write(folder, "a.json", one)
+    _write(folder, "b.json", two)
+    merged = _graph(generate_merged_sbom(folder))
+    records = list(_reached(merged).values())
+    assert len(records) == 1
+    reached = records[0]
+    for run in (one, two):
+        packages = {str(e["spdxId"]) for e in run if e["type"] == "ai_AIPackage"}
+        assert packages <= reached
+
+
+def test_a_run_of_other_settings_keeps_its_own_record_and_scope(
+    tmp_path: Path,
+) -> None:
+    one = _model_fragment(_GGUF, tmp_path)
+    two = _model_fragment(_SAFETENSORS, tmp_path)
+    for element in filter(_is_record, two):
+        statement = json.loads(element["statement"])
+        statement["setting"]["model_reader"] = "safe-only"
+        element["statement"] = json.dumps(statement, sort_keys=True)
+    folder = tmp_path / "fragments"
+    _write(folder, "a.json", one)
+    _write(folder, "b.json", two)
+    reached = _reached(_graph(generate_merged_sbom(folder)))
+    assert len(reached) == 2
+    safe = next(ids for key, ids in reached.items() if "safe-only" in key)
+    rest = next(ids for key, ids in reached.items() if "safe-only" not in key)
+    two_ids = {str(e["spdxId"]) for e in two if e["type"] == "ai_AIPackage"}
+    assert two_ids <= safe and not two_ids & rest

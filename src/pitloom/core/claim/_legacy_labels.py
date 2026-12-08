@@ -13,7 +13,7 @@ in :data:`UNMAPPED_LABELS` with the reason. The 15 segment keys land on
 their new keys (renames-and-migration.md, "Keys").
 
 Its rows are part of :data:`pitloom.core.claim._legacy.LEGACY_MAPPINGS`,
-which :func:`pitloom.core.legacy_entry.claim_entry` searches for
+which :func:`pitloom.core.legacy_entry.legacy_claim_entry` searches for
 ``Method`` and ``Evidence`` rows only: nothing Pitloom runs uses a label or
 key row yet.
 

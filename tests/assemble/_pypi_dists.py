@@ -29,6 +29,9 @@ from typing import Any
 import pytest
 from packaging.tags import Tag
 
+from pitloom.assemble.spdx3._provenance_comment import (
+    read_provenance_comment_line,
+)
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.remote import pypi_select
 from pitloom.messages import Line
@@ -38,6 +41,7 @@ from pitloom.messages.pypi import (
     PYPI_OLD_HOST_LINE,
 )
 from tests._fake_pypi_server import Dist, FakePypi, point_at, publish, serving
+from tests.provenance_helpers import statement_entries
 
 NAME = "demo"
 VERSION = "1.0.0"
@@ -185,28 +189,37 @@ def graph(sbom: str) -> list[dict[str, Any]]:
 
 
 def record_fields(sbom: str) -> list[dict[str, dict[str, str]]]:
-    """The ``fields`` of each acquisition record Annotation in *sbom*."""
+    """The entries of each acquisition record Annotation in *sbom*: its
+    claim records (the digests) and its old entries, merged."""
     found = []
     for element in graph(sbom):
         if element.get("type") != "Annotation":
             continue
-        statement = json.loads(element.get("statement", "null"))
-        fields = statement.get("fields") if isinstance(statement, dict) else None
-        if isinstance(fields, dict) and RECORD_FIELD in fields:
+        fields = statement_entries(json.loads(element.get("statement", "null")))
+        if RECORD_FIELD in fields:
             found.append(fields)
     return found
 
 
 def the_record(sbom: str) -> dict[str, dict[str, str]]:
-    """The ``fields`` of the one acquisition record in *sbom*."""
+    """The entries of the one acquisition record in *sbom*."""
     records = record_fields(sbom)
     assert len(records) == 1, records
     return records[0]
 
 
+def is_record_line(line: str) -> bool:
+    """True for a comment line of the acquisition record: either form (the
+    old entries, the claim strings of the digests)."""
+    read = read_provenance_comment_line(line)
+    fields = {part.split(": ", 1)[0] for part in read.parts} if read else set()
+    return bool(fields & {RECORD_FIELD, "project_url"})
+
+
 def without_record(sbom: str) -> tuple[list[dict[str, Any]], int]:
     """The graph of *sbom* without the acquisition record (its Annotation
-    and its comment line), and how many parts were removed."""
+    and its comment lines), and how many parts were removed (a comment
+    counts once)."""
     kept: list[dict[str, Any]] = []
     removed = 0
     for element in graph(sbom):
@@ -215,10 +228,10 @@ def without_record(sbom: str) -> tuple[list[dict[str, Any]], int]:
             removed += 1
             continue
         comment = element.get("comment")
-        if isinstance(comment, str) and f"{RECORD_FIELD}: " in comment:
+        if isinstance(comment, str) and any(map(is_record_line, comment.split("\n"))):
             lines = comment.split("\n")
             element = dict(element)
-            rest = "\n".join(line for line in lines if f"{RECORD_FIELD}: " not in line)
+            rest = "\n".join(line for line in lines if not is_record_line(line))
             if rest:
                 element["comment"] = rest
             else:
@@ -241,6 +254,7 @@ __all__ = [
     "WHEEL_NAME",
     "fake_pypi",
     "graph",
+    "is_record_line",
     "publish_demo",
     "record_fields",
     "sdist_bytes",

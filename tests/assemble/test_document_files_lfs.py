@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A checkout's Git LFS pointer is emitted as its ``oid``: one SHA-256
-``Hash`` with a comment giving the stated size, ``Method: lfs_pointer``
-provenance, no SHA-512 and nothing read from the pointer text. An
+``Hash`` with a comment giving the stated size, ``Technique: pointer-oid``
+claim, no SHA-512 and nothing read from the pointer text. An
 archive's pointer is emitted as any other file.
 
 See also: tests/test_lfs_pointer_surfaces.py (the digests every route
@@ -24,10 +24,12 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
-from pitloom.assemble.spdx3.provenance import provenance_comment_parts
-from pitloom.core.evidence import EVIDENCE_KEY
+from pitloom.assemble.spdx3._provenance_comment import (
+    CLAIM_COMMENT_PREFIX,
+    read_provenance_comment_line,
+)
 from pitloom.core.lfs_pointer import LfsPointer
-from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import lfs_pointer_hashes
 from tests._author_routes import CREATED
 from tests._lfs import lfs_pointer_bytes, pointers, tree, write_project
@@ -115,13 +117,13 @@ def test_checkout_pointer_is_its_oid(tmp_path: Path, fmt: str, detail: str) -> N
                 f"size {pointer.size} bytes",
             }
         ]
-        assert "Method: lfs_pointer" in _provenance_of(sbom, element) or (
-            '"method":"lfs_pointer"' in _provenance_of(sbom, element)
+        assert "Technique: pointer-oid" in _provenance_of(sbom, element) or (
+            '"technique":"pointer-oid"' in _provenance_of(sbom, element)
         )
         assert "contentType" not in element
     for name in (_INIT, "demo/long.dat"):
         assert files[name]["verifiedUsing"] == _real_hashes(contents[name])
-        assert "lfs_pointer" not in _provenance_of(sbom, files[name])
+        assert "pointer-oid" not in _provenance_of(sbom, files[name])
     assert "contentType" in files[_INIT]
     graph: _Graph = json.loads(sbom)["@graph"]
     licensed = {
@@ -197,7 +199,7 @@ def test_pointer_sbom_is_valid_and_deterministic(tmp_path: Path) -> None:
         element = _files(runs[0])[odd]
         assert "line.dat" not in element["verifiedUsing"][0]["comment"]
         assert "\n" not in element["comment"]
-        assert "Method: lfs_pointer" in element["comment"]
+        assert "Technique: pointer-oid" in element["comment"]
 
 
 @pytest.mark.parametrize(("size", "said"), [(0, "0 bytes"), (1, "1 byte")])
@@ -207,7 +209,11 @@ def test_hash_comment_size(size: int, said: str) -> None:
     assert only.comment == f"Git LFS pointer oid; content not read; size {said}"
 
 
-_FORGED = "Evidence: not_measured | Reason: over-cap"
+_FORGED = "Evidence: not_measured | Reason: over-dataset-hash-size"
+_POINTER_CLAIM = (
+    "Kind: pointer | Location: oid | Asserter: originator | "
+    "Technique: pointer-oid | Basis: declared"
+)
 
 
 @pytest.mark.skipif(not _POSIX, reason="'|' and a newline in a Windows file name")
@@ -225,26 +231,35 @@ def test_a_file_name_forges_no_segment(
 ) -> None:
     """A pointer's file name goes into its provenance sanitised: no
     ``Evidence:`` segment of its own, no entry or line of its own, so the
-    hash and its provenance stay, and no merge drop is reported."""
+    hash and its claim stay, with the keys of a pointer claim and no
+    other, and no merge drop is reported."""
     root = write_project(tmp_path / "p", {**_tree(), odd: lfs_pointer_bytes(b"x")})
     with caplog.at_level(logging.INFO):
         sbom = _project_sbom(root, provenance=ProvenanceConfig(format="both"))
     element = _files(sbom)[odd]
     assert element["verifiedUsing"][0]["hashValue"]
     (line,) = element["comment"].split("\n")
-    entries = [
-        part.removeprefix("verified_using: ")
-        for part in provenance_comment_parts(line) or []
-        if part.startswith("verified_using: ")
+    read = read_provenance_comment_line(line)
+    assert read is not None and read.prefix == CLAIM_COMMENT_PREFIX
+    (entry,) = [p for p in read.parts if p.startswith("verified_using: ")]
+    assert len(read.parts) == 1
+    keys = [segment.split(": ", 1)[0] for segment in entry.split(" | ")]
+    assert keys == [
+        "verified_using",
+        "Kind",
+        "Location",
+        "Asserter",
+        "Technique",
+        "Basis",
     ]
-    (fields,) = [
-        json.loads(e["statement"])["fields"]
+    (statement,) = [
+        json.loads(e["statement"])
         for e in json.loads(sbom)["@graph"]
         if e["type"] == "Annotation" and e["subject"] == element["spdxId"]
     ]
-    assert len(entries) == 1 and "verified_using" in fields
-    assert EVIDENCE_KEY not in parse_provenance_value(entries[0])
-    assert EVIDENCE_KEY not in fields["verified_using"]
+    assert set(statement) == {"field", "kind", "schema"}  # no legacy map
+    assert set(statement["field"]) == {"verified_using"}
+    assert "evidence" not in statement["field"]["verified_using"]
     assert not [r for r in caplog.records if "Merge:" in r.getMessage()]
 
 
@@ -255,7 +270,7 @@ def test_a_file_name_forges_no_segment(
         ("demo/p.dat", "demo/p.dat"),
         ("demo/p|q.dat", "demo/p/q.dat"),
         ("demo/p\nq.dat", "demo/p\\u000aq.dat"),
-        ("demo/p\\q.dat", "demo/p\\q.dat"),
+        ("demo/p\\q.dat", "demo/p\\\\q.dat"),
         ("demo/p" + chr(0x202E) + "q.dat", "demo/p\\u202eq.dat"),
     ],
     ids=["plain", "pipe", "newline", "backslash", "bidi"],
@@ -268,6 +283,6 @@ def test_a_pointers_provenance_line_is_pinned(
     root = write_project(tmp_path / "p", {**_tree(), odd: lfs_pointer_bytes(b"x")})
     sbom = _project_sbom(root, provenance=ProvenanceConfig(format="comment"))
     line = (
-        f"Metadata provenance: verified_using: Source: {written} | Method: lfs_pointer"
+        f"Metadata provenance/2: verified_using: Source: {written} | {_POINTER_CLAIM}"
     )
     assert [e["comment"] for e in _files(sbom).values() if e.get("comment") == line]

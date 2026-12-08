@@ -21,7 +21,7 @@ from typing import Any
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 
-_COMMENT_PREFIX = "Metadata provenance: "
+_COMMENT_PREFIXES = ("Metadata provenance: ", "Metadata provenance/2: ")
 
 #: ``(where, field, sorted keys)`` of one provenance entry.
 Shape = list[tuple[str, str, tuple[str, ...]]]
@@ -32,14 +32,28 @@ def _graph(sbom: str) -> list[dict[str, Any]]:
     return graph
 
 
+def statement_entries(statement: object) -> dict[str, Any]:
+    """Every entry of a ``fields`` statement of either version, by field:
+    version 1's ``fields``; version 2's claim records (``field``) and
+    entries of today's form (``legacy``). Anything else: ``{}``."""
+    if not isinstance(statement, dict) or statement.get("kind") != "fields":
+        return {}
+    entries: dict[str, Any] = {}
+    for name in ("fields", "field", "legacy"):
+        found = statement.get(name)
+        if isinstance(found, dict):
+            entries.update(found)
+    return entries
+
+
 def _annotation_fields(sbom: str) -> list[dict[str, Any]]:
-    """The ``fields`` table of every provenance Annotation."""
+    """The entries of every provenance Annotation (both maps)."""
     out: list[dict[str, Any]] = []
     for element in _graph(sbom):
         if element.get("type") == "Annotation":
-            statement = json.loads(element["statement"])
-            if isinstance(statement, dict) and "fields" in statement:
-                out.append(statement["fields"])
+            entries = statement_entries(json.loads(element["statement"]))
+            if entries:
+                out.append(entries)
     return out
 
 
@@ -52,8 +66,9 @@ def _comment_entries(sbom: str) -> list[tuple[str, str]]:
         comment = element.get("comment")
         lines = comment.splitlines() if isinstance(comment, str) else []
         for line in lines:
-            if line.startswith(_COMMENT_PREFIX):
-                for entry in line[len(_COMMENT_PREFIX) :].split("; "):
+            prefix = next((p for p in _COMMENT_PREFIXES if line.startswith(p)), "")
+            if prefix:
+                for entry in line[len(prefix) :].split("; "):
                     field, _, text = entry.partition(": ")
                     out.append((field, text))
     return out

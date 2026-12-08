@@ -22,7 +22,7 @@ from pathlib import Path
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, claim_entry
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
@@ -193,7 +193,7 @@ def directive_source(name: str, method: str, location: str | None = None) -> str
     :func:`version_file_claim` (today's entry has no ``Field``, whatever
     the location)."""
     claim = version_file_claim(name, method, location)
-    return claim_entry(claim, LegacyForm(method, NO_FIELD))
+    return legacy_claim_entry(claim, LegacyForm(method, NO_FIELD))
 
 
 def _resolve_cfg_version(

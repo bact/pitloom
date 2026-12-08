@@ -17,7 +17,7 @@ import pytest
 
 from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.extract import env as env_module
 from pitloom.extract.env import read_environment
 from pitloom.messages import code_of
@@ -255,10 +255,10 @@ def test_tree_and_package_claims_print_todays_entries(
     seen: list[tuple[cm.Claim, str]] = []
 
     def spy(claim: cm.Claim, form: LegacyForm) -> str:
-        seen.append((claim, claim_entry(claim, form)))
+        seen.append((claim, legacy_claim_entry(claim, form)))
         return seen[-1][1]
 
-    monkeypatch.setattr(env_module, "claim_entry", spy)
+    monkeypatch.setattr(env_module, "legacy_claim_entry", spy)
     tree = [
         {"package": {"key": k, "package_name": k, "installed_version": "1"}}
         for k in ("a", "b")

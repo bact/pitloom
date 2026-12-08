@@ -81,9 +81,15 @@ output change or a model change:
 | P16 | the `stand_ins` map (Q3) | output change |
 
 Each writer builds a `Claim` and prints it through
-`claim_entry(claim, LegacyForm(method, field, evidence))`
-(`src/pitloom/core/legacy_entry.py`), as the content-fact writers do
-since PR 2.2. Order, smallest risk first:
+`legacy_claim_entry(claim, LegacyForm(method, field, evidence))`
+(`src/pitloom/core/legacy_entry.py`), as the content-fact writers did
+in PR 2.2. Since PR 2.3b the module has two printers: `claim_entry(claim)`
+gives the claim string (`ClaimText`) of an area flipped, and
+`legacy_claim_entry`, the printer of PR 2.2 renamed, gives today's string
+with the legacy-row check, `LegacyForm` and `NO_FIELD` as they were. 4.1,
+built on a branch before 2.3b, calls it `claim_entry(claim, form)`: the
+call is renamed at that branch's merge. Below, `claim_entry` in 4.1's
+rows means `legacy_claim_entry`. Order, smallest risk first:
 
 | # | Sites | Why here |
 | --- | --- | --- |

@@ -30,7 +30,7 @@ from pitloom.messages.config import (
     invalid_value,
 )
 
-DEFAULT_PROVENANCE_SCHEMA = "pitloom/1"
+DEFAULT_PROVENANCE_SCHEMA = "pitloom/2"
 #: The provenance schemas an encoder writes: a drift test holds it equal to
 #: the schema ids of :mod:`pitloom.assemble.spdx3._provenance_encoders`.
 KNOWN_PROVENANCE_SCHEMAS: frozenset[str] = frozenset({DEFAULT_PROVENANCE_SCHEMA})

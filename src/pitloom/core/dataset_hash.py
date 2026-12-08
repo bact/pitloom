@@ -43,7 +43,11 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import Literal
 
-from pitloom.core.evidence import DIR_UNLISTABLE, FILE_UNREADABLE, OVER_CAP
+from pitloom.core.evidence import (
+    DIR_UNLISTABLE,
+    FILE_UNREADABLE,
+    OVER_DATASET_HASH_SIZE,
+)
 from pitloom.core.file_hash import (
     HexDigests,
     ReadBudgetExceeded,
@@ -59,6 +63,7 @@ from pitloom.core.path_probe import (
     is_regular_file,
     stat_if_present,
 )
+from pitloom.core.run_settings import SETTING_DATASET_HASH_SIZE
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
 from pitloom.messages.files import (
     Cap,
@@ -107,9 +112,10 @@ class DatasetDigest:
             be a pointer, and only the read would tell), for a directory,
             and when not known.
         omitted: Why *hex_digest* is ``None``, as a
-            :data:`~pitloom.core.evidence.REASON_CODES` code, the code of
-            the ``WARNING:`` that said it: ``"over-cap"`` for the ceiling (at
-            ``stat()`` or a file grown during the read), ``"file-unreadable"``
+            :data:`~pitloom.core.evidence.REASON_CODES` code, the reason of
+            the ``WARNING:`` that said it: ``"over-dataset-hash-size"`` for
+            the ceiling (at ``stat()`` or a file grown during the read; the
+            line's code ``over-cap/dataset-hash-size``), ``"file-unreadable"``
             for a file that could not be read or ``stat()``-ed (the dataset,
             or one below it), ``"dir-unlistable"`` for a directory that could
             not be listed; ``None`` when hashed, and when absent, empty or
@@ -179,7 +185,13 @@ def _leaf_name(relpath: str) -> bytes:
 def _warn_over_ceiling(subject: str, where: str, max_bytes: int) -> None:
     warn_over_cap(
         log,
-        Cap(max_bytes, "byte", MAX_DATASET_HASH_BYTES_KEY, subject),
+        Cap(
+            max_bytes,
+            "byte",
+            MAX_DATASET_HASH_BYTES_KEY,
+            subject,
+            setting=SETTING_DATASET_HASH_SIZE,
+        ),
         where,
         _OMITTED,
     )
@@ -288,7 +300,7 @@ def _file_over_ceiling(where: str, max_bytes: int, size: int) -> DatasetDigest:
     :data:`~pitloom.core.lfs_pointer.LFS_POINTER_MAX_BYTES` it may be a
     pointer, whose size is not the content's: no size."""
     _warn_over_ceiling("FILE", where, max_bytes)
-    return _unhashed("file", _stat_size(size), OVER_CAP)
+    return _unhashed("file", _stat_size(size), OVER_DATASET_HASH_SIZE)
 
 
 def _unreadable_file(
@@ -368,7 +380,7 @@ def _leaves(
     """The Merkle leaves of *members*, read within *max_bytes* in all, and
     the Git LFS pointers among them; a leaf binds a file's path to its
     content (a pointer's ``oid``). After the warning, why not: a file grew
-    past what is left (``"over-cap"``), or cannot be read
+    past what is left (``"over-dataset-hash-size"``), or cannot be read
     (``"file-unreadable"``); silently, a file gone since the walk."""
     leaves: list[bytes] = []
     pointers: list[PointerAt] = []
@@ -378,7 +390,7 @@ def _leaves(
             read = sha256_read(member, max_bytes=max_bytes - spent)
         except ReadBudgetExceeded:
             _warn_over_ceiling("DIR", top, max_bytes)
-            return _Failed(OVER_CAP)
+            return _Failed(OVER_DATASET_HASH_SIZE)
         except OSError as exc:
             if is_missing_errno(exc):
                 return _Failed(None)
@@ -403,7 +415,7 @@ def _hash_directory(top: str, max_bytes: int, exclude: Path | None) -> DatasetDi
         return _unhashed("dir", None, None, excluded=excluded)
     if sum(size for _, _, size in members) > max_bytes:
         _warn_over_ceiling("DIR", top, max_bytes)
-        return _unhashed("dir", None, OVER_CAP, excluded=excluded)
+        return _unhashed("dir", None, OVER_DATASET_HASH_SIZE, excluded=excluded)
     read = _leaves(top, members, max_bytes)
     if isinstance(read, _Failed):
         return _unhashed("dir", None, read.omitted, excluded=excluded)

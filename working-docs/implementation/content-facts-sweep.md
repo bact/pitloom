@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,9 @@ See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-
 (the plan: writers W1 to W9, "Pull requests, in order", "The sweep"),
 [licence-sweep.md](licence-sweep.md) (the machinery this reuses),
 `scripts/content_sweep/` (the tool),
-`tests/scripts/test_content_sweep*.py`.
+`tests/scripts/test_content_sweep*.py`,
+[content-facts-sweep-flip.md](content-facts-sweep-flip.md) (the reading of
+the claim form, and the run of PR 2.3b).
 
 **Status:** built (pull request 2.1 of the plan; `--network`, which reaches
 W5 and W9, added after). It changes no behaviour of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,

@@ -9,7 +9,8 @@ readers.
 A line holds the entries of one form, marked by its prefix:
 :data:`PROVENANCE_COMMENT_PREFIX` for today's provenance strings,
 :data:`CLAIM_COMMENT_PREFIX` for claim strings
-(:func:`pitloom.core.claim.claim_string`). No writer emits the second yet.
+(:class:`pitloom.core.claim.ClaimText`). An element with entries of both
+forms has both lines, today's first.
 
 See also: :mod:`pitloom.assemble.spdx3.provenance` (which writes it on an
 element and re-exports these names), :mod:`pitloom.core.provenance`
@@ -21,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from pitloom.core.claim import ParsedClaim, parse_claim_string
+from pitloom.core.claim import ClaimText, ParsedClaim, parse_claim_string
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line starts (:func:`build_provenance_comment`).
@@ -32,17 +33,29 @@ CLAIM_COMMENT_PREFIX = "Metadata provenance/2: "
 _ENTRY_SEPARATOR = "; "
 
 
-def build_provenance_comment(provenance: dict[str, str]) -> str | None:
-    """Return the human-readable ``"Metadata provenance: ..."`` comment form,
-    each part through
-    :func:`~pitloom.core.provenance.escape_provenance_comment_part`."""
-    if not provenance:
-        return None
-    return provenance_comment_line(
+def _part(field: str, source: str) -> str:
+    return (
         f"{escape_provenance_comment_part(field, field=True)}: "
         f"{escape_provenance_comment_part(source)}"
-        for field, source in provenance.items()
     )
+
+
+def build_provenance_comment(provenance: dict[str, str]) -> str | None:
+    """Return the human-readable comment form: a ``"Metadata provenance:
+    ..."`` line of the entries of today's form, then a ``"Metadata
+    provenance/2: ..."`` line of the claim strings
+    (:class:`~pitloom.core.claim.ClaimText`), each line only when it has an
+    entry, each part through
+    :func:`~pitloom.core.provenance.escape_provenance_comment_part`;
+    ``None`` for no entry."""
+    old = [_part(f, s) for f, s in provenance.items() if not isinstance(s, ClaimText)]
+    new = [_part(f, s) for f, s in provenance.items() if isinstance(s, ClaimText)]
+    lines = []
+    if old:
+        lines.append(provenance_comment_line(old))
+    if new:
+        lines.append(CLAIM_COMMENT_PREFIX + _ENTRY_SEPARATOR.join(new))
+    return "\n".join(lines) or None
 
 
 def provenance_comment_line(parts: Iterable[str]) -> str:

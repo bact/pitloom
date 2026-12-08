@@ -30,7 +30,7 @@ from pitloom.core.evidence import (
     _BASIS_RANK,
     _RANK,
     LEVEL_BASIS,
-    OVER_CAP,
+    OVER_DATASET_HASH_SIZE,
     Fact,
     _entry_rank,
     readable_basis,
@@ -135,5 +135,5 @@ def test_a_held_claim_keeps_out_a_fact_of_its_rank_or_lower(
     record_fact(provenance, _FIELD, Fact.declared("ab", "p"))
     assert (provenance[_FIELD] != _claim(held)) is replaced
     kept: dict[str, str] = {_FIELD: _claim(held)}
-    record_fact(kept, _FIELD, Fact.not_measured("p", OVER_CAP))
+    record_fact(kept, _FIELD, Fact.not_measured("p", OVER_DATASET_HASH_SIZE))
     assert kept == {_FIELD: _claim(held)}

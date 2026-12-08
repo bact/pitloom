@@ -36,9 +36,9 @@ from tests._license_graph import (
     license_targets,
     license_value,
     project_graph,
-    provenance_fields,
     two_packages,
 )
+from tests.assemble._license_provenance import provenance_fields
 from tests.assemble.conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_sdist
 
 _BSD = "License :: OSI Approved :: BSD License"

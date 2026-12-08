@@ -52,6 +52,7 @@ from tests._model_fixtures import (
     spy_readers,
     write_model_project,
 )
+from tests.assemble._run_record import run_settings, without_run_record
 
 _URL = "https://git.example.org/o/r/-/tree/main/proj"
 _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -231,9 +232,12 @@ def test_a_project_without_a_gated_model_says_nothing(
 
     monkeypatch.setattr(_generators_git, "fetch_git_project", fetch)
     with caplog.at_level(logging.INFO):
-        assert generate_git_project_sbom(_URL, creation_metadata=_FIXED) == _local(
-            folder
-        )
+        sbom = generate_git_project_sbom(_URL, creation_metadata=_FIXED)
+    local = _local(folder)
+    # Only the run record differs: the clone's readers are the safe ones.
+    assert without_run_record(sbom) == without_run_record(local)
+    assert run_settings(local)["model_reader"] == "all"
+    assert run_settings(sbom)["model_reader"] == "safe-only"
     assert not remote_gate_infos(caplog)
 
 

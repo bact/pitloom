@@ -62,7 +62,6 @@ def derived_parameter_count(
     source: cm.SourceRef,
     provenance: dict[str, str],
     where: str,
-    field: str | None = None,
 ) -> int | None:
     """The sum of the elements of *shapes*, with its provenance set; ``None``
     (and no provenance) when there is no element, or, with one
@@ -75,7 +74,6 @@ def derived_parameter_count(
             the reader took the shapes from (a fixed literal).
         provenance: The reader's provenance map, set on a count.
         where: The model's path, for an over-cap warning.
-        field: The ``Field`` text when it is not the source's location.
     """
     try:
         count = tensor_element_sum(shapes)
@@ -83,6 +81,5 @@ def derived_parameter_count(
         warn_parameter_count(_log, exc, where)
         return None
     if count is not None:
-        claim, form = tensor_sum_claim(source, field)
-        record_claim(provenance, claim, form)
+        record_claim(provenance, tensor_sum_claim(source))
     return count

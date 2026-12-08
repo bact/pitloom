@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from pitloom.core.claim import FIELDS_SCHEMA_V1, SCHEMA_BASE
+from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
@@ -32,7 +32,8 @@ __all__ = [
     "NOT_READ",
     "PITLOOM_SCHEMA_PREFIX",
     "PROVENANCE_COMMENT_PREFIX",
-    "PROVENANCE_SCHEMA",
+    "NOTE_MAPS",
+    "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
     "SOURCE_UNESCAPES",
     "UNESCAPE_RE",
@@ -125,9 +126,14 @@ NOT_READ: Final[dict[str, str]] = {}
 #: release among them, is not read.
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
 JSON_CONTENT_TYPE: Final = "application/json"
-#: Pitloom's field provenance statement, whose notes are joined
-#: (:data:`NOTE_SEPARATOR`).
-PROVENANCE_SCHEMA: Final = FIELDS_SCHEMA_V1
+#: Pitloom's field provenance statements, each with the pointer of the map
+#: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
+#: version 1 ``fields`` (a statement of a fragment written before the claim
+#: form), version 2 ``legacy`` (a claim record's ``note`` is one value).
+NOTE_MAPS: Final[dict[str, str]] = {
+    FIELDS_SCHEMA_V1: "/fields/",
+    FIELDS_SCHEMA_V2: "/legacy/",
+}
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
@@ -140,6 +146,10 @@ NOTE_SEPARATOR: Final = " | "
 #: imported, since ``assemble`` imports this package; a test keeps the two
 #: equal). A comment line that does not start with it is prose, never read.
 PROVENANCE_COMMENT_PREFIX: Final = "Metadata provenance: "
+#: How its line of claim strings starts
+#: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
+#: a test keeps the two equal).
+CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
 #: How that line joins its ``field: source`` entries, and each field to its
 #: source (:func:`pitloom.assemble.spdx3.provenance.provenance_comment_line`).
 ENTRY_SEPARATOR: Final = "; "

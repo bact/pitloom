@@ -37,7 +37,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
 @pytest.mark.parametrize(
     ("reason", "expected"),
     [
-        ("over-cap", "limit"),
+        ("over-dataset-hash-size", "limit"),
+        ("over-size-number-limit", "limit"),
         ("download-timeout", "limit"),
         ("download-network-failed", "fault"),
         ("file-unreadable", "fault"),
@@ -51,7 +52,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("", None),
     ],
     ids=[
-        "cap",
+        "hash-cap",
+        "number-cap",
         "timeout",
         "network",
         "file",
@@ -70,7 +72,11 @@ def test_reason_class(reason: str, expected: str | None) -> None:
 
 
 def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
-    assert reasons_of_class("limit") == ("over-cap", "download-timeout")
+    assert reasons_of_class("limit") == (
+        "over-dataset-hash-size",
+        "over-size-number-limit",
+        "download-timeout",
+    )
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
@@ -107,7 +113,8 @@ def test_catalogue_codes_exist_and_map_to_reasons() -> None:
 def test_catalogue_covers_every_reason_written_today() -> None:
     assert REASON_CODES <= set(CATALOGUE_TO_REASON.values())
     for code in REASON_CODES:
-        assert CATALOGUE_TO_REASON[code] == code
+        keys = [k for k, v in CATALOGUE_TO_REASON.items() if v == code]
+        assert code in keys or keys == [f"over-cap/{code[len('over-') :]}"]
 
 
 def test_a_family_keeps_its_reason_and_a_variant_may_have_its_own() -> None:

@@ -35,7 +35,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import provenance_segment
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -55,11 +55,11 @@ def _spy(monkeypatch: pytest.MonkeyPatch) -> _Seen:
     seen: _Seen = []
 
     def spy(claim: cm.Claim, form: LegacyForm) -> str:
-        entry = claim_entry(claim, form)
+        entry = legacy_claim_entry(claim, form)
         seen.append((claim, form, entry))
         return entry
 
-    monkeypatch.setattr(deps_originator, "claim_entry", spy)
+    monkeypatch.setattr(deps_originator, "legacy_claim_entry", spy)
     return seen
 
 

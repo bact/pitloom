@@ -21,7 +21,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.config import PitloomConfig
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.provenance import provenance_note
@@ -45,7 +45,7 @@ def _comment(*deps: str, field: str = _FIELD) -> str:
     provenance = {field: " | ".join(provenance_note(dep) for dep in deps)}
     comment = assemble_provenance.build_provenance_comment(provenance)
     assert comment is not None
-    return comment
+    return str(comment)
 
 
 def _annotation(*deps: str) -> dict[str, Any]:
@@ -53,8 +53,8 @@ def _annotation(*deps: str) -> dict[str, Any]:
     provenance = {_FIELD: " | ".join(provenance_note(dep) for dep in deps)}
     return {
         "spdxId": "urn:n",
-        "contentType": PitloomV1Encoder.content_type,
-        "statement": PitloomV1Encoder().encode(provenance),
+        "contentType": PitloomV2Encoder.content_type,
+        "statement": PitloomV2Encoder().encode(provenance),
     }
 
 
@@ -203,5 +203,5 @@ def test_every_provenance_format_is_refused_end_to_end(
     assert code_of(caught.value) == "credentials-unsafe/refused"
     assert not out.exists() and _SECRET not in caplog.text
     # With both, the value is one finding, at the annotation (first in order).
-    pointer = _POINTER if provenance_format == "comment" else "/statement/fields/"
+    pointer = _POINTER if provenance_format == "comment" else "/statement/legacy/"
     assert pointer in caplog.text and caplog.text.count("holds a credential") == 1

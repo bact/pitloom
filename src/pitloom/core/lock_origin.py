@@ -24,7 +24,7 @@ from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 
 __all__ = ["LockOrigin", "lock_claim", "lock_provenance", "lock_seed_text"]
 
@@ -78,7 +78,7 @@ def lock_provenance(origin: LockOrigin) -> str:
         pitloom.core.internal_error.InternalError: As :func:`lock_claim`.
     """
     note = None if origin.supersedes is None else f"supersedes {origin.supersedes}"
-    return claim_entry(lock_claim(origin), LegacyForm(origin.method, note=note))
+    return legacy_claim_entry(lock_claim(origin), LegacyForm(origin.method, note=note))
 
 
 def lock_seed_text(origin: LockOrigin) -> str:

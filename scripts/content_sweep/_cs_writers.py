@@ -91,39 +91,67 @@ def entry_words(fact: Fact) -> dict[str, str]:
     return words
 
 
+#: Claim-form ``technique`` of a count to its writer (``parameter_count``).
+_PARAMETER_TECHNIQUES = {"tensor-element-sum": "W1", "element-count": "W2"}
+#: ``technique`` words of a size a loom run writes (W8).
+_LOOM_SIZE_TECHNIQUES = ("file-stat", "byte-count")
+
+
 def _count_writer(fact: Fact, words: dict[str, str]) -> str | None:
     """W1, W2 (``parameter_count`` summed from tensors or one weight per
     feature), W5 (the Hub's own count), W3 (an array's length) and W4 (an
-    archive's members), each by the ``Method`` its writer sets."""
+    archive's members), each by the ``Method`` (old form) or ``Technique``
+    (claim form) its writer sets."""
     method = words.get("method")
+    technique = words.get("technique")
     if fact.field == k.PARAMETER_FIELD:
         if words.get("source") == "Hugging Face Hub":
             return "W5"
+        if technique in _PARAMETER_TECHNIQUES:
+            return _PARAMETER_TECHNIQUES[technique]
         return {"tensor_element_sum": "W1", "one_weight_per_feature": "W2"}.get(
             method or ""
         )
-    if fact.field.endswith(".length") and method == "array_length":
+    if fact.field.endswith(".length") and (
+        method == "array_length" or technique in ("element-count", "stated-length")
+    ):
         return "W3"
     is_members = fact.field == f"{k.PROPERTIES_PREFIX}archive_member_count"
-    return "W4" if is_members and method == "member_count" else None
+    counted = method == "member_count" or technique == "element-count"
+    return "W4" if is_members and counted else None
 
 
 def _loom_evidence_writer(fact: Fact, words: dict[str, str]) -> str | None:
     """W8: the loom dataset's evidence on a hash or a size: a hash or a
-    size not measured with its reason, or a size taken from ``stat()``."""
-    evidence = words.get("evidence")
-    if evidence == "not_measured" and words.get("reason"):
+    size not measured with its reason, or a size taken from ``stat()`` or
+    counted from the bytes read."""
+    if words.get("reason") and "not_measured" in (
+        words.get("evidence"),
+        words.get("basis", "").replace("-", "_"),
+    ):
         return "W8"
-    return "W8" if evidence == "measured_stat" and fact.kind == k.SIZE else None
+    if fact.kind != k.SIZE:
+        return None
+    if words.get("evidence") == "measured_stat":
+        return "W8"
+    return "W8" if words.get("technique") in _LOOM_SIZE_TECHNIQUES else None
+
+
+def _digest_writer(words: dict[str, str]) -> str | None:
+    """W9 on ``sha256`` or ``sha256_declared``: a value with a known
+    evidence (old form) or a measured or detected basis (claim form)."""
+    known = words.get("evidence") in ("measured_read", "declared") or (
+        words.get("basis") in ("measured", "detected")
+    )
+    return "W9" if known and "value" in words else None
 
 
 def _hash_or_size_writer(fact: Fact, words: dict[str, str]) -> str | None:
     loom = fact.run.startswith(LOOM_PREFIX)
-    if words.get("method") == "lfs_pointer":
+    if words.get("method") == "lfs_pointer" or words.get("technique") == "pointer-oid":
         return "W7" if loom else "W6"
     if fact.field in k.PROV_OWN_DIGEST_KEYS:
-        known = words.get("evidence") in ("measured_read", "declared")
-        return "W9" if known and "value" in words else None
+        return _digest_writer(words)
     return _loom_evidence_writer(fact, words) if loom else None
 
 

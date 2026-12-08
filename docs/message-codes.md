@@ -35,7 +35,7 @@ the table of prefixes.
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
 - [Builds and temporary directories](message-codes-build.md): 7 codes
-- [Files and size caps](message-codes-files.md): 10 codes
+- [Files and size caps](message-codes-files.md): 13 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
@@ -46,7 +46,7 @@ the table of prefixes.
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
 - [Licences](message-codes-licences.md): 10 codes
-- [SBOM fragments](message-codes-fragments.md): 14 codes
+- [SBOM fragments](message-codes-fragments.md): 15 codes
 - [Wheels](message-codes-wheels.md): 10 codes
 - [Embedded SBOMs](message-codes-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](message-codes-datasets.md): 6 codes
@@ -118,6 +118,7 @@ the table of prefixes.
 | [`fragment-hash-conflict`](message-codes-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |
 | [`fragment-id-conflict`](message-codes-fragments.md#fragment-id-conflict) | WARNING | 0.25.0 |
 | [`fragment-invalid`](message-codes-fragments.md#fragment-invalid) | WARNING | 0.25.0 |
+| [`fragment-invalid/provenance`](message-codes-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
 | [`fragment-missing`](message-codes-fragments.md#fragment-missing) | ERROR | 0.25.0 |
 | [`fragment-unreadable`](message-codes-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
 | [`fragment-unusable`](message-codes-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
@@ -188,6 +189,9 @@ the table of prefixes.
 | [`option-missing/project-dir`](message-codes-options.md#option-missingproject-dir) | INFO | 0.25.0 |
 | [`option-no-effect`](message-codes-options.md#option-no-effect) | WARNING, INFO | 0.25.0 |
 | [`over-cap`](message-codes-files.md#over-cap) | ERROR, WARNING | 0.22.0 |
+| [`over-cap/dataset-hash-size`](message-codes-files.md#over-capdataset-hash-size) | WARNING | 0.26.0 |
+| [`over-cap/model-extract-size`](message-codes-files.md#over-capmodel-extract-size) | WARNING | 0.26.0 |
+| [`over-cap/size-number-limit`](message-codes-files.md#over-capsize-number-limit) | WARNING | 0.26.0 |
 | [`parameter-count-invalid`](message-codes-model-fields.md#parameter-count-invalid) | WARNING | 0.22.0 |
 | [`project-name-missing`](message-codes-metadata.md#project-name-missing) | ERROR, WARNING | 0.25.0 |
 | [`project-not-found`](message-codes-targets.md#project-not-found) | ERROR | 0.23.4 |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,7 +173,7 @@ changes in the generated SBOM's Annotations.
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `format` | `"annotation"` \| `"comment"` \| `"both"` | `"both"` | -- | -- | -- | How metadata provenance is recorded: SPDX Core `Annotation` elements, legacy `Element.comment` strings, or both. |
-| `schema` | string | `"pitloom/1"` | -- | -- | -- | Which statement schema encodes provenance Annotations. |
+| `schema` | string | `"pitloom/2"` | -- | -- | -- | Which statement schema encodes provenance Annotations. |
 | `detail` | `"minimal"` \| `"full"` | `"minimal"` | -- | -- | -- | `"minimal"` emits a field-source Annotation only when the source adds signal the native value can't convey; `"full"` emits the per-field source map for every field. |
 | `preserve-source-metadata` | `"auto"` \| `"always"` \| `"never"` | `"auto"` | -- | -- | -- | Whether to embed an artefact's verbatim original metadata blob. `"auto"` does so only when the artefact isn't shipped with the distribution (and so can't be re-extracted later). |
 | `max-source-metadata-bytes` | `0` or an integer >= 8 | `0` | `--max-source-metadata-bytes` | `max-source-metadata-bytes` | `max_source_metadata_bytes` | Byte budget for the serialised artifact-metadata `Annotation.statement`. `0` means unlimited. When exceeded, the largest metadata entries are dropped first and the result is marked `truncated`/`truncatedKeys`/`truncatedKeyCount`/`maxMetadataBytes` -- see [Metadata provenance](metadata-provenance-artifact-metadata.md#size-bounded-preservation). Unlike its siblings above, this one has a CLI flag, an Action input and an API parameter (`generate()`, `generate_*_sbom()`; `ConfigOverrides` for `embed_wheel_sbom()`): a byte cap is an operational knob someone may want to override per-run without editing `pyproject.toml`. |
@@ -181,7 +181,7 @@ changes in the generated SBOM's Annotations.
 **Invalid values / fallback behaviour:** a non-string value, or a
 `format`/`detail`/`preserve-source-metadata` outside its listed set,
 is `config-invalid`, and so is an unknown `schema` id (`must be one of
-pitloom/1`), when the config is read. `max-source-metadata-bytes`: only `0` (unlimited) or
+pitloom/2`), when the config is read; `pitloom/1` is refused. `max-source-metadata-bytes`: only `0` (unlimited) or
 at least 8 bytes -- the smallest JSON object it could ever hold -- is
 valid. A non-integer, a `bool`, a negative value or 1 to 7 is an error,
 never "unlimited": at config-read time, on `--max-source-metadata-bytes`

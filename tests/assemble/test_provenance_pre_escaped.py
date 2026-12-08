@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._display_text import (
 )
 from pitloom.assemble.spdx3._license_elements import license_key
 from pitloom.assemble.spdx3._provenance_encoders import (
-    PitloomV1Encoder,
+    PitloomV2Encoder,
     provenance_escaped,
 )
 from pitloom.assemble.spdx3.ai import finish_display_text
@@ -92,10 +92,10 @@ def test_provenance_escaped(provenance: dict[str, str], expected: bool) -> None:
 def test_the_encoder_reports_an_escape_made_earlier(
     provenance: dict[str, str], escaped: bool
 ) -> None:
-    shown = PitloomV1Encoder().encode_display(provenance)
+    shown = PitloomV2Encoder().encode_display(provenance)
     assert shown.escaped is escaped
     assert _RLO not in shown.text
-    assert shown.text == PitloomV1Encoder().encode(provenance)
+    assert shown.text == PitloomV2Encoder().encode(provenance)
 
 
 @pytest.mark.parametrize("source", [_BY_FILE, _PLAIN], ids=["escaped", "plain"])

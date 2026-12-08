@@ -166,7 +166,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     if parameter_count:
         record_claim(
             provenance,
-            *feature_count_claim(content_source(model_path.name, "FEAT.num")),
+            feature_count_claim(content_source(model_path.name, "FEAT.num")),
         )
 
     outputs: list[dict[str, Any]] = []

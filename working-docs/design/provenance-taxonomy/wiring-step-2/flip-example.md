@@ -1,0 +1,108 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 2: the flip, one GGUF model
+
+See also: [flip.md](flip.md) (the rulings and what to build; this page
+was its section "Example: one GGUF model").
+
+Fixture `tests/fixtures/aimodels/gguf/stories260K.gguf` (W1 parameter count, W3
+three array lengths, two hashes with no entry). Commands, in an empty scratch
+folder, `PYTHONPATH` set to this tree's `src`:
+
+```shell
+printf '[tool.pitloom.provenance]\nformat = "both"\ndetail = "full"\n' > config.toml
+SOURCE_DATE_EPOCH=1767225600 python -m pitloom model --config config.toml \
+  -o before.json tests/fixtures/aimodels/gguf/stories260K.gguf
+```
+
+Real runs, regenerated 2026-12-09, exit 0. (i) is `main` at `de82e29d` (the
+`origin/main` commit: PR 2.3a is in, so the marker is the new one); (iii) and
+(iv) are this tree. `main`: 11037 bytes, the model's fields statement 2844
+bytes (26 entries), its comment 2743 bytes. This tree: 12663 bytes.
+
+**(i) `main` at `de82e29d`. Real output**, trimmed (`...`). Statement:
+
+```text
+{"fields":{..."name":{"location":"general.name","source":"stories260K.gguf"},"parameter_count":{"location":"tensor_infos","method":"tensor_element_sum","source":"stories260K.gguf"},..."properties.tokenizer.ggml.tokens.length":{"location":"tokenizer.ggml.tokens","method":"array_length","source":"stories260K.gguf"},...},"kind":"fields","schema":"https://bact.github.io/pitloom/provenance/fields/1"}
+```
+
+Comment line (parts of one line):
+
+```text
+Metadata provenance: ...; name: Source: stories260K.gguf | Field: general.name; ...; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Field: tokenizer.ggml.tokens | Method: array_length; ...; parameter_count: Source: stories260K.gguf | Field: tensor_infos | Method: tensor_element_sum
+```
+
+**(ii) PR 2.3a.** Before it, the marker was
+`https://pitloom.dev/provenance/fields/1`; after it, `main` has
+`https://bact.github.io/pitloom/provenance/fields/1` (11 bytes longer), as in (i).
+
+**(iii) This tree (PR 2.3b). Real output**, trimmed. The four content facts
+are in `field` (W1 parameter count, three array lengths); `legacy` holds the
+other 22 entries as before. Statement:
+
+```text
+{"field":{"parameter_count":{"asserter":"sbom-tool","basis":"measured","kind":"artifact-content","location":"tensor_infos","method":"derived","source":"stories260K.gguf","technique":"tensor-element-sum"},...,"properties.tokenizer.ggml.tokens.length":{"asserter":"sbom-tool","basis":"measured","kind":"artifact-content","location":"tokenizer.ggml.tokens","method":"derived","source":"stories260K.gguf","technique":"element-count"}},"kind":"fields","legacy":{..."name":{"location":"general.name","source":"stories260K.gguf"},...},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}
+```
+
+Comment: the four content facts leave the old line for a second one (3124
+bytes in all):
+
+```text
+Metadata provenance: ...; name: Source: stories260K.gguf | Field: general.name; ...
+Metadata provenance/2: properties.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; ...; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+```
+
+**(iv) The run record, this tree. Real output**, a fourth Annotation. `setting`
+is an object in RFC 8785 order with four settings; `all`: on `loom model` no
+reader is gated, and the setting is listed all the same (O-5). Keys are
+singular (ruled 2026-12-09): `field`, `setting`, `default`, `scope.element`,
+`model_reader`. The model's two hashes keep no entry, as on `main`; the default
+says what that means. It is a record with no source (O-2).
+
+```text
+{"default":{"verified_using":{"applies_to":["file","model"],"asserter":"sbom-tool","basis":"measured","method":"derived","technique":"content-hash"}},"kind":"run","schema":"https://bact.github.io/pitloom/provenance/run/1","scope":{"namespace":"https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"},"setting":{"dataset_hash_size":"4294967296 B","model_extract_size":"536870912 B","model_reader":"all","size_number_limit":"fixed"}}
+```
+
+Size: 12663 bytes (+1626 over `main`, +15 %).
+
+**(v) PR 2.4: a model over the cap.** `--max-model-extract-bytes` acts on a
+wheel only (`loom model` prints `[option-no-effect]`), so the fixture goes in a
+wheel as `sweepdemo/model.gguf` (the sweep's `wheel_bytes`, member renamed).
+Recorded 2026-12-08, before PR 2.3a (old marker `pitloom.dev`), not regenerated. Run with the same config and time:
+
+```shell
+python -m pitloom wheel --config config.toml -o capped.json \
+  --trust-model-files --max-model-extract-bytes 1 sweepdemo-0.1.0-py3-none-any.whl
+```
+
+Its over-cap line on stderr (recorded then):
+
+```text
+WARNING: FORMAT=gguf FILE=sweepdemo/model.gguf: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap]
+```
+
+The model's only provenance (recorded then, the old marker; `main` now writes
+`https://bact.github.io/pitloom/provenance/fields/1`):
+
+```text
+{"fields":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"kind":"fields","schema":"https://pitloom.dev/provenance/fields/1"}
+```
+
+Without `--trust-model-files` the run prints `INFO: ... [reader-unsafe]` and the
+SBOM is byte-identical (7128 bytes): today the two cases look the same. After PR
+2.4 (a sketch: no `Outcome` writer exists; `outcome_problems` refuses
+`over-model-extract-size` until it is registered) the statement gains:
+
+```text
+"source":["Source: sweepdemo/model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"]
+```
+
+and the gated case the same with `Reason: reader-not-run`, which
+`outcome_problems` accepts today.
+

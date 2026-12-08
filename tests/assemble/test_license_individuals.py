@@ -33,10 +33,10 @@ from tests._license_graph import (
     license_elements,
     license_targets,
     onnx_model,
-    provenance_fields,
     two_packages,
 )
 from tests._spdx3_validate import assert_spdx3_valid
+from tests.assemble._license_provenance import provenance_fields
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,

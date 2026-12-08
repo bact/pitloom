@@ -226,7 +226,7 @@ CASES = [
         lambda env: _model_wheel(
             env, safetensors_bytes(extra=64), "--max-model-extract-bytes", 16
         ),
-        code="over-cap",
+        code="over-cap/model-extract-size",
         payload=cap_reason,
     ),
     Case(
@@ -235,7 +235,7 @@ CASES = [
         (_SCANNER_WHEEL, "_copy_out"),
         "carrier",
         _grown_copy,
-        code="over-cap",
+        code="over-cap/model-extract-size",
         payload=cap_reason,
     ),
     Case(

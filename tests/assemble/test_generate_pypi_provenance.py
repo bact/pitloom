@@ -32,13 +32,13 @@ from tests.assemble._pypi_dists import (
     CREATION,
     NAME,
     PAGE,
-    RECORD_FIELD,
     SDIST_NAME,
     URL,
     VERSION,
     WHEEL_NAME,
     fake_pypi,
     graph,
+    is_record_line,
     publish_demo,
     record_fields,
     sdist_bytes,
@@ -60,15 +60,21 @@ def _digests(filename: str, data: bytes) -> dict[str, dict[str, str]]:
     return {
         "sha256": {
             "source": "downloaded file",
-            "file": filename,
+            "kind": "artifact-content",
+            "container": filename,
+            "asserter": "sbom-tool",
+            "method": "derived",
+            "technique": "content-hash",
+            "basis": "measured",
             "value": digest,
-            "evidence": "measured_read",
         },
         "sha256_declared": {
             "source": _JSON_API,
-            "file": filename,
+            "kind": "registry",
+            "container": filename,
+            "asserter": "other-party",
+            "basis": "detected",
             "value": digest,
-            "evidence": "declared",
         },
     }
 
@@ -147,7 +153,7 @@ def test_the_skipped_wheels_are_counted(fake: FakePypi) -> None:
 
 
 #: A yank reason that would forge a segment and a line if written raw.
-_HOSTILE = "broken | Evidence: not_measured | Reason: over-cap\nSource: x"
+_HOSTILE = "broken | Evidence: not_measured | Reason: over-dataset-hash-size\nSource: x"
 
 
 @pytest.mark.loopback
@@ -200,7 +206,9 @@ def test_a_pre_release_alone_has_no_note(fake: FakePypi) -> None:
 @pytest.mark.loopback
 @pytest.mark.parametrize(
     ("form", "annotations", "comments"),
-    [("annotation", 1, 0), ("comment", 0, 1), ("both", 1, 1)],
+    # The comment holds the record as two lines: the old entries and the
+    # claim strings of the digests.
+    [("annotation", 1, 0), ("comment", 0, 2), ("both", 1, 2)],
 )
 def test_the_record_follows_the_provenance_format(
     fake: FakePypi, form: str, annotations: int, comments: int
@@ -214,7 +222,7 @@ def test_the_record_follows_the_provenance_format(
         line
         for element in graph(sbom)
         for line in str(element.get("comment", "")).split("\n")
-        if f"{RECORD_FIELD}: Source: {_JSON_API}" in line
+        if is_record_line(line)
     ]
     assert len(lines) == comments
 
@@ -306,7 +314,11 @@ def test_a_record_without_a_choice_says_none() -> None:
     ("filename", "shown"),
     [
         (SDIST_NAME, SDIST_NAME),
-        (_HOSTILE, "broken / Evidence: not_measured / Reason: over-cap\nSource: x"),
+        (
+            _HOSTILE,
+            "broken / Evidence: not_measured / Reason: over-dataset-hash-size"
+            "\\u000aSource: x",
+        ),
     ],
     ids=["plain", "hostile"],
 )
@@ -316,11 +328,13 @@ def test_the_digest_entries_exactly(filename: str, shown: str) -> None:
     record = acquisition_provenance(_acquisition(filename=filename))
     digest = "a" * 64
     assert record["sha256"] == (
-        f"Source: downloaded file | File: {shown} | Value: {digest}"
-        " | Evidence: measured_read"
+        f"Source: downloaded file | Kind: artifact-content | Container: {shown}"
+        " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
+        f" | Basis: measured | Value: {digest}"
     )
     assert record["sha256_declared"] == (
-        f"Source: {_JSON_API} | File: {shown} | Value: {digest} | Evidence: declared"
+        f"Source: {_JSON_API} | Kind: registry | Container: {shown}"
+        f" | Asserter: other-party | Basis: detected | Value: {digest}"
     )
 
 
@@ -339,10 +353,11 @@ def test_each_digest_entry_holds_its_own_value(
         _acquisition(sha256=measured, declared_sha256=declared, filename=filename)
     )
     assert record["sha256"] == (
-        f"Source: downloaded file | File: {filename} | Value: {measured}"
-        " | Evidence: measured_read"
+        f"Source: downloaded file | Kind: artifact-content | Container: {filename}"
+        " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
+        f" | Basis: measured | Value: {measured}"
     )
     assert record["sha256_declared"] == (
-        f"Source: {_JSON_API} | File: {filename} | Value: {declared}"
-        " | Evidence: declared"
+        f"Source: {_JSON_API} | Kind: registry | Container: {filename}"
+        f" | Asserter: other-party | Basis: detected | Value: {declared}"
     )

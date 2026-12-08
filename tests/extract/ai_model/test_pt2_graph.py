@@ -42,9 +42,10 @@ _FIXTURE = (
 )
 _WEIGHTS = "data/weights/model_weights_config.json"
 _COUNT = (
-    "Source: m.pt2 | Field: data/weights/model_weights_config.json"
-    " tensor_meta.sizes"
-    " | Method: tensor_element_sum"
+    "Source: m.pt2 | Kind: artifact-content"
+    " | Location: data/weights/model_weights_config.json tensor_meta.sizes"
+    " | Asserter: sbom-tool | Method: derived"
+    " | Technique: tensor-element-sum | Basis: measured"
 )
 
 

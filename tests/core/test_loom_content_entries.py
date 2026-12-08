@@ -33,19 +33,36 @@ _BIG = 2**53  # past the largest integer canonical JSON writes
 _LABELS = [
     ("m.bin", "m.bin"),
     ("a|b", "a/b"),
-    ("a\nb", "a\nb"),
-    ("a\\b", "a\\b"),
+    ("a\nb", "a\\u000ab"),
+    ("a\\b", "a\\\\b"),
     ("a" + chr(0x202E) + "b", "a\\u202eb"),
 ]
 _LABEL_IDS = ["plain", "pipe", "newline", "backslash", "bidi"]
-_NM = "Evidence: not_measured | Reason: "
+_OVER = "over-dataset-hash-size"
+_FROM = "Kind: artifact-content | Asserter: sbom-tool | Method: derived | "
+_STAT = _FROM + "Technique: file-stat | Basis: measured"
+_COUNT = _FROM + "Technique: byte-count | Basis: measured"
+_POINTER = (
+    "Kind: pointer | Location: oid | Asserter: originator | "
+    "Technique: pointer-oid | Basis: declared"
+)
+
+
+def _hash_nm(reason: str) -> str:
+    """The tail of a hash not measured."""
+    return f"{_FROM}Technique: content-hash | Basis: not-measured | Reason: {reason}"
+
+
+def _size_nm(reason: str) -> str:
+    """The tail of a size not measured."""
+    return f"{_FROM}Technique: file-stat | Basis: not-measured | Reason: {reason}"
 
 
 @pytest.mark.parametrize(("label", "written"), _LABELS, ids=_LABEL_IDS)
 def test_a_pointers_hash_entry(label: str, written: str) -> None:
-    """A hash copied from a pointer: the label and ``Method: lfs_pointer``,
-    from the helper and from the evidence of a dataset file."""
-    expected = f"Source: {written} | Method: lfs_pointer"
+    """A hash copied from a pointer: the label and the pointer's ``oid``
+    declared, from the helper and from the evidence of a dataset file."""
+    expected = f"Source: {written} | {_POINTER}"
     assert pointer_provenance(label) == expected
     found = DatasetDigest(
         "file", _HEX, 1, lfs_pointers=((label, LfsPointer("c" * 64, 9)),)
@@ -60,35 +77,47 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
     ("found", "hash_tail", "size_tail"),
     [
         (
-            DatasetDigest("file", size=5, omitted="over-cap"),
-            _NM + "over-cap",
-            "Evidence: measured_stat",
+            DatasetDigest("file", size=5, omitted=_OVER),
+            _hash_nm(_OVER),
+            _STAT,
         ),
         (
             DatasetDigest("file", omitted="file-unreadable"),
-            _NM + "file-unreadable",
-            _NM + "file-unreadable",
+            _hash_nm("file-unreadable"),
+            _size_nm("file-unreadable"),
         ),
-        (DatasetDigest("file", omitted="over-cap"), _NM + "over-cap", _NM + "over-cap"),
+        (DatasetDigest("file", omitted=_OVER), _hash_nm(_OVER), _size_nm(_OVER)),
         (
             DatasetDigest("file", size=_BIG, omitted="file-unreadable"),
-            _NM + "file-unreadable",
-            _NM + "over-cap",
+            _hash_nm("file-unreadable"),
+            _size_nm("over-size-number-limit"),
         ),
-        (DatasetDigest("file", _HEX, 1, size=_BIG), None, _NM + "over-cap"),
-        (DatasetDigest("file", _HEX, 1, size=3), None, None),
-        (DatasetDigest("dir", omitted="dir-unlistable"), _NM + "dir-unlistable", None),
         (
-            DatasetDigest("dir", omitted="file-unreadable"),
-            _NM + "file-unreadable",
+            DatasetDigest("file", _HEX, 1, size=_BIG),
+            None,
+            _size_nm("over-size-number-limit"),
+        ),
+        (DatasetDigest("file", _HEX, 1, size=3), None, _COUNT),
+        (
+            DatasetDigest("dir", omitted="dir-unlistable"),
+            _hash_nm("dir-unlistable"),
             None,
         ),
-        (DatasetDigest(None, omitted="file-unreadable"), _NM + "file-unreadable", None),
+        (
+            DatasetDigest("dir", omitted="file-unreadable"),
+            _hash_nm("file-unreadable"),
+            None,
+        ),
+        (
+            DatasetDigest(None, omitted="file-unreadable"),
+            _hash_nm("file-unreadable"),
+            None,
+        ),
     ],
     ids=[
         "stat",
         "no-size",
-        "no-size-over-cap",
+        "no-size-over-hash-size",
         "stat-too-big",
         "read-too-big",
         "read",
@@ -104,8 +133,9 @@ def test_an_unread_files_entries(
     hash_tail: str | None,
     size_tail: str | None,
 ) -> None:
-    """Every ``not_measured`` or ``measured_stat`` entry of a hash and a
-    size; a hash or a size read writes none."""
+    """Every entry of a hash and a size: ``not-measured`` with its reason,
+    a ``stat()`` size, a size read (``byte-count``); a hash read writes
+    none."""
     evidence = digest_evidence(found, label)
     want_hash = None if hash_tail is None else f"Source: {written} | {hash_tail}"
     want_size = None if size_tail is None else f"Source: {written} | {size_tail}"
@@ -121,26 +151,26 @@ def test_nothing_recorded_gives_no_entry() -> None:
 
 _READ = Fact.measured_read(_HEX)
 _DECLARED = Fact.declared(_HEX, "p.bin")
-_STAT = Fact.measured_stat(5, "d.csv")
+_STAT_FACT = Fact.measured_stat(5, "d.csv")
 
 
 @pytest.mark.parametrize(
     "changes",
     [
         {"hash": _DECLARED},
-        {"hash": Fact.not_measured("d.csv", "over-cap")},
-        {"size": _STAT},
+        {"hash": Fact.not_measured("d.csv", _OVER)},
+        {"size": _STAT_FACT},
         {"hash": _READ, "hash_provenance": "Source: x"},
-        {"size": Fact.measured_read(5), "size_provenance": "Source: x"},
+        {"size": Fact.measured_read(5)},
         {"hash_provenance": "Source: x"},
-        {"hash": _DECLARED, "hash_provenance": "Source: p.bin", "size": _STAT},
+        {"hash": _DECLARED, "hash_provenance": "Source: p.bin", "size": _STAT_FACT},
     ],
     ids=[
         "declared-no-entry",
         "unread-no-entry",
         "stat-no-entry",
         "read-hash-entry",
-        "read-size-entry",
+        "read-size-no-entry",
         "entry-no-hash",
         "size-missing",
     ],
@@ -158,22 +188,21 @@ def test_evidence_built_by_hand_must_carry_its_entries(
 @pytest.mark.parametrize(
     ("found", "size", "tail"),
     [
+        (DatasetDigest("file", size=5, omitted=_OVER), 5, _STAT),
+        (DatasetDigest("file", omitted=_OVER), None, _size_nm(_OVER)),
+        (DatasetDigest("file", _HEX, 1, size=3), 3, _COUNT),
         (
-            DatasetDigest("file", size=5, omitted="over-cap"),
-            5,
-            "Evidence: measured_stat",
+            DatasetDigest("file", _HEX, 1, size=_BIG),
+            None,
+            _size_nm("over-size-number-limit"),
         ),
-        (DatasetDigest("file", omitted="over-cap"), None, _NM + "over-cap"),
-        (DatasetDigest("file", _HEX, 1, size=3), 3, None),
-        (DatasetDigest("file", _HEX, 1, size=_BIG), None, _NM + "over-cap"),
     ],
     ids=["stat", "not-measured", "read", "read-too-big"],
 )
 def test_record_size_writes_the_entry_of_the_size(
     label: str, written: str, found: DatasetDigest, size: int | None, tail: str | None
 ) -> None:
-    """The size and its entry as recorded on a package (a size read writes
-    no entry)."""
+    """The size and its entry as recorded on a package."""
     package = spdx3.dataset_DatasetPackage()
     provenance: dict[str, str] = {}
     record_size(package, provenance, digest_evidence(found, label))

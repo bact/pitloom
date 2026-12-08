@@ -54,7 +54,11 @@ def _read(tmp_path: Path, n_kv: int, body: bytes) -> AiModelMetadata:
 
 
 def _provenance(key: str, source: str = "m.gguf") -> str:
-    return f"Source: {source} | Field: {key} | Method: array_length"
+    return (
+        f"Source: {source} | Kind: artifact-content | Location: {key} | "
+        "Asserter: sbom-tool | Method: derived | Technique: element-count | "
+        "Basis: measured"
+    )
 
 
 @pytest.mark.parametrize("fixture", _FIXTURES, ids=lambda p: p.name)

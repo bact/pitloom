@@ -24,7 +24,9 @@ import operator
 from pitloom.messages.config import ConfigPlace, Parameter, invalid_value
 
 __all__ = [
+    "DEFAULT_MAX_DATASET_HASH_BYTES",
     "DEFAULT_MAX_DOWNLOAD_BYTES",
+    "DEFAULT_MAX_MODEL_EXTRACT_BYTES",
     "MAX_DATASET_HASH_BYTES_KEY",
     "MAX_DOWNLOAD_BYTES_KEY",
     "MAX_MODEL_EXTRACT_BYTES_KEY",
@@ -48,6 +50,10 @@ _DOWNLOAD_PLACE = ConfigPlace("tool.pitloom", MAX_DOWNLOAD_BYTES_KEY)
 #: Default ``max-download-bytes``: the most bytes of a release file fetched
 #: from PyPI, and of disk a Git URL's checkout takes, 512 MiB.
 DEFAULT_MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+#: Default ``max-model-extract-bytes``: 512 MiB.
+DEFAULT_MAX_MODEL_EXTRACT_BYTES = 512 * 1024 * 1024
+#: Default ``max-dataset-hash-bytes``: 4 GiB.
+DEFAULT_MAX_DATASET_HASH_BYTES = 4 * 1024 * 1024 * 1024
 
 
 def positive_problem(value: object) -> str | None:

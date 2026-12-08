@@ -11,10 +11,10 @@ two forms while the areas are wired one by one: today's (parsed by
 string of
 :func:`~pitloom.core.claim._string.claim_string`. A reader tells them
 apart by type, never by the keys of the text: a :class:`ClaimText` is a
-claim string, any other ``str`` is today's form. No writer makes a
-:class:`ClaimText` yet, so :func:`relabel_claim_text` (reached from the
-scanner through :func:`pitloom.core.legacy_entry.relabel_entry`) meets
-none outside the tests.
+claim string, any other ``str`` is today's form. The one maker outside
+this package is :func:`pitloom.core.legacy_entry.claim_entry` (the
+content facts); the scanner relabels one through
+:func:`pitloom.core.legacy_entry.relabel_entry`.
 
 See also: :mod:`pitloom.core.claim._string` (the claim string) and
 :mod:`pitloom.core.claim._fields` (the marker of a ``fields`` statement).

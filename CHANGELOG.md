@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,8 +27,13 @@ and this project adheres to
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
   is not read as Pitloom's ([#683])
+- Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
+  with a run record in every SBOM ([#694])
+- `loom merge` checks fragments' run records, warning
+  `[fragment-invalid/provenance]` ([#694])
 
 [#683]: https://github.com/bact/pitloom/pull/683
+[#694]: https://github.com/bact/pitloom/pull/694
 
 ## [0.25.2] - 2026-12-03
 

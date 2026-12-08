@@ -8,7 +8,7 @@ and the provenance entry made from them.
 
 A project-metadata writer builds a typed :class:`~pitloom.core.claim.Claim`
 (:func:`stated_claim`) and writes it as today's entry through
-:func:`~pitloom.core.legacy_entry.claim_entry` (:func:`stated_entry`). A
+:func:`~pitloom.core.legacy_entry.legacy_claim_entry` (:func:`stated_entry`). A
 reader that needs the file or the field again reads them here, never back
 out of the string.
 
@@ -22,7 +22,7 @@ import dataclasses
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, claim_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
 
 __all__ = [
     "FieldOrigin",
@@ -80,9 +80,9 @@ def stated_entry(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
     """
-    return claim_entry(stated_claim(field, source), form)
+    return legacy_claim_entry(stated_claim(field, source), form)
 
 
 def field_provenance(

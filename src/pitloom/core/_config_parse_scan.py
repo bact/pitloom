@@ -21,13 +21,13 @@ from pitloom.core._config_read import (
     _require_choice,
 )
 from pitloom.core._config_types import (
-    DEFAULT_MAX_DATASET_HASH_BYTES,
-    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
     VALID_CONTENT_TYPE_METHODS,
 )
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.model_extract_limit import (
+    DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
+    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
     MAX_DOWNLOAD_BYTES_KEY,
     require_max_dataset_hash_bytes,
     require_max_download_bytes,

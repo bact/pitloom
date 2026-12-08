@@ -40,6 +40,7 @@ from pitloom.extract.project.reader import read_project
 from tests._author_routes import CREATED, hook_sbom, isolate, write_wheel
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.conftest import _make_sdist
+from tests.provenance_helpers import statement_entries
 
 _PYPROJECT = """\
 [build-system]
@@ -176,7 +177,7 @@ def _main_copyright(sbom: str) -> tuple[str, str | None]:
     provenance = None
     for element in graph:
         if element["type"] == "Annotation" and element["subject"] == main["spdxId"]:
-            entry = json.loads(element["statement"]).get("fields", {})
+            entry = statement_entries(json.loads(element["statement"]))
             if "copyright_text" in entry:
                 found = entry["copyright_text"]
                 within = f" | File: {found['file']}" if "file" in found else ""

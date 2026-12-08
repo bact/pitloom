@@ -177,15 +177,16 @@ def test_an_attr_version_claim_is_located_at_the_attribute(tmp_path: Path) -> No
 
 
 def _spy_claims(monkeypatch: pytest.MonkeyPatch, module: object) -> list[cm.Claim]:
-    """Every claim *module* writes through its ``claim_entry``, in order."""
+    """Every claim *module* writes through its ``legacy_claim_entry``, in
+    order."""
     seen: list[cm.Claim] = []
-    real = legacy_entry.claim_entry
+    real = legacy_entry.legacy_claim_entry
 
     def spy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
         seen.append(claim)
         return real(claim, form)
 
-    monkeypatch.setattr(module, "claim_entry", spy)
+    monkeypatch.setattr(module, "legacy_claim_entry", spy)
     return seen
 
 

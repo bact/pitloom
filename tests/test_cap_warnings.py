@@ -102,18 +102,23 @@ _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
+_DEFAULT = "a setting's default"
 _ALLOWED = {
     "assemble/spdx3/_fragments_equal.py:MAX_JSON_DEPTH": (
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
+    "assemble/spdx3/_run_record_check.py:_MAX_ID_CHARS": (
+        "validity: a scope naming a longer id is malformed, and the record "
+        "is not adopted with its own fragment-invalid/provenance line"
+    ),
     "assemble/spdx3/_license_elements.py:_MAX_NAME_LENGTH": _DISPLAY,
     "assemble/spdx3/deps_pypi.py:_PYPI_LICENSE_FIELD_MAX_LEN": _HEURISTIC,
     "assemble/spdx3/deps_pypi.py:_PYPI_MAX_CONCURRENT_FETCHES": _NOT_INPUT,
     # scanner_wheel.py and dataset_hash.py warn with the configured value's Cap.
-    "core/_config_types.py:DEFAULT_MAX_DATASET_HASH_BYTES": "a setting's default",
-    "core/_config_types.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": "a setting's default",
+    "core/model_extract_limit.py:DEFAULT_MAX_DATASET_HASH_BYTES": _DEFAULT,
+    "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,

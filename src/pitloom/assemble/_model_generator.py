@@ -96,8 +96,7 @@ def _read_local_model(model_path: Path, shown: str | None = None) -> AiModelMeta
 
 def _warn_hash_unread(model_path: Path, exc: OSError) -> None:
     """The ``file-unreadable`` ``WARNING:`` for the model file *model_path*
-    that *exc* stopped hashing (no ``verifiedUsing``, the registry lookup not
-    gated); none for one gone since it was read: absent."""
+    *exc* stopped hashing (no hash, the lookup ungated); none if absent."""
     if not is_missing_errno(exc):
         warn_file_unreadable(log, exc, file=model_path, use="for the model hash")
 
@@ -366,6 +365,7 @@ def generate_model_sbom(
         provenance=cfg.provenance,
         enrichment_results=enrichment_results,
         digest=digest,
+        run_settings=cfg.run_settings,
     )
 
     sbom_json = exporter.to_json(

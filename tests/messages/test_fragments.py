@@ -132,7 +132,7 @@ def _printed(caplog: pytest.LogCaptureFixture) -> list[str]:
 def test_every_family_is_on_the_fragments_page_since_0_25_0() -> None:
     assert {m.family for m in _ENTRIES} == _FAMILIES
     assert {topic_of(m.code) for m in _ENTRIES} == {"fragments"}
-    assert {m.since for m in _ENTRIES} == {"0.25.0"}
+    assert {m.since for m in _ENTRIES} == {"0.25.0", "0.26.0"}
     fragment_summaries = [s for s in SUMMARIES if s.topic == "fragments"]
     assert len(fragment_summaries) == 4
 

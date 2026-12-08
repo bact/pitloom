@@ -14,7 +14,9 @@ See also: [roadmap.md](roadmap.md),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md) (the G7
 view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
-[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics").
+[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
+on: the entries of the provenance claim model).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
@@ -225,7 +227,8 @@ declined or fixed entry with its outcome.
 - Fact to record: the SHA-256 is a Git LFS pointer's `oid`, copied from the
   pointer, not computed from bytes Pitloom read
 - Pitloom today: the `oid` as `hashValue`, the `Hash` `comment`, and
-  provenance `Method: lfs_pointer` on the file; no SHA-512
+  a claim in the `field` map of the provenance Annotation (`Technique:
+  pointer-oid | Basis: declared`) on the file; no SHA-512
 - Why imprecise: no property says whether a hash was computed or stated, and
   by whom
 - Proposal: a hash-origin property (computed / stated by a named source)
@@ -277,8 +280,9 @@ declined or fixed entry with its outcome.
   measured from the file system, declared by metadata, a lower bound, not
   measured), and that a hash was deliberately not computed (a file over the
   read cap) and why
-- Pitloom today: the Pitloom provenance `Annotation` (`fields`) and the
-  element `comment` carry `Evidence:` and `Reason:` segments. An omitted
+- Pitloom today: the Pitloom provenance `Annotation` (`fields/2`, the
+  claim records) and the element `comment` (`Metadata provenance/2` line)
+  carry `Basis:` and `Reason:` segments. An omitted
   hash is no `Hash` at all, so an element without one reads as "no hash
   known", not "hash skipped over the cap"
 - Why imprecise: no property says how a value was obtained, or lets an
@@ -328,10 +332,10 @@ declined or fixed entry with its outcome.
   compatible wheels were skipped; the latest release when the URL named
   none), and the release's status (a pre-release, yanked and why)
 - Pitloom today: one provenance record on the main package (the
-  `pitloom/1` `fields` Annotation and the `comment`, as the provenance
+  `pitloom/2` `fields/2` Annotation and the `comment`, as the provenance
   settings say), with `Value:` segments for the URLs, the digests, the
-  tags and the count, `Evidence: measured_read` beside `Evidence:
-  declared` (`Source: PyPI JSON API`) for the two digests, and the release as
+  tags and the count, `Basis: measured` beside `Basis: detected`
+  (`Source: PyPI JSON API`) for the two digests (claim records), and the release as
   `Source: PyPI JSON API | Value: <version>` (`| Normalized-From: <spelling>`
   when the URL spelled the version differently, `Method: latest-release` when
   it named none)
@@ -462,3 +466,10 @@ declined or fixed entry with its outcome.
   (H1, H2)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-21 and FG-22
+
+New in this change, recorded in
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
+record's settings and defaults; a value's source outcomes), to keep this page
+within its size; the numbering goes on there.

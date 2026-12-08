@@ -35,7 +35,11 @@ from tests.extract.ai_model.gguf_builders import (
 from tests.warning_helpers import logged_warnings
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "gguf"
-_COUNT_PROVENANCE = "Source: m.gguf | Field: tensor_infos | Method: tensor_element_sum"
+_COUNT_PROVENANCE = (
+    "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+    "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+    "Basis: measured"
+)
 _AUTHOR = "general.author"
 _ORG = "general.organization"
 # ``ggml_type`` of Q4_0: blocks of 32 elements in 18 bytes

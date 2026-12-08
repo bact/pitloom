@@ -32,7 +32,9 @@ from pitloom.extract.ai_model.safetensors import read_safetensors
 _ST = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "safetensors"
 _KEY = PARAMETER_COUNT_PROVENANCE_KEY
 _PROVENANCE = (
-    "Source: {} | Field: tensor shapes (header only) | Method: tensor_element_sum"
+    "Source: {} | Kind: artifact-content | Location: tensor shapes | "
+    "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+    "Basis: measured"
 )
 
 

@@ -13,13 +13,16 @@ the keys of an entry:
 - version 1 (:data:`FIELDS_SCHEMA_V1`): ``{"schema": ..., "kind":
   "fields", "fields": {<field>: <today's parsed entry>}}``;
 - version 2 (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind":
-  "fields", "fields": {<field>: <claim record>}, "legacy": {<field>:
-  <today's parsed entry>}}``. ``fields`` holds the entries in the claim
+  "fields", "field": {<field>: <claim record>}, "legacy": {<field>:
+  <today's parsed entry>}}``. ``field`` holds the entries in the claim
   form (:func:`~pitloom.core.claim._string.claim_record`), ``legacy``
   those of the areas not yet written in it, as version 1 writes them. A
   field is in one map only, and an empty map is left out.
 
-No reader of Pitloom's input calls :func:`parse_fields_statement_v2` yet.
+The merge reads a statement through
+:class:`pitloom.assemble.spdx3._provenance_fields_read.FieldsAnnotation`;
+a drift test holds the two readers equal
+(``tests/assemble/test_provenance_fields_read.py``).
 
 See also: :mod:`pitloom.core.claim._string` (the record and the string)
 and :mod:`pitloom.core.claim._text` (the marker of a claim string).
@@ -55,6 +58,7 @@ __all__ = [
     "FIELDS_KIND",
     "FIELDS_SCHEMA_V1",
     "FIELDS_SCHEMA_V2",
+    "V2_STATEMENT_KEYS",
     "FieldsStatement",
     "fields_statement_version",
     "parse_claim_record",
@@ -68,8 +72,14 @@ FIELDS_SCHEMA_V2: Final = SCHEMA_BASE + "fields/2"
 #: The ``kind`` of a ``fields`` statement, either version.
 FIELDS_KIND: Final = "fields"
 
-_CLAIMS_MAP: Final = "fields"
+#: The map of claim records of a version 2 statement (a name is singular).
+_CLAIMS_MAP: Final = "field"
 _LEGACY_MAP: Final = "legacy"
+#: Every key a version 2 statement may hold (``source``, the list of
+#: source outcomes, is read from PR 2.4; its name is proposed).
+V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
+    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, "source_outcome"}
+)
 #: Every key of a claim record (``claim_record`` lower-cases the string's).
 _RECORD_KEYS: Final[frozenset[str]] = frozenset(key.lower() for key in KEY_ORDER)
 #: The keys of a record that hold a list.
@@ -298,13 +308,18 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     a version 2 ``fields`` statement as read from JSON; never raises.
 
     A statement of another version, or no statement, is a problem and
-    gives no entries. Problems: a ``kind`` other than ``fields``; a map
+    gives no entries, and so does one with a key its schema has not
+    (``statement-key-unknown``: an old plural ``fields`` is one; the
+    schema is unreleased, so no alias). Problems: a ``kind`` other than
+    ``fields``; a map
     that is no object, or empty; a field in both maps (in neither then);
     an entry that is no object (left out); the problems of each record
     (:func:`parse_claim_record`: a version 1 key such as ``evidence`` in a
     record of ``fields`` is one)."""
     if not isinstance(statement, Mapping) or fields_statement_version(statement) != 2:
         return FieldsStatement(problems=(problem("statement-schema-wrong"),))
+    if set(statement) - V2_STATEMENT_KEYS:
+        return FieldsStatement(problems=(problem("statement-key-unknown"),))
     problems: list[ClaimProblem] = []
     if statement.get("kind") != FIELDS_KIND:
         problems.append(problem("statement-kind-wrong", "kind"))

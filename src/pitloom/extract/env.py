@@ -21,7 +21,7 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, claim_entry, stand_in_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry, stand_in_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
@@ -73,7 +73,7 @@ def package_claim() -> cm.Claim:
 def package_entry() -> str:
     """:func:`package_claim` as today's entry,
     ``Source: pipdeptree (deployed environment)``."""
-    return claim_entry(package_claim(), PLAIN_FORM)
+    return legacy_claim_entry(package_claim(), PLAIN_FORM)
 
 
 def root_stand_ins() -> tuple[cm.StandIn, ...]:
@@ -189,7 +189,7 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
         stand_in.field: stand_in_entry(stand_in, _GENERATOR)
         for stand_in in root_stand_ins()
     }
-    provenance["dependencies"] = claim_entry(tree_claim(), PLAIN_FORM)
+    provenance["dependencies"] = legacy_claim_entry(tree_claim(), PLAIN_FORM)
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.

@@ -75,11 +75,11 @@ def _candidate_annotations(
     objects: Iterable[spdx3.SHACLObject],
 ) -> dict[str, list[spdx3.Annotation]]:
     """The Annotations that may hold a ``not_measured`` entry, by subject id
-    (a cheap text probe; the drop helpers parse them). Only today's
-    spelling passes: a statement is JSON, read by its version."""
+    (a cheap text probe of either spelling, :func:`_may_hold_not_measured`;
+    the drop helpers parse them, a statement by its version)."""
     by_subject: dict[str, list[spdx3.Annotation]] = {}
     for obj in objects:
-        if isinstance(obj, spdx3.Annotation) and NOT_MEASURED in (obj.statement or ""):
+        if isinstance(obj, spdx3.Annotation) and _may_hold_not_measured(obj.statement):
             by_subject.setdefault(str(_endpoint_id(obj.subject)), []).append(obj)
     return by_subject
 

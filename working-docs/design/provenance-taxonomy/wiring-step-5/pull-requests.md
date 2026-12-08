@@ -16,6 +16,10 @@ each becomes), [questions.md](questions.md) (what 5.2 waits for),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool).
 
+After PR 694 (2026-12-09) the two-argument printer named `claim_entry`
+on this page is `legacy_claim_entry(claim, form)`; `claim_entry(claim)`
+prints the claim form of an area flipped.
+
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.

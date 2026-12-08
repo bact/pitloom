@@ -19,21 +19,23 @@ import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from pitloom.core.claim import claim_record, parse_claim_string
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import find_url_credentials, masked_given_path
 from pitloom.export._spdx3_credentials._fields import (
+    CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
     FIELD_UNESCAPES,
     JSON_CONTENT_TYPE,
+    NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
-    PROVENANCE_SCHEMA,
     SOURCE_UNESCAPES,
     UNESCAPE_RE,
     URL_FIELDS,
@@ -125,8 +127,9 @@ def _json_strings(data: object) -> Iterator[tuple[str, str]]:
 def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     """Each ``(pointer, value)`` of *statement*, a JSON statement Pitloom
     writes (its ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`): every
-    string in it, a field provenance note split into its notes. Any other
-    statement has none."""
+    string in it (of a ``fields/2`` statement, both maps and ``sources``),
+    a note of an entry of today's form split into its notes
+    (:data:`NOTE_MAPS`). Any other statement has none."""
     try:
         data = json.loads(statement)
     except (ValueError, RecursionError) as exc:
@@ -137,9 +140,9 @@ def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     schema = data.get("schema")
     if not isinstance(schema, str) or not schema.startswith(PITLOOM_SCHEMA_PREFIX):
         return
-    notes = schema == PROVENANCE_SCHEMA
+    notes = NOTE_MAPS.get(schema)
     for pointer, value in _json_strings(data):
-        if notes and pointer.startswith("/fields/") and pointer.endswith("/note"):
+        if notes and pointer.startswith(notes) and pointer.endswith("/note"):
             for one in _split_notes(value):
                 yield f"/statement{pointer}", one
         else:
@@ -152,13 +155,37 @@ def _unescape(text: str, table: Mapping[str, str]) -> str:
     return UNESCAPE_RE.sub(lambda match: table.get(match[0], match[0]), text)
 
 
+def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
+    """The ``(key, value)`` of one comment entry's *source* (its escapes
+    undone), by key: a claim string's as the annotation's record holds
+    them (:func:`pitloom.core.claim.claim_record`, a list one value per
+    item), else as :func:`~pitloom.core.provenance.parse_provenance_value`
+    reads it (its notes split)."""
+    text = _unescape(source, SOURCE_UNESCAPES)
+    if claims:
+        record = claim_record(parse_claim_string(text, field="").claim)
+        found: list[tuple[str, str]] = []
+        for key in sorted(record):
+            value = record[key]
+            items = value if isinstance(value, list) else [value]
+            found += [(key, item) for item in items]
+        return found
+    parsed = parse_provenance_value(text)
+    return [
+        (key, value)
+        for key in sorted(parsed)
+        for value in (_split_notes(parsed[key]) if key == "note" else [parsed[key]])
+        if isinstance(value, str)
+    ]
+
+
 def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     """Each ``(pointer, value)`` of *comment*: of each line that is
-    Pitloom's provenance comment (:data:`PROVENANCE_COMMENT_PREFIX`), each
-    entry's segments, read from its source by
-    :func:`~pitloom.core.provenance.parse_provenance_value` as the
-    annotation's ``fields.<field>`` is (the same values, so the same
-    fingerprints; its notes split); the pointer is ``/<field>/<key>``,
+    Pitloom's provenance comment of either form
+    (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
+    entry's segments, read from its source as the annotation's entry is
+    (:func:`_entry_values`: the same values, so the same fingerprints; the
+    notes of today's form split); the pointer is ``/<field>/<key>``,
     below the comment's. Any other line is prose, not read. A value cannot
     forge an entry or a segment: the builders write its ``|`` as ``/``
     (:func:`~pitloom.core.provenance.sanitize_provenance_text`) and its
@@ -167,19 +194,17 @@ def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     as its character: not the annotation's value then (another
     fingerprint), still read."""
     for line in comment.split("\n"):
-        if not line.startswith(PROVENANCE_COMMENT_PREFIX):
+        claims = line.startswith(CLAIM_COMMENT_PREFIX)
+        prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
+        if not line.startswith(prefix):
             continue
-        body = line[len(PROVENANCE_COMMENT_PREFIX) :]
-        for entry in body.split(ENTRY_SEPARATOR):
+        for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
             name, sep, source = entry.partition(FIELD_SEPARATOR)
             if not sep:
                 continue
-            parsed = parse_provenance_value(_unescape(source, SOURCE_UNESCAPES))
             at = _escape(_unescape(name, FIELD_UNESCAPES))
-            for key in sorted(parsed):
-                values = _split_notes(parsed[key]) if key == "note" else [parsed[key]]
-                for value in values:
-                    yield f"/{at}/{_escape(key)}", value
+            for key, value in _entry_values(source, claims):
+                yield f"/{at}/{_escape(key)}", value
 
 
 def _values(

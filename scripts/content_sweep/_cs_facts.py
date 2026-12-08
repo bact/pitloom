@@ -7,7 +7,10 @@
 A content fact is a digest, a size or a count Pitloom writes. One
 :class:`Fact` is kept for each (run, element, field): its value and the
 provenance entry recorded for it, in the two forms Pitloom writes (the
-fields Annotation's entry and the comment line's text).
+fields Annotation's entry and the comment line's text). An entry is read
+from either version of the fields statement (a version 1 entry, or a
+version 2 claim record or ``legacy`` entry) and from either comment line;
+a run record (``kind: run``) is not a fields statement and is ignored.
 
 Fields: ``verifiedUsing.<algorithm>`` (a digest), a size property
 (``dataset_datasetSize``), ``parameter_count`` and ``properties.<name>``
@@ -65,21 +68,21 @@ def _json_object(text: Any) -> dict[str, Any]:
 
 def comment_entries(comment: Any) -> dict[str, str]:
     """The provenance entries of an element's comment: key to text, from
-    its ``Metadata provenance:`` line (none: ``{}``)."""
+    every ``Metadata provenance:`` and ``Metadata provenance/2:`` line (a
+    field is on one line only; none: ``{}``)."""
     if not isinstance(comment, str):
         return {}
+    entries: dict[str, str] = {}
     for line in comment.splitlines():
         prefix = k.COMMENT_PREFIX.match(line)
         if prefix is None:
             continue
         body = line[prefix.end() :]
         marks = list(k.COMMENT_ENTRY.finditer(body))
-        entries: dict[str, str] = {}
         for index, mark in enumerate(marks):
             end = marks[index + 1].start() if index + 1 < len(marks) else len(body)
-            entries[mark.group(1)] = body[mark.end() : end]
-        return entries
-    return {}
+            entries.setdefault(mark.group(1), body[mark.end() : end])
+    return entries
 
 
 def _digest_values(element: dict[str, Any]) -> dict[str, str]:
@@ -145,8 +148,12 @@ def _by_subject(graph: list[Any]) -> dict[str, dict[str, Any]]:
         statement = _json_object(item.get("statement"))
         slot = found.setdefault(str(item.get("subject")), {"entries": {}, "meta": {}})
         kind = statement.get(k.STATEMENT_KIND)
-        if kind == k.FIELDS_KIND and isinstance(statement.get(k.FIELDS_MAP), dict):
-            slot["entries"].update(statement[k.FIELDS_MAP])
+        if kind == k.FIELDS_KIND:
+            # Version 1: ``fields`` holds the parsed entries. Version 2:
+            # ``field`` holds claim records, ``legacy`` the entries.
+            for name in (k.FIELDS_MAP, k.CLAIMS_MAP, k.LEGACY_MAP):
+                if isinstance(statement.get(name), dict):
+                    slot["entries"].update(statement[name])
         elif kind == k.METADATA_KIND and isinstance(
             statement.get(k.METADATA_MAP), dict
         ):

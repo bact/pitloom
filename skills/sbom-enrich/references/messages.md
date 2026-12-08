@@ -58,7 +58,7 @@ the table of prefixes.
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 7 codes
-- [Files and size caps](messages-files.md): 10 codes
+- [Files and size caps](messages-files.md): 13 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -69,7 +69,7 @@ the table of prefixes.
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
-- [SBOM fragments](messages-fragments.md): 14 codes
+- [SBOM fragments](messages-fragments.md): 15 codes
 - [Wheels](messages-wheels.md): 10 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](messages-datasets.md): 6 codes
@@ -141,6 +141,7 @@ the table of prefixes.
 | [`fragment-hash-conflict`](messages-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |
 | [`fragment-id-conflict`](messages-fragments.md#fragment-id-conflict) | WARNING | 0.25.0 |
 | [`fragment-invalid`](messages-fragments.md#fragment-invalid) | WARNING | 0.25.0 |
+| [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
 | [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR | 0.25.0 |
 | [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
 | [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
@@ -211,6 +212,9 @@ the table of prefixes.
 | [`option-missing/project-dir`](messages-options.md#option-missingproject-dir) | INFO | 0.25.0 |
 | [`option-no-effect`](messages-options.md#option-no-effect) | WARNING, INFO | 0.25.0 |
 | [`over-cap`](messages-files.md#over-cap) | ERROR, WARNING | 0.22.0 |
+| [`over-cap/dataset-hash-size`](messages-files.md#over-capdataset-hash-size) | WARNING | 0.26.0 |
+| [`over-cap/model-extract-size`](messages-files.md#over-capmodel-extract-size) | WARNING | 0.26.0 |
+| [`over-cap/size-number-limit`](messages-files.md#over-capsize-number-limit) | WARNING | 0.26.0 |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | WARNING | 0.22.0 |
 | [`project-name-missing`](messages-metadata.md#project-name-missing) | ERROR, WARNING | 0.25.0 |
 | [`project-not-found`](messages-targets.md#project-not-found) | ERROR | 0.23.4 |

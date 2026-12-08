@@ -38,7 +38,7 @@ from pitloom.core import claim as cm
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_identity import FileId, file_id
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.path_confine import open_nonblocking
 from pitloom.logging_config import loggable
 from pitloom.messages import (
@@ -78,8 +78,6 @@ __all__ = [
 #: The provenance method of a hash copied from a pointer's ``oid``.
 LFS_POINTER_METHOD: Final = "lfs_pointer"
 
-_POINTER_FORM: Final = LegacyForm(method=LFS_POINTER_METHOD, field=NO_FIELD)
-
 
 def pointer_claim(label: str) -> cm.Claim:
     """The claim of a hash copied from the pointer file *label* names (as
@@ -95,9 +93,8 @@ def pointer_claim(label: str) -> cm.Claim:
 
 
 def pointer_entry(label: str) -> str:
-    """The provenance entry of :func:`pointer_claim`:
-    ``Source: <label> | Method: lfs_pointer``."""
-    return claim_entry(pointer_claim(label), _POINTER_FORM)
+    """The provenance entry of :func:`pointer_claim`, in the claim form."""
+    return claim_entry(pointer_claim(label))
 
 
 #: A pointer is shorter than this many bytes (git-lfs's own cut-off); a

@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from tests.provenance_helpers import statement_entries
+
 
 def _graph(sbom: str) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
     """The nodes of *sbom*, the same keyed by ``spdxId``, and the root's id."""
@@ -36,11 +38,12 @@ def dependency_view(sbom: str) -> list[tuple[Any, ...]]:
     What a route reads from (a file name, ``PKG-INFO``) is left out."""
     graph, by_id, root = _graph(sbom)
     declared = {
-        node["subject"]: json.loads(node["statement"])["fields"]
+        node["subject"]: statement_entries(json.loads(node["statement"]))
         .get("declared_constraint", {})
         .get("note")
         for node in graph
-        if node["type"] == "Annotation" and '"fields"' in node.get("statement", "")
+        if node["type"] == "Annotation"
+        and statement_entries(json.loads(node["statement"]))
     }
     rows = []
     for edge in graph:

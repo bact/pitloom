@@ -1,0 +1,119 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A Pitloom ``fields`` provenance statement of either version, as the
+merge reads and edits it.
+
+Version 1 holds every entry under ``fields``; version 2 holds the claim
+records under ``field`` and today's entries under ``legacy`` (and, later,
+the source outcomes under ``source_outcome``, a name proposed, not
+ruled). The version is read from the
+marker alone (:func:`pitloom.core.claim.fields_statement_version`), never
+from the keys of an entry.
+
+See also: :mod:`pitloom.core.claim._fields` (the parser of a version 2
+statement) and :mod:`pitloom.assemble.spdx3._provenance_encoders` (the
+writer).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Final, Literal
+
+from pitloom.core.claim import (
+    V2_STATEMENT_KEYS,
+    ParsedClaim,
+    fields_statement_version,
+    parse_claim_record,
+)
+
+__all__ = ["FieldsAnnotation", "fields_annotation"]
+
+#: The one map of a version 1 statement.
+_V1_MAP: Final = "fields"
+#: The claim records of a version 2 statement (a name is singular).
+_CLAIMS: Final = "field"
+_LEGACY: Final = "legacy"
+#: The maps of a version 2 statement; a statement with none left says
+#: nothing.
+_V2_MAPS: Final[tuple[str, ...]] = (_CLAIMS, _LEGACY, "source_outcome")
+
+
+@dataclass(frozen=True)
+class FieldsAnnotation:
+    """A ``fields`` statement as read from JSON (*statement*, edited in
+    place by :meth:`drop`) and its *version*."""
+
+    statement: dict[str, Any]
+    version: Literal[1, 2]
+
+    def _maps(self) -> list[tuple[bool, dict[str, Any]]]:
+        """``(holds claims, map)`` of each map of entries, an object only."""
+        names = (_V1_MAP,) if self.version == 1 else (_CLAIMS, _LEGACY)
+        found = []
+        for name in names:
+            value = self.statement.get(name)
+            if isinstance(value, dict):
+                found.append((self.version == 2 and name == _CLAIMS, value))
+        return found
+
+    def entries(self) -> dict[str, dict[str, Any] | ParsedClaim]:
+        """Each field with its entry: an entry of today's form as given (an
+        object only), a claim record parsed
+        (:func:`pitloom.core.claim.parse_claim_record`). A field in both
+        maps of a version 2 statement is in neither, as
+        :func:`pitloom.core.claim.parse_fields_statement_v2` reads it
+        (``key-in-both-maps``): two forms of one field say nothing sure."""
+        maps = self._maps()
+        both = set.intersection(*(set(m) for _, m in maps)) if len(maps) == 2 else set()
+        found: dict[str, dict[str, Any] | ParsedClaim] = {}
+        for claims, entries in maps:
+            for name, entry in entries.items():
+                if not isinstance(entry, dict) or name in both:
+                    continue  # anything else says nothing
+                found[name] = parse_claim_record(entry, field=name) if claims else entry
+        return found
+
+    def methods(self) -> dict[str, str | None]:
+        """The ``Method`` word of each field's entry of today's form; a
+        claim has none (``None``): its method class is another vocabulary,
+        and no claim says a value was generated."""
+        return {
+            name: entry["method"]
+            if isinstance(entry, dict) and isinstance(entry.get("method"), str)
+            else None
+            for name, entry in self.entries().items()
+        }
+
+    def drop(self, key: str) -> bool:
+        """Remove *key* from every map; a version 2 map left empty goes
+        (an empty map is never written). True when the statement holds no
+        entry any more: version 1, its ``fields`` empty; version 2, no map
+        left (``source_outcome`` included)."""
+        for _claims, entries in self._maps():
+            entries.pop(key, None)
+        if self.version == 1:
+            return not self.statement.get(_V1_MAP)
+        for name in _V2_MAPS:
+            if name in self.statement and not self.statement[name]:
+                del self.statement[name]
+        return not any(name in self.statement for name in _V2_MAPS)
+
+
+def fields_annotation(statement: object) -> FieldsAnnotation | None:
+    """*statement*, a JSON value as read, as a ``fields`` statement of
+    either version; ``None`` for anything else, a version 1 statement
+    whose ``fields`` is no object, or a version 2 one with a key its
+    schema has not (read as :func:`pitloom.core.claim.parse_fields_statement_v2`
+    reads it: unreadable)."""
+    version = fields_statement_version(statement)
+    if version is None or not isinstance(statement, dict):
+        return None
+    if version == 1 and not isinstance(statement.get(_V1_MAP), dict):
+        return None
+    if version == 2 and set(statement) - V2_STATEMENT_KEYS:
+        return None  # a key its schema has not: unreadable
+    return FieldsAnnotation(statement, version)

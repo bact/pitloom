@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,7 @@ Pitloom did, what to tell the user):
   project from a Git URL or a wheel from a PyPI URL, one per SBOM),
   `[library-missing]`,
   `[model-unreadable]` or `[over-cap]` (`... max-model-extract-bytes cap;
-  metadata not read` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
+  metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
   model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
   are cut with one `WARNING:` ending in `[over-cap]`.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
@@ -60,7 +60,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   length as declared` for an array of an empty key): the fields before it
   are recorded, no parameter count, and the artifact-metadata annotation
   is `truncated` when pairs are left unread. An array cut there
-  keeps its length as declared (`Evidence: declared`).
+  keeps its length as declared (`Technique: stated-length | Basis: declared`).
 - Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
   scalar config entries (`ai_hyperparameter`), input shape, the Keras version
   (provenance only) and, as properties in the artifact-metadata annotation,
@@ -123,10 +123,11 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `ai_hyperparameter` entry `parameters`, a decimal integer, with a `comment`
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
-  (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX and PT2 (the
+  (`Technique: tensor-element-sum`) for GGUF, Safetensors, ONNX and PT2 (the
   sizes its weights config states), or the Hub's own sum
-  (`safetensors.total`, else `gguf.total`, same method); for CRFsuite, its
-  feature count (`Method: one_weight_per_feature`). It counts
+  (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
+  other-party | Basis: detected`); for CRFsuite, its
+  feature count (`Technique: element-count`). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied
   weights stored twice are in it (PT2 stores and counts a tied weight once),
   and packed or quantised weights (GPTQ, AWQ,
@@ -219,7 +220,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `max-dataset-hash-bytes` each change
   what is recorded, so do not compare SBOMs made with different ones. The
   last drops a dataset's hash, with a `WARNING:`, when its bytes pass the
-  cap; the hash's provenance says `not_measured | Reason: over-cap` and a
+  cap; the hash's provenance says `Basis: not-measured | Reason:
+  over-dataset-hash-size` (the `WARNING:` ends `[over-cap/dataset-hash-size]`) and a
   single-file dataset keeps its size, from `stat()`.
 
 Every cap and its value (the single source of truth):

@@ -46,6 +46,7 @@ from tests._model_fixtures import (
     has_reader_library,
     spy_readers,
 )
+from tests.assemble._run_record import run_settings, without_run_record
 from tests.warning_helpers import count_naming, logged_warnings
 
 _URL = "https://user:SECRET@git.example.org/o/r/-/blob/main/models/m"
@@ -154,7 +155,11 @@ def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     assert len(notes) == int(gated)
     assert read == ([] if gated or not has_reader_library(fmt) else [(fmt, model)])
     if not gated:
-        assert sbom == outside
+        # The clone's readers are the safe ones only: the one setting that
+        # differs from a local read, in the run record.
+        assert without_run_record(sbom) == without_run_record(outside)
+        assert run_settings(outside)["model_reader"] == "all"
+        assert run_settings(sbom)["model_reader"] == "safe-only"
     assert f"FILE=models/{model.name}" in caplog.text  # the folder's one model
 
 

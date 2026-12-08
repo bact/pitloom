@@ -254,9 +254,9 @@ authors = [{name = "Jane Doe"}]
         assert annotations[0]["contentType"] == "application/json"
         statement = json.loads(annotations[0]["statement"])
         # Only the high-signal field (a method) is present in minimal mode.
-        assert set(statement["fields"]) == {"copyright_text"}
+        assert set(statement["legacy"]) == {"copyright_text"}
         assert (
-            statement["fields"]["copyright_text"]["method"] == "copyright_notice_lines"
+            statement["legacy"]["copyright_text"]["method"] == "copyright_notice_lines"
         )
 
         # "both" (the default) writes the comment too.

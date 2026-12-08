@@ -23,7 +23,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.provenance import (
     DEFAULT_SCHEMA_ID,
-    PitloomV1Encoder,
+    PitloomV2Encoder,
     build_provenance_annotation,
     build_provenance_comment,
     parse_provenance_value,
@@ -72,12 +72,12 @@ def test_parse_provenance_value_unknown_key_passthrough() -> None:
 
 
 # ---------------------------------------------------------------------------
-# PitloomV1Encoder
+# PitloomV2Encoder
 # ---------------------------------------------------------------------------
 
 
-def test_pitloom_v1_encoder_is_deterministic() -> None:
-    encoder = PitloomV1Encoder()
+def test_pitloom_v2_encoder_is_deterministic() -> None:
+    encoder = PitloomV2Encoder()
     provenance = {
         "name": "Source: pyproject.toml | Field: project.name",
         "license": "Source: pyproject.toml | Field: project.license",
@@ -87,24 +87,25 @@ def test_pitloom_v1_encoder_is_deterministic() -> None:
     assert first == second
 
 
-def test_pitloom_v1_encoder_produces_valid_json_with_schema_marker() -> None:
-    encoder = PitloomV1Encoder()
+def test_pitloom_v2_encoder_produces_valid_json_with_schema_marker() -> None:
+    encoder = PitloomV2Encoder()
     body = encoder.encode({"name": "Source: pyproject.toml | Field: project.name"})
     parsed = json.loads(body)
-    assert parsed["schema"] == "https://bact.github.io/pitloom/provenance/fields/1"
-    assert parsed["fields"]["name"] == {
+    assert parsed["schema"] == "https://bact.github.io/pitloom/provenance/fields/2"
+    assert parsed["legacy"]["name"] == {
         "source": "pyproject.toml",
         "location": "project.name",
     }
     assert body == (  # RFC 8785: compact, keys sorted
-        '{"fields":{"name":{"location":"project.name","source":"pyproject.toml"}},'
-        '"kind":"fields","schema":"https://bact.github.io/pitloom/provenance/fields/1"}'
+        '{"kind":"fields","legacy":{"name":{"location":"project.name",'
+        '"source":"pyproject.toml"}},'
+        '"schema":"https://bact.github.io/pitloom/provenance/fields/2"}'
     )
 
 
-def test_pitloom_v1_encoder_content_type() -> None:
-    assert PitloomV1Encoder.content_type == "application/json"
-    assert PitloomV1Encoder.schema_id == "pitloom/1"
+def test_pitloom_v2_encoder_content_type() -> None:
+    assert PitloomV2Encoder.content_type == "application/json"
+    assert PitloomV2Encoder.schema_id == "pitloom/2"
 
 
 # ---------------------------------------------------------------------------
@@ -118,19 +119,19 @@ def test_resolve_encoder_default() -> None:
 
 
 def test_resolve_encoder_explicit_known_id() -> None:
-    encoder = resolve_encoder("pitloom/1")
-    assert isinstance(encoder, PitloomV1Encoder)
+    encoder = resolve_encoder("pitloom/2")
+    assert isinstance(encoder, PitloomV2Encoder)
 
 
 def test_resolve_encoder_unknown_id_raises_with_known_list() -> None:
-    with pytest.raises(ValueError, match="pitloom/1"):
+    with pytest.raises(ValueError, match="pitloom/2"):
         resolve_encoder("not-a-real-schema")
 
 
 def test_resolve_encoder_empty_string_raises_rather_than_defaulting() -> None:
     """An explicit empty schema id is an invalid id, not "use the default" --
     only omitting the argument (None) should select DEFAULT_SCHEMA_ID."""
-    with pytest.raises(ValueError, match="pitloom/1"):
+    with pytest.raises(ValueError, match="pitloom/2"):
         resolve_encoder("")
 
 
@@ -169,7 +170,7 @@ def test_build_provenance_annotation_fields() -> None:
     assert ann.creationInfo is ci
     assert ann.statement is not None
     statement = json.loads(ann.statement)
-    assert statement["fields"]["name"]["source"] == "pyproject.toml"
+    assert statement["legacy"]["name"]["source"] == "pyproject.toml"
 
 
 def test_build_provenance_annotation_uses_given_encoder() -> None:

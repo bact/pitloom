@@ -145,6 +145,7 @@ SAMPLES: dict[str, object] = {
     "sbom_value": "other-project",
     "project_value": "other",
     "purpose": "per-wheel model-scan budget",
+    "cap_name": "max-model-extract-bytes",
     "python": "3.10",
     "reason": "GGUF header declares 1000000 tensors",
     "ref": "v1.0",

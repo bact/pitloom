@@ -20,10 +20,12 @@ from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     DECLARED,
-    FIELDS_SCHEMA_V1,
+    FIELDS_KIND,
+    FIELDS_SCHEMA_V2,
     ORIGINATOR,
     Claim,
     ClaimText,
+    claim_record,
     parse_claim_string,
 )
 from pitloom.core.evidence import EVIDENCE_KEY
@@ -104,13 +106,28 @@ def provenance_escaped(provenance: dict[str, str]) -> bool:
     return any(holds_display_escape(source) for source in provenance.values())
 
 
+def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
+    """The entries of *provenance* the comment form writes: every entry of
+    today's form, and of the claim strings only those the ``minimal`` rule
+    keeps (:func:`_claim_is_high_signal`), at every detail level: the
+    ``Metadata provenance/2:`` line is the short form, the Annotation holds
+    the full record."""
+    return {
+        field: src
+        for field, src in provenance.items()
+        if not isinstance(src, ClaimText) or _claim_is_high_signal(src)
+    }
+
+
 def write_provenance_comment(
     subject: spdx3.Element, provenance: dict[str, str], escapes: StatementEscapes | None
 ) -> None:
-    """Add *provenance* to *subject*'s comment as its provenance line
-    (:func:`~pitloom.assemble.spdx3._provenance_comment.build_provenance_comment`),
-    when it gives one, and note in *escapes* (``None``: nowhere) a comment
-    written from provenance that held an escape (:func:`provenance_escaped`)."""
+    """Add *provenance* to *subject*'s comment as its provenance lines
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.build_provenance_comment`
+    of :func:`comment_provenance`), when it gives one, and note in *escapes*
+    (``None``: nowhere) a comment written from provenance that held an
+    escape (:func:`provenance_escaped`)."""
+    provenance = comment_provenance(provenance)
     comment = build_provenance_comment(provenance)
     if not comment:
         return
@@ -261,33 +278,67 @@ def encode_display(
     return DisplayStatement(encoder.encode(provenance), False)
 
 
-# pylint: disable-next=too-few-public-methods
-class PitloomV1Encoder:
-    """Pitloom's own simple JSON schema (the default)."""
+def _claim_record(field: str, text: ClaimText) -> dict[str, str | list[str]]:
+    """The JSON record of the claim string *text*, the entry of *field*.
 
-    schema_id = "pitloom/1"
-    schema_url = FIELDS_SCHEMA_V1
+    Raises:
+        pitloom.core.internal_error.InternalError: *text* does not read
+            whole: every claim string is Pitloom's own
+            (:func:`pitloom.core.legacy_entry.claim_entry`).
+    """
+    parsed = parse_claim_string(text, field=field)
+    if parsed.problems:
+        codes = ", ".join(p.code for p in parsed.problems)
+        raise InternalError(f"a claim string of {field!r} does not read: {codes}")
+    return claim_record(parsed.claim)
+
+
+def fields_statement(schema_url: str, provenance: dict[str, str]) -> dict[str, Any]:
+    """*provenance* as a version 2 ``fields`` statement: each claim string
+    (:class:`~pitloom.core.claim.ClaimText`) as its record under
+    ``fields``, every other entry parsed
+    (:func:`~pitloom.core.provenance.parse_provenance_value`) under
+    ``legacy``; an empty map left out."""
+    claims: dict[str, Any] = {}
+    legacy: dict[str, Any] = {}
+    for field, src in provenance.items():
+        if isinstance(src, ClaimText):
+            claims[field] = _claim_record(field, src)
+        else:
+            legacy[field] = parse_provenance_value(src)
+    statement: dict[str, Any] = {"schema": schema_url, "kind": FIELDS_KIND}
+    if claims:
+        statement["field"] = claims
+    if legacy:
+        statement["legacy"] = legacy
+    return statement
+
+
+# pylint: disable-next=too-few-public-methods
+class PitloomV2Encoder:
+    """Pitloom's own JSON schema (the default): a ``fields/2`` statement,
+    the claims under ``fields`` and the entries of the areas not yet written
+    in the claim form under ``legacy``."""
+
+    schema_id = "pitloom/2"
+    schema_url = FIELDS_SCHEMA_V2
     content_type = "application/json"
 
     def encode(self, provenance: dict[str, str]) -> str:
         return self.encode_display(provenance).text
 
     def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
-        fields = {
-            field: parse_provenance_value(src) for field, src in provenance.items()
-        }
-        envelope = {"schema": self.schema_url, "kind": "fields", "fields": fields}
-        shown = display_statement(envelope)
+        shown = display_statement(fields_statement(self.schema_url, provenance))
         return DisplayStatement(
             shown.text, shown.escaped or provenance_escaped(provenance)
         )
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {
-    PitloomV1Encoder.schema_id: PitloomV1Encoder(),
+    PitloomV2Encoder.schema_id: PitloomV2Encoder(),
 }
 
-DEFAULT_SCHEMA_ID = PitloomV1Encoder.schema_id
+DEFAULT_SCHEMA_ID = PitloomV2Encoder.schema_id
 
 
 def resolve_encoder(schema_id: str | None = None) -> ProvenanceEncoder:

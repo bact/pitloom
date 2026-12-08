@@ -24,7 +24,7 @@ import dataclasses
 
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin, split_claim, stated_claim
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 
 __all__ = [
     "SETUP_CFG",
@@ -53,7 +53,7 @@ def option_claim(field: str, origin: FieldOrigin, location: str) -> cm.Claim:
 def option_entry(claim: cm.Claim, origin: FieldOrigin, *, split: bool = False) -> str:
     """*claim* as today's entry, ``Field`` the text of *origin*; *split*:
     the value was split into several authors (``parsed``, ``list-split``)."""
-    return claim_entry(
+    return legacy_claim_entry(
         split_claim(claim) if split else claim, LegacyForm(field=origin.field)
     )
 

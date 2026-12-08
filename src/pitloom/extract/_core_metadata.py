@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import stated_claim
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, claim_entry
+from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license import classify_license, warn_unless_expression
@@ -294,7 +294,9 @@ def core_metadata_entry(field: str, source: cm.SourceRef) -> str:
     """The entry of *field* as the Core-Metadata *source* states it, from
     :func:`core_metadata_claim`: ``Source: <label> | File: <container>``,
     today's entry having no ``Field``."""
-    return claim_entry(core_metadata_claim(field, source), LegacyForm(field=NO_FIELD))
+    return legacy_claim_entry(
+        core_metadata_claim(field, source), LegacyForm(field=NO_FIELD)
+    )
 
 
 def licence_source_text(source: cm.SourceRef) -> str:

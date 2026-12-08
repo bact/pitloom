@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -110,8 +110,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      statement`), and a provenance `comment` quoting such a name
      `comment`. A file or key name that holds the six characters `\u202e`
      as its own text is named too: it reads the same. Two keys of one
-     `fields` object that differ only in a code point and its escape are
-     one entry, and a `fields` key that held a control differs from the
+     `fields` or `field` object that differ only in a code point and its escape are
+     one entry, and a `fields` or `field` key that held a control differs from the
      raw key in the artifact-metadata annotation. In the provenance
      `comment`, `;`, CR and LF in a field or source, and `:` in a field,
      are written as `\u003b`, `\u000d`, `\u000a` and `\u003a`, so a key

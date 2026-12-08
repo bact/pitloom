@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TypedDict
 
 from pitloom.core.bool_arguments import check_bool_fields
@@ -25,12 +25,21 @@ from pitloom.core.file_names import (
     is_plain_file_name,
     sbom_base_name,
 )
-from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
+from pitloom.core.model_extract_limit import (
+    DEFAULT_MAX_DATASET_HASH_BYTES,
+    DEFAULT_MAX_DOWNLOAD_BYTES,
+    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
+)
 from pitloom.core.provenance import (
     DEFAULT_PROVENANCE_SCHEMA,
     ProvenanceConfig,
     require_max_source_metadata_bytes,
     require_provenance_choices,
+)
+from pitloom.core.run_settings import (
+    ModelReaders,
+    RunSettings,
+    model_readers_in_force,
 )
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
@@ -43,10 +52,6 @@ from pitloom.messages.targets import is_empty_input
 
 _DEFAULT_PROVENANCE_SCHEMA = DEFAULT_PROVENANCE_SCHEMA
 VALID_CONTENT_TYPE_METHODS: frozenset[str] = frozenset({"auto", "magika", "extension"})
-#: Default ``max-model-extract-bytes``: 512 MiB.
-DEFAULT_MAX_MODEL_EXTRACT_BYTES = 512 * 1024 * 1024
-#: Default ``max-dataset-hash-bytes``: 4 GiB.
-DEFAULT_MAX_DATASET_HASH_BYTES = 4 * 1024 * 1024 * 1024
 
 #: Every boolean ``[tool.pitloom]`` key, by sub-table (``""`` is
 #: ``[tool.pitloom]`` itself), in both spellings. A ``setup.cfg`` value is a
@@ -108,6 +113,7 @@ class AssembleOptions(TypedDict):
     provenance: ProvenanceConfig
     offline: bool
     content_type_method: str
+    run_settings: RunSettings
 
 
 @dataclass
@@ -346,6 +352,30 @@ class PitloomConfig:
             provenance=self.provenance,
             offline=self.offline,
             content_type_method=self.content_type_method,
+            run_settings=self.run_settings,
+        )
+
+    def wheel_assemble_options(self, model_readers: ModelReaders) -> AssembleOptions:
+        """:attr:`assemble_options` for a wheel's route, whose gate let
+        *model_readers* run
+        (:func:`pitloom.core.run_settings.model_readers_in_force`)."""
+        options = self.assemble_options
+        options["run_settings"] = replace(
+            options["run_settings"], model_readers=model_readers
+        )
+        return options
+
+    @property
+    def run_settings(self) -> RunSettings:
+        """The settings the run record lists
+        (:mod:`pitloom.core.run_settings`): the two size caps as set here,
+        and the model readers that may run, as the reading of a remote
+        clone has them now (:func:`pitloom.core.run_settings.model_readers_in_force`).
+        A wheel's route sets its own (``trust_model_files``)."""
+        return RunSettings(
+            dataset_hash_size=self.max_dataset_hash_bytes,
+            model_extract_size=self.max_model_extract_bytes,
+            model_readers=model_readers_in_force(),
         )
 
     @property

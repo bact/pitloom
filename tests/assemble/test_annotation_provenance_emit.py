@@ -310,7 +310,7 @@ def test_filter_high_signal_keeps_evidence_on_a_transparent_source() -> None:
     """An ``Evidence:`` segment is kept even from a transparent source; the
     same entry without it is dropped."""
     base = "Source: setup.cfg | Field: metadata.name"
-    negative = f"{base} | {evidence_segment(NOT_MEASURED, 'over-cap')}"
+    negative = f"{base} | {evidence_segment(NOT_MEASURED, 'over-dataset-hash-size')}"
     assert filter_high_signal({"name": base}) == {}
     assert filter_high_signal({"name": negative}) == {"name": negative}
 
@@ -376,7 +376,7 @@ def test_emit_provenance_minimal_filters_trivial_fields() -> None:
     assert len(annotations) == 1
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["fields"]) == {"copyright_text"}
+    assert set(statement["legacy"]) == {"copyright_text"}
 
 
 def test_emit_provenance_minimal_all_trivial_emits_nothing() -> None:
@@ -421,7 +421,7 @@ def test_emit_provenance_full_keeps_all_fields() -> None:
     ]
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["fields"]) == {"name", "version"}
+    assert set(statement["legacy"]) == {"name", "version"}
 
 
 def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(

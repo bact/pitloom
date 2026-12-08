@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import split_claim
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, claim_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, provenance_note
 from pitloom.export.spdx3_json import (
@@ -346,9 +346,9 @@ def _emit_originator_provenance(
     if author_claim is None:
         return
     if originators_count > 1:
-        entry = claim_entry(split_claim(author_claim), _SPLIT_AUTHORS_FORM)
+        entry = legacy_claim_entry(split_claim(author_claim), _SPLIT_AUTHORS_FORM)
     else:
-        entry = claim_entry(author_claim, PLAIN_FORM)
+        entry = legacy_claim_entry(author_claim, PLAIN_FORM)
     prov_dict = {"originatedBy": entry}
     if dep_package.software_attributionText and repo_url:
         prov_dict["software_attributionText"] = provenance_note(

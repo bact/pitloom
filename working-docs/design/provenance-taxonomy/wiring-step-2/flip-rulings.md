@@ -31,6 +31,8 @@ Ruled for the read side (owner, 2026-12-08):
   in the new form, and `legacy`, the entries of the areas not yet wired, as the
   first version writes them. No second annotation is added, so no element id
   shifts. The `legacy` map goes when every area is wired.
+  Since (ruled 2026-12-09, singular names): the map `fields` is `field` in
+  `fields/2`; `legacy` stays.
 - The comment form marks a line in the new form by its prefix,
   `Metadata provenance/2: `; a line in the old form keeps
   `Metadata provenance: `. Still open: whether the comment form stays after
@@ -68,6 +70,8 @@ common to every field and has two parts:
 - defaults: what an entry that is not written means (a hash Pitloom measured
   itself has no entry of its own);
 - settings: what was in force during the run, where it explains a claim.
+  Since (ruled 2026-12-09, singular names): the keys are `default` and
+  `setting`.
 
 A setting is in the record if, and only if, a `Reason` on a claim or a source
 outcome can point at it: a size cap (`over-cap`), a read budget (`lower-bound`),
@@ -85,7 +89,8 @@ in the step page ("Measured", by running `merge`).
 
 Ruled (owner, 2026-12-08): the scope of a run record is stated, never read from
 the spelling of an id. One record in a document needs no scope: it covers every
-element. After a merge that leaves several records, each record that is not the
+element. (Superseded (2026-12-09) by O-18: every run record carries its scope;
+one without it is not read.) After a merge that leaves several records, each record that is not the
 root's states its scope: a namespace, written only when the merge has checked
 that every element of that run has the prefix and no other element has it; an
 element that fails the check is listed by its id (or its entries are written
@@ -159,8 +164,8 @@ This narrows ruling 5 of the step page, which was made before the inventory.
 Ruled (owner, 2026-12-08), the written form of a source outcome: one string in
 the grammar of a claim with the key `Outcome`
 (`Source: big.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size`),
-kept per source in a third map, `sources`, of the element's `fields/2`
-statement: a list in the order the sources were tried. Listed: every outcome
+kept per source in a third map, `sources` (since 2026-12-09 proposed, not ruled: `source_outcome`, as the claim key `source` means another thing),
+of the element's `fields/2` statement: a list in the order the sources were tried. Listed: every outcome
 other than `used`, and a `used` source that no claim of the element cites (it
 was read and gave nothing). Listing every source, the `used` ones too, stays
 open for later (a detail level, for audit).
@@ -181,8 +186,9 @@ Ruled (owner, 2026-12-08), the run record after PR 2.3 and PR 2.4:
 
 Since: after PR 2.3b and PR 2.4 the run record has four settings, not three:
 O-6 of the flip page adds `size_number_limit` (value `fixed`), so they are
-`dataset_hash_size`, `model_extract_size`, `model_readers` and
-`size_number_limit`. Step 3 adds `reader_field_limit` and `reader_model_limit`
+`dataset_hash_size`, `model_extract_size`, `model_reader` and
+`size_number_limit` (spelled `model_readers` when first ruled; singular since
+2026-12-09). Step 3 adds `reader_field_limit` and `reader_model_limit`
 (value `fixed`;
 [wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)).
 The default is written as a record, not as this string (O-2), names its
@@ -230,13 +236,97 @@ these stand.
   `pypi_timeout` for the lookup of a dependency; the list of time
   limits is made when the Hub step is planned.
 
+  Since: ruled 2026-12-09 (below): `file`, `model`, `dataset`,
+  `package`, not `ai-model`.
+
+Ruled (owner, 2026-12-09), replacing the words proposed in O-16: the
+words of `applies_to` are the ID registry's element-kind words plus what
+it lacks: `file`, `model`, `dataset`, `package`. A word is added only
+when a default needs it. (The hash default names `file` and `model`.)
+
+Ruled (owner, 2026-12-09), O-18, the scope of a run record: every run
+record carries its scope, the elements of the run that wrote it; an
+element from a fragment with no record (another tool's, one of 0.25.x)
+is in no scope and gets no default. Not chosen: one record for the merged
+document with a list of exceptions; writing out an entry on every
+element at a merge. The shape is the one taken while drafting (below):
+`scope` with `namespace` and `elements` (since 2026-12-09: `element`).
+
+RR-3, as built (PR 2.3b, 2026-12-09), the second half of "a field of a
+unified element that came from a run other than the root's gets its entry
+written out": a default reaches a field only if its value came from the
+run that wrote the record. Today the only default is the hash's, so the
+field is `verified_using`. When a merge folds an element into another and
+the hashes of the result differ from those either side held (a hash from
+another fragment, with a record or without, or from another tool), the
+element leaves the scope of every record; the hashes a default stood for
+(the survivor's, when its run's record reached it; the folded element's,
+when its fragment's record reached it) get their entry written out, one
+claim per element (`sbom-tool`, `derived`, `content-hash`, `measured`)
+whose `Value` names each hash (`sha256:<hex>, sha512:<hex>`); a hash from a
+fragment with no record gets none. Limits: an element that already has a
+`verified_using` entry keeps it, now beside a foreign hash; the entry is
+written in the element's Annotation, its `Metadata provenance/2:` comment
+line, or both (the forms its provenance takes; with none, the document's;
+with none there, both); a field other than the hash has no default, so
+nothing else is written out; a fragment element renamed apart from a holder
+of its id (kept apart) stays reached by its own record, as the reach set
+holds the element and follows the rename. Each fragment's
+record is moved onto the merged document under
+`<document>#RunRecord-<16 hex of the SHA-256 of its statement>`, so records
+of one document id that differ never meet as one element, equal ones do in
+any order, and a merged SBOM merges again (its subject is always in the
+document).
+
+Built (2026-12-09), taken, not ruled (the redesign of RR-3's run record
+handling): (a) a run record that fails its check (a key outside `schema`,
+`kind`, `setting`, `default`, `scope`; an unknown setting or a value of the
+wrong shape; a default for an unknown field or one that fails the default
+check; an old plural key) is not adopted: it is left out of the merge, no
+default reaches its run's elements, and a `WARNING:` with
+`[fragment-invalid/provenance]` says so; (b) a valid record reaches only the
+elements of its own fragment that its scope names, of the kinds its defaults
+apply to; a scope naming anything outside its fragment reaches none of it,
+with the same warning; (c) a `fields/2` statement with a key its schema lacks
+(an old plural `fields` among them) is unreadable: both readers read no entry
+from it (problem `statement-key-unknown`), and the merge warns with the same
+code; it is kept as an Annotation, not read; (d) the written-out
+`verified_using` entry takes the forms the element's provenance already has
+(`fields` Annotation, `Metadata provenance/2:` line, or both), else those of
+the merged document, else both; a merge has no provenance setting of its own
+(`loom merge` reads no config), so no deviation warns; (e) the scope's
+`element` lists only elements of the default's kinds, not Annotations or
+Relationships. The set holds the elements themselves, so it follows every
+rename and fold; at the end `namespace` is written when every element of the
+default's kinds under it is in the set, else each element by id.
+
 Taken while drafting the schemas, not ruled:
 
 - The scope of a run record that is not the root's is one key,
   `scope`, an object with `namespace` and `elements` (a list of ids),
   either of them absent when it has nothing to say. The content is
   ruled above ("the scope of a run record is stated"); the shape is not.
+- Since (ruled 2026-12-09): `elements` is `element`, a list of ids.
 - `run/1` and `fields/2` keep their version while steps 3 to 8 add
   settings, keys and words: nothing is released between (R-0). What a
   setting added after the first release does to the version is asked at
   the last step.
+
+Ruled (owner, 2026-12-09), singular names: a Pitloom name is always singular
+(snake_case), also when it holds a list or a map. Scope: every key Pitloom
+writes into the SBOM (provenance field keys and the keys of its JSON records);
+a Python attribute is renamed only where a key is taken from the attribute
+name; config keys, CLI flags and stdout keys stay. Each key changes in its own
+area's output-change PR
+([README.md](../README.md#rules-for-every-vocabulary), rule on singular names).
+
+- Renamed in PR 2.3b (the new records only): in a `fields/2` statement the map
+  `fields` is `field`; in the run record `settings` is `setting`, `defaults`
+  is `default`, `scope.elements` is `scope.element`, and the setting
+  `model_readers` is `model_reader`; the planned map `sources` of a source
+  outcome is `source_outcome` (proposed to the owner, not ruled).
+- Not renamed: `legacy`, the marker `.../provenance/fields/2` and
+  `"kind": "fields"`; `applies_to` and the other setting names; a `fields/1`
+  statement keeps `fields`; the field keys of areas not flipped
+  (`properties.*`, `hyperparameters.*`, `authors`, ...); conflict,
+  unification and enrichment records; artifact metadata; the ID registry file.

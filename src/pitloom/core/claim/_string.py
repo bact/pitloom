@@ -14,7 +14,7 @@ name cannot forge a segment. :func:`parse_claim_string` is its inverse for
 a string it wrote; it reports what it cannot read as
 :class:`~pitloom.core.claim._problems.ClaimProblem` values and never
 raises. :func:`claim_record` is
-the same claim as a dict with kebab-case keys, sorted, for JSON.
+the same claim as a dict with lower-case one-word keys, sorted, for JSON.
 
 The grammar:
 
@@ -42,9 +42,11 @@ The grammar:
 The readers of a provenance map (the ranking of
 :mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` filter
 and the provenance comment) call :func:`parse_claim_string` on a
-:class:`~pitloom.core.claim._text.ClaimText`. No output is in the claim
-form yet: nothing Pitloom writes calls :func:`claim_string` or
-:func:`claim_record` to make one.
+:class:`~pitloom.core.claim._text.ClaimText`. The content facts are
+written in the claim form: :func:`pitloom.core.legacy_entry.claim_entry`
+makes the string, the ``fields/2`` encoder the record (its keys are
+single words, a numbered key's values one list: no key needs the
+snake_case rule's underscore).
 
 See also: :mod:`pitloom.core.claim._records` (the records),
 :mod:`pitloom.core.claim._check` (the rules a claim must meet) and
@@ -241,7 +243,7 @@ def claim_string(claim: Claim) -> str:
 
 
 def claim_record(claim: Claim) -> dict[str, str | list[str]]:
-    """*claim* as a dict for JSON: each written key lower-cased (kebab-case),
+    """*claim* as a dict for JSON: each written key lower-cased (one word),
     sorted; ``change``, ``resolution`` and ``expansion`` as lists in order,
     every other value a string; values through
     :func:`pitloom.core.provenance.sanitize_provenance_text`, as in

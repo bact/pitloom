@@ -44,8 +44,8 @@ _CLAIM = Claim(
 
 #: The module of the marker, whose import under any alias is a reference.
 _TEXT_MODULE = "pitloom.core.claim._text"
-#: Files exempt from the guard, by path under ``src/pitloom``: none.
-_EXEMPT: frozenset[str] = frozenset()
+#: Files exempt from the guard, by path under ``src/pitloom``: the one maker.
+_EXEMPT: frozenset[str] = frozenset({"core/legacy_entry.py"})
 
 
 def _is_marker(node: ast.AST) -> bool:
@@ -179,8 +179,9 @@ def test_the_guard_finds_each_way_to_make_one(sample: str, lines: list[int]) -> 
 
 
 def test_no_production_code_outside_the_claim_package_makes_one() -> None:
-    """Nothing writes the claim form yet: a ``ClaimText`` made by a
-    writer would change what an encoder or a filter does with it."""
+    """Only ``core/legacy_entry.py`` (``claim_entry``) makes one: a
+    ``ClaimText`` made by another writer would change what an encoder or a
+    filter does with it."""
     found = {
         str(path.relative_to(_SRC)): lines
         for path in sorted(_SRC.rglob("*.py"))

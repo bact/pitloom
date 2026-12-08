@@ -57,6 +57,7 @@ from pitloom.core.inert_options import (
 from pitloom.core.models import merkle_root_of_files
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import require_max_source_metadata_bytes
+from pitloom.core.run_settings import model_readers_in_force
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.export._spdx3_credentials import check_graph_credentials
 from pitloom.extract.authors import (
@@ -465,6 +466,6 @@ def _build_sbom_standalone_wheel(
         identity_info_due=(
             file_cache.identity_info_due if file_cache is not None else None
         ),
-        **cfg.assemble_options,
+        **cfg.wheel_assemble_options(model_readers_in_force(trust)),
     )
     return exporter.to_json(pretty=False, credentials=cfg.credential_policy)

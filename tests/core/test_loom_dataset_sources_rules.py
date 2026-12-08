@@ -322,7 +322,7 @@ def test_a_croissant_total_items_is_not_a_size(
 ) -> None:
     """``totalItems`` is a record count, not Croissant's and not bytes: it is
     not written as ``dataset_datasetSize`` (which holds the file's bytes
-    read), has no provenance and no warning, and the fragment is valid
+    read), has no provenance of its own and no warning, and the fragment is valid
     SPDX 3."""
     croissant_file(project / "c.json", license="MIT", **fields)
     assert read_croissant(project / "c.json").byte_size is None
@@ -333,7 +333,12 @@ def test_a_croissant_total_items_is_not_a_size(
     size = package_of(graph, "t.txt")["dataset_datasetSize"]
     assert size == (project / "t.txt").stat().st_size
     raw = (project / "out.json").read_bytes()
-    assert not [word for word in (b"totalItems", b"byte_size") if word in raw]
+    assert b"totalItems" not in raw
+    # The only ``byte_size`` is the one for the bytes Pitloom read.
+    spdx_id = package_of(graph, "t.txt")["spdxId"]
+    statement = json.loads(_annotation_of(graph, spdx_id)["statement"])
+    assert statement["field"]["byte_size"]["technique"] == "byte-count"
+    assert "byte_size" not in statement.get("legacy", {})
     assert declared(graph, "t.txt") == [(EXPRESSION, "MIT")]
     assert not warnings_of(caplog)
     assert_spdx3_valid(project / "out.json")

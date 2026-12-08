@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-10
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,7 @@ An SBOM from `loom wheel <url>`, `loom project <url>` or `loom generate <url>`
 on `https://pypi.org/project/<name>/[<version>/]` (Pitloom 0.24.0 or later) is
 the SBOM of a wheel or an sdist, plus one provenance record on the main
 package saying how the file was obtained (an `Annotation`, and the same
-entries in the package `comment` after `Metadata provenance:`). What follows
+entries in the package `comment` after `Metadata provenance:`, and the two digests after `Metadata provenance/2:`). What follows
 for this skill:
 
 - **No merge.** Neither a wheel nor an sdist base merges a registered fragment,
@@ -27,8 +27,8 @@ for this skill:
   no model file to read.
 - **The record is not an enrichment target.** Never edit it, restate it in a
   fragment or mark it `inferred`: it is Pitloom's own measurement and PyPI's
-  own declaration. Its `sha256` (`Evidence: measured_read`) and
-  `sha256_declared` (`Evidence: declared`) are equal in every SBOM that
+  own declaration. Its `sha256` (`Basis: measured`) and
+  `sha256_declared` (`Basis: detected`) are equal in every SBOM that
   exists (a mismatch is refused), so equal values are not a finding.
 - **Hash elements (NTIA, FSCT, CISA 2026, BSI "Component Hash").** The
   archive's SHA-256 is only in that record, which a checker does not read as a

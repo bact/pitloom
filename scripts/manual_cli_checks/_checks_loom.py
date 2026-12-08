@@ -354,8 +354,11 @@ def _expect_sizes(graph: list[dict[str, Any]], mode: str) -> None:
     )
     comment = packages["data/big.txt"].get("comment", "")
     for entry in (
-        "verified_using: Source: data/big.txt | Evidence: not_measured | "
-        "Reason: over-cap",
-        "byte_size: Source: data/big.txt | Evidence: measured_stat",
+        "verified_using: Source: data/big.txt | Kind: artifact-content | "
+        "Asserter: sbom-tool | Method: derived | Technique: content-hash | "
+        "Basis: not-measured | Reason: over-dataset-hash-size",
+        "byte_size: Source: data/big.txt | Kind: artifact-content | "
+        "Asserter: sbom-tool | Method: derived | Technique: file-stat | "
+        "Basis: measured",
     ):
         expect(entry in comment, f"loom {mode}: no {entry!r} in {comment!r}")
