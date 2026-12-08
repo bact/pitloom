@@ -10,21 +10,22 @@ Last-Modified: 2026-12-08
 
 See also: [wiring-step-2-content-facts.md](wiring-step-2-content-facts.md)
 (the plan of the step and the owner's rulings),
+[wiring-step-2-flip.md](wiring-step-2-flip.md) (PR 2.3a, 2.3b, 2.4),
 [content-facts-sweep.md](../../implementation/content-facts-sweep.md)
 (the sweep: it found no difference on its corpus, for the writers
 W1 to W4 and W6 to W8).
 
-Status (2026-12-08): built in this pull request, output unchanged. Each
+Status (2026-12-08): merged (681), output unchanged. Each
 writer of a content fact builds a typed `Claim` and turns it straight
 back into today's exact string. The content sweep of `scripts/content_sweep`
-against `main` on this tree reports `changes=0 lost_inputs=0
-files_different=0` over 147 runs, run again after the review fixes. Its
+against `main` on that tree reported
+`changes=0 lost_inputs=0 files_different=0` over 147 runs, run again after the review fixes. Its
 limit: it reaches W1 to W4 and W6 to W8, not W5 and W9, whose strings are
 pinned by unit tests. A reviewer also called all nine writers on both
 trees over 15,189 generated inputs and found one difference: an array
 whose GGUF key is the empty string lost its empty `Field` segment. It is
-fixed and pinned by a test. PR 2.3 then changes the rendering in one
-place.
+fixed and pinned by a test. PR 2.3b then changes the rendering
+([wiring-step-2-flip.md](wiring-step-2-flip.md)).
 
 ## Design
 
@@ -56,9 +57,10 @@ form:
   of either form; the scanner uses it.
 
 What travels from the writers to the encoders stays a plain `str` in
-this pull request, so no encoder changes. In PR 2.3 `claim_entry`
-returns the claim string (`claim_text`), and that function is the only
-place of the flip.
+this pull request, so no encoder changes. In PR 2.3b `claim_entry`
+returns the claim string (`claim_text`); the encoders, the comment
+writer and the readers of a `fields` statement change with it
+([wiring-step-2-flip.md](wiring-step-2-flip.md), "What to build").
 
 A typed claim carries the source label as read, not the cleaned one: the
 claim string escapes a backslash that the old cleaner leaves alone, so a

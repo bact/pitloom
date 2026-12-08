@@ -6,20 +6,22 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 2: content facts (plan; PR 2.0 to 2.2 built)
+# Wiring step 2: content facts (plan; PR 2.0 to 2.2 merged)
 
 See also: [README.md](README.md) (the claim model),
 [handover-0-25-2.md](handover-0-25-2.md) (the claim model as built),
 [wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md) (PR 2.2),
+[wiring-step-2-flip.md](wiring-step-2-flip.md) (PR 2.3a, 2.3b, 2.4 and the
+run record),
 [basis.md](basis.md), [reason.md](reason.md), [method.md](method.md),
 [../evidence-levels.md](../evidence-levels.md).
 
 Status (2026-12-08): a plan from a read-only inventory of the code. PR 2.0
-is merged (679) and PR 2.1 is merged (680). PR 2.2 is built in the pull
-request that follows 680 ([wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)).
-PR 2.3 and PR 2.4 are not started. Nothing changes the output yet. Line
-numbers and counts are as read on the day of the inventory; check them
-again before use. The open questions at the end are the owner's.
+(679), PR 2.1 (680) and PR 2.2 (681,
+[wiring-step-2-typed-claims.md](wiring-step-2-typed-claims.md)) are merged;
+nothing a user sees has changed. PR 2.3a, PR 2.3b and PR 2.4 are designed in
+[wiring-step-2-flip.md](wiring-step-2-flip.md), not built. Line numbers and
+counts are as read on the day of the inventory; check them again before use.
 
 ## Scope
 
@@ -97,7 +99,7 @@ A loom dataset file over the hash ceiling:
 
 ```text
 before  Source: data.bin | Evidence: not_measured | Reason: over-cap
-after   Source: data.bin | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: not-measured | Reason: over-cap
+after   Source: data.bin | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: not-measured | Reason: over-dataset-hash-size
 ```
 
 Must not change: element ids (the `Annotation-n` counters too: a new
@@ -135,12 +137,9 @@ the areas not yet wired. Facets alone cannot rebuild today's string, so
 `claim_entry` takes a `LegacyForm` hint and checks the claim against the
 legacy mapping's rows.
 
-Not built:
-
-- Written form of a source outcome: one string, `Source: <label> | Kind:
-  <kind> | Outcome: <outcome> | Reason: <reason>`, with a new key
-  `Outcome`, kept per source and not per field. A content fact keeps its
-  `not-measured` claim instead (a proposal).
+The written form of a source outcome is ruled: see
+[wiring-step-2-flip.md](wiring-step-2-flip.md) (SO). A content fact keeps
+its `not-measured` claim ([basis.md](basis.md#outcome-of-a-source)).
 
 ## Pull requests, in order
 
@@ -148,9 +147,10 @@ Not built:
 | --- | --- | --- | --- |
 | 2.0 | the problem record; the read side learns the new keys; the gaps of the legacy mapping; a test that `minimal` keeps the same entries | none | merged (679) |
 | 2.1 | a sweep script on the machinery of `scripts/licence_sweep` (`scripts/content_sweep`), with a baseline note | none | merged (680) |
-| 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | built, not merged |
-| 2.3 | content facts written in the new form; docs (`docs/metadata-provenance.md` and the pages that quote these strings), the skills' reference pages, the message catalogue lines that quote `not_measured`, the golden file, the manual CLI checks, one CHANGELOG bullet, the format-gap ledger | changes | not started |
-| 2.4 | one PR per case: records for the facts written nowhere today (a measured size, a model over its cap), each with its own sweep and an id check | changes | not started |
+| 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | merged (681) |
+| 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | designed ([flip](wiring-step-2-flip.md)) |
+| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | designed ([flip](wiring-step-2-flip.md)) |
+| 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | designed ([flip](wiring-step-2-flip.md)) |
 
 ## The sweep
 
@@ -201,93 +201,37 @@ Not built:
      rewritten as a path;
    - how the value was read (`(header only)`, `(fickling)`, `(count)`)
      is dropped, as above;
-   - a part or a fallback of the value (`keras_version attribute (major
-     version)`, `version (archive_version fallback)`, `(unparsed)`)
-     moves to its own key: a fallback to the rule or technique, a part
+   - a part or a fallback of the value
+     (`keras_version attribute (major version)`,
+     `version (archive_version fallback)`, `(unparsed)`) moves to its own key: a fallback to the rule or technique, a part
      to `Change`, a read status to `Note`.
    Not run in the inventory: the Hub, wheel, sdist and environment
    routes; each is listed when its area is wired.
 5. Ruled (owner, 2026-12-08): the records for the facts written nowhere
-   today are built in step 2, as PR 2.4.
+   today are built in step 2, as PR 2.4. Narrowed since to two gaps
+   ([wiring-step-2-flip.md](wiring-step-2-flip.md), F-2).
 6. Ruled (owner, 2026-12-08): dependency hashes from PyPI and lock
    files change form in the dependencies step, not in step 2.
 7. Ruled (owner, 2026-12-08): no `Budget` on a `not-measured` claim;
    `Budget` stays the amount read for a `lower-bound`. The limits of
-   the run are written once, in the run record (below).
+   the run are written once, in the run record
+   ([wiring-step-2-flip.md](wiring-step-2-flip.md)).
 8. Ruled (owner, 2026-12-08): a conflict record when a measured value
    differs from a stated one waits for the conflict step; step 2 keeps
    today's silent replacement (a known gap until then).
 9. Ruled (owner, 2026-12-08): one problem record (code, rule, place)
    for the checker and the string parser, built in PR 2.0.
 
-Ruled for the read side (owner, 2026-12-08):
-
-- While areas are mixed, an element keeps one fields annotation. Its
-  statement carries the marker of the second version and two maps:
-  `fields`, the entries in the new form, and `legacy`, the entries of
-  the areas not yet wired, as the first version writes them. No second
-  annotation is added, so no element id shifts. The `legacy` map goes
-  when every area is wired.
-- The comment form marks a line in the new form by its prefix,
-  `Metadata provenance/2: `; a line in the old form keeps
-  `Metadata provenance: `. Still open: whether the comment form stays
-  after every area is wired, or is documented as the short form with
-  the annotation form for full detail.
-- The `minimal` detail keeps in the new form exactly what it keeps
-  today: an entry is dropped only when its asserter is `originator`, its
-  basis is `declared`, it has no method, technique, change step or
-  superseded value, its source is one of the transparent sources and it
-  is not a classifier entry. Still open, for after every area is wired:
-  what "high signal" should mean in the claim model.
-- That rule alone does not keep today's set: today an entry with any
-  `Method` is kept, and the class `read` is never written in the new
-  form. A parity test over the legacy mapping
-  (`tests/assemble/test_provenance_minimal_claims.py`, `_DIVERGING_ROWS`)
-  pins the six rows that differ on a transparent source:
-  `flit_dynamic_metadata`, `pdm_dynamic_version`, `pinned_requirements`,
-  `resolved_lockfile`, `yaml_frontmatter` and `hub_dataset_id` (the
-  location). `lfs_pointer` and the `array_length` header-budget case
-  agree now: each has a technique (`pointer-oid`, `stated-length`), and
-  "has a technique" keeps the entry. Ruled (owner, 2026-12-08): each
-  other such way of reading gets a technique in the new form (or its
-  class is corrected to `parsed` where it is one), named when its area
-  is wired, so that "has a technique" keeps the entry and what the old
-  `Method` said is not lost. In real output the two of this step have a
-  model file or a pointer file as their source, which is not a
-  transparent source: to confirm by the sweep before the change of
-  output.
+The rulings on the flip, the read side (statement shape, comment prefix,
+`minimal`), the run record, the reason `over-<setting>`, the source
+outcome and the schema address are in
+[wiring-step-2-flip.md](wiring-step-2-flip.md) ("Rulings as recorded").
 
 Not verified by the inventory: whether the Hub route also sums the file,
 so that its count and the Hub's sit on one element; which surfaces reach
 W7 and W8 besides the loom library and the `id` command.
 
-## The run record (ruled in outline, not designed)
-
-Ruled (owner, 2026-12-08), from questions 2 and 7: one Annotation on the
-`SpdxDocument` element records facts about the run, not about an
-artefact. It is common to every field and has two parts:
-
-- defaults: what an entry that is not written means (a hash Pitloom
-  measured itself has no entry of its own);
-- settings: what was in force during the run, where it explains a claim.
-
-A setting is in the record if, and only if, a `Reason` on a claim or a
-source outcome can point at it: a size cap (`over-cap`), a read budget
-(`lower-bound`), a time limit of a source, network access, a reader that
-was not allowed to run. Each has a stable name; all are listed in a
-fixed order, reached or not. A setting that only ends the run with an
-error is not listed.
-
-Merge: the merged document keeps the record of the merging run and one
-record for each fragment whose record differs, each with the fragment's
-root elements as its scope; equal records fold into one. A field of a
-unified element that came from a run other than the root's gets its
-entry written out.
-
-Before the design: read how `merge` treats a fragment's `SpdxDocument`
-element and the Annotations on it today (not measured yet). The sweep
-of PR 2.3 reports the document size before and after, for one run and
-for a merge; the owner sees real output before that pull request.
+## Measured
 
 Measured (2026-12-08, by running `merge` on made fragments): no
 Annotation has the `SpdxDocument` as its subject today (0 in 33 SBOMs),
@@ -302,60 +246,38 @@ one. Where two sources give one field, the first in the graph wins (the
 base, then the fragments in the order of their file names), with a
 `WARNING:`.
 
-Ruled (owner, 2026-12-08): the scope of a run record is stated, never
-read from the spelling of an id. One record in a document needs no
-scope: it covers every element. After a merge that leaves several
-records, each record that is not the root's states its scope: a
-namespace, written only when the merge has checked that every element of
-that run has the prefix and no other element has it; an element that
-fails the check is listed by its id (or its entries are written out).
-To measure before the design: a merge of two SBOMs whose ids come from
-an ID registry (ids outside the document's namespace), to see how often
-the list of exceptions appears.
+Measured (2026-12-08, by reading the code and running; a sub-agent's
+inventory; two points checked again by a run, below):
 
-Ruled (owner, 2026-12-08): every SBOM Pitloom generates has its run
-record, at every detail level and also when every default applies and no
-limit was reached: an entry that is not written is a claim only where
-the default is stated.
+- One limit leaves a reason in the SBOM today: the dataset hash cap
+  (`--max-dataset-hash-bytes`, 4 GiB), as `Reason: over-cap` on the hash
+  and the size. `file-unreadable` and `dir-unlistable` are faults, not
+  limits. `--max-source-metadata-bytes` leaves `truncated` keys in the
+  Annotation and no reason.
+- Every other limit only warns (`WARNING ... [over-cap]`) and records
+  nothing: the model extract cap (512 MiB; metadata not read),
+  `--trust-model-files` (reader not run), `--offline` (lookups
+  skipped), the licence file and usage-scan caps, the Hub and PyPI
+  lookup timeouts, the fixed caps of the model readers. Others end the
+  run with an error and no SBOM (download size, build timeout, Git).
+- No code writes a lower bound: `lower-bound` and `Budget` are in the
+  model and have no writer.
+- A downloaded PyPI file whose hash differs from the index's ends the
+  run (`digest-invalid`), so no SBOM holds a measured and a stated hash
+  that differ on that route. The Hub's stated hash is never read; a
+  pointer file and its content are never both held.
+- Merge of two SBOMs with ids from an ID registry: 2 of 19 elements of
+  each run (the pinned files) lie outside the run's document namespace;
+  without a registry, none. So a run's scope is its namespace plus a
+  short list of ids, as ruled.
 
-Ruled (owner, 2026-12-08): the run record is a statement of its own,
-with `kind` `run` and its own schema marker; it is not a fields
-statement with more maps. A reader picks its parser by the marker.
+So the run record's settings, by the rule "listed only if a reason can
+point at it", would hold one entry today. Which of the limits that only
+warn become recorded facts is ruled as the scope of PR 2.4
+([wiring-step-2-flip.md](wiring-step-2-flip.md), F-2).
 
-Ruled (owner, 2026-12-08): the schema markers leave the host
-`pitloom.dev`, which does not exist, for an address under
-`https://bact.github.io/pitloom/`, where the schema files can be
-published once the new schemas are settled. These statements are
-Pitloom's own and part of no standard: no backward compatibility is
-kept for them. A marker is
-`https://bact.github.io/pitloom/provenance/<kind>/<version>`. Of
-the markers nothing writes yet, `fields/2` and `conflict/2` have the new
-address now (`SCHEMA_BASE` in `core/claim/_vocab.py`); `run/1` gets it
-when the run record is designed (no constant exists). The markers
-written today (`fields/1`, `artifact-metadata/2`, `conflict/1`,
-`enrichment/1`, `unification/1`) change with the flip of PR 2.3, which changes output, with the user
-pages, the skill reference and the CHANGELOG.
-
-Ruled (owner, 2026-12-08): the namespace of the taxonomy's terms, which
-the SSSOM mapping set declares under `https://pitloom.dev/provenance/terms/`
-today, takes the same base:
-`https://bact.github.io/pitloom/provenance/terms/<term>`. It is applied
-when the terms are settled (the last step), not before: the names still
-move.
-
-Ruled (owner, 2026-12-08): a setting in the run record is named for
-what is limited, `<what>-<dimension>` in kebab case, with its value and
-unit (`file-hash-size: 8 GiB`, `hub-timeout: 30 s`, `network: off`); the
-names do not follow the spelling of a command-line flag. The list of
-settings is not made yet: it comes from an inventory of every limit in
-the code that a reason can point at.
-The owner adds: where it makes sense, a command-line flag may later be
-renamed to match its setting's name in the SBOM (the direction is flag
-follows SBOM, not the reverse); not decided per flag yet.
-
-Ruled (owner, 2026-12-08): PR 2.3 is two pull requests. The first moves
-the schema markers written today to the new address and changes nothing
-else. The second changes the meaning together: content facts in the
-claim form, the run record, no entry of its own for a hash Pitloom
-measured, and the bracketed locations by kind. Each has its own sweep
-report of before and after.
+Checked by a run (2026-12-08, GGUF fixture in a wheel): a model reader
+not allowed prints `INFO: ... [reader-unsafe]`, not a `WARNING`; and
+`--max-model-extract-bytes` acts on a wheel only (`loom model` prints
+`[option-no-effect]`). The capped SBOM and the gated one are
+byte-identical.

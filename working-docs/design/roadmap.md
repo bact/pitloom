@@ -66,7 +66,8 @@ review before each release tag. See
   points ruled 2026-12-04) and the step-2 plan
   [wiring-step-2-content-facts.md](provenance-taxonomy/wiring-step-2-content-facts.md)
   with [wiring-step-2-typed-claims.md](provenance-taxonomy/wiring-step-2-typed-claims.md)
-  (PR 2.0 and 2.1 merged, 2.2 built; 2.3 and 2.4 not started). Groundwork
+  (PR 2.0 to 2.2 merged; the flip, PR 2.3a, 2.3b and 2.4, designed in
+  [wiring-step-2-flip.md](provenance-taxonomy/wiring-step-2-flip.md)). Groundwork
   with no change of output first, then the code stage, which seeds the
   document id from typed facts only (ids change once, then). See
   [README.md](provenance-taxonomy/README.md) and hazard 1 of
