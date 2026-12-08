@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3.deps_originator import (
     _parse_project_urls,
     _resolve_author_or_maintainer,
     _resolve_metadata_url,
+    dependency_author_claim,
 )
 from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
@@ -453,7 +454,7 @@ def _enrich_from_installed(
         repo_url=repo_url,
         provenance_config=provenance_config,
         encoder=encoder,
-        provenance_source=package_provenance_source(installed_source, dep_name),
+        author_claim=dependency_author_claim(installed_source, dep_name),
         offline=offline,
         content_type_method=content_type_method,
     ):

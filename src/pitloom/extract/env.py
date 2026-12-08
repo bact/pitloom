@@ -3,7 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Extractor for deployed environments using ``pipdeptree --json``."""
+"""Extractor for deployed environments using ``pipdeptree --json``.
+
+The two entries that name pipdeptree are typed claims written as today's
+strings through :func:`~pitloom.core.legacy_entry.claim_entry`: the
+root's ``dependencies`` (:func:`tree_claim`, Pitloom's own look at the
+environment) and each package's ``package`` (:func:`package_claim`, the
+distribution's own metadata, relayed).
+"""
 
 from __future__ import annotations
 
@@ -14,7 +21,7 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import stand_in_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, claim_entry, stand_in_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
@@ -33,6 +40,40 @@ _ROOT_NAME = "deployed-environment"
 _ROOT_VERSION = "0.0.0"
 #: The label today's entries of the root show.
 _GENERATOR = "Pitloom generator"
+#: The labels of the tree and of each package in today's entries.
+_PIPDEPTREE = "pipdeptree"
+_PIPDEPTREE_PACKAGE = "pipdeptree (deployed environment)"
+
+
+def tree_claim() -> cm.Claim:
+    """The claim behind the root's ``dependencies``: the packages of the
+    environment and the requirements between them, as pipdeptree reports
+    them; ``sbom-tool``, ``measured``, ``derived``."""
+    return cm.Claim(
+        field="dependencies",
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        basis=cm.MEASURED,
+    )
+
+
+def package_claim() -> cm.Claim:
+    """The claim behind each package's ``package`` entry: the
+    distribution's own metadata as pipdeptree relays it; ``originator``,
+    ``declared``, read."""
+    return cm.Claim(
+        field="package",
+        source=cm.SourceRef(label=_PIPDEPTREE_PACKAGE, kind=cm.KIND_ENVIRONMENT),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+
+
+def package_entry() -> str:
+    """:func:`package_claim` as today's entry,
+    ``Source: pipdeptree (deployed environment)``."""
+    return claim_entry(package_claim(), PLAIN_FORM)
 
 
 def root_stand_ins() -> tuple[cm.StandIn, ...]:
@@ -148,7 +189,7 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
         stand_in.field: stand_in_entry(stand_in, _GENERATOR)
         for stand_in in root_stand_ins()
     }
-    provenance["dependencies"] = "Source: pipdeptree"
+    provenance["dependencies"] = claim_entry(tree_claim(), PLAIN_FORM)
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.
