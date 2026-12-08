@@ -173,6 +173,7 @@ SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 | M5 | the encoder id `pitloom/2`, the only one known | `core/provenance.py:33-36`; `_provenance_encoders.py:337`; `messages/_config_place.py:253` | none; `pitloom/1` is refused (O-10) |
 | M6 | the term namespace `https://pitloom.dev/provenance/terms/` and three placeholder prefixes under it | `mappings/pitloom-provenance.sssom.tsv:2`, `:20-23` (this folder; 130 lines) | step 9 (M-2, ruled 2026-12-08) |
 | M7 | schema files | none in the repository: `grep -rlE 'json-schema.org\|"\$schema"'` over `docs`, `src/pitloom`, `scripts` and this folder gives nothing | step 9 (step table); Q4 |
+| M8 | the constants a restart at version 1 would change (D17, Q16; read on `main` at 75c83e99) | `core/claim/_fields.py:69`, `:71` (`FIELDS_SCHEMA_V1`, `FIELDS_SCHEMA_V2`); `core/claim/_vocab.py:399`, `:404` (`CONFLICT_SCHEMA` `conflict/2`, `RUN_SCHEMA` `run/1`); `assemble/spdx3/_provenance_artifact_metadata.py:60` (`artifact-metadata/2`); `assemble/spdx3/provenance.py:65`, `:68`, `:71` (`unification/1`, `/2` since #703; `conflict/1`; `enrichment/1`); the comment prefix `Metadata provenance/2: ` at `assemble/spdx3/_provenance_comment.py:31` and `export/_spdx3_credentials/_fields.py:152`, two copies of one literal: a drift point. `Source outcome/1:` is not in `src` (`grep`; planned with PR 2.4) | 9.4c, if Q16 is answered so; not ruled |
 
 ## Ruled changes with no step
 

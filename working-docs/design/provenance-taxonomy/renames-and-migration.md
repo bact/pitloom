@@ -245,8 +245,8 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    checked again.
 5. **Fragments in the wild.** A fragment written with `Role: inferred` must
    still be read (as `Asserter: ai-agent`). Read the old keys and values for
-   one release; write only the new ones. **Withdrawn** (this session's
-   reading, told to the owner, of the ruling of 2026-12-09: "we don't have to care about old form of provenance annotation";
+   one release; write only the new ones. **Withdrawn** (ruled, owner,
+   2026-12-09: "we don't have to care about old form of provenance annotation";
    [step 9, Q1](wiring-step-9/questions.md)): no old form is read.
 6. **Readers of the comment form.** The fragment merge reads `method` and
    `evidence` back from the element comment and the `fields` Annotation

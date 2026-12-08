@@ -16,8 +16,9 @@ facts, by id), [release-gates.md](release-gates.md),
 [default-lookup.md](../default-lookup.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
-Fifteen questions; Q1 is ruled (owner, 2026-12-09), the other
-fourteen are not answered. Rulings of 2026-12-09 on step 8
+Sixteen questions; Q1 is ruled (owner, 2026-12-09), the other
+fifteen are not answered (Q16 was added the same day, with the
+owner's word that a marker's version may restart at 1). Rulings of 2026-12-09 on step 8
 that this page cites were relayed by the coordinator; they are
 recorded since in
 [step 8, questions.md](../wiring-step-8/questions.md) and
@@ -74,8 +75,15 @@ provenance.
 **Ruled (owner, 2026-12-09, later than the step 8 answers).** The
 owner's words: "we don't have to care about old form of provenance annotation".
 
-This session's reading of the ruling, told to the owner (not the
-owner's words):
+The owner wrote again the same day:
+
+> "to make things clean and easy and quicker to implement, don't care
+> about backward compatilibity [sic] of provenance annotation, nobody use
+> it before, to be honest. we can even restart every schema version to 1"
+
+Ruled by those two statements (the points below were first this
+session's reading, told to the owner; the second statement confirms
+them):
 
 - No code recognises or reads any old form of a provenance
   annotation: a statement of 0.25.x under the old marker host,
@@ -348,6 +356,37 @@ becomes a claim (a technique for a Merkle root, `pointer-oid` for the
 pointer). Pick: A for the release; the pointer case is already said
 by the element's `verified_using` claim (W6, W7), and a Merkle
 technique is a new term better ruled on its own.
+
+## Q16. Every marker restarts at version 1: when
+
+Blocks 9.4c. The owner's words (2026-12-09, quoted in full under Q1)
+end: "we can even restart every schema version to 1". That is a
+permission; what is done with it, and when, is not ruled.
+
+Facts (read on `main` at 75c83e99, the unification line again at
+2ddbabf4): the markers sit behind constants
+([inventory.md](inventory.md#schema-markers), M8). Under the present
+host are written or defined `fields/2` (and `fields/1`, read only),
+`run/1`, `conflict/1` and `conflict/2`, `unification/2`,
+`enrichment/1`, `artifact-metadata/2`; the comment line is
+`Metadata provenance/2:`. Step 8 plans `enrichment/2` and
+`artifact-metadata/3`. After Q1 no code reads an older number.
+
+| Option | Example |
+| --- | --- |
+| A. One mechanical PR in step 9 (9.4c) sets every marker to 1: `fields/1`, `conflict/1`, `unification/1`, `enrichment/1`, `artifact-metadata/1`, `run/1` (already 1), and the comment lines `Metadata provenance/1:`, `Source outcome/1:` (as planned, already 1). In-flight PRs keep the numbers they have until then | an SBOM of the release holds only version 1 markers |
+| B. Each PR that changes a record writes version 1 at once | `conflict/1` in 8.2a: the same marker as today's old record while both are on `main` |
+| C. The numbers stay as built | the first release of the claim model writes `fields/2` and `artifact-metadata/3` with no version 1 published |
+
+Pick: A, placed beside the id PRs (9.4a, 9.4b) so that the forms
+change once, and after 9.3b, so that no reader of the old `fields/1`
+is left to take the new `fields/1` for it (the order is this plan's,
+not ruled). To verify in the PR, not asserted here: that no version 1
+marker under the present host, and no comment prefix, equals a form
+0.25.x released (0.25.x wrote under the old host `pitloom.dev`). Q5
+(what an addition does to a version after the release) is unchanged.
+The `/2` and `/3` spellings on the pages stay: they say what is built
+or planned until 9.4c.
 
 ## Settled by a page (no question)
 

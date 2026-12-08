@@ -200,7 +200,7 @@ writes an old entry and the removal waits.
   superseded `not_measured` entry and point the credential scan at a
   field ([inventory.md](inventory.md#the-old-comment-line)). Ruled
   since (Q1): no old form is read, so the first two effects go with
-  the readers; the test on old-form input is that nothing crashes,
+  the readers (this plan's inference); the test on old-form input is that nothing crashes,
   the text is kept and a credential in it is still found (RG-C4).
 - **A name freezes by default.** Names "taken, not ruled" or
   "proposed" are in the code and the pages (measured: 100 lines in 36

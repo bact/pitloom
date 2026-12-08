@@ -168,11 +168,14 @@ fragment naming the old form". Not chosen: B, C.
 
 **Superseded in its second half (owner, 2026-12-09, in answer to
 [step 9, Q1](../wiring-step-9/questions.md)).** The owner's words: "we don't have to care about old form of provenance annotation".
-This session's reading, told to the owner: no code recognises or
-reads an old form of a provenance annotation; an old `conflict/1`
+Confirmed by the owner's second statement the same day (quoted in
+full under step 9's Q1; it begins "to make things clean and easy and
+quicker to implement, don't care about backward compatilibity [sic] of
+provenance annotation"). Ruled so: no code recognises or reads an old
+form of a provenance annotation; an old `conflict/1`
 still passes a merge unchanged, as any text Pitloom does not know,
 and there is **no** coded `WARNING:` per fragment for it. What stands
-of Q9 a: A. The whole reading is under step 9's Q1.
+of Q9 a: A. The whole ruling is under step 9's Q1.
 
 **b. A record the merge makes from two runs.** Options: each candidate
 names its fragment file in `container`; a key `fragment`; nothing.
