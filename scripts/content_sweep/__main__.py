@@ -41,6 +41,10 @@ exactly when it is 0: the corpus lists the failures that are the output),
 on either side. With ``--only`` or a smaller corpus, name what is expected
 (``--expect-writers ""`` for none).
 
+``--network`` adds two cases that reach a real Hugging Face Hub model and a
+real PyPI wheel (writers W5 and W9; every other run keeps the network
+blocked). A fetch that failed is exit 2, to run again.
+
 See also: ``working-docs/implementation/content-facts-sweep.md``,
 ``scripts/licence_sweep`` (the machinery reused).
 """
@@ -60,8 +64,20 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
 from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
-from _cs_diff import byte_diffs, compare, lost_inputs, run_statuses  # noqa: E402
+from _cs_diff import (  # noqa: E402
+    RunStatus,
+    byte_diffs,
+    compare,
+    lost_inputs,
+    run_statuses,
+)
 from _cs_facts import Fact, facts_of, usable_sbom  # noqa: E402
+from _cs_network import (  # noqa: E402
+    NETWORK_WRITERS,
+    WRITER_CASES,
+    failed_runs,
+    fetched_objects,
+)
 from _cs_report import (  # noqa: E402
     Summary,
     changes_jsonl,
@@ -119,8 +135,16 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--expect-writers",
-        default=",".join(DEFAULT_EXPECTED),
-        help="writers (W1..W9) that need a base record with a provenance entry",
+        default=None,
+        help="writers (W1..W9) that need a base record with a provenance entry "
+        f"(default: {','.join(DEFAULT_EXPECTED)}; with --network also "
+        f"{','.join(NETWORK_WRITERS)})",
+    )
+    parser.add_argument(
+        "--network",
+        action="store_true",
+        help="also run the cases that reach a real Hub model and PyPI wheel "
+        "(W5, W9); not repeatable offline; every other run stays blocked",
     )
     parser.add_argument(
         "--expect-diff",
@@ -170,11 +194,22 @@ def _check_args(args: argparse.Namespace) -> list[str]:
         )
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
-    for flag, known in (("kinds", k.KINDS), ("writers", WRITERS)):
-        unknown = [n for n in _names(getattr(args, f"expect_{flag}")) if n not in known]
+    for flag, known, names in (
+        ("kinds", k.KINDS, _names(args.expect_kinds)),
+        ("writers", WRITERS, _expected_writers(args)),
+    ):
+        unknown = [n for n in names if n not in known]
         if unknown:
             problems.append(f"--expect-{flag}: unknown {','.join(unknown)}")
     return problems
+
+
+def _expected_writers(args: argparse.Namespace) -> list[str]:
+    """The writers that need a record: those given, else the ones the corpus
+    reaches (W5 and W9 too with ``--network``)."""
+    if args.expect_writers is not None:
+        return _names(args.expect_writers)
+    return [*DEFAULT_EXPECTED, *(NETWORK_WRITERS if args.network else ())]
 
 
 def _names(text: str) -> list[str]:
@@ -196,14 +231,14 @@ def _guard(args: argparse.Namespace, base_facts: list[Fact], planned: set[str]) 
         raise SweepError(
             f"no base record of kind {', '.join(kinds)}: the sweep proves nothing"
         )
-    writers = missing_writers(writer_counts(base_facts), _names(args.expect_writers))
+    writers = missing_writers(writer_counts(base_facts), _expected_writers(args))
     if writers:
         raise SweepError(
             f"no base record with a provenance entry for writer "
             f"{', '.join(writers)}: the sweep proves nothing about it"
         )
     shapes = missing_shapes(
-        base_facts, expected_shapes(planned, _names(args.expect_writers))
+        base_facts, expected_shapes(planned, _expected_writers(args))
     )
     if shapes:
         raise SweepError(
@@ -270,8 +305,9 @@ def _summary(
         byte_diffs(base, head),
         run_statuses({"base": base, "head": head}, expected),
         skipped,
-        uncovered_shapes(planned, skipped, _names(args.expect_writers)),
+        uncovered_shapes(planned, skipped, _expected_writers(args)),
         lost_shapes(base_facts, head_facts),
+        tuple(fetched_objects(results)) if args.network else (),
     )
 
 
@@ -282,22 +318,51 @@ def _sweep(args: argparse.Namespace) -> int:
     stage = out / "_corpus"
     posix = can_chmod()
     only = args.only or ["*"]
-    runs = plan(build_corpus(corpus_root, stage, posix), only)
-    setting = Setting(out, stage, corpus_root, args.jobs, args.timeout)
+    runs = plan(build_corpus(corpus_root, stage, posix, args.network), only)
+    setting = Setting(out, stage, corpus_root, args.jobs, args.timeout, args.network)
     pitloom, results = _run_trees((args.base, args.head), runs, setting)
     planned = {item[0].id for item in runs}
     data = _summary(args, runs, results, (planned, _skipped(only, posix)))
     _write(out, data, pitloom)
     for line in stdout_lines(data.lost, data.changes, data.byte_diffs):
         sys.stdout.write(line + "\n")
-    _info(data)
+    _info(data, args.network)
     unexpected = [s for s in data.statuses if not s.as_expected]
-    if unexpected:
+    failed = failed_runs(
+        {c: WRITER_CASES[c] for c in planned if c in WRITER_CASES},
+        {"base": results["base"], "head": results["head"]},
+    )
+    if unexpected or failed[0] or failed[1]:
         for status in unexpected:
             sys.stderr.write(f"ERROR: {status_line(status)}\n")
+        _network_hint(runs, unexpected, failed)
         return k.EXIT_FAILED
     _guard(args, data.base_facts, planned)
     return _verdict(args, data)
+
+
+def _network_hint(
+    runs: list[tuple[Case, str, str]],
+    unexpected: list[RunStatus],
+    failed: tuple[list[str], list[str]],
+) -> None:
+    """Say, for a network run that failed, which way: the fetch failed (the
+    hint is to run again), or it ended well without a record of its writer
+    (the tree's doing: no hint)."""
+    fetch, writer = failed
+    for entry in fetch:
+        sys.stderr.write(f"ERROR: network run {entry}: the fetch failed\n")
+    for entry in writer:
+        sys.stderr.write(
+            f"ERROR: network run {entry}: ended well, but its SBOM has no "
+            "record of its writer; the tree no longer writes it\n"
+        )
+    over = {item[2] for item in runs if item[0].network}
+    if fetch or any(status.run in over for status in unexpected):
+        sys.stderr.write(
+            "INFO: a network case failed: the Hub or PyPI may not have answered; "
+            "run the sweep again (a failed fetch is not a result)\n"
+        )
 
 
 def _verdict(args: argparse.Namespace, data: Summary) -> int:
@@ -316,7 +381,7 @@ def _verdict(args: argparse.Namespace, data: Summary) -> int:
     return k.EXIT_SAME
 
 
-def _info(data: Summary) -> None:
+def _info(data: Summary, network: bool = False) -> None:
     runs = sorted(set(data.base) | set(data.head))
     sys.stderr.write(
         f"INFO: runs={len(runs)} sbom_bytes_base={total_size(data.base)} "
@@ -329,13 +394,15 @@ def _info(data: Summary) -> None:
             f"head_records={head.records}\n"
         )
     for name, counted in writer_counts(data.base_facts).items():
-        if name in UNREACHABLE:
+        if name in UNREACHABLE and not (network and name in NETWORK_WRITERS):
             sys.stderr.write(f"INFO: writer={name} not reached: {UNREACHABLE[name]}\n")
         else:
             sys.stderr.write(
                 f"INFO: writer={name} base_records={counted.records} "
                 f"base_with_entry={counted.with_entry}\n"
             )
+    for line in data.network:
+        sys.stderr.write(f"INFO: network used; fetched {line.replace('`', '')}\n")
     for case, why in data.skipped.items():
         sys.stderr.write(f"INFO: case={case} skipped: {why}\n")
     if data.uncovered:

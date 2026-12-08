@@ -14,8 +14,8 @@ See also: [wiring-step-2-content-facts.md](../design/provenance-taxonomy/wiring-
 `scripts/content_sweep/` (the tool),
 `tests/scripts/test_content_sweep*.py`.
 
-**Status:** built (pull request 2.1 of the plan). It changes no behaviour
-of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,
+**Status:** built (pull request 2.1 of the plan; `--network`, which reaches
+W5 and W9, added after). It changes no behaviour of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,
 Python 3.10, macOS, 2026-12-08: no file differs.
 
 ## What it is for
@@ -35,6 +35,12 @@ says what moved.
 .venv/bin/python scripts/content_sweep --base MAIN --out OUT --expect-diff
 ```
 
+```shell
+.venv/bin/python scripts/content_sweep --base MAIN --out OUT --network \
+    --only 'network-*' --expect-kinds digest,count --expect-writers W5,W9
+```
+
+The last form is the opt-in network run ([With `--network`](#with---network)).
 `MAIN` and `TREE` are checkouts that hold `src/` (an extract of
 `git archive <sha> src` will do). `--head` defaults to the checkout of
 the script, which is also the corpus (`--corpus-root`). `OUT` must be
@@ -56,7 +62,10 @@ either side: each case declares its exit status (`Case.exit_code`, 0
 unless it is an allowed failure: only the Git LFS pointer, 1), and a run
 ends as expected when it has that status and an SBOM exactly when it is 0.
 Every run that is not clean (a non-zero exit, no usable SBOM or a timeout) is listed in
-`summary.md` and as an `INFO:` line, expected or not. With `--only`, name
+`summary.md` and as an `INFO:` line, expected or not. A network case
+(`--network`) that failed to fetch is an unexpected status too: exit 2, with
+a hint to run again (a run that ended well without its writer is exit 2 too,
+with no such hint: below). With `--only`, name
 what the smaller corpus is expected to show (`--expect-writers ""` for
 none).
 
@@ -93,6 +102,8 @@ settings: one run, `<case>/default`.
 | `wheel-sweepdemo-0.1.0` | a wheel written by the tool (fixed member times) around a fixture Safetensors file |
 | `wheel-sweepdemo-capped` | the same wheel with `--max-model-extract-bytes 1` |
 | `merge-fragments` | the three fragment fixtures through `loom merge` |
+| `network-hub-openai-community-gpt2` | `--network` only: `loom model openai-community/gpt2` over the real Hub |
+| `network-pypi-six-1.16.0` | `--network` only: `loom wheel https://pypi.org/project/six/1.16.0/` over the real PyPI |
 | `loom-plain` | `_cs_loom_driver.py`, a `pitloom.loom.run()`: a file hashed, a file over a 1 KiB hash ceiling, a pointer as dataset and as model, a directory |
 | `loom-posix` | the same with a file and a directory made unreadable (`chmod 0`); only on POSIX and not as root |
 
@@ -161,15 +172,15 @@ First run, base side (records / with an entry):
 | W2 CRFsuite count | `model-crfsuite-*` | 8 | 8 |
 | W3 GGUF array length | `model-gguf-*`; `model-gguf-array-over-bound` for `Evidence: declared` (4 records) | 48 | 48 |
 | W4 archive member count | `model-keras-*`, `model-numpy-*` | 16 | 16 |
-| W5 Hub count | not reached | 0 | 0 |
+| W5 Hub count | not reached (`--network`: `network-hub-*`) | 0 | 0 |
 | W6 pointer in a project | `project-lfs-pointer` | 4 | 4 |
 | W7 pointer in loom | `loom-plain`, `loom-posix` | 4 | 4 |
 | W8 loom evidence | `loom-plain` (over the ceiling), `loom-posix` (unreadable, unlistable) | 7 | 7 |
-| W9 PyPI digests | not reached | 0 | 0 |
+| W9 PyPI digests | not reached (`--network`: `network-pypi-*`) | 0 | 0 |
 | `no-entry` | every digest, size and count with no entry | 681 | 0 |
 | `unattributed` | GGUF `kv_count` 20 and `tensor_count` 20, `num_attributes`, `num_features`, `num_labels`, `layer_count` 8 each, `array_count` 4 | 76 | 76 |
 
-Not reachable from a local run:
+Not reachable from a local run (both are reached with `--network`):
 
 - W5 needs a Hugging Face Hub: `HF_ENDPOINT` must be https on an allowed
   host, and the tests reach their fake Hub only by patching it in the
@@ -227,7 +238,10 @@ others; the exact words are the ones real records carry:
 | W7 | `lfs_pointer` | `loom-plain` |
 | W8, every platform | `measured_stat`, `not_measured/over-cap` | `loom-plain` |
 | W8, POSIX not as root | also `not_measured/file-unreadable`, `not_measured/dir-unlistable` | `loom-posix` |
-| W5, W9 | none: not reachable | |
+| W5, offline | none: not reachable | |
+| W9, offline | none: not reachable | |
+| W5, `--network` | `tensor_element_sum` (the Hub's `safetensors.total`) | `network-hub-*` |
+| W9, `--network` | `measured_read`; `declared` | `network-pypi-*` |
 
 The shapes are computed from the cases planned (after `--only`), so the
 expectation of a platform that cannot run a case shrinks, and says so:
@@ -257,7 +271,14 @@ exit status is 2.
 
 Not covered (a zero-diff here says nothing about them):
 
-- W5 and W9, above.
+- W5 and W9, above, unless `--network` ran.
+- The comment form of a W9 entry: the reader takes the first
+  `Metadata provenance:` line of an element's comment only, and the entries
+  of a wheel's package sit on a later line, so under `comment-full` the
+  `network-pypi-*` run shows no W9 record with an entry (the annotation form
+  of the other three settings does). The network guard asks for the writer
+  with an entry in each run of a network case, except W9 under
+  `comment-full` (`_cs_network._NO_ENTRY`, the one named exclusion).
 - Which shapes are covered depends on the platform (above): a run on
   Windows or as root proves nothing about an unreadable file or an
   unlistable directory, and says so.
@@ -309,6 +330,125 @@ and W6 to W8 through `claim_entry` changes no byte of any SBOM, stdout or
 stderr of the corpus. It does not reach W5 and W9 (above): their strings
 are pinned by the unit tests `test_huggingface_producer_count.py` and
 `test_generate_pypi_provenance.py`. The run time is not recorded here.
+
+## With `--network`
+
+`--network` adds the two cases W5 and W9 need, as they run in the field:
+
+- `network-hub-openai-community-gpt2`: `python -m pitloom model
+  openai-community/gpt2`. The Hub answers the model's `safetensors.total`
+  (W5, `Method: tensor_element_sum`, `Source: Hugging Face Hub`).
+- `network-pypi-six-1.16.0`: `python -m pitloom wheel
+  https://pypi.org/project/six/1.16.0/`. The wheel
+  `https://files.pythonhosted.org/packages/d9/5a/e7c31adbe875f2abbb91bd84cf2dc52d792b5a01506781dbcf25c91daf11/six-1.16.0-py2.py3-none-any.whl`
+  is downloaded and read (W9, `Evidence: measured_read` for the digest the
+  tool measured, `Evidence: declared` for PyPI's).
+
+Both are the objects `scripts/manual_cli_checks/_matrix_targets.py` already
+reads over the network (`_HF_MODEL`, `_PYPI_URL`), so the run adds no new
+external dependency. Pitloom refuses a link to a file (`pypi-url-invalid`),
+so the case gives the release page and the wheel is the one file of that
+release. A Hub revision cannot be pinned: Pitloom reads a Hub model at its
+default branch and warns when a URL names another revision, so the case is
+the bare id and the summary records the commit each tree was served (the
+SBOM's package version).
+
+How the network is let in, and only there: the run blocks the network for
+every process (`_sweep_run.child_env`, the guard of the licence sweep). A
+case is let out of the block when it carries `Case.network` and the run has
+`--network` (`_cs_run._run_child`; the corpus holds the two cases only with
+the flag, so the two conditions agree). `_cs_network.open_network` then
+takes the guard off the child's `PYTHONPATH`, drops its switch and
+`HF_HUB_OFFLINE`, and drops `HF_ENDPOINT`, `HF_TOKEN`, `HF_TOKEN_PATH` and
+`HUGGING_FACE_HUB_TOKEN`, so the fetch goes to the public Hub. It is
+anonymous because the environment also sets `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`:
+`pitloom.extract.remote._hub_files.hub_token()` (the one place the Hub token
+is read; `hub_credential()` uses it) returns `None` when
+`huggingface_hub.constants.HF_HUB_DISABLE_IMPLICIT_TOKEN` is set, before it
+asks `get_token()`, which would read a stored login (`$HF_HOME/token`,
+`~/.cache/huggingface/token`). Checked by a test that runs `hub_token()` in a
+child process with a fake token file under a scratch `HF_HOME`: it returns the
+token without the setting and `None` with it. Not checked: a token that
+`huggingface_hub` gets by OIDC (`HF_OIDC_RESOURCE`), which `hub_token()` does
+not reach once the setting is on; the PyPI fetch sends no credential. Every other run, in the same sweep, keeps the block. The runs of a
+network case use the four provenance settings and the per-run timeout
+(`--timeout`).
+
+What changes with the flag, and what does not:
+
+- W5 and W9 join the default `--expect-writers`, their shapes (W5
+  `tensor_element_sum`; W9 `measured_read` and `declared`) join the guard,
+  and the `INFO: writer=W5 not reached` lines are not printed. Without the
+  flag nothing changes: the same plan (147 runs), counts and bytes.
+- With a subset (`--only 'network-*'`), name what it shows:
+  `--expect-kinds digest,count --expect-writers W5,W9` (no size, no other
+  writer).
+- A network run that exits non-zero, writes no usable SBOM or times out
+  is a failed fetch: `ERROR: network run <run> <side>: the fetch failed`,
+  exit 2, and `INFO: a network case failed: ... run the sweep again`. A
+  run that ended well with a usable SBOM but no record of its writer with
+  an entry (W5 for the Hub case, W9 for the PyPI case; every run of the
+  case, except W9 under `comment-full`) is `ERROR: network run <run>
+  <side>: ended well, but its SBOM has no record of its writer; the tree
+  no longer writes it`, exit 2, and no hint to run again. The live test
+  skips on the hint only, so a tree that stopped writing W5 or W9 fails
+  it.
+- The summary has a section "Network" and `INFO: network used; fetched ...`
+  lines name the objects (the model id and the commit each tree got, the
+  wheel URL each tree's SBOM names) and say that the result holds only while
+  those objects exist and are unchanged. The writers table shows the
+  network cases as the cases that reach W5 and W9.
+
+Limits: the run is not repeatable offline, and not at another time (the Hub
+model can change; two trees fetch it minutes apart, and a different commit
+is shown in the summary, not hidden); it depends on two public objects and
+on the Hub and PyPI answering; it proves the route at the time of the run
+only, and the unit tests `test_huggingface_producer_count.py` and
+`test_generate_pypi_provenance.py` still pin the strings. A sandbox with no
+network cannot run it. The tool's own test is `network`-marked
+(`tests/scripts/test_content_sweep_network_live.py`; not run by default).
+`.github/workflows/pypi-publish.yml` runs `pytest tests/ -m network` with
+`PITLOOM_REQUIRE_NETWORK=1` (job `network-quality-gate`, which `publish`
+needs), and `.github/workflows/live-tests.yml` the same command, so the live
+test runs there and the Hub model and the PyPI release being reachable (and
+still writing W5 and W9) gates a release: with that variable a failed fetch
+fails the test instead of skipping it. The rest of the logic is tested with
+a faked child.
+
+Determinism, checked: two network runs of the same two trees, some minutes
+apart, wrote the same bytes in every file (`diff -r` of the two output
+folders; the redirect `INFO:` lines of the Hub carry each file's ETag, equal
+in both runs). Pitloom masks its download folder in a message as
+`<download>` (`pitloom.core.url_masking`), but the output of the runs of
+2026-12-08 held neither that placeholder nor a temporary path (searched, not
+exercised), so the masking is not evidence for these two runs.
+
+Re-run after the anonymity and per-run guard changes (network available,
+two runs of the same trees): both exit 0, 8 runs a side, W5 4 of 4 and W9 6
+of 6 with an entry, `changes=0 lost_inputs=0 files_different=0`, the same
+commit, and `diff -r` of the two output folders empty. The live test
+(`pytest -m network`) passed (1 test, 8 s). The times and the 147-run
+offline figures above are from the earlier run and were not re-run for
+this change.
+
+Run on 2026-12-08, Python 3.10, macOS, network available:
+
+```shell
+.venv/bin/python scripts/content_sweep --network --only 'network-*' --expect-kinds digest,count \
+    --expect-writers W5,W9 --jobs 2 --base MAIN-BEFORE-2.2 --head .
+```
+
+`MAIN-BEFORE-2.2` is the `main` extract before the typed claims, `.` the
+tree with them. Exit 0, 8 runs a side in 10 s, `changes=0 lost_inputs=0
+files_different=0`. W5: 4 records, 4 with an entry (one count for each of
+the four settings), on both sides. W9: 6 records, 6 with an entry
+(`sha256` and `sha256_declared` under three settings; none under
+`comment-full`, above). Fetched: Hub model `openai-community/gpt2` at commit
+`607a30d783dfa663caf39e06633721c8d4cfcd7e` (both trees); the six wheel
+above (both trees). So the rewrite of PR 2.2 changes no byte of the W5 and W9
+output either. The offline sweep of the same two trees, after the change of
+the tool, still ends `changes=0 lost_inputs=0 files_different=0` with 147
+runs and 1,062,383 SBOM bytes on each side.
 
 ## Choices the plan left open
 

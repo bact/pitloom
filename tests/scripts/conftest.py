@@ -122,6 +122,7 @@ _CS_MODULES = (
     "_cs_writers",
     "_cs_shapes",
     "_cs_synthetic",
+    "_cs_network",
     "_cs_corpus",
     "_cs_run",
     "_cs_report",
