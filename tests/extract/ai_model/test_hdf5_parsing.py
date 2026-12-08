@@ -82,9 +82,10 @@ def test_extract_input_from_layers_non_input_layer_build_config() -> None:
     # A non-InputLayer entry with a build_config.input_shape is used as a
     # fallback source for the input shape.
     layers = [{"class_name": "Dense", "build_config": {"input_shape": [None, 32]}}]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 32]}]
-    assert "layers[0].build_config.input_shape" in prov
+    assert "layers[0].build_config.input_shape" in prov["inputs"]
 
 
 def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
@@ -94,9 +95,10 @@ def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
         {"class_name": "Dense"},
         {"class_name": "InputLayer", "config": {"batch_shape": [None, 10]}},
     ]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 10]}]
-    assert "InputLayer" in prov
+    assert "InputLayer" in prov["inputs"]
 
 
 def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -> None:
@@ -106,16 +108,18 @@ def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -
         {"class_name": "InputLayer", "config": {}},
         {"class_name": "Dense", "build_config": {"input_shape": [None, 16]}},
     ]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 16]}]
-    assert "layers[1].build_config.input_shape" in prov
+    assert "layers[1].build_config.input_shape" in prov["inputs"]
 
 
 def test_extract_input_from_layers_no_match_returns_empty() -> None:
     layers = [{"class_name": "Dense"}, {"class_name": "Activation"}]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == []
-    assert prov == ""
+    assert not prov
 
 
 # ---------------------------------------------------------------------------
@@ -131,7 +135,7 @@ def test_parse_model_config_no_class_name_skips_provenance() -> None:
     raw = _json.dumps({"config": {"name": "my_model"}})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model is None
@@ -148,7 +152,7 @@ def test_parse_model_config_no_name_skips_name_provenance() -> None:
     raw = _json.dumps({"class_name": "Sequential", "config": {"trainable": True}})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model == "Sequential"
@@ -172,7 +176,7 @@ def test_parse_model_config_name_provenance_cites_its_field(
     """A name from ``model_name`` is not cited as ``config.name``."""
     provenance: dict[str, str] = {}
     raw = _json.dumps({"class_name": "Sequential", "config": config})
-    _, name, _ = parse_model_config(raw, "Source: m.h5", {}, [], {}, provenance)
+    _, name, _ = parse_model_config(raw, "m.h5", {}, [], {}, provenance)
     assert name == "m"
     assert provenance["name"] == f"Source: m.h5 | Field: model_config.config.{field}"
 
@@ -187,7 +191,7 @@ def test_parse_model_config_config_not_a_dict_is_a_problem() -> None:
     raw = _json.dumps({"class_name": "Sequential", "config": "not-a-dict"})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model == "Sequential"
@@ -218,9 +222,7 @@ def test_parse_model_config_top_level_build_config_fallback() -> None:
         }
     )
 
-    parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
-    )
+    parse_model_config(raw, "m.h5", hyperparameters, inputs, properties, provenance)
 
     assert inputs == [{"shape": [None, 4]}]
     assert provenance["inputs"] == (
@@ -236,7 +238,7 @@ def test_parse_model_config_invalid_json_returns_the_problem() -> None:
 
     type_of_model, name, problem = parse_model_config(
         "not valid json",
-        "Source: m.h5",
+        "m.h5",
         hyperparameters,
         inputs,
         properties,
@@ -259,7 +261,7 @@ def test_parse_training_config_empty_dict_populates_nothing() -> None:
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
 
-    parse_training_config(_json.dumps({}), "Source: m.h5", properties, provenance)
+    parse_training_config(_json.dumps({}), "m.h5", properties, provenance)
 
     assert properties == {}
     assert provenance == {}
@@ -300,7 +302,7 @@ def test_parse_training_config_optimizer_without_class_name() -> None:
     provenance: dict[str, str] = {}
     raw = _json.dumps({"optimizer": {}})
 
-    parse_training_config(raw, "Source: m.h5", properties, provenance)
+    parse_training_config(raw, "m.h5", properties, provenance)
 
     assert "optimizer" not in properties
 

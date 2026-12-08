@@ -34,22 +34,32 @@ from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 
 __all__ = [
     "ARCHIVE_FIELD",
+    "TECHNIQUE_FORMAT_IMPLIED",
+    "TECHNIQUE_LABEL_SUMMARY",
     "archive_contents_claim",
     "archive_member_count_claim",
     "array_length_claim",
     "content_source",
+    "cut_claim",
     "feature_count_claim",
+    "inferred_claim",
     "json_pointer",
     "keys_location",
     "measured_claim",
     "model_claim",
     "record_key_claims",
+    "record_model_claim",
     "tensor_sum_claim",
 ]
 
 #: The ``Field`` text of the archive's listing (``archive_contents``), an
 #: entry of today's form; the member count's claim has no location.
 ARCHIVE_FIELD = "ZIP archive structure"
+#: The technique of a value the format's rules imply (the shape of a
+#: tagger's output), no value of the file.
+TECHNIQUE_FORMAT_IMPLIED = "format-implied"
+#: The technique of a text composed from a model's labels.
+TECHNIQUE_LABEL_SUMMARY = "label-summary"
 
 
 def content_source(
@@ -94,6 +104,23 @@ def model_claim(
     return claim, LegacyForm(field=text)
 
 
+def record_model_claim(
+    provenance: dict[str, str],
+    field: str,
+    label: str,
+    location: str | tuple[str, ...] | None,
+    text: str | None = None,
+) -> None:
+    """Record :func:`model_claim` in *provenance* under *field*, as today's
+    entry.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    record_legacy_claim(provenance, *model_claim(field, label, location, text))
+
+
 def record_key_claims(
     provenance: dict[str, str],
     field_name: str,
@@ -135,6 +162,19 @@ def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim
     )
 
 
+def inferred_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim Pitloom composed from what *source* holds, which states no
+    such value: ``sbom-tool``, ``synthesized``, ``inferred``."""
+    return cm.Claim(
+        field=field,
+        source=source,
+        asserter=cm.SBOM_TOOL,
+        method=cm.SYNTHESIZED,
+        technique=technique,
+        basis=cm.INFERRED,
+    )
+
+
 def tensor_sum_claim(source: cm.SourceRef) -> cm.Claim:
     """The parameter count as the sum of the elements of the tensor shapes
     read at *source*."""
@@ -168,6 +208,12 @@ def array_length_claim(
     return measured_claim(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
 
 
+def cut_claim(claim: cm.Claim) -> cm.Claim:
+    """*claim* for a value of which only the start is kept (``Change:
+    cut``)."""
+    return dataclasses.replace(claim, change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+
+
 def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     """The names of the members of the archive *label*, read from its
     listing: no location (what was listed is told by the field); *cut*:
@@ -175,7 +221,7 @@ def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     claim = stated_claim("properties.archive_contents", content_source(label))
     if not cut:
         return claim
-    return dataclasses.replace(claim, change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+    return cut_claim(claim)
 
 
 def archive_member_count_claim(label: str) -> cm.Claim:

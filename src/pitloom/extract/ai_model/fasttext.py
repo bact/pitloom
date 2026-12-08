@@ -20,10 +20,18 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import (
+    TECHNIQUE_FORMAT_IMPLIED,
+    content_source,
+    inferred_claim,
+    measured_claim,
+    record_key_claims,
+    record_model_claim,
+)
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.fasttext_layout import (
     MAXN_RESET_VERSION,
@@ -243,6 +251,19 @@ def _extract_fasttext_labels(model: Any) -> list[str]:
     return list(labels or ())
 
 
+def _record_looked_up(
+    provenance: dict[str, str], field: str, label: str, location: str
+) -> None:
+    """Record that *field* is the word for a code the file *label* stores
+    at *location* (``args/model``): looked up, not read as written. Today's
+    entry names the place with a dot."""
+    claim = measured_claim(
+        field, content_source(label, location), TECHNIQUE_CODE_LOOKUP
+    )
+    form = LegacyForm(field=location.replace("/", "."))
+    record_legacy_claim(provenance, claim, form)
+
+
 def read_fasttext(model_path: Path) -> AiModelMetadata:
     """Extract metadata from a fastText binary model file.
 
@@ -291,7 +312,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     """
     model, version = _load_fasttext_model(model_path)
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     provenance: dict[str, str] = {}
     quantised = _read_fasttext_quantised(model)
     hyperparameters, args_properties, type_of_model = _extract_fasttext_args(
@@ -325,38 +346,49 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     # Exact per-key provenance: each hyperparameter maps to its own fastText
     # ``args.<name>`` (the dict key is the arg name here).
-    record_dict_field_provenance(
-        provenance, "hyperparameters", hyperparameters, source, location_prefix="args."
+    record_key_claims(
+        provenance,
+        "hyperparameters",
+        hyperparameters,
+        label,
+        location=lambda key: f"args/{key}",
+        text=lambda key: f"args.{key}",
     )
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
-        # A label for the stored flag, as ``type_of_model`` is for args.model;
+        # A word for the stored flag, as ``type_of_model`` is for args.model;
         # not a generated method, since it is one hyperparameter entry, not a
         # property a fragment may replace.
-        provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
+        _record_looked_up(provenance, "quantization", label, "quant_input")
     if type_of_model:
-        provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
+        _record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    provenance["domain"] = provenance_segment(
-        provenance_segment(source, "Field", "args.model"),
-        "Method",
-        "derived_from_format",
+    record_legacy_claim(
+        provenance,
+        inferred_claim(
+            "domain", content_source(label, "args/model"), TECHNIQUE_FORMAT_IMPLIED
+        ),
+        LegacyForm(field="args.model", method="derived_from_format"),
     )
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        provenance["properties.lossName"] = provenance_segment(
-            source, "Field", "args.loss"
-        )
+        _record_looked_up(provenance, "properties.lossName", label, "args/loss")
     if "labels" in properties:
-        provenance["properties.labels"] = provenance_segment(source, "Field", "labels")
+        record_model_claim(
+            provenance, "properties.labels", label, "dictionary", "labels"
+        )
 
     if outputs:
-        provenance["outputs"] = provenance_segment(
-            provenance_segment(source, "Field", "labels (supervised class count)"),
-            "Method",
-            "derived_from_format",
+        record_legacy_claim(
+            provenance,
+            inferred_claim(
+                "outputs", content_source(label, "dictionary"), TECHNIQUE_FORMAT_IMPLIED
+            ),
+            LegacyForm(
+                field="labels (supervised class count)", method="derived_from_format"
+            ),
         )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(

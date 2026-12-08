@@ -23,8 +23,9 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan; PR 3.0 (in part) and PR 3.1 built, not merged (section
-"Built", below). The order follows step 2: every writer first builds
+A plan; PR 3.0 (in part) and PR 3.1 built and merged (PR 699), PR
+3.0a (in part) and PR 3.2 built, not merged (the two "Built" sections,
+below). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
 No release from `main` in between, as for every step.
@@ -113,8 +114,8 @@ string forms of a list location and of each new word;
 
 ## Built: PR 3.0 (in part) and PR 3.1 (2026-12-09)
 
-On the branch `model-reader-typed-claims`, from `main` 4b589ae3, not
-merged. Built before PR 2.3b, as `main` has the shared printer since
+On the branch `model-reader-typed-claims`, from `main` 4b589ae3,
+merged (PR 699). Built before PR 2.3b, as `main` has the shared printer since
 PR 694: `legacy_claim_entry(claim, LegacyForm)` prints today's string
 (the section "Why 3.1 and 3.2 need 2.3b's final shape" above predates
 it).
@@ -176,6 +177,87 @@ fixture reaches (G2, G4, G9, L1, L2, D1 to D4, S2, S3, S4's other
 fields, O3, O4, O8, O9) are pinned by the strings of
 `tests/extract/ai_model/test_model_reader_claims*.py`, whose string
 tests pass on the base tree too and whose facets tests fail there.
+
+## Built: PR 3.0a (in part) and PR 3.2 (2026-12-09)
+
+On the branch `model-reader-claims-rest`, from `main` c0b35115, not
+merged. Output-neutral.
+
+PR 3.2, converted: HDF5 H3, H4 (`Change: cut` when the raw text is
+cut); the model config K1, K2, K3a (`element-count`), K3b to K3d, K4;
+Keras KC1, KT1, KT2; NumPy N2 (`code-lookup`), N3, N4
+(`element-count`); PyTorch Y2, Y4 (`parsed`, `Tool` fickling) and Y3
+(`format-signature`, its first user); PT2 Q1 to Q7, Q10 to Q12;
+fastText T1 to T7; CRFsuite C3, C4, C6, C7. Not converted, by the plan:
+H1, H2, the Keras `keras_version` entry, N1, N5, C1, C2, Q8, Q9, Q13
+(`format_version`, `framework`, `framework_version` and the composed
+type: no claim; the entries go at PR 3.3). No word was registered: the
+techniques `label-summary` and `format-implied` exist already, and
+their names are constants of `extract/ai_model/_content_claims.py`
+(with `record_model_claim`, `inferred_claim`, `cut_claim`). No file of
+`core/claim/` or `core/legacy_entry.py` changed.
+
+Locations as written: HDF5 `/@model_config#<pointer>`,
+`/@training_config#<pointer>`, `/@backend`; Keras
+`config.json#<pointer>`, `config.json#/compile_config/...`,
+`metadata.json#/date_saved`; a layer by its index
+(`/config/layers/<i>/...`); NumPy `header/version[bytes 6-7]`,
+`header/shape`, `header/descr`; fastText `args/<name>`, `quant_input`,
+`dictionary`; CRFsuite `header/type`, `header/num_attrs`,
+`header/num_labels`, `FEAT/num`, `labels`; PT2 the member path, with a
+JSON Pointer for a key of a JSON member.
+
+Where the code and the plan or a ruling differ:
+
+- Q11, Q12: the pointer is `/graph_module/signature/input_specs` (and
+  `output_specs`), where the reader finds the lists; the ruled example
+  wrote `#/signature/input_specs`. The kind taken is in `Note`.
+- PT2 members carry the archive's root folder (`<root>/extra/license`):
+  the real member path, not the path below the root.
+- `Tool` is `fickling==<version>` (the form of `licenseid_tool()`), the
+  name alone when the distribution has no metadata; the ruling's words
+  are "fickling <version>".
+
+Deferred, with the reason:
+
+| Site | What | Why | To |
+|---|---|---|---|
+| X1 | the generated description | prints `Source: Pitloom generator`, a label its claim cannot have, and `LegacyForm` has no label override | 3.3 |
+| X2 | the cut of a name | adds a `Note` to a string after the readers; `core/model_name_cap.py` is held by another branch | 3.3 |
+| C5, P1 | locations `FEAT.num` and the PT2 weights config | step-2 claims, not sites of this list; a change of their location changes no string | not planned |
+| Q5 | the licence's written form | step 7 (question Q6) | step 7 |
+| all | `partial`, `over-reader-*`, `source-malformed`, `format-unsupported`, the `outcome_problems` and `_bounds` changes | no claim here needs them; the outcomes are being changed elsewhere | 3.4 |
+
+PR 3.0a, built: `scripts/content_sweep/_cs_entries.py` (a new file; no
+other file of the sweep changed), run on the `OUT` folder of a finished
+sweep. It reads every entry of every element, whatever its key and
+whether or not the field has a value in the SBOM, in each form apart
+(`fields`, `field`, `legacy`, `comment`, `comment/2`), and reports
+`entry-lost`, `entry-changed` and `entry-added`. Not built: the
+seeded kinds "a source record added" and "a property value removed"
+(the sweep reads `sources` at PR 3.4 and property values at PR 3.5, by
+the last section), and the entry counts in the sweep's own
+`summary.md`.
+
+Proof: as for PR 3.1, 81 pairs (27 fixtures, three configurations),
+SBOM bytes, stdout, stderr and exit code equal; 297 entries on the
+model elements in both trees, equal fixture by fixture; the golden
+file unchanged. Entries of the converted sites the fixtures reach:
+HDF5 6 and Keras 6 (name, type, inputs, `trainable`, `layer_count`,
+and `backend` or `date_saved`), NumPy 10 (N2 3, N3 6, N4 1), PyTorch
+Y2 2, PT2 8, fastText 32 (T1 20, T2 to T7 2 each), CRFsuite 16 (C3 2,
+C4 10, C6 2, C7 2). The sites no fixture reaches (among them H4, KT1,
+KT2, Y3, Y4 and Q1) are pinned by the strings of
+`tests/extract/ai_model/test_model_reader_claims_keras.py` and
+`test_model_reader_claims_formats.py`: the 20 string tests pass on the
+base tree too, the 19 facets tests fail there. The sweep, model cases
+only (`--only 'model-*'`, 112 runs with an SBOM a side): base against
+base and base against the tree, no file differs and no entry moved
+(816 `legacy`, 93 `field`, 816 `comment`, 93 `comment/2` entries on
+the model elements a side); a head copy with one entry removed and one
+changed gives one `entry-lost` and one `entry-changed`, exit 1. No
+dataset element of these runs carries an entry. Not run: the sweep's
+project, wheel and merge cases; Windows and macOS.
 
 ## PR 3.0a: the sweep reads every model entry
 

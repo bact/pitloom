@@ -27,9 +27,16 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from pitloom.core.ai_metadata import record_scalar_property
+from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
-from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    json_pointer,
+    measured_claim,
+    record_key_claims,
+    record_model_claim,
+)
 from pitloom.logging_config import one_line
 
 #: Characters of an unparsed ``model_config`` kept in
@@ -166,9 +173,43 @@ def json_object(raw: str | bytes, what: str) -> dict[str, Any]:
     return parsed
 
 
+class ConfigLayout(NamedTuple):
+    """Where a model config sits in its file, and how its reader treats it.
+
+    Attributes:
+        where: The key path of the model config, as today's entries and a
+            problem name it (``model_config`` in HDF5, ``config`` in
+            ``.keras``).
+        skipped_keys: The keys of its ``config`` that are no hyperparameters.
+        skip_bad_names: Whether a class or model name that is not a string is
+            skipped, reading going on; else reading stops there (HDF5 then
+            keeps the raw text in its place).
+        part: The part of the file that holds the config's JSON, as a claim's
+            location names it: the root attribute ``/@model_config`` in
+            HDF5, the member ``config.json`` in ``.keras``.
+    """
+
+    where: str = "model_config"
+    skipped_keys: tuple[str, ...] = ("name", "layers")
+    skip_bad_names: bool = False
+    part: str = "/@model_config"
+
+    def location(self, *keys: str) -> str:
+        """Where the value at *keys* of the config is: the part, ``#`` and a
+        JSON Pointer (``/@model_config#/config/name``)."""
+        return f"{self.part}#{json_pointer(*keys)}"
+
+
+#: The layout of the ``model_config`` root attribute of an HDF5 model.
+HDF5_LAYOUT = ConfigLayout()
+
+
 def extract_input_from_layers(
-    layers: list[Any], source: str, *, where: str = "model_config"
-) -> tuple[list[dict[str, Any]], str]:
+    layers: list[Any],
+    label: str,
+    provenance: dict[str, str],
+    layout: ConfigLayout = HDF5_LAYOUT,
+) -> list[dict[str, Any]]:
     """Extract the model input shape from a Keras ``config.layers`` list.
 
     Tries each layer in order:
@@ -178,14 +219,13 @@ def extract_input_from_layers(
 
     Args:
         layers: The ``config.layers`` list of the model config.
-        source: Provenance source string (e.g. ``"Source: model.h5"``).
-        where: The key path of the model config, as provenance names it
-            (``model_config`` in HDF5, ``config`` in ``.keras``).
+        label: The model file's name, as read.
+        provenance: Updated in place with the claim of ``inputs``, read at
+            the layer used (its index).
+        layout: Where the model config sits.
 
     Returns:
-        Tuple of ``(inputs, provenance_value)`` where ``inputs`` is a
-        one-element list or empty and ``provenance_value`` is the source
-        description string (empty string when nothing was found).
+        A one-element list, or an empty one when no layer states a shape.
 
     Raises:
         ConfigShapeError: A layer, or its ``config`` or ``build_config``,
@@ -194,47 +234,20 @@ def extract_input_from_layers(
     for i, entry in enumerate(layers):
         layer = _object(entry, f"layers[{i}]")
         if layer.get("class_name", "") == "InputLayer":
-            layer_config = member_object(layer, "config", f"layers[{i}].config")
-            batch_shape = layer_config.get("batch_shape")
-            if batch_shape is not None:
-                prov = provenance_segment(
-                    source,
-                    "Field",
-                    f"{where}.config.layers[InputLayer].config.batch_shape",
-                )
-                return [{"shape": batch_shape}], prov
+            part, key, shown = "config", "batch_shape", "InputLayer"
         else:
-            build = member_object(layer, "build_config", f"layers[{i}].build_config")
-            in_shape = build.get("input_shape")
-            if in_shape is not None:
-                prov = provenance_segment(
-                    source,
-                    "Field",
-                    f"{where}.config.layers[{i}].build_config.input_shape",
-                )
-                return [{"shape": in_shape}], prov
-    return [], ""
-
-
-class ConfigLayout(NamedTuple):
-    """Where a model config sits in its file, and how its reader treats it.
-
-    Attributes:
-        where: The key path of the model config, as provenance and a problem
-            name it (``model_config`` in HDF5, ``config`` in ``.keras``).
-        skipped_keys: The keys of its ``config`` that are no hyperparameters.
-        skip_bad_names: Whether a class or model name that is not a string is
-            skipped, reading going on; else reading stops there (HDF5 then
-            keeps the raw text in its place).
-    """
-
-    where: str = "model_config"
-    skipped_keys: tuple[str, ...] = ("name", "layers")
-    skip_bad_names: bool = False
-
-
-#: The layout of the ``model_config`` root attribute of an HDF5 model.
-HDF5_LAYOUT = ConfigLayout()
+            part, key, shown = "build_config", "input_shape", str(i)
+        shape = member_object(layer, part, f"layers[{i}].{part}").get(key)
+        if shape is not None:
+            record_model_claim(
+                provenance,
+                "inputs",
+                label,
+                layout.location("config", "layers", str(i), part, key),
+                f"{layout.where}.config.layers[{shown}].{part}.{key}",
+            )
+            return [{"shape": shape}]
+    return []
 
 
 @dataclass
@@ -242,7 +255,7 @@ class _Progress:
     """What :func:`_read_model_config` reads into, has read, and has yet to.
 
     Attributes:
-        source: Provenance source string.
+        label: The model file's name, as read.
         hyperparameters: Filled in place.
         inputs: Filled in place.
         properties: Filled in place.
@@ -258,7 +271,7 @@ class _Progress:
             names them.
     """
 
-    source: str
+    label: str
     hyperparameters: dict[str, Any]
     inputs: list[dict[str, Any]]
     properties: dict[str, str]
@@ -274,9 +287,11 @@ class _Progress:
         """The key path of *under*, a path under the model config."""
         return f"{self.layout.where}.{under}"
 
-    def field_at(self, under: str) -> str:
-        """The provenance of a value at *under* in the model config."""
-        return provenance_segment(self.source, "Field", self.key_at(under))
+    def record(self, name: str, *keys: str) -> None:
+        """Record that the field *name* is read at *keys* of the model config."""
+        location = self.layout.location(*keys)
+        text = self.key_at(".".join(keys))
+        record_model_claim(self.provenance, name, self.label, location, text)
 
     def text_at(
         self, parent: dict[str, Any], key: str, under: str
@@ -311,28 +326,32 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
     if layers is None:
         return
     record_scalar_property(done.properties, done.natives, "layer_count", len(layers))
-    done.provenance["properties.layer_count"] = done.field_at("config.layers (count)")
-    new_inputs, inputs_prov = extract_input_from_layers(
-        layers, done.source, where=done.layout.where
+    # Counted by Pitloom, not stated by the file.
+    counted = content_source(done.label, done.layout.location("config", "layers"))
+    record_legacy_claim(
+        done.provenance,
+        measured_claim("properties.layer_count", counted, TECHNIQUE_ELEMENT_COUNT),
+        LegacyForm(field=done.key_at("config.layers (count)")),
     )
-    done.inputs.extend(new_inputs)
-    if inputs_prov:
-        done.provenance["inputs"] = inputs_prov
+    done.inputs.extend(
+        extract_input_from_layers(layers, done.label, done.provenance, done.layout)
+    )
 
 
 def _read_hyperparameters(config: dict[str, Any], done: _Progress) -> None:
-    """The scalar entries of ``config``, each with its provenance."""
+    """The scalar entries of ``config``, each with its claim."""
     for key, val in config.items():
         if key in done.layout.skipped_keys:
             continue
         if isinstance(val, (int, float, bool, str)):
             done.hyperparameters[key] = val
-    record_dict_field_provenance(
+    record_key_claims(
         done.provenance,
         "hyperparameters",
         done.hyperparameters,
-        done.source,
-        location_prefix=done.key_at("config."),
+        done.label,
+        location=lambda key: done.layout.location("config", key),
+        text=lambda key: done.key_at(f"config.{key}"),
     )
     done.lost.remove("hyperparameters")
 
@@ -349,7 +368,7 @@ def _read_names(model_config: dict[str, Any], done: _Progress) -> dict[str, Any]
     if kept:
         done.type_of_model = type_of_model
         if type_of_model:
-            done.provenance["type_of_model"] = done.field_at("class_name")
+            done.record("type_of_model", "class_name")
         done.lost.remove("type_of_model")
 
     config = member_object(model_config, "config", done.key_at("config"))
@@ -360,7 +379,7 @@ def _read_names(model_config: dict[str, Any], done: _Progress) -> dict[str, Any]
     if kept:
         done.name = name
         if name:
-            done.provenance["name"] = done.field_at(f"config.{key}")
+            done.record("name", "config", key)
         done.lost.remove("name")
     return config
 
@@ -386,14 +405,14 @@ def _read_model_config(model_config: dict[str, Any], done: _Progress) -> None:
         in_shape = build.get("input_shape")
         if in_shape is not None:
             done.inputs.append({"shape": in_shape})
-            done.provenance["inputs"] = done.field_at("build_config.input_shape")
+            done.record("inputs", "build_config", "input_shape")
     done.lost.remove("inputs")
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def parse_model_config_object(
     model_config: dict[str, Any],
-    source: str,
+    label: str,
     hyperparameters: dict[str, Any],
     inputs: list[dict[str, Any]],
     properties: dict[str, str],
@@ -415,7 +434,7 @@ def parse_model_config_object(
     - The input shape: an ``InputLayer``'s ``config.batch_shape``, else a
       layer's ``build_config.input_shape``, else the top-level
       ``build_config.input_shape`` -> *inputs*
-    - Per-field source paths -> *provenance*
+    - Per-field claims, printed as today's entries -> *provenance*
 
     *hyperparameters*, *inputs*, *properties* and *provenance* are filled in
     place; *natives*, when given, with the native value of each property
@@ -428,7 +447,7 @@ def parse_model_config_object(
         string); what was read before it is kept.
     """
     done = _Progress(
-        source, hyperparameters, inputs, properties, provenance, layout=layout
+        label, hyperparameters, inputs, properties, provenance, layout=layout
     )
     if natives is not None:
         done.natives = natives
@@ -443,7 +462,7 @@ def parse_model_config_object(
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def parse_model_config(
     raw: str,
-    source: str,
+    label: str,
     hyperparameters: dict[str, Any],
     inputs: list[dict[str, Any]],
     properties: dict[str, str],
@@ -463,5 +482,5 @@ def parse_model_config(
     except ConfigShapeError as exc:
         return None, None, ConfigProblem.of([exc], MODEL_CONFIG_FIELDS)
     return parse_model_config_object(
-        model_config, source, hyperparameters, inputs, properties, provenance, natives
+        model_config, label, hyperparameters, inputs, properties, provenance, natives
     )

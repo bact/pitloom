@@ -23,7 +23,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.core.provenance import provenance_source
 from pitloom.extract.ai_model.hdf5_config import parse_model_config
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
 from tests.extract.ai_model._keras_helpers import ADAM, META, MODEL, SOURCE, read
@@ -161,7 +160,7 @@ def test_hdf5_and_keras_read_one_config_alike(
     inputs: list[dict[str, Any]] = []
     props: dict[str, str] = {}
     prov: dict[str, str] = {}
-    source = provenance_source("m.keras")
+    source = "m.keras"
     type_of_model, name, problem = parse_model_config(
         json.dumps(_SHARED), source, hyper, inputs, props, prov
     )
@@ -195,7 +194,7 @@ def test_an_empty_layers_list_is_a_count_of_zero_for_hdf5_and_keras(
     config = {"class_name": "Sequential", "config": {"name": "m", "layers": []}}
     props: dict[str, str] = {}
     prov: dict[str, str] = {}
-    source = provenance_source("m.h5")
+    source = "m.h5"
     parse_model_config(json.dumps(config), source, {}, [], props, prov)
     meta, messages = read(tmp_path, caplog, config)
     assert messages == []
