@@ -202,6 +202,46 @@ does not exist, and the PyPI address of `six` 1.16.0. A row marked
 Not run: a timeout, 403, 429 or a malformed answer; `hub_dataset_id`;
 the Git route; a lock format other than `uv.lock`.
 
+## Ruled for steps 4 and 6: a field from several keys or sources
+
+Already ruled in [source.md](source.md) ("Rules", 4 and 2): one source
+per claim; a value from several keys of one file is one claim whose
+`Location` lists the keys; one label never stands for several kinds.
+Ruled on the form (owner, 2026-12-08):
+
+- A field that is a table gets an entry per part, as the model readers
+  already write (`hyperparameters.vocab_size`): `urls.Homepage` with the
+  location `project.urls.Homepage`; `extra_data.hf.sha` from the Hub
+  API, `extra_data.hf.tokenizer_class` from `tokenizer_config.json`.
+- One value from several keys of one file is one claim whose location,
+  in the record, is a JSON list:
+  `"location": ["metadata.author", "metadata.author_email"]`. A location
+  of one key stays a string. The comment line joins the keys with a
+  comma; the record is the exact form.
+- One value from two files (`setup.py` and `setup.cfg`; none in 61 runs)
+  is two claims for one field; the reader is extended to take a list
+  there.
+
+Read and run for this ruling (2026-12-08):
+
+- The `fields/2` reader takes one object per field today; a list is
+  reported as `entry-not-object` (`core/claim/_fields.py`). A claim's
+  location is one string (`core/claim/_records.py`). Both change.
+- Every key of the Hub's `extra_data` comes from one source
+  (`extract/remote/huggingface_field.py`, read): the Hub API, the model
+  card or `tokenizer_config.json`; `hf.model_id` and `hf.url` come from
+  no source (the id as given, and an address Pitloom composes).
+- A TOML key and an INI key may hold a comma or a dot
+  (`"Bug Tracker, Issues"` under `[project.urls]` parses; run). So a
+  list written as one string with commas cannot be read back.
+- Today `project.urls` has one entry for the whole table
+  (`Field: project.urls`), and only two labels are used, by their exact
+  spelling: `Source`, else `Homepage`, for the download location, and
+  `Homepage` for the home page (`_document_main_package.py`, read).
+
+Not ruled: how a key that holds a dot is written in a location (a
+quoted part, as TOML writes it, is proposed).
+
 ## Ruled for steps 5 and 6: a lookup that gave nothing
 
 Ruled (owner, 2026-12-08). A fact of the whole run is written once, in
