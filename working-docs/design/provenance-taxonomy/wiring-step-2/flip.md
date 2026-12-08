@@ -99,6 +99,7 @@ below.
 | O-14 | casing | property names snake_case (record keys, field names, setting names); values kebab-case; a reason is `over-` and the setting's name with `_` as `-` | [flip-rulings.md](flip-rulings.md#names-and-words-of-the-run-record) |
 | O-15 | names in `defaults` | Pitloom's field names, as in `fields`; never a property name of one SBOM format | same |
 | O-16 | words of `applies_to` | a closed list of Pitloom's own (words proposed: `file`, `package`, `ai-model`, `dataset`); never a type name of one format | same |
+| O-17 | time limits | a setting like a size limit (`hub_timeout`); reason `over-hub-timeout`; `download-timeout` retired | same |
 
 ## Example: one GGUF model
 

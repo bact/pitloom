@@ -19,6 +19,8 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (the rulings
+for wiring step 3, model readers),
 [wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
 (the plan for wiring step 4, project metadata),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
@@ -230,6 +232,12 @@ mapping targets; none is written into an SBOM.
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
+
+An entry is about a value the SBOM holds (ruled 2026-12-08 and
+2026-12-09): a field that no element carries gets no entry and no
+conflict record, in any area
+([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 
 ## Worked examples
 

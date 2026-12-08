@@ -412,6 +412,7 @@ the content-fact case is written, as below.
 | `refused` | one record for the source, with its reason; for a content fact, `not-measured` with `over-cap` (written today) | `not-measured` only |
 | `failed` | one record for the source, with its reason; for a content fact, `not-measured` with `download-timeout`, `download-network-failed`, `file-unreadable` or `dir-unlistable` | `not-measured` only |
 | `inconclusive` | one record for the source, read and giving no claim, with its reason from the second closed list of [reason.md](reason.md) (`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`); ruled 2026-12-08 | (new) |
+| `partial` | one record for the source, which gave claims while a limit dropped something, with the reason of the limit; ruled 2026-12-08 ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)) | (new) |
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled

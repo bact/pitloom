@@ -218,6 +218,15 @@ these stand.
   Proposed, not ruled: the four words; the ID registry's messages
   already name element kinds (`element_kind`), and where its words
   differ they are to be compared before the build.
+- **O-17, time limits** (2026-12-09). A time limit of a source is a
+  setting like a size limit, with its value and unit (`hub_timeout:
+  30 s`), and its reason follows O-14: `over-hub-timeout`. The reason
+  `download-timeout` is retired, as `over-cap` is. A time limit that
+  only ends the run with an error is not listed (RR-2). Not chosen:
+  one word for every time limit, which leaves the reader to guess
+  the setting. Not built; no claim is written with a time limit
+  today. Proposed, not ruled: `pypi_timeout` for the lookup of a
+  dependency.
 
 Taken while drafting the schemas, not ruled:
 

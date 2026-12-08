@@ -172,6 +172,14 @@ the source kind of that name, and "gate" by the gate for a text match.
 Each name has to be checked against rule 2 of [README.md](README.md)
 (no word in two vocabularies) before the list is agreed.
 
+## Ruled 2026-12-09: a time limit is named for its setting
+
+`download-timeout` is retired. A time limit of a source is a setting
+of the run record, and the reason is `over-` and its name
+(`over-hub-timeout`), as for a size limit
+([flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record),
+O-17). The class stays `limit`. Not built.
+
 ## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
 
 Found while planning the model readers (read in the code by one

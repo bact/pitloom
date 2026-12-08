@@ -229,7 +229,9 @@ its `not-measured` claim ([basis.md](../basis.md#outcome-of-a-source)).
      (`keras_version attribute (major version)`,
      `version (archive_version fallback)`, `(unparsed)`) moves to its own
      key: a fallback to the rule or technique, a part to `Change`, a read
-     status to `Note`.
+     status to `Note`. (Since: the one entry that named a part is
+     dropped with its field,
+     [../wiring-step-3/rulings.md](../wiring-step-3/rulings.md).)
    Not run in the inventory: the Hub, wheel, sdist and environment
    routes; each is listed when its area is wired.
 5. Ruled (owner, 2026-12-08): the records for the facts written nowhere
