@@ -22,10 +22,11 @@ from the closed vocabularies of :mod:`pitloom.core.claim._vocab`; one
 that fits none is in :data:`UNMAPPED_LEGACY` with the reason, never
 forced. :func:`legacy_counts` gives the count of each area.
 
-:func:`pitloom.core.legacy_entry.claim_entry` looks up the ``Method`` and
-``Evidence`` rows (:func:`legacy_lookup`) to check each claim a writer of
-a content fact builds against the old word it writes; nothing else
-Pitloom runs reads this module yet. No output is in the claim form yet.
+:func:`pitloom.core.legacy_entry.legacy_claim_entry`, the printer of an
+area not yet flipped, looks up the ``Method`` and ``Evidence`` rows
+(:func:`legacy_lookup`) to check each claim it prints against the old
+word; nothing else Pitloom runs reads this module yet. The content facts
+are written in the claim form, with no row check.
 
 See also: :mod:`pitloom.core.claim._legacy_methods` (row types),
 :mod:`pitloom.core.claim._legacy_labels` (labels and keys) and
@@ -74,7 +75,8 @@ from pitloom.core.claim._vocab import (
     REASON_DOWNLOAD_TIMEOUT,
     REASON_FILE_UNREADABLE,
     REASON_LFS_POINTER,
-    REASON_OVER_CAP,
+    REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_SIZE_NUMBER_LIMIT,
     RULE_LATEST,
     RULE_RUNNING_ENVIRONMENT,
     SBOM_AUTHOR,
@@ -330,20 +332,24 @@ LEGACY_EVIDENCE: Final[tuple[LegacyMapping, ...]] = (
 )
 
 
-def _reason(legacy: str, new: str) -> LegacyMapping:
+def _reason(legacy: str, new: str, variant: str | None = None) -> LegacyMapping:
     return LegacyMapping(
         family="reason",
         area="cross-cutting",
         legacy=legacy,
         lands_on="reason",
         reason=new,
+        variant=variant,
     )
 
 
-#: The six reason codes (``REASON_CODES``), each the same spelling in the
-#: taxonomy's list (reason.md); the class that groups them is not written.
+#: The six reason codes the old form wrote, each the same spelling in the
+#: taxonomy's list (reason.md) but ``over-cap``, which named two limits:
+#: it is now ``over-`` and the name of the setting that stopped the read.
+#: The class that groups them is not written.
 LEGACY_REASONS: Final[tuple[LegacyMapping, ...]] = (
-    _reason("over-cap", REASON_OVER_CAP),
+    _reason("over-cap", REASON_OVER_DATASET_HASH_SIZE, "the dataset hash cap"),
+    _reason("over-cap", REASON_OVER_SIZE_NUMBER_LIMIT, "a size past 2**53-1"),
     _reason("download-timeout", REASON_DOWNLOAD_TIMEOUT),
     _reason("download-network-failed", REASON_DOWNLOAD_NETWORK_FAILED),
     _reason("lfs-pointer", REASON_LFS_POINTER),

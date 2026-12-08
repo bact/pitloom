@@ -1,6 +1,6 @@
 ---
 # Created: 2026-08-10
-# Last-Modified: 2026-12-03
+# Last-Modified: 2026-12-09
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -237,7 +237,7 @@ asked for `embed-wheel --allow-build`, always pass an explicit
 <sbom-file>` applies, and a clean generated file passes. Its provenance record
 on the main package (`project_url`, `sha256`, `sha256_declared`,
 `release_version`, `wheel_tags` and the like, as an `Annotation` and as
-`Metadata provenance:` comment text) is nothing to fix; equal `sha256` and
+`Metadata provenance:` and `Metadata provenance/2:` comment text) is nothing to fix; equal `sha256` and
 `sha256_declared` are the normal case. `verify-wheel`, `validate-wheel` and
 `embed-wheel` take a local `.whl` file, never a URL (`ERROR: loom <command>: FILE=<file>: not a .whl file [target-wrong-format]`):
 a wheel's own embedded SBOM is a different document from the one Pitloom writes

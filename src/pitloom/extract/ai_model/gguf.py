@@ -247,12 +247,12 @@ def _categorize_gguf_fields(
     record_dict_field_provenance(provenance, "properties", properties, source)
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
-        claim, form = array_length_claim(
+        claim = array_length_claim(
             length_key,
             content_source(label, array_key),
             declared=length_key in loaded.declared,
         )
-        record_claim(provenance, claim, form)
+        record_claim(provenance, claim)
     return hyperparameters, properties
 
 

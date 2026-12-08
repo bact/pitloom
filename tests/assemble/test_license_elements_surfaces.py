@@ -41,9 +41,9 @@ from tests._license_graph import (
     license_value,
     onnx_model,
     project_graph,
-    provenance_fields,
     two_packages,
 )
+from tests.assemble._license_provenance import provenance_fields
 
 from .conftest import _make_dummy_wheel, _make_sdist
 

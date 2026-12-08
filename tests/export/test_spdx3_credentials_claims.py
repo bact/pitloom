@@ -1,0 +1,91 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The credential scan reads the claim form: a claim record under
+``fields`` of a ``fields/2`` statement, an entry of today's form under its
+``legacy``, and the ``Metadata provenance/2:`` comment line, one value one
+fingerprint in each.
+
+See also: tests/export/test_spdx3_credentials_comment.py (today's line).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from pitloom.assemble.spdx3 import _provenance_comment as comment_form
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.core import claim as cm
+from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.provenance import provenance_note
+from pitloom.export._spdx3_credentials import find_graph_credentials
+from pitloom.export._spdx3_credentials._fields import CLAIM_COMMENT_PREFIX
+
+_URL = "https://u:S3CRET@h.example/x"
+_FIELD = "parameter_count"
+
+
+def _claim_provenance() -> dict[str, str]:
+    """A content-fact claim whose source label holds a credential."""
+    found = cm.Claim(
+        field=_FIELD,
+        source=cm.SourceRef(label=_URL, kind=cm.KIND_ARTIFACT_CONTENT),
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        technique=cm.TECHNIQUE_ELEMENT_COUNT,
+        basis=cm.MEASURED,
+    )
+    return {_FIELD: claim_entry(found)}
+
+
+def _annotation(provenance: dict[str, str]) -> dict[str, Any]:
+    return {
+        "spdxId": "urn:n",
+        "contentType": PitloomV2Encoder.content_type,
+        "statement": PitloomV2Encoder().encode(provenance),
+    }
+
+
+def _comment(provenance: dict[str, str]) -> dict[str, Any]:
+    text = comment_form.build_provenance_comment(provenance)
+    assert text is not None and text.startswith(CLAIM_COMMENT_PREFIX)
+    return {"spdxId": "urn:c", "comment": text}
+
+
+def test_the_claim_prefix_is_the_assemblers() -> None:
+    """A drift guard: ``export`` cannot import ``assemble``."""
+    assert CLAIM_COMMENT_PREFIX == comment_form.CLAIM_COMMENT_PREFIX
+
+
+@pytest.mark.parametrize(
+    ("element", "pointer"),
+    [
+        (_annotation, f"/statement/field/{_FIELD}/source"),
+        (_comment, f"/comment/{_FIELD}/source"),
+    ],
+    ids=["record", "comment"],
+)
+def test_a_claim_is_read_in_either_form(element: Any, pointer: str) -> None:
+    findings = find_graph_credentials([element(_claim_provenance())])
+    assert len(findings) == 1
+    found = findings[0]
+    assert (found.pointer, found.value) == (pointer, _URL)
+
+
+def test_both_forms_of_a_claim_state_one_fingerprint() -> None:
+    provenance = _claim_provenance()
+    record = find_graph_credentials([_annotation(provenance)])
+    line = find_graph_credentials([_comment(provenance)])
+    assert [f.fingerprint for f in record] == [f.fingerprint for f in line]
+
+
+def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_split() -> None:
+    dep = f"foo @ {_URL}"
+    provenance = {"declared_constraint": " | ".join([provenance_note(dep)] * 2)}
+    found = find_graph_credentials([_annotation(provenance)])
+    assert {f.pointer for f in found} == {"/statement/legacy/declared_constraint/note"}
+    assert {f.value for f in found} == {dep}

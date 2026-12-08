@@ -27,11 +27,12 @@ from uuid import uuid5
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.creation_info import build_creation_info
 from pitloom.core.creation import CreationMetadata, resolve_source_date_epoch
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.models import PITLOOM_NS, _clear_doc_counters, generate_spdx_id
-from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages import emit
 from pitloom.messages.fragments import DATETIME_MISSING
 
@@ -62,7 +63,8 @@ def _merged_doc_uuid(fragments_dir: Path, names: list[str]) -> str:
 def new_merge_document(fragments_dir: Path, names: list[str]) -> Spdx3JsonExporter:
     """An exporter holding only the merged document's envelope: the
     ``SpdxDocument`` with the ``core`` and ``software`` profiles, and its
-    creation info, the ``Pitloom`` agent and tool. *names* are the fragment
+    creation info, the ``Pitloom`` agent and tool, and the merging run's
+    run record. *names* are the fragment
     files, relative to *fragments_dir*."""
     doc_uuid = _merged_doc_uuid(fragments_dir, names)
     _clear_doc_counters(doc_uuid)
@@ -88,6 +90,11 @@ def new_merge_document(fragments_dir: Path, names: list[str]) -> Spdx3JsonExport
         spdx3.ProfileIdentifierType.software,
     ]
     exporter.add_document(document)
+    # The merging run's own record: it reads no model or dataset, so every
+    # default is in force.
+    add_run_record(
+        exporter, require_spdx_id(document), spdx_ci, MERGED_DOC_NAME, doc_uuid
+    )
     return exporter
 
 

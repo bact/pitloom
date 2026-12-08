@@ -107,7 +107,9 @@ def test_a_sum_records_its_provenance(caplog: pytest.LogCaptureFixture) -> None:
     assert provenance == {
         "name": "n",
         PARAMETER_COUNT_PROVENANCE_KEY: (
-            "Source: m.gguf | Field: tensor_infos | Method: tensor_element_sum"
+            "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+            "Asserter: sbom-tool | Method: derived | "
+            "Technique: tensor-element-sum | Basis: measured"
         ),
     }
     assert logged_warnings(caplog) == []

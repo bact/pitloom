@@ -59,6 +59,12 @@ from pitloom.messages._fragments_merge import (
     NOT_MEASURED_DROPPED_LINE,
     PROPERTY_CONFLICT_LINE,
 )
+from pitloom.messages._fragments_provenance import (
+    FRAGMENT_INVALID_PROVENANCE,
+    RUN_RECORD_MALFORMED_LINE,
+    RUN_RECORD_OUTSIDE_LINE,
+    STATEMENT_KEY_UNKNOWN_LINE,
+)
 from pitloom.messages._fragments_say import (
     READ_STAGES,
     SHOWN_FILES,
@@ -72,7 +78,9 @@ from pitloom.messages._fragments_say import (
     warn_id_conflict,
     warn_property_conflict,
     warn_reference_not_found,
+    warn_run_record,
     warn_same_document,
+    warn_statement_key_unknown,
 )
 from pitloom.messages._loom_sdk import (
     DATASET_REFERENCE_LINE,
@@ -114,6 +122,7 @@ __all__ = [
     "FRAGMENT_HASH_CONFLICT",
     "FRAGMENT_ID_CONFLICT",
     "FRAGMENT_INVALID",
+    "FRAGMENT_INVALID_PROVENANCE",
     "FRAGMENT_LIST_NONE",
     "FRAGMENT_MISSING",
     "FRAGMENT_UNREADABLE",
@@ -150,6 +159,8 @@ __all__ = [
     "REQUIRED_NOT_SPDX_LINE",
     "REQUIRED_SAME_DOCUMENT_LINE",
     "REQUIRED_UNREADABLE_LINE",
+    "RUN_RECORD_MALFORMED_LINE",
+    "RUN_RECORD_OUTSIDE_LINE",
     "SAME_DOCUMENT_LINE",
     "SBOM_DUPLICATE_KEY_LINE",
     "SBOM_GRAPH_ELEMENT_LINE",
@@ -160,6 +171,7 @@ __all__ = [
     "SBOM_UNREADABLE_LINE",
     "SBOM_WRONG_FORMAT",
     "SHOWN_FILES",
+    "STATEMENT_KEY_UNKNOWN_LINE",
     "UNREADABLE_LINE",
     "VALIDATOR_LINE_CHARS",
     "VALIDATOR_PREFIX",
@@ -177,5 +189,7 @@ __all__ = [
     "warn_id_conflict",
     "warn_property_conflict",
     "warn_reference_not_found",
+    "warn_run_record",
     "warn_same_document",
+    "warn_statement_key_unknown",
 ]

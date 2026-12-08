@@ -37,10 +37,11 @@ from pitloom.assemble.spdx3._fragments_props import (
     merge_value,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.assemble.spdx3.provenance import (
-    annotation_fields_statement,
-    provenance_comment_parts,
+from pitloom.assemble.spdx3._provenance_comment import (
+    CLAIM_COMMENT_PREFIX,
+    read_provenance_comment_line,
 )
+from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.provenance import (
     GENERATED_METHODS,
     PROVENANCE_PROPERTY_FIELDS,
@@ -53,28 +54,30 @@ log = logging.getLogger(__name__)
 
 
 def _comment_methods(comment: str | None) -> dict[str, str | None]:
-    """The ``Method`` of each field of the provenance lines in *comment*."""
+    """The ``Method`` of each field of the provenance lines in *comment*,
+    of either form; a claim string has no such word (``None``): no claim
+    says a value was generated."""
     methods: dict[str, str | None] = {}
     for line in (comment or "").split("\n"):
-        for part in provenance_comment_parts(line) or ():
+        found = read_provenance_comment_line(line)
+        if found is None:
+            continue
+        claims = found.prefix == CLAIM_COMMENT_PREFIX
+        for part in found.parts:
             name, sep, source = part.partition(": ")
             if sep:
-                methods[name] = parse_provenance_value(source).get("method")
+                methods[name] = (
+                    None if claims else parse_provenance_value(source).get("method")
+                )
     return methods
 
 
 def _annotation_methods(annotation: spdx3.Annotation) -> dict[str, str | None]:
     """The ``Method`` of each field a Pitloom ``fields`` provenance
-    statement of *annotation* names; empty for any other annotation."""
+    statement of *annotation* names, of either version; empty for any other
+    annotation."""
     parsed = annotation_fields_statement(annotation)
-    if parsed is None:
-        return {}
-    _statement, fields = parsed
-    return {
-        name: entry["method"] if isinstance(entry.get("method"), str) else None
-        for name, entry in fields.items()
-        if isinstance(entry, dict)  # anything else says nothing
-    }
+    return {} if parsed is None else parsed.methods()
 
 
 def _equivalent(old: object, new: object) -> bool:

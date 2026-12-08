@@ -269,10 +269,13 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 )
 
 # Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
-# the six written today, then the provisional names of the cases that
-# have none yet (a reader not run, a file outside the project, a missing
-# library or licence database, access denied).
-REASON_OVER_CAP: Final = "over-cap"
+# the limits, each `over-` and the name of its setting in the run record
+# with `_` as `-` (flip-rulings.md, O-14), then the five other reasons
+# written today, then the provisional names of the cases that have none
+# yet (a reader not run, a file outside the project, a missing library or
+# licence database, access denied).
+REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
+REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
 REASON_DOWNLOAD_TIMEOUT: Final = "download-timeout"
 REASON_DOWNLOAD_NETWORK_FAILED: Final = "download-network-failed"
 REASON_LFS_POINTER: Final = "lfs-pointer"
@@ -287,7 +290,8 @@ REASON_TOOL_MISSING: Final = "tool-missing"
 #: Provisional.
 REASON_ACCESS_DENIED: Final = "access-denied"
 REASONS: Final[tuple[str, ...]] = (
-    REASON_OVER_CAP,
+    REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_DOWNLOAD_TIMEOUT,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_LFS_POINTER,
@@ -388,6 +392,11 @@ SCHEMA_BASE: Final = "https://bact.github.io/pitloom/provenance/"
 #: "Record shape"); a record may leave them unset for its serialiser.
 CONFLICT_KIND: Final = "conflict"
 CONFLICT_SCHEMA: Final = SCHEMA_BASE + "conflict/2"
+
+#: The Annotation kind and schema of a run record: one statement on the
+#: ``SpdxDocument``, its ``setting``, ``default`` and ``scope`` (flip.md, RR-1).
+RUN_KIND: Final = "run"
+RUN_SCHEMA: Final = SCHEMA_BASE + "run/1"
 
 #: Every spelling the owner has not ruled yet.
 PROVISIONAL: Final[frozenset[str]] = frozenset(

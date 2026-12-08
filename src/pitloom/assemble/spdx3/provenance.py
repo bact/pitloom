@@ -35,7 +35,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
     TRANSPARENT_SOURCES,
-    PitloomV1Encoder,
+    PitloomV2Encoder,
     ProvenanceEncoder,
     display_statement,
     encode_display,
@@ -43,6 +43,10 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     is_license_concluded,
     resolve_encoder,
     write_provenance_comment,
+)
+from pitloom.assemble.spdx3._provenance_fields_read import (
+    FieldsAnnotation,
+    fields_annotation,
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SCHEMA_BASE
@@ -79,7 +83,7 @@ __all__ = [
     "VALID_PROVENANCE_FORMATS",
     "ConflictCandidate",
     "EnrichedFieldEntry",
-    "PitloomV1Encoder",
+    "PitloomV2Encoder",
     "ProvenanceEncoder",
     "annotation_fields_statement",
     "build_conflict_annotation",
@@ -287,19 +291,14 @@ def emit_provenance(
 
 def annotation_fields_statement(
     annotation: spdx3.Annotation,
-) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """The statement and its ``fields`` of *annotation* when it is a Pitloom
-    ``fields`` provenance statement (:class:`PitloomV1Encoder`'s schema), else
-    ``None``: text that is no JSON, nests too deeply to read (a base may hold
+) -> FieldsAnnotation | None:
+    """The ``fields`` provenance statement of *annotation*, of either
+    version (``fields/1`` of an earlier run, ``fields/2``), else ``None``:
+    text that is no JSON, nests too deeply to read (a base may hold
     anything), or is another statement is no provenance of fields."""
     try:
         statement = json.loads(annotation.statement or "")
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    if not isinstance(statement, dict) or (
-        statement.get("schema") != PitloomV1Encoder.schema_url
-    ):
-        return None
-    fields = statement.get("fields")
-    return (statement, fields) if isinstance(fields, dict) else None
+    return fields_annotation(statement)

@@ -29,14 +29,18 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
-from tests.assemble.test_fragments_generated import (
+
+# pylint: disable-next=unused-import
+from tests.assemble.test_fragments_generated import (  # noqa: F401
     _MODEL,
     _NS,
     _base,
     _levels,
     _merge,
     _statement,
+    _statement_version,  # autouse: both statement versions
 )
+from tests.provenance_helpers import statement_entries
 
 _GENERATED = "generated_from_labels"
 _DERIVED = "derived_from_format"
@@ -53,7 +57,7 @@ def _fields(annotations: list[dict[str, Any]], fragment: int) -> list[str] | Non
     brought, or ``None`` when the output has no such Annotation."""
     for annotation in annotations:
         if annotation["spdxId"] == f"{_NS}#FA-{fragment}":
-            return sorted(json.loads(annotation["statement"])["fields"])
+            return sorted(statement_entries(json.loads(annotation["statement"])))
     return None
 
 

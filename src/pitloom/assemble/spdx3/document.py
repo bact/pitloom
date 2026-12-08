@@ -57,6 +57,7 @@ from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
+from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import add_ai_models, resolve_ai_model_entity_hits
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_license import attach_main_package_license
@@ -71,6 +72,7 @@ from pitloom.core.document import DocumentModel, document_uuid
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
@@ -130,7 +132,7 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     return _with_canonical_dependencies(doc)
 
 
-# pylint: disable-next=too-many-arguments,too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
 def build(
     doc: DocumentModel,
     merkle_root: str | None = None,
@@ -142,6 +144,7 @@ def build(
     offline: bool = False,
     content_type_method: str = "auto",
     identity_info_due: Callable[[], bool] | None = None,
+    run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements from a :class:`~pitloom.core.document.DocumentModel`.
 
@@ -166,7 +169,10 @@ def build(
     it once. ``doc.acquisition`` (a downloaded archive) adds one provenance
     record on the main package
     (:func:`~pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`),
-    written last so that no other element's id changes for it.
+    written last so that no other element's id changes for it. The run
+    record of *run_settings* (default: every default in force) comes after
+    every other Annotation
+    (:func:`~pitloom.assemble.spdx3._run_record.add_run_record`).
     """
     doc = _prepared(doc)
     metadata = doc.project
@@ -405,6 +411,14 @@ def build(
             encoder=encoder,
         )
 
+    add_run_record(
+        exporter,
+        require_spdx_id(spdx_doc),
+        spdx_ci,
+        metadata.name,
+        doc_uuid,
+        run_settings,
+    )
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
     return _with_recorded_keys(escape_built_display_text(exporter), session)

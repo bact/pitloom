@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,7 +90,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | ONNX | `model_author` metadata property: a comma-separated list | -- | Sum over `graph.initializer` and `graph.sparse_initializer`, subgraphs included |
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
-| Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (header only) |
+| Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (the tensor shapes in the header) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
 In the provenance the values are keyed by their field names, `originators`,
@@ -161,11 +161,12 @@ it labels that too.
 
 - A count read from the file is the sum of the **element** counts of its
   tensors, not bytes: a `[32, 2]` tensor adds 64 whatever its type. It is
-  recorded with `Method: tensor_element_sum`, as is the Hub's: its
+  recorded with `Technique: tensor-element-sum`; the Hub's: its
   `safetensors.total` (or `gguf.total` when there is no `safetensors` field;
-  `safetensors` wins when both exist) is the same sum, computed by the Hub.
-  The provenance reads `Source: Hugging Face Hub | Field: model_info
-  safetensors.total | Method: tensor_element_sum`.
+  `safetensors` wins when both exist) is the same sum, computed by the Hub,
+  and its provenance says so: `Source: Hugging Face Hub | Kind: registry |
+  Location: model_info safetensors.total | Asserter: other-party | Basis:
+  detected`.
 - ONNX counts every tensor in `graph.initializer` and
   `graph.sparse_initializer` and in subgraphs, a tensor stored in an
   external data file by its declared dimensions (the file is not read).
@@ -176,7 +177,7 @@ it labels that too.
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
   none, with the malformed-dimension `WARNING:` below.
-- CRFsuite counts its features (`Method: one_weight_per_feature`): each
+- CRFsuite counts its features (`Technique: element-count`, at `FEAT.num`): each
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
 - A Safetensors file that is one shard of a model gives that file's count,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -225,7 +225,8 @@ declined or fixed entry with its outcome.
 - Fact to record: the SHA-256 is a Git LFS pointer's `oid`, copied from the
   pointer, not computed from bytes Pitloom read
 - Pitloom today: the `oid` as `hashValue`, the `Hash` `comment`, and
-  provenance `Method: lfs_pointer` on the file; no SHA-512
+  a claim in the `field` map of the provenance Annotation (`Technique:
+  pointer-oid | Basis: declared`) on the file; no SHA-512
 - Why imprecise: no property says whether a hash was computed or stated, and
   by whom
 - Proposal: a hash-origin property (computed / stated by a named source)
@@ -277,8 +278,9 @@ declined or fixed entry with its outcome.
   measured from the file system, declared by metadata, a lower bound, not
   measured), and that a hash was deliberately not computed (a file over the
   read cap) and why
-- Pitloom today: the Pitloom provenance `Annotation` (`fields`) and the
-  element `comment` carry `Evidence:` and `Reason:` segments. An omitted
+- Pitloom today: the Pitloom provenance `Annotation` (`fields/2`, the
+  claim records) and the element `comment` (`Metadata provenance/2` line)
+  carry `Basis:` and `Reason:` segments. An omitted
   hash is no `Hash` at all, so an element without one reads as "no hash
   known", not "hash skipped over the cap"
 - Why imprecise: no property says how a value was obtained, or lets an
@@ -328,10 +330,10 @@ declined or fixed entry with its outcome.
   compatible wheels were skipped; the latest release when the URL named
   none), and the release's status (a pre-release, yanked and why)
 - Pitloom today: one provenance record on the main package (the
-  `pitloom/1` `fields` Annotation and the `comment`, as the provenance
+  `pitloom/2` `fields/2` Annotation and the `comment`, as the provenance
   settings say), with `Value:` segments for the URLs, the digests, the
-  tags and the count, `Evidence: measured_read` beside `Evidence:
-  declared` (`Source: PyPI JSON API`) for the two digests, and the release as
+  tags and the count, `Basis: measured` beside `Basis: detected`
+  (`Source: PyPI JSON API`) for the two digests (claim records), and the release as
   `Source: PyPI JSON API | Value: <version>` (`| Normalized-From: <spelling>`
   when the URL spelled the version differently, `Method: latest-release` when
   it named none)
@@ -439,3 +441,54 @@ declined or fixed entry with its outcome.
 - Evidence: `tests/id_registry/test_registry_import_placeholder.py`
 - Status: noted
 - Date: 2026-12-03
+
+### FG-20 Nothing records the settings and defaults a run used
+
+- Format and version: SPDX 3.0.1
+- Element or property: `SpdxDocument` (nearest: `CreationInfo` `comment`,
+  `createdUsing`; neither has a structured form)
+- Fact to record: the settings in force in the run that changed what the
+  SBOM holds (`dataset_hash_size`, `model_extract_size`, `model_reader`:
+  `all` or `safe-only`, `size_number_limit`: `fixed`), also those that could
+  not act on the route, and the defaults a value has when it has no entry of
+  its own (a hash with no entry was measured by Pitloom: asserter `sbom-tool`,
+  method `derived`, technique `content-hash`, basis `measured`, for the
+  element types in `applies_to`: `file`, `model`)
+- Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
+  (id `<namespace>#RunRecord-1`), statement kind `run`, schema
+  `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
+  record equal to the merged document's and keeps a differing one with a
+  `scope` (`namespace`, `elements`); the loom library's fragment has no
+  `SpdxDocument` and none
+- Why imprecise: no property carries run settings or defaults, so a reader
+  of a bare SBOM cannot tell an absent hash from one skipped by a setting,
+  nor the basis of a hash that has no entry
+- Proposal: a way to attach tool settings and per-type defaults to a
+  document or its creation (for example a structured creation property), to
+  SPDX 3.1 [maintainer to add link and wording]
+- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
+  (the run record, RR-1 to RR-8)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-21 A value's source outcomes have no place beside it
+
+- Format and version: SPDX 3.0.1
+- Element or property: any element property filled from a source Pitloom
+  tried (nearest: `comment`, an `Annotation`)
+- Fact to record: what became of each source consulted for a value: used,
+  refused, a reader not run (`reader-not-run`, paired with the setting
+  `model_reader`) or over a limit (`over-model-extract-size`), so a missing
+  value says which source was not read and why
+- Pitloom today: nothing written yet; designed as the `source_outcome` list (proposed, not ruled) of a
+  `fields/2` statement, one string per source, a `used` source no claim cites
+  listed too (PR 2.4); until then an unread model source is a stub with no
+  record of the outcome
+- Why imprecise: no property lists the sources tried and their outcomes;
+  absence of a value cannot state that a source was not read
+- Proposal: with FG-13, a way to record a source outcome on a value or an
+  element, to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
+  ("PR 2.4: two source outcomes")
+- Status: noted
+- Date: 2026-12-09

@@ -21,6 +21,7 @@ from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
+from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import (
     _add_base_model_lineage,
     _build_ai_package,
@@ -46,6 +47,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.run_settings import RunSettings, model_readers_in_force
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.id_registry import (
@@ -302,8 +304,11 @@ def build_model(
     provenance: ProvenanceConfig | None = None,
     enrichment_results: list[EnrichmentResult] | None = None,
     digest: HexDigests | None = None,
+    run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
-    """Assemble a standalone SPDX 3 SBOM for a single AI model file.
+    """Assemble a standalone SPDX 3 SBOM for a single AI model file, with
+    the run record of *run_settings* last (default: every default in
+    force, the model readers as the route's gate has them).
 
     *entity_spdx_id* is the model's *registry* hit, if any. Every id
     *registry* holds for a looked-up type is reserved
@@ -440,6 +445,14 @@ def build_model(
 
     exporter.add_document(spdx_doc)
     exporter.add_sbom(sbom)
+    add_run_record(
+        exporter,
+        require_spdx_id(spdx_doc),
+        spdx_ci,
+        doc_name,
+        doc_uuid,
+        run_settings or RunSettings(model_readers=model_readers_in_force()),
+    )
     escape_built_display_text(exporter)
 
     return exporter

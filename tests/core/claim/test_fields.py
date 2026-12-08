@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.claim import (
     FIELDS_KIND,
     FIELDS_SCHEMA_V1,
@@ -35,7 +35,7 @@ from pitloom.core.claim import (
     parse_fields_statement_v2,
 )
 from pitloom.core.provenance import KNOWN_PROVENANCE_SCHEMAS
-from pitloom.export._spdx3_credentials._fields import PROVENANCE_SCHEMA
+from pitloom.export._spdx3_credentials._fields import NOTE_MAPS
 
 pytestmark = pytest.mark.platform  # reads files of the repository
 
@@ -84,10 +84,10 @@ def _codes(problems: tuple[ClaimProblem, ...]) -> list[tuple[str, str]]:
     ("statement", "version"),
     [
         ({"schema": FIELDS_SCHEMA_V1}, 1),
-        ({"schema": FIELDS_SCHEMA_V2, "fields": {"f": {"evidence": "x"}}}, 2),
+        ({"schema": FIELDS_SCHEMA_V2, "field": {"f": {"evidence": "x"}}}, 2),
         ({"schema": FIELDS_SCHEMA_V2 + "/"}, None),
         ({"schema": 2}, None),
-        ({"kind": FIELDS_KIND, "fields": {}}, None),
+        ({"kind": FIELDS_KIND, "field": {}}, None),
         ([FIELDS_SCHEMA_V2], None),
         (FIELDS_SCHEMA_V2, None),
     ],
@@ -97,23 +97,17 @@ def test_the_version_is_the_schema_alone(statement: object, version: int) -> Non
     assert fields_statement_version(statement) == version
 
 
-def test_the_three_version_1_urls_are_one() -> None:
-    """The version 1 URL has three names; they are one value."""
-    assert FIELDS_SCHEMA_V1 == PitloomV1Encoder.schema_url == PROVENANCE_SCHEMA
+def test_the_version_2_url_has_three_names_and_is_written() -> None:
+    """The version 2 URL has three names; they are one value."""
+    assert FIELDS_SCHEMA_V2 == PitloomV2Encoder.schema_url
+    assert FIELDS_SCHEMA_V2 in NOTE_MAPS
+    assert FIELDS_SCHEMA_V1 in NOTE_MAPS
+    assert FIELDS_SCHEMA_V1 != FIELDS_SCHEMA_V2
 
 
-def test_version_2_is_no_configuration_choice_nor_in_a_message() -> None:
-    assert "pitloom/2" not in KNOWN_PROVENANCE_SCHEMAS
-    assert FIELDS_SCHEMA_V2 not in KNOWN_PROVENANCE_SCHEMAS
-    texts = [
-        *(_ROOT / "src" / "pitloom" / "messages").rglob("*.py"),
-        *(_ROOT / "docs").glob("message-codes*.md"),
-    ]
-    assert texts
-    for path in texts:
-        text = path.read_text(encoding="utf-8")
-        assert "fields/2" not in text, path
-        assert "pitloom/2" not in text, path
+def test_version_2_is_the_only_configuration_choice() -> None:
+    assert KNOWN_PROVENANCE_SCHEMAS == {"pitloom/2"}
+    assert "pitloom/1" not in KNOWN_PROVENANCE_SCHEMAS
 
 
 @pytest.mark.parametrize("name", sorted(_CLAIMS))
@@ -219,7 +213,7 @@ def test_a_statement_reads_its_two_maps() -> None:
     record = claim_record(_FULL)
     parsed = parse_fields_statement_v2(
         _statement(
-            fields={"b": record, "a": {"basis": "declared"}}, legacy={"c": _V1_ENTRY}
+            field={"b": record, "a": {"basis": "declared"}}, legacy={"c": _V1_ENTRY}
         )
     )
     assert not parsed.problems
@@ -241,25 +235,27 @@ BAD_STATEMENTS: dict[str, object] = {
     "v1": {"schema": FIELDS_SCHEMA_V1, "kind": FIELDS_KIND, "fields": {}},
     "not-an-object": [FIELDS_SCHEMA_V2],
     "kind": {"schema": FIELDS_SCHEMA_V2, "legacy": {"c": _V1_ENTRY}},
-    "maps": _statement(fields=[], legacy={}),
-    "key-type": _statement(fields={1: {}, "a": {}}),
-    "entries": _statement(fields={"a": "x", "b": {"evidence": "x"}}, legacy={"c": 1}),
-    "both": _statement(fields={"a": {}}, legacy={"a": _V1_ENTRY}),
-    "record-values": _statement(fields={"a": {"basis": 1}}),
+    "maps": _statement(field=[], legacy={}),
+    "key-type": _statement(field={1: {}, "a": {}}),
+    "entries": _statement(field={"a": "x", "b": {"evidence": "x"}}, legacy={"c": 1}),
+    "both": _statement(field={"a": {}}, legacy={"a": _V1_ENTRY}),
+    "record-values": _statement(field={"a": {"basis": 1}}),
+    "plural-key": {"schema": FIELDS_SCHEMA_V2, "kind": FIELDS_KIND, "fields": {}},
 }
 _STATEMENT_PROBLEMS: dict[str, list[tuple[str, str]]] = {
     "v1": [("statement-schema-wrong", "")],
     "not-an-object": [("statement-schema-wrong", "")],
     "kind": [("statement-kind-wrong", "kind")],
-    "maps": [("map-not-object", "fields"), ("map-empty", "legacy")],
-    "key-type": [("key-not-string", "fields")],
+    "maps": [("map-not-object", "field"), ("map-empty", "legacy")],
+    "key-type": [("key-not-string", "field")],
     "entries": [
-        ("entry-not-object", "fields[0]"),
-        ("legacy-key", "fields[1].key[0]"),
+        ("entry-not-object", "field[0]"),
+        ("legacy-key", "field[1].key[0]"),
         ("entry-not-object", "legacy[0]"),
     ],
-    "both": [("key-in-both-maps", "fields[0]")],
-    "record-values": [("value-not-string", "fields[0].basis")],
+    "both": [("key-in-both-maps", "field[0]")],
+    "record-values": [("value-not-string", "field[0].basis")],
+    "plural-key": [("statement-key-unknown", "")],
 }
 
 

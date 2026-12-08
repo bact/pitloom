@@ -29,6 +29,7 @@ from pitloom.messages._config_place import (
     place_text,
     tables_text,
 )
+from pitloom.messages._field_tables import CAP_WORD
 from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import free_text, plain_text
 
@@ -51,6 +52,15 @@ def keys_text(value: object) -> str:
 #: The configuration lines' fields.
 CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
+        "cap_name": Field(
+            CAP_WORD,
+            plain_text,
+            "<cap>",
+            "the cap's name as the user gives it, a flag's or key's name "
+            "(`max-model-extract-bytes`), or a fixed cap's "
+            "(`canonical-JSON-integer`); the code's variant names the "
+            "run record's setting (`model-extract-size`)",
+        ),
         "config_key": Field(
             PLACE_PATTERN,
             place_text,

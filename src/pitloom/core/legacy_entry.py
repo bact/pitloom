@@ -3,19 +3,24 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Typed claims written as provenance entries of today's form.
+"""Typed claims written as provenance entries, by one of two printers.
 
-A writer of a content fact builds a :class:`~pitloom.core.claim.Claim` and
-gives :func:`claim_entry` a :class:`LegacyForm`, the parts of today's
+An area whose output is flipped writes its claims in the claim form:
+:func:`claim_entry` checks the claim and gives its claim string, marked
+(:class:`~pitloom.core.claim.ClaimText`), which the encoders write under
+``fields`` of a ``fields/2`` statement and on the ``Metadata
+provenance/2:`` comment line; :func:`record_claim` writes it under the
+claim's field. An area made output-neutral first (typed claims still
+printed in today's strings, before the pull request that flips it) gives
+:func:`legacy_claim_entry` a :class:`LegacyForm`, the parts of today's
 string the claim's facets cannot give back (the old ``Method`` word, the
-old ``Field`` text, the old ``Evidence`` level). :func:`claim_entry` is the
-one place the entry's form is chosen: it checks the claim and composes
-today's string through :func:`~pitloom.core.provenance.provenance_source`,
+old ``Field`` text, the old ``Evidence`` level): it checks the claim and
+the legacy mapping's rows and composes today's string through
+:func:`~pitloom.core.provenance.provenance_source`,
 :func:`~pitloom.core.provenance.provenance_segment` and
-:func:`~pitloom.core.evidence.evidence_segment`, so every label and value
-is sanitised as before. :func:`record_claim` writes the entry under the
-claim's field. :func:`relabel_entry` rewrites the source label of an entry
-of either form.
+:func:`~pitloom.core.evidence.evidence_segment`;
+:func:`record_legacy_claim` writes it. :func:`relabel_entry` rewrites the
+source label of an entry of either form.
 
 See also: :mod:`pitloom.core.claim` (the claim model and the legacy
 mapping) and :mod:`pitloom.core.evidence` (:func:`record_fact`, whose
@@ -38,8 +43,11 @@ __all__ = [
     "LegacyForm",
     "NoField",
     "claim_entry",
+    "legacy_claim_entry",
     "record_claim",
+    "record_legacy_claim",
     "relabel_entry",
+    "states_same_fact",
 ]
 
 
@@ -89,6 +97,25 @@ def _agrees(row: cm.LegacyMapping, claim: cm.Claim) -> bool:
     return all(want is None or want == got for want, got in pairs)
 
 
+def states_same_fact(entry: dict[str, str], claim: cm.Claim) -> bool:
+    """Whether *entry*, a parsed entry of today's form, and *claim* state
+    one fact: the same source label, and the entry's ``Method`` and
+    ``Evidence`` words (each when given) each with a legacy mapping row
+    the claim agrees with (as :func:`legacy_claim_entry` checks a claim it
+    prints). A location is not compared: the claim form drops a bracketed
+    qualifier or a "how read" text (P-4)."""
+    source = claim.source
+    if source is None or entry.get("source") != source.label:
+        return False
+    for family, key in (("method", "method"), ("evidence", "evidence")):
+        word = entry.get(key)
+        if word is not None and not any(
+            _agrees(row, claim) for row in cm.legacy_lookup(family, word)
+        ):
+            return False
+    return True
+
+
 def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
     """*claim*'s source, once the claim breaks no rule and agrees with a
     legacy row of *form*'s ``Method`` and of its ``Evidence``.
@@ -119,7 +146,7 @@ def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
     return source.location if form.field is None else form.field
 
 
-def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
+def legacy_claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     """*claim* as today's provenance entry: ``Source`` (the label as read,
     sanitised), ``File`` (the container), ``Field``, ``Method``, ``Value``
     (the claim's value, when it has one), then ``Evidence`` with
@@ -146,7 +173,38 @@ def claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     return entry
 
 
-def record_claim(provenance: dict[str, str], claim: cm.Claim, form: LegacyForm) -> None:
+def record_legacy_claim(
+    provenance: dict[str, str], claim: cm.Claim, form: LegacyForm
+) -> None:
+    """Write *claim* in *provenance* under its field, as
+    :func:`legacy_claim_entry` gives it, replacing what was there.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`legacy_claim_entry`.
+    """
+    provenance[claim.field] = legacy_claim_entry(claim, form)
+
+
+def claim_entry(claim: cm.Claim) -> cm.ClaimText:
+    """*claim* as its provenance entry in the claim form: its claim string,
+    marked (:func:`pitloom.core.claim.claim_text`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The claim breaks a rule
+            of :func:`pitloom.core.claim.claim_problems`, or has no source
+            (every facet checked is a constant of the writer).
+    """
+    problems = cm.claim_problems(claim)
+    if problems:
+        codes = ", ".join(p.code for p in problems)
+        raise InternalError(f"a claim written as an entry breaks: {codes}")
+    if claim.source is None:
+        raise InternalError("a claim entry needs a claim with a source")
+    return cm.claim_text(claim)
+
+
+def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
     """Write *claim* in *provenance* under its field, as
     :func:`claim_entry` gives it, replacing what was there. A fact ranked
     against an entry already held goes through
@@ -156,7 +214,7 @@ def record_claim(provenance: dict[str, str], claim: cm.Claim, form: LegacyForm) 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`claim_entry`.
     """
-    provenance[claim.field] = claim_entry(claim, form)
+    provenance[claim.field] = claim_entry(claim)
 
 
 def relabel_entry(entry: str, old: str, new: str) -> str:

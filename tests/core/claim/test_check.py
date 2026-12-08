@@ -28,6 +28,7 @@ from pitloom.core.claim import _vocab as v
 from pitloom.core.claim._check import (
     SHARED_WORDS,
     claim_problems,
+    default_problems,
     is_kebab_case,
     outcome_problems,
     vocabulary_problems,
@@ -72,7 +73,9 @@ AGENT = Claim(
     basis="inferred",
     tool="agent==1",
 )
-NOT_MEASURED = dataclasses.replace(HASH, basis="not-measured", reason="over-cap")
+NOT_MEASURED = dataclasses.replace(
+    HASH, basis="not-measured", reason="over-dataset-hash-size"
+)
 
 
 def codes_of(problems: tuple[ClaimProblem, ...]) -> tuple[str, ...]:
@@ -265,7 +268,11 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         ("value-not-allowed",),
     ),
     "not-measured-value": (NOT_MEASURED, {"value": "3"}, ("value-not-allowed",)),
-    "reason-declared": (ORIG, {"reason": "over-cap"}, ("reason-not-allowed",)),
+    "reason-declared": (
+        ORIG,
+        {"reason": "over-dataset-hash-size"},
+        ("reason-not-allowed",),
+    ),
     "not-measured-no-reason": (NOT_MEASURED, {"reason": None}, ("reason-missing",)),
     "not-measured-no-claim-reason": (
         NOT_MEASURED,
@@ -310,17 +317,35 @@ def test_bad_claims_break_their_rule(
     assert codes_of(claim_problems(dataclasses.replace(base, **changes))) == expected
 
 
+def test_a_default_has_no_source_and_still_breaks_the_other_rules() -> None:
+    """``default_problems`` leaves ``source-missing`` out, only."""
+    default = dataclasses.replace(HASH, source=None)
+    assert codes_of(claim_problems(default)) == ("source-missing",)
+    assert not default_problems(default)
+    broken = dataclasses.replace(default, method=v.READ)
+    assert "source-missing" in codes_of(claim_problems(broken))
+    rest = default_problems(broken)
+    assert rest
+    assert "source-missing" not in codes_of(rest)
+    assert "method-read-written" in codes_of(rest)
+
+
 @pytest.mark.parametrize(
     ("outcome", "reason", "kind", "expected"),
     [
         ("used", None, "registry", ()),
-        ("refused", "over-cap", "registry", ()),
+        ("refused", "over-dataset-hash-size", "registry", ()),
         ("failed", "download-timeout", "repository", ()),
         ("inconclusive", "several-texts", "package-file", ()),
-        ("used", "over-cap", "registry", ("reason-not-allowed",)),
+        ("used", "over-dataset-hash-size", "registry", ("reason-not-allowed",)),
         ("unavailable", None, "registry", ("outcome-unavailable",)),
         ("failed", None, "registry", ("reason-not-of-outcome",)),
-        ("inconclusive", "over-cap", "registry", ("reason-not-of-outcome",)),
+        (
+            "inconclusive",
+            "over-dataset-hash-size",
+            "registry",
+            ("reason-not-of-outcome",),
+        ),
         ("refused", "several-texts", "registry", ("reason-not-of-outcome",)),
         ("used", None, None, ("kind-missing",)),
     ],

@@ -87,8 +87,7 @@ def record_archive_contents(
     provenance["properties.archive_contents"] = provenance_segment(
         provenance_source(label), "Field", ARCHIVE_FIELD
     )
-    claim, form = archive_member_count_claim(label)
-    record_claim(provenance, claim, form)
+    record_claim(provenance, archive_member_count_claim(label))
     return natives
 
 

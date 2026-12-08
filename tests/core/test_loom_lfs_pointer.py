@@ -105,12 +105,12 @@ def test_a_file_dataset_records_the_oid(project: Path) -> None:
     package = _named(graph, "dataset_DatasetPackage", name)
     assert package["verifiedUsing"] == _oid_hash(name)
     assert _named(graph, "software_File", name)["verifiedUsing"] == _oid_hash(name)
-    assert f"Source: {name} | Method: lfs_pointer" in package["comment"]
+    assert f"Source: {name} | Kind: pointer | Location: oid" in package["comment"]
     _pull(project)
     graph = _run(project / "p.json", lambda: loom.add_dataset(name))
     package = _named(graph, "dataset_DatasetPackage", name)
     assert package["verifiedUsing"] == file_hashes_json(_CONTENT[name])
-    assert "Method: lfs_pointer" not in package.get("comment", "")
+    assert "Kind: pointer" not in package.get("comment", "")
 
 
 def test_a_directory_root_is_the_same_after_a_pull(project: Path) -> None:
@@ -146,7 +146,7 @@ def test_a_model_keeps_its_id_after_a_pull(project: Path, registry: bool) -> Non
 
     before = _model(project / "o.json")
     assert before["verifiedUsing"] == _oid_hash("m.bin")
-    assert "Source: m.bin | Method: lfs_pointer" in before["comment"]
+    assert "Source: m.bin | Kind: pointer | Location: oid" in before["comment"]
     _pull(project)
     after = _model(project / "p.json")
     assert after["verifiedUsing"] == file_hashes_json(_CONTENT["m.bin"])

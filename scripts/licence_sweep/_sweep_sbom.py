@@ -107,6 +107,18 @@ def _keys(fields: Mapping[str, Any]) -> dict[str, str]:
     return {k: short(v) for k, v in sorted(fields.items())}
 
 
+def _licence_keys(statement: dict[str, Any]) -> dict[str, dict[str, str]]:
+    """The provenance keys of each licence field of a fields statement: a
+    fields/2 statement holds them under "legacy" until the licence area
+    writes claims, a fields/1 statement under "fields"."""
+    found: dict[str, dict[str, str]] = {}
+    for entries in (statement.get("fields"), statement.get("legacy")):
+        for name, keys in entries.items() if isinstance(entries, dict) else ():
+            if str(name).startswith("license") and isinstance(keys, dict):
+                found[str(name)] = _keys(keys)
+    return found
+
+
 def _annotations(
     nodes: Iterable[Node],
 ) -> tuple[dict[str, list[str]], dict[str, dict[str, dict[str, str]]]]:
@@ -122,10 +134,7 @@ def _annotations(
         subject = str(node.get("subject"))
         if statement.get("kind") == "conflict" and statement.get("field") == "license":
             conflicts[subject].append(_conflict_line(statement))
-        fields = statement.get("fields")
-        for name, keys in fields.items() if isinstance(fields, dict) else ():
-            if str(name).startswith("license") and isinstance(keys, dict):
-                provenance[subject][str(name)] = _keys(keys)
+        provenance[subject].update(_licence_keys(statement))
     return conflicts, provenance
 
 

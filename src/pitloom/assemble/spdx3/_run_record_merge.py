@@ -1,0 +1,315 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The run records of a merge (RR-3, RR-4, O-11, O-17).
+
+A record reaches only elements that came in with it, and the set follows
+the merge (:class:`RunReach`):
+
+- When a fragment is opened, each of its records is checked
+  (:func:`~pitloom.assemble.spdx3._run_record_check.run_record_is_valid`):
+  a malformed one is left out of the merge, so no default reaches its
+  run's elements, with a ``fragment-invalid/provenance`` line. A valid one
+  is resolved to the elements of its own fragment its scope names, of the
+  kinds its defaults apply to; a scope naming anything else says so and
+  reaches it not. The record is then put on the merged document under
+  ``<document>#RunRecord-<16 hex of the SHA-256 of its statement>``, so
+  two records of one document id that differ never meet as one element,
+  equal ones do in any order, and a merged SBOM merges again.
+- The set holds the elements themselves, not their ids, so it follows a
+  rename (an element kept apart from a holder of its id, a survivor
+  swapped for a better one). A fold whose survivor ends with the hashes
+  both sides held joins the records of the folded element; one whose
+  hashes neither side wrote alone leaves every set, and the hashes a
+  default stood for get their entry written out
+  (:mod:`~pitloom.assemble.spdx3._run_record_write_out`); a hash from a
+  fragment with no record gets none.
+- At the end, records equal scope aside fold into one (the merged
+  document's own when it is among them, else the first by id) reaching
+  each one's elements, and each scope is written from its set: its
+  namespace when every element of its kinds under it is in the set, and
+  the others by id; else every element by id.
+
+See also: :mod:`pitloom.assemble.spdx3._run_record` (the record) and
+:mod:`pitloom.assemble.spdx3.fragments` (the merge).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from typing import Any, Final
+
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
+from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
+from pitloom.assemble.spdx3._run_record import (
+    RUN_RECORD_PREFIX,
+    SCOPE_KEY,
+    default_kinds,
+    run_record_statement,
+    scope_of,
+    under,
+)
+from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
+from pitloom.assemble.spdx3._run_record_write_out import write_out_hashes
+from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.internal_error import reraise_internal
+from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.messages.fragments import warn_run_record, warn_statement_key_unknown
+
+__all__ = ["RunReach", "Touched", "element_hashes", "fold_run_records"]
+
+log = logging.getLogger(__name__)
+
+_DIGEST_CHARS: Final = 16
+
+
+@dataclass
+class Touched:
+    """An element a fold gave hashes its own run did not write (on either
+    side): *before*, the hashes it held before the first such fold when a
+    record of their run reached it (else none), and *covered*, those a
+    folded element brought from a run whose record reached it: the hashes
+    a default stood for."""
+
+    element: spdx3.Element
+    before: frozenset[tuple[str, str]]
+    covered: set[tuple[str, str]] = field(default_factory=set)
+
+
+def element_hashes(element: object) -> frozenset[tuple[str, str]]:
+    """``(algorithm, value)`` of each hash in *element*'s ``verifiedUsing``,
+    the algorithm as the last part of its IRI."""
+    found = set()
+    for digest in getattr(element, "verifiedUsing", None) or ():
+        algorithm = str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1]
+        value = getattr(digest, "hashValue", None)
+        if algorithm and isinstance(value, str):
+            found.add((algorithm, value))
+    return frozenset(found)
+
+
+def _records(
+    objects: Iterable[spdx3.SHACLObject],
+) -> list[tuple[spdx3.Annotation, dict[str, Any]]]:
+    """Every run record of *objects*, with its statement, by id."""
+    found = []
+    for obj in objects:
+        if isinstance(obj, spdx3.Annotation):
+            statement = run_record_statement(obj)
+            if statement is not None:
+                found.append((obj, statement))
+    return sorted(found, key=lambda r: str(r[0].spdxId))
+
+
+def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
+    scope = statement.get(SCOPE_KEY)
+    if not isinstance(scope, dict):
+        return None, set()
+    namespace = scope.get("namespace")
+    listed = scope.get("element")
+    return (
+        namespace if isinstance(namespace, str) else None,
+        {i for i in listed if isinstance(i, str)}
+        if isinstance(listed, list)
+        else set(),
+    )
+
+
+def _reach(
+    statement: Mapping[str, Any], objects: Iterable[spdx3.SHACLObject]
+) -> tuple[list[spdx3.Element], int]:
+    """The elements of *objects* of the record's kinds its scope names, and
+    how many names fall outside *objects* (a listed id none of them has, a
+    namespace none is under)."""
+    kinds = default_kinds(statement)
+    namespace, listed = _scope_parts(statement)
+    elements = [o for o in objects if isinstance(o, spdx3.Element) and o.spdxId]
+    ids = {str(e.spdxId) for e in elements}
+    reached = [
+        e
+        for e in elements
+        if type(e).__name__ in kinds
+        and (
+            str(e.spdxId) in listed
+            or (namespace is not None and under(str(e.spdxId), namespace))
+        )
+    ]
+    outside = len(listed - ids)
+    if namespace is not None and not any(under(i, namespace) for i in ids):
+        outside += 1
+    return reached, outside
+
+
+def _unscoped(statement: Mapping[str, Any]) -> str:
+    """*statement* as canonical JSON, its scope aside (O-11)."""
+    return canonical_json({k: v for k, v in statement.items() if k != SCOPE_KEY})
+
+
+class RunReach:
+    """The elements each run record of a merge reaches, as objects."""
+
+    def __init__(
+        self, objects: Iterable[spdx3.SHACLObject], root_id: str | None
+    ) -> None:
+        objects = list(objects)
+        self.root_id = root_id
+        #: Record id -> the elements it reaches, by object id.
+        self.members: dict[str, dict[int, spdx3.Element]] = {}
+        #: The elements whose values came from a run reaching them.
+        self.covered: set[int] = set()
+        #: The elements a fold mixed hashes into, by object id.
+        self.touched: dict[int, Touched] = {}
+        #: Of the fragment being merged: element -> the records reaching it.
+        self.scoped: dict[int, set[str]] = {}
+        for annotation, statement in _records(objects):
+            reached, _ = _reach(statement, objects)
+            self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
+            self.covered |= {id(e) for e in reached}
+
+    def open_fragment(self, fragment_set: spdx3.SHACLObjectSet) -> None:
+        """Check, resolve and adopt the run records of a fragment about to
+        merge (see the module); warn of a statement this schema cannot
+        read."""
+        objects = list(fragment_set.objects)
+        self.scoped = {}
+        dropped = []
+        for annotation, statement in _records(objects):
+            if not run_record_is_valid(statement):
+                warn_run_record(log, str(annotation.spdxId))
+                dropped.append(annotation)
+                continue
+            reached, outside = _reach(statement, objects)
+            if outside:
+                warn_run_record(log, str(annotation.spdxId), outside)
+            digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
+            if self.root_id is not None:
+                hexdigest = digest.hexdigest()[:_DIGEST_CHARS]
+                annotation.spdxId = f"{self.root_id}#{RUN_RECORD_PREFIX}-{hexdigest}"
+                annotation.subject = self.root_id
+            members = self.members.setdefault(str(annotation.spdxId), {})
+            for element in reached:
+                members[id(element)] = element
+                self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
+        for annotation in dropped:
+            fragment_set.objects.discard(annotation)
+        if dropped:
+            fragment_set.create_index()
+        _warn_unreadable_statements(objects)
+
+    def kept(self, obj: spdx3.SHACLObject) -> None:
+        """*obj* joins the document: its values are its run's."""
+        if id(obj) in self.scoped:
+            self.covered.add(id(obj))
+
+    def fold(
+        self,
+        survivor: spdx3.SHACLObject,
+        obj: spdx3.SHACLObject,
+        before: frozenset[tuple[str, str]],
+        incoming: frozenset[tuple[str, str]],
+    ) -> None:
+        """After *obj* folded into *survivor* (their hashes *before* and
+        *incoming*): join *obj*'s records when the survivor holds what both
+        held, else mark it touched (see the module)."""
+        if not isinstance(survivor, spdx3.Element):
+            return
+        after = element_hashes(survivor)
+        if after in (before, incoming) and before == incoming:
+            for record in self.scoped.get(id(obj), ()):
+                self.members[record][id(survivor)] = survivor
+            return
+        found = self.touched.setdefault(
+            id(survivor),
+            Touched(survivor, before if id(survivor) in self.covered else frozenset()),
+        )
+        if id(obj) in self.scoped:
+            found.covered |= incoming
+
+    def finish(self, exporter: Spdx3JsonExporter) -> None:
+        """Write out the touched elements' hashes, fold the records, and
+        write each scope from its set (see the module)."""
+        present = {id(o) for o in exporter.object_set.objects}
+        root = str(self.root_id)
+        write_out_hashes(
+            exporter,
+            root,
+            [
+                (t.element, set(t.covered) | t.before)
+                for key, t in self.touched.items()
+                if key in present
+            ],
+        )
+        records = _records(exporter.object_set.objects)
+        groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
+        for annotation, statement in sorted(
+            records, key=lambda r: (_scope_parts(r[1])[0] != root, str(r[0].spdxId))
+        ):
+            groups.setdefault(_unscoped(statement), []).append((annotation, statement))
+        gone: set[spdx3.Annotation] = set()
+        for key, group in groups.items():
+            ids: set[str] = set()
+            for annotation, _statement in group:
+                members = self.members.get(str(annotation.spdxId), {})
+                ids |= {
+                    str(e.spdxId)
+                    for k, e in members.items()
+                    if k in present and k not in self.touched
+                }
+            self._write_scope(exporter, key, group, ids)
+            gone.update(annotation for annotation, _ in group[1:])
+        remove_annotations(exporter, gone)
+
+    def _write_scope(
+        self,
+        exporter: Spdx3JsonExporter,
+        key: str,
+        group: list[tuple[spdx3.Annotation, dict[str, Any]]],
+        ids: set[str],
+    ) -> None:
+        """Write on the first record of *group* the scope of *ids*."""
+        survivor, first = group[0]
+        statement = json.loads(key)
+        kinds = default_kinds(statement)
+        of_kinds = {
+            str(o.spdxId)
+            for o in exporter.object_set.objects
+            if isinstance(o, spdx3.Element) and o.spdxId and type(o).__name__ in kinds
+        }
+        namespace = _scope_parts(first)[0] or str(self.root_id)
+        scope = scope_of(namespace, ids, of_kinds)
+        if scope:
+            statement[SCOPE_KEY] = scope
+        survivor.statement = canonical_json(statement)
+
+
+def _warn_unreadable_statements(objects: Iterable[spdx3.SHACLObject]) -> None:
+    """Warn of each ``fields/2`` statement this schema cannot read (a key it
+    has not), by Annotation id, in id order."""
+    for obj in sorted(
+        (o for o in objects if isinstance(o, spdx3.Annotation)),
+        key=lambda a: str(a.spdxId),
+    ):
+        try:
+            statement = json.loads(obj.statement or "")
+        except (ValueError, RecursionError) as exc:
+            reraise_internal(exc)
+            continue
+        is_v2 = (
+            isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA_V2
+        )
+        if is_v2 and fields_annotation(statement) is None:
+            warn_statement_key_unknown(log, str(obj.spdxId))
+
+
+def fold_run_records(exporter: Spdx3JsonExporter, reach: RunReach) -> None:
+    """Finish the run records of a merged document (:meth:`RunReach.finish`)."""
+    reach.finish(exporter)

@@ -33,11 +33,16 @@ HYPERPARAMETER_PROPERTY = "ai_hyperparameter"
 
 STATEMENT_KIND = "kind"
 FIELDS_KIND = "fields"
+#: Version 1 of the fields statement: its one map.
 FIELDS_MAP = "fields"
+#: Version 2: the claim records (a name is singular), and the entries of
+#: today's form.
+CLAIMS_MAP = "field"
+LEGACY_MAP = "legacy"
 METADATA_KIND = "artifact-metadata"
 METADATA_MAP = "metadata"
 #: A provenance comment line (``Metadata provenance: key: text; key: text``);
-#: the optional ``/2`` is the marker of a later version of the strings.
+#: the ``/2`` line holds the claim strings (``Source: x | Kind: y | ...``).
 COMMENT_PREFIX = re.compile(r"^Metadata provenance(?:/\d+)?: ")
 #: Where one entry of a comment line starts: ``key: Source: ``.
 COMMENT_ENTRY = re.compile(r"(?:^|; )([A-Za-z0-9_.\-]+): (?=Source: )")

@@ -35,7 +35,11 @@ from pitloom.core.lfs_pointer import (
     LfsPointer,
     parse_lfs_pointer,
 )
-from pitloom.core.model_extract_limit import require_max_model_extract_bytes
+from pitloom.core.model_extract_limit import (
+    MAX_MODEL_EXTRACT_BYTES_KEY,
+    require_max_model_extract_bytes,
+)
+from pitloom.core.run_settings import SETTING_MODEL_EXTRACT_SIZE
 from pitloom.core.temp_dirs import registered_temp_dir
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
@@ -152,7 +156,12 @@ class _Scratch:
         self.guard = guard
         self.wheel = wheel
         self.max_bytes = max_bytes
-        self.ceiling = Cap(max_bytes, "byte", "max-model-extract-bytes")
+        self.ceiling = Cap(
+            max_bytes,
+            "byte",
+            MAX_MODEL_EXTRACT_BYTES_KEY,
+            setting=SETTING_MODEL_EXTRACT_SIZE,
+        )
         self.budget_cap = Cap(
             BUDGET_FACTOR * max_bytes, "byte", "per-wheel model-scan budget"
         )

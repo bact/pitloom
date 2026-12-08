@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,12 +18,11 @@ on the flip, as recorded),
 [basis.md](../basis.md), [reason.md](../reason.md), [method.md](../method.md),
 [../evidence-levels.md](../../evidence-levels.md).
 
-Status (2026-12-08): a plan from a read-only inventory of the code. PR 2.0
-(679), PR 2.1 (680) and PR 2.2 (681,
-[typed-claims.md](typed-claims.md)) are merged;
-nothing a user sees has changed. PR 2.3a (the schema markers) is built in
-this pull request; PR 2.3b and PR 2.4 are designed in [flip.md](flip.md), not
-built. Line numbers and
+Status (2026-12-09): a plan from a read-only inventory of the code. PR 2.0
+(679), PR 2.1 (680), PR 2.2 (681,
+[typed-claims.md](typed-claims.md)) and PR 2.3a (683) are merged. PR 2.3b
+(content facts in the claim form, the run record) is built in this pull
+request, not merged; PR 2.4 is designed in [flip.md](flip.md), not built. Line numbers and
 counts are as read on the day of the inventory; check them again before use.
 
 ## Scope
@@ -172,8 +171,8 @@ its `not-measured` claim ([basis.md](../basis.md#outcome-of-a-source)).
 | 2.0 | the problem record; the read side learns the new keys; the gaps of the legacy mapping; a test that `minimal` keeps the same entries | none | merged (679) |
 | 2.1 | a sweep script on the machinery of `scripts/licence_sweep` (`scripts/content_sweep`), with a baseline note | none | merged (680) |
 | 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | merged (681) |
-| 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | built in this pull request ([flip](flip.md)) |
-| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | designed ([flip](flip.md)) |
+| 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | merged (683) |
+| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | built, not merged ([flip](flip.md)) |
 | 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | designed ([flip](flip.md)) |
 
 ## The sweep

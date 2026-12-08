@@ -28,10 +28,21 @@ from pitloom.messages._over_cap import (
     KEY_LINE,
     MODEL_LINE,
     OVER_CAP,
+    OVER_CAP_DATASET_HASH_SIZE,
+    OVER_CAP_MODEL_EXTRACT_SIZE,
+    OVER_CAP_SIZE_NUMBER_LIMIT,
     PACKAGE_KEY_LINE,
     Cap,
 )
-from pitloom.messages._types import Line
+from pitloom.messages._types import Line, Message
+
+#: The variant a cap set by a setting of the run record is said by
+#: (:attr:`~pitloom.messages.files.Cap.setting`).
+_VARIANTS: dict[str, Message] = {
+    "dataset_hash_size": OVER_CAP_DATASET_HASH_SIZE,
+    "model_extract_size": OVER_CAP_MODEL_EXTRACT_SIZE,
+    "size_number_limit": OVER_CAP_SIZE_NUMBER_LIMIT,
+}
 
 #: The LogRecord attribute holding the (cap, outcome) of an over-cap warning.
 _OVER_CAP_ATTR = "pitloom_over_cap"
@@ -69,7 +80,8 @@ def warn_over_cap(
     key: str | None = None,
     package: str | None = None,
 ) -> None:
-    """The one ``WARNING:`` for an input over *cap*, ``[over-cap]``:
+    """The one ``WARNING:`` for an input over *cap*, ``[over-cap]`` (the
+    variant of its setting, :attr:`Cap.setting`):
     *where* names the input (escaped), after its key, after *package* and
     its key (a dependency's input; never a model's), or after the model's
     format (:attr:`Cap.model_format`); *outcome* says what was read and
@@ -84,12 +96,21 @@ def warn_over_cap(
     """
     line, values = _cap_line(cap, where, package)
     values.update(cap.reason_values(), outcome=outcome)
+    message = OVER_CAP if cap.setting is None else _VARIANTS[cap.setting]
+    if message is not OVER_CAP:
+        (variant,) = message.lines
+        shape = variant.template.replace("%(cap_name)s", "%(purpose)s")
+        if shape.replace(f"-{cap.unit} ", "-%(unit)s ") != line.template:
+            raise InternalError(f"the cap of {cap.setting!r} is said in another line")
+        line = variant
+        values["cap_name"] = values.pop("purpose")
+        del values["unit"]  # written out in the variant's line
     if key is None:
         key = where if package is None else f"{package}\n{where}"
     seen = f"over-cap:{cap.purpose}:{key}" if once else None
     emit(
         log,
-        OVER_CAP,
+        message,
         logging.WARNING,
         line=line,
         once=seen,

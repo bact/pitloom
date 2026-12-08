@@ -1,0 +1,109 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The rules a run record read from a fragment must meet before a merge
+adopts it: the keys of ``run/1`` and no other (an old plural key, such as
+``settings``, is malformed: the schema is unreleased, so no alias), each
+setting a known name with a value of its shape, each default a known
+field's claim that the default check passes with ``applies_to`` from the
+closed list, and a scope of a namespace and a list of ids.
+
+See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
+:mod:`pitloom.assemble.spdx3._run_record` (the writer).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import Any, Final
+
+from pitloom.core import claim as cm
+from pitloom.core.evidence import VERIFIED_USING_FIELD
+from pitloom.core.run_settings import (
+    APPLIES_TO_WORDS,
+    MODEL_READERS_ALL,
+    MODEL_READERS_SAFE_ONLY,
+    SETTING_DATASET_HASH_SIZE,
+    SETTING_FIXED,
+    SETTING_MODEL_EXTRACT_SIZE,
+    SETTING_MODEL_READER,
+    SETTING_SIZE_NUMBER_LIMIT,
+)
+
+__all__ = ["run_record_is_valid"]
+
+_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
+_SCOPE_KEYS: Final = frozenset({"namespace", "element"})
+_SIZE: Final = re.compile(r"[0-9]{1,20} B")
+#: The shape of each setting's value.
+_SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
+    SETTING_DATASET_HASH_SIZE: _SIZE,
+    SETTING_MODEL_EXTRACT_SIZE: _SIZE,
+    SETTING_MODEL_READER: re.compile(f"{MODEL_READERS_ALL}|{MODEL_READERS_SAFE_ONLY}"),
+    SETTING_SIZE_NUMBER_LIMIT: re.compile(SETTING_FIXED),
+}
+#: The fields a default may be written for.
+_DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+#: The longest id or namespace a scope may name, in characters.
+_MAX_ID_CHARS: Final = 2048
+
+
+def _settings_valid(setting: object) -> bool:
+    if not isinstance(setting, dict):
+        return False
+    return all(
+        isinstance(value, str)
+        and name in _SETTING_VALUES
+        and _SETTING_VALUES[name].fullmatch(value) is not None
+        for name, value in setting.items()
+    )
+
+
+def _default_valid(name: object, record: object) -> bool:
+    if name not in _DEFAULT_FIELDS or not isinstance(record, dict):
+        return False
+    words = record.get("applies_to")
+    if not (
+        isinstance(words, list)
+        and words
+        and words == sorted(set(words))
+        and all(isinstance(w, str) and w in APPLIES_TO_WORDS for w in words)
+    ):
+        return False
+    rest = {k: v for k, v in record.items() if k != "applies_to"}
+    parsed = cm.parse_claim_record(rest, field=str(name))
+    return not parsed.problems and not cm.default_problems(parsed.claim)
+
+
+def _one_id(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= _MAX_ID_CHARS
+        and value.isprintable()
+        and value.isascii()
+    )
+
+
+def _scope_valid(scope: object) -> bool:
+    if not isinstance(scope, dict) or set(scope) - _SCOPE_KEYS:
+        return False
+    if "namespace" in scope and not _one_id(scope["namespace"]):
+        return False
+    listed = scope.get("element", [])
+    return isinstance(listed, list) and all(_one_id(i) for i in listed)
+
+
+def run_record_is_valid(statement: Mapping[str, Any]) -> bool:
+    """Whether *statement*, a ``run/1`` statement read from a fragment,
+    meets the rules of the module."""
+    if set(statement) - _KEYS or statement.get("kind") != cm.RUN_KIND:
+        return False
+    defaults = statement.get("default")
+    if not _settings_valid(statement.get("setting")) or not isinstance(defaults, dict):
+        return False
+    if not all(_default_valid(name, record) for name, record in defaults.items()):
+        return False
+    return "scope" not in statement or _scope_valid(statement["scope"])

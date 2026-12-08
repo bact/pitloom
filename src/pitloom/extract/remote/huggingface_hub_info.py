@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import LegacyForm, record_claim
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     REPOSITORY_OWNER_METHOD,
@@ -27,7 +27,6 @@ from pitloom.core.model_originators import (
 )
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_PROVENANCE_KEY,
-    TENSOR_ELEMENT_SUM_METHOD,
     ParameterCountRejected,
     stated_parameter_count,
 )
@@ -100,11 +99,7 @@ def hub_producer_and_count(
         warn_parameter_count(_log, exc, where, "huggingface")
         return HubProducer(originators, supplier, None)
     if count is not None:
-        record_claim(
-            provenance,
-            _stated_count_claim(field),
-            LegacyForm(TENSOR_ELEMENT_SUM_METHOD),
-        )
+        record_claim(provenance, _stated_count_claim(field))
     return HubProducer(originators, supplier, count)
 
 

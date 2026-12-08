@@ -45,7 +45,8 @@ _OWNER_PROVENANCE = (
     "Source: Hugging Face Hub | Field: model_info author | Method: repository_owner"
 )
 _COUNT_PROVENANCE = (
-    "Source: Hugging Face Hub | Field: model_info {} | Method: tensor_element_sum"
+    "Source: Hugging Face Hub | Kind: registry | Location: model_info {} | "
+    "Asserter: other-party | Basis: detected"
 )
 _ST_COUNT = _COUNT_PROVENANCE.format("safetensors.total")
 _SKIPPED = "parameter count not recorded"
@@ -182,10 +183,11 @@ def test_the_owner_and_count_reach_the_sbom() -> None:
     assert {h["key"]: h["value"] for h in package["ai_hyperparameter"]}[
         "parameters"
     ] == "7"
-    # All three entries survive `minimal`: each carries a Method.
+    # All three entries survive `minimal`: the count is a claim (second line).
     lines = package["comment"].split("\n")
     assert lines[0] == PARAMETER_COUNT_NOTE
-    assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[1]
+    assert lines[2].startswith("Metadata provenance/2: ")
+    assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[2]
     assert f"{ORIGINATORS_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
     assert f"{SUPPLIER_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
 

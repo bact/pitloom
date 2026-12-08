@@ -126,7 +126,11 @@ def test_provenance_cites_where_each_value_came_from(
         # the header's own num_features is always 0
         "properties.num_features": f"{src} | Field: FEAT.num",
         "properties.num_labels": f"{src} | Field: header.num_labels",
-        "parameter_count": f"{src} | Field: FEAT.num | Method: one_weight_per_feature",
+        "parameter_count": (
+            f"{src} | Kind: artifact-content | Location: FEAT.num | "
+            "Asserter: sbom-tool | Method: derived | Technique: element-count | "
+            "Basis: measured"
+        ),
     }
 
 

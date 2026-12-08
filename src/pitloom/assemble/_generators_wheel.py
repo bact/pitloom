@@ -45,6 +45,7 @@ from pitloom.core.inert_options import WHEEL, settle_inert
 from pitloom.core.models import merkle_root_of_files
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.run_settings import model_readers_in_force
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.core.wheel_dist_info import require_wheel_file
 from pitloom.extract.binary import find_phantom_dependencies
@@ -343,7 +344,7 @@ def generate_wheel_sbom_with_metadata(
         merkle_root=merkle_root_of_files(project_files),
         sbom_type=spdx3_bindings.software_SbomType.analyzed,
         registry=resolved_registry,
-        **cfg.assemble_options,
+        **cfg.wheel_assemble_options(model_readers_in_force(trust_model_files is True)),
     )
 
     # Before the registry is written: a refused SBOM leaves it unchanged.

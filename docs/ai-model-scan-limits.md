@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,7 +29,7 @@ the project or wheel. A cap reads as every cap Pitloom applies does:
 | What you see | Cause | Section |
 | :----------- | :---- | :------ |
 | An `ai_AIPackage` named after its file (`weights` for `weights.gguf`) and nothing else, plus one `INFO:` | Wheel scan, format not read without `--trust-model-files` | [Formats gated in wheels](#formats-gated-in-wheels) |
-| Same, plus `WARNING: ... max-model-extract-bytes cap; metadata not read` | File larger than `max-model-extract-bytes` | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
+| Same, plus `WARNING: ... max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]` | File larger than `max-model-extract-bytes` | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus `WARNING: FILE=<wheel>: larger than the N-byte per-wheel model-scan budget cap; ...` | The wheel's total budget is spent | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus another `...; metadata not read` line | A bound inside the file was exceeded | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | A model, or a model listed in a project's build file list, from a Git URL, or a model in a wheel from a PyPI URL: an `ai_AIPackage` with name, format and hash only, plus one `INFO: ... listed without metadata ... [reader-unsafe/remote]` | fastText, GGUF, HDF5, ONNX or PyTorch reader not run on a download | [Formats gated for a download](#formats-gated-for-a-download) |

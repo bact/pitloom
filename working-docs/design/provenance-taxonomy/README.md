@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -175,12 +175,21 @@ mapping targets; none is written into an SBOM.
    form stays one capitalised word (`Source`, `Method`), a numbered one
    as it is (`Resolution-1`). A part of a field name quoted from a source
    keeps the source's spelling (`properties.tokenizer.ggml.tokens.length`).
-   Not built: the JSON form of a claim on `main` still writes hyphens
-   (`normalized-from`, `resolution-1`; `core/claim/_string.py`); it
-   changes with `fields/2`. That a numbered key becomes `resolution_1`
-   there follows from the rule and was not asked on its own. Not taken:
-   kebab-case for field names too (the owner's first answer that day,
-   withdrawn by the owner for this rule).
+   Settled: the JSON form of a claim has single-word keys (`source`,
+   `technique`, ...) and numbered keys as lists (`resolution: [...]`), so no
+   key needs an underscore; the setting names and `applies_to` are
+   snake_case. Not taken: kebab-case for field names too (the owner's first
+   answer that day, withdrawn by the owner for this rule).
+
+   **A name is singular** (ruled 2026-12-09): a Pitloom key is singular,
+   snake_case, also when it holds a list or a map (`field`, `setting`,
+   `default`, `model_reader`, `scope.element`). The scope is every key
+   Pitloom writes into the SBOM: provenance field keys and the keys of its
+   JSON records. Python attributes are renamed only where a key is taken
+   from the attribute name; config keys, CLI flags and stdout keys stay.
+   Each key changes in its own area's output-change PR, so keys of areas
+   not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
+   `fields/1` keep their spelling until then.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.

@@ -18,10 +18,10 @@ empty when there is none: each names its code, the rule it breaks
 the value. Nothing is raised: a parsed fragment can break any rule, and
 the caller decides what to do with it.
 
-Pitloom runs :func:`claim_problems` on each claim a writer of a content
-fact builds (:func:`pitloom.core.legacy_entry.claim_entry` refuses one
-with a problem); nothing Pitloom runs calls the other checks yet. No
-output is in the claim form yet.
+Pitloom runs :func:`claim_problems` on each claim a writer builds (both
+printers of :mod:`pitloom.core.legacy_entry` refuse one with a problem),
+and :func:`default_problems` on the run record's default; nothing Pitloom
+runs calls the other checks yet.
 
 See also: :mod:`pitloom.core.claim._check_conflict` (the rules of a
 conflict record), :mod:`pitloom.core.claim._defaults` (the defaults the
@@ -60,6 +60,7 @@ __all__ = [
     "ALLOWED_PAIRS",
     "SHARED_WORDS",
     "claim_problems",
+    "default_problems",
     "is_kebab_case",
     "outcome_problems",
     "vocabulary_problems",
@@ -332,6 +333,16 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     if claim.tool is not None and change_tool not in (None, claim.tool):
         problems.append(problem("tool-differs", "tool"))
     return tuple(problems)
+
+
+def default_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
+    """The rules a default of the run record breaks: those of
+    :func:`claim_problems`, but a default has no source (it holds for
+    every element of its types, flip.md O-2), so ``source-missing`` is not
+    one."""
+    return tuple(
+        found for found in claim_problems(claim) if found.code != "source-missing"
+    )
 
 
 def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:

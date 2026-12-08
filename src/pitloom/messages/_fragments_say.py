@@ -60,6 +60,12 @@ from pitloom.messages._fragments_merge import (
     NOT_MEASURED_DROPPED_LINE,
     PROPERTY_CONFLICT_LINE,
 )
+from pitloom.messages._fragments_provenance import (
+    FRAGMENT_INVALID_PROVENANCE,
+    RUN_RECORD_MALFORMED_LINE,
+    RUN_RECORD_OUTSIDE_LINE,
+    STATEMENT_KEY_UNKNOWN_LINE,
+)
 from pitloom.messages._types import Line, Message
 
 #: The stage of a fragment read: the bytes (``read``), their JSON
@@ -349,4 +355,40 @@ def say_not_measured_dropped(
         spdx_id=spdx_id,
         property=prop,
         provenance_field=provenance_field,
+    )
+
+
+def warn_run_record(
+    log: logging.Logger, spdx_id: str, outside: int | None = None
+) -> None:
+    """The ``WARNING:`` for the run record *spdx_id*: malformed (*outside*
+    ``None``), or naming *outside* elements not of its fragment."""
+    if outside is None:
+        emit(
+            log,
+            FRAGMENT_INVALID_PROVENANCE,
+            logging.WARNING,
+            line=RUN_RECORD_MALFORMED_LINE,
+            spdx_id=spdx_id,
+        )
+    else:
+        emit(
+            log,
+            FRAGMENT_INVALID_PROVENANCE,
+            logging.WARNING,
+            line=RUN_RECORD_OUTSIDE_LINE,
+            spdx_id=spdx_id,
+            number=outside,
+        )
+
+
+def warn_statement_key_unknown(log: logging.Logger, spdx_id: str) -> None:
+    """The ``WARNING:`` for the ``fields`` statement of the Annotation
+    *spdx_id* holding a key its schema has not."""
+    emit(
+        log,
+        FRAGMENT_INVALID_PROVENANCE,
+        logging.WARNING,
+        line=STATEMENT_KEY_UNKNOWN_LINE,
+        spdx_id=spdx_id,
     )

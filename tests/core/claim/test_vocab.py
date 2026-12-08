@@ -65,6 +65,7 @@ _SLOTS: dict[str, frozenset[str]] = {
     "licence slot": frozenset(
         {_vocab.DECLARED_LICENSE_SLOT, _vocab.CONCLUDED_LICENSE_SLOT}
     ),
+    "run record kind and schema": frozenset({_vocab.RUN_KIND, _vocab.RUN_SCHEMA}),
     "conflict record kind and schema": frozenset(
         {_vocab.CONFLICT_KIND, _vocab.CONFLICT_SCHEMA}
     ),

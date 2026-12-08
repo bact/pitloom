@@ -5,8 +5,8 @@
 
 """Tests for the read side of the claim form in the fragment merge: the
 provenance comment's two prefixes, the level test of an entry by its form,
-and the drop of a superseded ``not-measured`` claim; and that a crafted
-version 2 ``fields`` statement is read as today (not at all).
+and the drop of a superseded ``not-measured`` claim; and that a version 2
+``fields`` statement is read by the merge.
 
 See also: tests/assemble/test_fragments_evidence.py (today's form),
 :mod:`pitloom.assemble.spdx3._provenance_comment`.
@@ -57,7 +57,7 @@ _ABSENT_CLAIM = Claim(
     method="derived",
     technique="content-hash",
     basis="not-measured",
-    reason="over-cap",
+    reason="over-dataset-hash-size",
 )
 _NAME_CLAIM = Claim(
     field="name",
@@ -132,7 +132,11 @@ def test_an_entry_is_read_by_the_line_form() -> None:
         (ClaimText("Zzz: x"), "unknown-level", False),
         (_ABSENT, NOT_MEASURED, False),
         ("Source: not-measured.bin | Evidence: declared", NOT_MEASURED, False),
-        ("Source: d | Evidence: not_measured | Reason: over-cap", NOT_MEASURED, True),
+        (
+            "Source: d | Evidence: not_measured | Reason: over-dataset-hash-size",
+            NOT_MEASURED,
+            True,
+        ),
         ({"evidence": NOT_MEASURED}, NOT_MEASURED, True),
         (ClaimText("Zzz: x"), None, True),
         (3, NOT_MEASURED, False),
@@ -241,7 +245,7 @@ def _v2_annotation() -> dict[str, Any]:
     statement = {
         "schema": FIELDS_SCHEMA_V2,
         "kind": FIELDS_KIND,
-        "fields": {"verified_using": claim_record(_ABSENT_CLAIM)},
+        "field": {"verified_using": claim_record(_ABSENT_CLAIM)},
     }
     return {
         "type": "Annotation",
@@ -263,7 +267,8 @@ def test_an_annotation_probe_is_todays_not_measured_text_only(
             "fields": {
                 "name": "Source: not-measured notes",
                 "verified_using": (
-                    "Source: d | Evidence: not_measured | Reason: over-cap"
+                    "Source: d | Evidence: not_measured | "
+                    "Reason: over-dataset-hash-size"
                 ),
             },
             "kind": "fields",
@@ -283,31 +288,36 @@ def test_an_annotation_probe_is_todays_not_measured_text_only(
     assert messages == []
 
 
-def test_a_crafted_version_2_statement_is_read_as_today(
+def test_a_version_2_claim_for_a_superseded_absence_is_dropped(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """No reader of input reads version 2 yet: the merge leaves it as any
-    statement it does not know, and the credential scan reads it as any
-    other Pitloom statement (each string whole, no notes split).
-
-    A credential URL in a version 2 ``note`` is not found: a known gap of
-    the present reader, pinned as it is, not wanted behaviour."""
+    """The merge reads a version 2 statement: its ``not-measured`` claim goes
+    when another fragment gives the value, with the one ``INFO:``, and the
+    statement left empty goes with it."""
     annotation = _v2_annotation()
     dataset, messages, merged = _merge(
         tmp_path,
         caplog,
         [[_dataset(), annotation], [_dataset(verifiedUsing=_HASH)]],
     )
-    assert dataset["@fields"] == ["verified_using"]
-    assert messages == []
-    (kept,) = [e for e in json.loads(merged)["@graph"] if e["type"] == "Annotation"]
-    assert json.loads(kept["statement"]) == json.loads(annotation["statement"])
+    assert dataset["@fields"] == []
+    assert messages == [_info("verifiedUsing", "verified_using")]
+    assert not [e for e in json.loads(merged)["@graph"] if e["type"] == "Annotation"]
+
+
+def test_a_credential_in_a_claim_records_note_is_not_found() -> None:
+    """The credential scan reads each string of a version 2 claim record
+    whole (no notes split); a version 1 entry's notes are split. A
+    credential URL in a version 2 ``note`` is not found: a known gap of the
+    present reader, pinned as it is, not wanted behaviour."""
+    annotation = _v2_annotation()
     url = "https://u:S3CRET@h.example/x"
     statement = json.loads(annotation["statement"])
-    statement["fields"]["verified_using"]["note"] = f"a | {url}"
+    statement["field"]["verified_using"]["note"] = f"a | {url}"
     annotation["statement"] = json.dumps(statement)
     assert not find_graph_credentials([annotation])  # one string: prose
     statement["schema"] = FIELDS_SCHEMA_V1
+    statement["fields"] = statement.pop("field")
     annotation["statement"] = json.dumps(statement)
     found = find_graph_credentials([annotation])  # version 1: notes split
     assert [(one.pointer, one.value) for one in found] == [

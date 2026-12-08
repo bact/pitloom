@@ -18,7 +18,11 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_equal import same_json
-from pitloom.assemble.spdx3.provenance import provenance_comment_parts
+from pitloom.assemble.spdx3._fragments_flip import (
+    newer_fields_statement,
+    one_comment_form,
+)
+from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     is_parameter_count_text,
@@ -120,6 +124,21 @@ def _merge_scalar(
                 describe_value(canonical_val),
             )
             return
+        newer = (
+            newer_fields_statement(canonical_val, dup_val)
+            if pyname == "statement"
+            and isinstance(canonical_val, str)
+            and isinstance(dup_val, str)
+            else None
+        )
+        if newer is not None:
+            log.debug(
+                "Merge: %s holds one fields statement in both versions; "
+                "keeping version 2, which loses nothing.",
+                describe_value(canonical),
+            )
+            setattr(canonical, pyname, newer)
+            return
         if pyname == "name" and _paths_suffix_match(canonical_val, dup_val):
             log.debug(
                 "Merge: %s known as both %r and %r; keeping %r.",
@@ -140,11 +159,12 @@ def _merge_scalar(
 
 def _comment_separator(first: str, second: str) -> str:
     """What joins two comments: a line break when a provenance line
-    (:func:`~pitloom.assemble.spdx3.provenance.provenance_comment_parts`)
+    of either form
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.read_provenance_comment_line`)
     would otherwise share a line with the other comment, ``"; "`` else."""
     if (
-        provenance_comment_parts(first.rpartition("\n")[2]) is not None
-        or provenance_comment_parts(second) is not None
+        read_provenance_comment_line(first.rpartition("\n")[2]) is not None
+        or read_provenance_comment_line(second) is not None
     ):
         return "\n"
     return "; "
@@ -157,7 +177,7 @@ def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -
         return
     if not _is_empty(dup_val) and dup_val != canonical_val:
         separator = _comment_separator(str(canonical_val), str(dup_val))
-        canonical.comment = f"{canonical_val}{separator}{dup_val}"
+        canonical.comment = one_comment_form(f"{canonical_val}{separator}{dup_val}")
 
 
 def _merge_list(

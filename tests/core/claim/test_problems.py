@@ -180,7 +180,7 @@ def test_no_place_or_code_holds_text_of_the_value() -> None:
             {
                 "schema": FIELDS_SCHEMA_V2,
                 "kind": _MARK,
-                "fields": {
+                "field": {
                     _MARK: {_MARK: _MARK, "basis": _MARK, "kind": _MARK},
                     "both": {},
                 },

@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from pitloom import loom
+from tests.provenance_helpers import statement_entries
 
 from .conftest import _relationships
 
@@ -57,9 +58,9 @@ def test_loom_model_hyperparameters() -> None:
         hparam_annotation = next(
             a
             for a in annotations
-            if "hyperparameters.lr" in json.loads(a["statement"])["fields"]
+            if "hyperparameters.lr" in statement_entries(json.loads(a["statement"]))
         )
-        fields = json.loads(hparam_annotation["statement"])["fields"]
+        fields = statement_entries(json.loads(hparam_annotation["statement"]))
         assert set(fields) == {
             "hyperparameters.lr",
             "hyperparameters.epoch",
@@ -103,7 +104,7 @@ def test_loom_set_model_hyperparameters_have_per_key_provenance() -> None:
             if e["type"] == "Annotation" and e.get("subject") == model_id
         ]
         assert len(annotations) == 1
-        fields = json.loads(annotations[0]["statement"])["fields"]
+        fields = statement_entries(json.loads(annotations[0]["statement"]))
         assert set(fields) == {
             "package",
             "hyperparameters.lr",

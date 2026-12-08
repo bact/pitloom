@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 2: the flip (PR 2.3a, PR 2.3b, PR 2.4)
 
-See also: [content-facts.md](content-facts.md)
+See also: [flip-example.md](flip-example.md) (one GGUF model through
+the flip), [content-facts.md](content-facts.md)
 (the step: shipping rule, writers W1 to W9, questions 1 to 9, the
 inventory of limits),
 [typed-claims.md](typed-claims.md) (PR 2.2
@@ -19,9 +20,10 @@ and the choices ruled before the flip),
 rulings as recorded), [basis.md](../basis.md#outcome-of-a-source),
 [reason.md](../reason.md).
 
-Status (2026-12-08): PR 2.0 (679), PR 2.1 (680) and PR 2.2 (681) are merged;
-PR 2.3a (markers only) is built in this pull request; PR 2.3b and PR 2.4 are
-design, not built. This page lists the rulings on
+Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681) and PR 2.3a
+(683) are merged; PR 2.3b is built in this pull request (not merged; the
+points it leaves open are listed under "Built in PR 2.3b, and what it
+leaves" below); PR 2.4 is design, not built. This page lists the rulings on
 the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
 
@@ -54,7 +56,7 @@ below.
 | --- | --- | --- | --- |
 | S-1 | shipping | no release in steps 2 to 9; an area goes output-neutral first, then one PR changes it | CF "How steps 2 to 9 ship" |
 | R-0 | schema version | a second version of the fields schema; the marker picks the parser; no backward compatibility | CF Q1 |
-| R-1 | statement shape | one fields Annotation per element: `fields/2`, maps `fields` (claims) and `legacy` (areas not wired) | "While areas are mixed" |
+| R-1 | statement shape | one fields Annotation per element: `fields/2`, maps `field` (claims) and `legacy` (areas not wired) | "While areas are mixed" |
 | R-2 | comment prefix | a new-form line starts `Metadata provenance/2: ` | "The comment form marks" (its "Still open": settled by R-2s, O-3) |
 | R-2s | short comment | the comment holds only what `minimal` keeps, at every level; user pages say so; the `/2` line only (O-3) | "comment line stays and is short" |
 | R-3 | `minimal` | keeps exactly what it keeps today | "The `minimal` detail keeps" |
@@ -68,28 +70,28 @@ below.
 | W8 | W8 facets | unmeasured size: `file-stat`; directory: `artifact-content`; size over 2**53-1: `not-measured`, `over-size-number-limit` (O-6; TC item 4 said `over-cap`) | TC item 4 |
 | Q6 | dependency hashes | change in the dependencies step | CF Q6 |
 | Q7 | `Budget` | none on `not-measured`; limits go in the run record | CF Q7 |
-| RR-1 | run record | one Annotation on the `SpdxDocument`: `defaults`, `settings` | "from questions 2 and 7" |
+| RR-1 | run record | one Annotation on the `SpdxDocument`: `default`, `setting` (ruled 2026-12-09: singular) | "from questions 2 and 7" |
 | RR-2 | settings rule | listed if and only if a `Reason` can point at it; fixed order, reached or not | "if, and only if" |
 | RR-3 | after a merge | the merging run's record plus one per differing fragment record; a field from another run gets its entry | "Merge: the merged document" |
 | RR-4 | scope | stated, never read from an id: a checked namespace plus the ids that fail | "the scope of a run record is stated" |
 | RR-5 | always | in every SBOM, at every detail level | "every SBOM Pitloom generates" |
 | RR-6 | own statement | `kind` `run`, its own marker; not a fields statement | "a statement of its own" |
 | RR-7 | names | `<what>-<dimension>` with value and unit; a flag may later follow it | "named for what is limited" |
-| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model_readers` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size_number_limit`); step 3 adds `reader_field_limit` and `reader_model_limit` (`fixed`); the default is a record (O-2) and names its element types (O-13); later steps add `network_access` and three more defaults ([measured](../wiring-steps-3-to-6-measured.md)) | "the run record after PR 2.3 and PR 2.4" |
+| RR-8 | content | three settings; sizes exact (`4294967296 B`); `model_reader` `safe-only` or `all`; one default, `verified_using`. Since: four settings after 2.3b and 2.4 (O-6 adds `size_number_limit`); step 3 adds `reader_field_limit` and `reader_model_limit` (`fixed`); the default is a record (O-2) and names its element types (O-13); later steps add `network_access` and three more defaults ([measured](../wiring-steps-3-to-6-measured.md)) | "the run record after PR 2.3 and PR 2.4" |
 | RN | reason | `over-<setting>`; `over-cap` goes; only a limit is named so (O-7) | "names the setting that stopped" |
-| SO | source outcome | `Source \| Kind \| Outcome \| Reason` in the list `sources` of `fields/2`; every outcome but `used`, and a `used` source no claim cites | "the written form of a source outcome" |
+| SO | source outcome | `Source \| Kind \| Outcome \| Reason` in the list `source_outcome` of `fields/2`; every outcome but `used`, and a `used` source no claim cites | "the written form of a source outcome" |
 | M-1 | schema address | `https://bact.github.io/pitloom/provenance/<kind>/<version>` | "leave the host" |
 | M-2 | term namespace | `.../provenance/terms/<term>`, at the last step | "the namespace of the taxonomy's terms" |
 | F-1 | the flip | 2.3a markers only; 2.3b claims, run record, hash default, bracket kinds (claims only, O-4) | "PR 2.3 is two pull requests" |
 | F-2 | PR 2.4 | a model over the extract cap; a model reader not allowed | "PR 2.4 records two" (narrows question 5) |
 | N-1 | network | W5 and W9 over the real network behind a flag (`--network`: in this branch, not merged) | TC item 5 |
-| O-1 | `settings` form | an object, in the alphabetical order of RFC 8785 | O-1 |
-| O-2 | default form | a record, as in `fields`; the check lets it have no source | O-2 |
+| O-1 | `setting` form | an object, in the alphabetical order of RFC 8785 | O-1 |
+| O-2 | default form | a record, as in `field`; the check lets it have no source | O-2 |
 | O-3 | short comment | R-2s shortens the `/2` line only; the old line stays as written | O-3 |
 | O-4 | P-4b in 2.3b | the content-fact claims only: taken as (a) from O-3, not ruled on its own | O-4 |
 | O-5 | setting off the route | listed all the same, with what was in force | O-5 |
 | O-6 | size over 2**53-1 | reason `over-size-number-limit`; setting `size_number_limit`, value `fixed` | O-6 |
-| O-7 | `reader-not-run` | stays, paired with `model_readers` in the docs; only a limit is `over-<setting>` | O-7 |
+| O-7 | `reader-not-run` | stays, paired with `model_reader` in the docs; only a limit is `over-<setting>` | O-7 |
 | O-8 | credential scan | after 2.3a, the new host only; an old-marker statement is not read, silently | O-8 |
 | O-9 | message code | the setting as variant: `[over-cap/model-extract-size]` | O-9 |
 | O-10 | encoder id | `pitloom/2`; `pitloom/1` refused by the existing check | O-10 |
@@ -97,111 +99,15 @@ below.
 | O-12 | variant of the code | only for a cap with a setting in the run record; every other cap keeps the bare `[over-cap]`; the line's text keeps the flag's name | O-12 |
 | O-13 | scope of the hash default | the default names the element types it holds for: a file and a model, not a package | O-13 |
 | O-14 | casing | property names snake_case (record keys, field names, setting names); values kebab-case; a reason is `over-` and the setting's name with `_` as `-` | [flip-rulings.md](flip-rulings.md#names-and-words-of-the-run-record) |
-| O-15 | names in `defaults` | Pitloom's field names, as in `fields`; never a property name of one SBOM format | same |
-| O-16 | words of `applies_to` | a closed list of Pitloom's own (words proposed: `file`, `package`, `ai-model`, `dataset`); never a type name of one format | same |
+| O-15 | names in `default` | Pitloom's field names, as in `field`; never a property name of one SBOM format | same |
+| O-16 | words of `applies_to` | the ID registry's element-kind words plus what it lacks: `file`, `model`, `dataset`, `package`; a word added only when a default needs it; never a type name of one format (ruled 2026-12-09) | same |
+| O-17 | scope of a run record | every record carries its scope, the elements of the run that wrote it; an element of a fragment with no record is in no scope and gets no default (ruled 2026-12-09) | same |
 
 ## Example: one GGUF model
 
-Fixture `tests/fixtures/aimodels/gguf/stories260K.gguf` (W1 parameter count, W3
-three array lengths, two hashes with no entry). Commands, in an empty scratch
-folder, `PYTHONPATH` set to this tree's `src`:
-
-```shell
-printf '[tool.pitloom.provenance]\nformat = "both"\ndetail = "full"\n' > config.toml
-SOURCE_DATE_EPOCH=1767225600 python -m pitloom model --config config.toml \
-  -o before.json tests/fixtures/aimodels/gguf/stories260K.gguf
-```
-
-Exit 0; 11015 bytes; the model's fields statement is 2833 bytes (26 entries),
-its comment 2743 bytes.
-
-**(i) Today. Real output**, trimmed to three of 26 entries (`...`). Statement:
-
-```text
-{"fields":{..."name":{"location":"general.name","source":"stories260K.gguf"},"parameter_count":{"location":"tensor_infos","method":"tensor_element_sum","source":"stories260K.gguf"},..."properties.tokenizer.ggml.tokens.length":{"location":"tokenizer.ggml.tokens","method":"array_length","source":"stories260K.gguf"},...},"kind":"fields","schema":"https://pitloom.dev/provenance/fields/1"}
-```
-
-Comment line (parts of one line):
-
-```text
-Metadata provenance: ...; name: Source: stories260K.gguf | Field: general.name; ...; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Field: tokenizer.ggml.tokens | Method: array_length; ...; parameter_count: Source: stories260K.gguf | Field: tensor_infos | Method: tensor_element_sum
-```
-
-**(ii) After PR 2.3a.** Only the two markers differ, each 11 bytes longer (11037
-bytes): `"schema":"https://bact.github.io/pitloom/provenance/fields/1"`.
-
-**(iii) After PR 2.3b.** Claim parts computed by today's code: the factories
-`tensor_sum_claim` and `array_length_claim`
-(`extract/ai_model/_content_claims.py`), called as `gguf.py` calls them, then
-`claim_record` and `claim_text`. `claim_entry` on the same claims gives today's
-strings exactly. `legacy` is today's entries unchanged;
-`parse_fields_statement_v2` finds no problem. Statement:
-
-```text
-{"fields":{"parameter_count":{"asserter":"sbom-tool","basis":"measured","kind":"artifact-content","location":"tensor_infos","method":"derived","source":"stories260K.gguf","technique":"tensor-element-sum"},..."properties.tokenizer.ggml.tokens.length":{"asserter":"sbom-tool","basis":"measured","kind":"artifact-content","location":"tokenizer.ggml.tokens","method":"derived","source":"stories260K.gguf","technique":"element-count"}},"kind":"fields","legacy":{..."name":{"location":"general.name","source":"stories260K.gguf"},...},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}
-```
-
-Comment: the four content facts leave the old line for a second one (computed
-strings; the split of the lines is a sketch):
-
-```text
-Metadata provenance: ...; name: Source: stories260K.gguf | Field: general.name; ...
-Metadata provenance/2: parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured; ...; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured
-```
-
-**(iv) The run record. A sketch**, drawn by hand from RR-1 to RR-8 and O-1,
-O-2, O-5, O-6, O-13 to O-16 (the two `applies_to` words are
-proposed ones); no builder exists. `settings` is an object in RFC 8785 order
-(O-1), with four settings (O-6 adds `size_number_limit`); `all`: on
-`loom model` no reader is gated, and the setting is listed all the same (O-5).
-The model's two hashes keep no entry, as today; the default now says what that
-means. It is a record with no source (O-2), from the RR-8 string; on that
-string, as first drawn, `claim_problems` reported `source-missing`.
-
-```text
-{"defaults":{"verified_using":{"applies_to":["ai-model","file"],"asserter":"sbom-tool","basis":"measured","method":"derived","technique":"content-hash"}},"kind":"run","schema":"https://bact.github.io/pitloom/provenance/run/1","settings":{"dataset_hash_size":"4294967296 B","model_extract_size":"536870912 B","model_readers":"all","size_number_limit":"fixed"}}
-```
-
-Size estimate: 12481 bytes (+1466, +13 %): (i) with the statement of (iii) (3218
-bytes, +385), the markers moved, the comment split as in (iii) (new line 845
-bytes) and the run record as a fourth Annotation, written as canonical JSON.
-The estimate used the first sketch of the run record (statement 292 bytes:
-three settings, the default as a string); the sketch above is 326 bytes. The
-estimate was not computed again.
-
-**(v) PR 2.4: a model over the cap.** `--max-model-extract-bytes` acts on a
-wheel only (`loom model` prints `[option-no-effect]`), so the fixture goes in a
-wheel as `sweepdemo/model.gguf` (the sweep's `wheel_bytes`, member renamed).
-Real run, same config and time:
-
-```shell
-python -m pitloom wheel --config config.toml -o capped.json \
-  --trust-model-files --max-model-extract-bytes 1 sweepdemo-0.1.0-py3-none-any.whl
-```
-
-Its over-cap line on stderr (real):
-
-```text
-WARNING: FORMAT=gguf FILE=sweepdemo/model.gguf: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap]
-```
-
-The model's only provenance (real):
-
-```text
-{"fields":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"kind":"fields","schema":"https://pitloom.dev/provenance/fields/1"}
-```
-
-Without `--trust-model-files` the run prints `INFO: ... [reader-unsafe]` and the
-SBOM is byte-identical (7128 bytes): today the two cases look the same. After PR
-2.4 (a sketch: no `Outcome` writer exists; `outcome_problems` refuses
-`over-model-extract-size` until it is registered) the statement gains:
-
-```text
-"sources":["Source: sweepdemo/model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"]
-```
-
-and the gated case the same with `Reason: reader-not-run`, which
-`outcome_problems` accepts today.
+Moved to [flip-example.md](flip-example.md): the model's statement and
+comment today, after PR 2.3a, after PR 2.3b, its run record, and PR 2.4's
+capped case.
 
 ## What to build
 
@@ -253,7 +159,7 @@ unchanged.
 - `claim_entry` returns `claim_text(claim)`; the `LegacyForm` hints and the
   legacy-row check then have no user.
 - `PitloomV1Encoder` (`_provenance_encoders.py`) writes `fields/2`: a
-  `ClaimText` as `claim_record` under `fields`, any other entry as today under
+  `ClaimText` as `claim_record` under `field`, any other entry as today under
   `legacy`, an empty map left out (R-1). Today it passes every entry through
   `parse_provenance_value`, a `ClaimText` too. The encoder id (config
   `provenance.schema`) becomes `pitloom/2`; `pitloom/1` is refused by the
@@ -272,14 +178,14 @@ unchanged.
   every model with a content fact has a `fields/2` statement, so a CRFsuite
   model's generated description (in `legacy`) would no longer be seen as
   generated. Each must read both versions. A `fields/2` Annotation is dropped
-  only when both maps (and `sources`) are empty; emptying `fields` alone keeps
+  only when both maps (and `source_outcome`) are empty; emptying `field` alone keeps
   it.
 - The run record: a builder beside the other statements, called by every
   document builder (`assemble/spdx3/document.py`, `_document_model.py`,
   `_document_deployed.py`, the loom library route) and by the merge
   (`_fragments_envelope.py`, `_fragments_unify.py`) for RR-3 and RR-4. Emitted
   after every other Annotation, so no `Annotation-n` moves. A constant `run/1`
-  on `SCHEMA_BASE`. `settings` is an object in RFC 8785 order (O-1); every
+  on `SCHEMA_BASE`. `setting` is an object in RFC 8785 order (O-1); every
   setting is always listed, also one that cannot act on the route, with what
   was in force (RR-2, O-5); a default is a record with no source (O-2). The
   merge writes out the default entry of a hash from a run other than the
@@ -295,7 +201,7 @@ unchanged.
   (O-6). The message code takes the setting as its variant,
   `[over-cap/model-extract-size]` (O-9), with a drift test that each variant
   is the name of a setting in the run record.
-- Credential scan: read `fields/2` (both maps, `sources`) and the `/2` comment
+- Credential scan: read `fields/2` (both maps, `source_outcome`) and the `/2` comment
   line (`_find._statement_values`, `_comment_values`).
 - Messages that quote the old text: `messages/_file_unreadable.py` (lines 102,
   306: `Evidence: not_measured | Reason:`), `_fragments_merge.py` (three lines
@@ -303,7 +209,7 @@ unchanged.
   regenerate `docs/message-codes*.md` and the skills' `messages-*.md`.
 - Probes of the old text: `scripts/manual_cli_checks/_checks_loom.py` (357-359),
   the golden file `tests/fixtures/aimodels/provenance-golden.json` (regenerated
-  by its test script), `scripts/content_sweep` (reads the `fields` map only, by
+  by its test script), `scripts/content_sweep` (reads the `field` map only, by
   old words: it must read claim records and `legacy` first; not checked against
   the parallel work there).
 - Docs (recount by grep, 2026-12-08). Old evidence or method words: 9 pages
@@ -317,7 +223,52 @@ unchanged.
   pages, 3 skill files (`sbom-validate/SKILL.md`; `examples.md`,
   `pypi-url-base.md` of `sbom-enrich`), 3 source, 2 script, 23 test files; a
   page changes where it shows a content fact, and says the comment alone holds
-  less (R-2s). Format-gap ledger: run record, `sources`. CHANGELOG: one bullet.
+  less (R-2s). Format-gap ledger: run record, `source_outcome`. CHANGELOG: one bullet.
+
+Built in PR 2.3b (2026-12-09):
+
+- Two printers in `core/legacy_entry.py`: `claim_entry(claim)` gives the
+  claim string (`ClaimText`) of an area flipped (the content facts);
+  `legacy_claim_entry(claim, form)`, the printer of PR 2.2 renamed, gives
+  today's string with `LegacyForm`, `NO_FIELD` and the legacy-row check,
+  for an area made output-neutral first (step 4's PR 4.1, the first PR of
+  steps 3, 5, 6). An area moves from the second to the first when it
+  flips.
+- `applies_to` is `["file", "model"]` (O-16 as ruled). Every run record
+  carries its scope (O-17): `scope` with `namespace`, the document's id,
+  and `element`, the run's ids outside it (a registry's), each left out
+  when empty. A merge folds records equal scope aside into one (the
+  merged document's own when equal to it) whose scope reaches each run's
+  elements; a differing record stays with its own scope.
+- A merge across the flip keeps one form per element without loss
+  (`assemble/spdx3/_fragments_flip.py`): of two statements of one
+  Annotation, the `fields/2` one when it names every field of the
+  `fields/1` one and its `legacy` entries equal them; in the merged
+  comment a claim's field leaves today's line, and an entry given twice
+  is kept once. Either order of the fragments.
+- RR-3's second half, as built: a default reaches a hash only if its run
+  wrote it; an element a fold gave other hashes leaves every scope, and
+  what a default stood for is written out (the rule and its limits:
+  [flip-rulings.md](flip-rulings.md), "RR-3, as built"). A fragment's
+  record moves onto the merged document under an id made from its
+  statement, so a merged SBOM merges again and two runs of one document
+  id keep two records (`assemble/spdx3/_run_record_merge.py`).
+
+## Open for the owner
+
+Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
+
+- O-12 and a stated count. A size or count over 2**53-1 that a source
+  states (a dataset card's) prints `[over-cap/size-number-limit]`, as a
+  measured one does, but writes no entry: the variant on stderr does not
+  always mean a reason of that name in the SBOM.
+- O-12 and the model extract cap. `[over-cap/model-extract-size]` is
+  printed since PR 2.3b; the reason `over-model-extract-size` is written
+  (and registered) only with PR 2.4's source outcome.
+- No run record from the loom library. Its fragment has no
+  `SpdxDocument`, the record's subject (RR-1), so it carries none; its
+  measured dataset hash has neither an entry nor a default (O-13 names
+  no dataset). After a merge its elements are in no scope (O-17).
 
 ### PR 2.4: two source outcomes
 
@@ -326,11 +277,11 @@ unchanged.
   `SourceOutcome` (`refused`, `reader-not-run` or `over-model-extract-size`),
   set by every constructor of the field through one helper. The scan-budget
   branch stays silent (not ruled).
-- `AiModelMetadata` gains the field; `_ai_package.py` writes `sources`.
+- `AiModelMetadata` gains the field; `_ai_package.py` writes `source_outcome`.
 - An `Outcome` writer and reader in `core/claim/_string.py` (no `Outcome` key in
   `KEY_ORDER` today); the reason registered for `refused`.
 - Both routes with the gate: wheel and Git URL (`reader-unsafe/remote`).
-- `reader-not-run` stays; the docs pair it with the setting `model_readers`
+- `reader-not-run` stays; the docs pair it with the setting `model_reader`
   (O-7).
 - Docs: `ai-model-scan-limits-caps.md`, `cli-flags.md`
   (`--max-model-extract-bytes`, `--trust-model-files`), the skills'
@@ -340,7 +291,7 @@ unchanged.
 
 | Check | 2.3a | 2.3b | 2.4 |
 | --- | --- | --- | --- |
-| content sweep vs `main`, `--expect-diff` | no record changes; bytes differ by the markers only | every change classed; 0 records lost | `sources` added on the capped and gated cases only |
+| content sweep vs `main`, `--expect-diff` | no record changes; bytes differ by the markers only | every change classed; 0 records lost | `source_outcome` added on the capped and gated cases only |
 | the sweep with `--network` | no | once (W5, W9) | no |
 | `scripts/manual_cli_checks` | `--only` provenance | full (`-j 8`) | `--only` wheel, Git |
 | message checks | ratchet | inventory, reference, `tests/messages` | same |
@@ -370,8 +321,9 @@ from O-3). Each keeps its wording.
 
 - **O-1.** Ruled (owner, 2026-12-08): `settings` is an object; its order is
   the alphabetical one of RFC 8785. Not chosen: a list of `{name, value}`.
+  Since: `setting` (singular, ruled 2026-12-09), likewise `default`.
 - **O-2.** Ruled (owner, 2026-12-08): a default is a record, as in `fields`
-  ((iv) above is drawn so); the check lets it have no source.
+  ((iv) of [flip-example.md](flip-example.md) is drawn so); the check lets it have no source.
 - **O-3.** Ruled (owner, 2026-12-08): R-2s shortens the `/2` line only; the
   old line stays as written until each area is wired.
 - **O-4.** P-4b in 2.3b: the content-fact claims already have clean
@@ -379,14 +331,14 @@ from O-3). Each keeps its wording.
   (no work); (b) rewrite `legacy` too. Taken as (a), from ruling O-3; not
   ruled on its own.
 - **O-5.** Ruled (owner, 2026-12-08): a setting that cannot act on the route
-  (`model_readers` on `loom model`; `dataset_hash_size` outside the loom
+  (`model_readers` on `loom model`, `model_reader` since 2026-12-09; `dataset_hash_size` outside the loom
   library) is listed all the same, with what was in force (`all` on
   `loom model`).
 - **O-6.** Ruled (owner, 2026-12-08): a size over 2**53-1 (W8, TC item 4) has
   the reason `over-size-number-limit`, and the run record lists the setting
   `size_number_limit` with the value `fixed`, as for a reader's limit.
 - **O-7.** Ruled (owner, 2026-12-08): `reader-not-run` stays; its pair with
-  `model_readers` is documented. Only a limit is named `over-<setting>`.
+  `model_readers` (now `model_reader`) is documented. Only a limit is named `over-<setting>`.
 - **O-8.** Ruled (owner, 2026-12-08): after 2.3a the credential scan reads
   statements under the new host only. Stated limit: a statement with the old
   marker (a fragment of 0.25.x) is not read by it, silently.
@@ -419,5 +371,5 @@ from O-3). Each keeps its wording.
   2.3b; the default as ruled, false until that step.
 
 Never open: the owner's answer "A1+" for the source outcome is ruling SO (one
-string per source in `sources`, and a `used` source no claim cites is listed
+string per source in `source_outcome` (proposed to the owner, not ruled; the claim key `source` means another thing), and a `used` source no claim cites is listed
 too). The other form offered then stays possible later.

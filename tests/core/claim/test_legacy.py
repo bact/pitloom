@@ -164,8 +164,18 @@ def test_all_text_is_ascii() -> None:
 def test_evidence_levels_and_reason_codes_are_all_mapped() -> None:
     """The levels and codes of the code (imported) are the rows."""
     assert {r.legacy for r in LEGACY_EVIDENCE} == set(EVIDENCE_LEVELS)
-    assert {r.legacy for r in LEGACY_REASONS} == set(REASON_CODES)
-    assert all(r.reason == r.legacy for r in LEGACY_REASONS)
+    # ``over-cap`` named two limits: each has its own reason now.
+    split = {"over-dataset-hash-size", "over-size-number-limit"}
+    assert {r.legacy for r in LEGACY_REASONS} == (set(REASON_CODES) - split) | {
+        "over-cap"
+    }
+    variants = {r.variant for r in LEGACY_REASONS if r.legacy == "over-cap"}
+    assert variants == {"the dataset hash cap", "a size past 2**53-1"}
+    assert [r.reason for r in LEGACY_REASONS if r.legacy == "over-cap"] == [
+        "over-dataset-hash-size",
+        "over-size-number-limit",
+    ]
+    assert all(r.reason == r.legacy for r in LEGACY_REASONS if r.legacy != "over-cap")
 
 
 def test_roles_found_in_the_code_are_mapped() -> None:

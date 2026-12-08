@@ -25,6 +25,8 @@ from unittest.mock import patch
 import pytest
 import rfc8785
 
+from tests.provenance_helpers import statement_entries
+
 from ..conftest import (
     PYPROJECT_WITH_PRETTY,
     make_hook,
@@ -268,7 +270,7 @@ format = "annotation"
         assert main_annotations[0]["contentType"] == "application/json"
         statement = json.loads(main_annotations[0]["statement"])
         # Minimal keeps the copyright found (a method), drops name/version.
-        assert set(statement["fields"]) == {"copyright_text"}
+        assert set(statement_entries(statement)) == {"copyright_text"}
 
         hook.finalize("standard", build_data, "")
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,16 +42,23 @@ project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
 namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
-`Annotation` records each unification. A kept licence keeps its own `name`
+`Annotation` records each unification. The run records fold as [the run record](metadata-provenance.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
+it reaches only the elements of that fragment. A record that is not well
+formed (an unknown key or setting, a wrong value, a forged default, an old
+plural key) is not adopted, and a `fields/2` statement with a key its schema
+lacks is unreadable (no entry is read from it); each gives a `WARNING:` with
+`[fragment-invalid/provenance]`. A kept licence keeps its own `name`
 and `comment`. Fields merge into the kept element: lists as a union,
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is
 filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
 a `comment` appended after `; `, or on a new line when either
-side's adjoining line is a `Metadata provenance:` line, and any other field
+side's adjoining line is a `Metadata provenance:` or `Metadata provenance/2:` line, and any other field
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
+
+An element can come from a fragment that holds its content facts in the older strings (`fields/1`) and from one that holds them as claims (`fields/2`). The merge keeps one form per element, without loss: the `fields/2` statement stays when it names every field the `fields/1` one names, its legacy entries equal them, and each of its claims states the same fact as the older entry of its field (the same source, and the older `Method` and `Evidence` words fit the claim); otherwise the first statement is kept and the merge says so (`[fragment-conflict]`). In the merged comment, an older entry goes only when a claim of its field states the same fact; a duplicate entry is kept once, and two different claims of one field both stay.
 
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a

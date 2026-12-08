@@ -372,10 +372,10 @@ def test_the_loom_driver_writes_the_same_bytes_and_reaches_w7_and_w8(
     ).read_bytes()
     entries = _entries(first)
     assert second == first
-    assert "lfs_pointer" in entries["pointer.parquet"]
-    assert "lfs_pointer" in entries["pointer"]
-    assert '"reason":"over-cap"' in entries["big.bin"]
-    assert '"evidence":"measured_stat"' in entries["big.bin"]
+    assert '"technique":"pointer-oid"' in entries["pointer.parquet"]
+    assert '"technique":"pointer-oid"' in entries["pointer"]
+    assert '"reason":"over-dataset-hash-size"' in entries["big.bin"]
+    assert '"technique":"file-stat"' in entries["big.bin"]
     assert "data.csv" not in entries
     for folder in ("a", "b"):
         text = (tmp_path / folder / "sbom.json").read_text("utf-8")

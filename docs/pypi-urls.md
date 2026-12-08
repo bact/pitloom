@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -213,8 +213,8 @@ digest Y checked against Z, chosen because W", so the facts are carried as
 provenance strings (gap FG-15 in the format-gap ledger, proposed for SPDX): an
 `Annotation` whose JSON `statement` holds one entry per field below, and, with
 the default `format = "both"`, the same entries in the package's `comment`
-after `Metadata provenance:`. Every entry survives `detail = "minimal"`. How
-provenance is written and what `Source`, `Method` and `Evidence` mean:
+after `Metadata provenance:`; the two digests are claim strings on a second line, `Metadata provenance/2:`. Every entry survives `detail = "minimal"`. How
+provenance is written and what `Source`, `Method` and `Basis` mean:
 [Metadata provenance](metadata-provenance.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
 
@@ -222,8 +222,8 @@ The fields of that record:
 | :---- | :------ |
 | `project_url` | the release page that was read |
 | `download_location` | the file's URL on `files.pythonhosted.org`, with the file name |
-| `sha256` | the SHA-256 measured from the downloaded bytes (`Evidence: measured_read`) |
-| `sha256_declared` | the one the PyPI JSON API declared (`Evidence: declared`); equal to `sha256`, since a mismatch is refused |
+| `sha256` | the SHA-256 measured from the downloaded bytes (`Basis: measured`) |
+| `sha256_declared` | the one the PyPI JSON API declared (`Basis: detected`: another party's value); equal to `sha256`, since a mismatch is refused |
 | `release_version` | the version: for a pinned URL `Source: PyPI JSON API \| Value: 1.0.0`, with `\| Normalized-From: 1.0` when the URL spelled it differently; for an unpinned URL `Method: latest-release` |
 | `release_status` | `prerelease` and/or `yanked`, with the yank reason; only when it applies |
 | `wheel_tags` | the wheel's tags, from its file name (wheel only) |
@@ -234,8 +234,8 @@ For example, for the latest release of a pure-Python project:
 ```text
 project_url: Source: PyPI | Value: https://pypi.org/project/demo/1.0/
 download_location: Source: PyPI | File: demo-1.0-py3-none-any.whl | Value: https://files.pythonhosted.org/packages/ab/cd/demo-1.0-py3-none-any.whl
-sha256: Source: downloaded file | File: demo-1.0-py3-none-any.whl | Value: <64 hex digits> | Evidence: measured_read
-sha256_declared: Source: PyPI JSON API | File: demo-1.0-py3-none-any.whl | Value: <64 hex digits> | Evidence: declared
+sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
+sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
 release_version: Source: PyPI JSON API | Method: latest-release | Value: 1.0
 wheel_tags: Source: wheel filename | File: demo-1.0-py3-none-any.whl | Value: py3-none-any
 compatible_wheels_skipped: Source: PyPI JSON API | Method: running-environment | Value: 0

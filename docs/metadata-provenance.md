@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,13 +58,38 @@ author-declared):
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"fields\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.1\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/1\"}"
+  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.1\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
 The `schema` address identifies the statement's schema, its kind and
-version. Statements written by earlier versions of Pitloom carry another
-address and are not read as Pitloom's by this version.
+version. Statements written by earlier versions of Pitloom (`fields/1`)
+carry another address and are not read as Pitloom's by this version.
+
+A `fields/2` statement has two maps. `field` holds the claim record of a
+[content fact](#content-facts-the-claim-form) (a parameter count, an array
+length, an archive's member count, a hash or size of a dataset, a digest
+read from a PyPI URL); `legacy` holds every other entry (name, licence,
+version and so on) in the form above. A map with nothing in it is left
+out. A content fact reads, for example:
+
+```json
+{
+  "field": {
+    "parameter_count": {
+      "asserter": "sbom-tool",
+      "basis": "measured",
+      "kind": "artifact-content",
+      "location": "tensor_infos",
+      "method": "derived",
+      "source": "stories260K.gguf",
+      "technique": "tensor-element-sum"
+    }
+  },
+  "kind": "fields",
+  "schema": "https://bact.github.io/pitloom/provenance/fields/2"
+}
+```
 
 The legacy `comment` form of the same information (present when `format`
 includes `"comment"`, the default `"both"` does):
@@ -77,6 +102,20 @@ includes `"comment"`, the default `"both"` does):
   "comment": "Metadata provenance: version: Source: src/mypackage/__about__.py | Method: dynamic_extraction"
 }
 ```
+
+A content fact is written in the comment on a second line,
+`Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
+(the real line of the GGUF fixture `stories260K.gguf`, in the order the
+reader records them):
+
+```text
+Metadata provenance/2: properties.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+```
+
+That line holds only the claims `detail = "minimal"` keeps, at every
+`detail`; the comment form alone therefore holds less than the Annotation
+(which keeps every entry at `detail = "full"`). Read the Annotation for the
+whole record.
 
 The provenance information shows:
 
@@ -111,7 +150,6 @@ value, not just where it read it from:
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
 | `file_name_stem` | An AI model's name is its file name without the last extension: the file names no model (or only a tool's default graph name). |
 | `semver_bit_packed` | An ONNX integer `model_version` decoded as bit-packed SemVer (`MAJOR.MINOR.PATCH`). |
-| `array_length` | A GGUF array field: only its element count is recorded (property `<key>.length`); the elements are not recorded. |
 | `crfsuite_model_type` | A CRFsuite model's type of model, `conditional random field`, derived from the header's model type (`FOMC`, a first-order Markov CRF, the only type CRFsuite writes). |
 | `generated_from_labels` | A CRFsuite model's description, written by Pitloom from the model's labels (the file has no description): the label count and the first 20 labels, each cut to 64 characters. |
 | `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |
@@ -119,16 +157,12 @@ value, not just where it read it from:
 | `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
 | `pdm_dynamic_version` | A PDM dynamic `version`, resolved from `[tool.pdm.version]` with PDM's own resolver; the tag ends with the declared source in parentheses, e.g. `pdm_dynamic_version(file)`. |
 | `flit_dynamic_metadata` | A Flit dynamic `version` or `description`, read from the module's `__version__` and docstring with flit-core's own AST scan. |
-| `member_count` | A ZIP-based model archive's member count (property `archive_member_count`), read from the archive's central directory. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `tensor_element_sum` | An AI model's parameter count: the sum of the element counts of its tensors, derived by Pitloom (GGUF `tensor_infos`, Safetensors header shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes) or computed by the Hugging Face Hub (`safetensors.total`, `gguf.total`). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
-| `one_weight_per_feature` | A CRFsuite model's parameter count: the feature count of its `FEAT` chunk, each feature storing one weight. |
 | `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
-| `lfs_pointer` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved (e.g. `project.name` from
@@ -139,54 +173,201 @@ wheel metadata, an sdist's `PKG-INFO`, the Hugging Face Hub API) -- they
 add no signal beyond what's already implied by the native field. Set
 `detail = "full"` to see every field's source regardless.
 
-## How sure a recorded fact is: `Evidence` and `Reason`
+## Content facts: the claim form
 
-A provenance entry in the comment form is a list of segments, in this
-order: `Source | Field | Method | Evidence | Reason`. `Evidence` says how
-a number, hash or other fact was obtained, as distinct from where (`Source`)
-and how it was read (`Method`). An entry with no `Evidence` segment is a
-fact Pitloom measured by reading the content, which is nearly every entry.
-Only the keys Pitloom writes are read as keys; any other segment, and the
-value of a `Note` segment, is a note, so free text holding a `:` (a URL)
-adds no key.
+A content fact is a number, hash or other value Pitloom reads from the content
+of a file, or states for it: a model's parameter count, a GGUF array's
+length, a ZIP model archive's member count, the Hub's parameter count, the
+hash and size of a `loom` dataset, the hash of a file Git LFS stands in for,
+and the digests of a file read from a PyPI URL. Each one has a claim record
+under `field` in a [`fields/2` statement](#provenance-examples) and a claim
+string in the `Metadata provenance/2` line of the comment. Both say the same
+things, in this order of segments:
 
-| `Evidence` | Meaning |
+| Segment | Meaning |
 | --- | --- |
-| `measured_stat` | Taken from the file system without reading the content (a file's size from `stat()`). |
-| (no segment) | Computed by reading the content within the caps (`measured_read`). |
-| `declared` | Stated by metadata and not checked (an archive header, a Hub API response). |
-| `lower_bound` | A read stopped at its limit: "at least N". |
-| `not_measured` | Not read, and nothing declared; always with a `Reason`. |
+| `Source` | The file (or service) the value is from, as named when read. |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub, a package index). |
+| `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`. Absent when the field says it. |
+| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service). |
+| `Method`, `Technique` | What Pitloom did to get it (`derived`) and the named technique. |
+| `Basis` | How sure the fact is: see below. |
+| `Reason` | Only with `Basis: not-measured`: why. |
+| `Value` | A fact no SPDX property holds, such as a digest read from an index. |
 
-`Reason` is a short code, never free text: `over-cap`,
-`download-timeout`, `download-network-failed`, `lfs-pointer`,
-`file-unreadable` or `dir-unlistable`, the code of the `WARNING:` that said
-why. Today `over-cap`, `file-unreadable` and `dir-unlistable` are written,
-for a dataset in `loom` (a file or a directory; the
-[Python API](python-api-tracking.md)):
+`Technique` values of the content facts:
 
-- A file over `max-dataset-hash-bytes` has no hash, and its
-  `verified_using` entry reads `Source: data.csv | Evidence: not_measured
-  | Reason: over-cap`. Its size is recorded from `stat()`, and `byte_size`
-  reads `Source: data.csv | Evidence: measured_stat`.
-- A file hashed in full has its size, the bytes read, and no entry.
+| `Technique` | Meaning |
+| --- | --- |
+| `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
+| `element-count` | A count of elements Pitloom reached the end of: a GGUF array's length (property `<key>.length`), a CRFsuite model's parameter count (the feature count of its `FEAT` chunk, each feature storing one weight), a ZIP model archive's member count (`archive_member_count`, from the central directory). |
+| `stated-length` | A GGUF array length its header states, the array not read to its end (`Basis: declared`). |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
+| `byte-count` | A size counted from the bytes read. |
+| `file-stat` | A size taken from the file system without reading the content. |
+| `pointer-oid` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
+
+The Hub's parameter count (`safetensors.total`, or `gguf.total` when there is
+no `safetensors` field) has no technique: the Hub computed it, and the claim
+reads `Source: Hugging Face Hub | Kind: registry | Location: model_info
+safetensors.total | Asserter: other-party | Basis: detected`.
+
+| `Basis` | Meaning |
+| --- | --- |
+| `measured` | Pitloom measured it: from the content (`byte-count`, `content-hash`, `element-count`, `tensor-element-sum`) or from the file system (`file-stat`). |
+| `declared` | Stated by the file's own metadata and not checked (an archive header, a Git LFS pointer). |
+| `detected` | Stated by another party's service (the Hub). |
+| `lower-bound` | A read stopped at its limit: "at least N". |
+| `not-measured` | Not read, and nothing declared; always with a `Reason`. |
+
+`Reason` is a short code, never free text. A reason is paired with the
+[run-record](#the-run-record) setting that caused it, where there is one:
+
+| `Reason` | Setting | Meaning |
+| --- | --- | --- |
+| `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
+| `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
+| `reader-not-run` | `model_reader` | A model reader that did not run (not written yet). |
+| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
+| `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
+
+A reason over a setting's limit is `over-` and the setting's name, and the
+`WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
+and `[over-cap/size-number-limit]` (a wheel's model over
+`max-model-extract-bytes` is `[over-cap/model-extract-size]`).
+
+For a dataset in `loom` (a file or a directory; the
+[Python API](python-api-tracking.md)), a fact is written as follows; a hash
+read in full has no entry:
+
+- A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
+  entry reads `Source: data.csv | Kind: artifact-content | Asserter:
+  sbom-tool | Method: derived | Technique: content-hash | Basis:
+  not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
+  `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
+  measured`.
+- A file hashed in full has its size, counted from the bytes read, and a
+  `byte_size` entry with `Technique: byte-count | Basis: measured`.
 - A directory over the cap: the same `verified_using` entry, and no size.
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
-  Pitloom never reads past the cap to tell) and a size above 2^53-1 get no
-  size, and `byte_size` reads `Evidence: not_measured | Reason: over-cap`.
-- A Git LFS pointer gets no size (its own is not the content's).
+  Pitloom never reads past the cap to tell) gets no size, and `byte_size`
+  reads `Technique: file-stat | Basis: not-measured | Reason:
+  over-dataset-hash-size`. A size above 2^53-1 gets none either, with
+  `Reason: over-size-number-limit`.
+- A Git LFS pointer gets no size (its own is not the content's), and its hash
+  reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
+  originator | Technique: pointer-oid | Basis: declared`.
 - A file the system refuses to read has no hash, and its `verified_using`
-  entry reads `... | Evidence: not_measured | Reason: file-unreadable`; its
-  size is from `stat()`, or, under 1,024 bytes, `byte_size` reads the same
-  `not_measured` entry. A path whose `stat()` is refused gets the
-  `verified_using` entry only.
+  entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
+  file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
+  `byte_size` reads the same `not-measured` entry. A path whose `stat()` is
+  refused gets the `verified_using` entry only.
 - A directory holding a file it cannot read, or a subdirectory it cannot
   list: the `verified_using` entry with `file-unreadable` or
   `dir-unlistable`, and no size.
 - A file or directory gone while it was read is absent: no entry.
 
-With `detail = "minimal"` (the default), an entry that has an `Evidence`
-segment is kept, even from a source that is otherwise left out.
+`detail = "minimal"` (the default) filters both forms of an entry. It leaves
+out an entry only when it is a plain statement of a transparent source (a
+manifest such as `pyproject.toml`): in a claim string, an `originator` claim,
+`declared`, with no method, technique, change or superseded value, not read
+from the `classifiers`; in an old-form string, one with no `Method`,
+`Evidence`, `Normalized-From`, `Deprecated-License-Id` or `classifiers`
+location. Anything else is kept, so a claim from a manifest that says how its
+value was got or changed stays, and so does a string that cannot be read
+whole. `detail = "full"` keeps every entry.
+
+## The run record
+
+Every SBOM Pitloom builds (a project, a model, an installed environment, a
+`loom merge`) has one more `Annotation` whose subject is the
+`SpdxDocument`, with the id `<namespace>#RunRecord-1` and its own counter, so
+no other id moves. It records what was in force in the run, which a value
+elsewhere in the SBOM cannot say. A [fragment](fragments.md) of the `loom`
+library has no `SpdxDocument` and no run record. The statement is kind `run`,
+schema `https://bact.github.io/pitloom/provenance/run/1`:
+
+```json
+{
+  "default": {
+    "verified_using": {
+      "applies_to": ["file", "model"],
+      "asserter": "sbom-tool",
+      "basis": "measured",
+      "method": "derived",
+      "technique": "content-hash"
+    }
+  },
+  "kind": "run",
+  "schema": "https://bact.github.io/pitloom/provenance/run/1",
+  "scope": {
+    "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
+  },
+  "setting": {
+    "dataset_hash_size": "4294967296 B",
+    "model_extract_size": "536870912 B",
+    "model_reader": "all",
+    "size_number_limit": "fixed"
+  }
+}
+```
+
+- `setting` lists every setting in every run, also one that cannot act on
+  the route (`model_extract_size` in a project SBOM), with what was in force.
+  `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
+  `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
+  or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
+  (2^53-1, not a setting a user can change).
+- `default` says what a value has when its field has no entry of its own.
+  `verified_using`: a hash with no entry was measured by Pitloom (asserter
+  `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
+  `applies_to` names the element kinds the default holds for: the words of
+  the ID registry's element kinds, plus those it lacks (`file`, `model`,
+  `dataset`, `package`); a word is added only when a default needs it. They
+  are Pitloom's own words, not a format's type names. Today's default names
+  `file` and `model` only; a package's hash has neither an entry nor a default
+  yet:
+
+  | `applies_to` | SPDX 3 type |
+  | --- | --- |
+  | `file` | `software_File` |
+  | `model` | `ai_AIPackage` |
+  | `dataset` | `dataset_DatasetPackage` |
+  | `package` | `software_Package` |
+
+- `scope` says which elements the record reaches, so a default holds only for
+  the elements of the run that wrote it. `namespace` is the id of the
+  document; `element` lists the run's element ids outside it, only elements
+  of the kinds the default applies to (files and models today), not
+  Annotations or Relationships. A key is left out when empty. An element from
+  a fragment with no run record (another tool's, or a 0.25.x fragment) is in
+  no scope and gets no default.
+- A [merge](fragments.md) puts each fragment's record on the merged
+  document, under the id `<document>#RunRecord-<16 hex>`, the start of the
+  SHA-256 of its statement: two runs of one document id (a wheel read with
+  and without `--trust-model-files`) keep two records, and a merged SBOM can
+  be merged again. Records equal scope aside fold into one (the merged
+  document's own, when equal to it), whose scope reaches the elements of
+  each run; a record that differs stays, with its scope. A record reaches
+  only the elements that came in with it: a scope naming an element outside
+  its own fragment reaches none of it. A record that is not well formed (an
+  unknown key or setting, a value of the wrong shape, a forged default, an
+  old plural key such as `settings`, `defaults` or `scope.elements`) is not
+  adopted: it is left out of the merge, no default reaches its run's
+  elements, and a `WARNING:` with `[fragment-invalid/provenance]` says so.
+- A default reaches a hash only if the run that wrote the record wrote it.
+  When a merge folds two elements into one and the hashes of the result are
+  not those either run wrote (another tool adds a SHA-1 to a file, under
+  the same id), the element leaves every scope. The hashes a default stood
+  for get their entry written out, a claim whose `Value` names each
+  (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
+  gets none: what is not known stays unknown. The entry is written in the
+  forms the element's provenance already takes (its `fields` Annotation, its
+  `Metadata provenance/2:` comment line, or both); an element with neither
+  takes the forms of the merged document's provenance, and with none there,
+  both. A merge of SBOMs written with `format = "comment"` adds no
+  Annotation: a merge reads no configuration, so the format comes from the
+  SBOMs.
 
 ## The download record: a file read from a PyPI URL
 
@@ -200,18 +381,20 @@ release), `wheel_tags` and `compatible_wheels_skipped` (wheels only). They
 read, for example:
 
 ```text
-sha256: Source: downloaded file | File: demo-1.0-py3-none-any.whl | Value: <64 hex digits> | Evidence: measured_read
-sha256_declared: Source: PyPI JSON API | File: demo-1.0-py3-none-any.whl | Value: <64 hex digits> | Evidence: declared
+sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
+sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
 release_version: Source: PyPI JSON API | Value: 1.0.0 | Normalized-From: 1.0
 ```
 
 - `Value` carries a fact no SPDX property holds (a URL, a digest, a version, a
   count); it is part of the entry's text, built through the same escaping as
   every other segment, so text from the index cannot add a segment.
-- `Evidence: measured_read` is written out here (an entry elsewhere leaves it
-  out): the digest of the bytes Pitloom received. `Evidence: declared` is the
-  digest the PyPI JSON API gave for the file; Pitloom compared the two and
-  refuses the download when they differ, so they are equal in every SBOM.
+- `sha256` and `sha256_declared` are [content facts](#content-facts-the-claim-form)
+  in the claim form (claim records under `field`): `sha256` is the digest of
+  the bytes Pitloom received (`Basis: measured`), `sha256_declared` the one
+  the PyPI JSON API gave for the file (`Basis: detected`). Pitloom compared
+  the two and refuses the download when they differ, so they are equal in
+  every SBOM. The other keys stay in `legacy`.
 - `Normalized-From` is the version as the URL spelled it, when PyPI lists the
   release under an equal PEP 440 spelling (`1.0` for `1.0.0`).
 - No entry names a manifest as its `Source`, so `detail = "minimal"` leaves

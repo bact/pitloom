@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -99,22 +99,23 @@ Rules to state to the user:
 
 The SBOM is the local file's, plus one provenance annotation on the main
 package: the project page, the file's URL, the SHA-256 measured from the
-bytes (`Evidence: measured_read`) and the one PyPI declared (`Evidence:
-declared`), the version (a pinned URL: `Source: PyPI JSON API | Value: 1.0.0`,
+bytes (`Basis: measured`) and the one PyPI declared (`Basis:
+detected`, another party's value), the version (a pinned URL: `Source: PyPI JSON API | Value: 1.0.0`,
 plus `| Normalized-From: 1.0` if the URL spelled it differently; an unpinned
 one: `Method: latest-release`), the status when it is a pre-release or yanked,
 and for a wheel its tags and how many other compatible wheels were skipped
 (`Method: running-environment`). SPDX 3 has no property for these, so they are
 provenance text (a gap Pitloom tracks for SPDX): an `Annotation` on the main
-package (JSON, schema `https://bact.github.io/pitloom/provenance/fields/1`) and, with the
-default format, the same entries in the package's `comment` after `Metadata
-provenance:`. Read them to explain why this wheel; never edit them. The
+package (JSON, schema `https://bact.github.io/pitloom/provenance/fields/2`; the two digests are claim records under `field`, the other
+entries under `legacy`) and, with the default format, the same entries in the
+package's `comment` after `Metadata provenance:` (the two digests on a second
+line, `Metadata provenance/2:`). Read them to explain why this wheel; never edit them. The
 declared requirements (`Requires-Dist`) are listed, not a resolved environment.
 
 How to read the record to the user:
 
-- `sha256` (`measured_read`) is the digest of the bytes Pitloom received;
-  `sha256_declared` (`declared`) is what PyPI says it is. They are equal in
+- `sha256` (`Basis: measured`) is the digest of the bytes Pitloom received;
+  `sha256_declared` (`Basis: detected`) is what PyPI says it is. They are equal in
   every SBOM that exists (a mismatch is refused), so equal values are the
   normal case, not a finding. Neither is a hash property: the archive's digest
   is only here (the main package's `verifiedUsing` is a Merkle root over a

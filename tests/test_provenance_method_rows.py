@@ -11,7 +11,11 @@ unnoticed, so this scans the source (:mod:`tests._provenance_methods`: a
 literal outside a docstring, a ``provenance_segment`` or ``LegacyForm``
 call, a constant) and checks the table, wherever among those pages it is.
 The values the scan finds are pinned too, so a value that leaves the
-source (or that the scan stops seeing) fails as well.
+source (or that the scan stops seeing) fails as well. The content-fact
+writers write a claim string (``Method: derived``), no ``Method`` word:
+the rows of their old words (``tensor_element_sum``, ``array_length``,
+``member_count``, ``one_weight_per_feature``, ``lfs_pointer``) stay in the
+table for reading old text, and need no source value.
 
 See also: :mod:`tests.test_docs_links` for the other docs drift-guards.
 """
@@ -35,14 +39,13 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 _UNSEEN_FILES = {
     "_loom_caller.py",  # "inspect_caller (...)": seen as a literal
     "assemble/spdx3/provenance_acquisition.py",  # chosen_by: latest-release
-    "core/lock_origin.py",  # the lock cascade's method
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
+    "core/lock_origin.py",  # the lock cascade's method
     "extract/project/_setup_cfg_directives.py",  # the caller's method
     "extract/project/pdm.py",  # text built at run time
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
-    "array_length",
     "comma_list",
     "copyright_notice_lines",
     "crfsuite_model_type",
@@ -54,18 +57,14 @@ _SCANNED = [
     "hub_dataset_id",
     "inspect_caller",
     "latest-release",
-    "lfs_pointer",
     "licenseid_detection",
     "licenseid_resolution",
     "magika_content_detection",
-    "member_count",
-    "one_weight_per_feature",
     "parsed_author_list",
     "repository_owner",
     "resolved_lockfile",
     "semver_bit_packed",
     "synthetic",
-    "tensor_element_sum",
     "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes

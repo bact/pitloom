@@ -28,7 +28,7 @@ from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     ARTIFACT_METADATA_SCHEMA_URL,
 )
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
@@ -47,7 +47,7 @@ _SCHEMAS = {
     "conflict": _A.CONFLICT_SCHEMA_URL,
     "enrichment": _A.ENRICHMENT_SCHEMA_URL,
     "unification": _A.UNIFICATION_SCHEMA_URL,
-    "fields": PitloomV1Encoder.schema_url,
+    "fields": PitloomV2Encoder.schema_url,
 }
 
 

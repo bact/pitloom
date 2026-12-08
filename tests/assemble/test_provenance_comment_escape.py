@@ -24,6 +24,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.assemble.spdx3._provenance_comment import (
+    CLAIM_COMMENT_PREFIX,
+    PROVENANCE_COMMENT_PREFIX,
+)
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.core.provenance import ProvenanceConfig, escape_provenance_comment_part
 from tests._wheel_models import safetensors_bytes
@@ -78,12 +82,24 @@ _BUILDERS: dict[str, tuple[str, Callable[[Path], bytes]]] = {
 }
 
 
-def _comment(sbom: str) -> str:
+def _lines(sbom: str) -> list[str]:
+    """The lines of the model's comment after the parameter-count note."""
     graph = json.loads(sbom)["@graph"]
     (package,) = [e for e in graph if e["type"] == "ai_AIPackage"]
     comment: str = package["comment"]
     # The parameter-count note is a separate line before the provenance.
-    return comment.removeprefix(PARAMETER_COUNT_NOTE + "\n")
+    return comment.removeprefix(PARAMETER_COUNT_NOTE + "\n").split("\n")
+
+
+def _comment(sbom: str) -> str:
+    """The one line of the model's old-form provenance entries; every other
+    line is the claim strings' (:data:`CLAIM_COMMENT_PREFIX`)."""
+    lines = _lines(sbom)
+    (old,) = [ln for ln in lines if ln.startswith(PROVENANCE_COMMENT_PREFIX)]
+    # A hostile text never adds a line of its own.
+    assert all(ln == old or ln.startswith(CLAIM_COMMENT_PREFIX) for ln in lines)
+    assert len(lines) <= 2
+    return old
 
 
 @pytest.mark.parametrize("fmt", _BUILDERS)

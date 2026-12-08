@@ -27,12 +27,12 @@ from pitloom.assemble.spdx3._fragments_generated import (
     generated_properties,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
 from pitloom.assemble.spdx3.provenance import (
     build_provenance_comment,
     provenance_comment_line,
     provenance_comment_parts,
 )
+from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
 from pitloom.core.provenance import (
     GENERATED_METHODS,
     PROVENANCE_PROPERTY_FIELDS,
@@ -41,7 +41,10 @@ from pitloom.core.provenance import (
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import read_ai_model
 from tests._provenance_methods import source_methods
-from tests.assemble.test_fragments_generated import (
+
+# pylint: disable-next=unused-import
+from tests.assemble.test_fragments_generated import (  # noqa: F401
+    _FORM,
     _MODEL,
     _NS,
     _base,
@@ -49,7 +52,9 @@ from tests.assemble.test_fragments_generated import (
     _levels,
     _merge,
     _statement,
+    _statement_version,  # autouse: both statement versions
 )
+from tests.provenance_helpers import statement_entries
 
 
 @pytest.mark.parametrize(
@@ -225,7 +230,7 @@ def test_another_base_models_provenance_neither_counts_nor_goes(
     )
     assert (model["description"], _levels(records)) == ("curated", [logging.INFO])
     own = [a for a in annotations if a["subject"] == m2]
-    assert [list(json.loads(a["statement"])["fields"]) for a in own] == [
+    assert [list(statement_entries(json.loads(a["statement"]))) for a in own] == [
         ["description"]
     ]
 
@@ -276,10 +281,11 @@ def test_a_provenance_entry_of_an_unexpected_shape_is_read_with_care(
     )
     model.comment = "Metadata provenance: " + comment
     if annotation is not None:
+        version = _FORM["version"]
         statement = {
-            "schema": PitloomV1Encoder.schema_url,
+            "schema": FIELDS_SCHEMA_V1 if version == 1 else FIELDS_SCHEMA_V2,
             "kind": "fields",
-            "fields": json.loads(annotation),
+            "fields" if version == 1 else "legacy": json.loads(annotation),
         }
         base.add_annotation(
             spdx3.Annotation(

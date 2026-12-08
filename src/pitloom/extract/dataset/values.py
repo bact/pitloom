@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 from pitloom.core.canonical_json import MAX_SAFE_INTEGER
 from pitloom.core.dataset_metadata import is_placeholder
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.run_settings import SETTING_SIZE_NUMBER_LIMIT
 from pitloom.messages.datasets import (
     NOT_A_COUNT,
     NOT_A_URL,
@@ -62,7 +63,13 @@ _URL_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
 
 #: A size or count over the largest integer canonical JSON (RFC 8785) can
 #: write: the SBOM could not be serialised with it.
-_COUNT_CAP = Cap(MAX_SAFE_INTEGER, "item", "canonical-JSON-integer", "FIELD")
+_COUNT_CAP = Cap(
+    MAX_SAFE_INTEGER,
+    "item",
+    "canonical-JSON-integer",
+    "FIELD",
+    setting=SETTING_SIZE_NUMBER_LIMIT,
+)
 
 #: The most digits a version written as a number (Croissant JSON) may have:
 #: far more than any version, well under Python's int-to-text limit.

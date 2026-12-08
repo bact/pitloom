@@ -19,6 +19,7 @@ import re
 
 import pytest
 
+from pitloom.core.claim import CATALOGUE_TO_REASON
 from pitloom.core.evidence import REASON_CODES
 from pitloom.messages import FRAMES, MESSAGES, Message, trusted_message
 from pitloom.messages._templates import template_pattern
@@ -51,9 +52,12 @@ _LOG_METHODS = frozenset({"warning", "info", "error", "critical", "exception", "
 
 
 def test_every_reason_is_catalogued_or_pending() -> None:
+    """A reason is a catalogue code, or the reason one maps to (a limit,
+    ``over-<setting>``, is said by ``over-cap/<setting>``)."""
     codes = frozenset(MESSAGES)
-    assert REASON_CODES <= codes | PENDING
-    assert not codes & PENDING, "a catalogued reason leaves PENDING"
+    mapped = {reason for code, reason in CATALOGUE_TO_REASON.items() if code in codes}
+    assert REASON_CODES <= codes | mapped | PENDING
+    assert not (codes | mapped) & PENDING, "a catalogued reason leaves PENDING"
     assert PENDING <= REASON_CODES, "a retired reason leaves PENDING"
 
 

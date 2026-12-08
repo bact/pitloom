@@ -39,6 +39,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from tests.assemble.conftest import _FakeMetadata, _make_ci
+from tests.provenance_helpers import statement_entries
 
 LICENSE_TYPES = (
     "simplelicensing_LicenseExpression",
@@ -118,11 +119,12 @@ def graph_of(exporter: Spdx3JsonExporter) -> list[dict[str, Any]]:
 
 
 def provenance_fields(graph: list[dict[str, Any]], subject: str) -> list[str]:
-    """The ``license`` provenance string(s) of every Annotation on *subject*."""
+    """The ``license`` provenance string(s) of every fields Annotation on
+    *subject*, of either statement version."""
     out: list[str] = []
     for e in graph:
         if e["type"] == "Annotation" and e["subject"] == subject:
-            fields = json.loads(e["statement"]).get("fields", {})
+            fields = statement_entries(json.loads(e["statement"]))
             if "license" in fields:
                 out.append(json.dumps(fields["license"], sort_keys=True))
     return out

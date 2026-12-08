@@ -29,7 +29,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import build_provenance_comment
 from pitloom.core.config import FragmentConfig
@@ -39,11 +39,12 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
 from tests.assemble.embed_surfaces_shared import demo_project, demo_wheel, run_cli
 from tests.extract.conftest import make_hook
+from tests.provenance_helpers import statement_entries
 
 _NS = "https://spdx.org/spdxdocs/base"
 _D = "https://spdx.org/spdxdocs/data#D"
 _DIGEST = "ab" * 32
-_ABSENT = f"Source: d | {evidence_segment(NOT_MEASURED, 'over-cap')}"
+_ABSENT = f"Source: d | {evidence_segment(NOT_MEASURED, 'over-dataset-hash-size')}"
 #: The base's provenance: the hash and the size not measured, the name read.
 _PROVENANCE = {
     "name": "Source: d | Method: x",
@@ -61,7 +62,7 @@ def _annotation(spdx_id: str, provenance: dict[str, str]) -> dict[str, Any]:
         "annotationType": "other",
         "contentType": "application/json",
         "subject": _D,
-        "statement": PitloomV1Encoder().encode(provenance),
+        "statement": PitloomV2Encoder().encode(provenance),
     }
 
 
@@ -127,7 +128,7 @@ def _merge(
         field
         for e in graph
         if e["type"] == "Annotation"
-        for field in json.loads(e["statement"])["fields"]
+        for field in statement_entries(json.loads(e["statement"]))
     )
     messages = [r.getMessage() for r in caplog.records if "Merge:" in r.getMessage()]
     return dataset, messages, merged
@@ -373,7 +374,7 @@ def _base_with_value_and_entry(exporter: Spdx3JsonExporter) -> None:
             creationInfo=ci,
             annotationType=spdx3.AnnotationType.other,
             subject=_D,
-            statement=PitloomV1Encoder().encode(alone),
+            statement=PitloomV2Encoder().encode(alone),
         )
     )
     exporter.object_set.create_index()
@@ -440,7 +441,7 @@ def test_the_drop_pass_reindexes_once(
                 creationInfo=ci,
                 annotationType=spdx3.AnnotationType.other,
                 subject=spdx_id,
-                statement=PitloomV1Encoder().encode({"verified_using": _ABSENT}),
+                statement=PitloomV2Encoder().encode({"verified_using": _ABSENT}),
             )
         )
     for i in range(300):

@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._document_main_package import (
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._package_ids import DEPENDENCY_LABEL, resolve_package_id
 from pitloom.assemble.spdx3._reserved_ids import reserve_held_ids
+from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.deps import _finish_dependency_enrichment
 from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
 from pitloom.assemble.spdx3.provenance import (
@@ -41,6 +42,7 @@ from pitloom.core.models import (
 )
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
 from pitloom.id_registry import (
@@ -248,8 +250,10 @@ def _build_deployed_document_envelope(
     doc_uuid: str,
     spdx_ci: spdx3.CreationInfo,
     exporter: Spdx3JsonExporter,
+    run_settings: RunSettings | None = None,
 ) -> None:
-    """Build and register the Sbom and SpdxDocument wrapper elements."""
+    """Build and register the Sbom and SpdxDocument wrapper elements, and
+    the run record of *run_settings*, last."""
     sbom = spdx3.software_Sbom(
         spdxId=generate_spdx_id("Sbom", doc_name=metadata_name, doc_uuid=doc_uuid),
         creationInfo=spdx_ci,
@@ -272,9 +276,17 @@ def _build_deployed_document_envelope(
 
     exporter.add_document(spdx_doc)
     exporter.add_sbom(sbom)
+    add_run_record(
+        exporter,
+        require_spdx_id(spdx_doc),
+        spdx_ci,
+        metadata_name,
+        doc_uuid,
+        run_settings,
+    )
 
 
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-locals,too-many-arguments
 def build_deployed(
     doc: DocumentModel,
     env_tree: list[dict[str, Any]],
@@ -283,8 +295,10 @@ def build_deployed(
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
     content_type_method: str = "auto",
+    run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
-    """Assemble SPDX 3 elements for a deployed environment.
+    """Assemble SPDX 3 elements for a deployed environment, with the run
+    record of *run_settings* last.
 
     *content_type_method* reaches each installed package's originator
     enrichment, which may fetch a remote authors file -- the same
@@ -372,7 +386,7 @@ def build_deployed(
     )
 
     _build_deployed_document_envelope(
-        main_package, metadata.name, doc_uuid, spdx_ci, exporter
+        main_package, metadata.name, doc_uuid, spdx_ci, exporter, run_settings
     )
     escape_built_display_text(exporter)
     # Last: after every lookup and record_key of this build.

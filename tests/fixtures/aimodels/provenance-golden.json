@@ -4,7 +4,7 @@
   "format_version": "Source: complete.crfsuite | Field: version",
   "framework": "Source: complete.crfsuite | Field: magic",
   "outputs": "Source: complete.crfsuite | Field: header.type (one label per item) | Method: derived_from_format",
-  "parameter_count": "Source: complete.crfsuite | Field: FEAT.num | Method: one_weight_per_feature",
+  "parameter_count": "Source: complete.crfsuite | Kind: artifact-content | Location: FEAT.num | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.labels": "Source: complete.crfsuite | Field: labels CQDB",
   "properties.model_type": "Source: complete.crfsuite | Field: header.type",
   "properties.num_attributes": "Source: complete.crfsuite | Field: header.num_attrs",
@@ -17,7 +17,7 @@
   "format_version": "Source: minimal.model | Field: version",
   "framework": "Source: minimal.model | Field: magic",
   "outputs": "Source: minimal.model | Field: header.type (one label per item) | Method: derived_from_format",
-  "parameter_count": "Source: minimal.model | Field: FEAT.num | Method: one_weight_per_feature",
+  "parameter_count": "Source: minimal.model | Kind: artifact-content | Location: FEAT.num | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.labels": "Source: minimal.model | Field: labels CQDB",
   "properties.model_type": "Source: minimal.model | Field: header.type",
   "properties.num_attributes": "Source: minimal.model | Field: header.num_attrs",
@@ -84,9 +84,9 @@
   "properties.tokenizer.ggml.padding_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.padding_token_id",
   "properties.tokenizer.ggml.pre": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.pre",
   "properties.tokenizer.ggml.seperator_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.seperator_token_id",
-  "properties.tokenizer.ggml.token_type.length": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.token_type | Method: array_length",
+  "properties.tokenizer.ggml.token_type.length": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.tokenizer.ggml.token_type_count": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.token_type_count",
-  "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
+  "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.tokenizer.ggml.unknown_token_id": "Source: ggml-vocab-bert-bge.gguf | Field: tokenizer.ggml.unknown_token_id",
   "quantization": "Source: ggml-vocab-bert-bge.gguf | Field: general.file_type"
  },
@@ -119,9 +119,9 @@
   "properties.tokenizer.ggml.model": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.model",
   "properties.tokenizer.ggml.padding_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.padding_token_id",
   "properties.tokenizer.ggml.pre": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.pre",
-  "properties.tokenizer.ggml.scores.length": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.scores | Method: array_length",
-  "properties.tokenizer.ggml.token_type.length": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.token_type | Method: array_length",
-  "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
+  "properties.tokenizer.ggml.scores.length": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "properties.tokenizer.ggml.token_type.length": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "properties.tokenizer.ggml.tokens.length": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.tokenizer.ggml.unknown_token_id": "Source: ggml-vocab-phi-3.gguf | Field: tokenizer.ggml.unknown_token_id",
   "quantization": "Source: ggml-vocab-phi-3.gguf | Field: general.file_type"
  },
@@ -133,16 +133,16 @@
   "hyperparameters.clip.vision.block_count": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.block_count",
   "hyperparameters.clip.vision.embedding_length": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.embedding_length",
   "hyperparameters.clip.vision.feed_forward_length": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.feed_forward_length",
-  "parameter_count": "Source: mmproj-tinygemma3.gguf | Field: tensor_infos | Method: tensor_element_sum",
+  "parameter_count": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.GGUF.kv_count": "Source: mmproj-tinygemma3.gguf | Field: GGUF.kv_count",
   "properties.GGUF.tensor_count": "Source: mmproj-tinygemma3.gguf | Field: GGUF.tensor_count",
   "properties.GGUF.version": "Source: mmproj-tinygemma3.gguf | Field: GGUF.version",
   "properties.clip.has_vision_encoder": "Source: mmproj-tinygemma3.gguf | Field: clip.has_vision_encoder",
   "properties.clip.projector_type": "Source: mmproj-tinygemma3.gguf | Field: clip.projector_type",
   "properties.clip.use_gelu": "Source: mmproj-tinygemma3.gguf | Field: clip.use_gelu",
-  "properties.clip.vision.image_mean.length": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.image_mean | Method: array_length",
+  "properties.clip.vision.image_mean.length": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: clip.vision.image_mean | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.clip.vision.image_size": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.image_size",
-  "properties.clip.vision.image_std.length": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.image_std | Method: array_length",
+  "properties.clip.vision.image_std.length": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: clip.vision.image_std | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.clip.vision.patch_size": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.patch_size",
   "properties.clip.vision.projection_dim": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.projection_dim",
   "properties.clip.vision.projector.scale_factor": "Source: mmproj-tinygemma3.gguf | Field: clip.vision.projector.scale_factor",
@@ -150,7 +150,7 @@
   "properties.general.file_type": "Source: mmproj-tinygemma3.gguf | Field: general.file_type",
   "properties.general.quantization_version": "Source: mmproj-tinygemma3.gguf | Field: general.quantization_version",
   "properties.general.size_label": "Source: mmproj-tinygemma3.gguf | Field: general.size_label",
-  "properties.general.tags.length": "Source: mmproj-tinygemma3.gguf | Field: general.tags | Method: array_length",
+  "properties.general.tags.length": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: general.tags | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.general.type": "Source: mmproj-tinygemma3.gguf | Field: general.type",
   "quantization": "Source: mmproj-tinygemma3.gguf | Field: general.file_type"
  },
@@ -166,7 +166,7 @@
   "hyperparameters.llama.feed_forward_length": "Source: stories260K.gguf | Field: llama.feed_forward_length",
   "hyperparameters.llama.rope.dimension_count": "Source: stories260K.gguf | Field: llama.rope.dimension_count",
   "name": "Source: stories260K.gguf | Field: general.name",
-  "parameter_count": "Source: stories260K.gguf | Field: tensor_infos | Method: tensor_element_sum",
+  "parameter_count": "Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.GGUF.kv_count": "Source: stories260K.gguf | Field: GGUF.kv_count",
   "properties.GGUF.tensor_count": "Source: stories260K.gguf | Field: GGUF.tensor_count",
   "properties.GGUF.version": "Source: stories260K.gguf | Field: GGUF.version",
@@ -176,10 +176,10 @@
   "properties.tokenizer.ggml.eos_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.eos_token_id",
   "properties.tokenizer.ggml.model": "Source: stories260K.gguf | Field: tokenizer.ggml.model",
   "properties.tokenizer.ggml.padding_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.padding_token_id",
-  "properties.tokenizer.ggml.scores.length": "Source: stories260K.gguf | Field: tokenizer.ggml.scores | Method: array_length",
+  "properties.tokenizer.ggml.scores.length": "Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.tokenizer.ggml.seperator_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.seperator_token_id",
-  "properties.tokenizer.ggml.token_type.length": "Source: stories260K.gguf | Field: tokenizer.ggml.token_type | Method: array_length",
-  "properties.tokenizer.ggml.tokens.length": "Source: stories260K.gguf | Field: tokenizer.ggml.tokens | Method: array_length",
+  "properties.tokenizer.ggml.token_type.length": "Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "properties.tokenizer.ggml.tokens.length": "Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.tokenizer.ggml.unknown_token_id": "Source: stories260K.gguf | Field: tokenizer.ggml.unknown_token_id"
  },
  "hdf5/example-model.h5": {
@@ -198,7 +198,7 @@
   "inputs": "Source: example-model.keras | Field: config.config.layers[InputLayer].config.batch_shape",
   "name": "Source: example-model.keras | Field: config.config.name",
   "properties.archive_contents": "Source: example-model.keras | Field: ZIP archive structure",
-  "properties.archive_member_count": "Source: example-model.keras | Field: ZIP archive structure | Method: member_count",
+  "properties.archive_member_count": "Source: example-model.keras | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.date_saved": "Source: example-model.keras | Field: metadata.json date_saved",
   "properties.layer_count": "Source: example-model.keras | Field: config.config.layers (count)",
   "type_of_model": "Source: example-model.keras | Field: config.class_name"
@@ -232,7 +232,7 @@
   "format_version": "Source: encoder-model-q4f16.onnx | Field: ir_version",
   "inputs": "Source: encoder-model-q4f16.onnx | Field: graph.input",
   "outputs": "Source: encoder-model-q4f16.onnx | Field: graph.output",
-  "parameter_count": "Source: encoder-model-q4f16.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
+  "parameter_count": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.opset.ai.onnx": "Source: encoder-model-q4f16.onnx | Field: opset.ai.onnx",
   "properties.opset.com.microsoft": "Source: encoder-model-q4f16.onnx | Field: opset.com.microsoft",
   "properties.producer_name": "Source: encoder-model-q4f16.onnx | Field: producer_name",
@@ -244,7 +244,7 @@
   "format_version": "Source: gpt2-tiny-decoder.onnx | Field: ir_version",
   "inputs": "Source: gpt2-tiny-decoder.onnx | Field: graph.input",
   "outputs": "Source: gpt2-tiny-decoder.onnx | Field: graph.output",
-  "parameter_count": "Source: gpt2-tiny-decoder.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
+  "parameter_count": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.opset.ai.onnx": "Source: gpt2-tiny-decoder.onnx | Field: opset.ai.onnx",
   "properties.producer_name": "Source: gpt2-tiny-decoder.onnx | Field: producer_name",
   "properties.producer_version": "Source: gpt2-tiny-decoder.onnx | Field: producer_version",
@@ -256,7 +256,7 @@
   "inputs": "Source: light-inception-v2.onnx | Field: graph.input",
   "name": "Source: light-inception-v2.onnx | Field: graph.name",
   "outputs": "Source: light-inception-v2.onnx | Field: graph.output",
-  "parameter_count": "Source: light-inception-v2.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
+  "parameter_count": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.opset.ai.onnx": "Source: light-inception-v2.onnx | Field: opset.ai.onnx",
   "properties.producer_name": "Source: light-inception-v2.onnx | Field: producer_name",
   "writing_tool": "Source: light-inception-v2.onnx | Field: producer_name"
@@ -265,7 +265,7 @@
   "format_version": "Source: resnet-tiny-beans.onnx | Field: ir_version",
   "inputs": "Source: resnet-tiny-beans.onnx | Field: graph.input",
   "outputs": "Source: resnet-tiny-beans.onnx | Field: graph.output",
-  "parameter_count": "Source: resnet-tiny-beans.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
+  "parameter_count": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.opset.ai.onnx": "Source: resnet-tiny-beans.onnx | Field: opset.ai.onnx",
   "properties.producer_name": "Source: resnet-tiny-beans.onnx | Field: producer_name",
   "properties.producer_version": "Source: resnet-tiny-beans.onnx | Field: producer_version",
@@ -277,17 +277,17 @@
   "inputs": "Source: squeezenet1.1-7.onnx | Field: graph.input",
   "name": "Source: squeezenet1.1-7.onnx | Field: graph.name",
   "outputs": "Source: squeezenet1.1-7.onnx | Field: graph.output",
-  "parameter_count": "Source: squeezenet1.1-7.onnx | Field: graph.initializer, graph.sparse_initializer | Method: tensor_element_sum",
+  "parameter_count": "Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.opset.ai.onnx": "Source: squeezenet1.1-7.onnx | Field: opset.ai.onnx"
  },
  "pytorch/example-model.pt": {
   "properties.archive_contents": "Source: example-model.pt | Field: ZIP archive structure",
-  "properties.archive_member_count": "Source: example-model.pt | Field: ZIP archive structure | Method: member_count",
+  "properties.archive_member_count": "Source: example-model.pt | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "type_of_model": "Source: example-model.pt | Field: entire_model/data.pkl (fickling)"
  },
  "pytorch/example-model.pth": {
   "properties.archive_contents": "Source: example-model.pth | Field: ZIP archive structure",
-  "properties.archive_member_count": "Source: example-model.pth | Field: ZIP archive structure | Method: member_count",
+  "properties.archive_member_count": "Source: example-model.pth | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "type_of_model": "Source: example-model.pth | Field: model_weights/data.pkl (fickling)"
  },
  "pytorch_pt2/example-model.pt2": {
@@ -298,36 +298,36 @@
   "license": "Source: example-model.pt2 | Field: extra/license",
   "originators": "Source: example-model.pt2 | Field: extra/author",
   "outputs": "Source: example-model.pt2 | Field: models/model.json signature.output_specs user_output",
-  "parameter_count": "Source: example-model.pt2 | Field: data/weights/model_weights_config.json tensor_meta.sizes | Method: tensor_element_sum",
+  "parameter_count": "Source: example-model.pt2 | Kind: artifact-content | Location: data/weights/model_weights_config.json tensor_meta.sizes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.archive_contents": "Source: example-model.pt2 | Field: ZIP archive structure",
-  "properties.archive_member_count": "Source: example-model.pt2 | Field: ZIP archive structure | Method: member_count",
+  "properties.archive_member_count": "Source: example-model.pt2 | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "properties.author": "Source: example-model.pt2 | Field: extra/author",
   "properties.tags": "Source: example-model.pt2 | Field: extra/tags",
   "version": "Source: example-model.pt2 | Field: extra/model_version"
  },
  "safetensors/marian-tiny-random.safetensors": {
   "framework": "Source: marian-tiny-random.safetensors | Field: __metadata__.format",
-  "parameter_count": "Source: marian-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
+  "parameter_count": "Source: marian-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.format": "Source: marian-tiny-random.safetensors | Field: __metadata__.format"
  },
  "safetensors/phi-tiny-random.safetensors": {
   "framework": "Source: phi-tiny-random.safetensors | Field: __metadata__.format",
-  "parameter_count": "Source: phi-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
+  "parameter_count": "Source: phi-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.format": "Source: phi-tiny-random.safetensors | Field: __metadata__.format"
  },
  "safetensors/speech2text-tiny-random.safetensors": {
   "framework": "Source: speech2text-tiny-random.safetensors | Field: __metadata__.format",
-  "parameter_count": "Source: speech2text-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
+  "parameter_count": "Source: speech2text-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.format": "Source: speech2text-tiny-random.safetensors | Field: __metadata__.format"
  },
  "safetensors/vits-tiny-random.safetensors": {
   "framework": "Source: vits-tiny-random.safetensors | Field: __metadata__.format",
-  "parameter_count": "Source: vits-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
+  "parameter_count": "Source: vits-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.format": "Source: vits-tiny-random.safetensors | Field: __metadata__.format"
  },
  "safetensors/whisper-tiny-random.safetensors": {
   "framework": "Source: whisper-tiny-random.safetensors | Field: __metadata__.format",
-  "parameter_count": "Source: whisper-tiny-random.safetensors | Field: tensor shapes (header only) | Method: tensor_element_sum",
+  "parameter_count": "Source: whisper-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured",
   "properties.format": "Source: whisper-tiny-random.safetensors | Field: __metadata__.format"
  }
 }

@@ -16,8 +16,8 @@ both, as the provenance settings say). Each string is built only by
 :func:`~pitloom.core.provenance.provenance_source`,
 :func:`~pitloom.core.provenance.provenance_segment` and, for the two
 digests, a typed claim through :func:`~pitloom.core.legacy_entry.claim_entry`
-(which uses the same builders), so text from the index (a file name, a yank
-reason, a URL) cannot add a segment.
+(the claim string, whose writer sanitises each value), so text from the
+index (a file name, a yank reason, a URL) cannot add a segment.
 
 See also: :class:`pitloom.core.acquisition.Acquisition` (the record) and
 :func:`pitloom.assemble.generate_pypi_sbom` (which sets it).
@@ -27,8 +27,7 @@ from __future__ import annotations
 
 from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition
-from pitloom.core.evidence import DECLARED, MEASURED_READ
-from pitloom.core.legacy_entry import LegacyForm, claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
@@ -87,7 +86,7 @@ def _measured_digest(filename: str, value: str) -> str:
         basis=claim.MEASURED,
         value=value,
     )
-    return claim_entry(measured, LegacyForm(evidence=MEASURED_READ))
+    return claim_entry(measured)
 
 
 def _declared_digest(declared_by: str, filename: str, value: str) -> str:
@@ -102,7 +101,7 @@ def _declared_digest(declared_by: str, filename: str, value: str) -> str:
         basis=claim.DETECTED,
         value=value,
     )
-    return claim_entry(declared, LegacyForm(evidence=DECLARED))
+    return claim_entry(declared)
 
 
 def _wheel_choice(acquisition: Acquisition, skipped: int) -> str:
@@ -116,8 +115,8 @@ def _wheel_choice(acquisition: Acquisition, skipped: int) -> str:
 def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
     """The provenance record of *acquisition*, one entry per fact, in a fixed
     order: the project page, the file and its URL, the SHA-256 measured from
-    the bytes (``Evidence: measured_read``) and the one the index declared
-    (``Evidence: declared``), the release as the index lists it (the one
+    the bytes (a claim, basis ``measured``) and the one the index declared
+    (a claim, basis ``detected``), the release as the index lists it (the one
     the URL named, or the latest),
     its status when it is a pre-release or yanked, a wheel's tags, and how
     many other compatible wheels were skipped (with how the pick was made)."""

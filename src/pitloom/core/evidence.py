@@ -54,9 +54,15 @@ EVIDENCE_LEVELS: frozenset[str] = frozenset(
 EVIDENCE_KEY = "evidence"
 REASON_KEY = "reason"
 
-#: The reason code of a fact over a read cap: the code of the catalogue's
-#: ``over-cap`` message too (:data:`pitloom.messages.files.OVER_CAP`).
-OVER_CAP = "over-cap"
+#: The reason code of a fact over a setting's limit: ``over-`` and the
+#: setting's name in the run record with ``_`` as ``-``
+#: (:mod:`pitloom.core.run_settings`); the catalogue says it as the variant
+#: of ``over-cap`` named for that setting
+#: (:data:`pitloom.core.claim.CATALOGUE_TO_REASON`). A dataset not hashed
+#: over ``max-dataset-hash-bytes``; a size or count over the largest
+#: integer canonical JSON writes.
+OVER_DATASET_HASH_SIZE = "over-dataset-hash-size"
+OVER_SIZE_NUMBER_LIMIT = "over-size-number-limit"
 #: The reason codes of a fact whose file could not be read, or whose
 #: directory could not be listed: the codes of the catalogue's messages too
 #: (:data:`pitloom.messages.files.FILE_UNREADABLE`,
@@ -78,11 +84,13 @@ BYTE_SIZE_FIELD = "byte_size"
 
 #: Why a fact is ``not_measured``; a code is never free text, so it cannot
 #: carry untrusted input into an SBOM. A reason the message catalogue has a
-#: message for is that message's code (``lfs-pointer``, ``over-cap``), kept a
-#: literal here (``tests/messages/test_drift_sources.py`` holds them equal).
+#: message for is that message's code (``lfs-pointer``), or the reason a
+#: code of the catalogue maps to (``over-cap/dataset-hash-size``), kept a
+#: literal here (``tests/messages/test_drift_sources.py`` holds them).
 REASON_CODES: frozenset[str] = frozenset(
     {
-        OVER_CAP,
+        OVER_DATASET_HASH_SIZE,
+        OVER_SIZE_NUMBER_LIMIT,
         DOWNLOAD_TIMEOUT,
         DOWNLOAD_FAILED,
         "lfs-pointer",
@@ -232,7 +240,8 @@ class Fact(Generic[T]):
 def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
     """A byte size or count *value* of *source*'s *field* at the evidence
     *level* (Rule 3): up to the largest integer canonical JSON writes; past
-    it, ``not_measured`` (``over-cap``) after the one over-cap ``WARNING:``
+    it, ``not_measured`` (``over-size-number-limit``) after the one
+    ``WARNING:``
     of :func:`pitloom.extract.dataset.values.stated_count`. *source* names
     a ``measured_read`` fact's file in that warning and fallback only.
 
@@ -248,7 +257,7 @@ def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise InternalError(f"a count is a whole number of zero or more, not {value!r}")
     if stated_count(value, source, field) is None:
-        return Fact.not_measured(source, OVER_CAP)
+        return Fact.not_measured(source, OVER_SIZE_NUMBER_LIMIT)
     return Fact(value, level, None if level == MEASURED_READ else source)
 
 

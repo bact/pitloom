@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3 import deps_originator
 from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
+from tests.provenance_helpers import statement_entries
 
 #: A name with a pipe or a line break is not a file name on Windows.
 _POSIX = sys.platform != "win32"
@@ -92,7 +93,7 @@ def _loom_provenance(
                 keys[f"comment:{field}"] = _keys(value)
                 texts.append(value)
         if element.get("type") == "Annotation":
-            fields = json.loads(element["statement"])["fields"]
+            fields = statement_entries(json.loads(element["statement"]))
             for field, parts in fields.items():
                 keys[f"annotation:{field}"] = frozenset(parts)
             texts.append(element["statement"])
@@ -228,10 +229,13 @@ def _declared(tmp_path: Path, requirement: str) -> tuple[list[dict[str, str]], s
     )
     graph = json.loads(sbom)["@graph"]
     entries = [
-        json.loads(element["statement"])["fields"]["declared_constraint"]
-        for element in graph
-        if element.get("type") == "Annotation"
-        and "declared_constraint" in json.loads(element["statement"]).get("fields", {})
+        found["declared_constraint"]
+        for found in (
+            statement_entries(json.loads(element["statement"]))
+            for element in graph
+            if element.get("type") == "Annotation"
+        )
+        if "declared_constraint" in found
     ]
     return entries, "\n".join(element.get("comment", "") for element in graph)
 

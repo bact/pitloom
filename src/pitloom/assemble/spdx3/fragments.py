@@ -33,6 +33,11 @@ from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
+from pitloom.assemble.spdx3._fragments_load import (
+    declared_profiles,
+    fragment_file,
+    shown_fragment,
+)
 from pitloom.assemble.spdx3._fragments_props import (
     _KEYED_DICT_PROPS,
     _SKIP_MERGE_PROPS,
@@ -68,10 +73,10 @@ from pitloom.assemble.spdx3._fragments_unify import (
     _UnificationEvents,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
+from pitloom.assemble.spdx3._run_record_merge import fold_run_records
 from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import FragmentConfig
-from pitloom.core.given_path import given_spelling
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
@@ -383,32 +388,6 @@ def _load_fragment(
     return escaped_fragment(fragment_set, shown), frag_doc_id
 
 
-def _declared_profiles(fragment_set: spdx3.SHACLObjectSet) -> set[str]:
-    """The ``profileConformance`` the fragment's own envelopes declare."""
-    return {
-        str(p)
-        for obj in fragment_set.objects
-        if isinstance(obj, _ENVELOPE_TYPES)
-        for p in getattr(obj, "profileConformance", None) or []
-    }
-
-
-def _fragment_file(project_dir: Path, frag: FragmentConfig) -> Path:
-    """*frag*'s path on disk."""
-    return Path(frag.base_dir or project_dir) / frag.path
-
-
-def _shown_fragment(
-    project_dir: Path | str, frag: FragmentConfig, *, of_directory: bool
-) -> str:
-    """How a line names *frag*: its path as configured, or, for a fragment
-    of a directory (*of_directory*: ``loom merge``), the directory as the
-    caller gave it joined with the file's name."""
-    if not of_directory:
-        return frag.path
-    return os.path.join(os.fspath(given_spelling(project_dir)), frag.path)
-
-
 @checked_bools
 def merge_fragments(
     project_dir: Path,
@@ -464,8 +443,8 @@ def merge_fragments(
     loaded_fragments: list[tuple[FragmentConfig, spdx3.SHACLObjectSet, str | None]] = []
     for frag in fragments:
         loaded = _load_fragment(
-            _fragment_file(project_dir, frag),
-            _shown_fragment(project_dir, frag, of_directory=adopt_fragment_roots),
+            fragment_file(project_dir, frag),
+            shown_fragment(project_dir, frag, of_directory=adopt_fragment_roots),
             frag.required,
             main_doc_id,
         )
@@ -475,7 +454,7 @@ def merge_fragments(
             continue
         # Noted for every fragment before the first merge: which id is
         # registry-pinned must not depend on the order.
-        index.note_source(str(_fragment_file(project_dir, frag)), loaded[0].objects)
+        index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
 
     for frag, fragment_set, frag_doc_id in loaded_fragments:
@@ -485,7 +464,7 @@ def merge_fragments(
             fragment_imports.append(
                 spdx3.ExternalMap(externalSpdxId=frag_doc_id, locationHint=frag.path)
             )
-        profiles |= _declared_profiles(fragment_set)
+        profiles |= declared_profiles(fragment_set)
         roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
 
     index.finish()
@@ -496,6 +475,7 @@ def merge_fragments(
         _add_fragment_imports(main_doc, fragment_imports)
         _emit_unification_annotations(events, main_doc, exporter)
         _add_model_sbom(main_doc, exporter)
+        fold_run_records(exporter, index.run_reach)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
 

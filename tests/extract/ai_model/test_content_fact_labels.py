@@ -47,8 +47,8 @@ pytestmark = pytest.mark.platform  # files, a memory map
 _NO_POSIX_NAMES = sys.platform == "win32"
 
 _ROOT = Path(__file__).parents[2] / "fixtures" / "aimodels"
-#: (file name stem, the label the entries carry): U+202E is escaped, the
-#: pipe becomes a slash, the rest stays.
+#: (file name stem, the label the entries carry): U+202E and the newline
+#: are escaped, the backslash doubled, the pipe becomes a slash.
 _NAMES = [
     pytest.param(
         "a b%c" + chr(0xE9) + chr(0x202E) + "d",
@@ -57,12 +57,15 @@ _NAMES = [
     ),
     pytest.param(
         "a|b\nc\\d",
-        "a/b\nc\\d",
+        "a/b\\u000ac\\\\d",
         id="posix",
         marks=pytest.mark.skipif(_NO_POSIX_NAMES, reason="no such name on Windows"),
     ),
 ]
-_ARCHIVE = "Field: ZIP archive structure | Method: member_count"
+_COUNT = "Method: derived | Technique: element-count | Basis: measured"
+_SUM = "Method: derived | Technique: tensor-element-sum | Basis: measured"
+_KIND = "Kind: artifact-content"
+_ARCHIVE = f"{_KIND} | Asserter: sbom-tool | {_COUNT}"
 
 #: (fixture, library it needs, provenance key, rest of the entry after the
 #: ``Source`` segment): one per writer of a content fact and per caller.
@@ -71,39 +74,39 @@ _CASES = [
         "crfsuite/complete.crfsuite",
         "",
         "parameter_count",
-        "Field: FEAT.num | Method: one_weight_per_feature",
+        f"{_KIND} | Location: FEAT.num | Asserter: sbom-tool | {_COUNT}",
     ),
     (
         "onnx/light-inception-v2.onnx",
         "onnx",
         "parameter_count",
-        "Field: graph.initializer, graph.sparse_initializer | "
-        "Method: tensor_element_sum",
+        f"{_KIND} | Location: graph.initializer, graph.sparse_initializer | "
+        f"Asserter: sbom-tool | {_SUM}",
     ),
     (
         "safetensors/phi-tiny-random.safetensors",
         "safetensors",
         "parameter_count",
-        "Field: tensor shapes (header only) | Method: tensor_element_sum",
+        f"{_KIND} | Location: tensor shapes | Asserter: sbom-tool | {_SUM}",
     ),
     (
         "gguf/stories260K.gguf",
         "gguf",
         "parameter_count",
-        "Field: tensor_infos | Method: tensor_element_sum",
+        f"{_KIND} | Location: tensor_infos | Asserter: sbom-tool | {_SUM}",
     ),
     (
         "gguf/stories260K.gguf",
         "gguf",
         "properties.tokenizer.ggml.tokens.length",
-        "Field: tokenizer.ggml.tokens | Method: array_length",
+        f"{_KIND} | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | {_COUNT}",
     ),
     (
         "pytorch_pt2/example-model.pt2",
         "",
         "parameter_count",
-        "Field: data/weights/model_weights_config.json tensor_meta.sizes | "
-        "Method: tensor_element_sum",
+        f"{_KIND} | Location: data/weights/model_weights_config.json "
+        f"tensor_meta.sizes | Asserter: sbom-tool | {_SUM}",
     ),
     ("pytorch_pt2/example-model.pt2", "", "properties.archive_member_count", _ARCHIVE),
     ("pytorch/example-model.pt", "", "properties.archive_member_count", _ARCHIVE),
@@ -154,8 +157,9 @@ def test_a_declared_array_length_of_a_hostile_file_name(
     monkeypatch.setattr(_gguf_bounds, "GGUF_LIMITS", limits)
     provenance = _bounded(tmp_path, stem).provenance
     assert provenance["properties.s.length"] == (
-        f"Source: {label}.gguf | Field: s | Method: array_length | Evidence: declared"
+        f"Source: {label}.gguf | {_KIND} | Location: s | Asserter: originator | "
+        "Technique: stated-length | Basis: declared"
     )
     assert provenance["properties.a.length"] == (
-        f"Source: {label}.gguf | Field: a | Method: array_length"
+        f"Source: {label}.gguf | {_KIND} | Location: a | Asserter: sbom-tool | {_COUNT}"
     )

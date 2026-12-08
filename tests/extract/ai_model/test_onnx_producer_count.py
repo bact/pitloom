@@ -88,8 +88,10 @@ def test_fixture_provenance_exact() -> None:
     meta = read_onnx(_FIXTURES / "squeezenet1.1-7.onnx")
     assert meta.provenance[PARAMETER_COUNT_PROVENANCE_KEY] == (
         "Source: squeezenet1.1-7.onnx"
-        " | Field: graph.initializer, graph.sparse_initializer"
-        " | Method: tensor_element_sum"
+        " | Kind: artifact-content"
+        " | Location: graph.initializer, graph.sparse_initializer"
+        " | Asserter: sbom-tool | Method: derived"
+        " | Technique: tensor-element-sum | Basis: measured"
     )
     assert ORIGINATORS_PROVENANCE_KEY not in meta.provenance
 
