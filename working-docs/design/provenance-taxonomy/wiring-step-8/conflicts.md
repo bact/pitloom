@@ -21,8 +21,9 @@ and the rule of the steps), [licences.md](../wiring-step-7/licences.md)
 (step 7, which leaves the licence record to this step).
 
 Status (2026-12-09): a plan, nothing built, no question answered yet.
-Written on `main` at 6aa8df83. Each statement is marked: **measured**
-(run here, offline, how is said), **read** (in the code, `file:line`
+Written on `main` at 6aa8df83 (the runs); line numbers read again on
+c0b35115. Each statement is marked: **measured** (run here, offline,
+how is said), **read** (in the code, `file:line`
 under `src/pitloom/` unless another root is named), **ruled** (with its
 page) or **proposed** (this plan's, not ruled).
 
@@ -39,7 +40,7 @@ Today (measured, [inventory.md](inventory.md)): 23 `conflict/1`
 records in 17 of 79 SBOMs of an 81-run offline corpus; each candidate
 holds `value`, `role`, a whole old-form `source` string and, for a
 licence, `ref`. Not written: which candidate stood, the rule, the slot,
-a grade. The typed record (`ConflictRecord`, `core/claim/_records.py:197`)
+a grade. The typed record (`ConflictRecord`, `core/claim/_records.py:203`)
 and its check (`conflict_problems`, `core/claim/_check_conflict.py:153`)
 exist; nothing in `src` writes from them (read).
 
@@ -71,11 +72,14 @@ In step 8 (proposed, from the step table and the pages named):
    item 1 already rules a record where two values differ and no
    question is open on the rule (this plan's reading; the last, the
    first dataset field, may be the `tie-break` of the
-   `dataset-conflict` row and goes with (a) if so). The measured page's
-   "all 17 sites still exist" counts the sites conflict.md named at its
-   base (the examples of its rules table as well as the 7 rows); this
-   plan counts only the 7 rows; the 17 were not recounted here.
-   Planned as the last group.
+   `dataset-conflict` row and goes with (a) if so). Counted from the
+   pages: the "Sites today" column of conflict.md's rules 1 to 7 names
+   17 sites (3 + 2 + 2 + 1 + 7 + 1 + 1), the number the measured page
+   says "still exist"; the 7 rows of rules 9 and 10 are apart from
+   them; the measured page's 6 are "not listed there", though one of
+   them, pin over lock over environment, is rule 4's example. So (b)
+   is 5 sites new to conflict.md and 1 it names. Planned as the last
+   group.
 4. `enrichment/1`, `unification/1` and `artifact-metadata/2` in the new
    form (point 2 below).
 5. Proposed, not assigned by any page: the two run-record points, two
@@ -122,7 +126,7 @@ Proposed shape; the words not yet ruled are marked and asked in
 
 | Key | Holds | Ruled or proposed |
 | --- | --- | --- |
-| `schema`, `kind` | `.../provenance/conflict/2`, `conflict` | ruled (flip-rulings, the markers; `CONFLICT_SCHEMA`, `core/claim/_vocab.py:394`) |
+| `schema`, `kind` | `.../provenance/conflict/2`, `conflict` | ruled (flip-rulings, the markers; `CONFLICT_SCHEMA`, `core/claim/_vocab.py:399`) |
 | `field` | Pitloom's field name (`license`, `version`, `locked_dependency`) | key ruled; `version` in place of `dependency_version` proposed (the field the dependency's element holds, O-15) |
 | `candidate` | the list of candidates (was `candidates`) | ruled by the singular rule |
 | `rule` | a map from slot to the selection or conclusion rule of that slot: `{"hasConcludedLicense": "statements-agree"}` | proposed form; a rule per slot is ruled (conflict.md, "Record shape") |
@@ -141,21 +145,22 @@ for confirmation of it over the nested `source` of conflict.md's
 sketch.
 
 The printer is **not** `claim_record` as it stands (read):
-`claim_record` (`core/claim/_string.py:245`) takes a `Claim`, and the
-typed `Candidate` (`core/claim/_records.py:159`) is another class (no
+`claim_record` (`core/claim/_string.py:278`) takes a `Claim`, and the
+typed `Candidate` (`core/claim/_records.py:165`) is another class (no
 `field`, no `package`; its own `status`, `slot`, `ref`, `note`, `rule`,
 `reason`). 8.0a needs a candidate printer that shares the facet part
 of `claim_record`: it edits `_string.py` (and `_vocab.py` for any new
 constant), files other branches hold now
 ([pull-requests.md](pull-requests.md)). `claim_entry`
-(`core/legacy_entry.py:205`) prints the `Key: value` string form and is
+(`core/legacy_entry.py:208`) prints the `Key: value` string form and is
 not used inside a JSON record.
 
-On that route every value passes `sanitize_provenance_text` (read:
-`_string.py`, `claim_record`), which writes `|` as `/` (probed:
-`A | B` gives `A / B`; a line break stays, 5,000 characters stay 5,000).
-So a candidate's `value` would not be kept as written where it holds a
-`|`, as a licence text or a free licence name may; no page rules this
+On that route every value passes `sanitize_provenance_text`, `Value`
+included (read: `_string.py:289`), which writes `|` as `/` (probed on
+the merged tree: `MIT | Apache` gives `MIT / Apache`; a line break
+stays, 5,000 characters stay 5,000). The `fields/2` claims of PR 694
+are written so. A candidate printed the same way equals its standing
+claim; one printed as read does not. No page rules which
 ([questions.md](questions.md), Q3).
 
 ### Who won and by which rule
@@ -177,7 +182,7 @@ So a candidate's `value` would not be kept as written where it holds a
 ### Its relation to the element's own entry and to a run-record default
 
 - The selected candidate is the same claim as the element's own entry
-  for the field; the record repeats it so that it can be read alone
+  for the field (printed alike: Q3); the record repeats it so that it can be read alone
   (proposed). The entry is where a reader looks a value up
   (default-lookup.md, step 1); the record is never an answer of the
   lookup.
@@ -199,20 +204,26 @@ two copies of one SBOM merged give the record once (the Annotations
 share an id and unify); a merged SBOM merged again with one of its
 inputs keeps each record once. Proposed for `conflict/2`:
 
-- a fragment's `conflict/1` passes unchanged: nothing reads it (flip.md,
-  the table of PR 2.3a: "nothing reads them; kept") and these statements
-  keep no backward compatibility (flip-rulings.md, the markers); a
-  0.25.x fragment's record carries the old `pitloom.dev` marker and is
-  no Pitloom statement to the readers (read: the credential finder
-  reads only `SCHEMA_BASE`). So no legacy reader is planned;
+- a fragment's `conflict/1`: not ruled. flip-rulings.md rules no
+  backward compatibility for the markers only, and PR 694 still reads a
+  `fields/1` statement at a merge (`_run_record_write_out.py:92`,
+  `_fragments_flip.py`); asked in [questions.md](questions.md), Q9. A
+  0.25.x record carries the old `pitloom.dev` marker, which no reader
+  takes for Pitloom's (read: the credential finder reads only
+  `SCHEMA_BASE`);
+- decided by the builder, not asked: the subject is the survivor of a
+  fold (as today; the dropped element's id would leave a dangling
+  subject), and the record keeps its own id from the fragment (its
+  document's namespace; a re-mint would break the fold of equal
+  records by id, measured above); the id form is Q4;
 - two records for one field on an element that a fold unifies stay two,
   each the record of its own run; equal records fold by id as today;
 - the merge's own selections (`fragment-conflict`) write a record in
   the last group (scope item 3).
 
-Not ruled, asked in [questions.md](questions.md), Q9: what the subject
-and id of a record are after a fold, and how a record whose candidates
-come from two runs (the merge's own) names each run.
+Not ruled, asked in [questions.md](questions.md), Q9: an old record
+in a fragment, and how a record whose candidates come from two runs
+(the merge's own) names each run.
 
 ### Determinism
 
@@ -227,13 +238,17 @@ the record is built (read: `_license_claims.py`, `_conflict` and
 step 7 hand-over asks for "a stable order of the candidates passed
 over" ([licences.md](../wiring-step-7/licences.md), PR 7.0 item 3).
 
-The id of a record: today `Annotation-n`, minted where the record is
-written. A record added where none was renumbers the `Annotation-n`
-after it; minting new records as `Annotation-conflict-<n>`, as the
-merge mints `Annotation-unification-<n>` (`fragments.py`,
-`_emit_unification_annotations`, read), avoids that but leaves two id
-forms for conflict records in one SBOM ([questions.md](questions.md),
-Q4).
+The id of a record: today `Annotation-n`, from one counter per
+prefix and document (read: `core/models.py:226`, `generate_spdx_id`),
+minted after the main package's `fields` Annotation of a project
+(`assemble/spdx3/document.py:255`) and before the later Annotations
+(`:279` against the acquisition record at `:403`; the licence record
+inside `attach_main_package_license`, `:267`). So any change to which
+conflict records take that counter renumbers every `Annotation-n`
+minted after them. Annotation ids are not in the ID registry (read: no
+`Annotation` in `src/pitloom/id_registry/`; it keys files, models and
+packages, `keys.py`), so a renumbering moves no pinned id, but it moves
+the ids a consumer of two SBOMs compares. The choice is Q4.
 
 ### Hostile text
 
@@ -244,16 +259,17 @@ reaches today's record with U+202E raw and BEL as `\u0007`;
 record goes through `display_statement(...).note_into(...)`
 (`provenance.py:190-194`). `display_statement`'s docstring excludes a
 statement "naming elements by `spdxId`" (read:
-`_provenance_encoders.py:81-93`), and a licence candidate holds `ref`,
+`_provenance_encoders.py:82-94`), and a licence candidate holds `ref`,
 an spdxId; so the escape needs that rule restated for the conflict
 record. Proposed: `conflict/2` goes through the display escape and
 note; the bug in `conflict/1` is fixed on its own first (PR 8.0b,
-being built now, [pull-requests.md](pull-requests.md)).
+built on another branch, in review, not merged; it also fixes a
+lone-surrogate crash in `display_statement`;
+[pull-requests.md](pull-requests.md)).
 
 A candidate value may be a whole licence text (measured: numpydoc,
 about 1.5 KB, line breaks in it). Today it is written as read; through
-the claim-record route a `|` in it would become `/` (above). What a
-candidate keeps of such text is Q3.
+the claim-record route a `|` in it becomes `/` (above). Q3.
 
 ### Example, before and after
 
@@ -292,8 +308,9 @@ The `slot` word for a property (here the SPDX property name) and
 whether a `passed-over` candidate writes `slot: null` or leaves it out
 (drawn here leaving it out) are part of Q2. Static and installed
 metadata are one statement, settled by `source-order`, a difference
-still recorded (conflict.md, "Rules"; ruled 2026-11-23). A dependency's version (measured in scratch: `six`,
-pin `1.15.0` against the lock's `1.16.0`) would name `explicit-pin`.
+still recorded (conflict.md, "Rules"; ruled 2026-11-23). A
+dependency's version (measured in scratch: `six`, pin `1.15.0` against
+the lock's `1.16.0`) would name `explicit-pin`.
 
 ## 2. The other statement kinds
 
