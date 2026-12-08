@@ -31,6 +31,8 @@ and this project adheres to
   with a run record in every SBOM ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- A merge's unification record is `unification/2`: its key `fragments` is now
+  `fragment` ([#NNN])
 
 ### Fixed
 
