@@ -42,7 +42,7 @@ since PR 2.2. Order, smallest risk first:
 | 4 | P8 (Poetry) | a dictionary literal, same shape as 3 |
 | 5 | P9 (the two setuptools tables, `_joint_source`) | the joint label stays one string here; the two claims come in 4.2 |
 | 6 | P10, P13, P15 (Core Metadata: sdist, installed, wheel); P11, P12 (the three literal constants of the sdist route) | one shape, three readers |
-| 7 | P4, P5, P6 (`directive_source`, Flit, PDM) | P6 takes the registered `assignment-scan` and `file-directive`; P4 and P5 fit today's rows |
+| 7 | P4, P5, P6 (`directive_source`, Flit, PDM) | P6 takes `module-attribute` (the registered `assignment-scan`, renamed in this PR: ruled, Q1; no written entry carries either name) and `file-directive`; P4 and P5 fit today's rows |
 | 8 | P14 (the Hatchling hook) | not reached by a CLI run: proved by the hook's own tests and a library call |
 | 9 | P16 (the environment root) | a stand-in is no claim: the writer holds a `StandIn` record and prints today's string from it; `claim_entry` cannot print it, so this needs a small sibling function |
 
@@ -184,8 +184,10 @@ page, "What a sweep for these steps must read", made specific here):
    entry, and an entry with no value, are both listed; the package's
    hash is expected to have neither entry nor default until step 5;
 3. the conflict records on the element, with every candidate;
-4. the stand-in values (`unknown`, `""`, `NOASSERTION`,
-   `deployed-environment`, `0.0.0`);
+4. the stand-in values (`unknown`, `deployed-environment`, `0.0.0`),
+   the empty name `""` (a fault, not a stand-in), and a copyright
+   text of `NOASSERTION` (the format's own word, not a stand-in:
+   ruled, Q5), each so that a change is seen;
 5. the `dependencies` entry of each direct dependency package, since
    step 4's string is copied there.
 

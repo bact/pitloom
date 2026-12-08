@@ -301,6 +301,10 @@ record refers to one).
 **Ruled (owner, 2026-12-08): A.** A fixed mapping in the user page;
 entries for unwritten values stay.
 
+On hold for the second half: a sibling session reports that a ruling
+given to it the same day, for steps 3 and 4, says such entries are
+dropped; the owner has been asked which stands.
+
 ## Settled by a page: no question
 
 | Point | Ruling |

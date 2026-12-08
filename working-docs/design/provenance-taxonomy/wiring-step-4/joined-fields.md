@@ -150,7 +150,11 @@ What the rulings give each:
   2026-11-23). The code compares four options of S5, three fields of
   S9 and nothing of S8. S8 also runs against the order in the rule
   table as it stood (`PKG-INFO` over the archived manifest). Ruled
-  (Q6): `PKG-INFO` first, the manifest first for authors and name.
+  (Q6): `PKG-INFO` first for every field, the archived manifest
+  filling in what it lacks; authors the other way round (the manifest
+  first when it gives a literal list, `PKG-INFO` the fallback); the
+  name as the code has it (from the manifest); a difference between
+  the two is recorded as a conflict.
 - S7: two tables of one file; not named in that ruling. Read here as
   the same case (one file, merged by the reader); said so, not ruled.
 - S4, S6, S10, S11, S12: a choice inside one source, or between files
