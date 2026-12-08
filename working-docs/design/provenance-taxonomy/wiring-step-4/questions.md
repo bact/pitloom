@@ -247,24 +247,26 @@ record refers to one).
 | Who converts licence entries of a manifest | step 7 (step table of [content-facts.md](../wiring-step-2/content-facts.md)) |
 | A key holding a dot or a comma in a location | "Not ruled" already, with a proposal (measured page); not asked again |
 
-## Owner rulings of 2026-12-08, relayed, not yet on a page
+## Owner rulings of 2026-12-08 on names
 
-Given by the owner to a sibling session and relayed here; no page read
-for this plan shows them yet:
+On pages since PR 686; they came after this plan was first written:
 
-- property names are snake_case and values kebab-case (this replaces
-  "a key of a JSON record is kebab-case" in the taxonomy README, design
-  rule 3);
-- field names in the run record's `defaults` are Pitloom's own, never
-  SPDX property names; `applies_to` uses neutral words (`file`,
-  `package`, `ai-model`, `dataset`);
-- two new reasons: `source-malformed` (class `fault`) and
-  `format-unsupported` (class `not-able`), usable for a project file
+- Property names are snake_case and values kebab-case
+  ([README.md](../README.md), "Rules for every vocabulary", rule 3;
+  [flip-rulings.md](../wiring-step-2/flip-rulings.md), "Names and
+  words of the run record", O-14). The JSON claim form on `main`
+  still writes hyphens and changes with `fields/2`.
+- A default of the run record is keyed by Pitloom's own name, never
+  an SPDX property name (O-15); `applies_to` takes neutral words
+  (O-16). The names `package_url`, `primary_purpose`, `file_kind` and
+  the four `applies_to` words are marked proposed there, not ruled.
+- Two reasons, `source-malformed` and `format-unsupported`
+  ([reason.md](../reason.md), "Ruled 2026-12-08: two reasons for a
+  source that cannot be read as it is"), usable for a project file
   that does not parse.
 
 Every example in these pages follows the first (`stand_ins`,
-`copyright_text`). Older pages still show the key `applies-to`; they
-are not changed by this plan.
+`copyright_text`).
 
 ## Not checked
 
