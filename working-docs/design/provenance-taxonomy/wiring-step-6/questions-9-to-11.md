@@ -175,6 +175,26 @@ all: there the address asked for is the address written, the move is
 not known to Pitloom, and `asked` is not due. The commit still pins
 the content.
 
+### What a run can know, without and with the network
+
+Asked for by the owner (2026-12-09), from the measurements above.
+
+| Fact | Without the network (`--offline`, a local file) | With the network |
+| --- | --- | --- |
+| the revision a Hub URL asks for | known (it is in the URL) | known |
+| the revision read (the commit) | not known | known when the Hub states `sha` |
+| a Hub repository that moved | not known | known, by the answer's `id`: `asked.target` |
+| a PyPI version spelled otherwise | no such run (the route needs the network) | known: `asked.version` |
+| a Git address that redirects | not known | known when the server redirects (Pitloom follows the hops itself) |
+| a Git repository that moved, where the server gives no redirect | not known | not known (the GitHub sample): the address asked for is the one written |
+| a hop of the Hub library's own call to another host | none | followed, not seen by Pitloom |
+| the target of a soft link | known on the machine, not written (by the rule) | the same |
+
+So `asked` says only what the network told Pitloom: no `asked` means
+"no difference known", not "no difference". The run record's setting
+`hub_access` (Q4) tells a reader which column a Hub run was in. To
+say in the user page at PR 6.2.
+
 The soft link: a link `snap/model.gguf` to `blobs/abc123` and a plain
 copy named `model.gguf` gave byte-identical SBOMs; neither `abc123`
 nor an absolute path is in the output; the name written is the last
