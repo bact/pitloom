@@ -121,3 +121,23 @@ def test_an_entry_the_element_holds_is_not_replaced(
     else:
         assert _element(merged, target)["comment"] == own
         assert _vu_entry(merged, target) is None
+
+
+def test_a_foreign_sha1_on_a_hashed_file_gets_the_entry_for_the_measured_ones(
+    hashed: tuple[list[Any], str], tmp_path: Path
+) -> None:
+    graph, target = hashed
+    merged = _merge(tmp_path / "m", a=graph, b=_other(target))
+    sha1 = next(
+        h for h in _element(merged, target)["verifiedUsing"] if h["algorithm"] == "sha1"
+    )
+    entry = _vu_entry(merged, target)
+    assert entry is not None
+    assert (entry["asserter"], entry["basis"], entry["technique"]) == (
+        "sbom-tool",
+        "measured",
+        "content-hash",
+    )
+    assert (
+        entry["value"].startswith("sha256:") and sha1["hashValue"] not in entry["value"]
+    )

@@ -86,7 +86,8 @@ def hash_default() -> dict[str, Any]:
     was measured by Pitloom from the bytes (``sbom-tool``, ``derived``,
     ``content-hash``, ``measured``), for the element types of
     :data:`HASH_DEFAULT_APPLIES_TO`; a record with no source. It meets
-    :func:`pitloom.core.claim.default_problems` (a test holds it).
+    :func:`pitloom.core.claim.default_problems` (held by
+    ``tests/assemble/test_run_record.py::test_the_default_is_a_claim_with_no_source``).
     """
     default = Claim(
         field=VERIFIED_USING_FIELD,

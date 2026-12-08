@@ -88,14 +88,13 @@ class Touched:
 def element_hashes(element: object) -> frozenset[tuple[str, str]]:
     """``(algorithm, value)`` of each hash in *element*'s ``verifiedUsing``,
     the algorithm as the last part of its IRI."""
-    pairs = (
-        (
-            str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1],
-            getattr(digest, "hashValue", None),
-        )
-        for digest in getattr(element, "verifiedUsing", None) or ()
-    )
-    return frozenset((a, v) for a, v in pairs if a and isinstance(v, str))
+    found = set()
+    for digest in getattr(element, "verifiedUsing", None) or ():
+        algorithm = str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1]
+        value = getattr(digest, "hashValue", None)
+        if algorithm and isinstance(value, str):
+            found.add((algorithm, value))
+    return frozenset(found)
 
 
 def _records(
@@ -112,8 +111,9 @@ def _records(
 
 
 def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
-    found = statement.get(SCOPE_KEY)
-    scope: Mapping[str, Any] = found if isinstance(found, dict) else {}
+    scope = statement.get(SCOPE_KEY)
+    if not isinstance(scope, dict):
+        return None, set()
     namespace = scope.get("namespace")
     listed = scope.get("element")
     return (
