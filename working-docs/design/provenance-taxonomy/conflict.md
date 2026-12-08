@@ -357,7 +357,7 @@ pair of candidates that Pitloom graded, each pair named by the places
 of its two candidates in the list.
 
 A candidate's `value` is typed by the field: a dependency version conflict
-holds a specifier on one side and a version on the other; a `value-type`
+holds a specifier on one side and a version on the other; a `value_type`
 (`version`, `specifier`) says which, so a reader does not assume.
 
 ## Asserters in a conflict

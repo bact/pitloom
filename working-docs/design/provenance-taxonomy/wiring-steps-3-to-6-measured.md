@@ -60,11 +60,20 @@ Ruled (owner, 2026-12-08): the fixed limits inside the model readers
 (30 sites: 11 on one field, 19 on the whole model), which no flag
 changes, get two reason words, `over-reader-field-limit` and
 `over-reader-model-limit`. The run record lists the two settings
-`reader-field-limit` and `reader-model-limit` with the value `fixed`.
+`reader_field_limit` and `reader_model_limit` with the value `fixed`.
 The exact limit that was reached is written in the `Note` of that one
 claim or source outcome (`Note: safetensors header, limit 16777216 B`),
 only when it is reached. Not chosen: a `Limit` key, a setting per
 limit, a name per kind of limit.
+
+Ruled (owner, 2026-12-08): a model file that is broken, or of a
+version the reader does not know, is no limit. Its source outcome is
+`failed` with one of two new reasons, `source-malformed` or
+`format-unsupported`
+([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)).
+So of the 19 whole-model sites counted above, 11 are no limit (each is
+sorted into one of the two reasons when the step is built) and 8 are
+limits (a second count by another sub-agent; neither checked twice).
 
 ## Step 4: project metadata
 
@@ -247,7 +256,7 @@ quoted part, as TOML writes it, is proposed).
 Ruled (owner, 2026-12-08). A fact of the whole run is written once, in
 the run record; an element carries only what happened to it.
 
-- `--offline`: the run record lists the setting `network-access`
+- `--offline`: the run record lists the setting `network_access`
   (`on` or `off`). No line on the elements: nothing was tried.
 - A lookup that was tried and failed (a network error, a timeout): a
   source outcome on the element, `Outcome: failed` with its reason
@@ -258,7 +267,7 @@ the run record; an element carries only what happened to it.
   first chose a record for it, was then shown the earlier ruling, and
   kept that one (2026-12-08).
 
-The setting `network-access` is one no reason on an element points at,
+The setting `network_access` is one no reason on an element points at,
 which the earlier rule for the list of settings asked for
 ([flip-rulings.md](wiring-step-2/flip-rulings.md)); the offline case is
 a run-wide `refused` said once, where [basis.md](basis.md) has one
@@ -266,7 +275,7 @@ record per source.
 
 How to read a dependency with no data from the registry: a `failed`
 outcome on the element says the lookup broke; none, and
-`network-access: off`, says it was not tried; none, and `on`, says the
+`network_access: off`, says it was not tried; none, and `on`, says the
 registry had nothing. The same holds for the Hub in step 6 (a
 timeout, 403 or 429 is `failed` on the model element).
 
@@ -295,13 +304,19 @@ it computes from the bytes is `derived` and `measured`:
 
 ```json
 "defaults": {
-  "software_packageUrl": {"asserter": "sbom-tool", "method": "synthesized",
-                          "technique": "identifier-composition",
-                          "basis": "inferred"},
+  "package_url": {"asserter": "sbom-tool", "method": "synthesized",
+                  "technique": "identifier-composition",
+                  "basis": "inferred"},
   "verified_using": {"asserter": "sbom-tool", "method": "derived",
                      "technique": "content-hash", "basis": "measured"}
 }
 ```
+
+The keys are Pitloom's own field names, never a property name of one
+SBOM format, and `applies_to` takes words of Pitloom's own (ruled the
+same day, O-15 and O-16 of
+[flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record);
+`package_url` is a proposed name).
 
 How a field of an element is read:
 
@@ -319,7 +334,7 @@ get a default beside the hash. The package URL (always composed, by one
 of four rules that the URL itself shows), the primary purpose of a
 package (the constant `library`), and the kind of a file element. Each
 is `sbom-tool`, `synthesized`, `inferred`; a default names the element
-types it holds for where it is not every type (`applies-to`). The
+types it holds for where it is not every type (`applies_to`). The
 technique names proposed, not ruled: `identifier-composition`,
 `type-default`, `element-kind`. No default: a package's hash (stated by
 a lock file or the index; an entry in the dependencies step), a
