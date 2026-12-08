@@ -15,6 +15,7 @@ elements unify).
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -37,17 +38,19 @@ from tests._license_graph import (
 
 pytestmark = pytest.mark.platform
 
+_WINDOWS = sys.platform == "win32"
+
 _NS = "https://spdx.org/spdxdocs/frag"
 _V1 = SCHEMA_BASE + "unification/1"
 _V2 = SCHEMA_BASE + "unification/2"
 
 
-def _mit_fragment(name: str) -> dict[str, Any]:
-    """A fragment, in its own namespace, with one package under ``MIT``."""
+def _mit_fragment(name: str, value: str = "MIT") -> dict[str, Any]:
+    """A fragment, in its own namespace, with one package under *value*."""
     ns = f"{_NS}-{name}"
     return fragment_graph(
         [
-            license_node(f"{ns}#L", "expression", "MIT"),
+            license_node(f"{ns}#L", "expression", value),
             *licensed_package("P", f"{ns}#L", ns),
         ],
         ns,
@@ -69,6 +72,15 @@ def _merge(tmp: Path, documents: dict[str, dict[str, Any]]) -> list[dict[str, An
         write_fragment(tmp / file_name, document)
     merge_fragments(tmp, [FragmentConfig(path=name) for name in documents], exporter)
     return graph_of(exporter)
+
+
+def _raw_records(graph: list[dict[str, Any]]) -> list[str]:
+    """The text of every unification record in *graph*."""
+    return [
+        e["statement"]
+        for e in graph
+        if e["type"] == "Annotation" and '"kind":"unification"' in e["statement"]
+    ]
 
 
 def _statements(graph: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
@@ -142,3 +154,47 @@ def test_a_fragments_old_record_passes_a_merge_as_it_is(tmp_path: Path) -> None:
     assert kept == [old]
     schemas = sorted(s["schema"] for s in _statements(graph, "unification"))
     assert schemas == [_V1, _V2]
+
+
+def test_two_fragments_in_either_order_give_the_same_record(tmp_path: Path) -> None:
+    """The base's element is kept whichever fragment comes first, so the
+    record is the same bytes in both orders."""
+    names = ["a.spdx3.json", "b.spdx3.json"]
+    records = []
+    for order in (names, names[::-1]):
+        graph = _merge(tmp_path, {name: _mit_fragment(name[0]) for name in order})
+        records.append(_raw_records(graph))
+    assert len(records[0]) == 1
+    assert records[0] == records[1]
+
+
+def test_nothing_unified_writes_no_record(tmp_path: Path) -> None:
+    graph = _merge(tmp_path, {"one.spdx3.json": _mit_fragment("o", value="0BSD")})
+    assert not _statements(graph, "unification")
+    assert "provenance/unification/" not in json.dumps(graph)
+
+
+def test_a_fragment_unifying_two_elements_is_named_once(tmp_path: Path) -> None:
+    ns = f"{_NS}-o"
+    document = _mit_fragment("o")
+    document["@graph"].append(license_node(f"{ns}#L2", "expression", "MIT"))
+    document["@graph"].extend(licensed_package("P2", f"{ns}#L2", ns))
+    for element in document["@graph"][-3:]:
+        element["creationInfo"] = "_:ci"
+    graph = _merge(tmp_path, {"one.spdx3.json": document})
+    statements = _statements(graph, "unification")
+    assert len(statements) == 1
+    assert statements[0]["unified"] == [f"{ns}#L", f"{ns}#L2"]
+    assert statements[0]["fragment"] == ["one.spdx3.json"]
+
+
+@pytest.mark.skipif(_WINDOWS, reason="a file name cannot hold these on Windows")
+def test_a_fragment_name_is_written_raw_in_canonical_json(tmp_path: Path) -> None:
+    """A newline and a ``|`` in the configured path: the list holds the
+    string as configured, the newline as the JSON escape."""
+    name = "a\n|b.spdx3.json"
+    graph = _merge(tmp_path, {name: _mit_fragment("o")})
+    records = _raw_records(graph)
+    assert len(records) == 1
+    assert '"fragment":["a\\n|b.spdx3.json"]' in records[0]
+    assert json.loads(records[0])["fragment"] == [name]

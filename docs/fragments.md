@@ -42,7 +42,7 @@ project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
 namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
-`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the fragment files they came from), both lists sorted. The run records fold as [the run record](metadata-provenance.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
+`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
 formed (an unknown key or setting, a wrong value, a forged default, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
