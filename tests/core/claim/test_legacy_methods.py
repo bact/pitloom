@@ -157,7 +157,7 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
     ("legacy", "variants"),
     [
         ("tensor_element_sum", {"file route", "Hub route"}),
-        ("hub_dataset_id", {"name", "location"}),
+        ("hub_dataset_id", {"name", "location", "GGUF name", "GGUF location"}),
         ("licenseid_detection", {"the element's own text", "any other text"}),
         ("array_length", {"whole array", "header budget"}),
     ],

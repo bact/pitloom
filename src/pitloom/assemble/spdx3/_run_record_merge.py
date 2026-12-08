@@ -233,16 +233,14 @@ class RunReach:
 
     def fold(
         self,
-        survivor: spdx3.SHACLObject,
-        obj: spdx3.SHACLObject,
+        survivor: spdx3.Element,
+        obj: spdx3.Element,
         before: frozenset[tuple[str, str]],
         incoming: frozenset[tuple[str, str]],
     ) -> None:
         """After *obj* folded into *survivor* (their hashes *before* and
         *incoming*): join *obj*'s records when the survivor holds what both
         held, else mark it touched (see the module)."""
-        if not isinstance(survivor, spdx3.Element):
-            return
         after = element_hashes(survivor)
         if after in (before, incoming) and before == incoming:
             for record in self.scoped.get(id(obj), ()):

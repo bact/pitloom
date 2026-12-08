@@ -27,6 +27,7 @@ from pitloom.core.claim import (
     Claim,
     ClaimText,
     claim_record,
+    location_text,
     parse_claim_string,
 )
 from pitloom.core.evidence import EVIDENCE_KEY
@@ -193,9 +194,9 @@ def _claim_is_high_signal(text: ClaimText) -> bool:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
-    return _is_classifier(source.location or "") or not _names_transparent(
-        _label_name(source.label)
-    )
+    return _is_classifier(
+        location_text(source.location) or ""
+    ) or not _names_transparent(_label_name(source.label))
 
 
 def _says_how(found: Claim) -> bool:

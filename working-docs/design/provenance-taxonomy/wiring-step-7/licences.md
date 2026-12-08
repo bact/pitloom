@@ -113,7 +113,7 @@ relationships as well as the form of the provenance.
 
 | PR | What | Output |
 | --- | --- | --- |
-| 7.0 | groundwork in `core` and the sweep | none |
+| 7.0 | groundwork in `core`, the typed modules and the sweep | none |
 | 7.1 | every writer builds a `Claim` and prints today's string | none, proved |
 | 7.2 | the reading: statements, `conclude`, the relationships | licence values, relationships, stderr lines |
 | 7.3 | the form: claims, `agrees`, source outcomes | the provenance entries |
@@ -380,6 +380,45 @@ value and slot (no value move, no relationship move), and lists the
 records added (the outcomes).
 
 User-facing: every licence provenance entry changes its shape.
+
+### Licence steps per operand (owner, 2026-12-09)
+
+Ruled: the per-operand rules of
+[licence-resolution-provenance.md](../../licence-resolution-provenance.md)
+(its sections 4 and 6; roadmap item T14 until that day) belong to this
+plan. Which pull request takes each part is this plan's choice. Nothing
+of it is built.
+
+What is ruled is where the rules belong, not their content: they are
+that page's design (its status is "design"), and rules 2 and 3 below
+are its open decisions 5 and 4, each with a recommended answer only.
+
+The rules, from that page:
+
+1. one `Resolution-<n>` for each operand LicenseID decided beyond form;
+   `n` is the operand's place in the value as written, counted from 1,
+   never compacted and never the output order;
+2. its text is `<operand as written> -> <its expression> (<kinds>)`, the
+   kinds in applied order, each once, the lexical kinds left out;
+3. `Expansion-<n>` has the same form over the operand's expansions
+   (today it holds the kinds only);
+4. the writer renders from the answer that made the value, with no second
+   `resolve()` call.
+
+Where each goes:
+
+| PR | Part |
+| --- | --- |
+| 7.0 | the typed result carries the operands: `DeclaredResolution` holds none (run), and `_change` in `_license_claims.py` writes one string for the whole value from a second `resolve_value` call (read; [handover-0-25-2.md](../handover-0-25-2.md), "Still open") |
+| 7.1 | today's `Resolution-1` of the whole value is printed from the claim: no change |
+| 7.3 | the form per operand, with the claim form; the sweep lists each entry that changes |
+
+Not ruled, and asked of that page by no ruling read here: a compound with
+one operand not read (`Apache2 OR Foo`, its case 7), which
+[no-record.md](no-record.md) does not list; the numbering for several
+classifiers, which are one statement here (`Change: expanded`); the
+database list of a text match, which has no key
+([basis.md](../basis.md), ruled 2026-11-23).
 
 ### What waits for step 8
 
