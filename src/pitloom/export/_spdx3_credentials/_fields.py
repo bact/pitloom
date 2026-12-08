@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
+from pitloom.core.claim import FIELDS_SCHEMA_V1, SCHEMA_BASE
 from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
@@ -119,14 +120,14 @@ URL_FIELDS: Final[dict[str, Reading]] = {
 NOT_READ: Final[dict[str, str]] = {}
 
 #: How every ``schema`` of a JSON statement Pitloom writes starts
-#: (:mod:`pitloom.assemble.spdx3.provenance`,
-#: :class:`pitloom.assemble.spdx3._provenance_encoders.PitloomV1Encoder`; a
-#: test keeps them under it). A statement of another schema is not read.
-PITLOOM_SCHEMA_PREFIX: Final = "https://pitloom.dev/"
+#: (:data:`pitloom.core.claim.SCHEMA_BASE`; a test keeps every marker under
+#: it). A statement of another schema, a marker of an earlier Pitloom
+#: release among them, is not read.
+PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
 JSON_CONTENT_TYPE: Final = "application/json"
 #: Pitloom's field provenance statement, whose notes are joined
 #: (:data:`NOTE_SEPARATOR`).
-PROVENANCE_SCHEMA: Final = "https://pitloom.dev/provenance/fields/1"
+PROVENANCE_SCHEMA: Final = FIELDS_SCHEMA_V1
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.

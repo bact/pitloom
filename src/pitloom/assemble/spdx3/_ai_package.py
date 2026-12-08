@@ -24,11 +24,11 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
-from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
-from pitloom.assemble.spdx3.provenance import (
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     KeysLeftOut,
     build_source_metadata_annotation,
 )
+from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.ai_metadata import (
     MODEL_NAME_CAP,
     AiModelFormat,

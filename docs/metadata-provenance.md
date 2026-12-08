@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,9 +58,13 @@ author-declared):
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"fields\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.1\"}},\"kind\":\"fields\",\"schema\":\"https://pitloom.dev/provenance/fields/1\"}"
+  "statement": "{\"fields\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.1\"}},\"kind\":\"fields\",\"schema\":\"https://bact.github.io/pitloom/provenance/fields/1\"}"
 }
 ```
+
+The `schema` address identifies the statement's schema, its kind and
+version. Statements written by earlier versions of Pitloom carry another
+address and are not read as Pitloom's by this version.
 
 The legacy `comment` form of the same information (present when `format`
 includes `"comment"`, the default `"both"` does):
@@ -244,7 +248,7 @@ wins), and Pitloom adds a `conflict` Annotation (`field:
   ],
   "field": "dependency_version",
   "kind": "conflict",
-  "schema": "https://pitloom.dev/provenance/conflict/1"
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
 }
 ```
 

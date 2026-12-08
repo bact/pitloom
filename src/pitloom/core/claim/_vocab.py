@@ -380,8 +380,8 @@ DECLARED_LICENSE_SLOT: Final = "hasDeclaredLicense"
 #: The SPDX relationship of the concluded licence, which takes one value.
 CONCLUDED_LICENSE_SLOT: Final = "hasConcludedLicense"
 
-#: The address every schema marker of the claim model starts with; a
-#: marker is this, the kind of the statement and its version.
+#: The address every schema marker Pitloom writes starts with; a marker
+#: is this, the kind of the statement and its version.
 SCHEMA_BASE: Final = "https://bact.github.io/pitloom/provenance/"
 
 #: The Annotation kind and schema of a conflict record (conflict.md,

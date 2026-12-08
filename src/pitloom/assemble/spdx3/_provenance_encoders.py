@@ -20,6 +20,7 @@ from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     DECLARED,
+    FIELDS_SCHEMA_V1,
     ORIGINATOR,
     Claim,
     ClaimText,
@@ -265,7 +266,7 @@ class PitloomV1Encoder:
     """Pitloom's own simple JSON schema (the default)."""
 
     schema_id = "pitloom/1"
-    schema_url = "https://pitloom.dev/provenance/fields/1"
+    schema_url = FIELDS_SCHEMA_V1
     content_type = "application/json"
 
     def encode(self, provenance: dict[str, str]) -> str:

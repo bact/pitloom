@@ -47,7 +47,7 @@ _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
 _REFUSED = "credentials-unsafe/refused"
 _ACCEPTED = "credentials-unsafe/accepted"
-_PROVENANCE = "https://pitloom.dev/provenance/fields/1"
+_PROVENANCE = "https://bact.github.io/pitloom/provenance/fields/1"
 #: The ``refuse`` mode, no value accepted.
 _REFUSE = CredentialPolicy(refuse=True)
 #: Every value written, said once each (the default ``warn`` mode).

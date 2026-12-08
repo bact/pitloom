@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,14 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.2...HEAD>
 
 ## [Unreleased]
+
+### Changed
+
+- Provenance statement schemas move to
+  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
+  is not read as Pitloom's ([#683])
+
+[#683]: https://github.com/bact/pitloom/pull/683
 
 ## [0.25.2] - 2026-12-03
 
