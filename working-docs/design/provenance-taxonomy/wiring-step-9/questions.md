@@ -34,8 +34,14 @@ is kept for them" (2026-12-08, flip-rulings.md, the markers); O-8
 (flip.md): the credential scan reads "the new host only; an old-marker
 statement is not read, silently". Against them, older and not
 withdrawn: hazard 5 of renames-and-migration.md, "Read the old keys
-and values for one release". Step 8's Q9 asks the same for a conflict
-record and is open.
+and values for one release". Ruled since for a conflict record
+(owner, 2026-12-09, step 8 Q9 a; not yet on a page): a fragment's old
+`conflict/1` passes a merge unchanged, with one coded `WARNING:` per
+fragment. So this question asks to extend a treatment already ruled
+for one record kind to the other old forms. Its answer must also
+settle what a merge does today with `fields/1`: it reads it and may
+keep the `fields/2` statement in its place
+(`assemble/spdx3/_fragments_flip.py`; `docs/fragments.md:64`).
 
 Three inputs a merge can meet:
 
@@ -54,7 +60,8 @@ Three inputs a merge can meet:
 | B. Not read, kept, silent | as O-8 does for the credential scan |
 | C. Read for one release (hazard 5) | the readers V1 to V5 and C2 to C4 stay; the release ships two parsers |
 
-Pick: A. The ruling says "not read"; AGENTS.md says no silent
+Pick: A, which is the ruling for `conflict/1` applied to every old
+form. The ruling says "not read"; AGENTS.md says no silent
 deviation, and a fragment whose provenance is ignored is one. In every
 option the credential scan still searches the text of an old line and
 statement (gate RG-C4): it looks for secrets, it does not read
@@ -87,6 +94,13 @@ Metadata provenance: copyright_text: Source: src/sampleproject_setuptools/__init
 ## Q3. The enrichment skill's marker lines
 
 Blocks 9.2a.
+
+Ruled since (owner, 2026-12-09, step 8 Q7; not yet on a page): the
+enrichment record Pitloom writes, `enrichment/2`, has the shape of a
+`fields` statement, a `field` map of claim records, with no `before`,
+no `role` and no list of changes. That rules the record; the lines an
+agent writes by hand are still open, and point a below follows the
+same shape.
 
 Facts (read): the skill tells an agent to write, in a fragment's
 `comment`, `Source: <agent> (<vendor>) | Role: inferred | Date: <date>`,

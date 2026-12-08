@@ -18,7 +18,8 @@ step|clean-up|first release|left-over'` over this folder and
 `roadmap.md`, and a second pass with `perl -0777` for the same words
 broken over a line end, plus "every area is wired" and "the release";
 then each passage read. A page that defers something in other words is
-not found by this (a review found two such: D15 and D16). Each row
+not found by this (a review of this plan found two such, D15 and
+D16; D13 and D14 came as relayed rulings, not from the search). Each row
 quotes its page; "ruled" has the owner's
 date from that page, "taken" and "proposed" are that page's own words.
 
@@ -60,6 +61,9 @@ answers PR follows)" holds for each, and none was read on a page.
 | Q3 | D13 | 9.2b |
 | Q4 | D14 | 9.4b |
 | Q5 | the seven tie sites keep today's value, with `rule: tie-break` or `source-order` | no value is lost at those sites, so the cumulative sweep (RG-W1) expects no lost record from them |
+| Q7 | `enrichment/2` has the shape of a `fields` statement: a `field` map of claim records; no `before`, no `role`, no list of changes | the record Pitloom writes for an enrichment is ruled; what the skill's own marker lines become is still Q3 of this plan, which now has that shape to follow |
+| Q9 a | a fragment's old `conflict/1` passes a merge unchanged, with one coded `WARNING:` per fragment | Q1 of this plan asks to extend that treatment, already ruled for conflict records, to the other old forms. Today a merge does more for `fields/1`: it reads it and may keep the `fields/2` statement in its place (`assemble/spdx3/_fragments_flip.py`; `docs/fragments.md:64`; since PR 694, as relayed), which the answer to Q1 must settle |
+| naming | a key is snake_case and singular; a vocabulary value is kebab-case; a word that names a field, a slot or a setting keeps its key spelling also where it stands as a value (`"slot": "declared_license"`) | the ledger of names (RG-N1) checks the three cases; the test of RG-N3 must not ask kebab-case of such a word |
 | Q6 | an element lies in at most one run-record scope; in two differing scopes its entries are written out, with an `INFO:` line | closes default-lookup.md, Open 6, and flip.md's "two run records in one fragment"; this plan reads none of P1 to P12 as answered by it (P9, a fold that changes another field, is the nearest and asks something else) |
 
 Also ruled and cited by this plan: keys are singular snake_case (owner,
