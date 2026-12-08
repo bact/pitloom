@@ -25,6 +25,8 @@ its measurement in
 stage, step 2; its flip in [wiring-step-2/flip.md](wiring-step-2/flip.md),
 the rulings on the flip as recorded in
 [wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
+[wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
+step 7, licences),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2

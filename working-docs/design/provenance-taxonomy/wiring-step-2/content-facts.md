@@ -61,7 +61,7 @@ was read from the code, not run.
 | 4 | project metadata | 215 entries |
 | 5 | dependencies and lock files | 368 entries |
 | 6 | Hub, Git and PyPI | about 19 sites |
-| 7 | licences: the typed modules wired, a record when there is no conclusion | 204 entries |
+| 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
 | 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
 

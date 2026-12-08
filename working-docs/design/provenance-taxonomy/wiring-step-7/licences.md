@@ -1,0 +1,316 @@
+---
+Created: 2026-12-08
+Last-Modified: 2026-12-08
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 7: licences, the plan
+
+See also: [writers.md](writers.md) (who writes licence provenance
+today, W1 to W20, C1 to C3), [typed-run.md](typed-run.md) (the typed
+modules beside today's reader), [no-record.md](no-record.md) (readings
+with no record; the entries without a `Rule`),
+[agreement-conflict.md](agreement-conflict.md) (where two sources are
+compared), [questions.md](questions.md) (questions for the owner; not
+checked), [content-facts.md](../wiring-step-2/content-facts.md) (the
+step table and the rule of the steps),
+[handover-0-25-2.md](../handover-0-25-2.md) and
+[reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
+
+Status (2026-12-08): a plan, nothing built. Written on `main` at
+00c1801. Each number names how it was obtained; the list of what was
+not checked is in [questions.md](questions.md#not-checked).
+
+## What step 7 is
+
+Row 7 of the step table: "licences: the typed modules wired, a record
+when there is no conclusion". Three typed modules exist and nothing in
+`src` calls them (read; only `scripts/licence_sweep` does):
+
+| Module | Gives |
+| --- | --- |
+| `extract/_license_statement.py` | `read_statement`: one statement read alone (a value or a file) |
+| `extract/_license_conclude.py` | `conclude`: the relation of each pair, the rule, the reason when nothing is concluded |
+| `extract/_license_claims.py` | `statement_claims`, `conclusion_claims`: `Claim`, `SourceOutcome`, `ConflictRecord` |
+
+Measured for this plan (one run each, not repeated):
+
+- 20 writers of a licence entry and 3 conflict writers, found by a
+  script over the syntax tree of `src/pitloom` and then read
+  ([writers.md](writers.md));
+- 207 licence entries in 71 SBOMs of the project route; the count
+  depends on the corpus and on the environment
+  ([writers.md](writers.md#counted-in-a-run));
+- the typed modules on the statements of the same 71: no licence
+  value differs, 19 elements gain a concluded licence, 1 declared
+  value moves (numpydoc) ([typed-run.md](typed-run.md#result));
+- 11 built or real cases with no record today
+  ([no-record.md](no-record.md#the-cases));
+- 7 sites where two licence sources are compared
+  ([agreement-conflict.md](agreement-conflict.md#the-sites)).
+
+## Scope
+
+In step 7:
+
+- the licence of the root and of a dependency, on the project, sdist,
+  wheel, environment and Hatchling routes: W1 to W11, W13, W14, W20;
+- the licence files of a Hub model and of a local model folder (W15's
+  file part), which use the same text reader;
+- the source outcomes of a licence reading
+  ([no-record.md](no-record.md));
+- `agrees` where the typed route compares
+  ([agreement-conflict.md](agreement-conflict.md)).
+
+Not in step 7, with the step that has it:
+
+| Writer | Why not here | Where |
+| --- | --- | --- |
+| W12 (PyPI), W15's card part | a registry's field, wired with its route | step 6 |
+| W16 (a model file's licence key), W17 (`--enrich`) | a model reader's field | step 3; the value then enters `conclude` as one more statement, in PR 7.2 |
+| W18, W19 (datasets) | one stated value, no file reading, no conclusion | PR 7.1 for the form only |
+| the `conflict/2` record | step 8 by the step table | step 8 |
+| a card compared with licence files; a model file with its card | no comparison exists; reading both changes what is fetched | step 8, if ruled (conflict.md, "What is recorded", item 1) |
+
+If step 3 or 6 has not reached W12, W15 to W17 when step 7 starts,
+PR 7.1 wires their strings too: the work is the same per writer.
+
+## The pull requests
+
+The pattern of step 2: an area is first made output-neutral, a sweep
+shows no difference, then the output changes. Licences need one more
+cut, because wiring the typed modules changes licence values and
+relationships as well as the form of the provenance.
+
+| PR | What | Output |
+| --- | --- | --- |
+| 7.0 | groundwork in `core` and the sweep | none |
+| 7.1 | every writer builds a `Claim` and prints today's string | none, proved |
+| 7.2 | the reading: statements, `conclude`, the relationships | licence values, relationships, stderr lines |
+| 7.3 | the form: claims, `agrees`, source outcomes | the provenance entries |
+| step 8 | `conflict/2` | the conflict record |
+
+Whether 7.2 and 7.3 are one pull request is Q2 of
+[questions.md](questions.md).
+
+### PR 7.0: groundwork (no output change)
+
+1. **`claim_entry` learns the licence keys.** `LegacyForm` holds
+   `method`, `field`, `evidence`, and `claim_entry` writes `Source`,
+   `File`, `Field`, `Method`, `Value`, `Evidence` (read,
+   `core/legacy_entry.py`). Today's licence strings also hold `Rule`,
+   `Tool`, `Package`, `Normalized-From`, `Resolution-<n>`,
+   `Expansion-<n>` and `Deprecated-License-Id`
+   ([writers.md](writers.md#the-writers)). The form hint gains them;
+   each is taken from the claim (`rule`, `tool`, `container`, the
+   change steps) and printed in today's order.
+2. **`_license_claims.py` is split.** It has 500 lines, the soft
+   limit; the conflict part (`_passed_over`, `_conflict`) moves to
+   `_license_claims_conflict.py` before anything is added.
+3. **The hand-over's "before wiring" points**
+   ([handover-0-25-2.md](../handover-0-25-2.md)): a stable order of
+   the candidates passed over; the stated value compared with the
+   members of an expression by canonical id; a statement's path
+   through `project_relative_or_fallback`.
+4. **The sweep is extended** (below).
+
+User-facing change: none. Docs, skills, catalogue: none.
+
+### PR 7.1: typed claims behind today's strings
+
+Each writer of [writers.md](writers.md#the-writers) builds a `Claim`
+(the facets in
+[writers.md](writers.md#what-the-typed-modules-give-in-place-of-each))
+and calls `claim_entry`. The reading itself does not change:
+`stated_license`, `license_from_candidates` and `read_license_text`
+still decide the value and the slot. A claim whose facets are not
+ruled (Q4, Q5, Q6) takes the recommended value; nothing of it is
+printed in this PR.
+
+What must be proved equal, and by what:
+
+| Proof | Tool | Reads |
+| --- | --- | --- |
+| every licence record of every element is the same | `scripts/licence_sweep --base MAIN --head TREE`: `diff.txt` with no move | `hasDeclaredLicense`, `hasConcludedLicense`, the licence `conflict/1` Annotations, the keys `license` and `license_concluded` on the element, the relationship and the licence element (`_sweep_sbom.py`, read) |
+| the SBOM, stdout, stderr and exit status are the same bytes | the byte comparison of `scripts/content_sweep` (`_cs_diff.py`) | its own corpus; it classifies content facts only |
+| the writers no offline run reaches | unit tests that pin today's string | W4, W12, W14 to W20 and W7's wheel label ([writers.md](writers.md#counted-in-a-run)) |
+
+The extension the licence sweep needs (it was not run for this plan;
+what it reads is from its docstrings):
+
+1. the **stderr lines with a licence code** of each run, as records
+   (the element records come from the SBOM alone today; the file-level
+   records hold lines, the SBOM runs do not);
+2. a **byte comparison** of each SBOM between the trees, as the
+   content sweep has, so that a move outside the licence keys shows;
+3. the corpus of [writers.md](writers.md#counted-in-a-run): the nine
+   folders of `real-world-extras` hold three of the four `file` tables
+   and `text-variant`; whether the sweep's corpus has them was not
+   checked;
+4. for PR 7.3: the `fields/2` statement (the maps `fields` and
+   `legacy`, the list `sources`) and a list of claims under one field.
+
+User-facing change: none. Docs, skills, catalogue: none.
+
+### PR 7.2: the reading
+
+`stated_license`, `license_from_candidates`, `apply_in_package_license`
+(the root), `with_dist_license_files` (a dependency) and
+`_detect_license_from_hf_files` (the Hub) go through `read_statement`
+and `conclude`. The statements are carried to the element builder
+([agreement-conflict.md](agreement-conflict.md#what-each-site-lacks-for-the-ruled-forms),
+"Site 1"). The provenance stays in today's string form; `conflict/1`
+stays.
+
+What changes for a user, each with its ruling:
+
+| Change | Measured here | Ruling |
+| --- | --- | --- |
+| a licence stated by one source is also concluded (`sole-statement`) | 19 of 71 elements | D5; the direction of 2026-12-04 |
+| a licence file's licence is declared, not concluded; the concluded licence is Pitloom's conclusion | 40 of 71 keep both relationships; the rule name changes | asserter-licence.md, "Ruled 2026-11-16" |
+| a `License` header holding a licence text is matched on its own | 1 (numpydoc): the text element and its `conflict/1` go | D7 |
+| a stated licence and a file that differ: two declared, none concluded | built case; 0 in the corpus | conflict.md, "What is recorded", item 7 |
+| a notice that is the whole file declares its licence | built cases 2 and 4 | D8a, rule X |
+| a value that names no licence makes no `LicenseRef-` | built cases 6, 6b | plan-inputs, 2026-12-08 |
+| a licence-named file that matches nothing is a custom text | sniffio | plan-inputs, "Matches nothing needs a second condition" |
+| a dependency's header is no longer folded into the file's entry | read (W10) | D7 |
+| the eight rule names in place of the seven | all 59 concluded | D2 |
+| no `Rule` on a matched statement; the `file` table and the licence file read alike | 8 entries, 4 manifests | D2; [no-record.md](no-record.md#the-detection-entries-without-a-rule) |
+
+Proof: a reversed-reading sweep ("a ruling that reverses a reading
+needs a before/after sweep"): the licence sweep on base and head,
+every move listed by kind, and the inputs that lost every licence
+record listed first. Expected from this plan's run: 19 gained
+concluded, 1 declared moved, 0 lost. The sweep's stored typed trial
+predicts the installed route (31 more of 174 conclude;
+[licence-statements-typed-measure.md](../../../implementation/licence-statements-typed-measure.md)).
+
+Before (tomli-2.4.1, run; the package's entries and relationships):
+
+```text
+license:           Source: sdist PKG-INFO | File: tomli-2.4.1.tar.gz
+license_concluded: Source: LICENSE | File: tomli-2.4.1.tar.gz | Method: licenseid_detection | Rule: single-text | Tool: licenseid==0.10.1
+hasDeclaredLicense  -> MIT
+hasConcludedLicense -> MIT
+```
+
+After PR 7.2 the two relationships are the same for tomli; the
+concluded entry's rule is `statements-agree`. For
+`sampleproject-setuptools` (declared `CC0-1.0` only) a
+`hasConcludedLicense` to `CC0-1.0` is added, rule `sole-statement`.
+
+Catalogue: `license-ambiguous/notice` changes its condition (a partial
+notice only; a whole notice now declares) and
+`license-ambiguous/several-texts` stays. New lines, each needing a
+code (names are proposals): the `INFO:` line per licence file read
+for the root (plan-inputs, "Asked 2026-12-05"), of which D8's notice,
+tie and near-miss lines are cases; a line for a licence file that is a
+custom text. `over-cap` and `file-unreadable/outside-project` stay.
+
+### PR 7.3: the form
+
+The licence entries leave the `legacy` map: each is a claim in
+`fields`, a field with two statements holds a list (ruled,
+[wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#ruled-for-steps-4-and-6-a-field-from-several-keys-or-sources)),
+an agreement is the key `agrees`, and each reading with no value is
+an entry of `sources`. It needs step 2's flip in place (the `fields/2`
+writer and the outcome writer of PR 2.4; read: `main` at 00c1801 has
+the reader `parse_fields_statement_v2` and no writer).
+
+Records that appear, with one example each. The claim strings are the
+output of `claim_string` on the typed modules' claims (run); their
+place in the statement follows the rulings and no writer produced it.
+
+**A stated licence and a licence file that agree** (tomli). After:
+
+```text
+Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Value: MIT
+Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: MIT
+Asserter: sbom-tool | Method: synthesized | Basis: inferred | Rule: statements-agree | Value: MIT
+```
+
+Whether the second is a claim of its own or `Agrees: LICENSE` on the
+first is Q8.
+
+**A `file` table** (mousebender). Before:
+`Source: pyproject.toml | Field: project.license | Method:
+licenseid_detection | Tool: licenseid==0.10.1`. After:
+
+```text
+Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
+```
+
+**A file of several texts** (case 1). Before: one `INFO:` line, no
+record. After, in `sources`:
+
+```text
+Source: LICENSE | Kind: package-file | Outcome: inconclusive | Reason: several-texts
+```
+
+**A file not read** (case 7b). Before: one `WARNING:`, no record.
+After: `Source: LICENSE | Kind: package-file | Outcome: refused |
+Reason: over-<setting>`.
+
+Where the claims are written (the package, the licence element, the
+relationship) is Q1.
+
+Proof: the extended sweep reads both forms and shows that every
+licence record of the base has a claim on the head with the same
+value and slot (no value move, no relationship move), and lists the
+records added (the outcomes).
+
+User-facing: every licence provenance entry changes its shape.
+
+### What waits for step 8
+
+- `conflict/2` in place of `conflict/1`, at every site of
+  [agreement-conflict.md](agreement-conflict.md#the-sites), with
+  status, slot, rule, grades and the reason nothing is concluded (its
+  written key is not fixed: conflict.md, "Candidate status");
+- the candidates passed over (near miss, tie, partial notice, several
+  texts; a value that names no licence): built and tested in step 7,
+  written in step 8. Until then case 6b loses its `conflict/1` and has
+  no record of "BSD License" beyond the source outcome;
+- the `WARNING:` for a conflict (conflict.md, "What is recorded",
+  item 6); no catalogue code fits today.
+
+## Docs and skills that name the old forms
+
+Found by `grep -rl` over `docs/` and `skills/` on 2026-12-08; not
+edited. "7.2" and "7.3" say which PR makes the page wrong.
+
+| Old form | `docs/` | `skills/` | PR |
+| --- | --- | --- | --- |
+| `licenseid_detection` | `metadata-provenance-licences.md`, `metadata-provenance.md` | none | 7.3 |
+| `licenseid_resolution` | `message-codes-licences.md`, `metadata-provenance-licences.md`, `metadata-provenance.md` | `sbom-enrich/references/messages-licences.md`, `sbom-generate/references/known-limitations-licences.md`, `sbom-generate/references/messages-licences.md` | 7.3 |
+| `Normalized-From` | `licence-decision-rules.md`, `metadata-provenance-licences.md`, `metadata-provenance.md`, `pypi-urls.md` | `sbom-generate/references/known-limitations-licences.md`, `sbom-generate/references/pypi-url.md` | 7.2 (the fold), 7.3 |
+| `Deprecated-License-Id` | `metadata-provenance-licences.md` | `sbom-generate/references/known-limitations-licences.md` | 7.3 |
+| `Resolution-1`, `Expansion-1` | `message-codes-licences.md`, `metadata-provenance-licences.md` | `sbom-enrich/references/messages-licences.md`, `sbom-generate/references/known-limitations-licences.md`, `sbom-generate/references/messages-licences.md` | 7.3 |
+| the seven rule names (`single-text`, ...) | `licence-decision-rules.md`, `metadata-provenance-licences.md` | none | 7.2 |
+| `license_concluded` | none | `sbom-enrich/references/minimum-elements.md` | 7.3 |
+| `license-ambiguous` lines | `licence-decision-rules.md`, `message-codes-licences.md`, `message-codes.md`, `metadata-provenance-licences.md` | `sbom-enrich/references/messages-licences.md`, `sbom-enrich/references/messages.md`, `sbom-generate/references/known-limitations-licences.md`, `sbom-generate/references/messages-licences.md`, `sbom-generate/references/messages.md` | 7.2 |
+| `conflict/1`, `"role"` | `metadata-provenance-licences.md`, `metadata-provenance.md` | none | step 8 |
+
+`docs/licence-decision-rules.md` describes the reading itself and is
+rewritten with PR 7.2. The generated message reference changes with
+each catalogue change (`scripts/generate_message_reference.py`).
+
+## Message catalogue codes
+
+| Code | Today | Step 7 |
+| --- | --- | --- |
+| `license-ambiguous/several-texts` | `INFO:`, a file of several licences | stays; also the reason of the source outcome |
+| `license-ambiguous/notice` | `INFO:`, a notice no stated licence agrees with | 7.2: only a partial notice |
+| `license-ambiguous` | the family | 7.2: tie and near-miss lines join it or the per-file line (names not fixed) |
+| `over-cap`, `file-unreadable/outside-project` | `WARNING:`, a licence file not read | stay; 7.3 writes the outcome from them (`CATALOGUE_TO_REASON`) |
+| `license-db-missing`, `license-db-unusable` | no licence database | stay; `license-db-missing` maps to reason `tool-missing` |
+| `license-conflict` | classifiers beside an expression in one manifest | stays; not the conflict of two sources |
+| `license-expression-invalid`, `license-expression-invalid/resolved`, `license-expression-malformed`, `license-relationship-invalid` | read in the catalogue; not traced | no change planned |
+| new: one line per licence file read for the root | - | 7.2, `INFO:` |
+| new: a conflict of two licence sources | - | step 8, `WARNING:` |
+
+A Git LFS pointer in place of a licence file has a `DEBUG` line only;
+its outcome (`failed`, `lfs-pointer`) is written from the reader, not
+from a catalogue line.
