@@ -19,6 +19,8 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
+[wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
+(the plan for wiring step 4, project metadata),
 [handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
 (the claim model built as code, 2026-12-08),
 [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code

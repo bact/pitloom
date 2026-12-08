@@ -59,7 +59,7 @@ was read from the code, not run.
 | --- | --- | --- |
 | 2 | content facts: hash, size, count | this page |
 | 3 | model readers | 297 entries |
-| 4 | project metadata | 215 entries |
+| 4 | project metadata ([plan](../wiring-step-4/project-metadata.md): 580 entries on 71 main packages counted as the 215 were, licence and lock entries included; 430 of them project metadata) | 215 entries |
 | 5 | dependencies and lock files | 368 entries |
 | 6 | Hub, Git and PyPI | about 19 sites |
 | 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
