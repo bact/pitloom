@@ -21,6 +21,11 @@ scan); it is never dropped, so the entry set does not depend on the order of
 the files, the budget or the installed libraries. A file that is not a
 confirmed model gives no entry (:class:`~pitloom.extract.ai_model.NotAModel`).
 
+A gated format, and a file over a cap a run-record setting sets (the
+variant of its ``over-cap`` line), also record a source outcome ``refused``
+(:func:`~pitloom.core.ai_metadata.refused_source`): ``reader-not-run``, or
+``over-`` and the setting's name. Other caps and failures record none yet.
+
 See also: :mod:`pitloom.extract.scanner_project`,
 :mod:`pitloom.extract.scanner_wheel` and :mod:`pitloom.extract._scanner_messages`.
 """
@@ -42,13 +47,16 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     model_cap,
     model_file_suffixes,
+    refused_source,
 )
+from pitloom.core.claim import REASON_READER_NOT_RUN
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import relabel_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_source
+from pitloom.core.run_settings import setting_reason
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._scanner_messages import (
@@ -239,10 +247,16 @@ def _set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
     info.physical_path = candidate.physical_path
 
 
-def _stub(fmt: AiModelFormat, candidate: ModelCandidate) -> AiModelMetadata:
-    """A format-only entry: the model's file and format, no metadata read."""
+def _stub(
+    fmt: AiModelFormat, candidate: ModelCandidate, reason: str | None = None
+) -> AiModelMetadata:
+    """A format-only entry: the model's file and format, no metadata read;
+    with *reason*, the file's source outcome ``refused`` for it."""
     stub = AiModelMetadata(format_info=AiModelFormatInfo(model_format=fmt))
     _set_paths(stub.format_info, candidate)
+    if reason is not None:
+        name = PurePosixPath(candidate.distribution_path).name
+        stub.source_outcome.append(refused_source(name, reason))
     return stub
 
 
@@ -325,7 +339,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
-        return _stub(fmt, candidate)
+        return _stub(fmt, candidate, REASON_READER_NOT_RUN)
 
     path: Path | None = None
     try:
@@ -346,6 +360,8 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         if e.member is not None:
             path_in += f":{e.member}"
         warn_over_cap(log, model_cap(e.cap, fmt), path_in, _METADATA_NOT_READ)
+        if e.cap.setting is not None:
+            return _stub(fmt, candidate, setting_reason(e.cap.setting))
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
     except InternalError:

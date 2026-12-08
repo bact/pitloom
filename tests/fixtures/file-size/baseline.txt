@@ -10,7 +10,7 @@
 517 src/pitloom/assemble/spdx3/deps.py
 556 src/pitloom/assemble/spdx3/deps_license.py
 505 src/pitloom/core/_models_wheel.py
-533 src/pitloom/core/ai_metadata.py
+522 src/pitloom/core/ai_metadata.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py

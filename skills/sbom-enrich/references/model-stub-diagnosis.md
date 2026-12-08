@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,6 +20,17 @@ An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
 (its `name` is then the file's stem, `Method: file_name_stem`). A read model
 has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
+
+Two stubs also say why in the SBOM itself, as a source outcome: a
+`source_outcome` entry of the `Metadata provenance/2:` comment line and a
+string of the list `source_outcome` in the model's `fields/2` Annotation
+(each where `provenance.format` writes that form),
+`Source: <file name> | Kind: artifact-content | Outcome: refused | Reason:
+reader-not-run` for a gated format (`[reader-unsafe]`,
+`[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
+file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). Use it
+when the base run's stderr is not at hand; any other stub has none, so its
+absence proves nothing.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the

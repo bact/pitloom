@@ -357,6 +357,7 @@ def _add_single_ai_model(
         provenance_config=config,
         encoder=encoder,
         escapes=escapes,
+        source_outcome=ai_model.source_outcome,
     )
     _emit_source_metadata(
         ai_model,

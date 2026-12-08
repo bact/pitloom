@@ -42,6 +42,11 @@ from tests.extract.scanner.test_scanner_wheel_gate_formats import (
 from tests.warning_helpers import count_naming, logged_warnings
 
 _MEMBER = "demo/sentimentdemo.bin"
+#: The source outcome of the model not read.
+_NOT_RUN = (
+    "Source: sentimentdemo.bin | Kind: artifact-content | Outcome: refused | "
+    "Reason: reader-not-run"
+)
 _FLAG = "--trust-model-files"
 _Runner = Callable[[Path, pytest.MonkeyPatch, bool], str]  # -> SBOM json
 
@@ -131,11 +136,14 @@ def test_a_wheels_fasttext_model_is_read_only_when_trusted(
     spy.assert_not_called()
     assert not _hyperparameters(gated)
     assert len(gate_infos(caplog)) == 1
+    # Its statement and its comment say why, as a source outcome.
+    assert gated.count(_NOT_RUN) == 2
 
     caplog.clear()
     trusted = run(tmp_path / "trusted", monkeypatch, True)
     spy.assert_called_once()
     assert _hyperparameters(trusted)
+    assert "source_outcome" not in trusted
     assert gate_infos(caplog) == []
     assert not [w for w in logged_warnings(caplog) if "has no effect" in w]
 
@@ -189,5 +197,6 @@ def test_a_project_scan_is_not_gated_and_the_flag_warns_once(
     run_cli(argv, monkeypatch)
     spy.assert_called_once()
     assert _hyperparameters(out.read_text(encoding="utf-8"))
+    assert "source_outcome" not in out.read_text(encoding="utf-8")
     assert count_naming(logged_warnings(caplog), _FLAG) == 1
     assert gate_infos(caplog) == []

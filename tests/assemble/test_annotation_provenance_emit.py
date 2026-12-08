@@ -218,7 +218,8 @@ def test_swapping_encoder_changes_output_without_changing_wiring() -> None:
         schema_id = "future-schema/1"
         content_type = "application/ld+json"
 
-        def encode(self, provenance: dict[str, str]) -> str:
+        def encode(self, provenance: dict[str, str], outcomes: object = ()) -> str:
+            del outcomes
             return json.dumps({"@context": "future", "data": provenance})
 
     _clear_doc_counters(_DOC_UUID)
@@ -435,7 +436,7 @@ def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
     of the module that writes the comment for it to return ``None`` and
     confirm ``subject.comment`` is left untouched."""
     monkeypatch.setattr(
-        _provenance_encoders, "build_provenance_comment", lambda _provenance: None
+        _provenance_encoders, "build_provenance_comment", lambda *_args: None
     )
     _clear_doc_counters(_DOC_UUID)
     exporter = Spdx3JsonExporter()

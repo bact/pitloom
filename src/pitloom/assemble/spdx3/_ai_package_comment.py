@@ -13,7 +13,13 @@ parameter-count line, always first).
 
 from __future__ import annotations
 
-from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata, cap_model_name
+from pitloom.core.ai_metadata import (
+    AiModelFormatInfo,
+    AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.core.model_parameters import with_parameter_count_note
 
 #: The line naming the tool that wrote the model file, as the file names it.

@@ -25,7 +25,6 @@ import pytest
 
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
@@ -33,6 +32,9 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_merge import dataset_model
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+)
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from pitloom.messages.datasets import DATASET_CONFLICT, DatasetModel

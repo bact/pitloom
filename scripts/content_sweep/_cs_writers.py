@@ -9,7 +9,8 @@ A record is attributed to a writer from its field, the words of its
 provenance entry and the route of its run (a ``loom-`` run is the loom
 library). The words are the ones a writer puts there; when no rule
 matches, the record is ``unattributed`` rather than guessed, and a record
-with no provenance entry has no writer to tell (``no-entry``).
+with no provenance entry has no writer to tell (``no-entry``). A source
+outcome is no content fact: its record is ``source-outcome``.
 
 See also: ``working-docs/design/provenance-taxonomy/wiring-step-2/content-facts.md``
 ("Who writes a content fact today"), ``_cs_report.py``.
@@ -29,6 +30,8 @@ from _cs_facts import Fact
 LOOM_PREFIX = "loom-"
 NO_ENTRY = "no-entry"
 UNATTRIBUTED = "unattributed"
+#: The writer label of a source outcome's record (the model scanner's).
+SOURCE_OUTCOME = "source-outcome"
 
 #: Writer to the case that reaches it (``None``: the corpus cannot).
 REACHED_BY: dict[str, str | None] = {
@@ -158,7 +161,10 @@ def _hash_or_size_writer(fact: Fact, words: dict[str, str]) -> str | None:
 def writer_of(fact: Fact) -> str:
     """The writer of *fact*: ``W1`` to ``W9``, ``no-entry`` for a record
     with no provenance entry, ``unattributed`` when no rule matches. Each
-    rule reads the words its writer sets (see the page of the sweep)."""
+    rule reads the words its writer sets (see the page of the sweep); a
+    source outcome's record is ``source-outcome``."""
+    if fact.kind == k.OUTCOME:
+        return SOURCE_OUTCOME
     if fact.annotation is None and fact.comment is None:
         return NO_ENTRY
     words = entry_words(fact)
@@ -171,14 +177,14 @@ def writer_of(fact: Fact) -> str:
 
 
 def writer_counts(facts: Iterable[Fact]) -> dict[str, WriterCount]:
-    """:class:`WriterCount` for each of :data:`WRITERS`, ``no-entry`` and
-    ``unattributed`` (zero when a side has none)."""
+    """:class:`WriterCount` for each of :data:`WRITERS`, ``no-entry``,
+    ``unattributed`` and ``source-outcome`` (zero when a side has none)."""
     every = list(facts)
     seen = Counter(writer_of(f) for f in every)
     entry = Counter(
         writer_of(f) for f in every if f.annotation is not None or f.comment is not None
     )
-    names = (*WRITERS, NO_ENTRY, UNATTRIBUTED)
+    names = (*WRITERS, NO_ENTRY, UNATTRIBUTED, SOURCE_OUTCOME)
     return {n: WriterCount(seen[n], entry[n]) for n in names}
 
 

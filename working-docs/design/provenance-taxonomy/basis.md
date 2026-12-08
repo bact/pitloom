@@ -404,8 +404,11 @@ silent: no field gets a mark of its own for the source that failed
 ([value-strength.md](value-strength.md), S1). `not-measured` stays for
 a content fact: it is the case where the source is the artefact itself,
 so the field it would have given is known (ruled 2026-11-28,
-[resweep-rulings.md](resweep-rulings.md), C1). Not built: today only
-the content-fact case is written, as below.
+[resweep-rulings.md](resweep-rulings.md), C1). Built for two cases only
+(PR 2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)): a model file
+`refused` with `over-model-extract-size` or `reader-not-run`, in the list
+`source_outcome` of the model's `fields/2` statement; every other source
+records only the content-fact case, as below.
 
 | Outcome | Recorded as | Was |
 | --- | --- | --- |

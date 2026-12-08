@@ -362,12 +362,19 @@ def test_ceiling_comes_from_the_flag_or_the_config(
 ) -> None:
     """``max-model-extract-bytes`` (the flag or keyword, else the config)
     reaches the scan on every wheel surface, and a model over it stays
-    listed, without its metadata."""
+    listed, without its metadata, its provenance saying why: the source
+    outcome ``over-model-extract-size``, in the statement and the comment."""
     caplog.set_level(logging.WARNING)
     sbom = _SURFACES[surface](tmp_path, monkeypatch, None, None, ceiling, cap)
     (package,) = [e for e in _graph(sbom) if e["type"] == "ai_AIPackage"]
     assert f"demo/{_MODEL}" in sbom
-    assert f"Source: {_MODEL}" not in sbom  # nothing was read from the model
+    outcome = (
+        f"Source: {_MODEL} | Kind: artifact-content | Outcome: refused | "
+        "Reason: over-model-extract-size"
+    )
+    # Nothing was read from the model: its one source is the outcome's.
+    assert sbom.count(f"Source: {_MODEL}") == sbom.count(outcome) == 2
+    assert f"source_outcome: {outcome}" in package["comment"]
     assert package.get("ai_typeOfModel") is None
     (message,) = [m for m in logged_warnings(caplog) if "-extract-bytes cap" in m]
     assert message == (

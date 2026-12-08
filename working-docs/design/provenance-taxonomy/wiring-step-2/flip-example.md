@@ -71,38 +71,59 @@ says what that means. It is a record with no source (O-2).
 
 Size: 12663 bytes (+1626 over `main`, +15 %).
 
-**(v) PR 2.4: a model over the cap.** `--max-model-extract-bytes` acts on a
-wheel only (`loom model` prints `[option-no-effect]`), so the fixture goes in a
-wheel as `sweepdemo/model.gguf` (the sweep's `wheel_bytes`, member renamed).
-Recorded 2026-12-08, before PR 2.3a (old marker `pitloom.dev`), not regenerated. Run with the same config and time:
+**(v) PR 2.4: a model over the cap, and a model not read.**
+`--max-model-extract-bytes` acts on a wheel only (`loom model` prints
+`[option-no-effect]`), so the fixture goes in a wheel as
+`sweepdemo/model.gguf` (the sweep's `wheel_bytes`, its suffix `.gguf`).
+Real runs, 2026-12-09, exit 0, the same config and time; `main` at
+`4b589ae3`, and PR 2.4's tree:
 
 ```shell
 python -m pitloom wheel --config config.toml -o capped.json \
   --trust-model-files --max-model-extract-bytes 1 sweepdemo-0.1.0-py3-none-any.whl
+python -m pitloom wheel --config config.toml -o gated.json \
+  sweepdemo-0.1.0-py3-none-any.whl
 ```
 
-Its over-cap line on stderr (recorded then):
+Stderr, byte-identical on `main` and with PR 2.4 (the first line from
+`capped`, the second from `gated`):
 
 ```text
-WARNING: FORMAT=gguf FILE=sweepdemo/model.gguf: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap]
+WARNING: FORMAT=gguf FILE=sweepdemo/model.gguf: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]
+INFO: AI models in a wheel in these formats are listed without metadata, their reader not being run on a wheel's files: gguf; pass --trust-model-files for a wheel you trust [reader-unsafe]
 ```
 
-The model's only provenance (recorded then, the old marker; `main` now writes
-`https://bact.github.io/pitloom/provenance/fields/1`):
+On `main` the model's statement and comment are the same in both runs; only
+the run record differs (`model_extract_size` `1 B`; `model_reader`
+`safe-only`):
 
 ```text
-{"fields":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"kind":"fields","schema":"https://pitloom.dev/provenance/fields/1"}
+{"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}
+Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
 ```
 
-Without `--trust-model-files` the run prints `INFO: ... [reader-unsafe]` and the
-SBOM is byte-identical (7128 bytes): today the two cases look the same. After PR
-2.4 (a sketch: no `Outcome` writer exists; `outcome_problems` refuses
-`over-model-extract-size` until it is registered) the statement gains:
+With PR 2.4 the statement gains the list `source_outcome` and the comment a
+`/2` line. `capped`:
 
 ```text
-"source":["Source: sweepdemo/model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"]
+{"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2","source_outcome":["Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"]}
+Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
+Metadata provenance/2: source_outcome: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size
 ```
 
-and the gated case the same with `Reason: reader-not-run`, which
-`outcome_problems` accepts today.
+`gated`: the same with `Reason: reader-not-run`. Sizes: `capped` 7959 bytes
+on `main`, 8218 with PR 2.4 (+259); `gated` 7973 and 8214 (+241). Element
+ids and `Annotation-n` counters are unchanged (no Annotation is added: the
+stub's name entry has one already). `Source` is the file's base name, as a
+reader's claims name the file; the sketch here before PR 2.4 had the path
+in the wheel (`sweepdemo/model.gguf`).
+
+A pickle-based model, gated by default: the sweep's case
+`wheel-sweepdemo-gated` holds `tests/fixtures/aimodels/pytorch/example-model.pth`
+(a weights-only save, CC0-1.0; never unpickled: the gate reads its header
+only) as `sweepdemo/model.pth`. Real comment line of that run:
+
+```text
+Metadata provenance/2: source_outcome: Source: model.pth | Kind: artifact-content | Outcome: refused | Reason: reader-not-run
+```
 

@@ -24,7 +24,8 @@ and their readers) and
 package re-exports the public names of each; import them from here, never
 from a ``_`` module, outside this package.
 
-Nothing Pitloom writes is in the claim form yet. The writers of content
+The content facts and a source outcome of a model file are written in
+the claim form; the other areas are not yet. The writers of content
 facts build typed claims and write them in today's form
 (:mod:`pitloom.core.legacy_entry`). The readers of a provenance map
 (:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` detail
@@ -74,6 +75,13 @@ from pitloom.core.claim._legacy import (
     legacy_counts,
     legacy_lookup,
     normalise_legacy_method,
+)
+from pitloom.core.claim._outcome import (
+    OUTCOME_KEY_ORDER,
+    SOURCE_OUTCOME_KEY,
+    ParsedOutcome,
+    outcome_string,
+    parse_outcome_string,
 )
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem
 from pitloom.core.claim._reasons import (
@@ -215,6 +223,7 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_MISSING,
@@ -373,6 +382,7 @@ __all__ = [
     "OUTCOMES",
     "OUTCOME_FAILED",
     "OUTCOME_INCONCLUSIVE",
+    "OUTCOME_KEY_ORDER",
     "OUTCOME_REFUSED",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
@@ -382,6 +392,7 @@ __all__ = [
     "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
+    "ParsedOutcome",
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
@@ -393,6 +404,7 @@ __all__ = [
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
     "REASON_OVER_DATASET_HASH_SIZE",
+    "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
     "REASON_TOOL_MISSING",
@@ -419,6 +431,7 @@ __all__ = [
     "SELECTION_RULES",
     "SHARED_WORDS",
     "SOURCE_KINDS",
+    "SOURCE_OUTCOME_KEY",
     "STAND_IN_CREATED",
     "STAND_IN_NAME",
     "STAND_IN_ROOT",
@@ -470,9 +483,11 @@ __all__ = [
     "licence_slot",
     "normalise_legacy_method",
     "outcome_problems",
+    "outcome_string",
     "parse_claim_record",
     "parse_claim_string",
     "parse_fields_statement_v2",
+    "parse_outcome_string",
     "reason_class",
     "reasons_of_class",
     "reasons_of_outcome",

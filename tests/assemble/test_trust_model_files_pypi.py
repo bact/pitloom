@@ -160,11 +160,17 @@ def test_a_downloaded_wheels_model_is_gated_as_remote_input(
     )
     assert f": fasttext; {switch} for a release you trust" in line
     assert gate_infos(caplog) == []  # not the local wheel's line
+    outcome = (
+        "Source: sentimentdemo.bin | Kind: artifact-content | Outcome: refused | "
+        "Reason: reader-not-run"
+    )
+    assert gated.count(outcome) == 2  # the statement's and the comment's
 
     caplog.clear()
     trusted = run(quiet_run / "trusted", monkeypatch, True)
     spy.assert_called_once()
     assert _hyperparameters(trusted)
+    assert "source_outcome" not in trusted
     assert remote_gate_infos(caplog) == []
     assert not [w for w in logged_warnings(caplog) if "has no effect" in w]
 

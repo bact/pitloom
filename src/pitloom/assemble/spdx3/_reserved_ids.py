@@ -15,7 +15,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.ai_metadata import (
+    AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.core.models import reserve_spdx_ids
 from pitloom.id_registry import (
     AI_PACKAGE_TYPE,

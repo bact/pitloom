@@ -46,6 +46,8 @@ The provenance reference is split by topic:
   file are in [Licence decision rules](licence-decision-rules.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
+- [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
+  file was not read, as its provenance records it.
 
 ## Provenance examples
 
@@ -70,8 +72,10 @@ A `fields/2` statement has two maps. `field` holds the claim record of a
 [content fact](#content-facts-the-claim-form) (a parameter count, an array
 length, an archive's member count, a hash or size of a dataset, a digest
 read from a PyPI URL); `legacy` holds every other entry (name, licence,
-version and so on) in the form above. A map with nothing in it is left
-out. A content fact reads, for example:
+version and so on) in the form above. A model file Pitloom did not read
+adds a list, `source_outcome` ([source outcomes](metadata-provenance-source-outcomes.md)).
+A map or list with nothing in it is left out. A content fact reads, for
+example:
 
 ```json
 {
@@ -227,7 +231,8 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | --- | --- | --- |
 | `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
-| `reader-not-run` | `model_reader` | A model reader that did not run (not written yet). |
+| `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
 
@@ -276,6 +281,14 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. `detail = "full"` keeps every entry.
+
+## A model file not read: its source outcome
+
+A model file in a wheel over `max-model-extract-bytes`, and a model file
+whose reader is not run (`model_reader` `safe-only`), record why in the
+model's provenance: a string in the list `source_outcome` of its `fields/2`
+statement, and an entry of its `Metadata provenance/2:` comment line. See
+[Source outcomes](metadata-provenance-source-outcomes.md).
 
 ## The run record
 

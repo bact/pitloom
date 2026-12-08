@@ -30,11 +30,9 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.ai_metadata import (
-    MODEL_NAME_CAP,
     AiModelFormat,
     AiModelMetadata,
     SourceMetadata,
-    cap_model_name,
     model_cap,
     source_metadata,
     value_text,
@@ -42,6 +40,10 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_name_cap import (
+    MODEL_NAME_CAP,
+    cap_model_name,
+)
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     ParameterCountRejected,
@@ -202,7 +204,7 @@ def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
 def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
     """*name*, of an element *ai_model* brings in (its *label*, e.g.
     ``"dataset name"``), cut as a model's own name is
-    (:func:`~pitloom.core.ai_metadata.cap_model_name`), and said so."""
+    (:func:`~pitloom.core.model_name_cap.cap_model_name`), and said so."""
     capped = cap_model_name(name)
     if capped != name:
         warn_related_name_cut(label, ai_model)

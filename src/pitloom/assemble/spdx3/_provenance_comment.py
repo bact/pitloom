@@ -9,8 +9,11 @@ readers.
 A line holds the entries of one form, marked by its prefix:
 :data:`PROVENANCE_COMMENT_PREFIX` for today's provenance strings,
 :data:`CLAIM_COMMENT_PREFIX` for claim strings
-(:class:`pitloom.core.claim.ClaimText`). An element with entries of both
-forms has both lines, today's first.
+(:class:`pitloom.core.claim.ClaimText`) and, after them, an element's
+source outcomes, each an entry named
+:data:`~pitloom.core.claim.SOURCE_OUTCOME_KEY`
+(``source_outcome: Source: ... | Outcome: refused | Reason: ...``). An
+element with entries of both forms has both lines, today's first.
 
 See also: :mod:`pitloom.assemble.spdx3.provenance` (which writes it on an
 element and re-exports these names), :mod:`pitloom.core.provenance`
@@ -19,10 +22,17 @@ element and re-exports these names), :mod:`pitloom.core.provenance`
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
-from pitloom.core.claim import ClaimText, ParsedClaim, parse_claim_string
+from pitloom.core.claim import (
+    SOURCE_OUTCOME_KEY,
+    ClaimText,
+    ParsedClaim,
+    SourceOutcome,
+    outcome_string,
+    parse_claim_string,
+)
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line starts (:func:`build_provenance_comment`).
@@ -40,16 +50,21 @@ def _part(field: str, source: str) -> str:
     )
 
 
-def build_provenance_comment(provenance: dict[str, str]) -> str | None:
+def build_provenance_comment(
+    provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+) -> str | None:
     """Return the human-readable comment form: a ``"Metadata provenance:
     ..."`` line of the entries of today's form, then a ``"Metadata
     provenance/2: ..."`` line of the claim strings
-    (:class:`~pitloom.core.claim.ClaimText`), each line only when it has an
-    entry, each part through
+    (:class:`~pitloom.core.claim.ClaimText`) and then of *outcomes*, in
+    order, each a ``source_outcome`` entry
+    (:func:`~pitloom.core.claim.outcome_string`); each line only when it
+    has an entry, each part through
     :func:`~pitloom.core.provenance.escape_provenance_comment_part`;
     ``None`` for no entry."""
     old = [_part(f, s) for f, s in provenance.items() if not isinstance(s, ClaimText)]
     new = [_part(f, s) for f, s in provenance.items() if isinstance(s, ClaimText)]
+    new += [_part(SOURCE_OUTCOME_KEY, outcome_string(o)) for o in outcomes]
     lines = []
     if old:
         lines.append(provenance_comment_line(old))

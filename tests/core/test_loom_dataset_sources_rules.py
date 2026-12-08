@@ -26,10 +26,12 @@ import pytest
 
 from pitloom import loom
 from pitloom._loom_dataset_meta import merge_metadata, read_sources
-from pitloom.core.ai_metadata import MAX_MODEL_NAME_CHARS
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.internal_error import InternalError
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+)
 from pitloom.extract.dataset.croissant import CROISSANT_MAX_NESTING, read_croissant
 from pitloom.messages import code_of
 from tests._spdx3_validate import assert_spdx3_valid

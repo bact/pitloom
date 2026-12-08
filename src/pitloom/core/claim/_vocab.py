@@ -275,6 +275,7 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # yet (a reader not run, a file outside the project, a missing library or
 # licence database, access denied).
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
+REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
 REASON_DOWNLOAD_TIMEOUT: Final = "download-timeout"
 REASON_DOWNLOAD_NETWORK_FAILED: Final = "download-network-failed"
@@ -291,6 +292,7 @@ REASON_TOOL_MISSING: Final = "tool-missing"
 REASON_ACCESS_DENIED: Final = "access-denied"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_DOWNLOAD_TIMEOUT,
     REASON_DOWNLOAD_NETWORK_FAILED,

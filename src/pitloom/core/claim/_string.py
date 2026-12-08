@@ -56,7 +56,7 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
 
@@ -78,8 +78,10 @@ __all__ = [
     "KEY_ORDER",
     "NUMBERED_KEYS",
     "ParsedClaim",
+    "SegmentReader",
     "claim_record",
     "claim_string",
+    "keyed_string",
     "parse_claim_string",
 ]
 
@@ -232,8 +234,17 @@ def claim_string(claim: Claim) -> str:
     then each segment through
     :func:`pitloom.core.provenance.sanitize_provenance_text`; ``""`` for a
     claim with nothing to write."""
+    return keyed_string(_values(claim))
+
+
+def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
+    """The string of *written*, each key with its values in the order to
+    write (one value for a plain key, the kinds for ``Change``, one per
+    ``n`` for a numbered key): the one writer of the grammar, for a claim
+    (:func:`claim_string`) and a source outcome
+    (:func:`pitloom.core.claim._outcome.outcome_string`)."""
     segments: list[str] = []
-    for key, values in _values(claim).items():
+    for key, values in written.items():
         escaped = [_escape(value) for value in values]
         if key in NUMBERED_KEYS:
             segments += [f"{key}-{n}: {v}" for n, v in enumerate(escaped, start=1)]
@@ -277,13 +288,17 @@ def _number(text: str) -> int | None:
     return int(text)
 
 
-class _Reader:
-    """The segments of one string, sorted by key, with the problems met."""
+class SegmentReader:
+    """The segments of one string, sorted by key, with the problems met;
+    *keys*, the keys the string may hold (default: a claim's), a stem of
+    :data:`NUMBERED_KEYS` among them for its numbered keys."""
 
-    def __init__(self) -> None:
+    def __init__(self, keys: Iterable[str] = KEY_ORDER) -> None:
+        allowed = frozenset(keys)
+        self.keys = allowed - NUMBERED_KEYS
         self.plain: dict[str, tuple[int, str]] = {}
         self.numbered: dict[str, dict[int, tuple[int, str]]] = {
-            stem: {} for stem in sorted(NUMBERED_KEYS)
+            stem: {} for stem in sorted(NUMBERED_KEYS & allowed)
         }
         self.problems: list[tuple[int, ClaimProblem]] = []
 
@@ -313,11 +328,11 @@ class _Reader:
         stem, dash, digits = key.partition("-")
         if dash:
             number = _number(digits)
-            if stem not in NUMBERED_KEYS or number is None:
+            if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
-        elif key not in KEY_ORDER or key in NUMBERED_KEYS:
+        elif key not in self.keys:
             self.problem("unknown-key", index)
         else:
             self._keep(self.plain, key, value, index)
@@ -427,7 +442,7 @@ def parse_claim_string(
     (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key
     is not a note. Linear in the
     length of *text*."""
-    reader = _Reader()
+    reader = SegmentReader()
     reader.read(text)
     source = reader.source()
     claim = Claim(

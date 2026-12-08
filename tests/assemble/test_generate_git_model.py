@@ -154,6 +154,13 @@ def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     gated = fmt in WHEEL_GATED_FORMATS
     assert len(notes) == int(gated)
     assert read == ([] if gated or not has_reader_library(fmt) else [(fmt, model)])
+    outcome = (
+        f"Source: {model.name} | Kind: artifact-content | Outcome: refused | "
+        "Reason: reader-not-run"
+    )
+    # A gated model's statement and comment say why; no other has one.
+    assert sbom.count(outcome) == 2 * int(gated)
+    assert ("source_outcome" in sbom) == gated
     if not gated:
         # The clone's readers are the safe ones only: the one setting that
         # differs from a local read, in the run record.

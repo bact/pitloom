@@ -77,3 +77,28 @@ a merge across the flip with a real `main` fragment (the tests make
 one from a new SBOM; a session run with the base tree's GGUF SBOM, both
 orders, gave one `fields/2` statement and one line of each form); the content of the `/2` comment line against the minimal rule
 on a real transparent source.
+
+## The run of PR 2.4
+
+The tool learnt the source outcome: a string of a `fields/2` statement's
+list `source_outcome`, or a `source_outcome` entry of the `/2` comment
+line, is a record of the kind `outcome` (not a content fact; not in the
+default `--expect-kinds`, so a tree before PR 2.4 passes the guard), one
+per (run, element, source), its field `source_outcome.<source>`, its value
+the string from `Outcome:` on, its writer `source-outcome`. The corpus
+gained `wheel-sweepdemo-gated` (a wheel around the fixture
+`pytorch/example-model.pth`, the default readers).
+
+Run (2026-12-09), offline, `--expect-diff`, base `git archive origin/main
+src` at `4b589ae3`, head this tree: 151 runs; 143 byte-identical in every
+file (SBOM, stdout, stderr, exit); 8 SBOMs differ, the two cases at the four
+settings; stdout, stderr and exit equal in every run. Records: digest 716
+to 716, size 8 to 8, count 204 to 204, outcome 0 to 8; 8 changes, all
+`record-added` of the kind `outcome` (4 `over-model-extract-size` on
+`model.safetensors`, 4 `reader-not-run` on `model.pth`); 0 lost, 0 lost
+inputs. In the 8 SBOMs the element ids, the `Annotation-n` counters and
+every value but the model's fields statement and comment are equal (a
+script over the saved SBOMs). SBOM bytes 1,235,316 to 1,236,852.
+
+Not covered: Windows; W5 and W9 (no `--network`); the Git URL and PyPI URL
+routes (the tests reach them, the offline corpus does not).

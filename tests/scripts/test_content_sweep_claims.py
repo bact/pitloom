@@ -197,3 +197,47 @@ def test_a_renamed_shape_is_not_lost_and_a_dropped_one_is(
     )
     assert shapes.missing_shapes([new], ["W1:tensor_element_sum"]) == []
     assert shapes.missing_shapes([new], ["W2:one_weight_per_feature"]) != []
+
+
+_OUTCOME = (
+    "Source: m.pth | Kind: artifact-content | Outcome: refused | Reason: reader-not-run"
+)
+
+
+def test_a_source_outcome_is_a_record_of_either_form(
+    content_sweep: dict[str, ModuleType],
+) -> None:
+    """One ``outcome`` record per source, from the statement's list and the
+    ``/2`` line's ``source_outcome`` entries, keyed by its source; its value
+    the string from ``Outcome:`` on; its writer ``source-outcome``."""
+    facts = content_sweep["_cs_facts"].facts_of
+    alone = [
+        f for f in facts("r", _v2(source_outcome=[_OUTCOME])) if f.kind == "outcome"
+    ]
+    assert [(f.field, f.value, f.annotation, f.comment) for f in alone] == [
+        (
+            "source_outcome.m.pth",
+            "Outcome: refused | Reason: reader-not-run",
+            _OUTCOME,
+            None,
+        )
+    ]
+    other = _OUTCOME.replace("m.pth", "n.gguf")
+    comment = (
+        f"Metadata provenance/2: source_outcome: {_OUTCOME}; source_outcome: {other}"
+    )
+    sbom = _v2(source_outcome=[_OUTCOME])
+    sbom["@graph"][0]["comment"] = comment
+    sbom["@graph"][1]["statement"] = json.dumps(
+        {"kind": "fields", "source_outcome": [_OUTCOME, _OUTCOME + " | Note: n"]}
+    )
+    found = [f for f in facts("r", sbom) if f.kind == "outcome"]
+    assert [(f.field, f.annotation, f.comment) for f in found] == [
+        ("source_outcome.m.pth", _OUTCOME, _OUTCOME),
+        ("source_outcome.n.gguf", None, other),
+    ]
+    assert content_sweep["_cs_writers"].writer_of(found[0]) == "source-outcome"
+    odd = facts("r", _v2(source_outcome=["Source: x", 1]))
+    assert [(f.field, f.value) for f in odd if f.kind == "outcome"] == [
+        ("source_outcome.x", "Source: x")
+    ]

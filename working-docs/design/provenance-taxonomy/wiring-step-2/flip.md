@@ -20,11 +20,10 @@ and the choices ruled before the flip),
 rulings as recorded), [basis.md](../basis.md#outcome-of-a-source),
 [reason.md](../reason.md).
 
-Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681) and PR 2.3a
-(683) are merged; PR 2.3b is built in this pull request (not merged; the
-points it leaves open are listed under "Built in PR 2.3b, and what it
-leaves" below); PR 2.4 is design, not built. This page lists the rulings on
-the flip and on the run record; their recorded words are in
+Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681), PR 2.3a
+(683) and PR 2.3b (694) are merged; PR 2.4 is built in its pull request (not
+merged; what it did and leaves: "Built in PR 2.4" below). This page lists
+the rulings on the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
 
 ## In place
@@ -263,9 +262,11 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   states (a dataset card's) prints `[over-cap/size-number-limit]`, as a
   measured one does, but writes no entry: the variant on stderr does not
   always mean a reason of that name in the SBOM.
-- O-12 and the model extract cap. `[over-cap/model-extract-size]` is
-  printed since PR 2.3b; the reason `over-model-extract-size` is written
-  (and registered) only with PR 2.4's source outcome.
+- Closed by PR 2.4 (built): O-12 and the model extract cap.
+  `[over-cap/model-extract-size]` is printed since PR 2.3b; since PR 2.4 the
+  reason `over-model-extract-size` is registered and written, on the
+  model's source outcome, whenever the line is (the scanner writes the
+  outcome from the same `Cap` whose setting names the variant).
 - No run record from the loom library. Its fragment has no
   `SpdxDocument`, the record's subject (RR-1), so it carries none; its
   measured dataset hash has neither an entry nor a default (O-13 names
@@ -294,6 +295,49 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
 - Docs: `ai-model-scan-limits-caps.md`, `cli-flags.md`
   (`--max-model-extract-bytes`, `--trust-model-files`), the skills'
   `known-limitations-ai-models.md`. CHANGELOG: one bullet.
+
+Built in PR 2.4 (2026-12-09; real records in
+[flip-example.md](flip-example.md), (v)):
+
+- The record: `Source: <file> | Kind: artifact-content | Outcome: refused |
+  Reason: over-model-extract-size` (or `reader-not-run`), one string in the
+  list `source_outcome` of the model's `fields/2` statement (the key
+  proposed, not ruled), and one entry `source_outcome: <string>` of its
+  `Metadata provenance/2:` comment line (taken, not ruled: the page does not
+  say how the comment form carries an outcome; without it a run with
+  `format = "comment"` would lose it). Kept at every `detail` (the page is
+  silent; `minimal` drops no outcome); a merge and a re-merge keep it.
+- `Source` is the file's base name, the label a reader's claims give the
+  same file (taken, not ruled: the sketch in (v) had the path in the
+  wheel), so an outcome and the claims of its source meet by label.
+- `Note`: in the grammar (written and read, `SourceOutcome.note`), written
+  by no case of PR 2.4; step 3's PR 3.4 needs it for the limit of a reader
+  ([../wiring-step-3/limits.md](../wiring-step-3/limits.md)).
+- The scanner tells the extract cap from a reader's own cap by the `Cap`
+  the `ModelOverCap` carries: an outcome only for a cap with a run-record
+  setting (`over-` and its name, `setting_reason`), so a reader's fixed cap
+  (M1 to M8 of step 3) records none yet, rather than the extract cap's
+  reason. The scan budget and a failed read record none either.
+- Code: `core/claim/_outcome.py` (writer, parser, `OUTCOME_KEY_ORDER`; a
+  claim string with `Outcome` reports `unknown-key`), the reason in
+  `_vocab.py` (class `limit`) and `CATALOGUE_TO_REASON`;
+  `AiModelMetadata.source_outcome`, built only by `refused_source`
+  (`core/ai_metadata.py`); `emit_provenance(..., source_outcome=)`; the
+  readers: `parse_fields_statement_v2` (`FieldsStatement.outcomes`), the
+  credential scan (per key, statement and comment alike), the content
+  sweep (records of kind `outcome`, a gated wheel case added). The model
+  name cap moved to `core/model_name_cap.py` (a move, to keep
+  `ai_metadata.py` under its size baseline).
+- Routes: a local wheel, `wheel --embed`, `embed-wheel`, `generate` and the
+  library calls on a wheel (both cases); a wheel from a PyPI URL and a Git
+  URL's model or project (the gate). Not reached: `loom model` and
+  `generate_model_sbom` on a local file and the Hatchling hook (a project
+  scan): no gate and no extract cap there.
+
+Left by PR 2.4: O-12 and a stated count (the first item above); the key
+`source_outcome` and the comment entry to rule; a `used` source no claim
+cites (SO) is not listed; every other unread or failed source (step 3 and
+later steps) records nothing yet.
 
 ## Proof per pull request
 

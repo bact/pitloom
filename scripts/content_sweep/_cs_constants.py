@@ -46,15 +46,23 @@ METADATA_MAP = "metadata"
 COMMENT_PREFIX = re.compile(r"^Metadata provenance(?:/\d+)?: ")
 #: Where one entry of a comment line starts: ``key: Source: ``.
 COMMENT_ENTRY = re.compile(r"(?:^|; )([A-Za-z0-9_.\-]+): (?=Source: )")
+#: The list of source outcomes of a version 2 statement, and the name of an
+#: outcome's entry on the ``/2`` comment line.
+OUTCOME_KEY = "source_outcome"
+#: Where the outcome itself starts in an outcome string.
+OUTCOME_MARK = "Outcome: "
 
 # --- field kinds --------------------------------------------------------------
 
 DIGEST = "digest"
 SIZE = "size"
 COUNT = "count"
-KINDS = (DIGEST, SIZE, COUNT)
-#: The kinds a full corpus must produce on the base side (the guard).
-DEFAULT_EXPECTED = KINDS
+#: A source outcome: not a content fact, a record of its own.
+OUTCOME = "outcome"
+KINDS = (DIGEST, SIZE, COUNT, OUTCOME)
+#: The kinds a full corpus must produce on the base side (the guard); a
+#: tree before the source outcomes has none.
+DEFAULT_EXPECTED = (DIGEST, SIZE, COUNT)
 
 #: A provenance key that names every digest of its element.
 PROV_DIGEST_KEY = "verified_using"

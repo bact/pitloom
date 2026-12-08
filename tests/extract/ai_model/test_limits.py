@@ -19,9 +19,11 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormatInfo,
     AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
 )
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY as ORIGINATORS_KEY
 from pitloom.core.model_originators import SUPPLIER_PROVENANCE_KEY as SUPPLIER_KEY
