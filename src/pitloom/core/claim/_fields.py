@@ -62,7 +62,7 @@ __all__ = [
 ]
 
 #: The ``schema`` of a version 1 ``fields`` statement, as written today.
-FIELDS_SCHEMA_V1: Final = "https://pitloom.dev/provenance/fields/1"
+FIELDS_SCHEMA_V1: Final = SCHEMA_BASE + "fields/1"
 #: The ``schema`` of a version 2 ``fields`` statement.
 FIELDS_SCHEMA_V2: Final = SCHEMA_BASE + "fields/2"
 #: The ``kind`` of a ``fields`` statement, either version.

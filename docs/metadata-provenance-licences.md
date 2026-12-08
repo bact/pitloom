@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,7 +58,7 @@ value) -- so none of these are misreported as a conflict.
     ],
     "field": "license",
     "kind": "conflict",
-    "schema": "https://pitloom.dev/provenance/conflict/1"
+    "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
   }
   ```
 

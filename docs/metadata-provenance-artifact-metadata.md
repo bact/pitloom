@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,7 +72,7 @@ A fastText classifier:
     "labels": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
     "lossName": "softmax"
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2"
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2"
 }
 ```
 
@@ -89,7 +89,7 @@ A CRFsuite tagger:
     "num_features": "4",
     "num_labels": "2"
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "valueTypes": {
     "num_attributes": "integer",
     "num_features": "integer",
@@ -113,7 +113,7 @@ A GGUF model (`stories260K.gguf`, some keys left out here), whose
     "tokenizer.ggml.model": "llama",
     "tokenizer.ggml.tokens": {"length": "512", "type": "STRING"}
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "valueTypes": {
     "llama.attention.layer_norm_rms_epsilon": "float",
     "llama.block_count": "integer"
@@ -151,7 +151,7 @@ always marked explicitly in the same envelope, never silent:
   "kind": "artifact-metadata",
   "maxMetadataBytes": 500,
   "metadata": {"general.architecture": "llama", "llama.block_count": "32"},
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "truncated": true,
   "truncatedKeyCount": 1,
   "truncatedKeys": ["tokenizer.chat_template"],

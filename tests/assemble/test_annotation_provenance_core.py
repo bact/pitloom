@@ -91,14 +91,14 @@ def test_pitloom_v1_encoder_produces_valid_json_with_schema_marker() -> None:
     encoder = PitloomV1Encoder()
     body = encoder.encode({"name": "Source: pyproject.toml | Field: project.name"})
     parsed = json.loads(body)
-    assert parsed["schema"] == "https://pitloom.dev/provenance/fields/1"
+    assert parsed["schema"] == "https://bact.github.io/pitloom/provenance/fields/1"
     assert parsed["fields"]["name"] == {
         "source": "pyproject.toml",
         "location": "project.name",
     }
     assert body == (  # RFC 8785: compact, keys sorted
         '{"fields":{"name":{"location":"project.name","source":"pyproject.toml"}},'
-        '"kind":"fields","schema":"https://pitloom.dev/provenance/fields/1"}'
+        '"kind":"fields","schema":"https://bact.github.io/pitloom/provenance/fields/1"}'
     )
 
 

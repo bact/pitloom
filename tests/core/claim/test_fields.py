@@ -98,7 +98,7 @@ def test_the_version_is_the_schema_alone(statement: object, version: int) -> Non
 
 
 def test_the_three_version_1_urls_are_one() -> None:
-    """The version 1 URL is written in three places; they are equal."""
+    """The version 1 URL has three names; they are one value."""
     assert FIELDS_SCHEMA_V1 == PitloomV1Encoder.schema_url == PROVENANCE_SCHEMA
 
 

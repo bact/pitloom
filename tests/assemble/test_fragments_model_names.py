@@ -41,7 +41,7 @@ _PROV = (
     "; inputs: Source: m.safetensors"
 )
 _NAME_ONLY = '{"fields":{"name":{"method":"file_name_stem"}},"kind":"fields",'
-_FIELDS_SCHEMA = '"schema":"https://pitloom.dev/provenance/fields/1"}'
+_FIELDS_SCHEMA = '"schema":"https://bact.github.io/pitloom/provenance/fields/1"}'
 
 
 def _base(name: str, *, with_model: bool = True) -> Spdx3JsonExporter:
