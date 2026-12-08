@@ -6,16 +6,17 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 7: questions for the owner, and what was not checked
+# Wiring step 7: the questions the owner answered, and what was not checked
 
 See also: [licences.md](licences.md) (the step plan),
 [writers.md](writers.md), [typed-run.md](typed-run.md),
 [no-record.md](no-record.md),
 [agreement-conflict.md](agreement-conflict.md).
 
-Status (2026-12-09): six questions open (Q1, Q2, Q4 to Q7). Q3 was
-ruled on 2026-12-09 and keeps its number. Before that: eight, of
-which the review of 2026-12-08 found one ruled already and one
+Status (2026-12-09): seven questions, all answered. The owner ruled
+each on 2026-12-09; the answers were given to another session and
+relayed here, and are not on a taxonomy page yet. Before that: eight,
+of which the review of 2026-12-08 found one ruled already and one
 settled by a page, added one and narrowed one. For each, the taxonomy pages
 were searched for a ruling first (`grep` over
 `working-docs/design/provenance-taxonomy/` for the words named, then
@@ -56,6 +57,9 @@ the change steps) are part of the claim and go with it. A costs
 readers that take a dependency's licence provenance from the licence
 element (the licence sweep reads all three places).
 
+**Ruled (owner, 2026-12-09), relayed**: A. A licence claim is written on the package only,
+under `license`; the shared licence element holds no licence entry.
+
 ### Q2. One pull request or two for the reading and the form
 
 Measured: the reading moves relationships on 19 of 71 elements and a
@@ -76,6 +80,9 @@ Recommended: A. It needs the owner's word because it departs from
 cost: PR 7.2 must print the eight new rule names and the claims of
 two declared licences in the old string form, which is thrown away
 in 7.3.
+
+**Ruled (owner, 2026-12-09), relayed**: A. Two pull requests: 7.2 the reading (values,
+relationships, lines; strings in the old form), then 7.3 the form.
 
 ### Q3. A licence file that could not be read, when it is no failure
 
@@ -142,6 +149,12 @@ says more than was observed. B needs the path the table names, which
 the backend's metadata does not always hand on (it hands on the
 text): where it is lost, the two are told apart by equal text.
 
+**Ruled (owner, 2026-12-09), relayed**: B. `license = {file = "LICENSE"}` is one source:
+the manifest's claim, location `project.license.file`, concluded by
+`sole-statement`; the file it names is not counted again. The limit
+above stands: where the backend hands on the text and not the path,
+the two are told apart by equal text.
+
 ### Q5. D11 for a dependency that states no licence
 
 Measured (a scratch script over the 42 distributions installed here,
@@ -167,6 +180,10 @@ writes, for the packages that most need the file; B keeps them and
 still spares the 39 of 42 whose metadata names a licence. B is the
 wider reading of the ruling, so it needs the owner's word.
 
+**Ruled (owner, 2026-12-09), relayed**: B. D11's setting governs only a read beside a
+stated SPDX licence. Where a dependency's metadata names no SPDX
+licence (absent, a placeholder, a text), its files are read as today.
+
 ### Q6. The kind of a Hub repository's licence file
 
 Read, not run (no network): `_detect_license_from_hf_files` matches a
@@ -190,6 +207,15 @@ no relationship (asserter-licence.md, "Licence relationships").
 
 Recommended: A, for a file at the root of the model's own repository.
 B would end the Hub route's licence from files, which D11 keeps.
+
+**Ruled (owner, 2026-12-09), relayed**: A. A licence file of a Hub model repository is
+`package-file`, `Container:` the repository, `originator`, `declared`:
+a declared licence. Read in the code by the reviewing session and
+again here (`extract/remote/huggingface_fetch.py`,
+`_HF_LICENSE_FILENAMES` at 70, `_license_files_in` at 280): the Hub
+route reads only ten exact names, compared with the whole file name
+in the repository's list, case-sensitive, in priority order. So a
+licence file in a subfolder is never read and needs no rule.
 
 ### Q7. Two declared sources that agree: which stands, and where the match goes
 
@@ -222,6 +248,16 @@ ruling's own words are "its label, kind, asserter and basis". B
 widens the ruled list
 of what an `agrees` entry holds, so it needs the owner's word. No new
 key of B has more than one word.
+
+**Ruled (owner, 2026-12-09), relayed**: B. The stated value stands: a value
+read as stated stands over one reached by a tool, where the bases are
+equal. The matched file is listed in `agrees`, and an `agrees` entry
+may carry `method`, `technique` and `tool`. The entry uses the key
+names of a claim record (`source`, `kind`, `asserter`, `basis`,
+`method`, `technique`, `tool`), not `label`: one source shape
+everywhere. This widens what wiring-steps-7-to-9-measured.md says an
+`agrees` entry holds; that page is to be amended in another pull
+request (not done here).
 
 ### Settled by a page (no question)
 
@@ -338,3 +374,10 @@ Limits of what was run:
     `PKG-INFO` and archived manifest differ on the licence was not
     measured. The copyright writers were not inventoried: the script
     of [writers.md](writers.md) looks for licence keys only.
+23. The seven answers of 2026-12-09 are recorded as relayed by
+    another session; none was read on a taxonomy page, and the pages
+    they amend (wiring-steps-7-to-9-measured.md for `agrees`,
+    reconcile-0-25-2.md for D11 and the `file` table) were not
+    changed here. The examples that follow the answers (the `agrees`
+    entry, `Location: project.license.file`, the pointer's outcome)
+    are written by hand; no code produced them.

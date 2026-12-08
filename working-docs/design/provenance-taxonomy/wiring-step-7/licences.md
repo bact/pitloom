@@ -115,8 +115,8 @@ relationships as well as the form of the provenance.
 | 7.3 | the form: claims, `agrees`, source outcomes | the provenance entries |
 | step 8 | `conflict/2` | the conflict record |
 
-Whether 7.2 and 7.3 are one pull request is Q2 of
-[questions.md](questions.md).
+7.2 and 7.3 are two pull requests (ruled 2026-12-09:
+[questions.md](questions.md), Q2).
 
 ### PR 7.0: groundwork (no output change)
 
@@ -152,9 +152,10 @@ Each writer of [writers.md](writers.md#the-writers) builds a `Claim`
 [writers.md](writers.md#what-the-typed-modules-give-in-place-of-each))
 and calls `claim_entry`. The reading itself does not change:
 `stated_license`, `license_from_candidates` and `read_license_text`
-still decide the value and the slot. A claim whose facets are not
-ruled (Q4, Q6) takes the recommended value; nothing of it is
-printed in this PR.
+still decide the value and the slot. The facets of a `file` table and of a
+Hub licence file are as ruled on 2026-12-09
+([questions.md](questions.md), Q4, Q6); nothing of them is printed in
+this PR.
 
 What must be proved equal, and by what:
 
@@ -203,7 +204,7 @@ What changes for a user, each with its ruling:
 | a value that names no licence makes no `LicenseRef-` | built cases 6, 6b | plan-inputs, 2026-12-08 |
 | a licence-named file that matches nothing is a custom text | sniffio | plan-inputs, "Matches nothing needs a second condition" |
 | a dependency's header is no longer folded into the file's entry | read (W10) | D7 |
-| a dependency's licence files are not read unless a setting asks | 3 of 42 distributions here lose a second declared licence (below) | D11 |
+| a dependency's licence files are read beside a stated SPDX licence only when a setting asks; where none is stated they are read as today | setting off: no change for the 42 distributions here (39 not read, 3 read, below); setting on: 39 more read | D11; Q5 of [questions.md](questions.md), ruled 2026-12-09 |
 | a wheel's own licence files are read to an id | not run; today never (plan-inputs, the D11 table) | D11 |
 | a Hub model's licence files are read beside a card that states a licence; one that cannot be fetched is a source outcome with a `WARNING:`, the card's licence stands | not run (network); today only when the card is silent or vague | D11, confirmed 2026-12-05 |
 | a model folder given as the target: its own licence files are read; a single model file: none | not run; today none | plan-inputs, "Ruled 2026-12-05, a local model" |
@@ -232,10 +233,15 @@ files when its Core Metadata names no SPDX licence (read). Run here
 name an SPDX licence and their files are not read; 3 state a text
 that names none and get a second declared licence from a file
 (pyelftools: "Public domain" and `Unlicense`; rfc8785 and
-trove-classifiers: "Apache Software License" and `Apache-2.0`). With
-the default off these 3 keep the stated text only, and by the ruling
-of 2026-12-08 that text names no licence: no licence relationship, a
-source outcome `names-no-license`. In the 71 SBOMs of this plan one
+trove-classifiers: "Apache Software License" and `Apache-2.0`).
+Ruled 2026-12-09 ([questions.md](questions.md), Q5): the setting
+governs only a read beside a stated SPDX licence; where the metadata
+names none, the files are read as today. So with the setting off
+these 3 keep the licence from their file (and by the ruling of
+2026-12-08 the text that names no licence is `passed-over`, with no
+`LicenseRef-`), and the 39 are as today: no file read. With the
+setting on, the files of the 39 are read too and compared, which is
+new. In the 71 SBOMs of this plan one
 dependency entry comes from a licence file (pyelftools). The
 repository's environment (174 distributions by the stored page) was
 not measured.
@@ -249,16 +255,14 @@ the setting name `read_dependency_license_files` in the run record
 default off; it reads files already on disk and
 fetches none (plan-inputs, D11 confirmed 2026-12-05). It needs an
 entry in `scripts/manual_cli_checks/_matrix_plan.py` and a look at
-the skills that describe a dependency's licence. Whether a
-dependency that states no licence at all is covered by "beside a
-stated licence" is Q5 of [questions.md](questions.md).
+the skills that describe a dependency's licence.
 
 What the sweep must read to prove D11: each element-level record with
 the setting off and on (two runs of the installed environment and of
 a project with dependencies); a wheel, a model folder and a
 stood-in Hub model as roots, each with a stated licence and a licence
-file that agree and that differ; and the list of dependencies that
-lost every licence record with the setting off.
+file that agree and that differ; and a check that no dependency lost
+a licence record with the setting off.
 
 Before (tomli-2.4.1, run; the package's entries and relationships):
 
@@ -306,22 +310,30 @@ Asserter: sbom-tool | Method: synthesized | Basis: inferred | Rule: statements-a
 
 These are the claims as the typed modules give them today. The
 ruled form of the agreement is one standing claim with `Agrees:`
-(wiring-steps-7-to-9-measured.md, "A second look"); written by hand
-from that ruling, if the stated claim stands:
+(wiring-steps-7-to-9-measured.md, "A second look"), and the stated
+value stands (ruled 2026-12-09: [questions.md](questions.md), Q7);
+written by hand from the two rulings:
 
 ```text
 Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Agrees: LICENSE | Value: MIT
 ```
 
-Which of the two stands when both are `declared`, and where the
-method, technique and tool of the other go, is Q7.
+In the record the `agrees` entry carries the match, with the key
+names of a claim record (Q7):
+
+```json
+"agrees": [{"source": "LICENSE", "kind": "package-file",
+            "asserter": "originator", "basis": "declared",
+            "method": "matched", "technique": "license-text",
+            "tool": "licenseid==0.10.1"}]
+```
 
 **A `file` table** (mousebender). Before:
 `Source: pyproject.toml | Field: project.license | Method:
 licenseid_detection | Tool: licenseid==0.10.1`. After:
 
 ```text
-Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
+Source: pyproject.toml | Kind: manifest | Location: project.license.file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
 ```
 
 **A file of several texts** (case 1). Before: one `INFO:` line, no
@@ -337,8 +349,11 @@ with a reason of the form `over-<setting>` (ruled in
 wiring-step-2/flip.md, RN; not built, and this cap's setting has no
 name yet).
 
-Where the claims are written (the package, the licence element, the
-relationship) is Q1.
+The claims are written on the package only, under `license`; the
+shared licence element holds no licence entry (ruled 2026-12-09:
+[questions.md](questions.md), Q1). Of the 207 entries counted, the
+106 on licence elements and the 2 on relationships go, and a
+dependency's claim moves from the element to its package.
 
 Proof: the extended sweep reads both forms and shows that every
 licence record of the base has a claim on the head with the same

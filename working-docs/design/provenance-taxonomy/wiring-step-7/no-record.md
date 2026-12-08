@@ -185,6 +185,8 @@ Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: 
   in `stated_license`, through `read_license_text`) would be an output
   change with no ruling behind it and is not planned.
 
-Two points stay open and are questions: the location of a `file`
-table (Q4), and whether a file read through the manifest and found
-again as a licence file is one source or two (Q4, second part).
+Ruled 2026-12-09 ([questions.md](questions.md), Q4): the location
+is `project.license.file`, and the table is one source: the file it
+names is not counted again, so the licence is concluded by
+`sole-statement`. The claim above is the typed modules' output of the
+run, which still has `Location: project.license`.

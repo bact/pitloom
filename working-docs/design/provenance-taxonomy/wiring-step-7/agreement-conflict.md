@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,7 +127,7 @@ For `agrees`:
 
 | Site | Missing |
 | --- | --- |
-| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as label, kind, asserter and basis. The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose (Q7 of [questions.md](questions.md)); the claim model has no `agrees` key yet (read: `core/claim`) |
+| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as label, kind, asserter and basis. The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose; ruled 2026-12-09: the stated value stands ([questions.md](questions.md), Q7); the claim model has no `agrees` key yet (read: `core/claim`) |
 | 2 | the header that agrees is folded into the file's entry as `Normalized-From`. D7 rules no folding: the header is its own claim, read on its own. The fold is removed in PR 7.2; the header is then the second source of `agrees` |
 | 3 | `values_agree` returns a boolean; the installed metadata's source is not kept on the agreeing branch. It is a comparison of two `originator` values of step 4's field writers, not of licence statements; the typed licence modules do not see it |
 | 5 | the reading keeps the rule and not the stated source that agreed |
@@ -179,7 +179,9 @@ Data that no side holds, by site:
 ## What step 7 does with this, and what waits
 
 - Step 7 writes `agrees` at sites 1, 2 and 6 (the typed route makes
-  them one site), once Q7 is ruled.
+  them one site): the stated value stands and the matched file is
+  listed, with its method, technique and tool (ruled 2026-12-09:
+  [questions.md](questions.md), Q7).
 - Step 7 keeps `conflict/1` as it is, so that a conflict stays
   recorded between the steps; the typed `ConflictRecord` is built and
   tested, and written by step 8.

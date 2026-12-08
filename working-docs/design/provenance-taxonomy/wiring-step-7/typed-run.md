@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -162,8 +162,10 @@ row is from the run.
    etils, mousebender, dinglehopper and snowflake-cli state
    `license = {file = "LICENSE"}`; the manifest's statement and the
    licence file found again are the same bytes, and the rule is
-   `statements-agree`. Whether one file is two sources is Q4 of
-   [questions.md](questions.md).
+   `statements-agree`. Ruled 2026-12-09
+   ([questions.md](questions.md), Q4): it is one source, so the rule
+   will be `sole-statement`; the table above shows what the modules
+   gave in the run.
 5. **19 elements gain a concluded licence** by `sole-statement`. Not
    a disagreement on the value; it is the output change that D5 rules.
    Counted for the root on the project route, installed metadata off only.

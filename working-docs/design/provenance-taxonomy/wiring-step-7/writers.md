@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -230,18 +230,18 @@ location. A read value writes no method class
 | --- | --- | --- | --- |
 | W1, W5, W6 | S `read_statement` (a value), A `statement_claims` | `originator`, read, `declared`, kind `manifest`, location the key | the adapter gives a value's source no kind: the caller must pass a `SourceRef` |
 | W2 (classifier) | the same; a name that is no licence gives outcome `inconclusive`, `names-no-license` | as W1, location `project.classifiers` | ruled 2026-11-23: several classifiers of one source are one statement, `Change: expanded`, the classifiers in `Written`, the warning stays ([asserter-licence-points.md](../asserter-licence-points.md), "Several licence classifiers in one source"); whether the adapter marks the join of classifiers as `expanded` was not checked |
-| W3 | S `read_statement` (a text), A `statement_claims` | `originator`, `matched`, `license-text`, `licenseid==<v>`, `declared`, kind `manifest` | the location of a `file` table: Q4 |
+| W3 | S `read_statement` (a text), A `statement_claims` | `originator`, `matched`, `license-text`, `licenseid==<v>`, `declared`, kind `manifest` | ruled 2026-12-09: location `project.license.file`, one source ([questions.md](questions.md), Q4) |
 | W4 | as W1 to W3 | as W1 to W3 | not run |
 | W7 | S `read_statement` on the header picked, A `statement_claims` | `originator`, read, `declared`, kind `core-metadata`, container the archive, `Package` for a dependency | `Claim.package` is not set by the adapter; ruled 2026-11-23 (the same page, the next bullet): the three headers of one file are one statement, picked by `source-order`, the others `passed-over`, a difference recorded with a `WARNING:`. Today the first is kept and the others are not compared; the sweep's trial fed them as three statements, which is not the ruled form |
 | W8 | S `read_statement` (a file), A `statement_claims` | `originator`, `matched`, `license-text`, `licenseid==<v>`, `declared`, kind `package-file`, container the archive | the label is `statement.path` as given: the hand-over's rule for a project-relative POSIX path is not applied |
 | W9 | S `read_statement` (the value) | `originator`, read, `declared`, kind `package-file`, location `license` | - |
-| W10 | as W7 and W8 | as W8, with the `RECORD` entry | D11: a dependency's files are read only under a setting, off by default; today always ([licences.md](licences.md), PR 7.2); which files speak for a dependency is open in plan-inputs |
+| W10 | as W7 and W8 | as W8, with the `RECORD` entry | D11 and Q5 of [questions.md](questions.md) (ruled 2026-12-09): beside a stated SPDX licence a dependency's files are read only under a setting, off by default; where none is stated they are read as today ([licences.md](licences.md), PR 7.2); which files speak for a dependency is open in plan-inputs |
 | W11 | A `_change` (inside `statement_claims`) | `change` with `Written`, kinds `respelled`, `expanded` or `form`; `Superseded`; `Resolution-<n>`, `Expansion-<n>` | `Expansion-<n>` holds the category only ([handover-0-25-2.md](../handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)) |
 | the concluded licence (W8, W9, W20 when a licence is stated) | C `conclude`, A `conclusion_claims` | `sbom-tool`, `synthesized`, `inferred`, a rule of `CONCLUSION_RULES`, no source | - |
 | W12 | S and A as W7 | `originator`, read, `declared`, kind `registry` | not run (network) |
 | W13 | S `read_statement` reads a tag (D9) | `originator`, read, `declared`, kind `package-file`, location the tag | a file's own tag is a claim about the file, with one statement: no conclusion step is planned for it |
 | W14 | none | none: a default literal is no source | by [asserter-licence.md](../asserter-licence.md#licence-paths-today-and-new), "a value with no source at all" is a bug at the reader |
-| W15 | S and A as W8 and W1 | card: kind `card`, location as ruled for brackets (P-4b: `license`); file: kind `repository` or `package-file` | the kind of a Hub licence file is not ruled: Q6; `Tool` is missing today |
+| W15 | S and A as W8 and W1 | card: kind `card`, location as ruled for brackets (P-4b: `license`); file: kind `package-file`, container the repository, `originator`, `declared` (ruled 2026-12-09: [questions.md](questions.md), Q6) | `Tool` is missing today |
 | W16 | S `read_statement` (a value) | `originator`, read, `declared`, kind `artifact-content` | wired in step 3 as a model reader's field, or here: [licences.md](licences.md), "Scope" |
 | W17, W18, W19 | S `read_statement` (a value) | kind `card`, `linked-document` or `caller` | datasets: `extract/dataset/licence.py` joins a name and a link into one text, which the typed modules do not model |
 | W20 | as W8 and the conclusion | as W8 | by the ruling of 2026-11-23 the directory's match is declared, not concluded |
