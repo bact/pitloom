@@ -35,18 +35,16 @@ one (2026-12-09; no code was run for it but the two probes named):
   ruled 2026-11-23, [basis.md](provenance-taxonomy/basis.md)); a stated
   value that names no licence (a source outcome,
   [no-record.md](provenance-taxonomy/wiring-step-7/no-record.md), not a
-  `Reason` segment); the wait for `--provenance` (the step 7 plan names no
-  flag).
-- **Kept as keys, planned per operand nowhere:** `Resolution-<n>` and
-  `Expansion-<n>` stay (change.md, "Keys"; step 7, PR 7.0), but the rules of
-  sections 4 and 6 (one per operand, `n` its position, lexical kinds left
-  out, `from -> to (kind)`, one `resolve()` answer feeding the writer) are
-  in no step 7 page, and the typed modules write one for the whole value
-  (`_change` in `src/pitloom/extract/_license_claims.py`, read;
-  `DeclaredResolution` holds no operand, run). Also unanswered there: a
-  compound with one operand not read (case 7), and the database list of a
-  text match (section 7, "Value"). These are one item of
-  [roadmap.md](roadmap.md).
+  `Reason` segment); the wait for `--provenance` (provenance off by
+  default no longer holds: owner, 2026-12-09).
+- **Moved into the step 7 plan (owner, 2026-12-09):** the rules of
+  sections 4 and 6 (one `Resolution-<n>` per operand, `n` its position,
+  lexical kinds left out, `from -> to (kind)`, one `resolve()` answer
+  feeding the writer). Today the typed modules write one for the whole
+  value (`_change` in `src/pitloom/extract/_license_claims.py`, read;
+  `DeclaredResolution` holds no operand, run). Listed there as not ruled:
+  a compound with one operand not read (case 7), and the database list of
+  a text match (section 7, "Value").
 - **Still stands, its own item** (roadmap-backlog.md): `licenseListVersion`
   (section 7). Not built: no code under `src/pitloom` sets it (searched),
   and LicenseID 0.10.1 gives the version (`lists`, `3.29.0`; run).

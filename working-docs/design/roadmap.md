@@ -230,23 +230,19 @@ and counts are in
   [remote-fetch-policy.md](../implementation/remote-fetch-policy.md).
 - **Licence provenance mapping** (T14): no longer an item (owner,
   2026-12-09), absorbed by wiring step 7
-  ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Its two
-  left-over parts are the next bullet and `licenseListVersion` in the
+  ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)), its
+  per-operand rules included. Left over: `licenseListVersion`, in the
   [Backlog](roadmap-backlog.md#backlog-designed-not-scheduled).
-- [ ] **Licence steps per operand, left over from T14** (in no step 7 page):
-  one `Resolution-<n>` per operand, `Expansion-<n>` as `from -> to`, a
-  compound with one operand not read, the database list of a text match. See
-  [licence-resolution-provenance.md](licence-resolution-provenance.md).
 - [ ] **Licence variants** (`-only` / `-or-later`; option G ruled 2026-11-19):
   declared as read, a variant concluded only on evidence (#502, #551); 0.25.2
   keeps LicenseID's guess as rule `variant-default` (see "A setting for a
   licence variant nothing states" above); later, an opt-in scan of grant
   text in repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
-- [ ] **Provenance and source-metadata flags** (decided 2026-11-05):
-  provenance annotations and verbatim source metadata off by default, a
-  flag each. Plan written 2026-11-11, **deferred**: see
-  [provenance-off-by-default.md](provenance-off-by-default.md).
+- [ ] **Source-metadata flag** (decided 2026-11-05: verbatim source metadata
+  off by default, behind a flag; not ruled again). The provenance half is
+  withdrawn: provenance off by default no longer holds (owner, 2026-12-09).
+  See [provenance-off-by-default.md](provenance-off-by-default.md).
 - [ ] **Creator-supplied known values** ([#570](https://github.com/bact/pitloom/issues/570),
   to design): a way for the SBOM creator to state values it knows for a
   package (a data file or `pyproject.toml`, beside the creation info there

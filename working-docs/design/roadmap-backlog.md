@@ -93,8 +93,8 @@ unless the linked doc says so.
   [metadata-quality.md](metadata-quality.md).
 - [ ] **Licence resolution categories** (which changes to trust, log and
   record): built on LicenseID 0.7's `Resolution` (#437, #440). Open:
-  per-operand provenance (T14 until 2026-12-09; now wiring step 7 and its
-  left-over item in roadmap.md) and Q5 (the list version, above), both in
+  per-operand provenance (T14 until 2026-12-09; now in the plan of
+  wiring step 7) and Q5 (the list version, above), both in
   [licence-resolution-provenance.md](licence-resolution-provenance.md), and
   Q4 (a cross-field indicator). See
   [license-resolution-categories.md](license-resolution-categories.md).

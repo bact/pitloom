@@ -44,7 +44,7 @@ The owner ruled on 2026-12-09 that wiring step 7 absorbs it.
 | where a licence entry sits (section 5) | superseded by step 7 | page: Q1 of `wiring-step-7/questions.md`, on the package only |
 | `Normalized-From`, `Deprecated-License-Id`, `Tool` | covered: `Written`, `Change`, `Superseded`, `Tool` | page: `change.md`, "Keys"; `wiring-step-7/writers.md`, W11 |
 | `Resolution-<n>`, `Expansion-<n>` as keys | covered | page: `change.md`; `licences.md`, PR 7.0 item 1; read: `core/claim/_records.py` (`resolutions`, `expansions`) |
-| one per operand, `n` the position, lexical kinds out, `from -> to` (sections 4, 6) | not answered by step 7 | searched: no "operand" in the step 7 pages; read: `_change` in `extract/_license_claims.py` writes one for the whole value; page: `handover-0-25-2.md`, "Still open" |
+| one per operand, `n` the position, lexical kinds out, `from -> to` (sections 4, 6) | not in the step 7 pages as merged; added to the plan on the owner's word (2026-12-09) | searched: no "operand" in the step 7 pages; read: `_change` in `extract/_license_claims.py` writes one for the whole value; page: `handover-0-25-2.md`, "Still open" |
 | one `resolve()` answer feeding the writer (task 1) | not answered | read: `_change` calls `resolve_value` again; ran: `DeclaredResolution` has no operand field |
 | `Reason` for an SPDX field not read (case 7) | partly: a value that names no licence is a source outcome | page: `no-record.md`, cases 6 and 6b; a compound with one operand not read is in no page |
 | `License-List` segment | not taken | page: `basis.md`, ruled 2026-11-23 (no key for a match's reference data) |
@@ -91,9 +91,9 @@ The owner ruled on 2026-12-09 that wiring step 7 absorbs it.
 | 209 | Honour a Hub URL's revision | OPEN | read: `hub-revision-unpinned` in `messages/_hub.py`; page: step 6 Q9 records what was asked and does not honour it | one line added |
 | 215 | `sbom-basename` with a `"` | OPEN | ran: `is_plain_file_name('a"b')` is true | none |
 | 219 | Hub API calls bypass the fetch policy | OPEN | read: `_hub_api.py`; page: `questions-9-to-11.md` ("not fixed by step 6") | none |
-| 224 | Licence provenance mapping (T14) | ABSORBED, step 7 | the table above | pointer; one new item |
+| 224 | Licence provenance mapping (T14) | ABSORBED, step 7 | the table above | pointer; the per-operand rules added to the step 7 plan |
 | 228 | Licence variants | OPEN | page: `licence-variant-evidence.md` | a cross-reference corrected |
-| 234 | Provenance and source-metadata flags | OPEN, unsure | searched: no flag; page: deferred | none, see "Unsure" |
+| 234 | Provenance and source-metadata flags | STALE for provenance (owner, 2026-12-09); the source-metadata half OPEN | searched: no flag; page: deferred | reworded; the plan page marked withdrawn |
 | 238 | Creator-supplied known values (#570) | OPEN; one clause STALE | page: D5 (2026-12-04) gives a concluded licence without it | clause corrected |
 | 247 | Action builds the LicenseID database | OPEN | searched: no `licenseid` in `scripts/action/` or `action.yml` | none |
 | 252 | `--report`, then SARIF | OPEN | searched | none |
@@ -129,13 +129,12 @@ Nothing was missing.
    writes the commit as an `swhid` and in the download location. No page
    says whether the `pkg:git` identifier is still wanted. The item says
    both and decides nothing.
-2. **T14 per operand.** The ruling absorbs T14 in step 7, yet no step 7
-   page plans `Resolution-<n>` per operand. It is a new roadmap item; it
-   may belong in the step 7 plan (PR 7.1 or 7.3) instead.
-3. **Provenance off by default (2026-11-05, deferred).** The taxonomy puts
-   a run record in every SBOM and switches each area with no opt-in flag.
-   Whether the flags item still stands as written was not decided on any
-   page read.
+2. **T14 per operand.** Answered (owner, 2026-12-09): the rules go in the
+   step 7 plan. Done: `wiring-step-7/licences.md`, "Licence steps per
+   operand"; the pull request for each part is that plan's choice.
+3. **Provenance off by default.** Answered (owner, 2026-12-09): it no
+   longer holds. The roadmap item keeps only the source-metadata flag,
+   which the answer did not name: confirm or drop it.
 4. **Pre-release review 0.25.0, next-release list.** Which of its about 30
    ids 0.25.1 and 0.25.2 fixed was not checked one by one.
 5. **`License-File:` selection.** Step 7 reads a wheel's licence files by

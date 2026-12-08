@@ -66,8 +66,8 @@ entries come first; fixed entries stay in the last section for history.
   design's per-operand results (`Resolution-n`,
   `Expansion-n`) are designed in
   [licence-resolution-provenance.md](../licence-resolution-provenance.md)
-  (T14 until 2026-12-09: absorbed by wiring step 7, whose pages do not plan
-  them per operand; the left-over item is in [roadmap.md](../roadmap.md)).
+  (T14 until 2026-12-09: now in the plan of wiring step 7,
+  [licences.md](../provenance-taxonomy/wiring-step-7/licences.md)).
   Decision Q5 (the licence list version into
   `simplelicensing_licenseListVersion`) is not built either: the version is in
   `Resolution["lists"][0]["version"]` but not yet used. The
