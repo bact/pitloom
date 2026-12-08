@@ -389,6 +389,10 @@ Ruled: the per-operand rules of
 plan. Which pull request takes each part is this plan's choice. Nothing
 of it is built.
 
+What is ruled is where the rules belong, not their content: they are
+that page's design (its status is "design"), and rules 2 and 3 below
+are its open decisions 5 and 4, each with a recommended answer only.
+
 The rules, from that page:
 
 1. one `Resolution-<n>` for each operand LicenseID decided beyond form;
