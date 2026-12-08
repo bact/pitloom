@@ -18,7 +18,6 @@ from typing import Any
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
-from pitloom.extract._core_metadata import archive_container
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
@@ -104,11 +103,12 @@ def _optional_dependencies_table(
 
 
 def metadata_from_pyproject(
-    data: Any, licence: dict[str, bytes], sdist_name: str
+    data: Any, licence: dict[str, bytes], sdist_name: str, container: str
 ) -> ProjectMetadata:
     """Fallback ProjectMetadata from a parsed ``pyproject.toml``; its
     licence as a directory reads it, a ``license.file`` from *licence*.
-    A warning names the member as *sdist_name*:``pyproject.toml``."""
+    A warning names the member as *sdist_name*:``pyproject.toml``; a claim
+    names the archive *container* (its name in the SBOM)."""
     where = f"{sdist_name}:{PYPROJECT}"
     proj = data.get("project", {}) if isinstance(data, dict) else {}
     if not isinstance(proj, dict):
@@ -124,9 +124,7 @@ def metadata_from_pyproject(
         dependencies=dependencies or [],
     )
     if name:
-        metadata.provenance["name"] = pyproject_name_entry(
-            archive_container(sdist_name)
-        )
+        metadata.provenance["name"] = pyproject_name_entry(container)
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)

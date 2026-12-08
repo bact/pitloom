@@ -161,12 +161,17 @@ round of this PR (one constant, `RETIRED_FIELDS`).
 
 Ruled (owner, 2026-12-09): the `Container` of a wheel or an sdist is its
 canonical name rebuilt from its own metadata (PEP 427, PEP 625), never the
-file name as given. Not built yet: the shared helper is on another branch;
-every container of a project claim inside an archive comes from one
-function, `pitloom.extract._core_metadata.archive_container`, which gives
-the file name until then, and the two tests that a renamed archive gives
-the same SBOM are marked as expected to fail. This PR is not mergeable
-before the switch.
+file name as given. Built on the shared helper of PR #705
+(`pitloom.core.wheel_canonical_name`, this branch stacked on it):
+`pitloom.extract.wheel.wheel_container` for a wheel, and the sdist
+counterpart added beside the helper (`canonical_sdist_name`, `SDIST_KIND`;
+`pitloom.extract.project._sdist_container.sdist_container` reads `PKG-INFO`,
+then the archived `pyproject.toml`), with the `INFO:` codes
+`wheel-name-conflict` and `wheel-name-conflict/sdist` (the second taken
+here, as a variant of the first). The licence entries of an archive name
+it so too (`File:`), so a renamed wheel or sdist gives the same SBOM,
+byte for byte. Not ruled in words: the kind words `wheel` and `sdist`, and
+the `INFO:` line.
 The container rule (owner, 2026-12-09): a claim read from a wheel's core
 metadata names the wheel by the canonical file name its own `METADATA` and
 `WHEEL` give, never the file name as given (today `wheel METADATA | File:

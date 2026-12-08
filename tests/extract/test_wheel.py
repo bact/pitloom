@@ -15,11 +15,12 @@ from pitloom.extract.wheel import read_wheel
 
 
 def _make_wheel(tmp_path: Path, name: str, metadata_body: str | None) -> Path:
-    """Build a minimal .whl containing just a METADATA file (or none)."""
+    """Build a minimal .whl: a METADATA file and a WHEEL file (or neither)."""
     wheel_path = tmp_path / f"{name}-1.0.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel_path, "w") as zf:
         if metadata_body is not None:
             zf.writestr(f"{name}-1.0.0.dist-info/METADATA", metadata_body)
+            zf.writestr(f"{name}-1.0.0.dist-info/WHEEL", "Tag: py3-none-any\n")
         zf.writestr(f"{name}/__init__.py", "")
     return wheel_path
 
@@ -259,6 +260,7 @@ def test_read_wheel_copyright_from_own_dist_info_licence_files(
     wheel_path = tmp_path / "pkg-1.0.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel_path, "w") as zf:
         zf.writestr("pkg-1.0.0.dist-info/METADATA", "Name: pkg\nVersion: 1.0.0\n")
+        zf.writestr("pkg-1.0.0.dist-info/WHEEL", "Tag: py3-none-any\n")
         info = "pkg-1.0.0.dist-info/"
         zf.writestr(f"{info}licenses/LICENSE", "Copyright (c) 2019 Licenses\n")
         zf.writestr(f"{info}LICENSE", "Copyright (c) 2019 Root\n")

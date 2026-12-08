@@ -37,7 +37,6 @@ from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
-    archive_container,
     archive_metadata_source,
     core_metadata_authors_entry,
     core_metadata_entry,
@@ -54,6 +53,7 @@ from pitloom.extract.project._pyproject_fields import (
     pyproject_entry,
     pyproject_urls_entry,
 )
+from pitloom.extract.project._sdist_container import sdist_container
 from pitloom.extract.project._sdist_pyproject import (
     metadata_from_pyproject,
     pyproject_name_entry,
@@ -437,23 +437,23 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     elif PYPROJECT in members.root:
         pyproject = _optional_pyproject(members.root[PYPROJECT], name)
 
-    container = archive_container(sdist_path)
+    container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
     declared_authors = _declared_authors(pyproject, container)
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
-            archive_metadata_source(PKG_INFO, sdist_path, _LEGACY_PKG_INFO),
+            archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=declared_authors is not None,
         )
         _apply_manifest(metadata, pyproject, container)
     elif pyproject is not None:
-        metadata = metadata_from_pyproject(pyproject, members.licence, name)
+        metadata = metadata_from_pyproject(pyproject, members.licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
     _apply_declared_authors(metadata, declared_authors)
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
-    apply_in_package_license_files(metadata, members.licence, sdist_path.name)
+    apply_in_package_license_files(metadata, members.licence, container)
 
     config, member = (
         _config(members.root, pyproject, name)

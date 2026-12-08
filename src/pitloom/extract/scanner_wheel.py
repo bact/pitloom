@@ -59,7 +59,7 @@ from pitloom.extract.scanner import (
     UsageSource,
     scan_ai_models,
 )
-from pitloom.messages import SCAN_FRAME, Message, emit
+from pitloom.messages import SCAN_FRAME, Message
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import (
     Cap,
@@ -70,7 +70,7 @@ from pitloom.messages.models import (
     READER_UNSAFE_REMOTE,
     USAGE_TARGET_WHEEL,
 )
-from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
+from pitloom.messages.wheels import WHEEL_NAME_CONFLICT, say_archive_name
 
 log = logging.getLogger(__name__)
 
@@ -354,13 +354,7 @@ def _say_container(models: list[AiModelMetadata], given: str, container: str) ->
         return
     for model in models:
         if model.source_outcome:
-            emit(
-                log,
-                WHEEL_NAME_CONFLICT,
-                logging.INFO,
-                archive=given,
-                name=container,
-            )
+            say_archive_name(WHEEL_NAME_CONFLICT, given, container)
             return
 
 

@@ -295,9 +295,36 @@ WHEEL_NAME_CONFLICT: Final = Message(
     "a wheel by the name its metadata gives, so a renamed wheel gives the "
     "same SBOM.",
     did="Named the wheel in the SBOM (the Container of a model's source "
-    "outcome) by the name its metadata gives; the SBOM does not depend on "
-    "the file name. Said once per scan, only where a model of the wheel has "
-    "a source outcome.",
+    "outcome and of the package's metadata claims) by the name its metadata "
+    "gives; the SBOM does not depend on the file name. Said once per wheel "
+    "and process.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do; the line says which name the SBOM uses.",
+    subject_key="ARCHIVE",
+    since="0.26.0",
+)
+
+#: An sdist named otherwise than its metadata names it (PEP 625): the SBOM
+#: names it by the name its metadata gives.
+SDIST_NAME_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ARCHIVE}: not the file name its metadata gives; the SBOM "
+    "names the sdist %(name)s",
+    since="0.26.0",
+)
+
+SDIST_NAME_CONFLICT: Final = Message(
+    code="wheel-name-conflict/sdist",
+    condition="conflict",
+    lines=(SDIST_NAME_LINE,),
+    summary="An sdist's file name, as given, is not the PEP 625 name its own "
+    "PKG-INFO (else its pyproject.toml) gives (a renamed or re-spelled "
+    "file). The SBOM names an sdist by the name its metadata gives, so a "
+    "renamed sdist gives the same SBOM.",
+    did="Named the sdist in the SBOM (the Container of the package's "
+    "metadata claims) by the name its metadata gives; the SBOM does not "
+    "depend on the file name. Said once per sdist and process.",
     effect="none",
     actor="none",
     advice="Nothing to do; the line says which name the SBOM uses.",
@@ -314,4 +341,5 @@ ENTRIES: Final = (
     DIST_INFO_AMBIGUOUS,
     DIST_INFO_CONFLICT,
     WHEEL_NAME_CONFLICT,
+    SDIST_NAME_CONFLICT,
 )

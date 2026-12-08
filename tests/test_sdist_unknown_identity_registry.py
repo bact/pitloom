@@ -200,11 +200,6 @@ def test_real_name_still_uses_registry(
     assert key.startswith("unknown@1")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the claims' Container is the file name until the shared helper "
-    "of the canonical archive name lands (archive_container)",
-)
 def test_named_sdist_unaffected_by_file_name(tmp_path: Path) -> None:
     first = generate_project_sbom(_sdist(tmp_path, "a", _NAMED))
     renamed = _sdist(tmp_path, "a", _NAMED).rename(tmp_path / "renamed.tar.gz")

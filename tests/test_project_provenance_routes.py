@@ -185,7 +185,11 @@ def test_a_wheel_and_one_with_no_metadata(
     )
     good = write_wheel(
         tmp_path / "routes-1.0-py3-none-any.whl",
-        {"routes/__init__.py": b"", "routes-1.0.dist-info/METADATA": meta},
+        {
+            "routes/__init__.py": b"",
+            "routes-1.0.dist-info/METADATA": meta,
+            "routes-1.0.dist-info/WHEEL": b"Tag: py3-none-any\n",
+        },
     )
     bare = write_wheel(
         tmp_path / "bare-1.0-py3-none-any.whl",

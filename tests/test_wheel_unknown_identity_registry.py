@@ -173,11 +173,6 @@ def test_identity_seed_leaves_unseeded_uuid_unchanged() -> None:
     assert seeded not in (unseeded, compute_doc_uuid(*args, identity_seed="b.whl"))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the claims' Container is the file name until the shared helper "
-    "of the canonical archive name lands (archive_container)",
-)
 def test_named_wheel_unaffected_by_file_name(tmp_path: Path) -> None:
     def wheel(name: str) -> Path:
         path = tmp_path / name

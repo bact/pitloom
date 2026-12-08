@@ -58,6 +58,15 @@ earlier release wrote `unknown`). The document's id is made as before.
 
 ## Claims
 
+A wheel or an sdist is named, as the `Container` of its claims and of its
+licence entries, by the file name its own metadata gives: PEP 427 for a
+wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
+(`{name}-{version}.tar.gz`, from `PKG-INFO`, else its `pyproject.toml`),
+never by the file name it was given, so a renamed archive gives the same
+SBOM; one `INFO:` line (`wheel-name-conflict`,
+`wheel-name-conflict/sdist`) says so when the two differ. Metadata that
+gives no such name gives the word `wheel` or `sdist`.
+
 A claim names its `Source` (a file, by its name), `Kind`, `Location` (the
 key, field or header read), `Container` (the archive or folder holding the
 file), `Asserter`, `Basis` and, for a value Pitloom or a build backend's
@@ -73,7 +82,7 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `pyproject.toml` (`[project]`, `[tool.poetry]`) | `manifest` | the TOML key, a key that is not bare quoted as TOML quotes it (`project.urls."Bug Tracker"`) |
 | `setup.cfg` | `manifest` | the section and option (`metadata.author`) |
 | `setup.py` | `manifest` | the keyword of `setup()` (`author`), with `Method: parsed`, `Technique: call-keyword` |
-| `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's file name (to become its canonical name, so that a renamed archive gives the same SBOM) | `core-metadata` | the header (`Summary`, `Project-URL`) |
+| `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's canonical name (below) | `core-metadata` | the header (`Summary`, `Project-URL`) |
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |

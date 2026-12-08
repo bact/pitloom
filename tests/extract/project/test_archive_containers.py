@@ -1,0 +1,171 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""An archive's name in its SBOM, the ``Container`` of its claims: the
+canonical name its own metadata gives (PEP 427 for a wheel, PEP 625 for
+an sdist), else the kind word, never the file name as given; a renamed
+archive gives the same SBOM, byte for byte, with one ``INFO:`` line.
+
+See also: tests/core/test_wheel_canonical_name.py (the wheel's name).
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+import tarfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.wheel_canonical_name import SDIST_KIND, canonical_sdist_name
+from pitloom.extract.project._sdist_container import sdist_container
+from pitloom.extract.wheel import wheel_container
+
+pytestmark = pytest.mark.platform
+
+_FULL = ProvenanceConfig(format="both", detail="full")
+
+
+@pytest.mark.parametrize(
+    ("name", "version", "expected"),
+    [
+        ("My.Pkg", "1.0.0", "my_pkg-1.0.0.tar.gz"),
+        ("pkg", "01.2", "pkg-1.2.tar.gz"),
+        (None, "1.0", None),
+        ("pkg", None, None),
+        ("bad name", "1.0", None),
+        ("pkg", "not a version", None),
+    ],
+    ids=[
+        "normalised",
+        "version-normalised",
+        "no-name",
+        "no-version",
+        "bad-name",
+        "bad-version",
+    ],
+)
+def test_canonical_sdist_name(
+    name: str | None, version: str | None, expected: str | None
+) -> None:
+    assert canonical_sdist_name(name, version) == expected
+
+
+_PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+
+
+@pytest.mark.parametrize(
+    ("raw", "pyproject", "expected"),
+    [
+        (_PKG_INFO, None, "demo-1.0.tar.gz"),
+        (
+            b"Metadata-Version: 2.1\nName: demo\n",
+            {"project": {"version": "2.0"}},
+            "demo-2.0.tar.gz",
+        ),
+        (None, {"project": {"name": "demo", "version": "3.0"}}, "demo-3.0.tar.gz"),
+        (None, {"project": {"name": "demo", "version": 3}}, SDIST_KIND),
+        (None, {"project": "x"}, SDIST_KIND),
+        (None, None, SDIST_KIND),
+        (b"Metadata-Version: 2.1\nName: UNKNOWN\nVersion: 1.0\n", None, SDIST_KIND),
+    ],
+    ids=[
+        "pkg-info",
+        "manifest-fills-version",
+        "manifest-only",
+        "version-not-text",
+        "project-not-table",
+        "nothing",
+        "placeholder-name",
+    ],
+)
+def test_sdist_container(raw: object, pyproject: Any, expected: str) -> None:
+    assert sdist_container(raw, pyproject, expected) == expected
+
+
+def test_a_renamed_sdist_is_said_once(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        for _ in range(2):
+            assert sdist_container(_PKG_INFO, None, "x.tar.gz") == "demo-1.0.tar.gz"
+    lines = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+    assert lines == [
+        "ARCHIVE='x.tar.gz': not the file name its metadata gives; the SBOM "
+        "names the sdist demo-1.0.tar.gz"
+    ]
+
+
+def _wheel(path: Path, tag: str = "py3-none-any") -> Path:
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, text in {
+            "demo/__init__.py": "",
+            "demo-1.0.dist-info/METADATA": "Metadata-Version: 2.1\nName: demo\n"
+            "Version: 1.0\nAuthor: Ann\nSummary: d\n",
+            "demo-1.0.dist-info/WHEEL": f"Wheel-Version: 1.0\nTag: {tag}\n",
+            "demo-1.0.dist-info/LICENSE": "Copyright (c) 2026 Ann\n",
+        }.items():
+            zf.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), text)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [("py3-none-any", "demo-1.0-py3-none-any.whl"), ("bad tag", "wheel")],
+    ids=["canonical", "kind-word"],
+)
+def test_wheel_container(tmp_path: Path, tag: str, expected: str) -> None:
+    path = _wheel(tmp_path / expected, tag)
+    with zipfile.ZipFile(path) as zf:
+        members = [(i.filename, i) for i in zf.infolist()]
+        assert wheel_container(zf, members, path.name) == expected
+
+
+def test_a_renamed_wheel_gives_the_same_sbom(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    first = generate_wheel_sbom(
+        _wheel(tmp_path / "demo-1.0-py3-none-any.whl"), offline=True, provenance=_FULL
+    )
+    with caplog.at_level(logging.INFO):
+        renamed = generate_wheel_sbom(
+            _wheel(tmp_path / "renamed.whl"), offline=True, provenance=_FULL
+        )
+    assert renamed == first
+    assert "Container: demo-1.0-py3-none-any.whl" in first
+    assert "renamed.whl" not in renamed
+    assert "names the wheel demo-1.0-py3-none-any.whl" in caplog.text
+
+
+def _sdist(path: Path) -> Path:
+    files = {
+        "PKG-INFO": "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nSummary: d\n",
+        "LICENSE": "Copyright (c) 2026 Ann\n",
+    }
+    with tarfile.open(path, "w:gz") as archive:
+        for name, text in files.items():
+            data = text.encode()
+            info = tarfile.TarInfo(f"demo-1.0/{name}")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_a_renamed_sdist_gives_the_same_sbom(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    first = generate_project_sbom(
+        _sdist(tmp_path / "demo-1.0.tar.gz"), offline=True, provenance=_FULL
+    )
+    with caplog.at_level(logging.INFO):
+        renamed = generate_project_sbom(
+            _sdist(tmp_path / "other.tar.gz"), offline=True, provenance=_FULL
+        )
+    assert renamed == first
+    assert "Container: demo-1.0.tar.gz" in first
+    assert "other.tar.gz" not in renamed
+    assert "names the sdist demo-1.0.tar.gz" in caplog.text
