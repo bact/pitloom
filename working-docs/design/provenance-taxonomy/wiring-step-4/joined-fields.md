@@ -110,7 +110,7 @@ Read in `_installed_reconcile.py`:
 
 | Fields | What happens | Record today |
 | --- | --- | --- |
-| version, `requires_python`, licence name | static wins; compared; a difference is a conflict | conflict Annotation, `WARNING:` (run: 3 version, 1 `requires_python`) |
+| version, `requires_python`, licence name | static wins; compared; a difference is a conflict (for `requires_python` no longer recorded after PR 4.2: ruled, Q8) | conflict Annotation, `WARNING:` (run: 3 version, 1 `requires_python`) |
 | description, keywords, urls | installed fills in only when static has none; never compared | none when static wins and the two differ |
 | name, authors, dependencies, readme | installed is not used | none |
 

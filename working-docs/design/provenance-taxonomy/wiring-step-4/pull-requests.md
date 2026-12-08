@@ -153,8 +153,22 @@ after   "urls.Homepage" only; no "urls.Repository", no "urls.Documentation"
 
 In the run this takes away 102 entries on 71 main packages (`readme`
 20, `keywords` 21, `requires_python` 61), plus the unused URL labels,
-which the SBOMs do not let one count. Open: what becomes of a conflict
-record on `requires_python` ([questions.md](questions.md), Q8).
+which the SBOMs do not let one count.
+
+**(j) A conflict record for such a field** is no longer written
+(ruled, Q8; `projects/installed-metadata-conflict`):
+
+```text
+before  {"field": "requires_python", "kind": "conflict", "candidates": [{"source": "Source: pyproject.toml | Field: project.requires-python", "value": ">=3.10"}, {"source": "Source: sampleproject_installed_conflict.egg-info | File: PKG-INFO", "value": ">=3.9"}]}
+after   no record; the version conflict of the same project stays
+```
+
+1 such record in the corpus run (static against installed metadata:
+`_installed_reconcile.py`, `_reconcile_conflict_checked_field`) and 1
+in a scratch run (`setup.py` against `setup.cfg`:
+`_setuptools_conflicts.py`). Each has a `WARNING:` line today
+(`metadata-conflict`); what becomes of the comparison and that line
+is decided with the rest of the field, in this PR.
 
 Also changed in 4.2, with no example: `minimal` must keep exactly what
 it keeps today ([flip.md](../wiring-step-2/flip.md), R-3), and today it
@@ -209,7 +223,8 @@ page, "What a sweep for these steps must read", made specific here):
 
 And classify: an entry lost with its value kept is the failure to
 catch; an entry lost for `readme`, `keywords`, `requires_python` or an
-unused URL label is expected (Q8, point 2), and the sweep has to list
+unused URL label, and a conflict record on `requires_python`, are
+expected (Q8, point 2), and the sweep has to list
 those apart, by field, so that nothing else hides among them (the rule
 in `CLAUDE.md`, "A ruling that reverses a reading
 needs a before/after sweep").

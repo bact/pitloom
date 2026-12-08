@@ -321,22 +321,41 @@ change a `urls.<label>` entry is written for `Source` and `Homepage`
 only, and only where the label feeds the download location or the
 home page.
 
-Open, not ruled, and not decided here:
+**Ruled (owner, 2026-12-08, relayed by the same session): the
+conflict record on `requires_python` is dropped; it is no special
+case.** The owner's words: "drop it. don't take it as special case."
+The general rule covers it: a field the SBOM does not hold gets no
+entry and no conflict record. Nothing is built around
+`requires_python`: no exception that keeps its entry, no new warning.
 
-- **The `requires_python` conflict record.** A conflict Annotation
-  names the field `requires_python` when two sources differ: static
-  against installed metadata (`_installed_reconcile.py`,
-  `_reconcile_conflict_checked_field`; 1 in the corpus run,
-  `projects/installed-metadata-conflict`) and `setup.py` against
-  `setup.cfg` (`_setuptools_conflicts.py`; 1 in a scratch run). With
-  the entry gone, the record is about a value the SBOM does not hold.
-  Whether it stays, goes, or becomes a `WARNING:` only is the
-  owner's to say.
+What exists today (read in the code, and run):
+
+- `core/project.py` holds the field `requires_python`;
+  `extract/project/_field_agreement.py` holds the set
+  `CONFLICT_CHECKED_FIELDS`, which names it beside the version and the
+  licence name. `extract/project/_installed_reconcile.py`
+  (`_reconcile_conflict_checked_field`) compares static with installed
+  metadata for those fields, writes a conflict Annotation and says
+  `WARNING: ... requires_python: declared and installed metadata
+  disagree; kept the declared '>=3.10', dropped the installed '>=3.9'
+  [metadata-conflict]` (run: 1 of 71, `projects/installed-metadata-conflict`).
+- `extract/project/_setuptools_conflicts.py` (`_OVERRIDE_CHECKED`,
+  the row `("requires_python", "python_requires")`) does the same for
+  `setup.py` against `setup.cfg` (run: 1, a scratch project).
+- No file under `assemble/spdx3/` reads the value (by `grep`): it is
+  read, compared, and written nowhere in the SBOM.
+
+Whether the comparison and its stderr line are removed with the
+record is a detail of the build, planned with the rest of the field
+in PR 4.2 and not as a case of its own.
+
+Said, not ruled:
+
 - **The `dependencies` entry on the main package** (48 in the run).
   Its value is in the SBOM as the dependency packages and their
   relationships, not as a property of the main package. Read here as
   "the SBOM holds it", so the entry stays and step 5 decides its
-  form; said, not ruled.
+  form.
 
 ## Settled by a page: no question
 
