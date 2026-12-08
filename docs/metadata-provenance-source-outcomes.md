@@ -29,13 +29,17 @@ outcome:
   stderr one `INFO: ... [reader-unsafe]` or `[reader-unsafe/remote]` line per
   scan: reason `reader-not-run`.
 
-A source outcome names the source, what kind it is, what happened and why,
-in the grammar of a claim string, with the key `Outcome`. The model's
-`fields/2` statement holds each in the list `source_outcome` (the name is
-proposed, not settled; it can change before a release), in the order the
-sources were tried. Real output of a wheel holding
-`tests/fixtures/aimodels/gguf/stories260K.gguf` as `sweepdemo/model.gguf`,
-generated with `--max-model-extract-bytes 1`:
+A file over the cap whose reader is not run anyway records only
+`reader-not-run`: the file is never copied out, and no
+`[over-cap/model-extract-size]` line is printed.
+
+A source outcome names the source, what kind it is, what holds it, what
+happened and why, in the grammar of a claim string, with the key
+`Outcome`. The model's `fields/2` statement holds each in the list
+`source_outcome` (the name is proposed, not settled; it can change before a
+release), in the order the sources were tried. Real output of a wheel
+holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
+`sweepdemo/model.safetensors`, generated with `--max-model-extract-bytes 1`:
 
 ```json
 {
@@ -45,7 +49,7 @@ generated with `--max-model-extract-bytes 1`:
   },
   "schema": "https://bact.github.io/pitloom/provenance/fields/2",
   "source_outcome": [
-    "Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"
+    "Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size"
   ]
 }
 ```
@@ -57,15 +61,24 @@ generated without `--trust-model-files`:
 
 ```text
 Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
-Metadata provenance/2: source_outcome: Source: model.pth | Kind: artifact-content | Outcome: refused | Reason: reader-not-run
+Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```
 
-`Source` is the file's name as a reader's claims name it (its last path
-component); the model element itself carries the path in the package.
+`Source` is the file's path inside what holds it, with `/` on every OS: in
+a wheel, its path in the installed package, and `Container` the wheel's file
+name (for a wheel from a PyPI URL, the name the index publishes), never a
+local path; for a file of a Git URL's repository, its path in the
+repository, with no `Container` (no repository URL is written). So two
+files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
+was read still name it by its file name alone; they take the path and
+`Container` in a later release.
+
 `Outcome` is `refused`: Pitloom chose not to read the file. A source outcome
-is written at every `detail` (`minimal` keeps it) and in either form;
-a merge keeps it with the model's provenance. Nothing else writes one yet: a
-model over a reader's own fixed limit, a model whose read failed, and any
+is written at every `detail` (`minimal` keeps it) and in either form; a merge
+keeps it with the model's provenance. A merge drops a fragment's
+`source_outcome` that is not a list of distinct, valid outcome strings, keeps
+the rest of the statement and says so once per fragment
+(`WARNING: ... [fragment-invalid/provenance]`). Nothing else writes one yet:
+a model over a reader's own fixed limit, a model whose read failed, and any
 other source record none, and a missing source outcome does not mean a
 source was read in full.
-

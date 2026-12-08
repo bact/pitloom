@@ -73,29 +73,30 @@ Size: 12663 bytes (+1626 over `main`, +15 %).
 
 **(v) PR 2.4: a model over the cap, and a model not read.**
 `--max-model-extract-bytes` acts on a wheel only (`loom model` prints
-`[option-no-effect]`), so the fixture goes in a wheel as
-`sweepdemo/model.gguf` (the sweep's `wheel_bytes`, its suffix `.gguf`).
-Real runs, 2026-12-09, exit 0, the same config and time; `main` at
-`4b589ae3`, and PR 2.4's tree:
+`[option-no-effect]`), so each fixture goes in a wheel (the sweep's
+`wheel_bytes`): over the cap, `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors`
+as `sweepdemo/model.safetensors` (a format read without
+`--trust-model-files`); not read, `stories260K.gguf` as
+`sweepdemo/model.gguf` (GGUF is gated). Real runs, 2026-12-09, exit 0, the
+same config and time; `main` at `4b589ae3`, and PR 2.4's tree after the
+owner's ruling on the label ("Use D", [flip.md](flip.md)):
 
 ```shell
 python -m pitloom wheel --config config.toml -o capped.json \
-  --trust-model-files --max-model-extract-bytes 1 sweepdemo-0.1.0-py3-none-any.whl
+  --max-model-extract-bytes 1 st/sweepdemo-0.1.0-py3-none-any.whl
 python -m pitloom wheel --config config.toml -o gated.json \
-  sweepdemo-0.1.0-py3-none-any.whl
+  gguf/sweepdemo-0.1.0-py3-none-any.whl
 ```
 
 Stderr, byte-identical on `main` and with PR 2.4 (the first line from
 `capped`, the second from `gated`):
 
 ```text
-WARNING: FORMAT=gguf FILE=sweepdemo/model.gguf: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]
+WARNING: FORMAT=safetensors FILE=sweepdemo/model.safetensors: larger than the 1-byte max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]
 INFO: AI models in a wheel in these formats are listed without metadata, their reader not being run on a wheel's files: gguf; pass --trust-model-files for a wheel you trust [reader-unsafe]
 ```
 
-On `main` the model's statement and comment are the same in both runs; only
-the run record differs (`model_extract_size` `1 B`; `model_reader`
-`safe-only`):
+On `main` the model's statement and comment are the same in both runs:
 
 ```text
 {"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}
@@ -106,17 +107,20 @@ With PR 2.4 the statement gains the list `source_outcome` and the comment a
 `/2` line. `capped`:
 
 ```text
-{"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2","source_outcome":["Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size"]}
+{"kind":"fields","legacy":{"name":{"method":"file_name_stem","source":"Pitloom generator"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2","source_outcome":["Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size"]}
 Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
-Metadata provenance/2: source_outcome: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: over-model-extract-size
+Metadata provenance/2: source_outcome: Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size
 ```
 
-`gated`: the same with `Reason: reader-not-run`. Sizes: `capped` 7959 bytes
-on `main`, 8218 with PR 2.4 (+259); `gated` 7973 and 8214 (+241). Element
-ids and `Annotation-n` counters are unchanged (no Annotation is added: the
-stub's name entry has one already). `Source` is the file's base name, as a
-reader's claims name the file; the sketch here before PR 2.4 had the path
-in the wheel (`sweepdemo/model.gguf`).
+`gated`: `Source: sweepdemo/model.gguf | Kind: artifact-content | Container:
+sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason:
+reader-not-run`, in the same two places. Sizes: `capped` 7979 bytes on
+`main`, 8364 with PR 2.4 (+385); `gated` 7973 and 8326 (+353). Element ids
+and `Annotation-n` counters are unchanged (no Annotation is added: the
+stub's name entry has one already). `Source` is the path inside the wheel
+and `Container` the wheel's file name (the latter this session's proposal,
+not ruled in words); the claims of a file that is read keep its base name
+until PR 3.3 (an interim mismatch the owner accepted).
 
 A pickle-based model, gated by default: the sweep's case
 `wheel-sweepdemo-gated` holds `tests/fixtures/aimodels/pytorch/example-model.pth`
@@ -124,6 +128,5 @@ A pickle-based model, gated by default: the sweep's case
 only) as `sweepdemo/model.pth`. Real comment line of that run:
 
 ```text
-Metadata provenance/2: source_outcome: Source: model.pth | Kind: artifact-content | Outcome: refused | Reason: reader-not-run
+Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```
-

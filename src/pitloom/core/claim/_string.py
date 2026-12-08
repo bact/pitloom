@@ -83,6 +83,7 @@ __all__ = [
     "claim_string",
     "keyed_string",
     "parse_claim_string",
+    "source_values",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -178,13 +179,9 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, one per ``n`` for
     a numbered key."""
-    source = claim.source or SourceRef(label="")
     change = claim.change or ChangeSteps()
     single: dict[str, str | None] = {
-        "Source": None if claim.source is None else source.label,
-        "Kind": source.kind,
-        "Location": source.location,
-        "Container": source.container,
+        **source_values(claim.source),
         "Package": claim.package,
         "Asserter": claim.asserter,
         "Method": claim.method,
@@ -211,6 +208,21 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         if values:
             found[key] = values
     return found
+
+
+def source_values(source: SourceRef | None) -> dict[str, str | None]:
+    """The keys of *source* as a string writes them, ``Source``, ``Kind``,
+    ``Location`` and ``Container``, each ``None`` when not written (every
+    one with no source): the one place a claim and a source outcome
+    (:func:`pitloom.core.claim._outcome.outcome_string`) take them from."""
+    if source is None:
+        return {"Source": None, "Kind": None, "Location": None, "Container": None}
+    return {
+        "Source": source.label,
+        "Kind": source.kind,
+        "Location": source.location,
+        "Container": source.container,
+    }
 
 
 def _optional(value: str | None) -> tuple[str, ...]:

@@ -37,14 +37,16 @@ pytestmark = pytest.mark.platform  # wheels and fragments on disk
 
 _GGUF = Path(__file__).resolve().parents[1] / "fixtures" / "aimodels" / "gguf"
 _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
-_CAPPED = (
-    "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
-    "Reason: over-model-extract-size"
-)
-_GATED = (
-    "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
-    "Reason: reader-not-run"
-)
+_WHEEL = "demo-1.0.0-py3-none-any.whl"
+_HEAD = f"Source: demo/m.gguf | Kind: artifact-content | Container: {_WHEEL}"
+_CAPPED = f"{_HEAD} | Outcome: refused | Reason: over-model-extract-size"
+_GATED = f"{_HEAD} | Outcome: refused | Reason: reader-not-run"
+
+
+def _named(outcome: str, name: str) -> str:
+    """*outcome* of the wheel *name* (``<name>-1.0.0``) holding the model
+    as ``<name>/m.gguf``."""
+    return outcome.replace("demo", name)
 
 
 def _sbom(
@@ -158,8 +160,10 @@ def test_an_outcome_alone_is_written(tmp_path: Path) -> None:
         package, {}, ci, "d", "u", exporter, source_outcome=[outcome]
     )
     assert annotation is not None
-    assert json.loads(str(annotation.statement))["source_outcome"] == [_GATED]
-    assert package.comment == f"Metadata provenance/2: source_outcome: {_GATED}"
+    text = "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
+    text += "Reason: reader-not-run"
+    assert json.loads(str(annotation.statement))["source_outcome"] == [text]
+    assert package.comment == f"Metadata provenance/2: source_outcome: {text}"
 
 
 def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
@@ -167,14 +171,12 @@ def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
     reorder the line: each is written as its escape or ``/``."""
     sbom = _sbom(tmp_path, capped=False, member="demo/a|b;c\u202e.gguf")
     (text,) = _statement(sbom)["source_outcome"]
-    assert text == (
-        "Source: a/b;c\\u202e.gguf | Kind: artifact-content | Outcome: refused | "
-        "Reason: reader-not-run"
-    )
+    tail = f"Kind: artifact-content | Container: {_WHEEL} | Outcome: refused | "
+    tail += "Reason: reader-not-run"
+    assert text == f"Source: demo/a/b;c\\u202e.gguf | {tail}"
     comment = _model(sbom)["comment"]
     assert comment.endswith(
-        "source_outcome: Source: a/b\\u003bc\\u202e.gguf | Kind: artifact-content "
-        "| Outcome: refused | Reason: reader-not-run"
+        f"source_outcome: Source: demo/a/b\\u003bc\\u202e.gguf | {tail}"
     )
     assert "\u202e" not in comment + text
 
@@ -187,20 +189,23 @@ def test_a_merge_and_a_re_merge_keep_both_outcomes(tmp_path: Path) -> None:
     first, second = tmp_path / "f1", tmp_path / "f2"
     first.mkdir()
     (first / "a.json").write_text(
-        _sbom(tmp_path / "a", capped=True, name="alpha"), encoding="utf-8"
+        _sbom(tmp_path / "a", capped=True, name="alpha", member="alpha/m.gguf"),
+        encoding="utf-8",
     )
     (first / "b.json").write_text(
-        _sbom(tmp_path / "b", capped=False, name="beta"), encoding="utf-8"
+        _sbom(tmp_path / "b", capped=False, name="beta", member="beta/m.gguf"),
+        encoding="utf-8",
     )
+    outcomes = (_named(_CAPPED, "alpha"), _named(_GATED, "beta"))
     merged = generate_merged_sbom(first)
     assert merged == generate_merged_sbom(first)
-    for outcome in (_CAPPED, _GATED):
+    for outcome in outcomes:
         assert merged.count(outcome) == 2, outcome
     second.mkdir()
     (second / "merged.json").write_text(merged, encoding="utf-8")
     shutil.copy(first / "a.json", second / "again.json")
     again = generate_merged_sbom(second)
-    for outcome in (_CAPPED, _GATED):
+    for outcome in outcomes:
         assert again.count(outcome) == 2, outcome
     (tmp_path / "again.json").write_text(again, encoding="utf-8")
     assert_spdx3_valid(
@@ -217,24 +222,63 @@ def test_the_credential_scan_reads_both_forms_alike(tmp_path: Path) -> None:
     outcome string that does not read is read whole."""
     sbom = _sbom(tmp_path, capped=False)
     secret = "https://user:hunter2@example.org/m.gguf"
-    graph = json.loads(sbom.replace("Source: m.gguf", f"Source: {secret}"))["@graph"]
+    graph = json.loads(sbom.replace("Source: demo/m.gguf", f"Source: {secret}"))[
+        "@graph"
+    ]
     findings = find_graph_credentials(graph)
     assert [f.value for f in findings] == [secret]
     (model,) = [e for e in graph if e["type"] == "ai_AIPackage"]
     model.pop("comment")
     pointers = [f.pointer for f in find_graph_credentials(graph)]
     assert pointers == ["/statement/source_outcome/0/source"]
-    broken = json.loads(sbom.replace("Source: m.gguf |", f"Note: {secret} |"))
+    broken = json.loads(sbom.replace("Source: demo/m.gguf |", f"Note: {secret} |"))
     found = _one(find_graph_credentials(broken["@graph"]))
-    assert (found.pointer, found.value) == ("/comment/source_outcome/note", secret)
+    assert (found.pointer, found.value) == ("/comment/source_outcome/0/note", secret)
     # The comment's entry is read as an outcome, ``Outcome`` included,
     # not as a claim (which has no such key): the comment form alone.
     odd = json.loads(sbom.replace("Outcome: refused", f"Outcome: {secret}"))
     graph = [e for e in odd["@graph"] if e["type"] != "Annotation"]
     found = _one(find_graph_credentials(graph))
-    assert found.pointer == "/comment/source_outcome/outcome"
+    assert found.pointer == "/comment/source_outcome/0/outcome"
     # A segment with no key, in the statement alone, is read at the item.
     bare = json.loads(sbom.replace(_GATED, secret))
     graph = [e for e in bare["@graph"] if e["type"] != "ai_AIPackage"]
     found = _one(find_graph_credentials(graph))
     assert (found.pointer, found.value) == ("/statement/source_outcome/0", secret)
+
+
+def test_both_forms_number_their_outcomes_alike(tmp_path: Path) -> None:
+    """Two outcomes, a credential in the first's ``Container`` and in the
+    second's ``Source``: the statement and the comment give the same
+    pointers below their own, ``/source_outcome/0/...`` and ``/1/...``."""
+    sbom = _sbom(tmp_path, capped=False)
+    one = _GATED.replace(_WHEEL, "https://u:secret1@example.org/w.whl")
+    two = _GATED.replace("demo/m.gguf", "https://u:secret2@example.org/m.gguf")
+    graph = json.loads(sbom)["@graph"]
+    (model,) = [e for e in graph if e["type"] == "ai_AIPackage"]
+    (own,) = [e for e in graph if e.get("subject") == model["spdxId"]]
+    statement = json.loads(own["statement"])
+    statement["source_outcome"] = [one, two]
+    own["statement"] = json.dumps(statement)
+    model["comment"] = (
+        f"Metadata provenance/2: source_outcome: {one}; source_outcome: {two}"
+    )
+    tails = ["/source_outcome/0/container", "/source_outcome/1/source"]
+    in_statement = [e for e in graph if e is not model]
+    in_comment = [e for e in graph if e is not own]
+    assert [f.pointer for f in find_graph_credentials(in_statement)] == [
+        f"/statement{tail}" for tail in tails
+    ]
+    assert [f.pointer for f in find_graph_credentials(in_comment)] == [
+        f"/comment{tail}" for tail in tails
+    ]
+
+
+def test_the_container_is_the_wheel_s_name_from_any_directory(tmp_path: Path) -> None:
+    """The same wheel in two directories gives the same bytes: the
+    container is the wheel's file name, never a local path."""
+    one = _sbom(tmp_path / "one", capped=True)
+    two = _sbom(tmp_path / "two" / "deeper", capped=True)
+    assert one == two
+    assert str(tmp_path) not in one
+    assert one.count(_CAPPED) == 2

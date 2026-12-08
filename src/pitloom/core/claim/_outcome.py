@@ -27,9 +27,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from pitloom.core.claim._check import outcome_problems
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import SourceOutcome, SourceRef
-from pitloom.core.claim._string import SegmentReader, keyed_string
+from pitloom.core.claim._string import SegmentReader, keyed_string, source_values
 from pitloom.core.claim._vocab import OUTCOMES
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "SOURCE_OUTCOME_KEY",
     "ParsedOutcome",
     "outcome_string",
+    "outcome_text_problems",
     "parse_outcome_string",
 ]
 
@@ -72,21 +74,30 @@ def outcome_string(outcome: SourceOutcome) -> str:
     :data:`OUTCOME_KEY_ORDER`, escaped and sanitised as a claim string is
     (:func:`pitloom.core.claim._string.keyed_string`); *element* is not
     written."""
-    source = outcome.source
-    single = (
-        ("Source", source.label),
-        ("Kind", source.kind),
-        ("Location", source.location),
-        ("Container", source.container),
-        ("Outcome", outcome.outcome),
-        ("Reason", outcome.reason),
-        ("Note", outcome.note),
-    )
+    single: dict[str, str | None] = {
+        **source_values(outcome.source),
+        "Outcome": outcome.outcome,
+        "Reason": outcome.reason,
+        "Note": outcome.note,
+    }
     written: dict[str, tuple[str, ...]] = {}
-    for key, value in single:
+    for key in OUTCOME_KEY_ORDER:
+        value = single[key]
         if value is not None:
             written[key] = (value,)
     return keyed_string(written)
+
+
+def outcome_text_problems(text: str) -> tuple[ClaimProblem, ...]:
+    """The problems of *text* as an outcome string: those of its grammar
+    (:func:`parse_outcome_string`) and, for one that names a source and an
+    outcome, those of its rules
+    (:func:`pitloom.core.claim._check.outcome_problems`); none for a string
+    :func:`outcome_string` wrote of a valid outcome."""
+    parsed = parse_outcome_string(text)
+    if parsed.outcome is None:
+        return parsed.problems
+    return parsed.problems + outcome_problems(parsed.outcome)
 
 
 def parse_outcome_string(text: str, *, element: str | None = None) -> ParsedOutcome:

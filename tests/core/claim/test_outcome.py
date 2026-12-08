@@ -25,6 +25,7 @@ from pitloom.core.claim import (
     SourceRef,
     outcome_problems,
     outcome_string,
+    outcome_text_problems,
     parse_claim_string,
     parse_outcome_string,
     reason_class,
@@ -156,3 +157,13 @@ def test_the_extract_cap_s_reason_is_registered_and_checked() -> None:
         source=_CAPPED.source, outcome="used", reason=REASON_OVER_MODEL_EXTRACT_SIZE
     )
     assert _codes(outcome_problems(used)) == [("reason-not-allowed", "reason")]
+
+
+def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
+    """None for a valid string; a rule broken (``used`` with a reason);
+    a string that names no outcome has its grammar's problems only."""
+    text = outcome_string(_CAPPED)
+    assert not outcome_text_problems(text)
+    used = text.replace("refused", "used")
+    assert _codes(outcome_text_problems(used)) == [("reason-not-allowed", "reason")]
+    assert _codes(outcome_text_problems("Source: m")) == [("outcome-missing", "")]

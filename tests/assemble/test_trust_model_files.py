@@ -44,7 +44,8 @@ from tests.warning_helpers import count_naming, logged_warnings
 _MEMBER = "demo/sentimentdemo.bin"
 #: The source outcome of the model not read.
 _NOT_RUN = (
-    "Source: sentimentdemo.bin | Kind: artifact-content | Outcome: refused | "
+    "Source: demo/sentimentdemo.bin | Kind: artifact-content | "
+    "Container: demo-1.0.0-py3-none-any.whl | Outcome: refused | "
     "Reason: reader-not-run"
 )
 _FLAG = "--trust-model-files"

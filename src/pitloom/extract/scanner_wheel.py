@@ -312,7 +312,10 @@ def _wheel_candidates(
     scratch: _Scratch,
     gate: ReaderGate | None,
 ) -> Iterator[ModelCandidate]:
-    """One :class:`ModelCandidate` per member; no member is read here."""
+    """One :class:`ModelCandidate` per member; no member is read here. A
+    source outcome names the member by its install-location name inside
+    the wheel, the wheel by its file name (:attr:`_Scratch.wheel`), never
+    a local path."""
     for index, member in enumerate(members):
         name, info = member
         yield ModelCandidate(
@@ -322,6 +325,8 @@ def _wheel_candidates(
             materialize=_materializer(zf, member, index, scratch),
             gate=gate,
             pointer=_pointer_reader(zf, info),
+            source_label=name,
+            container=scratch.wheel,
         )
 
 
@@ -393,7 +398,10 @@ def scan_wheel_for_ai_models(
         # all of them are scanned.
         own = matching if len(matching) == 1 else ()
         members = [m for m in all_members if not m[0].startswith(own)]
-        scratch = _Scratch(guard, max_bytes, wheel_path.name)
+        wheel_name = wheel_path.name
+        if downloaded_as is not None:  # a download is named as published
+            wheel_name = downloaded_as
+        scratch = _Scratch(guard, max_bytes, wheel_name)
         gate = _wheel_gate(trust, gate_hint, downloaded_as)
         try:
             models = scan_ai_models(

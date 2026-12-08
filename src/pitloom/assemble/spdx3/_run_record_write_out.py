@@ -46,6 +46,8 @@ __all__ = ["write_out_hashes"]
 
 _DIGEST_CHARS: Final = 16
 _WRITTEN_OUT: Final = "VerifiedUsing"
+#: How a source outcome's entry of a comment line starts.
+_OUTCOME_ENTRY: Final = f"{cm.SOURCE_OUTCOME_KEY}: "
 
 
 def _fields_annotations(exporter: Spdx3JsonExporter) -> dict[str, spdx3.Annotation]:
@@ -113,16 +115,28 @@ def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
 
 def _with_comment_claim(comment: str | None, text: str) -> str:
     """*comment* with the entry *text* on its ``Metadata provenance/2:``
-    line, a new line when it has none."""
+    line, after its claims and before its source outcomes (the writer's
+    order), a new line when it has none."""
     part = f"{escape_provenance_comment_part(VERIFIED_USING_FIELD, field=True)}: "
     part += escape_provenance_comment_part(text)
     lines = (comment or "").split("\n") if comment else []
     for index, line in enumerate(lines):
         found = read_provenance_comment_line(line)
         if found is not None and found.prefix == CLAIM_COMMENT_PREFIX:
-            lines[index] = found.with_parts([*found.parts, part])
+            parts = list(found.parts)
+            parts.insert(_first_outcome(parts), part)
+            lines[index] = found.with_parts(parts)
             return "\n".join(lines)
     return "\n".join([*lines, CLAIM_COMMENT_PREFIX + part])
+
+
+def _first_outcome(parts: list[str]) -> int:
+    """The place of the first source outcome's entry among *parts*, else
+    their number."""
+    for index, existing in enumerate(parts):
+        if existing.startswith(_OUTCOME_ENTRY):
+            return index
+    return len(parts)
 
 
 def _new_annotation(

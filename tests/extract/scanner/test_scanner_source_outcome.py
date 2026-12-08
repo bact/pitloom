@@ -15,19 +15,22 @@ tests/extract/scanner/test_scanner_wheel_gate_formats.py (the gate).
 
 from __future__ import annotations
 
-from pathlib import Path
+import logging
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from unittest import mock
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.claim import SourceOutcome, SourceRef
+from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract import scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
+from pitloom.extract.scanner_project import path_inside
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
+from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import Cap
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 
@@ -36,8 +39,14 @@ pytestmark = pytest.mark.platform  # wheels and model files on disk
 _GGUF = Path(__file__).parents[2] / "fixtures" / "aimodels" / "gguf"
 
 
-def _refused(label: str, reason: str) -> list[SourceOutcome]:
-    source = SourceRef(label=label, kind="artifact-content")
+_WHEEL = "demo-1.0.0-py3-none-any.whl"
+_MEMBER = "demo/sub/stories260K.gguf"
+
+
+def _refused(
+    label: str, reason: str, container: str | None = _WHEEL
+) -> list[SourceOutcome]:
+    source = SourceRef(label=label, kind="artifact-content", container=container)
     return [SourceOutcome(source=source, outcome="refused", reason=reason)]
 
 
@@ -55,20 +64,67 @@ def _scan(wheel: Path, *, trust: bool, max_bytes: int = 1 << 20) -> AiModelMetad
 
 def _gguf_wheel(folder: Path) -> Path:
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    return write_model_wheel(folder, {"demo/sub/stories260K.gguf": data})
+    return write_model_wheel(folder, {_MEMBER: data})
 
 
 def test_a_gated_model_records_its_reader_not_run(tmp_path: Path) -> None:
-    """The source is the file's base name, as a reader's claims name it."""
+    """The source is the file's path in the wheel, the wheel its container
+    by its file name (never a local path)."""
     model = _scan(_gguf_wheel(tmp_path), trust=False)
-    assert model.source_outcome == _refused("stories260K.gguf", "reader-not-run")
-    assert model.format_info.file_path_relative == "demo/sub/stories260K.gguf"
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run")
+    assert model.format_info.file_path_relative == _MEMBER
+
+
+def test_two_files_of_one_name_are_told_apart(tmp_path: Path) -> None:
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    wheel = write_model_wheel(tmp_path, {"demo/a/m.gguf": data, "demo/b/m.gguf": data})
+    models = scan_wheel_for_ai_models(
+        wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=1 << 20
+    )
+    found = [outcome_string(m.source_outcome[0]) for m in models]
+    assert found == [
+        f"Source: demo/{part}/m.gguf | Kind: artifact-content | Container: "
+        f"{_WHEEL} | Outcome: refused | Reason: reader-not-run"
+        for part in ("a", "b")
+    ]
+
+
+def test_a_downloaded_wheel_is_named_as_published(tmp_path: Path) -> None:
+    """A wheel downloaded under another file name is named as the index
+    publishes it."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    wheel = write_model_wheel(tmp_path, {_MEMBER: data})
+    models = scan_wheel_for_ai_models(
+        wheel,
+        scan_usage=False,
+        usage_hint=lambda: False,
+        max_bytes=1 << 20,
+        downloaded_as="pub-2.0-py3-none-any.whl",
+    )
+    assert len(models) == 1
+    model = models[0]
+    expected = _refused(_MEMBER, "reader-not-run", "pub-2.0-py3-none-any.whl")
+    assert model.source_outcome == expected
 
 
 def test_a_model_over_the_extract_cap_records_the_setting(tmp_path: Path) -> None:
     model = _scan(_gguf_wheel(tmp_path), trust=True, max_bytes=1)
     reason = "over-model-extract-size"
-    assert model.source_outcome == _refused("stories260K.gguf", reason)
+    assert model.source_outcome == _refused(_MEMBER, reason)
+
+
+def test_the_gate_comes_before_the_extract_cap(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A gated file over the cap is never copied out: its one outcome is
+    ``reader-not-run``, and no ``[over-cap/model-extract-size]`` line is
+    said, so the variant on stderr still means its reason in the SBOM."""
+    caplog.set_level(logging.DEBUG)
+    model = _scan(_gguf_wheel(tmp_path), trust=False, max_bytes=1)
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run")
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert "over-cap/model-extract-size" not in codes
+    assert not [r for r in caplog.records if "extract-bytes cap" in r.getMessage()]
 
 
 def test_a_model_read_records_none(tmp_path: Path) -> None:
@@ -101,10 +157,35 @@ def test_another_stub_records_none(
 
 def test_the_model_route_records_it_in_a_clone_only(tmp_path: Path) -> None:
     """``loom model`` on a Git URL's file (a remote clone, its readers
-    gated) records the outcome; the same file read locally does not."""
-    path = tmp_path / "stories260K.gguf"
+    gated) records the outcome, labelled by the file's path in the
+    repository, no container (the route writes no repository URL); the
+    same file read locally does not. A clone of no known root, or one that
+    does not hold the file, gives the file's name."""
+    path = tmp_path / "repo" / "models" / "stories260K.gguf"
+    path.parent.mkdir(parents=True)
     path.write_bytes((_GGUF / "stories260K.gguf").read_bytes())
-    with reading_remote_clone():
+    reason = "reader-not-run"
+    with reading_remote_clone(str(tmp_path / "repo")):
         gated = read_model_file(path)
-    assert gated.source_outcome == _refused("stories260K.gguf", "reader-not-run")
+    expected = _refused("models/stories260K.gguf", reason, None)
+    assert gated.source_outcome == expected
+    for root in (None, str(tmp_path / "other")):
+        with reading_remote_clone(root):
+            named = read_model_file(path)
+        assert named.source_outcome == _refused("stories260K.gguf", reason, None)
     assert read_model_file(path).source_outcome == []
+
+
+@pytest.mark.parametrize(
+    ("root", "path", "expected"),
+    [
+        (PureWindowsPath("C:\\r"), PureWindowsPath("C:\\r\\m\\a.gguf"), "m/a.gguf"),
+        (PurePosixPath("/r"), PurePosixPath("/r/m/a.gguf"), "m/a.gguf"),
+        (PureWindowsPath("C:\\r"), PureWindowsPath("D:\\r\\a.gguf"), None),
+    ],
+    ids=["windows", "posix", "other-drive"],
+)
+def test_a_path_in_a_repository_has_forward_slashes(
+    root: PurePath, path: PurePath, expected: str | None
+) -> None:
+    assert path_inside(root, path) == expected

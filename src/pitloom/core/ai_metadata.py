@@ -19,12 +19,7 @@ from pathlib import PurePosixPath
 from typing import Any, TypedDict
 
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import (
-    KIND_ARTIFACT_CONTENT,
-    OUTCOME_REFUSED,
-    SourceOutcome,
-    SourceRef,
-)
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_name_cap import (
@@ -129,16 +124,6 @@ def model_cap(cap: Cap, fmt: str) -> Cap:
     ``FORMAT=<fmt> FILE=<path>`` (:attr:`~pitloom.messages.files.Cap.model_format`);
     *cap* names its file. The same cap again for a model already named."""
     return replace(cap, model_format=fmt)
-
-
-def refused_source(file_name: str, reason: str) -> SourceOutcome:
-    """The source outcome of a model file Pitloom did not read, for
-    *reason* (``over-model-extract-size``, ``reader-not-run``): the file,
-    named *file_name* as a reader's claims name it (its base name), as its
-    own content (``artifact-content``), ``refused``. The one builder of
-    :attr:`AiModelMetadata.source_outcome`."""
-    source = SourceRef(label=file_name, kind=KIND_ARTIFACT_CONTENT)
-    return SourceOutcome(source=source, outcome=OUTCOME_REFUSED, reason=reason)
 
 
 def value_text(value: Any) -> str:
@@ -445,7 +430,7 @@ class AiModelMetadata:
     # What happened when Pitloom went to each source of this model, for a
     # source it did not read (the model file refused); in the order tried.
     # Written in the provenance statement's list ``source_outcome``. Built
-    # only by refused_source().
+    # only by pitloom.extract._format_only.refused_source().
     source_outcome: list[SourceOutcome] = field(default_factory=list)
 
     # The Python scripts that use this model, each with what it does with the

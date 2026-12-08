@@ -95,10 +95,14 @@ file (SBOM, stdout, stderr, exit); 8 SBOMs differ, the two cases at the four
 settings; stdout, stderr and exit equal in every run. Records: digest 716
 to 716, size 8 to 8, count 204 to 204, outcome 0 to 8; 8 changes, all
 `record-added` of the kind `outcome` (4 `over-model-extract-size` on
-`model.safetensors`, 4 `reader-not-run` on `model.pth`); 0 lost, 0 lost
+`sweepdemo/model.safetensors`, 4 `reader-not-run` on `sweepdemo/model.pth`,
+each with `Container: sweepdemo-0.1.0-py3-none-any.whl`); 0 lost, 0 lost
 inputs. In the 8 SBOMs the element ids, the `Annotation-n` counters and
 every value but the model's fields statement and comment are equal (a
-script over the saved SBOMs). SBOM bytes 1,235,316 to 1,236,852.
+script over the saved SBOMs). SBOM bytes 1,235,316 to 1,237,524 (rerun
+2026-12-09 after the label ruling "Use D": path in the wheel and
+`Container`; the first run, base names, gave 1,236,852). Base: `4b589ae3`,
+the branch point, not `origin/main` (which has moved since).
 
 Not covered: Windows; W5 and W9 (no `--network`); the Git URL and PyPI URL
 routes (the tests reach them, the offline corpus does not).

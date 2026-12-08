@@ -38,9 +38,10 @@ Pitloom did, what to tell the user):
   model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
   are cut with one `WARNING:` ending in `[over-cap]`. A gated stub and one
   over the ceiling also carry a source outcome in their provenance
-  (`source_outcome: Source: <file> | Kind: artifact-content | Outcome:
-  refused | Reason: reader-not-run`, or `over-model-extract-size`); no other
-  stub does.
+  (`source_outcome: Source: <path in the wheel> | Kind: artifact-content |
+  Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
+  or `over-model-extract-size`; a Git URL's file: its path in the
+  repository, no `Container`); no other stub does.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file

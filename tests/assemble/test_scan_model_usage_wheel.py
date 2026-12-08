@@ -21,6 +21,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import os
+import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -368,13 +369,15 @@ def test_ceiling_comes_from_the_flag_or_the_config(
     sbom = _SURFACES[surface](tmp_path, monkeypatch, None, None, ceiling, cap)
     (package,) = [e for e in _graph(sbom) if e["type"] == "ai_AIPackage"]
     assert f"demo/{_MODEL}" in sbom
-    outcome = (
-        f"Source: {_MODEL} | Kind: artifact-content | Outcome: refused | "
-        "Reason: over-model-extract-size"
+    outcome = re.compile(
+        rf"Source: demo/{re.escape(_MODEL)} \| Kind: artifact-content \| "
+        r"Container: (demo-[0-9.]+-py3-none-any\.whl) \| Outcome: refused \| "
+        r"Reason: over-model-extract-size"
     )
-    # Nothing was read from the model: its one source is the outcome's.
-    assert sbom.count(f"Source: {_MODEL}") == sbom.count(outcome) == 2
-    assert f"source_outcome: {outcome}" in package["comment"]
+    # Nothing was read from the model: its one source is the outcome's,
+    # its wheel named by its file name alone.
+    assert len(outcome.findall(sbom)) == sbom.count(f"Source: demo/{_MODEL}") == 2
+    assert outcome.search(package["comment"].split("source_outcome: ")[1])
     assert package.get("ai_typeOfModel") is None
     (message,) = [m for m in logged_warnings(caplog) if "-extract-bytes cap" in m]
     assert message == (

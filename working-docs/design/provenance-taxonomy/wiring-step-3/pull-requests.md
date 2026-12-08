@@ -190,6 +190,11 @@ feeds an element id or a registry key.
 - The model readers' entries leave `legacy` for `fields` in the
   `fields/2` statement; the comment line moves them to the `/2` line
   (R-2s, O-3). The licence entries stay in `legacy` (question Q6).
+- The claims of a file inside a wheel or an archive take its path inside
+  it as `Source` and the container's name as `Container`, as PR 2.4's source
+  outcomes already do (ruled 2026-12-09, "Use D";
+  [../wiring-step-2/flip.md](../wiring-step-2/flip.md)); until then they keep
+  the base name, an interim mismatch the owner accepted.
 - Dropped (ruled, question Q3): the 26 entries of `format_version` (16),
   `framework` (7) and `framework_version` (3) on 22 of the 27 corpus
   SBOMs; the ten sites that write only these fields stop writing an

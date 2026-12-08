@@ -16,13 +16,18 @@ See also: :mod:`pitloom.extract.scanner`.
 from __future__ import annotations
 
 import contextlib
+import os
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import AbstractContextManager
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import IO
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.clone_mark import in_remote_clone, remote_clone_trusted
+from pitloom.core.clone_mark import (
+    in_remote_clone,
+    remote_clone_root,
+    remote_clone_trusted,
+)
 from pitloom.core.lfs_pointer import LfsPointer, read_lfs_pointer
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.extract.ai_model import read_ai_model_header
@@ -52,6 +57,24 @@ def remote_reader_gate() -> ReaderGate | None:
         announce=lambda _fmt: True,
         message=READER_UNSAFE_REMOTE,
     )
+
+
+def path_inside(root: PurePath, path: PurePath) -> str | None:
+    """*path* relative to *root*, with ``/`` on every OS, both already
+    lexically normal; ``None`` when *path* is not below *root*."""
+    if not path.is_relative_to(root):
+        return None
+    return path.relative_to(root).as_posix()
+
+
+def _clone_path(path: Path) -> str | None:
+    """The path of the file *path* in the repository a Git URL's temporary
+    clone holds (the label of its source outcome); ``None`` outside a
+    clone, or when the clone's root is not known or does not hold it."""
+    root = remote_clone_root()
+    if root is None:
+        return None
+    return path_inside(Path(os.path.normpath(root)), Path(os.path.normpath(path)))
 
 
 def _stable_path(pf: ProjectFile) -> str:
@@ -109,6 +132,7 @@ def local_model_candidate(
         read_path=path,
         gate=gate,
         pointer=_pointer_reader(path),
+        source_label=_clone_path(path),
     )
 
 
@@ -131,6 +155,7 @@ def project_candidates(
             read_path=path,
             gate=gate,
             pointer=_pointer_reader(path),
+            source_label=_clone_path(path),
         )
 
 

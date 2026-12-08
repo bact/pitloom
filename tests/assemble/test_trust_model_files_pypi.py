@@ -160,9 +160,10 @@ def test_a_downloaded_wheels_model_is_gated_as_remote_input(
     )
     assert f": fasttext; {switch} for a release you trust" in line
     assert gate_infos(caplog) == []  # not the local wheel's line
+    # The download named as published, never by its temporary path.
     outcome = (
-        "Source: sentimentdemo.bin | Kind: artifact-content | Outcome: refused | "
-        "Reason: reader-not-run"
+        f"Source: demo/sentimentdemo.bin | Kind: artifact-content | "
+        f"Container: {WHEEL_NAME} | Outcome: refused | Reason: reader-not-run"
     )
     assert gated.count(outcome) == 2  # the statement's and the comment's
 

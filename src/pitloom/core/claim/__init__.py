@@ -24,13 +24,12 @@ and their readers) and
 package re-exports the public names of each; import them from here, never
 from a ``_`` module, outside this package.
 
-The content facts and a source outcome of a model file are written in
-the claim form; the other areas are not yet. The writers of content
-facts build typed claims and write them in today's form
-(:mod:`pitloom.core.legacy_entry`). The readers of a provenance map
-(:mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` detail
-filter) and the provenance comment's reader tell the two forms apart with
-:class:`ClaimText` and the comment's prefix.
+The content facts and a model file's source outcome are written in the
+claim form (:mod:`pitloom.core.legacy_entry`), the other areas in today's
+form. The readers of a provenance map (:mod:`pitloom.core.evidence`, the
+fragment merge, the ``minimal`` detail filter) and the provenance
+comment's reader tell the two forms apart with :class:`ClaimText` and the
+comment's prefix.
 
 See also: the design pages of the claim model (the provenance taxonomy).
 """
@@ -81,6 +80,7 @@ from pitloom.core.claim._outcome import (
     SOURCE_OUTCOME_KEY,
     ParsedOutcome,
     outcome_string,
+    outcome_text_problems,
     parse_outcome_string,
 )
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem
@@ -484,6 +484,7 @@ __all__ = [
     "normalise_legacy_method",
     "outcome_problems",
     "outcome_string",
+    "outcome_text_problems",
     "parse_claim_record",
     "parse_claim_string",
     "parse_fields_statement_v2",
