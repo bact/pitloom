@@ -276,9 +276,8 @@ DIST_INFO_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-#: A wheel named otherwise than its metadata names it: the SBOM names it by
-#: the name its metadata gives. Proposed with the question of 2026-12-09,
-#: not ruled in words.
+#: A wheel whose file name names another wheel than its metadata does: a
+#: model's source outcome names it by the name its metadata gives.
 WHEEL_NAME_LINE: Final = Line(
     level="INFO",
     template=f"{_ARCHIVE}: not the file name its metadata gives; the SBOM "
@@ -290,14 +289,14 @@ WHEEL_NAME_CONFLICT: Final = Message(
     code="wheel-name-conflict",
     condition="conflict",
     lines=(WHEEL_NAME_LINE,),
-    summary="A wheel's file name, as given, is not the PEP 427 name its own "
-    "METADATA and WHEEL give (a renamed or re-spelled file). The SBOM names "
-    "a wheel by the name its metadata gives, so a renamed wheel gives the "
-    "same SBOM.",
+    summary="A wheel's file name, as given, names another wheel than the "
+    "PEP 427 name its own METADATA and WHEEL give (another name, version, "
+    "build or set of tags: a renamed file). Tags in another order are the "
+    "same name.",
     did="Named the wheel in the SBOM (the Container of a model's source "
-    "outcome and of the package's metadata claims) by the name its metadata "
-    "gives; the SBOM does not depend on the file name. Said once per wheel "
-    "and process.",
+    "outcome and of the package's metadata claims and licence entries) by "
+    "the name its metadata gives; the SBOM does not depend on the file name. "
+    "Said once per wheel and process.",
     effect="none",
     actor="none",
     advice="Nothing to do; the line says which name the SBOM uses.",
@@ -318,13 +317,13 @@ SDIST_NAME_CONFLICT: Final = Message(
     code="wheel-name-conflict/sdist",
     condition="conflict",
     lines=(SDIST_NAME_LINE,),
-    summary="An sdist's file name, as given, is not the PEP 625 name its own "
-    "PKG-INFO (else its pyproject.toml) gives (a renamed or re-spelled "
-    "file). The SBOM names an sdist by the name its metadata gives, so a "
-    "renamed sdist gives the same SBOM.",
+    summary="An sdist's file name, as given, names another sdist than the "
+    "PEP 625 name its own PKG-INFO (else its pyproject.toml) gives (another "
+    "name or version: a renamed file).",
     did="Named the sdist in the SBOM (the Container of the package's "
-    "metadata claims) by the name its metadata gives; the SBOM does not "
-    "depend on the file name. Said once per sdist and process.",
+    "metadata claims and licence entries) by the name its metadata gives; "
+    "the SBOM does not depend on the file name. Said once per sdist and "
+    "process.",
     effect="none",
     actor="none",
     advice="Nothing to do; the line says which name the SBOM uses.",

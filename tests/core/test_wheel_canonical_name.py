@@ -13,13 +13,18 @@ container of a source outcome).
 
 from __future__ import annotations
 
+import time
 import zipfile
 from pathlib import Path
 
 import pytest
 
 from pitloom.core import wheel_dist_info
-from pitloom.core.wheel_canonical_name import canonical_wheel_name, wheel_canonical_name
+from pitloom.core.wheel_canonical_name import (
+    canonical_wheel_name,
+    same_wheel_name,
+    wheel_canonical_name,
+)
 from pitloom.core.wheel_dist_info import WheelRefused, wheel_members
 
 pytestmark = pytest.mark.platform  # wheels on disk
@@ -159,3 +164,55 @@ def test_an_unreadable_wheel_member_refuses_the_wheel(tmp_path: Path) -> None:
     path.write_bytes(bytes(raw))
     with zipfile.ZipFile(path) as zf, pytest.raises(WheelRefused):
         wheel_canonical_name(zf, wheel_members(zf, path.name), path.name)
+
+
+def test_256_distinct_tags_are_counted_not_multiplied() -> None:
+    """256 tags with distinct parts are no compressed set: found by
+    counting, in well under a second (building their product would be
+    16.7 million tuples)."""
+    tags = tuple(f"p{n}-a{n}-l{n}" for n in range(256))
+    start = time.monotonic()
+    assert canonical_wheel_name("demo", "1.0", tags) is None
+    assert time.monotonic() - start < 0.5
+
+
+_PUBLISHED = "numpy-2.0.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+_REBUILT = "numpy-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+
+
+@pytest.mark.parametrize(
+    ("given", "same"),
+    [
+        (_REBUILT, True),
+        (_PUBLISHED, True),  # auditwheel's order: the same tag set
+        ("NumPy-2.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", True),
+        (_PUBLISHED.replace("numpy", "numpi"), False),
+        (_PUBLISHED.replace("2.0.0", "2.0.1"), False),
+        (_PUBLISHED.replace("2.0.0-", "2.0.0-1-"), False),
+        (_PUBLISHED.replace(".manylinux2014_x86_64", ""), False),
+        ("x.whl", False),
+        ("numpy-2.0.0.tar.gz", False),
+        ("numpy-x y-cp312-cp312-any.whl", False),
+        ("a/b-1.0-py3-none-any.whl", False),
+        (
+            "numpy-2.0.0-" + ".".join(f"p{n}" for n in range(300)) + "-none-any.whl",
+            False,
+        ),
+    ],
+    ids=[
+        "itself",
+        "tag-order",
+        "name-and-version-spelling",
+        "name",
+        "version",
+        "build",
+        "tag-set",
+        "not-a-wheel-name",
+        "not-a-wheel",
+        "bad-version",
+        "bad-name",
+        "too-many-tags",
+    ],
+)
+def test_a_given_name_is_compared_as_the_ecosystem_does(given: str, same: bool) -> None:
+    assert same_wheel_name(given, _REBUILT) is same

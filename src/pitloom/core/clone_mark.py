@@ -23,9 +23,8 @@ import contextlib
 import contextvars
 from collections.abc import Iterator
 from typing import Final
-from urllib.parse import urlsplit, urlunsplit
 
-from pitloom.core.url_masking import strip_secret_params
+from pitloom.core.url_masking import split_userinfo, strip_secret_params
 
 __all__ = [
     "in_remote_clone",
@@ -117,9 +116,11 @@ def remote_clone_url() -> str | None:
 
 
 def _without_userinfo(url: str) -> str:
-    """*url* with its user information dropped and each secret parameter
-    written as its name alone
-    (:func:`pitloom.core.url_masking.strip_secret_params`)."""
-    parts = urlsplit(url)
-    host = parts.netloc.rpartition("@")[2]
-    return strip_secret_params(urlunsplit(parts._replace(netloc=host)))
+    """*url* with its user information dropped
+    (:func:`pitloom.core.url_masking.split_userinfo`, the rule the masker
+    and the Git credential split share) and each secret parameter written as
+    its name alone (:func:`pitloom.core.url_masking.strip_secret_params`)."""
+    split = split_userinfo(url)
+    if split is not None:
+        url = split[0]
+    return strip_secret_params(url)

@@ -24,7 +24,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract import scanner
+from pitloom.extract import scanner, scanner_wheel
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
@@ -32,6 +32,7 @@ from pitloom.extract.scanner_project import path_inside
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import Cap
+from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 
 pytestmark = pytest.mark.platform  # wheels and model files on disk
@@ -240,3 +241,86 @@ def test_a_path_in_a_repository_has_forward_slashes(
     root: PurePath, path: PurePath, expected: str | None
 ) -> None:
     assert path_inside(root, path) == expected
+
+
+def test_a_wheel_named_in_another_tag_order_says_nothing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Published tags in auditwheel's order are the name the metadata
+    gives, compared as a set: no ``INFO:``; the container keeps the sorted
+    canonical order."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    tags = ("py3-none-manylinux_2_17_x86_64", "py3-none-manylinux2014_x86_64")
+    wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=tags)
+    published = wheel.rename(
+        wheel.with_name(
+            "demo-1.0.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+        )
+    )
+    caplog.set_level(logging.INFO)
+    model = _scan(published, trust=False)
+    canonical = "demo-1.0.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run", canonical)
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert "wheel-name-conflict" not in codes
+
+
+@pytest.mark.parametrize(("extra", "capped"), [(0, False), (1, True)])
+def test_a_container_longer_than_its_cap_is_the_kind_word(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    extra: int,
+    capped: bool,
+) -> None:
+    """A canonical name of the cap's length is written; one character more
+    is not: the container is ``wheel``, said once in an ``over-cap``
+    line."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=_TAGS)
+    limit = len(_WHEEL) - extra
+    monkeypatch.setattr(
+        scanner_wheel, "_NAME_CAP", Cap(limit, "character", "wheel-name")
+    )
+    caplog.set_level(logging.INFO)
+    model = _scan(wheel, trust=False)
+    container = "wheel" if capped else _WHEEL
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run", container)
+    over = [r for r in caplog.records if getattr(r, CODE_ATTR, None) == "over-cap"]
+    assert len(over) == int(capped)
+
+
+def test_a_renamed_wheel_scans_the_same_members(tmp_path: Path) -> None:
+    """The wheel's own ``.dist-info`` is found from the archive, not from
+    the file name: a model-suffixed file in it is skipped under either
+    name."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    members = {_MEMBER: data, "demo-1.0.0.dist-info/extra.gguf": data}
+    wheel = write_model_wheel(tmp_path / "w", members, tags=_TAGS)
+    named = [m.format_info.file_path_relative for m in _scan_all(wheel)]
+    renamed = wheel.rename(wheel.with_name("x.whl"))
+    assert [m.format_info.file_path_relative for m in _scan_all(renamed)] == named
+    assert named == [_MEMBER]
+
+
+def _scan_all(wheel: Path) -> list[AiModelMetadata]:
+    return scan_wheel_for_ai_models(
+        wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=1 << 20
+    )
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlinks here")
+def test_a_clone_root_named_through_a_link_finds_the_path(tmp_path: Path) -> None:
+    """The root named through a link (``/tmp`` for ``/private/tmp``): the
+    lexical compare fails, the resolved one gives the path in the
+    repository."""
+    real = tmp_path / "real"
+    path = real / "models" / "stories260K.gguf"
+    path.parent.mkdir(parents=True)
+    path.write_bytes((_GGUF / "stories260K.gguf").read_bytes())
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    with reading_remote_clone(str(link)):
+        gated = read_model_file(path)
+    expected = _refused("models/stories260K.gguf", "reader-not-run", None)
+    assert gated.source_outcome == expected

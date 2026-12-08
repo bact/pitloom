@@ -43,8 +43,16 @@ and this project adheres to
 - `minimal` provenance keeps an sdist's and a wheel's Core Metadata claims;
   an archive is named by the file name its metadata gives ([#707])
 
+### Fixed
+
+- Invisible and bidi controls in a conflict record's candidate values and
+  sources are escaped as in other provenance statements ([#702])
+- A lone surrogate in a provenance, conflict or enrichment value is written as
+  text, no longer a crash ([#702])
+
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
+[#702]: https://github.com/bact/pitloom/pull/702
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
 

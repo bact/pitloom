@@ -74,6 +74,8 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; 12 questions open).
+  See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
@@ -106,6 +108,9 @@ review before each release tag. See
   for a name with a control, a Hub `.whl` URL taken for a wheel, a `.pyw`
   coding cookie, `loom enrich a/..` quoting an absolute path; in
   [known-bugs.md](known-bugs.md) ("Found in review rounds").
+- [ ] **Escape statements a fragment brings**: a merge escapes an
+  `Annotation`'s `creationInfo` only, so a fragment's `conflict/1` and
+  `fields` statements pass raw (test in #702); its own PR.
 - [ ] **Mutation backfill, second PR**: `export/_spdx3_credentials` (32
   survivors untriaged), then the `id_registry` modules and the rest changed
   since `v0.24.0` with no pass; tests only. Starts after the provenance

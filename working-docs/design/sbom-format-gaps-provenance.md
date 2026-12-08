@@ -181,3 +181,21 @@ ledger's.
 - Evidence: as FG-25
 - Status: noted
 - Date: 2026-12-09
+
+### FG-25 A wheel's name has no one spelling
+
+- Format and version: PEP 427 file names, as a source outcome's
+  `Container` (a string in an Annotation)
+- Fact to record: the wheel that holds a model file
+- Pitloom today: the name rebuilt from the wheel's own metadata, its
+  compressed tags sorted (PR 2.4); an index may publish the same wheel
+  with its tags in another order (auditwheel's), so the two strings
+  differ for one wheel
+- Why imprecise: a compressed tag set is a set written as a string; no
+  rule fixes its order, so string equality does not tell wheels apart
+- Proposal: compare as the ecosystem does (name, version, build, the set
+  of tags); in SBOM terms, a typed reference to the archive rather than
+  its name
+- Evidence: [wiring-step-2/flip-source-outcome.md](provenance-taxonomy/wiring-step-2/flip-source-outcome.md)
+- Status: noted
+- Date: 2026-12-09

@@ -26,7 +26,6 @@ from pitloom.core.project import (
     ProjectMetadata,
     digest_fields,
 )
-from pitloom.core.wheel_canonical_name import WHEEL_KIND, wheel_canonical_name
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     read_metadata_headers,
@@ -34,6 +33,7 @@ from pitloom.core.wheel_dist_info import (
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.extract._archive_names import say_renamed_wheel, wheel_container
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -53,11 +53,7 @@ from pitloom.extract._license_detect import (
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages.files import warn_archive_member_over_cap
-from pitloom.messages.wheels import (
-    WHEEL_NAME_CONFLICT,
-    say_archive_name,
-    warn_dist_info,
-)
+from pitloom.messages.wheels import warn_dist_info
 
 log = logging.getLogger(__name__)
 
@@ -126,22 +122,6 @@ def _license_members(
                 continue
             found[base] = raw
     return found
-
-
-def wheel_container(
-    zf: zipfile.ZipFile, members: list[tuple[str, zipfile.ZipInfo]], archive: str
-) -> str:
-    """The wheel's name in its SBOM, the ``Container`` of what it holds:
-    the PEP 427 name its own metadata gives
-    (:func:`~pitloom.core.wheel_canonical_name.wheel_canonical_name`), else
-    :data:`~pitloom.core.wheel_canonical_name.WHEEL_KIND`; one ``INFO:``
-    (``wheel-name-conflict``) when its file name *archive* is another."""
-    canonical = wheel_canonical_name(zf, members, archive)
-    if canonical is None:
-        return WHEEL_KIND
-    if canonical != archive:
-        say_archive_name(WHEEL_NAME_CONFLICT, archive, canonical)
-    return canonical
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:
@@ -301,6 +281,7 @@ def read_wheel(
     with open_wheel_zip(wheel_path_obj) as zf:
         members = wheel_members(zf, archive, log)
         container = wheel_container(zf, members, archive)
+        say_renamed_wheel(archive, container)
         choice = resolve_own_dist_info(archive, [name for name, _ in members])
         if choice.problem:
             warn_dist_info(log, archive, choice.problem, chosen=choice.prefix)

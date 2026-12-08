@@ -150,8 +150,12 @@ def build_conflict_annotation(
     candidates: list[ConflictCandidate],
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording multi-source disagreement (G2)."""
+    """Return an Annotation recording multi-source disagreement (G2),
+    display-escaped (a candidate's value and source are text read from the
+    project, a distribution or a lock file) and noted in *escapes*."""
     statement = {
         "schema": CONFLICT_SCHEMA_URL,
         "kind": "conflict",
@@ -159,7 +163,10 @@ def build_conflict_annotation(
         "candidates": candidates,
     }
     return build_json_annotation(
-        subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
+        subject_spdx_id,
+        display_statement(statement).note_into(escapes, subject_spdx_id),
+        creation_info,
+        annotation_spdx_id,
     )
 
 

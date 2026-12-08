@@ -36,6 +36,8 @@ the rulings on the flip as recorded in
 [wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
 [wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
 step 7, licences),
+[wiring-step-8/conflicts.md](wiring-step-8/conflicts.md) (the plan of
+step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
@@ -262,11 +264,27 @@ a reader looks a field up are in [default-lookup.md](default-lookup.md).
 
 ## Key names of a statement
 
-A key of a provenance statement or of a run record is singular, also
-when it holds a list or a map (ruled by the owner, 2026-12-09), as SPDX 3
-names its multi-valued properties (`element`, `verifiedUsing`,
-`externalIdentifier`). The keys written today (read in the code on
-2026-12-09):
+The convention (owner, 2026-12-09):
+
+- A key name is snake_case and singular, also when the key holds a list
+  or a map, as SPDX 3 names its multi-valued properties (`element`,
+  `verifiedUsing`, `externalIdentifier`).
+- A vocabulary value is kebab-case (`passed-over`, `explicit-pin`,
+  `artifact-metadata`); the code checks it (problem
+  `vocabulary-not-kebab`).
+- A word that names a field, a slot or a setting keeps its key spelling
+  also where it is written as a value (`"field": "verified_using"`,
+  `"slot": "declared_license"`): the same word is a key elsewhere (the
+  `field` map, the `rule` map, the `setting` map).
+- Slot words are Pitloom's own and format-neutral (`version`,
+  `declared_license`, `concluded_license`), never an SPDX property or
+  relationship name. The code's two slot constants
+  (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT` in
+  `core/claim/_vocab.py`) still hold the SPDX names
+  (`hasDeclaredLicense`, `hasConcludedLicense`); they are renamed in
+  step 8, not before.
+
+The keys written today (read in the code on 2026-12-09):
 
 | Statement | Key | Holds |
 | --- | --- | --- |
@@ -280,7 +298,9 @@ names its multi-valued properties (`element`, `verifiedUsing`,
 
 `fields` is the statement kind (`"kind": "fields"`), not a key; a
 `fields/1` statement of an earlier release keeps its plural map `fields`.
-The rule's scope and history: rule 3 above, "A name is singular".
+The scope and history of the singular rule: rule 3 above, "A name is
+singular". `tests/core/claim/test_key_names.py` holds the keys of the
+table to the code.
 
 ## Worked examples
 
