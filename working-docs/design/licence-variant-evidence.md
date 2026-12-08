@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-19
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -9,7 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Licence variants (-only, -or-later): declared as read, concluded only on evidence
 
 See also: [licence-resolution-provenance.md](licence-resolution-provenance.md)
-(T14, the per-operand mapping), [evidence-levels.md](evidence-levels.md),
+(the per-operand mapping, T14 until 2026-12-09),
+[evidence-levels.md](evidence-levels.md),
 [roadmap.md](roadmap.md), [sbom-format-gaps.md](sbom-format-gaps.md).
 
 **Changed by the rulings of 2026-12-04**

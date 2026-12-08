@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,8 +21,9 @@ the review of #390, then M after it merged, built in #395). Scope was split
 between 0.22.0 and 0.23.0, then re-cut on 2026-11-04 (maintainer ruling):
 0.23.0 held PRs 1b, 1c and 2b only; the frames, PRs 3 to 18, the licence
 provenance mapping and `--report`/SARIF come after 0.24.0: the frames and
-PRs 3 to 18 are merged for 0.25.0 (not released); T14 and `--report`/SARIF
-are not scheduled (counts and order:
+PRs 3 to 18 are merged for 0.25.0; T14 is absorbed by wiring step 7 of the
+provenance taxonomy (2026-12-09, [roadmap.md](roadmap.md)) and `--report`/SARIF
+is not scheduled (counts and order:
 [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md)).
 Built: the inventory (step 1; results and the printed form it settled are in
 "Inventory results"); the `lfs-pointer` families with the plumbing, schema and
