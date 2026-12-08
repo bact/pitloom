@@ -100,9 +100,9 @@ other way of reading (R-3b, [flip-rulings.md](../wiring-step-2/flip-rulings.md))
 | --- | --- | --- | --- |
 | `network_access` | `on` or `off` | none on an element (the measured page: "a run-wide `refused` said once") | ruled |
 | `pypi_timeout` | `5 s`, fixed | `over-pypi-timeout`, on a `failed` outcome | name proposed (O-17); joins the list of time limits that step 6 makes (Q6, ruled 2026-12-09) |
-| `lock_file_size` | `52428800 B` | `over-lock-file-size`, a `refused` outcome of the lock file | ruled 2026-12-09 (Q6): one setting each |
-| `pypi_answer_size` | `52428800 B` (`fetch_json`'s default) | `over-pypi-answer-size`, a `failed` or `refused` lookup | ruled 2026-12-09 (Q6) |
-| `authors_file_timeout`; `authors_file_size` | `5 s`; `65536 B` | `over-authors-file-timeout`, a `failed` outcome; `over-authors-file-size`, a `partial` outcome with `Change: cut` | the time limit joins step 6's list; the size is one setting (Q6, ruled 2026-12-09) |
+| `lock_file_size` | `52428800 B` | `over-lock-file-size` (from the ruled pattern `over-<setting>`), a `refused` outcome of the lock file | ruled 2026-12-09 (Q6): one setting each, exact bytes |
+| `pypi_answer_size` | `52428800 B` (`fetch_json`'s default) | `over-pypi-answer-size` (from the ruled pattern `over-<setting>`), a `failed` or `refused` lookup | ruled 2026-12-09 (Q6), exact bytes |
+| `authors_file_timeout`; `authors_file_size` | `5 s`; `65536 B` | `over-authors-file-timeout`, a `failed` outcome (time limit: named when step 6 makes its list); `over-authors-file-size` (from the ruled pattern `over-<setting>`), a `partial` outcome with `Change: cut` | the time limit joins step 6's list; the size is one setting, exact bytes (Q6, ruled 2026-12-09) |
 | defaults `package_url`, `primary_purpose` | records with no source | | ruled; names proposed |
 
 The element that carries a lock file's outcome is the main package (its

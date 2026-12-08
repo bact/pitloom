@@ -43,7 +43,8 @@ unless hyperparameters or training information are present; that
 page and the skill's reading of operators are updated with PR 3.5.
 The same holds for NumPy's constant `numpy array` (OP4, ruled
 2026-12-09): the same G7 elements become `missing` for a bare NumPy file
-as for a bare ONNX file. The owner's note: a setting for a default
+as for a bare ONNX file (stated when the question was put; read in the
+skill's reference page, not run). The owner's note: a setting for a default
 value may be adopted later (not built now).
 
 Every other property with a value has an entry for a field that feeds
@@ -105,8 +106,9 @@ Ruled (owner, 2026-12-09; OP5 of [questions.md](questions.md)): a model
 with no name of its own and no file-name stem gets the name `unknown`
 and the mark `"stand_in": {"name": "stand-in-name"}`, the same word and
 mark as a wheel or sdist with no name; the format word as a name
-(`gguf`) goes at this step's output change. Not chosen: the format word
-kept with the mark; a `format-implied` claim. Owed before the build:
+(`gguf`) goes at this step's output change. The other options put to
+the owner, not chosen: the format word kept with the mark; a
+`format-implied` claim. Owed before the build:
 check whether the name feeds an element id or a registry key.
 
 ## Not checked

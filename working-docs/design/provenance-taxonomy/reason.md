@@ -212,9 +212,9 @@ five `zipfile` cases is; each is sorted when the step is built.
 
 The five `zipfile` cases above (E5 to E9 of
 [wiring-step-3/limits.md](wiring-step-3/limits.md)) fit neither
-`source-malformed` nor `format-unsupported`: the archive may be sound,
-the format is not the cause, and `tool-missing` is for a library that
-is absent.
+`source-malformed` nor `format-unsupported` (the plan's reasoning: the
+archive may be sound, the format is not the cause, and `tool-missing` is
+for a library that is absent).
 
 **Ruled (owner, 2026-12-09):** a new reason.
 
@@ -222,8 +222,9 @@ is absent.
 | --- | --- | --- |
 | `tool-incompatible` | not able | a library Pitloom needs is present and does not behave as Pitloom requires; `Note` names the library |
 
-`tool-missing` keeps its meaning (absent). Not chosen: widening
-`tool-missing`; an internal error that stops the run. Not built: the
+`tool-missing` keeps its meaning (absent). The other options put to
+the owner, not chosen: widening `tool-missing`; an internal error that
+stops the run. Not built: the
 word is not in `core/claim/_vocab.py`.
 
 ## Ruled 2026-12-09: a lock entry that cannot be used

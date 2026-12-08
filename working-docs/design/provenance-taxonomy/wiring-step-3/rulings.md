@@ -187,30 +187,34 @@ changes the plan, the page that holds the plan says so.
 **OP1. The address inside an ONNX file.** Ruled (owner, 2026-12-09): the
 field names of `onnx.proto` joined by `/`; a repeated field by its
 index (`/metadata_props/2/value`, `/producer_name`); a key goes in
-`Note` if wanted. Not chosen: a map entry by its key (a selection, and
-`metadata_props` is a repeated list that can hold duplicate keys);
-protobuf field numbers. Recorded in [locations.md](locations.md), "ONNX".
+`Note` if wanted. The other options put to the owner, not chosen: a map
+entry by its key; protobuf field numbers. The reason given with the
+question (this session's): a map entry by its key is a selection, and
+`metadata_props` is a repeated list that can hold duplicate keys.
+Recorded in [locations.md](locations.md), "ONNX".
 
 **OP2. A reason for the five `zipfile` cases (E5 to E9).** Ruled
 (owner, 2026-12-09): a new reason `tool-incompatible`, class not able: a
 library Pitloom needs is present and does not behave as Pitloom
 requires; `Note` names the library. `tool-missing` keeps its meaning
-(absent). Not chosen: widening `tool-missing`; an internal error that
-stops the run. In [../reason.md](../reason.md), "a library that is
+(absent). The other options put to the owner, not chosen: widening
+`tool-missing`; an internal error that stops the run. In [../reason.md](../reason.md), "a library that is
 present and does not behave".
 
 **OP3. The technique of an ONNX type read from an `ai.onnx.ml`
 operator.** Ruled (owner, 2026-12-09): `derived`, technique
 `code-lookup` (existing), location the node,
 `/graph/node/<i>/op_type` (the first matching node). The table from
-operator to type word is the builder's, shown in the user pages. Not
-chosen: a new technique `operator-lookup`; no technique.
+operator to type word is the builder's, shown in the docs and the pull
+request. The other options put to the owner, not chosen: a new
+technique `operator-lookup`; no technique.
 
 **OP4. NumPy's constant `numpy array`.** Ruled (owner, 2026-12-09): it
 goes. One rule for every format: the type of model is written only when
 observed. The owner's note: a setting for a default value may be adopted
-later (not built now). Its cost: the same G7 elements become `missing`
-for a bare NumPy file as for a bare ONNX file.
+later (not built now). Cost, stated when the question was put (read in
+the skill's reference page, not run): the same G7 elements become
+`missing` for a bare NumPy file as for a bare ONNX file.
 
 **OP5. The model's stand-in name.** Ruled (owner, 2026-12-09): a model
 with no name of its own and no file-name stem gets the name `unknown`
@@ -218,8 +222,9 @@ and the mark `"stand_in": {"name": "stand-in-name"}` (the key is
 singular by the naming ruling of
 [../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular)),
 the same word and mark as a wheel or an sdist with no name. The format
-word as a name (`gguf`) goes at this step's output change. Not chosen:
-the format word kept with the mark; a `format-implied` claim. Owed
+word as a name (`gguf`) goes at this step's output change. The other
+options put to the owner, not chosen: the format word kept with the
+mark; a `format-implied` claim. Owed
 before the build: check whether the name feeds an element id or a
 registry key.
 

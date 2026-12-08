@@ -253,7 +253,8 @@ Before it: OP2, OP6 and OP8 answered (2026-12-09).
 - E1 to E11, and every other read failure of a reader that reaches
   `say_unread`: `Outcome: failed` with `source-malformed` or
   `format-unsupported`; E5 to E9: `tool-incompatible` (OP2, ruled
-  2026-12-09), `Note` naming `zipfile`.
+  2026-12-09); `Note` names the library (the ruling), which for E5 to
+  E9 is `zipfile` (the plan's application).
 - Message codes take the setting as variant (O-9, O-12): 25 limits'
   lines change their code; the message inventory, the generated
   reference and the skills' message pages with them.
@@ -281,7 +282,8 @@ Before it: OP3 answered (2026-12-09); an ONNX fixture with an `ai.onnx.ml` node
   the type the operator gives, with the claim O12 of
   [claims.md](claims.md): `derived`, `code-lookup`, location the first
   matching node, `/graph/node/<i>/op_type` (OP3, ruled); the table from
-  operator to type word is the builder's, shown in the user pages. No
+  operator to type word is the builder's, shown in the docs and the pull
+  request. No
   architecture is guessed from operators.
 - NumPy's constant `numpy array` (site N5) goes too (OP4, ruled
   2026-12-09): the type is written only when observed, in every format.

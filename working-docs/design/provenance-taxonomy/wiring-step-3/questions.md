@@ -171,7 +171,8 @@ observed. An `ai.onnx.ml` operator gives its type (`derived`);
 otherwise the property is absent. No architecture is guessed from
 operators in the core; that reading belongs to the enrich skill. The
 constant goes ([rulings.md](rulings.md), "The type of an ONNX model").
-Its cost: for an ONNX file with no card, the G7 elements MDL-009 and
+Its cost (stated when the question was put; read in the skill's
+reference page, not run): for an ONNX file with no card, the G7 elements MDL-009 and
 MDL-011 become `missing` unless hyperparameters or training
 information are present. PR 3.5 ([pull-requests.md](pull-requests.md))
 builds it; the technique of the observed type is OP3 below (ruled 2026-12-09).
@@ -203,9 +204,11 @@ owner's word before the PR named; each choice below was marked
   (`/metadata_props/2/value`, `/graph/name`). Needed for PR 3.3.
   Ruled (owner, 2026-12-09): the field names of `onnx.proto` joined by
   `/`, a repeated field by its index (`/metadata_props/2/value`,
-  `/producer_name`); a key goes in `Note` if wanted. Not chosen: a map
-  entry by its key (a selection, and `metadata_props` is a repeated
-  list with possible duplicate keys); protobuf field numbers.
+  `/producer_name`); a key goes in `Note` if wanted. The other options
+  put to the owner, not chosen: a map entry by its key; protobuf field
+  numbers. The reason given with the question (this session's): a map
+  entry by its key is a selection, and `metadata_props` is a repeated
+  list with possible duplicate keys.
 - **OP2. A reason for the five `zipfile` cases** (E5 to E9). Sorting
   each case is the builder's ([../reason.md](../reason.md) leaves it to
   the build), but neither ruled reason fits: the archive may be sound,
@@ -219,8 +222,8 @@ owner's word before the PR named; each choice below was marked
   Ruled (owner, 2026-12-09): a new reason `tool-incompatible`, class
   not able: a library Pitloom needs is present and does not behave as
   Pitloom requires; `Note` names the library. `tool-missing` keeps its
-  meaning (absent). Not chosen: widening `tool-missing`; an internal
-  error that stops the run. Added to [../reason.md](../reason.md).
+  meaning (absent). The other options put to the owner, not chosen:
+  widening `tool-missing`; an internal error that stops the run. Added to [../reason.md](../reason.md).
 - **OP3. The technique of an ONNX type read from an `ai.onnx.ml`
   operator** (question Q7). The ruling gives the class (`derived`), not
   the technique. Proposed: `code-lookup` (an operator name looked up in
@@ -230,8 +233,9 @@ owner's word before the PR named; each choice below was marked
   Ruled (owner, 2026-12-09): `derived`, technique `code-lookup`
   (existing), location the node, `/graph/node/<i>/op_type` (the first
   matching node). The table from operator to type word is the
-  builder's, shown in the user pages. Not chosen: a new technique
-  `operator-lookup`; no technique.
+  builder's, shown in the docs and the pull request. The other options
+  put to the owner, not chosen: a new technique `operator-lookup`; no
+  technique.
 - **OP4. NumPy's constant `numpy array`** (site N5): noted by the
   owner, not asked ([rulings.md](rulings.md), "The type of an ONNX
   model"). It is no model type and is written for every NumPy file.
@@ -241,8 +245,9 @@ owner's word before the PR named; each choice below was marked
   Ruled (owner, 2026-12-09): the constant goes. One rule for every
   format: the type of model is written only when observed. The owner's
   note: a setting for a default value may be adopted later (not built
-  now). Cost: the same G7 elements become `missing` for a bare NumPy
-  file as for a bare ONNX file.
+  now). Cost, stated when the question was put (read in the skill's
+  reference page, not run): the same G7 elements become `missing` for a
+  bare NumPy file as for a bare ONNX file.
 - **OP5. The model's stand-in name** (`resolve_name`: the format word
   when there is no name and no file-name stem). The closed list of
   stand-in techniques ([../method.md](../method.md), "Stand-ins")
@@ -260,9 +265,9 @@ owner's word before the PR named; each choice below was marked
   `"stand_in": {"name": "stand-in-name"}` (singular by the naming
   ruling, [../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular)),
   the same word and mark as a wheel or sdist with no name; the format
-  word as a name (`gguf`) goes at this step's output change. Not
-  chosen: the format word kept with the mark; a `format-implied`
-  claim. Owed before the build: check whether the name feeds an element
+  word as a name (`gguf`) goes at this step's output change. The
+  other options put to the owner, not chosen: the format word kept with
+  the mark; a `format-implied` claim. Owed before the build: check whether the name feeds an element
   id or a registry key.
 - **OP6. A `partial` record beside the parameter count's claim** (F7).
   The claim itself is ruled: `not-measured` with
@@ -282,8 +287,8 @@ owner's word before the PR named; each choice below was marked
   dropped something" to "a limit stopped the reading of something"
   (step 5 widens it once more); the dated sentence is in
   [../basis.md](../basis.md#outcome-of-a-source) and
-  [rulings.md](rulings.md). The proposal "no" for F7 and the
-  alternative basis `lower-bound` are not chosen.
+  [rulings.md](rulings.md). The plan's earlier proposal (no `partial`
+  for F7) is replaced by this ruling.
 - **OP7. The address of the GGUF datasets** (site G9): several
   datasets, but GGUF has no list to address for its numbered keys.
   Proposed in [locations.md](locations.md); to confirm with OP1.

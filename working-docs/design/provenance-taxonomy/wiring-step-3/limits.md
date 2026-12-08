@@ -114,8 +114,8 @@ reached inside a source always gives `Outcome: partial` on that source,
 and a field that has a claim also says it on the claim (`not-measured`
 with its reason, or `Change: cut`); so F7 gets the `partial` record
 beside the claim, and the absence of a source record means the source
-was read in full. Not chosen: no `partial` record for F7 (this page's
-earlier proposal). The alternative basis, never proposed: `lower-bound`
+was read in full. The plan's earlier proposal (no `partial` for F7) is
+replaced by this ruling. The alternative basis, never proposed: `lower-bound`
 ([../basis.md](../basis.md): "a read or walk stopped at its limit",
 recorded with the limit in `Budget`, never the partial value).
 

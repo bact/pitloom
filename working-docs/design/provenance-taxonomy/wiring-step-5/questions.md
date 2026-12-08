@@ -140,8 +140,8 @@ this step's.
 **Ruled (owner, 2026-12-09): A.** The digests of a release's several
 files are not rival values for one field: no `tie-break`, no conflict
 record; the hash claim's location names the file entry used (for
-example `packages[12].wheels[0].hashes.sha256`). Not chosen: B, C. A
-line in `working-docs/design/sbom-format-gaps.md`, FG-20: a package
+example `packages[12].wheels[0].hashes.sha256`). The other options put to the
+owner, not chosen: B, C. A line in `working-docs/design/sbom-format-gaps.md`, FG-20: a package
 element stands for a release while its digest is of one file.
 
 ## Q4. A lock hash beside the index's hash
@@ -174,8 +174,9 @@ names yet, and it needs the network, which no offline sweep can check.
 lock's hash; the lock's hash is not compared with the index's in this
 step. The comparison (a lock digest that is not among the release's
 digests gives a conflict record and a `WARNING:`) is planned work, an
-item of `working-docs/design/roadmap.md`. Not chosen: B and C in this
-step.
+item of `working-docs/design/roadmap.md`. Option B (the comparison in
+this step) was put to the owner and not chosen; C is an option of the
+table only.
 
 ## Q5. The facets of the main package's Merkle root
 
@@ -216,9 +217,9 @@ leaves the one package hash with no claim, against O-13.
 `sbom-tool`, `derived`, technique `merkle-root` (new), basis `measured`,
 written only when every leaf was measured. When any leaf is a Git LFS
 pointer's stated `oid`, no root is written (each file keeps its own hash
-with its own basis); an `INFO:` line may suggest `git lfs pull`. Not
-chosen: the root with `measured` and a note; a root with basis
-`declared`.
+with its own basis); an `INFO:` line may suggest `git lfs pull`. The
+other options put to the owner, not chosen: the root with `measured`
+and a note; a root with basis `declared`.
 
 ## Q6. The fixed limits of this step as settings
 
@@ -265,7 +266,8 @@ step get one run-record setting each now (`lock_file_size`,
 `pypi_answer_size`, `authors_file_size`; exact bytes; reasons
 `over-<setting>`); the two time limits (`pypi_timeout`,
 `authors_file_timeout`, 5 s) join the list of time limits that step 6
-makes. Not chosen: a grouped setting with the value `fixed`.
+makes. The other options put to the owner, not chosen: a grouped
+setting with the value `fixed`.
 
 ## Q7. Lock entries the reader skips
 
@@ -317,8 +319,9 @@ reason `entry-unusable` and the package in `Note`. `partial` therefore
 means: the source gave claims and not all of it was used; the reason
 says why (an `over-...` limit, or `entry-unusable`). `entry-unusable`
 is added to [../reason.md](../reason.md) and the sentence to
-[../basis.md](../basis.md#outcome-of-a-source). Not chosen: B (the
-other causes on stderr only); C.
+[../basis.md](../basis.md#outcome-of-a-source). The other
+options put to the owner, not chosen: B (the other causes on stderr
+only); C.
 
 ## Q8. The names of the renamed fields
 
@@ -343,7 +346,8 @@ a reader of both looks up one word.
 **Ruled (owner, 2026-12-09): A, in the singular form** the naming
 ruling below requires. The renamed fields are `author`,
 `attribution_text`, and `package` split into `name` and `version` (the
-edge under the dependency field). Not chosen: `originators`.
+edge under the dependency field). The other options put to the owner, not chosen:
+`originators` (B); C.
 
 ## Settled by a page: no question
 
@@ -422,8 +426,8 @@ field keys and the keys of its JSON records (`field`, `setting`,
 Python attributes are renamed only where a key is taken from the
 attribute name; config keys, CLI flags and stdout keys stay. Each key
 changes in its own area's output-change pull request; the keys of the
-`fields/2` statement and of the run record change in PR 2.3b. Not
-chosen: singular or plural by the number of values (as `pyproject.toml`
+`fields/2` statement and of the run record change in PR 2.3b. The
+other option put to the owner, not chosen: singular or plural by the number of values (as `pyproject.toml`
 does). Keys in pages written before this ruling are not renamed in the
 text; each page says so under its "See also".
 

@@ -76,7 +76,7 @@ Other qualifiers, not in round brackets, rewritten by the rulings
 | K2 | `<where>.config.layers[<i>].build_config.input_shape` | `/@model_config#/config/layers/<i>/build_config/input_shape`; Keras v3 as K1 |
 | Q11, Q12 | `models/model.json signature.input_specs user_input` (the entries of kind `user_input`) | the list and `Note`: `models/model.json#/signature/input_specs`, `Note: kind user_input` (ruled example); Q12 `.../output_specs`, `Note: kind user_output` |
 | G9 | `general.dataset.<id>.*`, `general.datasets` (a pattern) | proposed: `general.datasets` when the array is read; for numbered keys the list of keys read (OP7, below) |
-| O1, O3, O4 | `metadata_props.<key>`, `opset.<domain>` (a list entry picked by its key) | the index, in the ONNX notation ruled below (OP1): `/metadata_props/<i>/value`, `/opset_import/<i>/version`; a key goes in `Note` if wanted |
+| O1, O3, O4 | `metadata_props.<key>`, `opset.<domain>` (a list entry picked by its key) | the index, in the ONNX notation, by the ruled rule below (OP1): `/metadata_props/<i>/value`, `/opset_import/<i>/version`; a key goes in `Note` if wanted |
 | KC1 | `metadata.json keras_version`, `metadata.json date_saved` | `metadata.json#/date_saved` (ruled form); the `keras_version` entry goes (`framework_version`), so the ruling's own example has no case left |
 | Q13 | `models/model.json torch_version` | goes (`framework_version`) |
 | P1 (PT2) | `data/weights/model_weights_config.json tensor_meta.sizes` | step 2's content fact (P-4b, O-4); by the ruling of question Q4 the part and a JSON Pointer, not decided here |
@@ -124,9 +124,10 @@ file, which is protobuf and not JSON, "to propose with the plan".
 Ruled (owner, 2026-12-09; OP1 of [questions.md](questions.md)): the
 field names of `onnx.proto` joined by `/`; a repeated field by its index
 (`/metadata_props/2/value`, `/producer_name`); a key goes in `Note` if
-wanted. Not chosen: a map entry by its key (a selection, and
-`metadata_props` is a repeated list with possible duplicate keys);
-protobuf field numbers. The details below are this plan's proposal
+wanted. The other options put to the owner, not chosen: a map entry by
+its key; protobuf field numbers. The reason given with the question
+(this session's): a map entry by its key is a selection, and
+`metadata_props` is a repeated list with possible duplicate keys. The details below are this plan's proposal
 unless marked ruled; the two marked "proposed" are not part of the
 ruling:
 
@@ -168,7 +169,7 @@ after PR 3.3.
 | NumPy `.npy` | a header field at fixed bytes | `header/<field>[bytes a-b]` (proposed; only the example is ruled) | `header/version[bytes 6-7]` (ruled) |
 | NumPy `.npy` | a key of the header dictionary | `header/<key>` | `header/shape` |
 | NumPy `.npz` | a member array | its member name | `weights.npy` |
-| ONNX | a field of `ModelProto`; an entry of a repeated field | ruled above (OP1) | `/graph/name`, `/metadata_props/2/value` |
+| ONNX | a field of `ModelProto`; an entry of a repeated field | by the ruled rule above (OP1) | `/graph/name`, `/metadata_props/2/value` |
 | GGUF | a key/value pair | the key as written (one flat key; its dots are part of it) | `general.name` |
 | GGUF | a field of the fixed header | `header/<field>` | `header/kv_count` |
 | GGUF | the tensor infos | `tensor_infos` | as today |

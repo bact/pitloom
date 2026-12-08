@@ -105,13 +105,13 @@ in PR 3.1 and PR 3.2, only removed in PR 3.3.
 | N3 | `properties.array_shape`, `array_dtype` | default | `header/shape`, `header/descr` | - |
 | N4 | `properties.array_count` | `sbom-tool`, `derived`, `element-count`, `measured` | none (as W4) | - |
 | N5 | `type_of_model` | goes (the constant `numpy array`; OP4, ruled 2026-12-09: written only when observed) | - | - |
-| O1 | `properties.<key>` | default | `/producer_name`, `/domain`, ...; entries of `opset_import` and `metadata_props` by index: `/opset_import/<i>/version`, `/metadata_props/<i>/value` (ruled, OP1) | - |
-| O2, O6 to O8, O10, O11 | `name`, `writing_tool`, `writing_tool_version`, `description`, `inputs`, `outputs` | default | `/graph/name`, `/producer_name`, `/producer_version`, `/doc_string`, `/graph/input`, `/graph/output` (ruled, OP1) | - |
-| O3 | `license` | default; step as L1 (question Q6) | `/metadata_props/<i>/value` (ruled, OP1) | - |
-| O4 | `originators` | `originator`, `parsed`, `list-split`, `declared` when split (legacy row); else default | `/metadata_props/<i>/value` (ruled, OP1) | `Change: split` ([../method.md](../method.md), ruled 2026-12-08); `Change: cut` past the bound (F6) |
+| O1 | `properties.<key>` | default | `/producer_name`, `/domain`, ...; entries of `opset_import` and `metadata_props` by index: `/opset_import/<i>/version`, `/metadata_props/<i>/value` (by the ruled rule, OP1) | - |
+| O2, O6 to O8, O10, O11 | `name`, `writing_tool`, `writing_tool_version`, `description`, `inputs`, `outputs` | default | `/graph/name`, `/producer_name`, `/producer_version`, `/doc_string`, `/graph/input`, `/graph/output` (by the ruled rule, OP1) | - |
+| O3 | `license` | default; step as L1 (question Q6) | `/metadata_props/<i>/value` (by the ruled rule, OP1) | - |
+| O4 | `originators` | `originator`, `parsed`, `list-split`, `declared` when split (legacy row); else default | `/metadata_props/<i>/value` (by the ruled rule, OP1) | `Change: split` ([../method.md](../method.md), ruled 2026-12-08); `Change: cut` past the bound (F6) |
 | O5 | `format_version` | goes (question Q3) | - | - |
-| O9 | `version` | SemVer flag set: `sbom-tool`, `derived`, `packed-version`, `measured` (legacy row); else default | `/model_version` (ruled, OP1) | - |
-| O12 (new) | `type_of_model`, only when a node uses an `ai.onnx.ml` operator | `sbom-tool`, `derived`, `code-lookup` (ruled, OP3), `measured` | the node: `/graph/node/<i>/op_type`, the first matching node (ruled, OP1, OP3) | - |
+| O9 | `version` | SemVer flag set: `sbom-tool`, `derived`, `packed-version`, `measured` (legacy row); else default | `/model_version` (by the ruled rule, OP1) | - |
+| O12 (new) | `type_of_model`, only when a node uses an `ai.onnx.ml` operator | `sbom-tool`, `derived`, `code-lookup` (ruled, OP3), `measured` | the node: `/graph/node/<i>/op_type`, the first matching node (ruled, OP3; by the ruled rule, OP1) | - |
 | Y2 | `type_of_model` | `originator`, `parsed`, no technique, `declared` (ruled) | the member, `entire_model/data.pkl` (ruled) | `Tool: fickling <version>` (ruled) |
 | Y3 | `properties.format_detail` | `sbom-tool`, `derived`, `format-signature` (taken, not ruled), `measured` | none | - |
 | Y4 | `type_of_model` | as Y2 | none: the whole file | as Y2 |
