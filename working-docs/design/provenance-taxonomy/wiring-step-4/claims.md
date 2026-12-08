@@ -141,6 +141,7 @@ that is a path needs nothing. `claim_problems` refuses a technique
 that is not registered or sits in another class. So in 4.1 a Flit or
 PDM claim is built to fit today's row (`read`, `build-backend`, no
 technique); the rows, the two new techniques and the new source come
-in 4.2 (Q1 and Q2 are answered; the names are still to be registered). `synthetic environment root` has
-no method row, and a stand-in is no claim: its writer prints today's
-string from a `StandIn` record, outside `claim_entry`.
+in 4.2 (Q1 and Q2 are answered; the names are still to be registered).
+`synthetic environment root` has no method row, and a stand-in is no
+claim: its writer prints today's string from a `StandIn` record,
+outside `claim_entry`.
