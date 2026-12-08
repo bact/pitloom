@@ -59,7 +59,7 @@ below.
 | R-1 | statement shape | one fields Annotation per element: `fields/2`, maps `field` (claims) and `legacy` (areas not wired) | "While areas are mixed" |
 | R-2 | comment prefix | a new-form line starts `Metadata provenance/2: ` | "The comment form marks" (its "Still open": settled by R-2s, O-3) |
 | R-2s | short comment | the comment holds only what `minimal` keeps, at every level; user pages say so; the `/2` line only (O-3) | "comment line stays and is short" |
-| R-3 | `minimal` | keeps exactly what it keeps today | "The `minimal` detail keeps" |
+| R-3 | `minimal` | keeps exactly what it keeps today; amended 2026-12-09 (step 6, Q7): an area's flip may keep more entries than today, never fewer | "The `minimal` detail keeps" and its "Since" |
 | R-3b | `minimal` | each other way of reading gets a technique when its area is wired | "each other such way of reading" |
 | P-2 | hash default | a measured hash has no entry; the default is stated once; a declared or not-measured hash, and every size, has one | CF Q2 |
 | P-2w | W9 exception | W9's measured entry stays beside the index's: "unless another claim for the same hash is recorded" | TC item 2 |
