@@ -72,6 +72,8 @@ review before each release tag. See
   document id from typed facts only (ids change once, then). See
   [README.md](provenance-taxonomy/README.md) and hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; 8 questions open).
+  See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
