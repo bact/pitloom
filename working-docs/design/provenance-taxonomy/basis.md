@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -371,6 +371,8 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
+`download-timeout` is to be retired for the reason of the setting
+(`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
 Two more are ruled and not built (2026-12-08): `source-malformed`
 and `format-unsupported`
 ([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)).
@@ -391,7 +393,7 @@ key. A free-text reason moves to `Note`.
 ## Outcome of a source
 
 What happened when Pitloom went to a source, for a field of any kind.
-Four are recorded; `unavailable` stays silent (absent data is not an
+Five are recorded; `unavailable` stays silent (absent data is not an
 error).
 
 The outcome is recorded per source, on the element: a source Pitloom
@@ -412,6 +414,7 @@ the content-fact case is written, as below.
 | `refused` | one record for the source, with its reason; for a content fact, `not-measured` with `over-cap` (written today) | `not-measured` only |
 | `failed` | one record for the source, with its reason; for a content fact, `not-measured` with `download-timeout`, `download-network-failed`, `file-unreadable` or `dir-unlistable` | `not-measured` only |
 | `inconclusive` | one record for the source, read and giving no claim, with its reason from the second closed list of [reason.md](reason.md) (`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`); ruled 2026-12-08 | (new) |
+| `partial` | one record for the source, which gave claims while a limit dropped something, with the reason of the limit; ruled 2026-12-08 ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)) | (new) |
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled

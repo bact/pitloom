@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -218,6 +218,17 @@ these stand.
   Proposed, not ruled: the four words; the ID registry's messages
   already name element kinds (`element_kind`), and where its words
   differ they are to be compared before the build.
+- **O-17, time limits** (2026-12-09). A time limit of a source is a
+  setting like a size limit (`hub_timeout`), and its reason follows
+  O-14: `over-hub-timeout`. The reason `download-timeout` is to be
+  retired, as `over-cap` is. Not chosen: keeping `download-timeout`,
+  one word for every time limit, which leaves the reader to guess
+  the setting. From the rulings above, not ruled again: the value is
+  written with its unit (`30 s`), and a time limit that only ends the
+  run with an error is not listed (RR-2). Not built; no claim is
+  written with a time limit today. Proposed, not ruled:
+  `pypi_timeout` for the lookup of a dependency; the list of time
+  limits is made when the Hub step is planned.
 
 Taken while drafting the schemas, not ruled:
 

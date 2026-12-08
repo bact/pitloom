@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -171,6 +171,15 @@ ruling C7 ([resweep-rulings.md](resweep-rulings.md)), "pointer" by
 the source kind of that name, and "gate" by the gate for a text match.
 Each name has to be checked against rule 2 of [README.md](README.md)
 (no word in two vocabularies) before the list is agreed.
+
+## Ruled 2026-12-09: a time limit is named for its setting
+
+`download-timeout` is to be retired. A time limit of a source is a setting
+of the run record, and the reason is `over-` and its name
+(`over-hub-timeout`), as for a size limit
+([flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record),
+O-17). Read, not ruled: the class of such a reason is `limit`, as
+`download-timeout`'s is. Not built.
 
 ## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,6 +74,13 @@ version the reader does not know, is no limit. Its source outcome is
 So of the 19 whole-model sites counted above, 11 are no limit (each is
 sorted into one of the two reasons when the step is built) and 8 are
 limits (a second count by another sub-agent; neither checked twice).
+
+The later rulings of this step (the outcome `partial`, entries for
+values the SBOM does not hold, the notation of a location, the type
+of an ONNX model) are in
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md).
+One of them replaces a sentence above: the location that named a part
+of a value goes with its entry, so nothing moves to `Note`.
 
 ## Step 4: project metadata
 
@@ -182,6 +189,15 @@ Read from the code; nothing run over the network.
 | Entries that name several sources at once | 2 (`hub API / model card / tokenizer_config.json`) |
 | Hub request that fails (timeout, 403, 429, bad response) | a warning; the element lacks author, revision, tags and licence, with no trace in the SBOM |
 | An id not found, and any failure of the Git or the PyPI address route | ends the run; no SBOM (a PyPI lookup for a dependency is another case: see the network table) |
+
+Ruled (owner, 2026-12-09): a time limit of a source is a setting of the
+run record like any other limit, and its reason is named for it:
+`hub_timeout: 30 s`, `Reason: over-hub-timeout`. `download-timeout`
+is retired as `over-cap` was (O-17 of
+[flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record)).
+Where a ruling below names `download-timeout`, read the reason of the
+setting. Not measured: the list of time limits in the code (known:
+the Hub's, 30 s by default; a PyPI lookup's, 5 s, fixed).
 
 ## Steps 5 and 6 over the network
 
@@ -338,7 +354,9 @@ types it holds for where it is not every type (`applies_to`). The
 technique names proposed, not ruled: `identifier-composition`,
 `type-default`, `element-kind`. No default: a package's hash (stated by
 a lock file or the index; an entry in the dependencies step), a
-stand-in (`unknown`, `NOASSERTION`: marked as a stand-in, no claim), and
+stand-in (`unknown`: marked as a stand-in, no claim; a copyright text of
+`NOASSERTION` is the format's own word and no stand-in, ruled since:
+[wiring-step-4/questions.md](wiring-step-4/questions.md), Q5), and
 a field read from a source whose entry is not written today (name,
 description, home page: an entry in its area's step). Not chosen: an
 entry for the package URL on each element; no default for the two
@@ -356,7 +374,7 @@ files); the code was read, not run, for where each value comes from.
 | kind of a file element (file or folder) | 26 | 0 | fixed by what the element is |
 | hash, packages | 184 | 0 | mixed: stated by a lock file or by the PyPI index, or a Merkle root Pitloom computes from the file hashes |
 | hash, files and models | 27 | 0 | computed from the bytes; a Git LFS pointer's `oid` is stated |
-| copyright text, packages | 250 | 2 | 233 are the stand-in `NOASSERTION` |
+| copyright text, packages | 250 | 2 | 233 are `NOASSERTION` (the format's word, no stand-in: ruled since) |
 | version, packages | 250 | 58 | 9 are the stand-in `unknown` |
 | name, packages | 250 | 16 | read; a dependency has one entry for the whole element (`dependencies`) |
 
