@@ -48,10 +48,28 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   something is named by its path inside it, and `Container` names what
   holds it (as for a repository, step 6 Q3). In a wheel: `Source` is the
   member's install-location path (`demo/a/m.gguf`, the scanner's
-  `distribution_path`, `/` on every OS) and `Container` the wheel's file
-  name (a wheel from a PyPI URL: the file name the index publishes), never a
-  local or temporary path. The value "the wheel's file name as container"
-  is this session's proposal, not ruled in words. A Git URL's file: `Source`
+  `distribution_path`, `/` on every OS) and `Container` the wheel's
+  canonical file name, rebuilt from its own metadata (ruled by the owner,
+  2026-12-09: a renamed archive gives the same SBOM; a file name is not
+  content): PEP 427 from `METADATA` `Name`, `Version` (PEP 440 normalised by
+  `pitloom.core.pep440.parse_version`, as the wheel route compares
+  versions) and `WHEEL` `Tag` (several compressed, each part's values sorted
+  and joined by `.`, only where they are the product of their parts) and
+  `Build`; the name canonical (PEP 503) with `-` as `_`. Helper:
+  `pitloom.core.wheel_canonical_name.wheel_canonical_name(zf, members,
+  archive) -> str | None` (and `canonical_wheel_name(name, version, tags,
+  build) -> str | None` from values), shared with step 4's PR 4.2.
+  Proposed with the question, not ruled in words: when the file name as
+  given differs, one `INFO: ... [wheel-name-conflict]` per scan (only
+  where a model has an outcome) and the SBOM is unchanged; metadata that
+  gives no name (no or several top-level `.dist-info`, no `WHEEL`, a value
+  that would make a path, a second line or a control character) gives the
+  kind word `wheel`; a PyPI download's published name is the canonical one.
+  Not chosen: the file name as given; the kind word only; no container for
+  a local archive. Not built: an sdist (no outcome sits in one in this PR;
+  PR 4.2, PEP 625). Left: the package's `wheel METADATA | File: <name as
+  given>` entries still follow the file name, so a renamed wheel's SBOM
+  differs there only (PR 4.2 applies the same helper). A Git URL's file: `Source`
   is its path in the repository (from the clone's root), `Container` the
   repository's URL as cloned (`GitCheckout.repo_url`, after redirects),
   user information dropped and a secret parameter's value left out (step 6

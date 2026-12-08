@@ -64,9 +64,12 @@ Metadata provenance/2: source_outcome: Source: sweepdemo/model.pth | Kind: artif
 ```
 
 `Source` is the file's path inside what holds it, with `/` on every OS: in
-a wheel, its path in the installed package, and `Container` the wheel's file
-name (for a wheel from a PyPI URL, the name the index publishes), never a
-local path; for a file of a Git URL's repository, its path in the
+a wheel, its path in the installed package, and `Container` the wheel's
+file name as its own `METADATA` and `WHEEL` give it (PEP 427: name, version,
+build, tags), never the name the file was given or a local path, so a
+renamed wheel gives the same record (one `INFO: ...
+[wheel-name-conflict]` line says which name the SBOM uses); a wheel
+whose metadata gives no such name is named `wheel`; for a file of a Git URL's repository, its path in the
 repository, and `Container` the repository's URL as cloned, without its
 user information or a secret parameter's value. So two
 files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that

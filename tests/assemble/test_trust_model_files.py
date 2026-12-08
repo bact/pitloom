@@ -54,7 +54,9 @@ _Runner = Callable[[Path, pytest.MonkeyPatch, bool], str]  # -> SBOM json
 
 def _wheel(directory: Path, name: str = "demo") -> Path:
     data = (FASTTEXT_DIR / "sentimentdemo.bin").read_bytes()
-    return write_model_wheel(directory, {_MEMBER: data}, name=name)
+    return write_model_wheel(
+        directory, {_MEMBER: data}, name=name, tags=("py3-none-any",)
+    )
 
 
 def _argv(trust: bool) -> list[str]:

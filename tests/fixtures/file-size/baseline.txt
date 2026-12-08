@@ -58,7 +58,6 @@
 501 tests/extract/scanner/test_scanner_reader_logs.py
 689 tests/extract/test_license_resolve.py
 507 tests/extract/test_model_target.py
-691 tests/messages/test_drift_quotes.py
 502 tests/messages/test_fragments.py
 515 tests/messages/test_generated_reference.py
 515 tests/messages/test_git.py

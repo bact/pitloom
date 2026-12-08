@@ -118,8 +118,9 @@ reader-not-run`, in the same two places. Sizes: `capped` 7979 bytes on
 `main`, 8364 with PR 2.4 (+385); `gated` 7973 and 8326 (+353). Element ids
 and `Annotation-n` counters are unchanged (no Annotation is added: the
 stub's name entry has one already). `Source` is the path inside the wheel
-and `Container` the wheel's file name (the latter this session's proposal,
-not ruled in words); the claims of a file that is read keep its base name
+and `Container` the wheel's canonical file name from its own metadata
+(ruled 2026-12-09; here equal to the file name, so these records did not
+change with that ruling); the claims of a file that is read keep its base name
 until PR 3.3 (an interim mismatch the owner accepted).
 
 A pickle-based model, gated by default: the sweep's case

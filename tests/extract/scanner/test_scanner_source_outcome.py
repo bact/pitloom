@@ -41,6 +41,7 @@ _GGUF = Path(__file__).parents[2] / "fixtures" / "aimodels" / "gguf"
 
 _WHEEL = "demo-1.0.0-py3-none-any.whl"
 _MEMBER = "demo/sub/stories260K.gguf"
+_TAGS = ("py3-none-any",)
 
 
 def _refused(
@@ -64,7 +65,7 @@ def _scan(wheel: Path, *, trust: bool, max_bytes: int = 1 << 20) -> AiModelMetad
 
 def _gguf_wheel(folder: Path) -> Path:
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    return write_model_wheel(folder, {_MEMBER: data})
+    return write_model_wheel(folder, {_MEMBER: data}, tags=_TAGS)
 
 
 def test_a_gated_model_records_its_reader_not_run(tmp_path: Path) -> None:
@@ -77,7 +78,8 @@ def test_a_gated_model_records_its_reader_not_run(tmp_path: Path) -> None:
 
 def test_two_files_of_one_name_are_told_apart(tmp_path: Path) -> None:
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    wheel = write_model_wheel(tmp_path, {"demo/a/m.gguf": data, "demo/b/m.gguf": data})
+    members = {"demo/a/m.gguf": data, "demo/b/m.gguf": data}
+    wheel = write_model_wheel(tmp_path, members, tags=_TAGS)
     models = scan_wheel_for_ai_models(
         wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=1 << 20
     )
@@ -89,22 +91,68 @@ def test_two_files_of_one_name_are_told_apart(tmp_path: Path) -> None:
     ]
 
 
-def test_a_downloaded_wheel_is_named_as_published(tmp_path: Path) -> None:
-    """A wheel downloaded under another file name is named as the index
-    publishes it."""
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [(None, False), ("pub-2.0-py3-none-any.whl", True), ("x.whl", True)],
+    ids=["canonical", "downloaded-as", "renamed"],
+)
+def test_the_wheel_is_named_by_its_metadata(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, given: str | None, said: bool
+) -> None:
+    """The container is the file name the wheel's METADATA and WHEEL give,
+    whatever name the file is given (a download's, a rename); one ``INFO:``
+    says so when they differ, none when they agree."""
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    wheel = write_model_wheel(tmp_path, {_MEMBER: data})
+    wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=_TAGS)
+    if given == "x.whl":
+        wheel = wheel.rename(wheel.with_name(given))
+    caplog.set_level(logging.INFO)
     models = scan_wheel_for_ai_models(
         wheel,
         scan_usage=False,
         usage_hint=lambda: False,
         max_bytes=1 << 20,
-        downloaded_as="pub-2.0-py3-none-any.whl",
+        downloaded_as=None if given == "x.whl" else given,
     )
-    assert len(models) == 1
-    model = models[0]
-    expected = _refused(_MEMBER, "reader-not-run", "pub-2.0-py3-none-any.whl")
-    assert model.source_outcome == expected
+    assert [m.source_outcome for m in models] == [_refused(_MEMBER, "reader-not-run")]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, CODE_ATTR, None) == "wheel-name-conflict"
+    ]
+    assert len(lines) == int(said)
+    if said:
+        assert lines[0] == (
+            f"ARCHIVE='{given}': not the file name its metadata gives; the "
+            f"SBOM names the wheel {_WHEEL}"
+        )
+
+
+def test_a_wheel_whose_metadata_names_no_file_is_the_kind_word(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No ``WHEEL`` member: the container is ``wheel``, and nothing is said
+    of the name (the wheel's reader speaks of its metadata)."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    wheel = write_model_wheel(tmp_path, {_MEMBER: data})
+    caplog.set_level(logging.INFO)
+    model = _scan(wheel, trust=False)
+    assert model.source_outcome == _refused(_MEMBER, "reader-not-run", "wheel")
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert "wheel-name-conflict" not in codes
+
+
+def test_a_wheel_without_an_outcome_says_nothing_of_its_name(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    wheel = write_model_wheel(
+        tmp_path / "w", {"demo/m.safetensors": safetensors_bytes()}, tags=_TAGS
+    )
+    renamed = wheel.rename(wheel.with_name("x.whl"))
+    caplog.set_level(logging.INFO)
+    assert _scan(renamed, trust=False).source_outcome == []
+    codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
+    assert "wheel-name-conflict" not in codes
 
 
 def test_a_model_over_the_extract_cap_records_the_setting(tmp_path: Path) -> None:

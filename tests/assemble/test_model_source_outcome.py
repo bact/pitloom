@@ -16,6 +16,7 @@ tests/extract/scanner/test_scanner_source_outcome.py (the scanner).
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 from pathlib import Path
 from typing import Any
@@ -29,9 +30,11 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export._spdx3_credentials import GraphFinding, find_graph_credentials
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.logging_config import CODE_ATTR
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import write_model_wheel
 from tests.assemble.conftest import _make_ci, _make_subject
+from tests.assemble.embed_surfaces_shared import run_cli
 
 pytestmark = pytest.mark.platform  # wheels and fragments on disk
 
@@ -60,7 +63,7 @@ def _sbom(
     """The SBOM of a wheel *name* holding the GGUF fixture as *member*:
     over a one-byte cap (read trusted), or gated (the default readers)."""
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    wheel = write_model_wheel(folder, {member: data}, name=name)
+    wheel = write_model_wheel(folder, {member: data}, name=name, tags=("py3-none-any",))
     return generate_wheel_sbom(
         wheel,
         offline=True,
@@ -282,3 +285,76 @@ def test_the_container_is_the_wheel_s_name_from_any_directory(tmp_path: Path) ->
     assert one == two
     assert str(tmp_path) not in one
     assert one.count(_CAPPED) == 2
+
+
+def _differing(one: str, two: str) -> set[tuple[str, str]]:
+    """``(id suffix, key)`` of each value the two SBOMs hold differently."""
+    pairs = zip(json.loads(one)["@graph"], json.loads(two)["@graph"], strict=True)
+    return {
+        (str(a.get("spdxId", "")).rpartition("#")[2], key)
+        for a, b in pairs
+        for key in set(a) | set(b)
+        if a.get(key) != b.get(key)
+    }
+
+
+def _run(surface: str, path: Path, fmt: str, mp: pytest.MonkeyPatch) -> str:
+    """The SBOM of the wheel *path* through *surface*, in the format *fmt*."""
+    if surface == "library":
+        config = ProvenanceConfig(format=fmt, detail="full")
+        return generate_wheel_sbom(
+            path, offline=True, creation_metadata=_FIXED, provenance=config
+        )
+    out = path.with_suffix(".json")
+    config_file = path.with_suffix(".toml")
+    config_file.write_text(
+        f'[tool.pitloom.provenance]\nformat = "{fmt}"\ndetail = "full"\n',
+        encoding="utf-8",
+    )
+    argv = ["wheel", str(path), "--config", str(config_file), "--offline"]
+    run_cli([*argv, "-o", str(out)], mp)
+    return out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("fmt", ["annotation", "comment"])
+@pytest.mark.parametrize("surface", ["library", "cli"])
+def test_a_renamed_wheel_names_its_container_alike(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    fmt: str,
+    surface: str,
+) -> None:
+    """The same wheel as ``demo-1.0.0-py3-none-any.whl`` and as ``x.whl``:
+    the model and its source outcome are byte-identical (the container is
+    the name the metadata gives), and one ``INFO:`` says so for the renamed
+    one. The package's ``wheel METADATA | File: <name>`` entries still name
+    the file as given (core metadata, step 4's PR 4.2): the only values
+    that differ."""
+    data = (_GGUF / "stories260K.gguf").read_bytes()
+    wheel = write_model_wheel(
+        tmp_path / "a", {"demo/m.gguf": data}, tags=("py3-none-any",)
+    )
+    renamed = tmp_path / "b" / "x.whl"
+    renamed.parent.mkdir()
+    shutil.copy(wheel, renamed)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
+    sboms = []
+    for path in (wheel, renamed):
+        caplog.clear()
+        caplog.set_level(logging.INFO)
+        sboms.append(_run(surface, path, fmt, monkeypatch))
+        said = [
+            r
+            for r in caplog.records
+            if getattr(r, CODE_ATTR, None) == "wheel-name-conflict"
+        ]
+        assert len(said) == int(path == renamed)
+    assert _GATED in sboms[1]
+    differing = _differing(sboms[0], sboms[1])
+    assert {key for _, key in differing} <= {"comment", "statement"}
+    models = [e for e in json.loads(sboms[0])["@graph"] if e["type"] == "ai_AIPackage"]
+    (model,) = [m["spdxId"].rpartition("#")[2] for m in models]
+    assert model not in {spdx_id for spdx_id, _ in differing}
+    for spdx_id, _ in differing:
+        assert spdx_id.startswith(("Package-", "Annotation-")), spdx_id

@@ -76,7 +76,7 @@ def _publish(
 ) -> Iterator[str]:
     """A fake PyPI whose release ``URL`` has a wheel and an sdist, each
     holding *members*."""
-    wheel = write_model_wheel(tmp_path / "published", members)
+    wheel = write_model_wheel(tmp_path / "published", members, tags=("py3-none-any",))
     assert wheel.name == WHEEL_NAME
     sdist = sdist_bytes(extra=members)
     for fake, _temp in fake_pypi(monkeypatch, tmp_path):

@@ -41,6 +41,7 @@ from pitloom.core.model_extract_limit import (
 )
 from pitloom.core.run_settings import SETTING_MODEL_EXTRACT_SIZE
 from pitloom.core.temp_dirs import registered_temp_dir
+from pitloom.core.wheel_canonical_name import WHEEL_KIND, wheel_canonical_name
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
     matching_dist_infos,
@@ -58,7 +59,7 @@ from pitloom.extract.scanner import (
     UsageSource,
     scan_ai_models,
 )
-from pitloom.messages import SCAN_FRAME, Message
+from pitloom.messages import SCAN_FRAME, Message, emit
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import (
     Cap,
@@ -69,6 +70,7 @@ from pitloom.messages.models import (
     READER_UNSAFE_REMOTE,
     USAGE_TARGET_WHEEL,
 )
+from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
 
 log = logging.getLogger(__name__)
 
@@ -306,16 +308,20 @@ def _materializer(
     return _materialize
 
 
+# One per part of a candidate: the archive, its members, the budget, the
+# gate and the container's name.
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _wheel_candidates(
     zf: zipfile.ZipFile,
     members: list[_Member],
     scratch: _Scratch,
     gate: ReaderGate | None,
+    container: str,
 ) -> Iterator[ModelCandidate]:
     """One :class:`ModelCandidate` per member; no member is read here. A
     source outcome names the member by its install-location name inside
-    the wheel, the wheel by its file name (:attr:`_Scratch.wheel`), never
-    a local path."""
+    the wheel, the wheel by *container* (:func:`_container`), never by the
+    file name as given or a local path."""
     for index, member in enumerate(members):
         name, info = member
         yield ModelCandidate(
@@ -326,8 +332,46 @@ def _wheel_candidates(
             gate=gate,
             pointer=_pointer_reader(zf, info),
             source_label=name,
-            container=scratch.wheel,
+            container=container,
         )
+
+
+def _container(zf: zipfile.ZipFile, members: list[_Member], archive: str) -> str:
+    """The wheel's name in a source outcome: the file name its own metadata
+    gives (:func:`~pitloom.core.wheel_canonical_name.wheel_canonical_name`),
+    else :data:`~pitloom.core.wheel_canonical_name.WHEEL_KIND`."""
+    canonical = wheel_canonical_name(zf, members, archive)
+    if canonical is None:
+        return WHEEL_KIND
+    return canonical
+
+
+def _say_container(models: list[AiModelMetadata], given: str, container: str) -> None:
+    """One ``INFO:`` when a model of the wheel has a source outcome and
+    the wheel's file name *given* is not *container*, the name its metadata
+    gives (none for the kind word: the wheel's reader says why)."""
+    if container in (given, WHEEL_KIND):
+        return
+    for model in models:
+        if model.source_outcome:
+            emit(
+                log,
+                WHEEL_NAME_CONFLICT,
+                logging.INFO,
+                archive=given,
+                name=container,
+            )
+            return
+
+
+def _own_dist_info(archive: str, members: list[_Member]) -> tuple[str, ...]:
+    """The ``.dist-info`` directory the scan skips: the one the file name
+    *archive* names, only where exactly one is (with several, read_wheel()
+    takes none as the wheel's own, so all of them are scanned)."""
+    matching = matching_dist_infos(archive, [name for name, _ in members])
+    if len(matching) != 1:
+        return ()
+    return matching
 
 
 def _wheel_sources(
@@ -392,20 +436,17 @@ def scan_wheel_for_ai_models(
     with zipfile.ZipFile(wheel_path) as zf, TerminationGuard() as guard:
         # No logger: read_wheel() already reported every member name.
         all_members = wheel_members(zf, wheel_path.name)
-        matching = matching_dist_infos(wheel_path.name, [n for n, _ in all_members])
-        # Skipped only where exactly one directory is the one the file name
-        # names: with several, read_wheel() takes none as the wheel's own, so
-        # all of them are scanned.
-        own = matching if len(matching) == 1 else ()
+        own = _own_dist_info(wheel_path.name, all_members)
         members = [m for m in all_members if not m[0].startswith(own)]
         wheel_name = wheel_path.name
         if downloaded_as is not None:  # a download is named as published
             wheel_name = downloaded_as
         scratch = _Scratch(guard, max_bytes, wheel_name)
         gate = _wheel_gate(trust, gate_hint, downloaded_as)
+        container = _container(zf, all_members, wheel_name)
         try:
             models = scan_ai_models(
-                _wheel_candidates(zf, members, scratch, gate),
+                _wheel_candidates(zf, members, scratch, gate, container),
                 _wheel_sources(zf, members),
                 scan_usage=scan_usage,
                 usage_hint=usage_hint,
@@ -417,4 +458,5 @@ def scan_wheel_for_ai_models(
         # SBOM is written, and the line would describe one that is not.
         if gate is not None:
             gate.report()
+        _say_container(models, wheel_name, container)
         return models

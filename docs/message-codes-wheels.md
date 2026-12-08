@@ -27,6 +27,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`dist-info-conflict`](#dist-info-conflict) | WARNING | A wheel's PEP 427 file name names a package and version whose .dist-info directory the wheel does not hold; it holds exactly one other top-level .dist-info, which Pitloom reads as the wheel's own (a renamed file, or a wheel built under another name). | 0.25.0 |
 | [`dist-info-missing`](#dist-info-missing) | ERROR, WARNING | A wheel has no top-level .dist-info directory (one vendored under a package is never the wheel's own), or its own .dist-info has no METADATA member (the line names the member looked for). A conforming wheel has both. | 0.25.0 |
 | [`wheel-invalid`](#wheel-invalid) | ERROR | A wheel's member names do not let an installer tell its files apart: two members have one name, exactly or once read as an installer on Windows reads it (a/M and a\M), or a name holds a NUL, where Python's zipfile cuts the name, so the member installs under a shorter name that may be another member's. No reader can tell which member is meant. | 0.25.0 |
+| [`wheel-name-conflict`](#wheel-name-conflict) | INFO | A wheel's file name, as given, is not the PEP 427 name its own METADATA and WHEEL give (a renamed or re-spelled file). The SBOM names a wheel by the name its metadata gives, so a renamed wheel gives the same SBOM. | 0.26.0 |
 | [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
 | [`wheel-unusable`](#wheel-unusable) | ERROR | A wheel to embed an SBOM in stores a member of its own .dist-info directory under a name that is not its install name (a backslash, a ./ or an empty segment): the embed rewrites RECORD by install name, so it could not tell which entry it rewrites. Only an embed refuses it ('embed-wheel', 'wheel --embed'); a read lists the member under its install name. | 0.25.0 |
 | [`wheel-unusable/signed`](#wheel-unusablesigned) | ERROR, INFO | A wheel to embed an SBOM in carries a signature of its RECORD (RECORD.jws or RECORD.p7s, PEP 427). The embed rewrites RECORD, so the signature would no longer verify. The ERROR line names --allow-signed-wheel on the command line, allow_signed_wheel=True in the library. As an INFO line, it was given and the embed removed the signature. | 0.25.0 |
@@ -218,6 +219,24 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': NUL in member name; wheel refused [wheel-invalid]
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': duplicate member name; wheel refused [wheel-invalid]
+  ```
+
+### `wheel-name-conflict`
+
+- **Level**: INFO.
+- **Means**: A wheel's file name, as given, is not the PEP 427 name its own
+  METADATA and WHEEL give (a renamed or re-spelled file). The SBOM names a wheel
+  by the name its metadata gives, so a renamed wheel gives the same SBOM.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Named the wheel in the SBOM (the Container of a model's
+  source outcome) by the name its metadata gives; the SBOM does not depend on
+  the file name. Said once per scan, only where a model of the wheel has a
+  source outcome.
+- **Nothing to do**: Nothing to do; the line says which name the SBOM uses.
+- **Lines**:
+
+  ```text
+  INFO: ARCHIVE='<archive>': not the file name its metadata gives; the SBOM names the wheel <name> [wheel-name-conflict]
   ```
 
 ### `wheel-unreadable`

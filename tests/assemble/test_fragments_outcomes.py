@@ -45,7 +45,7 @@ def _fragment(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """A gated wheel's SBOM, as JSON."""
     folder = tmp_path_factory.mktemp("wheel")
     data = (_GGUF / "stories260K.gguf").read_bytes()
-    wheel = write_model_wheel(folder, {"demo/m.gguf": data})
+    wheel = write_model_wheel(folder, {"demo/m.gguf": data}, tags=("py3-none-any",))
     sbom = generate_wheel_sbom(wheel, offline=True, creation_metadata=_FIXED)
     loaded: dict[str, Any] = json.loads(sbom)
     return loaded

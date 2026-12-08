@@ -7,8 +7,10 @@
 source outcome that says why.
 
 A source outcome names the file by its path inside what holds it (a
-wheel, a Git URL's repository) and that by ``Container``: a wheel's file
-name, a repository's URL without its user information
+wheel, a Git URL's repository) and that by ``Container``: a wheel's
+canonical file name from its own metadata
+(:func:`pitloom.core.wheel_canonical_name.wheel_canonical_name`), a
+repository's URL without its user information
 (:func:`pitloom.core.clone_mark.remote_clone_url`): ``Source:
 demo/a/m.gguf | Kind: artifact-content | Container:
 demo-1.0-py3-none-any.whl | Outcome: refused | Reason: ...``.

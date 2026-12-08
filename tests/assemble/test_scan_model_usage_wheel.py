@@ -371,11 +371,12 @@ def test_ceiling_comes_from_the_flag_or_the_config(
     assert f"demo/{_MODEL}" in sbom
     outcome = re.compile(
         rf"Source: demo/{re.escape(_MODEL)} \| Kind: artifact-content \| "
-        r"Container: (demo-[0-9.]+-py3-none-any\.whl) \| Outcome: refused \| "
+        r"Container: wheel \| Outcome: refused \| "
         r"Reason: over-model-extract-size"
     )
-    # Nothing was read from the model: its one source is the outcome's,
-    # its wheel named by its file name alone.
+    # Nothing was read from the model: its one source is the outcome's.
+    # These wheels have no WHEEL member, so their metadata gives no file
+    # name: the container is the kind word, never the file name as given.
     assert len(outcome.findall(sbom)) == sbom.count(f"Source: demo/{_MODEL}") == 2
     assert outcome.search(package["comment"].split("source_outcome: ")[1])
     assert package.get("ai_typeOfModel") is None

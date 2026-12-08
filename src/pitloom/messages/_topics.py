@@ -247,6 +247,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "dist-info-conflict",
             "dist-info-missing",
             "wheel-invalid",
+            "wheel-name-conflict",
             "wheel-unreadable",
             "wheel-unusable",
         ),
