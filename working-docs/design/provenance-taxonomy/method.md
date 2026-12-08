@@ -141,6 +141,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
 | `parsed` | `url-path` | an identifier picked out of the path of a URL the source states (added 2026-11-23: a dataset's id in the `repo_url` of a GGUF entry) | on `main`: `hub_dataset_id`, for a name |
 | `parsed` | `license-name` | a licence named in prose, looked up to its id (ruled 2026-12-08, below) | (new) |
+| `parsed` | `tag-prefix` | the rest of a list item after a fixed prefix (`doi:`, `arxiv:`, `dataset:`, `base_model:<relation>:`) (ruled 2026-12-09, Q10 of [wiring-step-6/questions-9-to-11.md](wiring-step-6/questions-9-to-11.md); not registered: PR 6.2) | (new) |
+| `parsed` | `first-paragraph` | the first prose paragraph of a card's body, by a fixed rule of what is not prose (ruled 2026-12-09, as above; not registered: PR 6.2) | (new) |
 | `matched` | `license-text` | a licence text matched to an SPDX id | `licenseid_detection` |
 | `matched` | `content-type` | file content matched to a media type | `magika_content_detection` |
 | `derived` | `content-hash` | digest of the bytes read | (no entry today) |

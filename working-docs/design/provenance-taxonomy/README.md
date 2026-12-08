@@ -257,6 +257,8 @@ no conflict record (ruled for `requires_python`, then confirmed for
 any such field, 2026-12-09)
 ([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
+An entry not written, and a run-record default: the two layers and how
+a reader looks a field up are in [default-lookup.md](default-lookup.md).
 
 ## Worked examples
 

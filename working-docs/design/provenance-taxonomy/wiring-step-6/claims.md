@@ -49,9 +49,10 @@ claim was built or checked by `claim_problems`.
   on an element only where its case differs ("Ruled for steps 3 to 5:
   a value the tool composes", measured page; "Not chosen: an entry for
   the package URL on each element"). The default is keyed by Pitloom's
-  field name (O-15). That ruling is headed "steps 3 to 5"; applying it
-  to step 6 is this plan's reading, to confirm with the owner
-  ([questions-9-to-11.md](questions-9-to-11.md), Q11).
+  field name (O-15). That ruling is headed "steps 3 to 5"; it reaches
+  step 6 (Q11, ruled A, 2026-12-09,
+  [questions-9-to-11.md](questions-9-to-11.md)). How a reader looks a
+  field up: [default-lookup.md](../default-lookup.md).
 - The revision: `Rule: default-branch` on the claim of the field that
   holds the commit, since Pitloom always asks with no revision
   ([source.md](../source.md), C1, and C8 of
@@ -68,12 +69,12 @@ claim was built or checked by `claim_problems`.
 ## The model element
 
 Common: no `Tool`, no `Note` unless said. "new" marks a technique
-proposed here (below).
+this step adds (ruled, Q10; below).
 
 | Site, field | Source, kind | Location | Asserter, basis | Class, technique | Rule, change |
 | --- | --- | --- | --- | --- | --- |
 | H1 `name` | Q1 (ruled B): `Hugging Face Hub API`, `registry` when the Hub answered; else no entry | `#/id` | `other-party`, `declared` | `read` | - |
-| H2 `description` | `README.md`, `card` | none: the body has no address (Q2, ruled) | `originator`, `declared` | `parsed`, new `card-paragraph` | `Change: cut` when over 500 characters |
+| H2 `description` | `README.md`, `card` | none: the body has no address (Q2, ruled) | `originator`, `declared` | `parsed`, new `first-paragraph` | `Change: cut` when over 500 characters |
 | H3 `type_of_model` | `config.json`, `repository` | `#/model_type` | `originator`, `declared` | `read` | - |
 | H4 `architecture` | `config.json`, `repository` | `#/architectures/0` | `originator`, `declared` | `read` | - |
 | H5 `hyperparameters.<key>` | `config.json`, `repository` | `#/<key>` | `originator`, `declared` | `read` | - |
@@ -126,17 +127,24 @@ Container: the dataset's repository, spelt
 | `download_url`, composed from a bare id | none | none | no entry: a run-record default (below) | - |
 | `version` (D1) | `Hugging Face Hub API`, `registry` (the dataset's) | `#/sha` | `originator`, `declared` | `read`; `Rule: default-branch` |
 | `creator` (D2) | the same | `#/author` | `other-party`, `declared` | `read` |
-| `description` (D3) | `README.md` of the dataset, `card` | none | `originator`, `declared` | `parsed`, new `card-paragraph`; `Change: cut` over 500 |
+| `description` (D3) | `README.md` of the dataset, `card` | none | `originator`, `declared` | `parsed`, new `first-paragraph`; `Change: cut` over 500 |
 | `keywords` (D4) | not held: no entry (as today) | | | |
 
 ## Composed values: run-record defaults
 
 By the ruling on a value the tool composes (measured page; ruled for
-steps 3 to 5, extended to step 6 by this plan's reading, Q11, open), two
+steps 3 to 5, and for step 6 by Q11, ruled A, 2026-12-09), two
 defaults, key names proposed (O-15), `applies_to` words ruled (O-16), each `Asserter:
 sbom-tool | Method: synthesized | Technique: identifier-composition |
 Basis: inferred` (the technique proposed on the measured page, not
-registered):
+ruled, not registered). The two layers (an element's own entry, a
+run-record default) and how a reader looks a field up are a shared
+principle: [default-lookup.md](../default-lookup.md). By it, a
+dataset whose `download_url` was read from the card keeps its own
+entry, or the default would cover it. That entry is a plain
+`originator`, `declared` entry of a `card`; at `minimal` it is kept all
+the same (ruled 2026-12-09, option A on that page: an entry that
+overrides a default is never dropped).
 
 | Default key (proposed) | `applies_to` (word ruled under O-16) | Value composed | Where an element differs |
 | --- | --- | --- | --- |
@@ -186,12 +194,15 @@ note `Location: repository owner` of `repository_owner`, which becomes
 
 ## Technique names
 
-The owner has not ruled names for this step. Proposed:
+Ruled (owner, 2026-12-09, Q10 of
+[questions-9-to-11.md](questions-9-to-11.md)): `tag-prefix` and
+`first-paragraph`. `identifier-composition` is still proposed (the
+measured page), not ruled. None is registered yet (PR 6.2):
 
 | Name | Class | One-line definition | Sites |
 | --- | --- | --- | --- |
 | `tag-prefix` | `parsed` | the rest of a list item after a fixed prefix (`doi:`, `arxiv:`, `dataset:`, `base_model:<relation>:`) | H7 tag form, H9, H10, `hf.arxiv` |
-| `card-paragraph` | `parsed` | the first prose paragraph of a card's body, by a fixed rule of what is not prose | H2, D3 |
+| `first-paragraph` | `parsed` | the first prose paragraph of a card's body, by a fixed rule of what is not prose | H2, D3 |
 | `identifier-composition` | `synthesized` | an identifier or address composed by a fixed rule from values read (already proposed on the measured page for a package URL; used here in the two defaults, not on an element) | the defaults `download_url`, `extra_data.hf.url` |
 
 The three rows of class `read` with no technique need none.

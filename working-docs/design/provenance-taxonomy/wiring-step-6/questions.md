@@ -21,10 +21,9 @@ the folders `wiring-step-2/`, `wiring-step-3/`, `wiring-step-4/` and
 the two measured pages), then the nearest hit read. Each question cites
 that ruling and what it leaves open.
 
-Status (2026-12-09): nine of eleven are ruled (Q1 to Q8 here: owner,
-2026-12-09); Q9 to Q11 are in
-[questions-9-to-11.md](questions-9-to-11.md): Q9 is ruled, Q10
-and Q11 are open. Each ruling is under its
+Status (2026-12-09): all eleven are ruled (owner, 2026-12-09): Q1 to
+Q8 here, Q9 to Q11 in
+[questions-9-to-11.md](questions-9-to-11.md). Each ruling is under its
 question: what the owner ruled, the owner's words only where they were
 noted, and apart from it what this session took or proposed. The time
 limit ruling asked before these (O-17, `hub_timeout`) is in
@@ -366,9 +365,10 @@ the commit in the download location).
 
 ## Q9 to Q11
 
-In [questions-9-to-11.md](questions-9-to-11.md) (split for size): Q9
-is ruled (both halves, with the run-record key `asked`); Q10 and Q11
-are open.
+In [questions-9-to-11.md](questions-9-to-11.md) (split for size), all
+ruled: Q9 (both halves, with the run-record key `asked`), Q10 (the
+techniques `tag-prefix` and `first-paragraph`), Q11 (A: two run-record
+defaults, key names proposed).
 
 ## Not checked
 
