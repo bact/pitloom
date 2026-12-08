@@ -27,11 +27,10 @@ and this project adheres to
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
   is not read as Pitloom's ([#683])
-- Content facts are written as claims (`fields/2` with `field` and `legacy`, a
-  `Metadata provenance/2:` comment line); every SBOM gets a run record;
-  `over-cap` reasons and codes are named for their setting;
-  `provenance.schema` is `pitloom/2`; a merge checks fragments' provenance
-  records on read, with the new `[fragment-invalid/provenance]` warning ([#694])
+- Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
+  with a run record in every SBOM ([#694])
+- `loom merge` checks fragments' run records, warning
+  `[fragment-invalid/provenance]` ([#694])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -357,9 +357,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key or setting, a value of the wrong shape, a forged default, an
   old plural key such as `settings`, `defaults` or `scope.elements`, or no
-  `scope`) is not
-  adopted: it is left out of the merge, no default reaches its run's
-  elements, and a `WARNING:` with `[fragment-invalid/provenance]` says so.
+  `scope`) is not adopted: it is left out of the merge, no default reaches
+  its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
+  says so.
   A valid record whose scope reaches none of its fragment's hashed files or
   models (an empty scope, or one naming only packages) is adopted, with a
   `WARNING:` of the same code. Each such line names the fragment's file
