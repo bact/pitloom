@@ -15,15 +15,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import cast
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 import pytest
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_statement import (
     ID,
-    PROVISIONAL_THRESHOLDS,
     READ,
+    RULED_THRESHOLDS,
     LicenseStatement,
     ReadingThresholds,
     StatementSource,
@@ -93,7 +93,23 @@ GPL2_LATER_TEXT = [
     row("GPL-2.0-or-later", variant_stated=True, same_text=["GPL-2.0-only"]),
     row("GPL-2.0-only", variant_stated=False, same_text=["GPL-2.0-or-later"]),
 ]
-#: The 12-line Apache 2.0 header alone, and with a condition after it.
+#: The Apache 2.0 header and nothing else, the tie taken out: a whole
+#: notice by rule X.
+APACHE_WHOLE = [row("Apache-2.0", similarity=1.0, coverage=0.0539, texts=None)]
+#: The same with its tie, as LicenseID 0.10.1 answers (run 2026-12-08).
+APACHE_TIED = [
+    *APACHE_WHOLE,
+    row("FSL-1.1-ALv2", similarity=1.0, coverage=0.149, texts=None),
+]
+#: The names of the licence list, normalised as LicenseID 0.10.1 gives them.
+NAMES = {
+    "Apache-2.0": "apache license 2 0",
+    "FSL-1.1-ALv2": "functional source license version 1 1 alv2 future license",
+    "MIT": "mit license",
+    "MIT-0": "mit no attribution",
+}
+#: The Apache 2.0 header under a copyright line, and with a condition
+#: after it: neither is a whole notice.
 APACHE_NOTICE = [
     row("Apache-2.0", similarity=0.9247, coverage=0.0564, texts=None),
     row("FSL-1.1-ALv2", 0.9653, similarity=0.9663, coverage=0.1577, texts=None),
@@ -136,6 +152,10 @@ def detector_of(rows: Sequence[Detection], held: object = None) -> LicenseDetect
     detector = create_autospec(LicenseDetector, instance=True)
     detector.detect.return_value = list(rows)
     detector.texts.return_value = held
+    detector.db = Mock(spec=["get_license_details"])
+    detector.db.get_license_details.side_effect = lambda licence_id: (
+        {"norm_name": NAMES[licence_id]} if licence_id in NAMES else None
+    )
     return cast("LicenseDetector", detector)
 
 
@@ -144,16 +164,17 @@ def read_rows(
     rows: Sequence[Detection],
     *,
     source: StatementSource = FILE,
-    thresholds: ReadingThresholds = PROVISIONAL_THRESHOLDS,
+    thresholds: ReadingThresholds = RULED_THRESHOLDS,
+    text: str = TEXT,
 ) -> LicenseStatement:
-    """The statement :func:`read_statement` gives for a licence text that
-    LicenseID answers with *rows*."""
+    """The statement :func:`read_statement` gives for the licence text
+    *text*, which LicenseID answers with *rows*."""
     detector = detector_of(rows)
     monkeypatch.setattr(
         "pitloom.extract._license_text_match._detector",
         lambda *, declared=False: detector,
     )
-    found = read_statement(TEXT, source, thresholds=thresholds)
+    found = read_statement(text, source, thresholds=thresholds)
     if found is None:
         raise AssertionError("no statement")
     return found

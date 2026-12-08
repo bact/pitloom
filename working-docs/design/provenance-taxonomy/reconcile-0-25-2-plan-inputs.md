@@ -19,8 +19,13 @@ the baseline on `main` and every number quoted here),
 **Status:** the thresholds, rule X and its tie are ruled by the owner
 (2026-12-05); a licence file that blocks (2026-12-07); the tie-break,
 the second condition of "matches nothing" and a value that names no
-licence (2026-12-08). Nothing is built: the values go into the code
-stage of the claim model, with its plan and the owner's go.
+licence (2026-12-08). Built since 2026-12-08 in the typed modules,
+which nothing Pitloom writes reads
+([licence-statements-typed.md](../../implementation/licence-statements-typed.md),
+"Built 2026-12-08"): rule X, the tie-break, the block and the value
+left out. Not built: the custom text and its second condition. The
+wiring is the code stage of the claim model, with its plan and the
+owner's go.
 
 Evidence words as on the rulings page; "sweep" is a number of
 [licence-sweep.md](../../implementation/licence-sweep.md) (`main`
@@ -118,6 +123,14 @@ never the row with the highest `similarity`.
 then read the rest. The notice is the whole file, and declares its id
 (`Method: matched`), when what is left is a fragment ranked first, with
 `coverage` under 0.2 and `similarity` at or over 0.99.
+
+**Ruled 2026-12-08, a notice line with more on it.** A line goes only
+when it is a copyright notice and nothing else: "Copyright 2020 Jane
+Doe. Not for commercial use." stays in the text, so the file declares
+none. Found by the review of the build, where the whole line was taken
+out and the rest read 1.0. The test of "nothing else" errs towards
+keeping the line
+([licence-statements-typed.md](../../implementation/licence-statements-typed.md)).
 
 **Why not one value of `similarity`.** The first value accepted,
 `similarity` at or over 0.90 with `coverage` under 0.2, was withdrawn
@@ -230,7 +243,11 @@ licence file: `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT`, alone or
 set off by `-`, `_` or `.`, at any depth. `NOTICE` is not in the list
 (ruled with it): a `NOTICE` holds attribution, not terms. Any other
 file that matches nothing gives no licence claim, with the `INFO:` line
-of its reading; the file itself stays in the SBOM. Measured (the
+of its reading; the file itself stays in the SBOM. As built, and not
+yet ruled by the owner: the code takes no name with an HTML or XML
+suffix as a licence file's (`LICENSE.html`, `COPYRIGHT.html`; `.md`
+and `.rst` are taken), and REUSE's
+`LICENSES/<id>.txt` files are not covered by this rule. Measured (the
 thresholds report, 28 real files that match nothing, split by hand
 into 12 licence-like and 16 prose):
 
@@ -272,6 +289,13 @@ the conclusion: nothing is concluded, and the reason names the file.
 The declared licence stands as stated; D8's `INFO:` line for the file
 is unchanged. A file that names no candidate at all (no match, not
 read) blocks nothing.
+
+Ruled with it on 2026-12-08, after the review of the build: the same
+holds for any statement of the element that declares none and names
+candidates, not a file only (a long `License` value that is an Apache
+header with a restriction); and the candidates are held against the
+statement the others conclude by, so a vaguer statement that agrees
+with a candidate does not lift the block.
 
 For the plan: the reason's spelling; whether the blocked case writes a
 conflict record or only the reason (the file declares no id, so there

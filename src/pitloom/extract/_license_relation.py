@@ -33,7 +33,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
 from pitloom.extract._license_resolve import resolve_declared_value
-from pitloom.extract._license_statement import variant_twins
+from pitloom.extract._license_variant import variant_twins
 
 if TYPE_CHECKING:
     from licenseid import Operand

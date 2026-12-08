@@ -19,7 +19,12 @@ from pathlib import Path
 import pytest
 from licenseid import get_default_db_path
 
-from pitloom.extract._license_conclude import SOLE_STATEMENT, conclude
+from pitloom.extract._license_conclude import (
+    SOLE_STATEMENT,
+    STATEMENT_BLOCKS,
+    STATEMENTS_DIFFER,
+    conclude,
+)
 from pitloom.extract._license_rules import TEXT_VARIANT, VARIANT_DEFAULT
 from pitloom.extract._license_statement import (
     ID,
@@ -143,3 +148,99 @@ def test_the_owners_example_with_the_real_reader() -> None:
     assert (by_words.expression, by_words.rule) == ("GPL-2.0-or-later", TEXT_VARIANT)
     alone = conclude([_read(_corpus("six-1.17.0-LICENSE"))])
     assert (alone.expression, alone.rule) == ("MIT", SOLE_STATEMENT)
+
+
+_APACHE_HEADER = """\
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+"""
+_MPL_1_1_HEADER = """\
+The contents of this file are subject to the Mozilla Public License
+Version 1.1 (the "License"); you may not use this file except in
+compliance with the License. You may obtain a copy of the License at
+http://www.mozilla.org/MPL/
+
+Software distributed under the License is distributed on an "AS IS"
+basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
+License for the specific language governing rights and limitations
+under the License.
+"""
+_COPYRIGHT = "Copyright 2020 Jane Doe\n\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "declared", "named"),
+    [
+        (_APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
+        (_COPYRIGHT + _APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
+        (_COPYRIGHT.replace("\n", "\r\n") + _APACHE_HEADER, "Apache-2.0", "Apache-2.0"),
+        (
+            "Copyright (c) 2010-2020, Acme Inc. All rights reserved.\n"
+            + _APACHE_HEADER,
+            "Apache-2.0",
+            "Apache-2.0",
+        ),
+        (_APACHE_HEADER + "\nNo commercial use.\n", None, "Apache-2.0"),
+        (
+            "Copyright 2020 Jane Doe. Not for commercial use.\n\n" + _APACHE_HEADER,
+            None,
+            "Apache-2.0",
+        ),
+        (
+            _APACHE_HEADER + "\nCopyright (c) 2020 ACME Corp; no military use\n",
+            None,
+            "Apache-2.0",
+        ),
+        (
+            "Copyright 2020 ACME Inc. Released Under GPL-2.0\n" + _APACHE_HEADER,
+            None,
+            "Apache-2.0",
+        ),
+        ("My Project\n\n" + _APACHE_HEADER, None, "Apache-2.0"),
+        (_MPL_1_1_HEADER, "MPL-1.1", "MPL-1.1"),
+        (_OR_LATER_NOTICE, "GPL-2.0-or-later", "GPL-2.0-or-later"),
+    ],
+    ids=[
+        "header",
+        "copyright",
+        "crlf",
+        "reserved",
+        "restriction",
+        "restriction-on-notice-line",
+        "restriction-on-notice-line-after",
+        "licence-on-notice-line-in-capitals",
+        "title",
+        "mpl-1.1",
+        "gpl-2",
+    ],
+)
+def test_rule_x_with_the_real_reader(
+    text: str, declared: str | None, named: str
+) -> None:
+    """A notice that is the whole file declares its id, a tie at the top
+    broken by the licence it names (``Apache-2.0`` with ``FSL-1.1-ALv2``,
+    ``MPL-1.1`` with ``NPL-1.1``); three words added, or a title, and it
+    declares none (rulings of 2026-12-05 and 2026-12-08)."""
+    found = _read(text)
+    assert (found.outcome, found.expression) == (NOTICE, declared)
+    assert found.candidates == (named,)
+
+
+def test_a_notice_with_a_restriction_blocks_with_the_real_reader() -> None:
+    """Ruled 2026-12-07: ``MIT`` stated, the file an Apache header with a
+    restriction: nothing is concluded, where a header alone differs."""
+    mit = read_statement("MIT", StatementSource("project.license"))
+    assert mit is not None
+    restricted = conclude([mit, _read(_APACHE_HEADER + "\nNo commercial use.\n")])
+    assert (restricted.expression, restricted.reason) == (None, STATEMENT_BLOCKS)
+    assert restricted.blocked_by == "LICENSE"
+    assert conclude([mit, _read(_APACHE_HEADER)]).reason == STATEMENTS_DIFFER

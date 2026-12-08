@@ -31,6 +31,7 @@ from pitloom.extract._license_conclude import (
     NOTICE_NOT_AGREED,
     SEVERAL,
     SOLE_STATEMENT,
+    STATEMENT_BLOCKS,
     STATEMENTS_AGREE,
     STATEMENTS_DIFFER,
     TIE_UNBROKEN,
@@ -65,6 +66,7 @@ from pitloom.extract._license_statement import (
 from tests.extract.license_statement_rows import (
     APACHE_NOTICE,
     APACHE_NOTICE_BESIDE,
+    APACHE_WHOLE,
     BSD3_TEXT,
     GPL2_LATER_NOTICE,
     GPL2_LATER_TEXT,
@@ -81,8 +83,7 @@ from tests.extract.license_statement_rows import (
 
 _CLASSPATH = "GPL-2.0-only WITH Classpath-exception-2.0"
 _SEVERAL = [row("Apache-2.0", texts=["Apache-2.0", "MIT"])]
-#: No notice declares alone: ruling 4 of 2026-12-03, which holds until D8a
-#: is built.
+#: No notice is the whole file: the cases of a notice that declares none.
 _NEVER = ReadingThresholds(notice_similarity=2.0)
 _Rows = Sequence[Detection]
 
@@ -93,9 +94,9 @@ _TABLE: list[tuple[str, str | None, _Rows, str | None, str, tuple[object, ...]]]
     ("02", None, GPL2_TEXT, "GPL-2.0-only", VARIANT_DEFAULT, ()),
     ("03", None, GPL2_LATER_TEXT, "GPL-2.0-or-later", SOLE_STATEMENT, ()),
     ("05-none", None, APACHE_NOTICE_BESIDE, None, NOTICE_NOT_AGREED, ()),
-    ("05-stated", "MIT", APACHE_NOTICE_BESIDE, "MIT", SOLE_STATEMENT, ()),
+    ("05-stated", "MIT", APACHE_NOTICE_BESIDE, None, STATEMENT_BLOCKS, ()),
     ("06-tie", None, MIT_JSON_TIE, None, TIE_UNBROKEN, ()),
-    ("06-tie-stated", "ISC", MIT_JSON_TIE, "ISC", SOLE_STATEMENT, ()),
+    ("06-tie-stated", "ISC", MIT_JSON_TIE, None, STATEMENT_BLOCKS, ()),
     ("06-gate", None, NEAR_MIT, None, NO_STATEMENT, ()),
     ("06-gate-stated", "ISC", NEAR_MIT, "ISC", SOLE_STATEMENT, ()),
     ("07-none", None, _SEVERAL, None, SEVERAL, ()),
@@ -197,8 +198,8 @@ def test_row_4_a_file_that_states_an_id(text: str, label: str) -> None:
 def test_row_3_a_whole_file_notice_declares(monkeypatch: pytest.MonkeyPatch) -> None:
     """D8a: a notice that is the whole file declares its id, so it
     concludes alone; one that declares nothing does not (row 5)."""
-    whole = read_rows(monkeypatch, APACHE_NOTICE)
-    weak = read_rows(monkeypatch, APACHE_NOTICE, thresholds=_NEVER)
+    whole = read_rows(monkeypatch, APACHE_WHOLE)
+    weak = read_rows(monkeypatch, APACHE_NOTICE)
     assert (whole.outcome, weak.outcome) == (NOTICE, NOTICE)
     assert conclude([whole]) == Conclusion("Apache-2.0", SOLE_STATEMENT)
     assert conclude([weak]) == Conclusion(None, reason=NOTICE_NOT_AGREED)
