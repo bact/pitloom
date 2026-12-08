@@ -1,0 +1,205 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The records of the claim model, typed by its vocabularies.
+
+:class:`Claim` is one value recorded for one field of one element, with
+its facets (the "Keys" of the design's README); :class:`SourceRef` and
+:class:`ChangeSteps` are parts of it. :class:`StandIn` is a value Pitloom
+makes where a format requires one and no source gives it: no claim.
+:class:`SourceOutcome` is what happened when Pitloom went to one source.
+:class:`ConflictRecord`, with :class:`Candidate` and :class:`Grade`, is
+the record of several claims for one field.
+
+In every record ``None`` means "not written" and an empty tuple "none
+given": ``method=None`` is distinct from ``method="read"``. The records
+hold values only; the checks, the defaults and the string form are in
+the sibling modules.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._vocab` (the vocabularies),
+:mod:`pitloom.core.claim._check`, :mod:`pitloom.core.claim._defaults`,
+:mod:`pitloom.core.claim._string`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pitloom.core.claim._vocab import (
+    Asserter,
+    Basis,
+    CandidateStatus,
+    ChangeKind,
+    ConflictGrade,
+    MethodClass,
+    Outcome,
+    SourceKind,
+    StandInTechnique,
+)
+
+__all__ = [
+    "Candidate",
+    "ChangeSteps",
+    "Claim",
+    "ConflictRecord",
+    "Grade",
+    "SourceOutcome",
+    "SourceRef",
+    "StandIn",
+]
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourceRef:
+    """Where Pitloom read a value: *label* (key ``Source``), its *kind*
+    (``Kind``), *location* inside it (``Location``) and the *container*
+    that holds it (``Container``: an archive, repository or directory)."""
+
+    label: str
+    kind: SourceKind | None = None
+    location: str | None = None
+    container: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ChangeSteps:
+    """How a recorded value differs from what was written: *written*, the
+    value as written (``Written``); *kinds*, the step kinds in the order
+    applied (``Change``); *tool*, the tool and version that applied a
+    ``respelled`` or ``expanded`` step (``Tool``, one key with
+    :attr:`Claim.tool` in the string)."""
+
+    written: str | None = None
+    kinds: tuple[ChangeKind, ...] = ()
+    tool: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+# pylint: disable-next=too-many-instance-attributes
+class Claim:
+    """One value recorded for one *field* of one *element*.
+
+    *field* and *element* (an SPDX id, or ``None`` when not known yet)
+    say what the claim is about and are not written in the claim string.
+    The other fields are its keys: *source* (``Source``, ``Kind``,
+    ``Location``, ``Container``; ``None`` for a claim with no source),
+    *package* (``Package``), *asserter*, *method* (the class), *technique*,
+    *tool*, *basis*, *reason* (a reason value, checked against the
+    registry), *budget*, *count*, *change* (``Written``, ``Change`` and
+    the step's ``Tool``), *superseded* (``Superseded``), *rule* (a
+    selection or conclusion rule, checked against the registry), *value*,
+    *note*; for a licence only, *resolutions* and *expansions*, the values
+    of ``Resolution-<n>`` and ``Expansion-<n>`` in the order of *n* from
+    1."""
+
+    field: str
+    element: str | None = None
+    source: SourceRef | None = None
+    package: str | None = None
+    asserter: Asserter | None = None
+    method: MethodClass | None = None
+    technique: str | None = None
+    tool: str | None = None
+    basis: Basis | None = None
+    reason: str | None = None
+    budget: str | None = None
+    count: str | None = None
+    change: ChangeSteps | None = None
+    superseded: str | None = None
+    rule: str | None = None
+    value: str | None = None
+    note: str | None = None
+    resolutions: tuple[str, ...] = ()
+    expansions: tuple[str, ...] = ()
+
+    @property
+    def kind(self) -> SourceKind | None:
+        """The source's kind, or ``None`` when there is no source or no
+        kind is written."""
+        return None if self.source is None else self.source.kind
+
+
+@dataclass(frozen=True, kw_only=True)
+class StandIn:
+    """A value Pitloom writes where a format requires one and no source
+    gives it: no claim, so no asserter, basis or source; marked by its
+    ``stand-in-`` *technique*. *field* and *element* as for
+    :class:`Claim`; *value*, the stand-in written (``unknown``)."""
+
+    field: str
+    technique: StandInTechnique
+    value: str
+    element: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourceOutcome:
+    """What happened when Pitloom went to one *source* for an *element*:
+    the *outcome* and, for one that is recorded other than ``used``, the
+    *reason* (a reason value, checked against the registry)."""
+
+    source: SourceRef
+    outcome: Outcome
+    reason: str | None = None
+    element: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+# pylint: disable-next=too-many-instance-attributes
+class Candidate:
+    """One candidate of a conflict record: the claim's *value*, its
+    *status*, the *slot* it fills (``None``: no slot, so ``passed-over``),
+    its facets (*asserter*, *basis*, *method*, *technique*, *tool*,
+    *source*), *ref* (the spdxId of the element that holds the value),
+    *value_type* (key ``value-type``: ``version``, ``specifier``) and a
+    *note* (free text). Why a ``passed-over`` candidate lost before any
+    selection is on the candidate: *rule*, the selection rule that passed
+    it over (``not-comparable``), or *reason*, the no-claim reason of the
+    source that named it (``near-miss``). The rule of a slot is in
+    :attr:`ConflictRecord.rules`."""
+
+    value: str
+    status: CandidateStatus
+    slot: str | None = None
+    asserter: Asserter | None = None
+    basis: Basis | None = None
+    method: MethodClass | None = None
+    technique: str | None = None
+    tool: str | None = None
+    source: SourceRef | None = None
+    ref: str | None = None
+    value_type: str | None = None
+    note: str | None = None
+    rule: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class Grade:
+    """The *grade* of one *pair* of candidates, each named by its place in
+    :attr:`ConflictRecord.candidates`."""
+
+    pair: tuple[int, int]
+    grade: ConflictGrade
+
+
+@dataclass(frozen=True, kw_only=True)
+class ConflictRecord:
+    """The record of several claims for one *field* of one *element*:
+    every *candidate*, the *grades* of the pairs Pitloom graded, the
+    *rules* of each slot as ``(slot, rule)`` pairs, and *no_conclusion*,
+    the conflict record's own key for why nothing is concluded (not a
+    ``Reason``). *schema* and *kind* are the Annotation's."""
+
+    field: str
+    candidates: tuple[Candidate, ...]
+    element: str | None = None
+    grades: tuple[Grade, ...] = ()
+    rules: tuple[tuple[str, str], ...] = ()
+    no_conclusion: str | None = None
+    schema: str | None = None
+    kind: str | None = None

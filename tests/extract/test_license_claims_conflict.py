@@ -1,0 +1,360 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The statements of one element and their conclusion as claim-model
+records: the concluded claim, the conflict record (candidates, statuses,
+grades, the rule of each slot, why nothing is concluded) and the blocked
+case.
+
+See also: test_license_claims.py (one statement), test_license_conclude.py.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+import pytest
+
+from pitloom.core.claim import (
+    COEXISTING,
+    COMPATIBLE,
+    CONCLUDED_LICENSE_SLOT,
+    CONCLUSION_SOLE_STATEMENT,
+    CONCLUSION_STATED_TIE,
+    CONCLUSION_STATEMENTS_AGREE,
+    DECLARED,
+    DECLARED_LICENSE_SLOT,
+    DETECTED,
+    INCOMPATIBLE,
+    INFERRED,
+    KIND_MANIFEST,
+    KIND_PACKAGE_FILE,
+    MATCHED,
+    NO_CLAIM_NAMES_NO_LICENSE,
+    NO_CLAIM_NEAR_MISS,
+    NO_CLAIM_SEVERAL_TEXTS,
+    NO_CLAIM_TIE_UNBROKEN,
+    NO_CONCLUSION_DIFFERS,
+    NO_CONCLUSION_RELATION_UNKNOWN,
+    NO_CONCLUSION_STATEMENT_BLOCKS,
+    ORIGINATOR,
+    OUTCOME_INCONCLUSIVE,
+    PASSED_OVER,
+    RULE_NOT_COMPARABLE,
+    SBOM_TOOL,
+    SELECTED,
+    SYNTHESIZED,
+    TECHNIQUE_LICENSE_TEXT,
+    ConflictGrade,
+    Grade,
+    SourceRef,
+)
+from pitloom.core.internal_error import InternalError
+from pitloom.extract import _license_statement as typed
+from pitloom.extract._license_claims import (
+    ClaimRecords,
+    Unmapped,
+    conclusion_claims,
+)
+from pitloom.extract._license_conclude import Conclusion, conclude
+from pitloom.extract._license_statement import LicenseStatement, StatementSource
+from tests.extract.license_statement_rows import BSD3_TEXT, read_rows, stated
+
+TOOL = "licenseid==test"
+PYPROJECT = SourceRef(
+    label="pyproject.toml", kind=KIND_MANIFEST, location="project.license"
+)
+
+
+def made(
+    outcome: typed.Outcome, path: str = "LICENSE", **fields: Any
+) -> LicenseStatement:
+    """A matched statement of the file *path* with *outcome*, made up."""
+    found = LicenseStatement(path, typed.MATCHED, outcome, path=path)
+    return replace(found, **fields)
+
+
+NEAR = made(typed.NEAR_MISS, candidates=("Apache-2.0",))
+TIE = made(typed.TIE, "COPYING", candidates=("JSON", "MIT"))
+
+
+def _value(text: str, label: str) -> LicenseStatement:
+    """The statement of the value *text* of the field *label*."""
+    found = typed.read_statement(text, StatementSource(label))
+    if found is None:
+        raise AssertionError("no statement")
+    return found
+
+
+BSD_NAME = _value("BSD License", "License")
+
+
+def records(*statements: LicenseStatement, **kwargs: Any) -> ClaimRecords:
+    """The records of *statements* and of their conclusion, *kwargs* passed
+    on, the tool fixed."""
+    return conclusion_claims(statements, conclude(statements), tool=TOOL, **kwargs)
+
+
+def test_a_flask_like_licence_file_and_its_manifest_conclude_with_no_record(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = StatementSource("LICENSE.txt", "LICENSE.txt")
+    text = read_rows(monkeypatch, BSD3_TEXT, source=source)
+    file_source = SourceRef(label="LICENSE.txt", kind=KIND_PACKAGE_FILE)
+    found = records(
+        stated("BSD-3-Clause"),
+        text,
+        sources=(PYPROJECT, file_source),
+        element="SPDXRef-flask",
+    )
+    manifest, matched, concluded = found.claims
+    assert (manifest.source, manifest.method) == (PYPROJECT, None)
+    assert (matched.source, matched.method) == (file_source, MATCHED)
+    assert (matched.technique, matched.tool) == (TECHNIQUE_LICENSE_TEXT, TOOL)
+    assert (concluded.value, concluded.rule) == (
+        "BSD-3-Clause",
+        CONCLUSION_STATEMENTS_AGREE,
+    )
+    assert (concluded.asserter, concluded.method, concluded.basis) == (
+        SBOM_TOOL,
+        SYNTHESIZED,
+        INFERRED,
+    )
+    assert (concluded.source, concluded.element) == (None, "SPDXRef-flask")
+    assert (found.outcomes, found.conflict, found.unmapped) == ((), None, ())
+
+
+def test_one_statement_concludes_by_sole_statement() -> None:
+    found = records(stated("MIT"))
+    assert found.claims[-1].rule == CONCLUSION_SOLE_STATEMENT
+    assert found.conflict is None
+
+
+def test_sources_must_be_one_per_statement() -> None:
+    with pytest.raises(InternalError, match="one source per statement"):
+        conclusion_claims([stated("MIT")], conclude([stated("MIT")]), sources=())
+
+
+def test_statements_that_differ_are_coexisting_and_graded() -> None:
+    found = records(stated("MIT"), stated("BSD-3-Clause"), element="e")
+    record = found.conflict
+    assert record is not None
+    assert [(c.value, c.status, c.slot) for c in record.candidates] == [
+        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT),
+        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT),
+    ]
+    assert record.grades == (Grade((0, 1), COMPATIBLE),)
+    assert (record.rules, record.element) == ((), "e")
+    assert record.no_conclusion == NO_CONCLUSION_DIFFERS
+    assert all(u.what == "source-kind" for u in found.unmapped)
+    assert len(found.claims) == 2
+
+
+def test_a_candidate_carries_the_facets_of_its_claim() -> None:
+    found = records(stated("GPLv2"), stated("MIT"), sources=(PYPROJECT, PYPROJECT))
+    assert found.conflict is not None
+    first = found.conflict.candidates[0]
+    assert (first.asserter, first.basis, first.method) == (ORIGINATOR, DECLARED, None)
+    assert (first.source, first.technique) == (PYPROJECT, None)
+    assert first.tool == TOOL
+    assert found.unmapped == ()
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "grade"),
+    [
+        ("GPL-2.0-only", "GPL-2.0-or-later", INCOMPATIBLE),
+        ("GPL-2.0-only", "LGPL-3.0-only", COMPATIBLE),
+        ("NONE", "MIT", INCOMPATIBLE),
+        ("MIT", "NONE", INCOMPATIBLE),
+    ],
+    ids=["variants-spelt", "family", "none-left", "none-right"],
+)
+def test_the_grade_of_two_declared_licences(
+    left: str, right: str, grade: ConflictGrade
+) -> None:
+    record = records(stated(left), stated(right)).conflict
+    assert record is not None
+    assert record.grades == (Grade((0, 1), grade),)
+
+
+@pytest.mark.parametrize("side", [0, 1], ids=["left", "right"])
+def test_a_variant_one_side_does_not_spell_out_is_compatible(side: int) -> None:
+    pair = [stated("GPL-2.0-only"), stated("GPL-2.0-or-later")]
+    pair[side] = replace(pair[side], variant_stated=None)
+    found = conclusion_claims(pair, conclude(pair), tool=TOOL)
+    assert found.conflict is not None
+    assert found.conflict.grades == (Grade((0, 1), COMPATIBLE),)
+
+
+def test_an_unknown_relation_is_not_graded() -> None:
+    record = records(stated("LicenseRef-a"), stated("MIT")).conflict
+    assert record is not None
+    assert record.grades == ()
+    assert record.no_conclusion == NO_CONCLUSION_RELATION_UNKNOWN
+
+
+def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> None:
+    found = records(BSD_NAME, stated("BSD-3-Clause"), element="e")
+    record = found.conflict
+    assert record is not None
+    assert [
+        (c.value, c.status, c.slot, c.rule, c.reason, c.note) for c in record.candidates
+    ] == [
+        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
+        ("BSD License", PASSED_OVER, None, RULE_NOT_COMPARABLE, None, None),
+        ("BSD-3-Clause", SELECTED, CONCLUDED_LICENSE_SLOT, None, None, None),
+    ]
+    # The rule is the candidate's, not a slot's.
+    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_SOLE_STATEMENT),)
+    assert (record.grades, record.no_conclusion) == ((), None)
+    assert [(o.outcome, o.reason) for o in found.outcomes] == [
+        (OUTCOME_INCONCLUSIVE, NO_CLAIM_NAMES_NO_LICENSE)
+    ]
+
+
+def test_a_value_left_out_alone_makes_no_record() -> None:
+    found = records(BSD_NAME)
+    assert (found.claims, found.conflict) == ((), None)
+    assert found.outcomes[0].reason == NO_CLAIM_NAMES_NO_LICENSE
+
+
+def test_a_value_left_out_with_no_text_kept_is_reported() -> None:
+    long_value = LicenseStatement("project.license.text", typed.MATCHED, typed.NO_MATCH)
+    statements = [long_value, stated("MIT")]
+    found = conclusion_claims(statements, conclude(statements), tool=TOOL)
+    assert found.conflict is None
+    assert (
+        Unmapped("left-out-text", typed.NO_MATCH, "project.license.text")
+        in found.unmapped
+    )
+
+
+@pytest.mark.parametrize(
+    ("statement", "left_out"),
+    [
+        (made(typed.NO_MATCH, "README", label="License"), ("License",)),
+        (_value("BSD License", "Other"), ("License",)),
+    ],
+    ids=["a-file-of-the-label", "label-not-left-out"],
+)
+def test_only_a_value_named_left_out_is_passed_over(
+    statement: LicenseStatement, left_out: tuple[str, ...]
+) -> None:
+    statements = [statement, stated("MIT")]
+    conclusion = replace(conclude(statements), left_out=left_out)
+    found = conclusion_claims(statements, conclusion, tool=TOOL)
+    assert found.conflict is None
+
+
+def test_a_statement_that_blocks_is_its_named_licences_passed_over() -> None:
+    found = records(stated("MIT"), NEAR, TIE)
+    record = found.conflict
+    assert record is not None
+    assert [
+        (c.value, c.status, c.slot, c.rule, c.reason, c.note) for c in record.candidates
+    ] == [
+        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
+        ("Apache-2.0", PASSED_OVER, None, None, NO_CLAIM_NEAR_MISS, None),
+    ]
+    passed = record.candidates[1]
+    # The file declared nothing: the licence it is near is Pitloom's reading.
+    assert (passed.asserter, passed.basis) == (SBOM_TOOL, DETECTED)
+    assert (passed.method, passed.technique, passed.tool) == (
+        MATCHED,
+        TECHNIQUE_LICENSE_TEXT,
+        TOOL,
+    )
+    assert passed.source == SourceRef(label="LICENSE", kind=KIND_PACKAGE_FILE)
+    assert (record.no_conclusion, record.grades, record.rules) == (
+        NO_CONCLUSION_STATEMENT_BLOCKS,
+        (),
+        (),
+    )
+    assert [o.reason for o in found.outcomes] == [
+        NO_CLAIM_NEAR_MISS,
+        NO_CLAIM_TIE_UNBROKEN,
+    ]
+    assert len(found.claims) == 1
+
+
+def test_a_tie_nothing_breaks_lists_every_licence_it_names() -> None:
+    record = records(TIE).conflict
+    assert record is not None
+    assert [(c.value, c.status, c.reason, c.note) for c in record.candidates] == [
+        ("JSON", PASSED_OVER, NO_CLAIM_TIE_UNBROKEN, None),
+        ("MIT", PASSED_OVER, NO_CLAIM_TIE_UNBROKEN, None),
+    ]
+    assert record.no_conclusion == NO_CLAIM_TIE_UNBROKEN
+
+
+def test_several_texts_beside_a_value_list_both() -> None:
+    several = made(typed.SEVERAL_TEXTS, candidates=("Apache-2.0", "MIT"))
+    record = records(stated("MIT"), several).conflict
+    assert record is not None
+    assert [(c.status, c.reason, c.note) for c in record.candidates] == [
+        (COEXISTING, None, None),
+        (PASSED_OVER, NO_CLAIM_SEVERAL_TEXTS, None),
+        (PASSED_OVER, NO_CLAIM_SEVERAL_TEXTS, None),
+    ]
+
+
+@pytest.mark.parametrize(
+    "statements",
+    [[NEAR], [stated("MIT"), TIE]],
+    ids=["one-candidate", "concluded-nothing-passed"],
+)
+def test_no_record_for_one_candidate_or_a_plain_conclusion(
+    statements: list[LicenseStatement],
+) -> None:
+    assert records(*statements).conflict is None
+
+
+def test_a_tie_a_stated_id_settles_is_no_candidate() -> None:
+    found = records(stated("MIT"), TIE, BSD_NAME)
+    record = found.conflict
+    assert record is not None
+    assert [c.value for c in record.candidates] == ["MIT", "BSD License", "MIT"]
+    assert record.rules[-1] == (CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE)
+
+
+def test_a_rule_with_no_constant_is_reported_and_not_written() -> None:
+    statements = [BSD_NAME, stated("MIT")]
+    conclusion = Conclusion("MIT", "made-up", left_out=("License",))
+    found = conclusion_claims(statements, conclusion, tool=TOOL)
+    assert found.claims[-1].rule is None
+    assert Unmapped("rule", "made-up") in found.unmapped
+    assert found.conflict is not None
+    # Made for the candidate passed over, with no rule of a slot.
+    assert found.conflict.rules == ()
+    assert found.conflict.candidates[1].rule == RULE_NOT_COMPARABLE
+
+
+def test_nothing_concluded_with_no_reason_writes_none() -> None:
+    statements = [stated("MIT"), stated("BSD-3-Clause")]
+    found = conclusion_claims(
+        statements, Conclusion(None), sources=(PYPROJECT, PYPROJECT), tool=TOOL
+    )
+    assert found.conflict is not None
+    assert found.conflict.no_conclusion is None
+    assert found.unmapped == ()
+
+
+def test_the_records_follow_the_order_of_the_statements() -> None:
+    one = records(stated("MIT"), stated("BSD-3-Clause"))
+    two = records(stated("BSD-3-Clause"), stated("MIT"))
+    assert one == records(stated("MIT"), stated("BSD-3-Clause"))
+    assert one.conflict is not None and two.conflict is not None
+    assert [c.value for c in one.conflict.candidates] == ["MIT", "BSD-3-Clause"]
+    assert [c.value for c in two.conflict.candidates] == ["BSD-3-Clause", "MIT"]
+
+
+def test_a_statement_that_names_nothing_is_no_candidate_when_none_concluded() -> None:
+    not_read = made(typed.NOT_READ)
+    found = records(stated("MIT"), stated("BSD-3-Clause"), not_read)
+    assert found.conflict is not None
+    assert [c.value for c in found.conflict.candidates] == ["MIT", "BSD-3-Clause"]
+    assert Unmapped("outcome", typed.NOT_READ, "LICENSE") in found.unmapped

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -197,3 +197,41 @@ Read from the PDF the repository cites
   `MIT`. A tag is the originator's `read` statement and probably belongs
   under `stated-in-file`; decide that, and whether the text beside it is
   read at all.
+
+## Built 2026-12-08: the claim model as shadow code
+
+The claim model of this folder exists as code, **wired into nothing**:
+no SBOM, message or option reads it. It is the reference for the
+spelling of every token; the owner's rulings of 2026-12-08 on names and
+structure are written into the pages.
+
+- `src/pitloom/core/claim/_vocab.py`: the closed vocabularies and the
+  constants every module shares (asserters, bases, method classes,
+  source kinds, change kinds, rules, outcomes, reasons).
+- `_records.py`: the frozen records (claim, source, change steps,
+  source outcome, conflict record, candidate, grade, stand-in).
+- `_techniques.py`: the technique registry, with the old `Method`
+  values each replaces.
+- `_reasons.py`: the reasons, their six classes and the catalogue-code
+  table.
+- `_defaults.py`: default asserter, basis, method and licence slot.
+- `_check.py`: the rules code can check, as problem lists.
+- `_string.py`: the claim string, its parser and the JSON record of a
+  claim.
+- `_legacy.py`, `_legacy_labels.py`, `_legacy_methods.py`: today's
+  values mapped to the model. Result: 107 legacy values across eight
+  areas, 94 mapped and 13 unmapped, all 13 source labels.
+- `__init__.py`: the public names; import from here.
+- `src/pitloom/extract/_license_claims.py`: the typed licence results
+  (statement, conclusion) as claims, source outcomes and a conflict
+  record.
+
+Still open:
+
+- One shared problem record (the checks return strings today).
+- `Expansion-<n>` holds the category only, because the typed result does
+  not carry the operand.
+- No string or JSON form for the conflict record, the source outcome and
+  the stand-in; so no written key for why nothing is concluded.
+- The six reason class names (`fault`, `limit`, `policy`, `denied`,
+  `reference`, `not-able`) are provisional.

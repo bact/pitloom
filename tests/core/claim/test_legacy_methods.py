@@ -1,0 +1,148 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the mapping of today's ``Method`` values.
+
+The drift guards fail when the code gains a ``Method`` value the mapping
+lacks. ``Method`` values are string literals in the code (there is no
+public constant for them), so they are found as the existing drift guard
+of the docs finds them (``tests/_provenance_methods.py``), and by the
+rows of the method table of ``docs/metadata-provenance.md``.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: ``test_legacy.py``, ``test_legacy_labels.py`` and
+:mod:`pitloom.core.claim._legacy_methods`.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from pitloom.core.claim import _vocab
+from pitloom.core.claim._legacy import (
+    LEGACY_METHODS,
+    legacy_lookup,
+    normalise_legacy_method,
+)
+from pitloom.core.claim._techniques import (
+    TECHNIQUES,
+    technique_class,
+    technique_for_was,
+)
+from pitloom.core.provenance import GENERATED_METHODS
+from tests._provenance_methods import source_methods
+
+_ROOT = Path(__file__).parents[3]
+_HEADING = "## What the `method`"
+_ROW = re.compile(r"^\| `([a-z_-]+)`", re.M)
+_MAPPED = {row.legacy for row in LEGACY_METHODS}
+#: The files with a ``Method`` value the scan cannot read: the same list
+#: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
+_UNSEEN = {
+    "_loom_caller.py",
+    "assemble/spdx3/provenance_acquisition.py",
+    "core/lock_origin.py",
+    "extract/project/_setup_cfg_directives.py",
+    "extract/project/pdm.py",
+}
+
+
+def _documented() -> set[str]:
+    """The ``Method`` rows of the provenance page of the docs."""
+    text = (_ROOT / "docs" / "metadata-provenance.md").read_text(encoding="utf-8")
+    section = text.split(_HEADING, 1)[1].split("\n## ", 1)[0]
+    return set(_ROW.findall(section)) - {"method"}
+
+
+def test_every_method_of_the_code_is_mapped() -> None:
+    """A ``Method`` value the scan finds, or the docs list, is mapped."""
+    found, unseen = source_methods(_ROOT / "src" / "pitloom")
+    assert {"resolved_lockfile", "member_count", "comma_list"} <= found
+    assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
+    assert not {normalise_legacy_method(m) for m in found} - _MAPPED
+    assert not _documented() - _MAPPED
+    assert len(_documented()) == 31
+
+
+def test_no_method_row_is_stale() -> None:
+    """A mapped value is written by the code, still (the 31 of the docs)."""
+    text = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in sorted((_ROOT / "src" / "pitloom").rglob("*.py"))
+        if "core/claim" not in p.as_posix()
+    )
+    assert not {m for m in _MAPPED if m not in text}
+    assert _MAPPED == _documented()
+
+
+def test_generated_methods_are_synthesized() -> None:
+    """The methods a fragment's value replaces map to ``synthesized``."""
+    for legacy in sorted(GENERATED_METHODS):
+        rows = legacy_lookup("method", legacy)
+        assert [row.method_class for row in rows] == [_vocab.SYNTHESIZED]
+
+
+def test_techniques_agree_with_the_registry() -> None:
+    """The technique of a row is registered, in the row's class, and the
+    registry's ``was`` of the legacy value names the same technique."""
+    for row in LEGACY_METHODS:
+        if row.technique is None:
+            continue
+        registered = technique_class(row.technique)
+        assert registered is not None, row.legacy
+        if row.lands_on == "claim":
+            assert registered == row.method_class, row.legacy
+        was = technique_for_was(row.legacy)
+        if was is not None:
+            assert was.name == row.technique, row.legacy
+    assert technique_for_was("synthetic environment root") is not None
+
+
+def test_every_old_value_of_the_registry_is_mapped() -> None:
+    """Each ``was`` of a technique is a mapped method (or the evidence
+    ``measured_stat``, or the long text of the stand-in)."""
+    old = {normalise_legacy_method(w) for t in TECHNIQUES for w in t.was}
+    old -= {"measured_stat", "synthetic environment root"}
+    assert not old - _MAPPED
+
+
+@pytest.mark.parametrize(
+    ("legacy", "lands_on"),
+    [
+        ("latest-release", "rule"),
+        ("running-environment", "rule"),
+        ("synthetic", "stand-in"),
+        ("licenseid_resolution", "change"),
+    ],
+)
+def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
+    """A selection fact, a stand-in and a change step are not classes."""
+    rows = legacy_lookup("method", legacy)
+    assert [row.lands_on for row in rows] == [lands_on]
+    assert rows[0].method_class is None
+    assert rows[0].asserter is None
+    assert rows[0].basis is None
+
+
+@pytest.mark.parametrize(
+    ("legacy", "variants"),
+    [
+        ("tensor_element_sum", {"file route", "Hub route"}),
+        ("hub_dataset_id", {"name", "location"}),
+        ("licenseid_detection", {"the element's own text", "any other text"}),
+    ],
+    ids=["tensor", "dataset", "licence"],
+)
+def test_a_value_read_two_ways_has_a_row_for_each(
+    legacy: str, variants: set[str]
+) -> None:
+    """The variants of one legacy value are distinct and all named."""
+    rows = legacy_lookup("method", legacy)
+    assert {row.variant for row in rows} == variants
+    assert len({(row.asserter, row.basis, row.method_class) for row in rows}) == 2

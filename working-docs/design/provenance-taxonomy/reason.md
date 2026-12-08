@@ -14,8 +14,10 @@ source), [resweep-rulings.md](resweep-rulings.md) (the other rulings of
 the same day), [conflict.md](conflict.md),
 [findings-to-fix-first.md](findings-to-fix-first.md).
 
-**Status:** a ruling of 2026-11-28 and the answers of 2026-12-05 to
-its three questions. Not built; some reasons have no name yet.
+**Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
+three questions and the names ruled 2026-12-08. Not built into the
+output; the tokens exist as shadow code
+([handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-shadow-code)).
 
 ## Ruled 2026-11-28: the reason list is the taxonomy's own
 
@@ -76,10 +78,11 @@ both places").
 - **`denied` is kept,** only where it can be told (HTTP 401 and 403); a
   404 stays a fault.
 
-Left: a reason name for each case that has none today (a reader not
-run, a file outside the project, a missing library or licence
-database, access denied), each checked against rule 2 of
-[README.md](README.md); and the class names, provisional as said below.
+**Ruled (owner, 2026-12-08): four further reasons**, checked against
+rule 2 of [README.md](README.md): `reader-not-run`, `outside-project`,
+`tool-missing` (a library, database or program Pitloom needs is absent;
+not "dependency", which means a package relationship in an SBOM) and
+`access-denied`. Left: the class names, provisional as said below.
 
 The questions as asked on 2026-11-28:
 
@@ -130,15 +133,17 @@ None is a fault, a limit, a policy, a denial, a reference or a missing
 means, and by the block ruling of 2026-12-07 some of them still act: a
 file that gives no id can stop a conclusion. A reader of the SBOM has
 to tell "not read" from "read, and it did not say", so the taxonomy
-needs a place for it.
+needs a place for it. The rows map to the six reasons below, in order:
+`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`,
+`no-match`, `names-no-license`.
 
 **Ruled (owner, 2026-12-08).** It is not a seventh class of reason,
 and not `refused` (the file was read). It is a fifth outcome of a
 source ([basis.md](basis.md#outcome-of-a-source)): the source was read
-and gave no claim. Its record has the shape of a `refused` or `failed`
+and gave no claim, named `inconclusive` (ruled 2026-12-08). Its record has the shape of a `refused` or `failed`
 one (the source, the outcome, a reason), and its reason comes from a
-second short closed list, of which the rows above are the first
-members, so the six classes stay as they are. The `INFO:` line per
+second short closed list, the six reasons above (token spellings are
+American, as every token), so the six classes stay as they are. The `INFO:` line per
 licence file read (asked 2026-12-05) is its message.
 
 Where it is recorded: always for a file of the root; for a file of a
@@ -147,10 +152,18 @@ conclusion. That is the default. An option that records it for every
 file read, of dependencies too, may come later (CLI flag and
 `pyproject.toml`, by the cascade); it is not part of the first build.
 
-For the plan: the outcome's name and the reasons' names, each against
-rule 2 of [README.md](README.md); the row in the table of
-[basis.md](basis.md#outcome-of-a-source), written when the names are
-agreed.
+**Ruled (owner, 2026-12-08): the names.** The outcome is `inconclusive`;
+its reasons are `several-texts`, `partial-notice`, `near-miss`,
+`tie-unbroken`, `no-match` and `names-no-license`. The row in the table
+of [basis.md](basis.md#outcome-of-a-source) is still to be written.
+
+**Ruled (owner, 2026-12-08): why nothing is concluded.** One value on
+the conflict record ([conflict.md](conflict.md)). When the cause is one
+source's own reading it is that source's reason token, reused
+(`several-texts`, `tie-unbroken`, ...); the values of the conclusion
+alone are `no-statement`, `differs`, `notice-not-agreed`,
+`not-combined`, `statement-blocks` and `relation-unknown`. No written
+key is fixed yet.
 
 The class names are provisional. Two were renamed on 2026-11-28
 because their first names are taken in this draft: "stand-in" by
