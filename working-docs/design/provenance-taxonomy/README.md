@@ -235,8 +235,8 @@ mapping targets; none is written into an SBOM.
 
 An entry is about a value the SBOM holds (ruled by the owner; recorded
 on the step 4 page under 2026-12-08): a field that no element carries gets no entry, in any area, and
-no conflict record (ruled for `requires_python`, "no special case";
-read as the rule for any such field)
+no conflict record (ruled for `requires_python`, then confirmed for
+any such field, 2026-12-09)
 ([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 

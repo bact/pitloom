@@ -65,10 +65,10 @@ Ruled (owner; the final word of two given on the same day, given to
 the session that wrote this page and recorded, as relayed, in
 [../wiring-step-4/questions.md](../wiring-step-4/questions.md), Q8):
 such entries are dropped when the area's output changes; so is a
-conflict record that names such a field. (The owner ruled the record
-for `requires_python`, in the words "drop it. don't take it as special
-case"; that it holds for any such field is this page's reading of
-those words, told to the owner and not objected to.)
+conflict record that names such a field. (Ruled first for the record
+on `requires_python`, in the words "drop it. don't take it as special
+case"; confirmed by the owner on 2026-12-09 as the rule for any such
+field.)
 The rule holds for every area. A field of this kind may get its value
 and its entry later if an SBOM standard gets a property for it. (By
 the repository's own rule, not this ruling, a gap of a format is
