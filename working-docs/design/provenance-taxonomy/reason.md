@@ -171,3 +171,30 @@ ruling C7 ([resweep-rulings.md](resweep-rulings.md)), "pointer" by
 the source kind of that name, and "gate" by the gate for a text match.
 Each name has to be checked against rule 2 of [README.md](README.md)
 (no word in two vocabularies) before the list is agreed.
+
+## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
+
+Found while planning the model readers (read in the code by one
+sub-agent, not checked twice): of 19 places where a reader gives up on
+a whole model file, 11 are no limit: a count the file cannot hold (3),
+a malformed ZIP central directory (2), an unknown GGUF version (1), a
+ZIP that `zipfile` cannot answer about (5). Each warns
+(`model-unreadable`) and leaves the stub element, which looks like the
+stub of a file over a limit. The class `fault` already held "a
+malformed source", with no reason of its own; `file-unreadable` is "a
+permission or I/O error".
+
+Ruled (owner): two reasons, for every area and not for models only (a
+manifest that does not parse too).
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `source-malformed` | fault | the content was read and is not what its format requires |
+| `format-unsupported` | not able | the content may be sound; Pitloom cannot read this version or feature of the format |
+
+`Source: big.gguf | Kind: artifact-content | Outcome: failed | Reason: source-malformed`
+
+Not chosen: `file-unreadable` for all (its meaning would widen from
+access to content); nothing until a later step. Not built: neither word
+is in `core/claim/_vocab.py`. Not checked: which of the two each of the
+five `zipfile` cases is; each is sorted when the step is built.

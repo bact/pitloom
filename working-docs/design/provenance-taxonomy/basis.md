@@ -371,6 +371,10 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
+Two more are ruled and not built (2026-12-08): `source-malformed`
+and `format-unsupported`
+([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)).
+
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
 `pitloom.core.evidence` (`core/evidence.py`) have no writer;

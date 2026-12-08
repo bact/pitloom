@@ -121,8 +121,9 @@ It is applied when the terms are settled (the last step), not before: the names
 still move.
 
 Ruled (owner, 2026-12-08): a setting in the run record is named for what is
-limited, `<what>-<dimension>` in kebab case, with its value and unit
-(`dataset-hash-size: 4294967296 B`, `hub-timeout: 30 s`, `network: off`); the
+limited, `<what>_<dimension>` (in snake_case since O-14, below; ruled
+first in kebab-case), with its value and unit
+(`dataset_hash_size: 4294967296 B`, `hub_timeout: 30 s`, `network: off`); the
 names do not follow the spelling of a command-line flag. The list of settings
 comes from an inventory of every limit in the code that a reason can point at
 (made: the step page, "Measured"; the list: the last ruling below). The owner
@@ -166,25 +167,65 @@ open for later (a detail level, for audit).
 
 Ruled (owner, 2026-12-08), the run record after PR 2.3 and PR 2.4:
 
-- settings: `dataset-hash-size` (flag `--max-dataset-hash-bytes`, reason
-  `over-dataset-hash-size`), `model-extract-size` (`--max-model-extract-bytes`,
-  `over-model-extract-size`) and `model-readers` (`--trust-model-files`, reason
+- settings: `dataset_hash_size` (flag `--max-dataset-hash-bytes`, reason
+  `over-dataset-hash-size`), `model_extract_size` (`--max-model-extract-bytes`,
+  `over-model-extract-size`) and `model_readers` (`--trust-model-files`, reason
   `reader-not-run`);
 - a size is written exactly, in bytes, with its unit (`4294967296 B`), not
   rounded to a larger unit;
-- `model-readers` is `safe-only` or `all`: what ran, not the flag's spelling;
+- `model_readers` is `safe-only` or `all`: what ran, not the flag's spelling;
 - defaults: one entry by field, `verified_using`:
   `Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured`.
   It applies to a hash that has no entry of its own on its element, and not
   where another claim for the same hash is recorded.
 
 Since: after PR 2.3b and PR 2.4 the run record has four settings, not three:
-O-6 of the flip page adds `size-number-limit` (value `fixed`), so they are
-`dataset-hash-size`, `model-extract-size`, `model-readers` and
-`size-number-limit`. Step 3 adds `reader-field-limit` and `reader-model-limit`
+O-6 of the flip page adds `size_number_limit` (value `fixed`), so they are
+`dataset_hash_size`, `model_extract_size`, `model_readers` and
+`size_number_limit`. Step 3 adds `reader_field_limit` and `reader_model_limit`
 (value `fixed`;
 [wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers)).
 The default is written as a record, not as this string (O-2), names its
 element types (O-13), and `settings` is an object in RFC 8785 order (O-1).
-The example name `network: off` above became `network-access`, added in the
+The example name `network: off` above became `network_access`, added in the
 dependencies step with three more defaults (same page).
+
+## Names and words of the run record
+
+Ruled (owner, 2026-12-08), after the rulings above; where they differ,
+these stand.
+
+- **O-14, casing.** Property names are snake_case: every key of a JSON
+  record (`value_type`, `applies_to`), every field name, every setting
+  name (`dataset_hash_size`, `network_access`). Values stay kebab-case.
+  A reason made from a setting is `over-` and the setting's name with
+  `_` written as `-` (`dataset_hash_size`, `over-dataset-hash-size`);
+  the variant of a message code is a value too
+  (`[over-cap/model-extract-size]`). The whole rule and its reason:
+  [README.md](../README.md#rules-for-every-vocabulary), rule 3. On this page and the
+  flip page the setting names were rewritten on that day; the reasons
+  were not, and need not be.
+- **O-15, names in `defaults`.** A default is keyed by Pitloom's own
+  field name, the same as in `fields` (`verified_using`), so that one
+  key is looked up in both places. Never a property name of one SBOM
+  format (`software_packageUrl`). The fields that get a default in
+  later steps have no entry today, so their names are new: proposed,
+  not ruled, `package_url`, `primary_purpose`, `file_kind`.
+- **O-16, words of `applies_to`.** A list of words from a closed list
+  of Pitloom's own, kebab-case as values are: `file`, `package`,
+  `ai-model`, `dataset`. Never a type name of one format
+  (`software_File`). The user page carries the table to SPDX types.
+  Proposed, not ruled: the four words; the ID registry's messages
+  already name element kinds (`element_kind`), and where its words
+  differ they are to be compared before the build.
+
+Taken while drafting the schemas, not ruled:
+
+- The scope of a run record that is not the root's is one key,
+  `scope`, an object with `namespace` and `elements` (a list of ids),
+  either of them absent when it has nothing to say. The content is
+  ruled above ("the scope of a run record is stated"); the shape is not.
+- `run/1` and `fields/2` keep their version while steps 3 to 8 add
+  settings, keys and words: nothing is released between (R-0). What a
+  setting added after the first release does to the version is asked at
+  the last step.
