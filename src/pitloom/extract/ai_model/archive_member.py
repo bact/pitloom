@@ -28,10 +28,10 @@ from typing import IO, Any, NamedTuple
 
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import LegacyForm, record_claim, record_legacy_claim
 from pitloom.extract.ai_model._content_claims import (
     ARCHIVE_FIELD,
+    archive_contents_claim,
     archive_member_count_claim,
 )
 from pitloom.extract.ai_model.limits import (
@@ -84,8 +84,10 @@ def record_archive_contents(
     properties["archive_contents"] = text
     natives: dict[str, Any] = {"archive_contents": shown}
     record_scalar_property(properties, natives, "archive_member_count", len(names))
-    provenance["properties.archive_contents"] = provenance_segment(
-        provenance_source(label), "Field", ARCHIVE_FIELD
+    record_legacy_claim(
+        provenance,
+        archive_contents_claim(label, cut=len(names) > ARCHIVE_CONTENTS_SHOWN),
+        LegacyForm(field=ARCHIVE_FIELD),
     )
     record_claim(provenance, archive_member_count_claim(label))
     return natives

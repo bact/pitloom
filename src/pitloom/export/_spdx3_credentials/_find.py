@@ -23,6 +23,7 @@ from pitloom.core.claim import (
     FIELDS_SCHEMA_V2,
     SOURCE_OUTCOME_KEY,
     claim_record,
+    location_text,
     parse_claim_string,
     parse_outcome_string,
 )
@@ -142,7 +143,7 @@ def _outcome_values(text: str) -> list[tuple[str, str]]:
     values = {
         "container": source.container,
         "kind": source.kind,
-        "location": source.location,
+        "location": location_text(source.location),
         "note": found.note,
         "outcome": found.outcome,
         "reason": found.reason,

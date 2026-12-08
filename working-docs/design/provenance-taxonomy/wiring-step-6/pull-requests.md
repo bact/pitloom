@@ -23,8 +23,8 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 | --- | --- | --- | --- |
 | 6.0 | the sweep learns the three routes offline (below); a baseline note | none | nothing |
 | 6.1 | typed claims at H1 to H16, D1 to D4, A1, A2, A5 to A8, printed as today's strings | none | PR 2.3b, or a printer of today's string that 2.3b keeps (merge points, below) |
-| 6.2 | the Hub entries and A5 in the claim form; the PyPI entries for values no element holds dropped (A1 to A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | Q1 to Q7, Q9 (its PyPI half: `Normalized-From`), Q10, Q11 |
-| 6.3 | the Git route writes the commit and the ref asked for; the Hub's revision asked for beside the one read | adds values | Q3, Q8, Q9 |
+| 6.2 | the Hub entries, A2 and A5 in the claim form; on the PyPI address route the package's download location becomes the file URL fetched (Q6, a value change); the PyPI entries for values no element holds dropped (A1, A3, A4, A6 to A8); two run-record defaults for composed values; source outcomes; run-record settings; `minimal` by kind (Q7); the fixes of findings 2 and 3; docs, skills, tests, CHANGELOG, format-gap ledger | changes | nothing from the owner (Q1 to Q7, Q9 to Q11 ruled 2026-12-09; the run-record key `asked` for a version spelled otherwise and for an address that differs from the one read) |
+| 6.3 | the Git route writes the commit (an `swhid` and the download location, Q8) and the ref asked for; the Hub's revision asked for in the run record's `asked` (Q9), as is a Git address that differs from the one cloned | adds and changes values | none (Q3, Q8, Q9 ruled 2026-12-09) |
 
 No release from `main` in between, as for every step.
 
@@ -56,13 +56,14 @@ What stays a plain string in 6.1: `AiModelMetadata.provenance`,
 One real "before" for each kind of change (from the runs of
 [inventory.md](inventory.md) and [git-and-pypi.md](git-and-pypi.md));
 each "after" drawn by hand from [claims.md](claims.md), trimmed, using
-the proposals of [questions.md](questions.md) where a cell is marked Q.
+the rulings of [questions.md](questions.md) (Q1 to Q8) and of
+[questions-9-to-11.md](questions-9-to-11.md) (Q9 to Q11).
 
 **(a) One label becomes three** (H2, H3; base run):
 
 ```text
 before  description: Source: Hugging Face Hub | Field: model card
-after   description: Source: README.md | Kind: card | Container: https://huggingface.co/demo-org/demo-model | Asserter: originator | Method: parsed | Technique: card-paragraph | Basis: declared
+after   description: Source: README.md | Kind: card | Container: https://huggingface.co/demo-org/demo-model | Asserter: originator | Method: parsed | Technique: first-paragraph | Basis: declared
 before  type_of_model: Source: Hugging Face Hub | Field: config.json (model_type)
 after   type_of_model: Source: config.json | Kind: repository | Container: https://huggingface.co/demo-org/demo-model | Location: #/model_type | Asserter: originator | Basis: declared
 ```
@@ -98,33 +99,36 @@ after   doi: Source: Hugging Face Hub API | Kind: registry | Location: #/tags/2 
 ```
 
 **(f) A composed value gets a default** (a dataset named by a bare id;
-ruling on a value the tool composes; key names proposed, O-15, O-16):
+ruling on a value the tool composes, which reaches step 6 by Q11, ruled
+A; key names proposed, O-15; the `applies_to` words ruled, O-16; the
+lookup: [default-lookup.md](../default-lookup.md)):
 
 ```text
 before  download_url: (no entry; value https://huggingface.co/datasets/org/data-one)
-after   no entry on the element; run record "defaults": {"download_url": {"applies_to": ["dataset"], "asserter": "sbom-tool", "basis": "inferred", "method": "synthesized", "technique": "identifier-composition"}, "extra_data.hf.url": {"applies_to": ["ai-model"], ...}}
+after   no entry on the element; run record "default": {"download_url": {"applies_to": ["dataset"], "asserter": "sbom-tool", "basis": "inferred", "method": "synthesized", "technique": "identifier-composition"}, "extra_data.hf.url": {"applies_to": ["model"], ...}}
 ```
 
 **(g) A failure gets a record** (timeout run; the model's `sources`):
 
 ```text
 before  (nothing; stderr: WARNING: ... [download-timeout])
-after   "sources": ["Source: Hugging Face Hub API | Kind: registry | Outcome: failed | Reason: over-hub-timeout"]
-        run record: "settings": {..., "hub_timeout": "30 s", ...}
+after   "source_outcome": ["Source: Hugging Face Hub API | Kind: registry | Outcome: failed | Reason: over-hub-timeout"]
+        run record: "setting": {..., "hub_timeout": "30 s", ...}
 ```
 
 **(h) A cut value** (longdesc run):
 
 ```text
 before  description: Source: Hugging Face Hub | Field: model card   (value cut at 500, nothing said)
-after   description: ... | Technique: card-paragraph | Change: cut | ...
-        "sources": ["Source: README.md | Kind: card | Container: ... | Outcome: partial | Reason: over-<setting of Q5>"]
+after   description: ... | Technique: first-paragraph | Change: cut | ...
+        "source_outcome": ["Source: README.md | Kind: card | Container: ... | Outcome: partial | Reason: over-reader-field-limit | Note: description, limit 500 characters"]
 ```
 
 **(i) A lookup not made** (manydatasets run; each of the 7):
 
 ```text
-after   "sources": ["Source: Hugging Face Hub API | Kind: registry | Outcome: refused | Reason: over-<setting of Q5>"]
+after   "source_outcome": ["Source: Hugging Face Hub API | Kind: registry | Outcome: refused | Reason: over-hub-fetch-limit | Note: limit 20 dataset lookups"]
+        run record: "setting": {..., "hub_fetch_limit": "fixed", ...}
 ```
 
 **(j) The PyPI record** (sdist run, no version named):
@@ -135,37 +139,70 @@ after   version: Source: PyPI JSON API | Kind: registry | Location: #/info/versi
         (a second claim on the package's version, which holds 1.0.0, beside the sdist's PKG-INFO claim of step 4)
 before  project_url: Source: PyPI | Value: https://pypi.org/project/demo/1.0.0/
 after   no entry: no element holds the release page; the same for
-        download_location, sha256, sha256_declared, release_status,
-        wheel_tags, compatible_wheels_skipped (see git-and-pypi.md)
+        sha256, sha256_declared, release_status, wheel_tags,
+        compatible_wheels_skipped (see git-and-pypi.md)
 ```
 
-The drop of these seven entries follows the rule that an entry is about
+**(k) The download location on the PyPI address route** (Q6, ruled C;
+a wheel run; an output value change, so a CHANGELOG entry):
+
+```text
+before  software_downloadLocation: the archive metadata's project URL labelled Source, else Homepage, or none (the stand-in wheels: none)
+        download_location: Source: PyPI | File: <file> | Value: <file URL>   (inside the acquisition record)
+after   software_downloadLocation: <file URL>   (the exact file fetched)
+        its claim: Source: PyPI JSON API | Kind: registry | Location: #/urls/<i>/url | Rule: running-environment | Asserter: other-party | ...
+```
+
+`Rule: running-environment` only when the wheel was picked among
+several; an sdist has none. The other routes keep today's mapping; the
+review of them is planned work, not ruled (FG-23 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md)).
+
+The drop of these six entries follows the rule that an entry is about
 a value the SBOM holds; before the build, the owner's note asks for a
 search for consumers (the list is in [git-and-pypi.md](git-and-pypi.md);
 the pages and skill references that show them are below). Writing some
 of these values as properties is a later idea, outside this redesign
 ([git-and-pypi.md](git-and-pypi.md)).
 
-Also in 6.2, with no example: `minimal` (today it drops a Hub entry by
-its label; R-3 says keep exactly today's set, which the new form cannot
-do by kind alone: Q7); the techniques
-of [claims.md](claims.md) registered (Q10); the reasons `over-hub-timeout`
-and the settings of Q5 registered, with the catalogue's codes mapped
+Also in 6.2, with no example: `minimal` by kind (Q7, ruled A: the
+transparent kinds gain `card` and `repository`, `registry` claims are
+kept, so the Hub API's claims are kept where today they are dropped; R-3
+as amended allows more, never fewer; and, ruled 2026-12-09, an entry
+that overrides a run-record default is never dropped at `minimal`, so a
+`download_url` read from a card keeps its entry:
+[default-lookup.md](../default-lookup.md), section 4); the techniques
+`tag-prefix` and `first-paragraph` to be registered (Q10, ruled) and
+`identifier-composition` (proposed, not ruled); the reasons
+`over-hub-timeout`, `over-hub-fetch-limit` and `address-refused` and the
+settings `hub_access` (Q4) and `hub_fetch_limit` (Q5) registered, with
+the catalogue's codes mapped
 (`download-timeout` retired, O-17; a 403 needs its own code or variant
 to map to `access-denied`); `_safe_load_json`'s silent parse failure
 gets a coded `WARNING:` (finding 6; a message-catalogue change).
 
 ## PR 6.3: the Git state
 
-The commit read and the ref asked for, on the element (Q8), and the
-Hub's revision asked for beside the one read (Q9). Example (the stand-in
-project run, tag `v1.2`; the place of the commit as proposed in Q8):
+The commit read and the ref asked for, on the element (Q8, ruled C:
+an `swhid` and the download location), and the Hub's revision asked for
+in the run record (Q9, ruled: the key `asked`, with `target` and
+`revision`; what was read stays on the element).
+Example (the stand-in project run, tag
+`v1.2`, no folder):
 
 ```text
 before  (no commit, ref, host or folder anywhere in the SBOM)
 after   externalIdentifier swhid: swh:1:rev:0123...4567;origin=https://gitlab.example.org/g/p
+        software_downloadLocation: git+https://gitlab.example.org/g/p@0123...4567
         its claim: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
 ```
+
+The download location changes value on this route (today the project's
+`Source`, else `Homepage`, URL, or none): a CHANGELOG entry, and the
+format-gap entry for its syntax, FG-24 of
+[sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md).
+This session's note, not ruled: a repository that uses SHA-256 gets no
+`swhid`, and the run says so.
 
 ## The proof
 
@@ -262,12 +299,14 @@ line numbers of 5b267982):
   `record_dict_field_provenance` (`extract/_extract_utils.py`, H5 and
   the model readers) and `core/hub_dataset_id.py` (the local card and
   the GGUF datasets). The
-  notation of a card's front matter (Q2) must be the same for a local
-  card (step 3) and a Hub card (this step).
+  notation of a card's front matter (Q2, ruled A: a JSON Pointer from
+  the root) is the same for a local card (step 3) and a Hub card (this
+  step).
 - **Step 4** owns the wheel and sdist entries the PyPI route shows
-  (P10, P15) and the restatement of `minimal` by kind; Q7 is the Hub's
-  share of that work.
+  (P10, P15) and the restatement of `minimal` by kind; Q7 (ruled A) is
+  the Hub's share of that work.
 - **Step 5** owns `network_access`, `pypi_timeout` and the dependency
-  lookups; Q4 asks how a Hub-only switch sits beside `network_access`.
+  lookups; by Q4 (ruled A) the Hub-only switch is its own setting,
+  `hub_access`, beside `network_access`.
 - **Step 7** owns L1 to L5, `extra_data.hf.license_name` and
   `.hf.license_raw`.

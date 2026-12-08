@@ -16,7 +16,7 @@ view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
 [AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
-on: the entries of the provenance claim model).
+on: the entries of the provenance claim model, then later entries).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
@@ -473,3 +473,5 @@ New in this change, recorded in
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
 record's settings and defaults; a value's source outcomes), to keep this page
 within its size; the numbering goes on there.
+FG-23 (a download location that names a repository or a home page) and
+FG-24 (no syntax for a version control download location) are there too.

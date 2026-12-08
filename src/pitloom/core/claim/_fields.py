@@ -179,9 +179,22 @@ class _RecordReader:
         return SourceRef(
             label=label,
             kind=self.term("kind", SOURCE_KINDS),
-            location=self.text("location"),
+            location=self.location(),
             container=self.text("container"),
         )
+
+    def location(self) -> str | tuple[str, ...] | None:
+        """``location``: a string, or a list of strings (several keys of
+        one source) as a tuple; anything else, an empty list too, is a
+        problem and reads as ``None``."""
+        if not isinstance(self.values.get("location"), list):
+            return self.text("location")
+        keys = self.items("location")
+        if self.values["location"] == []:
+            self.problems.append(problem("value-not-in-list", "location"))
+        if not keys:
+            return None
+        return keys
 
     def change(self) -> tuple[str | None, tuple[str, ...]]:
         """``Written`` and the list of ``Change``, as given."""

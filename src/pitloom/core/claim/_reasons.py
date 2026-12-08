@@ -43,6 +43,7 @@ from pitloom.core.claim._vocab import (
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
+    REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
     REASONS,
 )
@@ -84,6 +85,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OUTSIDE_PROJECT: "policy",
         REASON_TOOL_MISSING: "not-able",
         REASON_ACCESS_DENIED: "denied",
+        REASON_TOOL_INCOMPATIBLE: "not-able",
     }
 )
 

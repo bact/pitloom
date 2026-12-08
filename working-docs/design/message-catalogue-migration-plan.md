@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,9 +25,9 @@ input, option, SBOM and target errors (#482), and PR 5, the ID registry
 file errors (#485), and PR 6, the ID registry ids and keys (#486), and PR 7, the save
 lines (#492), are merged. Update 2026-11-27: PRs 8 to 18, sweeps A to C
 and the consistency rescan are merged too (ratchet 0; "Done so far" below),
-all in 0.25.0 (not released). Left: T14 and `--report` with SARIF (the
-roadmap). This file is the
-reference for what remains and what ships in which release.
+all in 0.25.0. Left: `--report` with SARIF (the roadmap); T14 is absorbed
+by wiring step 7 of the provenance taxonomy (owner, 2026-12-09). This file
+is the reference for what remains and what ships in which release.
 
 ## Shipped in 0.22.0 (2026-10-30)
 
@@ -119,7 +119,7 @@ read-only Opus plan settles them. Actor and effect are as decision G.
 | 16 | next (merged, #515) | wheel-sbom-check 13; wheel-embed-action 4; archive-member-refused 10; `archive_member_names.py` passthrough 1 | `wheel-sbom-missing`, `-invalid`; `archive-member-unsafe`; embed actions per R1 | user or caller / not-written | -28, now -28 | M; Sonnet, Opus review |
 | 17 | next (merged: 17a #524, 17b #527, 17c #534) | author-split 6; escaped-text 3 in scope (`_embed_generate.py`, `_loom_dataset_meta.py`, `_ai_package.py`; plan: 6, then 5); dataset-field-invalid 7; over-cap in `provenance.py` 2; library-api-misuse 4; `_loom_active_run.py` passthrough 1; internal 1 (`provenance.py:414`, becomes `InternalError`, R7) | `author-ambiguous`, `text-escaped`?, `dataset-field-invalid`, `over-cap`, `call-invalid` (caller) | mixed | -27, now -26 | M; Sonnet |
 | 18 | next (merged, #498) | licence 8 (`_license_classify.py` 3, `_license_text_match.py` 2, `_core_metadata.py` 1, `_license_resolve.py` 1, `pyproject.py` 1; the two `licenseid database` lines, 97 and 107, are among these 8, not extra) | `expression-malformed` (redesigns the ported broken-expression warning), `license-not-recordable`, `license-ambiguous`, `license-db-missing`? (working names; codes are spelt `license-*` as identifiers, like the shipped `license-relationship-invalid`) | user / weaker | -8, now -8 | M; Opus; after the adoption (done) |
-| T14 | next | none (the licence provenance mapping, [licence-resolution-provenance.md](licence-resolution-provenance.md); not a catalogue PR) | none | none | 0 | after PR 18 |
+| T14 | absorbed by wiring step 7 (2026-12-09) | none (the licence provenance mapping, [licence-resolution-provenance.md](licence-resolution-provenance.md); not a catalogue PR) | none | none | 0 | after PR 18 |
 
 Sum of the rows: 498 (the plan's 501 counted three `raise _over_cap()` sites
 of `core/model_parameters.py` that the tool treats as a reader's detail,

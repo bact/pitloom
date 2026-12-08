@@ -23,9 +23,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
+from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core.config import FragmentConfig
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 from tests.assemble.test_run_record_remerge import _other, _wheel
 
@@ -126,6 +130,10 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         lambda s: s["scope"].update(elements=[]),
         lambda s: s["setting"].update(network_access="off"),
         lambda s: s.pop("scope"),
+        lambda s: s.update(setting=["model_reader"]),
+        lambda s: s["default"]["verified_using"].update(applies_to=[]),
+        lambda s: s.update(scope=[]),
+        lambda s: s["scope"].update(namespace=""),
     ],
     ids=[
         "forged-default",
@@ -135,6 +143,10 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         "elements",
         "name",
         "no-scope",
+        "setting-not-a-map",
+        "default-applies-to-nothing",
+        "scope-not-a-map",
+        "empty-namespace",
     ],
 )
 def test_a_malformed_record_is_not_adopted_and_said_once(
@@ -269,3 +281,29 @@ def test_every_record_written_carries_its_scope(
     records = _records(merged)
     assert records and all("scope" in r for r in records)
     assert records[0]["scope"] == {}
+
+
+def test_a_merge_into_an_exporter_with_no_document_keeps_the_record_as_it_is(
+    runs: dict[str, list[Any]], tmp_path: Path
+) -> None:
+    """With no document to put the record on, its id and subject stay the
+    fragment's (here the subject is a file, the fragment having no document)."""
+    graph = json.loads(
+        json.dumps([e for e in runs["both"] if e["type"] != "SpdxDocument"])
+    )
+    subject = next(e["spdxId"] for e in graph if e["type"] == "software_File")
+    (record,) = [e for e in graph if '"kind":"run"' in e.get("statement", "")]
+    record["subject"] = subject
+    text = json.dumps({"@context": _CONTEXT, "@graph": graph})
+    (tmp_path / "0.json").write_text(text, encoding="utf-8")
+    exporter = Spdx3JsonExporter()
+    merged = merge_fragments(tmp_path, [FragmentConfig(path="0.json")], exporter)
+    found = [
+        o
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation) and '"kind":"run"' in str(o.statement)
+    ]
+    assert merged == 1
+    assert [(str(o.spdxId), str(o.subject)) for o in found] == [
+        (record["spdxId"], subject)
+    ]

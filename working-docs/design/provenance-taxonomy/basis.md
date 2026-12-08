@@ -375,7 +375,9 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 (`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
 Two more are ruled and not built (2026-12-08): `source-malformed`
 and `format-unsupported`
-([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)).
+([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is));
+ruled since, not built: `tool-incompatible`, `entry-unusable`,
+`over-hub-fetch-limit`, `address-refused` ([reason.md](reason.md)).
 
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of

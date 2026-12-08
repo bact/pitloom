@@ -11,7 +11,11 @@ SPDX-License-Identifier: CC0-1.0
 See also: [flip.md](flip.md) (the design of the
 flip and the table of rulings, by id),
 [content-facts.md](content-facts.md) (the step
-plan).
+plan), [default-lookup.md](../default-lookup.md) (the two layers, an
+element's entry and a run-record default, and how a reader looks a
+field up: a shared principle drawn from RR-3 to RR-8 and O-13 to O-18;
+also the exception to R-3 ruled 2026-12-09: at `minimal` an entry that
+overrides a run-record default is never dropped).
 
 The owner's rulings on the flip and the run record, in the words recorded
 when each was made, moved here word for word from the flip page. A line
@@ -48,6 +52,14 @@ Ruled for the read side (owner, 2026-12-08):
   source is one of the transparent sources and it is not a classifier entry.
   Still open, for after every area is wired: what "high signal" should mean in
   the claim model.
+  Since (owner, 2026-12-09, step 6 question Q7,
+  [../wiring-step-6/questions.md](../wiring-step-6/questions.md)): R-3
+  is amended. The owner's words: "We can expand minimal". As worded by
+  the session that asked, and not objected to by the owner: at `minimal`
+  an area's flip may keep more entries than today, never fewer. For the
+  Hub route the transparent kinds gain `card` and `repository`, not
+  `registry`. What "high signal" should mean is still decided after
+  step 9.
 - That rule alone does not keep today's set: today an entry with any `Method` is
   kept, and the class `read` is never written in the new form. A parity test
   over the legacy mapping (`tests/assemble/test_provenance_minimal_claims.py`,
@@ -195,6 +207,17 @@ The default is written as a record, not as this string (O-2), names its
 element types (O-13), and `settings` is an object in RFC 8785 order (O-1).
 The example name `network: off` above became `network_access`, added in the
 dependencies step with three more defaults (same page).
+Since (owner, 2026-12-09), ruled and not built: the dependencies step
+adds `lock_file_size`, `pypi_answer_size` and `authors_file_size`, and
+puts `pypi_timeout` and `authors_file_timeout` (`5 s`) in the list of
+time limits the Hub step makes
+([../wiring-step-5/questions.md](../wiring-step-5/questions.md), Q6);
+the Hub step adds `hub_timeout` (O-17), `hub_access` (`on`, `off`,
+`endpoint-refused`) and `hub_fetch_limit` (`fixed`, reason
+`over-hub-fetch-limit`)
+([../wiring-step-6/questions.md](../wiring-step-6/questions.md), Q4 and
+Q5). Proposed there, not ruled: `hub_file_timeout` (`120 s`) and
+`download_size` (the flag cap).
 
 ## Names and words of the run record
 

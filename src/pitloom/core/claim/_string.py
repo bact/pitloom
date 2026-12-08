@@ -30,6 +30,9 @@ The grammar:
   parser fills :attr:`Claim.tool` only.
 - ``None`` and an empty tuple are not written; ``field`` and ``element``
   are not part of the string.
+- A tuple ``Location`` (several keys of one source) holds the keys joined
+  by ``", "``; the parser reads it back as one string (the record keeps
+  the list).
 - The string is one line, and its own escapes can be told apart from
   the sanitiser's: each value is escaped first, a backslash as two
   backslashes, an LF as ``\\u000a`` and a CR as ``\\u000d``, and only
@@ -62,6 +65,7 @@ from typing import TYPE_CHECKING, Final, TypeVar
 
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
+from pitloom.core.claim._source_keys import optional_values, source_values
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
@@ -83,7 +87,6 @@ __all__ = [
     "claim_string",
     "keyed_string",
     "parse_claim_string",
-    "source_values",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -139,6 +142,8 @@ _SEPARATOR: Final = " | "
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
 _MAX_NUMBER_DIGITS: Final = 6
+#: Keys whose record value is always a list.
+_LISTED_KEYS: Final[frozenset[str]] = frozenset({"Change", *NUMBERED_KEYS})
 #: Keys that hold a part of :class:`SourceRef` other than its label.
 _SOURCE_PARTS: Final[frozenset[str]] = frozenset({"Kind", "Location", "Container"})
 
@@ -177,11 +182,10 @@ def _tool(claim: Claim) -> str | None:
 
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
-    one value for a plain key, the kinds for ``Change``, one per ``n`` for
-    a numbered key."""
+    one value for a plain key, the kinds for ``Change``, the keys of a
+    tuple ``Location``, one per ``n`` for a numbered key."""
     change = claim.change or ChangeSteps()
     single: dict[str, str | None] = {
-        **source_values(claim.source),
         "Package": claim.package,
         "Asserter": claim.asserter,
         "Method": claim.method,
@@ -198,35 +202,27 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Note": claim.note,
     }
     many: dict[str, tuple[str, ...]] = {
+        **source_values(claim.source),
         "Change": change.kinds,
         "Resolution": claim.resolutions,
         "Expansion": claim.expansions,
     }
     found: dict[str, tuple[str, ...]] = {}
     for key in KEY_ORDER:
-        values = many[key] if key in many else _optional(single[key])
+        values = many[key] if key in many else optional_values(single[key])
         if values:
             found[key] = values
     return found
 
 
-def source_values(source: SourceRef | None) -> dict[str, str | None]:
-    """The keys of *source* as a string writes them, ``Source``, ``Kind``,
-    ``Location`` and ``Container``, each ``None`` when not written (every
-    one with no source): the one place a claim and a source outcome
-    (:func:`pitloom.core.claim._outcome.outcome_string`) take them from."""
-    if source is None:
-        return {"Source": None, "Kind": None, "Location": None, "Container": None}
-    return {
-        "Source": source.label,
-        "Kind": source.kind,
-        "Location": source.location,
-        "Container": source.container,
-    }
-
-
-def _optional(value: str | None) -> tuple[str, ...]:
-    return () if value is None else (value,)
+def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
+    """Whether the record writes *key* as a list: always ``Change`` and a
+    numbered key, ``Location`` when the claim's *location* is a tuple."""
+    if key in _LISTED_KEYS:
+        return True
+    if key != "Location":
+        return False
+    return isinstance(location, tuple)
 
 
 def _escape(value: str) -> str:
@@ -251,8 +247,9 @@ def claim_string(claim: Claim) -> str:
 
 def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
     """The string of *written*, each key with its values in the order to
-    write (one value for a plain key, the kinds for ``Change``, one per
-    ``n`` for a numbered key): the one writer of the grammar, for a claim
+    write (one value for a plain key, the kinds for ``Change`` and the keys
+    of a tuple ``Location``, one per ``n`` for a numbered key): the one
+    writer of the grammar, for a claim
     (:func:`claim_string`) and a source outcome
     (:func:`pitloom.core.claim._outcome.outcome_string`)."""
     segments: list[str] = []
@@ -267,15 +264,20 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
 
 def claim_record(claim: Claim) -> dict[str, str | list[str]]:
     """*claim* as a dict for JSON: each written key lower-cased (one word),
-    sorted; ``change``, ``resolution`` and ``expansion`` as lists in order,
-    every other value a string; values through
+    sorted; ``change``, ``resolution``, ``expansion`` and a tuple
+    ``location`` as lists in order, every other value a string; values through
     :func:`pitloom.core.provenance.sanitize_provenance_text`, as in
     :func:`claim_string`, a line break kept (JSON escapes it)."""
     record: dict[str, str | list[str]] = {}
+    location = None
+    if claim.source is not None:
+        location = claim.source.location
     for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
         shown = [sanitize_provenance_text(value) for value in values]
-        listed = key == "Change" or key in NUMBERED_KEYS
-        record[key.lower()] = shown if listed else shown[0]
+        if _listed(key, location):
+            record[key.lower()] = shown
+        else:
+            record[key.lower()] = shown[0]
     return record
 
 

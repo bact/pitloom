@@ -7,31 +7,13 @@
 its facets (Source, Asserter, Basis, Method, Change), and the records
 about several claims (value strength, conflict).
 
-Modules: :mod:`pitloom.core.claim._vocab` (the closed vocabularies, the
-provisional names and the constants every module shares),
-:mod:`pitloom.core.claim._records` (the frozen records),
-:mod:`pitloom.core.claim._techniques` (the technique registry),
-:mod:`pitloom.core.claim._reasons` (reasons and their classes),
-:mod:`pitloom.core.claim._defaults` (default asserter and basis),
-:mod:`pitloom.core.claim._check` and
-:mod:`pitloom.core.claim._check_conflict` (the rules code can check),
-:mod:`pitloom.core.claim._problems` (the problem record they report),
-:mod:`pitloom.core.claim._string` (the claim string and JSON record),
-:mod:`pitloom.core.claim._text` (the marker of a claim string in memory),
-:mod:`pitloom.core.claim._fields` (the versions of a ``fields`` statement
-and their readers) and
-:mod:`pitloom.core.claim._legacy` (today's values in the new model). This
-package re-exports the public names of each; import them from here, never
-from a ``_`` module, outside this package.
-
-The content facts and a model file's source outcome are written in the
-claim form (:mod:`pitloom.core.legacy_entry`), the other areas in today's
-form. The readers of a provenance map (:mod:`pitloom.core.evidence`, the
-fragment merge, the ``minimal`` detail filter) and the provenance
-comment's reader tell the two forms apart with :class:`ClaimText` and the
-comment's prefix.
-
-See also: the design pages of the claim model (the provenance taxonomy).
+Each ``_`` module holds one part (vocabularies, records, techniques,
+reasons, defaults, checks and problems, the claim and outcome strings,
+the marker of a claim string, the ``fields`` statements, today's
+values); import their public names from here, never from a ``_`` module,
+outside this package. The content facts and a model file's source
+outcome are written in the claim form, the other areas in today's form;
+readers tell the two apart by :class:`ClaimText` and the comment's prefix.
 """
 
 from __future__ import annotations
@@ -103,6 +85,7 @@ from pitloom.core.claim._records import (
     SourceRef,
     StandIn,
 )
+from pitloom.core.claim._source_keys import location_text
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
@@ -113,14 +96,19 @@ from pitloom.core.claim._string import (
 )
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BYTE_COUNT,
+    TECHNIQUE_CODE_LOOKUP,
     TECHNIQUE_CONTENT_HASH,
     TECHNIQUE_ELEMENT_COUNT,
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_FILE_STAT,
+    TECHNIQUE_FORMAT_SIGNATURE,
+    TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
+    TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
+    TECHNIQUE_URL_PATH,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -226,6 +214,7 @@ from pitloom.core.claim._vocab import (
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
+    REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
     REASONS,
     RESERVED_BASES,
@@ -407,6 +396,7 @@ __all__ = [
     "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
+    "REASON_TOOL_INCOMPATIBLE",
     "REASON_TOOL_MISSING",
     "REASON_TO_CLASS",
     "RESERVED_BASES",
@@ -450,16 +440,21 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
+    "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
+    "TECHNIQUE_URL_PATH",
     "Technique",
     "UNMAPPED_LEGACY",
     "V2_STATEMENT_KEYS",
@@ -481,6 +476,7 @@ __all__ = [
     "legacy_counts",
     "legacy_lookup",
     "licence_slot",
+    "location_text",
     "normalise_legacy_method",
     "outcome_problems",
     "outcome_string",

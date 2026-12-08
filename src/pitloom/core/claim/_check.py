@@ -62,6 +62,7 @@ __all__ = [
     "claim_problems",
     "default_problems",
     "is_kebab_case",
+    "location_problems",
     "outcome_problems",
     "vocabulary_problems",
 ]
@@ -102,6 +103,7 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
         "failed": "found: outcome, in the reason download-network-failed",
         "caller": "found: source kind, in the technique caller-frame",
         "split": "found: change kind (provisional), in the technique list-split",
+        "incompatible": "found: grade, in the reason tool-incompatible",
     }
 )
 
@@ -240,6 +242,16 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
         return [problem("kind-missing", "kind")]
+    return location_problems(facets.source.location)
+
+
+def location_problems(location: str | tuple[str, ...] | None) -> list[ClaimProblem]:
+    """R10: a ``Location`` of several keys (a tuple) has at least two; the
+    rule of a claim's source and of a source outcome's."""
+    if not isinstance(location, tuple):
+        return []
+    if len(location) < 2:
+        return [problem("location-not-several", "location")]
     return []
 
 
@@ -348,8 +360,8 @@ def default_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
 def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     """The rules a source's *outcome* breaks: ``unavailable`` is never
     recorded, ``used`` has no reason, any other outcome has one of the
-    reasons it may carry (R12), and the source's ``Kind`` is written
-    (R10)."""
+    reasons it may carry (R12), and the source's ``Kind`` is written and
+    a ``Location`` of several keys has at least two (R10)."""
     problems: list[ClaimProblem] = []
     allowed = reasons_of_outcome(outcome.outcome)
     if outcome.outcome == v.OUTCOME_UNAVAILABLE:
@@ -360,6 +372,7 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
         problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))
+    problems += location_problems(outcome.source.location)
     return tuple(problems)
 
 

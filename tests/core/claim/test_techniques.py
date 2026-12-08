@@ -46,6 +46,7 @@ _PAGE = {
         "packed-version",
         "code-lookup",
         "caller-frame",
+        "format-signature",
     ],
     "synthesized": [
         "file-name-stem",

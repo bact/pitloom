@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,7 @@ See also: [README.md](README.md) (the claim model), [method.md](method.md),
 [license-resolution-categories.md](../license-resolution-categories.md) (the
 licence categories, owned by LicenseID),
 [licence-resolution-provenance.md](../licence-resolution-provenance.md)
-(T14, which waits on this page),
+(T14 until 2026-12-09, now part of wiring step 7; it waited on this page),
 [canonical-output-followups.md](../canonical-output-followups.md)
 (normalisation rules themselves),
 [resweep-rulings.md](resweep-rulings.md) (C4 and C5, ruled 2026-11-28).

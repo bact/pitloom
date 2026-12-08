@@ -30,7 +30,8 @@ from typing import Final
 from pitloom.core.claim._check import outcome_problems
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import SourceOutcome, SourceRef
-from pitloom.core.claim._string import SegmentReader, keyed_string, source_values
+from pitloom.core.claim._source_keys import optional_values, source_values
+from pitloom.core.claim._string import SegmentReader, keyed_string
 from pitloom.core.claim._vocab import OUTCOMES
 
 __all__ = [
@@ -74,17 +75,16 @@ def outcome_string(outcome: SourceOutcome) -> str:
     :data:`OUTCOME_KEY_ORDER`, escaped and sanitised as a claim string is
     (:func:`pitloom.core.claim._string.keyed_string`); *element* is not
     written."""
-    single: dict[str, str | None] = {
+    values: dict[str, tuple[str, ...]] = {
         **source_values(outcome.source),
-        "Outcome": outcome.outcome,
-        "Reason": outcome.reason,
-        "Note": outcome.note,
+        "Outcome": (outcome.outcome,),
+        "Reason": optional_values(outcome.reason),
+        "Note": optional_values(outcome.note),
     }
     written: dict[str, tuple[str, ...]] = {}
     for key in OUTCOME_KEY_ORDER:
-        value = single[key]
-        if value is not None:
-            written[key] = (value,)
+        if values[key]:
+            written[key] = values[key]
     return keyed_string(written)
 
 
