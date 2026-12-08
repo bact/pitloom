@@ -64,7 +64,8 @@ claim was built or checked by `claim_problems`.
   ([README.md](../README.md#keys)). Every Hub field below is held: on
   the element, or as a part in its `artifact-metadata/2` Annotation
   ([inventory.md](inventory.md), "Where the extra values are held").
-  `keywords` of a dataset is not held and already has no entry (D4).
+  `keywords` of a dataset is not held, so the SBOM already has no entry
+  for it (D4); the reader still writes one in its own table (below).
 
 ## The model element
 
@@ -128,7 +129,15 @@ Container: the dataset's repository, spelt
 | `version` (D1) | `Hugging Face Hub API`, `registry` (the dataset's) | `#/sha` | `originator`, `declared` | `read`; `Rule: default-branch` |
 | `creator` (D2) | the same | `#/author` | `other-party`, `declared` | `read` |
 | `description` (D3) | `README.md` of the dataset, `card` | none | `originator`, `declared` | `parsed`, new `first-paragraph`; `Change: cut` over 500 |
-| `keywords` (D4) | not held: no entry (as today) | | | |
+| `keywords` (D4) | not held: no entry in the SBOM (as today) | | | |
+
+D4 as built in PR 6.1: the reader's table (`DatasetMetadata.provenance`)
+has held a `keywords` entry all along, which the assembler drops
+(`UNWRITTEN_DATASET_FIELDS`). To leave that table as it is, PR 6.1
+prints the entry from a claim this page did not plan: `README.md` of the
+dataset, `card`, `#/tags`, `originator`, `declared`, `read`. Open, for
+PR 6.2: whether the reader stops writing the entry
+([pull-requests.md](pull-requests.md#built-in-pr-61)).
 
 ## Composed values: run-record defaults
 
