@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -234,8 +234,9 @@ mapping targets; none is written into an SBOM.
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
 An entry is about a value the SBOM holds (ruled by the owner; recorded
-on the step 4 page under 2026-12-08): a field that no element carries gets no entry and no
-conflict record, in any area
+on the step 4 page under 2026-12-08): a field that no element carries gets no entry, in any area, and
+no conflict record (ruled for `requires_python`, "no special case";
+read as the rule for any such field)
 ([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 

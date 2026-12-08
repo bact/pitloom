@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -371,7 +371,7 @@ today: a closed set in `pitloom.core.evidence.REASON_CODES`
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
-`download-timeout` is retired for the reason of the setting
+`download-timeout` is to be retired for the reason of the setting
 (`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
 Two more are ruled and not built (2026-12-08): `source-malformed`
 and `format-unsupported`
