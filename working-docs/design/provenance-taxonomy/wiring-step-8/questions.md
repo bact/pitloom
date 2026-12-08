@@ -15,13 +15,13 @@ See also: [conflicts.md](conflicts.md) (the plan),
 [default-lookup.md](../default-lookup.md) (Open 6),
 [flip.md](../wiring-step-2/flip.md) ("Open for the owner").
 
-Eight questions, none answered. Searched before each was listed (by
+Twelve questions, none answered. Searched before each was listed (by
 `grep` on the words of the question, then reading the sections found):
 `README.md`, `conflict.md`, `conflict-mappings.md`, `value-strength.md`,
 `source.md`, `basis.md`, `reason.md`, `change.md`, `asserter.md`,
-`default-lookup.md`, `resweep-rulings.md`, the two measured pages and
-the folders `wiring-step-2/` to `wiring-step-7/`. Blocking ones first;
-each names the PR it holds up.
+`default-lookup.md`, `resweep-rulings.md`, `renames-and-migration.md`,
+the two measured pages and the folders `wiring-step-2/` to
+`wiring-step-7/`. Blocking ones first; each names the PR it holds up.
 
 ## Q1. One output change for every conflict record, or one per area group
 
@@ -46,9 +46,8 @@ started. A reader picks a parser by the marker (ruled for `fields`).
 | C. Each area's own output PR writes `conflict/2` for its sites | 4.2, 5.2 and 7.3 grow; their plans say "keeps `conflict/1` until step 8" |
 
 Recommendation: B. The printer is shared (8.0a), so each group is
-small and its sweep reads one field kind; no release falls between
-(the guard), so a mixed SBOM never ships; C reopens three plans being
-built.
+small and its sweep reads one field kind; no release falls between, so
+a mixed SBOM never ships; C reopens three plans being built.
 
 ## Q2. The words of the record
 
@@ -57,21 +56,34 @@ Blocks 8.0a's constants (renaming later is cheap) and 8.2.
 Nearest rulings: names singular snake_case (step 5, "Names are
 singular": `candidate` named); G1 (`grades`, entries `pair`, `grade`);
 conflict.md, "Candidate status": the no-conclusion values, "No written
-key is fixed yet"; step 7, Q7: an `agrees` entry has "the key names of
-a claim record"; conflict.md, "Record shape" (a sketch with a nested
-`source` object, from before Q7).
+key is fixed yet"; step 7, Q7: an `agrees` entry uses "the key names of
+a claim record ..., not `label`: one source shape everywhere";
+conflict.md, "Record shape" (a sketch with a nested `source`, from
+before Q7).
 
 | Point | Options | Recommendation |
 | --- | --- | --- |
-| a. A candidate's facets | A. flat, as `claim_record` writes a claim in `fields/2` (`source`, `kind`, `location`, ... at the top); B. `source` as an object `{label, kind, location}` as the sketch | A: one printer for a claim everywhere, and Q7's words |
+| a. A candidate's facets | flat, with the key names of a claim record, as Q7 rules for `agrees` ("one source shape everywhere"); the nested `source` of the sketch | nearly settled by Q7: confirm flat |
 | b. The rule per slot | A. a map `"rule": {"hasConcludedLicense": "statements-agree"}`; B. a list of pairs | A: one rule per slot, keys sorted by RFC 8785 |
 | c. The pairs graded | `"grade": [{"pair": [0, 1], "grade": "compatible"}]` (the outer key singular, the inner kept); or the inner `value` | keep the inner `grade` (G1's words) |
 | d. Why nothing is concluded | `no_conclusion`; or `reason` at the record's level (a candidate has its own `reason`) | `no_conclusion` (as the typed record) |
-| e. A dependency's version | the field `version` (what the element holds); or `dependency_version` as today | `version` (Pitloom's field name, O-15) |
-| f. A candidate passed over | `"slot": null`; or no `slot` key | no key (as a claim leaves out what it does not say) |
+| e. A dependency's version | the field `version` (what the element holds); or `dependency_version` as today | see below |
+| f. A candidate passed over | `"slot": null`; or no `slot` key | no key (a claim leaves out what it does not say) |
 | g. A slot that is a property | the SPDX property name (`software_packageVersion`); or Pitloom's field name | the SPDX name, as the licence slots use relationship names |
 
-Example (A, A, kept, `no_conclusion`), two declared licences, none
+On e: today's C3 record sets a declared range (`>=4`) beside a locked
+version (`3.6`) (measured). Step 5 holds a range in a field of its own,
+`declared_constraint` (and rules it dropped, as no element holds it:
+step 5, "Settled by a page"). So a record on `version` would mix claims
+of two fields, a specifier and a version; conflict.md's `value_type`
+exists for that case. Options: A. `version`, the range a candidate
+with `value_type: specifier`; B. keep `dependency_version` as a field
+of the record only; C. no record for a range the lock does not meet,
+only for a pin against the lock (the range is not a value of the
+version). Recommendation: A, since a range the lock breaks is the
+statement that lost, and `value_type` says it is no version.
+
+Example (flat, A, kept, `no_conclusion`), two declared licences, none
 concluded:
 
 ```json
@@ -83,44 +95,92 @@ concluded:
  "no_conclusion": "differs"}
 ```
 
-## Q3. `tie-break` or `no-rule` at each site, and whether the sites with no record are step 8's
+## Q3. What a candidate's value keeps: a `|`, a whole licence text
 
-Blocks 8.4.
+Blocks 8.0a's printer.
 
-Nearest rulings: conflict.md, "What is recorded", item 1 (a conflict is
-always recorded; every site of rules 9 and 10 is "work for the code
-stage"); C3 (resweep-rulings.md). Open there: point 1 (which sites keep
-`tie-break`, which become `no-rule`: "a site that moves to `no-rule`
-loses a value that is written today"), point 2 (ONNX's repeated key;
-configured fragments in their order). Ruled for two sites: a package at
-several versions is `no-rule` with a record (step 5, Q7); a release's
-file digests are no rivals (step 5, Q3).
+Nearest rulings: conflict.md, "Candidate status": a value that names no
+licence is "kept only in the conflict record, as written"; AGENTS.md:
+caps bound reading, never reporting. No page rules the `|`.
 
-Facts (read; measured only `fragment-conflict`, 2 lines in one scratch
-merge): 7 sites in conflict.md and 6 more on the measured page; 5 use a
-tie-break today; each writes a `WARNING:` or nothing.
+Facts: the claim-record route passes every value through
+`sanitize_provenance_text`, which writes `|` as `/` (probed: `A | B`
+gives `A / B`; a line break and the length are kept); it guards the
+`Key: value | Key: value` string form, and a JSON value needs no such
+guard. Today's `conflict/1` writes the value raw (measured: numpydoc's
+whole BSD text, about 1.5 KB, line breaks in it).
 
 | Option | Example |
 | --- | --- |
-| A. Every site keeps today's value: `tie-break`, the others `passed-over` in a record; ONNX and configured fragments `source-order` | `fragment-conflict`: the base's name stands, the fragment's is `passed-over`, `rule: tie-break` between two `loom merge` fragments |
+| A. `value` as read, JSON-escaped and display-escaped only (8.0b), no `sanitize_provenance_text`; the facets go through it as in a claim record | `"value": "MIT \| Apache"` stays |
+| B. As a claim record: `\|` becomes `/` | `"value": "MIT / Apache"` |
+| C. A long text replaced by its digest, the text kept nowhere | `"value": "sha256:..."` |
+
+Recommendation: A. "As written" is ruled for the value that names no
+licence, and the escape that `|` needs belongs to the string form only.
+
+## Q4. The id of a conflict record
+
+Blocks 8.2 (the id check) and 8.4.
+
+Nearest rulings: none on ids of records. Content-facts, "What changes in
+the output": the `Annotation-n` counters must not move ("a new
+annotation on an element that had none renumbers those after it").
+
+Facts (read): today a record is `Annotation-n`, minted where it is
+written; the merge mints `Annotation-unification-<n>`
+(`fragments.py`, `_emit_unification_annotations`).
+
+| Option | Example |
+| --- | --- |
+| A. Every conflict record, today's and new, as `Annotation-conflict-<n>` in 8.2 | today's records change id once, in 8.2; then no new record moves another |
+| B. Today's keep `Annotation-n`, new ones (8.4) `Annotation-conflict-<n>` | two id forms for one kind in one SBOM |
+| C. All `Annotation-n`; accept the moves 8.4 causes | the sweep lists every moved id |
+
+Recommendation: A: one form per kind, one move, in the PR that changes
+the record anyway.
+
+## Q5. `tie-break` or `no-rule` at the 7 sites of rules 9 and 10
+
+Blocks 8.4 for those 7 rows only.
+
+Nearest rulings: conflict.md, "What is recorded", item 1 (a conflict is
+always recorded; each row of "Sites of rules 9 and 10" is "work for the
+code stage"); C3 (resweep-rulings.md). Open there: point 1 ("a site
+that moves to `no-rule` loses a value that is written today"), point 2
+(ONNX's repeated key; configured fragments in their order). Ruled for
+two sites: a package at several versions is `no-rule` with a record
+(step 5, Q7); a release's file digests are no rivals (step 5, Q3).
+
+Not in this question: the 6 selections of the measured page, which use
+rules 2, 4 and 5; for them item 1 rules a record where values differ
+(conflicts.md, scope item 3).
+
+Facts (read; measured only `fragment-conflict`, 2 lines in one scratch
+merge): 5 of the 7 use a tie-break today; each writes a `WARNING:` or
+nothing.
+
+| Option | Example |
+| --- | --- |
+| A. Every site keeps today's value: `tie-break`, the others `passed-over` in a record; ONNX and configured fragments `source-order` | `fragment-conflict`: the first value stands, the other `passed-over`, `rule: tie-break` between two `loom merge` fragments |
 | B. Every site `no-rule`: the slot stays empty | the merged element loses its `name` |
-| C. Per site, after a before/after sweep of each, in step 8 | |
-| D. Records at these sites after step 9, filed on the roadmap | step 8 holds only the ruled records |
+| C. Per site, after a before/after sweep of each | |
+| D. Records at these sites after step 9, filed on the roadmap | |
 
 Recommendation: A, then C for any site the owner names. A loses no
-value written today, so no reversed reading; ONNX keeps protobuf's last
-value as the format's own reading.
+value written today; ONNX keeps protobuf's last value as the format's
+own reading.
 
-## Q4. Two run records that reach one element (default-lookup.md, Open 6; flip.md, two records in one fragment)
+## Q6. Two run records that reach one element (default-lookup.md, Open 6; flip.md, two records in one fragment)
 
-Blocks 8.5.
+Blocks 8.5. That step 8 has these points is this plan's proposal: no
+page assigns them.
 
 Nearest rulings: O-18 and RR-3 (a default reaches only its own run's
 elements; a merged SBOM holds several records); RR-3 as built (an
 element whose hashes a fold changed leaves every scope and its entry is
 written out, `_run_record_write_out.py`); RR-8 (the default holds "not
-where another claim for the same hash is recorded"). Neither case is
-ruled.
+where another claim for the same hash is recorded").
 
 Facts (read, not run): the merge's check accepts a fragment's default
 for `verified_using` with other `applies_to` words
@@ -133,89 +193,125 @@ right (RR-3), each with its own scope.
 
 | Option | Example |
 | --- | --- |
-| A. An element lies in at most one scope: when a fold or a fragment puts it in two whose defaults or settings differ, it leaves both and its entries are written out, with an `INFO:` line saying which | a `model` unified from two runs: its `verified_using` entry written on it |
-| B. The first record in merge order reaches it (`tie-break`), the other not | the base's default answers |
+| A. An element lies in at most one scope: when a fold or a fragment puts it in two whose defaults or settings differ, it leaves both and its entries are written out, with an `INFO:` line | a `model` unified from two runs: its `verified_using` entry written on it |
+| B. The first record in merge order reaches it (`tie-break`) | the base's default answers |
 | C. A conflict record on the element's field, the two defaults as candidates, `no-rule` | a `conflict/2` on `verified_using` with no source |
 | D. The check refuses a fragment record whose scope overlaps another's with different defaults or settings | the fragment's elements get no default |
 
-Recommendation: A. It extends the write-out already built, keeps every
-value with an entry a reader can trust, and treats disjoint scopes with
-different settings (a merged SBOM) as two runs, not a conflict. C is
-not taken: a default is no claim found in a source, and the values are
-equal.
+Recommendation: A. It extends the write-out already built and treats
+disjoint scopes with different settings (a merged SBOM) as two runs.
+C is not taken: a default is no claim found in a source, and the
+values are equal.
 
-## Q5. The enrichment record
+## Q7. The enrichment record
 
 Blocks 8.3c.
 
-Nearest rulings: none on the record. The measured page: `enrichment/1`
-"has no asserter and no method; `before` has no place in a claim".
-The step table puts it in step 8 "in the new form".
+Nearest: [renames-and-migration.md](../renames-and-migration.md), item
+7 (a draft, checked at dfa11c14): `enrichment/1` to `enrichment/2`,
+and `unification/1` and `artifact-metadata/2` "stay" (no renamed key
+then). The singular-names ruling (2026-12-09) overrides the second
+part: `fragments` and the camelCase keys change (conflicts.md, point 2).
+The measured page: `enrichment/1` "has no asserter and no method;
+`before` has no place in a claim".
 
 Facts: one producer, the card reader (`enrich/readme.py`); `before` is
 always `null` (read: lines 286 and 346); the field's own entry already
-names the card (measured: `license: Source: README.md | Method:
-yaml_frontmatter | ...` on the same element); the record's Annotation
-carries the enrichment run's `CreationInfo` and its `Tool`
-(`pitloom.enrich.readme`), the only place that says which run filled a
-field of an existing element (read: `creation_info.py:309`, its
-docstring).
+names the card (measured); the record's Annotation carries the
+enrichment run's `CreationInfo` and `Tool` (`pitloom.enrich.readme`),
+the only place that says which run filled a field of an existing
+element (read: `creation_info.py:309`, its docstring).
 
 | Option | Example |
 | --- | --- |
 | A. Retire it: the field's claim says where the value came from | no Annotation; the dataset element keeps its own `CreationInfo` |
-| B. `enrichment/2`: `change` (singular), each `{field, value}` plus the claim's facets (flat, as Q2 a); no `before`, no `role` | `{"field": "license", "value": "mit", "source": "README.md", "kind": "card", "asserter": "originator", "basis": "declared"}` |
+| B. `enrichment/2`: `change` (singular), each `{field, value}` plus the claim's facets (flat, Q2 a); no `before`, no `role` | `{"field": "license", "value": "mit", "source": "README.md", "kind": "card", "asserter": "originator", "basis": "declared"}` |
 | C. Keep `enrichment/1` until step 9 | |
 
-Recommendation: B. It keeps the run's `CreationInfo` (N3), drops the
-two keys the claim model has no place for, and reads as the field's
-entry does.
+Recommendation: B, as the draft plans: it keeps the run's
+`CreationInfo` (N3) and drops the two keys the claim model has no place
+for.
 
-## Q6. The keys of the artifact metadata record, and where its limits go
+## Q8. The keys of the artifact metadata record, and where its limits go
 
 Blocks 8.3b.
 
-Nearest rulings: names singular snake_case; proposed to the owner and
-not ruled one by one (step 5, "Names are singular"): `value_type`,
-`truncated_key`, `entry_limit`. Ruled (content-facts, question 7):
-"The limits of the run are written once, in the run record".
+Nearest rulings: names singular snake_case; proposed and not ruled one
+by one (step 5, "Names are singular"): `value_type`, `truncated_key`,
+`entry_limit`. Ruled (content-facts, question 7): "The limits of the
+run are written once, in the run record". Ruled for step 3: the fixed
+reader limits are the run-record settings `reader_field_limit` and
+`reader_model_limit`, value `fixed` (wiring-steps-3-to-6-measured.md;
+built in PR 3.4). A size setting is named as O-14 and O-17 have it
+(`model_extract_size`, `hub_timeout`; its reason `over-<setting>`).
 
 Facts (read: `_provenance_artifact_metadata.py`): keys `format`,
 `metadata`, `valueTypes`, `truncated`, `truncatedKeyCount`,
-`truncatedKeys`, `maxMetadataBytes`, `maxEntries`; the last two are
-limits of the run, repeated in each record that was cut.
+`truncatedKeys`, `maxMetadataBytes`, `maxEntries`. `maxEntries` is
+`MAX_MODEL_ENTRIES`, limit F1 of
+[wiring-step-3/limits.md](../wiring-step-3/limits.md), whose setting is
+`reader_field_limit`. `maxMetadataBytes` is the value of
+`--max-source-metadata-bytes`.
 
 | Option | Example |
 | --- | --- |
-| A. Rename all: `value_type`, `truncated`, `truncated_key_count`, `truncated_key`, `max_metadata_bytes`, `entry_limit` | `"truncated_key": ["tokenizer.ggml.tokens"]` |
-| B. Rename the record's own keys; the two limits move to the run record's `setting` (names to give: `source_metadata_size`, `model_entry_limit`) | the record says what was cut; the run record says the limits |
+| A. Rename all in place: `value_type`, `truncated`, `truncated_key_count`, `truncated_key`, `max_metadata_bytes`, `entry_limit` | `"truncated_key": ["tokenizer.ggml.tokens"]` |
+| B. Rename the record's own keys (`value_type`, `truncated`, `truncated_key_count`, `truncated_key`); `maxEntries` goes (the run record's `reader_field_limit`, ruled for step 3); `maxMetadataBytes` goes to a run-record setting named by that rule (proposed: `source_metadata_size`) | the record says what was cut; the run record says the limits |
 
-Recommendation: B, by the ruling that limits are written once in the
-run record. It needs the run-record files (8.3b "partly").
+Recommendation: B, by the ruling that limits are written once. 8.3b
+then waits for PR 3.4.
 
-## Q7. The record in every format and at every detail level
+## Q9. A conflict record across a merge
+
+Blocks the merge cases of 8.2 and `fragment-conflict` in 8.4.
+
+Nearest: flip.md, the table of PR 2.3a ("unification, conflict,
+enrichment statements: nothing reads them; kept"); O-18 (a record
+belongs to its run). Nothing on a record's subject or candidates after
+a fold.
+
+Facts (measured): a fragment's record follows its element; two copies
+of one SBOM give it once (equal ids unify). Read: a fragment's
+Annotation keeps its own document's id.
+
+| Point | Options | Recommendation |
+| --- | --- | --- |
+| a. The subject after a fold | the survivor (as today); the dropped element's id | the survivor |
+| b. The id | the fragment's own (as today); re-minted in the merged document | the fragment's own |
+| c. A record the merge makes (two runs' values) | each candidate names its fragment in `container` (the file merged); a key `fragment`; nothing | `container`, as for any file a claim was read from |
+| d. Two records on one field of a unified element | both kept; folded into one | both kept: each is its run's |
+
+## Q10. The record in every format and at every detail level
 
 Does not block; it fixes a test of 8.2.
 
-Nearest rulings: conflict.md, item 1 ("a conflict is always recorded");
-R-2s (the comment line holds what `minimal` keeps); nothing on a
-conflict record in the comment form.
+Nearest: conflict.md, item 1 ("a conflict is always recorded"); R-2s
+(the comment line holds what `minimal` keeps); nothing on a record in
+the comment form. Facts (measured): an Annotation in all four
+configurations tried; no comment line names it.
 
-Facts (measured): today the record is an Annotation in all four
-configurations tried, and no comment line names it.
+Options: A. as today; B. also a comment line; C. none in the comment
+form. Recommendation: A.
 
-Options: A. as today (an Annotation always); B. also a comment line;
-C. none in the comment form. Recommendation: A.
-
-## Q8. A clash of ID registry keys
+## Q11. The `sbom-enrich` skill and conflict records
 
 Does not block.
 
-Nearest: conflict.md, open point 3, reads `registry-key-ambiguous` as
-an identifier, not a claim; not ruled.
+Facts (read): the skill reads no conflict record; its step e and
+`provenance-roles.md` step 6 compare its value with the base SBOM's and
+write `Overrides: <value> | Reason: <why>` in its fragment's comment.
+Nearest: README.md, "Use cases" (skills read `Asserter` and `Basis`).
 
-Options: A. out of the conflict rules (stderr only, as today); B. a
-record. Recommendation: A.
+Options: A. the skill reads `conflict/2` before it proposes a value
+for a field that has one, and says so in its report (a `SKILL.md`
+change in 8.2); B. no change. Recommendation: A, with the marker lines
+left to step 9.
+
+## Q12. A clash of ID registry keys
+
+Does not block. Nearest: conflict.md, open point 3 (an identifier, not
+a claim; not ruled). Options: A. out of the conflict rules (stderr, as
+today); B. a record. Recommendation: A.
 
 ## Settled by a page (no question)
 
@@ -225,34 +321,30 @@ record. Recommendation: A.
 | A package at several versions in a lock: a record on `locked_dependency`, `no-rule` | step 5, Q7 |
 | A release's several file digests: no record | step 5, Q3 |
 | A lock hash against the index's: not this step | step 5, Q4 (a roadmap item) |
-| Agreement: `agrees` on the standing claim, not a record | the measured page, 2026-12-08; step 7, Q7 |
-| A detection Pitloom made and passed over: `sbom-tool`, `detected`, `matched`, `passed-over` | conflict.md, "Candidate status" |
+| Agreement: `agrees` on the standing claim, not a record | the measured page; step 7, Q7 |
+| A detection passed over: `sbom-tool`, `detected`, `matched`, `passed-over` | conflict.md, "Candidate status" |
 | A value that names no licence: `passed-over`, `not-comparable` | the same |
 | The rule on the standing claim too | step 5, Q2 and Q3 (this plan's reading of both) |
 | A measured value against a stated one: a record in this step | content-facts, question 8 |
-| Grades: `compatible`, `incompatible`, Pitloom's closed test for a licence | G1, G2 |
+| The 6 selections of rules 2, 4, 5 with no record: a record where values differ | conflict.md, item 1 (this plan's reading) |
+| No legacy reader for an older `conflict/1` | flip-rulings.md, the markers: no backward compatibility |
+| Grades | G1, G2 |
 
 ## Not checked
 
-- **No network.** Every online site: the Hub card against its licence
-  files (a site only after PR 7.2), the PyPI and Hub routes' records.
-- **Windows** and Linux: the runs were on macOS only; no record holds a
-  path, the fixture projects proposed were not dry-run.
+- **No network.** Every online site (a Hub card against its licence
+  files, after PR 7.2; the PyPI and Hub routes).
+- **Windows** and Linux: macOS only; the proposed fixture projects not
+  dry-run.
 - **The environment**: the 18 dependency licence records come from the
-  `.venv`'s installed distributions; another environment gives other
-  counts. The repository's environment (`loom env`) was not run.
-- **Models with `--enrich` over the corpus**: only one scratch card;
-  the earlier page ran 27 models with `--enrich`.
-- Which enrichment call site each scratch run reached; which assertion
-  in each test file holds which key.
-- Two different SBOMs with equal conflict records on an element a fold
-  unifies (only a copy of one SBOM was merged).
-- The 11 selections with no record other than `fragment-conflict`
-  (read only, from conflict.md and the measured page).
-- The `minimal` and comment-form behaviour of `enrichment/1`,
-  `unification/1` and `artifact-metadata/2` (only `conflict/1` was run
-  in four configurations).
-- Whether the format-gap ledger has an entry for a rival value; the
-  hostile case beyond one `License:` header; the size of a record with
-  many candidates.
+  `.venv`; `loom env` was not run.
+- Models with `--enrich` over the corpus (one scratch card only); which
+  enrichment call site each scratch run reached; which assertion in
+  each test file holds which key.
+- Two different SBOMs with equal records on an element a fold unifies.
+- The 12 selections with no record other than `fragment-conflict`; the
+  measured page's count of 17.
+- `minimal` and the comment form for the other three kinds.
+- The format-gap ledger for a rival value; the hostile case beyond one
+  `License:` header; a record with many candidates.
 - No second session checked these numbers; each was run once.

@@ -75,7 +75,7 @@ A site is one branch that makes a record. "Corpus" is the 79 SBOMs,
 | C2-setuptools | `_setuptools_conflicts.py:57`, `_record` | the same | `version`, `license` (and the other keys `record_setuptools_conflicts` compares) | 0 | 2 | 4 (`license` 7) |
 | C3-pin | `deps_installed.py:172`, `build_dependency_version_conflict`, a pin | `deps.py:477` | `dependency_version` | 0 | 1 (`six`) | 5 |
 | C3-range | the same, a range; joined by `merge_conflict_candidates` (`deps_installed.py:274`) | the same | `dependency_version` | 0 | 1 (`idna`, 3 candidates) | 5 |
-| T1 | `_license_claims.py:411`, `_conflict` (typed) | none | `license` | not called in `src` | - | 7 |
+| T1 | `_license_claims.py:411`, `_conflict` (typed) | none | `license` | called only by `conclusion_claims` (`_license_claims.py:481`), which nothing in `src` calls | - | 7 |
 | E1 | `enrich/readme.py:344`, a card's licence | `provenance.py:175`, through `creation_info.py:309` (`build_enrichment_elements`); called at `ai.py:394`, `_document_model.py:281`, `_document_model.py:403` | `license` | 0 | 2 | 3 (W17) |
 | E2 | `enrich/readme.py:284`, a card's dataset | the same | `datasets:<name>` | 0 | 2 | 3 |
 | U1 | `_fragments_unify.py:408`, criterion `sha256` | `provenance.py:122`, from `fragments.py:313` | - | 0 | 2 | merge |
@@ -85,7 +85,7 @@ A site is one branch that makes a record. "Corpus" is the 79 SBOMs,
 
 Reached by the corpus: 5 of 13 (C1-root, C1-dep, C2-installed, A1,
 R1). Reached only by a scratch case: 7 (C2-setuptools, C3-pin,
-C3-range, E1, E2, U1, U2). Not reached: T1 (no caller). Which of the
+C3-range, E1, E2, U1, U2). Not reached: T1 (its one caller, `conclusion_claims`, has no caller in `src`). Which of the
 three enrichment call sites each scratch run went through was not
 traced. The criteria `id` and `structural` of a unification are not
 recorded (read: `_fragments_unify.py:408`, only `license` and
@@ -174,8 +174,9 @@ identical (measured).
 | --- | --- | --- |
 | `export/_spdx3_credentials/_find.py:127-150` | every string of any statement under `SCHEMA_BASE`; splits notes only of `fields/1` and `fields/2` `legacy` (`_fields.py`, `NOTE_MAPS`) | nothing for `conflict/2` (flat strings); a test names the `/1` marker |
 | `assemble/spdx3/_fragments_flip.py`, `_fragments_evidence.py`, `_run_record_merge.py`, `_run_record_write_out.py` | `fields` and `run` statements only | none |
-| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: `status`, `slot`, the facets |
-| `scripts/manual_cli_checks/_checks_setuptools.py:60-68` | `conflict` records whose candidate `source` names `setup.py` | 8.2: the `source` key now holds the label |
+| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot`, the facets |
+| `scripts/manual_cli_checks/_checks_setuptools.py:60-68` | `conflict` records whose candidate `source` names `setup.py` | 8.2: the list key becomes `candidate` (else it counts 0, silently); the `source` key now holds the label |
+| the `sbom-enrich` skill (`SKILL.md` step e; `references/provenance-roles.md` step 6) | no conflict record: it compares against the base SBOM's value and writes its own `Overrides: <value> \| Reason: <why>` in a fragment's comment | Q11 |
 | `scripts/content_sweep` | no statement other than `fields` and `run` (read: no marker of the four kinds in it) | 8.0 adds them |
 
 No code in `src` reads a conflict, enrichment or unification record
