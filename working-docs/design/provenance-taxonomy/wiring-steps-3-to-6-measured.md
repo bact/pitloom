@@ -213,11 +213,10 @@ the run record; an element carries only what happened to it.
   source outcome on the element, `Outcome: failed` with its reason
   (`download-timeout`, `download-network-failed`).
 - A lookup that worked and found nothing (the registry does not know
-  the package): `Outcome: unavailable` on the element. This goes
-  against [basis.md](basis.md) ("Outcome of a source": "`unavailable`
-  stays silent"; the code's vocabulary says "never recorded"), a point
-  the owner was not shown when ruling. To confirm with the owner; until
-  then this line is not settled.
+  the package): nothing is written, as [basis.md](basis.md) rules
+  ("Outcome of a source": "`unavailable` stays silent"). The owner
+  first chose a record for it, was then shown the earlier ruling, and
+  kept that one (2026-12-08).
 
 The setting `network-access` is one no reason on an element points at,
 which the earlier rule for the list of settings asked for
@@ -225,9 +224,10 @@ which the earlier rule for the list of settings asked for
 a run-wide `refused` said once, where [basis.md](basis.md) has one
 record per source.
 
-How to read a dependency with no data from the registry: an outcome on
-the element says what happened; none, and `network-access: off`, says
-the lookup was not tried. The same holds for the Hub in step 6 (a
+How to read a dependency with no data from the registry: a `failed`
+outcome on the element says the lookup broke; none, and
+`network-access: off`, says it was not tried; none, and `on`, says the
+registry had nothing. The same holds for the Hub in step 6 (a
 timeout, 403 or 429 is `failed` on the model element).
 
 Already ruled in [conflict.md](conflict.md) ("What is recorded"), and
@@ -236,8 +236,7 @@ dependency with no version, carries `Rule: latest`. Nothing says so
 today.
 
 Not chosen: an outcome on every element of an offline run (147 equal
-lines for 147 dependencies); no record for a package the registry does
-not know. To check at the build: whether a run can be online with one
+lines for 147 dependencies). To check at the build: whether a run can be online with one
 route offline by its own rule.
 
 ## Ruled for steps 3 to 5: a value the tool composes
