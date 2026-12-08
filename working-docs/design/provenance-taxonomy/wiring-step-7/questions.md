@@ -13,7 +13,9 @@ See also: [licences.md](licences.md) (the step plan),
 [no-record.md](no-record.md),
 [agreement-conflict.md](agreement-conflict.md).
 
-Status (2026-12-08): eight questions. For each, the taxonomy pages
+Status (2026-12-08): seven questions (eight before the review of
+2026-12-08: one was ruled already, one is settled by a page, one is
+new, one was narrowed). For each, the taxonomy pages
 were searched for a ruling first (`grep` over
 `working-docs/design/provenance-taxonomy/` for the words named, then
 the section read); the nearest ruling is cited with what it leaves
@@ -79,8 +81,11 @@ a link out of the project and a file over the cap warn; a Git LFS
 pointer has a `DEBUG` line; a directory named `LICENSE` has nothing.
 Ruled: `failed` and `refused` are recorded, `unavailable` is silent
 (basis.md, "Outcome of a source"); reasons `outside-project`,
-`over-<setting>`, `lfs-pointer` exist (reason.md). Not ruled: which
-outcome a pointer is, and whether a directory is a source at all.
+`lfs-pointer` exist (reason.md, basis.md); the form `over-<setting>`
+is ruled in wiring-step-2/flip.md (RN, O-7 to O-9) and not built
+(the code maps to `over-cap`). Not ruled: which outcome a pointer is
+(basis.md's outcome table does not place `lfs-pointer`), and whether
+a directory is a source at all.
 
 | Option | Pointer | Directory |
 | --- | --- | --- |
@@ -118,34 +123,36 @@ says more than was observed. B needs the path the table names, which
 the backend's metadata does not always hand on (it hands on the
 text): where it is lost, the two are told apart by equal text.
 
-### Q5. One statement per classifier, or one for all
+### Q5. D11 for a dependency that states no licence
 
-Measured: not counted in this run (no fixture of the project route
-has a licence classifier as its used value; mousebender has one
-beside a `file` table). The digest lists it as not counted:
-"one statement per classifier, where the pages fed the classifiers as
-one value" (licence-statements-typed-digest.md). Today several
-classifiers are one value joined with `AND`, with a `WARNING:`
-(`license-ambiguous`). Searched "classifier" in the reconcile pages:
-the ruling of 2026-12-08 covers a value that names no licence, not
-how many statements a list is.
+Measured (a scratch script over the 42 distributions installed here,
+one run): today the files are read for 3 (each states a text that
+names no licence); none of the 42 states nothing at all, so the case
+of this question did not occur here.
 
-| Option | Example (`MIT License` and `Apache Software License`) |
+Ruled: D11's subject is "Files read beside a stated licence", and "for
+a dependency only by a flag or a setting, off by default"
+(reconcile-0-25-2.md, the rulings table). Read: today the dependency
+route reads the files exactly when the Core Metadata names no SPDX
+licence (absent, a placeholder, or a text). Not said: whether a
+dependency with no stated licence, or with only a text that names
+none, still has its files read with the setting off.
+
+| Option | pyelftools (`License: Public domain`, a `LICENSE` that matches `Unlicense`) |
 | --- | --- |
-| A. one statement per classifier | two claims, locations `project.classifiers`; `MIT` and an outcome `names-no-license` for the family name; `conclude` relates them |
-| B. one statement, the `AND` of all, as today | one claim `Apache-2.0 AND MIT`, the warning kept |
+| A. the setting covers every read of a dependency's files | default: no licence relationship, a source outcome `names-no-license`; with the setting: declared `Unlicense` |
+| B. the setting covers only a read beside a stated SPDX licence; with none stated the files are read as today | default: declared `Unlicense`, as today's second declared licence |
 
-Recommended: A. A classifier is one statement of the originator; the
-`AND` is Pitloom's reading and belongs to a conclusion. What
-`conclude` gives for two classifiers that name two licences was not
-run. To measure before PR 7.2: that, and how many installed
-distributions change.
+Recommended: B. With A the default loses licences that 0.25.2
+writes, for the packages that most need the file; B keeps them and
+still spares the 39 of 42 whose metadata names a licence. B is the
+wider reading of the ruling, so it needs the owner's word.
 
 ### Q6. The kind of a Hub repository's licence file
 
 Read, not run (no network): `_detect_license_from_hf_files` matches a
 licence file of the repository when the card is silent, label
-`Hugging Face Hub`.
+`Hugging Face Hub`. D11 makes that read unconditional.
 
 Two rulings meet. source.md, "Rules", 2: the Hub's label is split,
 "the file's name (`repository`), with `Container:` naming the
@@ -165,50 +172,49 @@ no relationship (asserter-licence.md, "Licence relationships").
 Recommended: A, for a file at the root of the model's own repository.
 B would end the Hub route's licence from files, which D11 keeps.
 
-### Q7. A passed-over candidate equal to a standing claim
-
-Measured: built case 1 (a file of several texts beside `license =
-"BSD-3-Clause"`): the typed record lists `BSD-3-Clause`,
-`BSD-3-Clause-Open-MPI` and `GPL-3.0-only` as `passed-over`, the
-first equal to the declared licence
-([no-record.md](no-record.md#what-the-rulings-give)). Ruled: such a
-licence "is kept as a candidate ... `passed-over` ... whether or not a
-licence is concluded" (conflict.md, "Candidate status"). Not said:
-the case where it equals a claim that stands.
-
-| Option | Record (case 1) |
-| --- | --- |
-| A. list it; the ruling has no exception | three `passed-over` candidates, `reason: several-texts` |
-| B. leave out a candidate equal to a standing value | two candidates |
-
-Recommended: A. The record says what the file names; leaving one out
-makes the list depend on what else was stated.
-
-### Q8. Two declared sources that agree: which stands, and what is kept
+### Q7. Two declared sources that agree: which stands, and where the match goes
 
 Measured: 39 of 71 elements have a stated licence and a licence file
 that agree. The typed side gives two `originator` claims, both
-`declared`, and a concluded claim with `Rule: statements-agree`.
+`declared`, one read and one matched, and a concluded claim with
+`Rule: statements-agree`.
 
-Ruled: an agreement is the key `agrees` on the claim that stands,
+Ruled: an agreement is written on the claim that stands, as `agrees`,
 listing the other source's label, kind, asserter and basis; "the one
-with the stronger basis stands" (wiring-steps-7-to-9-measured.md, "A
-second look"). Also ruled: one value from two files "is two claims
-for one field" (wiring-steps-3-to-6-measured.md, "Ruled for steps 4
-and 6"). With equal bases the first does not choose, and the two
-rulings give different forms. `agrees` has no place for the method,
-technique and tool of the second source.
+with the stronger basis stands"; not chosen: "two entries with no
+word that they were compared" (wiring-steps-7-to-9-measured.md, "A
+second look"). Open, because both bases are `declared`: which of the
+two stands; and `agrees` has no place for the method, technique and
+tool of the source it lists.
 
 | Option | Example (tomli) |
 | --- | --- |
-| A. the stated value stands; the file is in `agrees` | `Source: sdist PKG-INFO \| ... \| Basis: declared \| Agrees: LICENSE \| Value: MIT`; that the file was matched by LicenseID is not written |
-| B. two claims in a list; no `agrees` (the concluded claim's rule says they agree) | the three lines of [licences.md](licences.md#pr-73-the-form) |
-| C. two claims, each with `agrees` naming the other | as B, with `Agrees:` on both |
+| A. the stated value stands (a value read needs no tool); the file is in `agrees`; its match is not written | `Source: sdist PKG-INFO \| ... \| Basis: declared \| Agrees: LICENSE \| Value: MIT` |
+| B. the same, and an `agrees` entry may carry `method`, `technique`, `tool` | in the record: `"agrees": [{"label": "LICENSE", "kind": "package-file", "asserter": "originator", "basis": "declared", "method": "matched", "technique": "license-text", "tool": "licenseid==0.10.1"}]` |
+| C. the matched file stands; the stated value is in `agrees` | `Source: LICENSE \| ... \| Method: matched \| ... \| Agrees: sdist PKG-INFO \| Value: MIT` |
 
-Recommended: B for the declared slot, and `agrees` kept for a value
-that has one claim by nature (a version, a hash). The match of a text
-has facets of its own (tool, technique) that A drops, and the
-concluded claim already records the agreement by rule.
+Recommended: B. The stated value is the originator's own words and
+stands by the order of the sources; the match keeps its tool and
+technique, which a reader needs to judge it. B widens the ruled list
+of what an `agrees` entry holds, so it needs the owner's word. No new
+key of B has more than one word.
+
+### Settled by a page (no question)
+
+- **A passed-over candidate equal to a standing claim** (built case
+  1: `BSD-3-Clause` stated, and named by a file of several texts): it
+  is listed. conflict.md, "Candidate status": "This holds whether or
+  not a licence is concluded ... beside a concluded licence the record
+  lists it too."
+- **One statement per classifier, or one for all**: one statement,
+  joined by `AND`, `Change: expanded`, the classifiers in `Written`,
+  the warning stays; "Not taken: one declared licence per classifier"
+  (asserter-licence-points.md, "Several licence classifiers in one
+  source", ruled 2026-11-23). The next bullet rules the three Core
+  Metadata headers as one statement by `source-order`. An earlier
+  draft of this page asked this as a question; that was a miss of the
+  search (the word searched was "classifier" in the reconcile pages
+  only).
 
 ## Not checked
 
@@ -277,8 +283,20 @@ Limits of what was run:
     `https://bact.github.io/pitloom/provenance/`); nothing was run
     again. The one schema address quoted and the one line number in
     `assemble/spdx3/provenance.py` were corrected by reading.
-19. The ruling of 2026-12-08 that property names are snake_case was
-    made after these pages were drafted. The pages quote claim
-    strings, today's entry keys as measured (`normalized-from`,
-    `resolution-1`) and the keys of conflict.md's record shape as
-    that page has them; none was rewritten to the new rule.
+19. The ruling of 2026-12-08 that property names are snake_case
+    (values stay kebab-case). Quoted strings of today's output are
+    left as measured (`normalized-from`, `resolution-1`), and the keys
+    of conflict.md's record shape are as that page has them. New
+    names these pages introduce follow the rule: the proposed setting
+    key `read_dependency_license_files` ([licences.md](licences.md),
+    PR 7.2); the `agrees` entry of Q7 uses one-word keys only. No
+    other example was changed for it.
+20. Added on review (2026-12-08): the dependency measure of D11 is
+    one run of a scratch script over the 42 distributions of this
+    environment; the repository's environment (174 by the stored
+    page) was not measured, and a wheel, a Hub model and a model
+    folder as roots were not run. The figures "19 gained, 1 moved, 0
+    lost" are of the root on the project route with the installed
+    metadata off, and predict nothing for a dependency.
+21. The review's eight points were each checked against the page or
+    the code line it names before a page was changed; all held.

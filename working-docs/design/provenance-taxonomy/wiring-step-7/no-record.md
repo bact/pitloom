@@ -85,9 +85,9 @@ recorded always. A candidate it found goes to the conflict record as
 | 5 | `no-match` for a file named as a licence file; the adapter has no record for it (`UNMAPPED`) | a custom text: "the file is named as a licence file" is the second condition, so a `LicenseRef-loom-text-<16 hex>` is declared. Its outcome is reason `no-match` only when the name does not say licence | plan-inputs, "Matches nothing needs a second condition" |
 | 6 | outcome `inconclusive`, `names-no-license`; the value is left out of the relation | the outcome; no licence relationship, no `LicenseRef-` for "BSD License" | plan-inputs, "A value that names no licence" (2026-12-08) |
 | 6b | declared `BSD-3-Clause` (the file), concluded by `sole-statement`; a conflict record holds "BSD License" as `passed-over`, rule `not-comparable` | the same | conflict.md, "Candidate status" |
-| 7a | no statement: the reader returns before one exists | `Outcome: refused \| Reason: outside-project` | README, 2026-12-08 ("`failed`, `refused` and `inconclusive` are recorded") |
-| 7b | no statement | `Outcome: refused \| Reason: over-<setting>` | the same; reason.md, "Ruled 2026-11-28" |
-| 7c | no statement | `Outcome: failed \| Reason: lfs-pointer` | the same |
+| 7a | no statement: the reader returns before one exists | `Outcome: refused \| Reason: outside-project` | basis.md, "Outcome of a source" (`refused`: "one record for the source, with its reason") |
+| 7b | no statement | `Outcome: refused`, reason `over-<setting>` (the setting's name is not fixed for this cap) | the same; the form `over-<setting>` is ruled in wiring-step-2/flip.md (rulings table, RN, O-7 to O-9) and not built: the code maps to `over-cap` |
+| 7c | no statement | not ruled: the reason `lfs-pointer` exists (basis.md, reason.md, class reference), its outcome is not placed in basis.md's table: [questions.md](questions.md), Q3 | - |
 | 7d | no statement | not ruled: see [questions.md](questions.md), Q3 | - |
 
 Three things follow for the plan:
@@ -114,8 +114,8 @@ Three things follow for the plan:
 
 In case 1 the stated `BSD-3-Clause` is also one of the three ids the
 file holds. The run lists it as `passed-over` beside a standing claim
-of the same value. Whether that is right is Q7 of
-[questions.md](questions.md).
+of the same value. That is the ruled form: "beside a concluded
+licence the record lists it too" (conflict.md, "Candidate status").
 
 ## The detection entries without a `Rule`
 

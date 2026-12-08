@@ -37,7 +37,7 @@ when there is no conclusion". Three typed modules exist and nothing in
 
 Measured for this plan (one run each, not repeated):
 
-- 20 writers of a licence entry and 3 conflict writers, found by a
+- 21 writers of a licence entry and 3 conflict writers, found by a
   script over the syntax tree of `src/pitloom` and then read
   ([writers.md](writers.md));
 - 207 licence entries in 71 SBOMs of the project route; the count
@@ -45,7 +45,12 @@ Measured for this plan (one run each, not repeated):
   ([writers.md](writers.md#counted-in-a-run));
 - the typed modules on the statements of the same 71: no licence
   value differs, 19 elements gain a concluded licence, 1 declared
-  value moves (numpydoc) ([typed-run.md](typed-run.md#result));
+  value moves (numpydoc) ([typed-run.md](typed-run.md#result)). These
+  three figures are of the root on the project route, with the
+  installed metadata off: they say nothing of a dependency, a wheel,
+  a model or the Hub;
+- what today's default adds from a dependency's licence files, in
+  this environment: 3 of 42 distributions (below, PR 7.2);
 - 11 built or real cases with no record today
   ([no-record.md](no-record.md#the-cases));
 - 7 sites where two licence sources are compared
@@ -56,7 +61,11 @@ Measured for this plan (one run each, not repeated):
 In step 7:
 
 - the licence of the root and of a dependency, on the project, sdist,
-  wheel, environment and Hatchling routes: W1 to W11, W13, W14, W20;
+  wheel, environment and Hatchling routes: W1 to W11, W13, W14, W20,
+  W21;
+- D11: the licence files of the root are read always, on every
+  target (new for a wheel, a Hub model and a model folder), and a
+  dependency's only under a setting, off by default;
 - the licence files of a Hub model and of a local model folder (W15's
   file part), which use the same text reader;
 - the source outcomes of a licence reading
@@ -72,7 +81,7 @@ Not in step 7, with the step that has it:
 | W16 (a model file's licence key), W17 (`--enrich`) | a model reader's field | step 3; the value then enters `conclude` as one more statement, in PR 7.2 |
 | W18, W19 (datasets) | one stated value, no file reading, no conclusion | PR 7.1 for the form only |
 | the `conflict/2` record | step 8 by the step table | step 8 |
-| a card compared with licence files; a model file with its card | no comparison exists; reading both changes what is fetched | step 8, if ruled (conflict.md, "What is recorded", item 1) |
+| the record of a card that differs from a licence file, or a model file from its card | ruled (D11; conflict.md, "What is recorded", item 1). The reading of both is PR 7.2; the record is `conflict/1` until step 8 | step 8 for `conflict/2` |
 
 If step 3 or 6 has not reached W12, W15 to W17 when step 7 starts,
 PR 7.1 wires their strings too: the work is the same per writer.
@@ -114,7 +123,11 @@ Whether 7.2 and 7.3 are one pull request is Q2 of
    the candidates passed over; the stated value compared with the
    members of an expression by canonical id; a statement's path
    through `project_relative_or_fallback`.
-4. **The sweep is extended** (below).
+4. **`Claim` gains `agrees`.** The claim model has no such key
+   (read: `core/claim`); it holds a list of sources (label, kind,
+   asserter, basis), `claim_string` writes `Agrees: <source>`, and the
+   `fields/2` reader takes it.
+5. **The sweep is extended** (below).
 
 User-facing change: none. Docs, skills, catalogue: none.
 
@@ -126,7 +139,7 @@ Each writer of [writers.md](writers.md#the-writers) builds a `Claim`
 and calls `claim_entry`. The reading itself does not change:
 `stated_license`, `license_from_candidates` and `read_license_text`
 still decide the value and the slot. A claim whose facets are not
-ruled (Q4, Q5, Q6) takes the recommended value; nothing of it is
+ruled (Q4, Q6) takes the recommended value; nothing of it is
 printed in this PR.
 
 What must be proved equal, and by what:
@@ -176,16 +189,59 @@ What changes for a user, each with its ruling:
 | a value that names no licence makes no `LicenseRef-` | built cases 6, 6b | plan-inputs, 2026-12-08 |
 | a licence-named file that matches nothing is a custom text | sniffio | plan-inputs, "Matches nothing needs a second condition" |
 | a dependency's header is no longer folded into the file's entry | read (W10) | D7 |
+| a dependency's licence files are not read unless a setting asks | 3 of 42 distributions here lose a second declared licence (below) | D11 |
+| a wheel's own licence files are read to an id | not run; today never (plan-inputs, the D11 table) | D11 |
+| a Hub model's licence files are read beside a card that states a licence; one that cannot be fetched is a source outcome with a `WARNING:`, the card's licence stands | not run (network); today only when the card is silent or vague | D11, confirmed 2026-12-05 |
+| a model folder given as the target: its own licence files are read; a single model file: none | not run; today none | plan-inputs, "Ruled 2026-12-05, a local model" |
+| several classifiers of one source stay one statement, joined by `AND`, with the warning | not run | asserter-licence-points.md, "Several licence classifiers in one source" (2026-11-23) |
+| the three Core Metadata headers stay one statement by `source-order`; a difference among them is recorded and warned | not run; today not compared | the same page, the next bullet |
 | the eight rule names in place of the seven | all 59 concluded | D2 |
 | no `Rule` on a matched statement; the `file` table and the licence file read alike | 8 entries, 4 manifests | D2; [no-record.md](no-record.md#the-detection-entries-without-a-rule) |
 
 Proof: a reversed-reading sweep ("a ruling that reverses a reading
 needs a before/after sweep"): the licence sweep on base and head,
 every move listed by kind, and the inputs that lost every licence
-record listed first. Expected from this plan's run: 19 gained
-concluded, 1 declared moved, 0 lost. The sweep's stored typed trial
-predicts the installed route (31 more of 174 conclude;
-[licence-statements-typed-measure.md](../../../implementation/licence-statements-typed-measure.md)).
+record listed first. Expected from this plan's run, for the root on
+the project route only: 19 gained concluded, 1 declared moved, 0
+lost. That figure does not cover a dependency: with D11's default off
+some dependencies lose a licence record (below), and the sweep must
+list them. The sweep's stored typed trial covers the installed route
+with the files read (31 more of 174 conclude;
+[licence-statements-typed-measure.md](../../../implementation/licence-statements-typed-measure.md));
+what it gives with the files not read was not measured.
+
+**D11 for a dependency.** Today
+`assemble/spdx3/deps_installed.py` (468) always calls
+`with_dist_license_files`, which reads the distribution's licence
+files when its Core Metadata names no SPDX licence (read). Run here
+(a scratch script over the 42 installed distributions, one run): 39
+name an SPDX licence and their files are not read; 3 state a text
+that names none and get a second declared licence from a file
+(pyelftools: "Public domain" and `Unlicense`; rfc8785 and
+trove-classifiers: "Apache Software License" and `Apache-2.0`). With
+the default off these 3 keep the stated text only, and by the ruling
+of 2026-12-08 that text names no licence: no licence relationship, a
+source outcome `names-no-license`. In the 71 SBOMs of this plan one
+dependency entry comes from a licence file (pyelftools). The
+repository's environment (174 distributions by the stored page) was
+not measured.
+
+The setting is not named by a ruling. Proposed, by the cascade: the
+flag `--read-dependency-license-files` and the key
+`read_dependency_license_files` under `[tool.pitloom]` (snake_case,
+ruled 2026-12-08), default off; it reads files already on disk and
+fetches none (plan-inputs, D11 confirmed 2026-12-05). It needs an
+entry in `scripts/manual_cli_checks/_matrix_plan.py` and a look at
+the skills that describe a dependency's licence. Whether a
+dependency that states no licence at all is covered by "beside a
+stated licence" is Q5 of [questions.md](questions.md).
+
+What the sweep must read to prove D11: each element-level record with
+the setting off and on (two runs of the installed environment and of
+a project with dependencies); a wheel, a model folder and a
+stood-in Hub model as roots, each with a stated licence and a licence
+file that agree and that differ; and the list of dependencies that
+lost every licence record with the setting off.
 
 Before (tomli-2.4.1, run; the package's entries and relationships):
 
@@ -231,8 +287,17 @@ Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter:
 Asserter: sbom-tool | Method: synthesized | Basis: inferred | Rule: statements-agree | Value: MIT
 ```
 
-Whether the second is a claim of its own or `Agrees: LICENSE` on the
-first is Q8.
+These are the claims as the typed modules give them today. The
+ruled form of the agreement is one standing claim with `Agrees:`
+(wiring-steps-7-to-9-measured.md, "A second look"); written by hand
+from that ruling, if the stated claim stands:
+
+```text
+Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Agrees: LICENSE | Value: MIT
+```
+
+Which of the two stands when both are `declared`, and where the
+method, technique and tool of the other go, is Q7.
 
 **A `file` table** (mousebender). Before:
 `Source: pyproject.toml | Field: project.license | Method:
@@ -250,8 +315,10 @@ Source: LICENSE | Kind: package-file | Outcome: inconclusive | Reason: several-t
 ```
 
 **A file not read** (case 7b). Before: one `WARNING:`, no record.
-After: `Source: LICENSE | Kind: package-file | Outcome: refused |
-Reason: over-<setting>`.
+After: `Source: LICENSE | Kind: package-file | Outcome: refused`
+with a reason of the form `over-<setting>` (ruled in
+wiring-step-2/flip.md, RN; not built, and this cap's setting has no
+name yet).
 
 Where the claims are written (the package, the licence element, the
 relationship) is Q1.
@@ -312,5 +379,5 @@ each catalogue change (`scripts/generate_message_reference.py`).
 | new: a conflict of two licence sources | - | step 8, `WARNING:` |
 
 A Git LFS pointer in place of a licence file has a `DEBUG` line only;
-its outcome (`failed`, `lfs-pointer`) is written from the reader, not
-from a catalogue line.
+its outcome (Q3) is written from the reader, not from a catalogue
+line.

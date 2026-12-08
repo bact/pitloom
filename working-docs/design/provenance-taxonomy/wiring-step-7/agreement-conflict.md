@@ -16,8 +16,9 @@ rules and the record shape),
 (the earlier count of sites, and the `agrees` ruling).
 
 Status (2026-12-08): the sites were read in the code on `main` at
-00c1801; sites 1 and 5 were also run (the cases below). The others
-were read only.
+00c1801; site 1 was also run (the two cases below), and the rules
+site 5 wrote were counted over the corpus. The others were read
+only.
 
 ## The two ruled forms
 
@@ -53,6 +54,7 @@ Not compared anywhere (read):
 
 - a Hub model's card against its repository's licence files
   (`huggingface_fetch._resolve_license`: the card, else the files);
+  D11 rules that both are read, so PR 7.2 makes this a site;
 - a model file's licence key against its card (a cascade; conflict.md,
   "What is recorded", item 1, names this one);
 - `CITATION.cff` against `codemeta.json` and against a licence file:
@@ -125,7 +127,7 @@ For `agrees`:
 
 | Site | Missing |
 | --- | --- |
-| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as label, kind, asserter and basis. The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose (Q8 of [questions.md](questions.md)) |
+| 1, 6 | the agreeing branch writes nothing and holds two old-form strings. `agrees` needs the second source as label, kind, asserter and basis. The typed side has them (two claims); the rule for which claim stands and which is listed is not applied anywhere: both are `declared`, so "the stronger basis" does not choose (Q7 of [questions.md](questions.md)); the claim model has no `agrees` key yet (read: `core/claim`) |
 | 2 | the header that agrees is folded into the file's entry as `Normalized-From`. D7 rules no folding: the header is its own claim, read on its own. The fold is removed in PR 7.2; the header is then the second source of `agrees` |
 | 3 | `values_agree` returns a boolean; the installed metadata's source is not kept on the agreeing branch. It is a comparison of two `originator` values of step 4's field writers, not of licence statements; the typed licence modules do not see it |
 | 5 | the reading keeps the rule and not the stated source that agreed |
@@ -167,15 +169,17 @@ Data that no side holds, by site:
   keeps the candidates.
 - **Sites not compared** (card against files, model file against
   card): the second value is never read when the first exists. To
-  record a conflict there the cascade must read both; that changes
-  what is fetched on the Hub route (a licence file is downloaded only
-  when the card is silent) and is not part of this step:
-  [licences.md](licences.md), "Scope".
+  record a conflict there the cascade must read both. D11 rules that
+  for a Hub model (its licence files are read always; one that cannot
+  be fetched is a source outcome) and conflict.md, "What is recorded",
+  item 1, rules the record for a model file against its card. The
+  reading is PR 7.2 ([licences.md](licences.md), "Scope"); it changes
+  what is fetched on the Hub route.
 
 ## What step 7 does with this, and what waits
 
 - Step 7 writes `agrees` at sites 1, 2 and 6 (the typed route makes
-  them one site), once Q8 is ruled.
+  them one site), once Q7 is ruled.
 - Step 7 keeps `conflict/1` as it is, so that a conflict stays
   recorded between the steps; the typed `ConflictRecord` is built and
   tested, and written by step 8.

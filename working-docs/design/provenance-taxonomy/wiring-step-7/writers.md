@@ -18,7 +18,9 @@ code), [no-record.md](no-record.md) (the cases with no record),
 
 Status (2026-12-08): an inventory of `main` at 00c1801, made by a
 script over the syntax tree and then by reading each hit. Nothing is
-built. Line numbers are of that commit; check them again before use.
+built. Line numbers are of that commit, except the one in
+`assemble/spdx3/provenance.py`, which is of `main` after 683; check
+them again before use.
 
 ## How the inventory was made
 
@@ -85,7 +87,7 @@ run here.
 | W8 | `extract/_license_text_match.py`, `LicenseTextReading.provenance` (396), with `_with_tool_tag` of `extract/_license.py` (96) | `license` or `license_concluded` | `Source: LICENSE[ \| File: <archive>] \| Method: licenseid_detection \| Rule: single-text \| Tool: licenseid==0.10.1` | P, H, S, E, (Hub), (`embed-wheel --project-dir`) |
 | W9 | `extract/_license.py`, `license_from_candidates` (120) | the same | `Source: CITATION.cff \| File: <archive> \| Field: license \| Rule: stated-in-file` | P, H, S, E |
 | W10 | `assemble/spdx3/_deps_license_files.py`, `license_from_dist_files` (138), `with_dist_license_files` | `license` | `Source: installed metadata \| Package: <name> \| File: <RECORD entry> \| Method: licenseid_detection \| Rule: ... \| Tool: ...`; with `\| Normalized-From: <header text>` when the header's text reads as the file's licence | E |
-| W11 | `assemble/spdx3/_license_elements.py`, `get_or_create_license_element`, through `tag_license_normalization`, `tag_deprecated_license_ids` (`_license_classify.py`, 244, 256) and `resolution_notes` (`_license_resolve.py`, 271 to 277) | `license` | appended to any of the above: ` \| Normalized-From: <as written> \| Method: licenseid_resolution \| Resolution-1: <written> -> <id> (<steps>) \| Expansion-1: ... \| Tool: licenseid==0.10.1`, and ` \| Deprecated-License-Id: ...` | every route |
+| W11 | `assemble/spdx3/_license_elements.py`, `get_or_create_license_element`, through `tag_license_normalization`, `tag_deprecated_license_ids` (`extract/_license_classify.py`, 244, 256) and `resolution_notes` (`extract/_license_resolve.py`, 271 to 277) | `license` | appended to any of the above: ` \| Normalized-From: <as written> \| Method: licenseid_resolution \| Resolution-1: <written> -> <id> (<steps>) \| Expansion-1: ... \| Tool: licenseid==0.10.1`, and ` \| Deprecated-License-Id: ...` | every route |
 | W12 | `assemble/spdx3/deps_pypi.py`, `_extract_pypi_license` (63) | `license` | `Source: PyPI JSON API \| Package: <name>`, with `\| Field: Classifier` | (a dependency looked up on PyPI: network) |
 | W13 | `assemble/spdx3/_document_files.py`, `_emit_file_license_relationship` (257) | `license` | `Source: <path> \| Field: SPDX-License-Identifier` | P |
 | W14 | `assemble/spdx3/deps_license.py`, `attach_main_package_license` (495, 512) | `license`, `license_concluded` | two default literals when the reader gave none: `Source: pyproject.toml \| Field: project.license`, `Source: LICENSE \| Method: licenseid_detection` | (library input) |
@@ -95,8 +97,9 @@ run here.
 | W18 | `extract/dataset/licence.py`, `field_provenance` (139), used by `card.py` (81), `croissant.py` (185), `apply_dataset_licence` (94) | `license` | `Source: <source> \| Field: <field>` | (D) |
 | W19 | `_loom_dataset_meta.py`, `read_sources` (139); `assemble/spdx3/dataset.py`, `DATASET_LICENSE_SOURCE` (145) | `license` | `<caller> \| Field: declared_license`; the default `Source: Dataset metadata` | (D, the loom library) |
 | W20 | `_embed_overlay.py`, `add_concluded_license` (88) | `license_concluded` | W8's or W9's string, read from the project directory | (`embed-wheel --project-dir`) |
+| W21 | `extract/project/_sdist_pyproject.py`, `metadata_from_pyproject` (127; the constant `_PYPROJECT_LICENSE_SOURCE` at 37) | `license` | `Source: pyproject.toml \| Field: project.license`, the default when the `[project]` table declares `license` and the reader gave no string | (S, an sdist read from its `pyproject.toml`: `sdist.py`, 397) |
 
-Twenty writers. The earlier page counts "project readers 8, concluded
+Twenty-one writers. The earlier page counts "project readers 8, concluded
 licence 2, `License-File` 1, licence elements 2, models and datasets
 about 12" (25, read). The two counts cut the same code differently:
 this table has one row per function that makes a string (the model
@@ -110,6 +113,19 @@ Not found by the script, read in
 the library's `license_concluded=` and `license_name=` and the SDK's
 `declared_license=`; a fragment's licence entries, which `merge` passes
 through.
+
+W21 was added on review (2026-12-08). The script had listed it (a
+`KEY` hit at line 127, a `NAME` hit for the constant); the reading
+took the store for a copy of W1's string, because the two strings are
+equal, and dropped it. After that every hit of the script (95 lines)
+was compared again with this table by file and function: the other
+hits not named here are stores of a string a listed writer made
+(`sdist.py` 108, `wheel.py` 147, `installed.py` 334, `_license.py`
+180 and 183), tables of field names, or not about a licence
+(`provenance_acquisition.py` 59, a version). No second writer of
+this shape (a store whose right side falls back to a literal or a
+constant) was found; that check was by reading the script's lines,
+not by a new rule in the script.
 
 ## The conflict writers
 
@@ -205,13 +221,13 @@ location. A read value writes no method class
 | Writer | Typed function | Claim | Not covered yet |
 | --- | --- | --- | --- |
 | W1, W5, W6 | S `read_statement` (a value), A `statement_claims` | `originator`, read, `declared`, kind `manifest`, location the key | the adapter gives a value's source no kind: the caller must pass a `SourceRef` |
-| W2 (classifier) | the same; a name that is no licence gives outcome `inconclusive`, `names-no-license` | as W1, location `project.classifiers` | one statement per classifier or one for all: [questions.md](questions.md), Q5 |
+| W2 (classifier) | the same; a name that is no licence gives outcome `inconclusive`, `names-no-license` | as W1, location `project.classifiers` | ruled 2026-11-23: several classifiers of one source are one statement, `Change: expanded`, the classifiers in `Written`, the warning stays ([asserter-licence-points.md](../asserter-licence-points.md), "Several licence classifiers in one source"); whether the adapter marks the join of classifiers as `expanded` was not checked |
 | W3 | S `read_statement` (a text), A `statement_claims` | `originator`, `matched`, `license-text`, `licenseid==<v>`, `declared`, kind `manifest` | the location of a `file` table: Q4 |
 | W4 | as W1 to W3 | as W1 to W3 | not run |
-| W7 | S `read_statement` per header, A `statement_claims` | `originator`, read, `declared`, kind `core-metadata`, container the archive, `Package` for a dependency | `Claim.package` is not set by the adapter; the three headers are one cascade today and three statements in the sweep's trial |
+| W7 | S `read_statement` per header, A `statement_claims` | `originator`, read, `declared`, kind `core-metadata`, container the archive, `Package` for a dependency | `Claim.package` is not set by the adapter; ruled 2026-11-23 (the same page, the next bullet): the three headers of one file are one statement, picked by `source-order`, the others `passed-over`, a difference recorded with a `WARNING:`. Today the first is kept and the others are not compared; the sweep's trial fed them as three statements, which is not the ruled form |
 | W8 | S `read_statement` (a file), A `statement_claims` | `originator`, `matched`, `license-text`, `licenseid==<v>`, `declared`, kind `package-file`, container the archive | the label is `statement.path` as given: the hand-over's rule for a project-relative POSIX path is not applied |
 | W9 | S `read_statement` (the value) | `originator`, read, `declared`, kind `package-file`, location `license` | - |
-| W10 | as W7 and W8 | as W8, with the `RECORD` entry | which files speak for a dependency (D11) |
+| W10 | as W7 and W8 | as W8, with the `RECORD` entry | D11: a dependency's files are read only under a setting, off by default; today always ([licences.md](licences.md), PR 7.2); which files speak for a dependency is open in plan-inputs |
 | W11 | A `_change` (inside `statement_claims`) | `change` with `Written`, kinds `respelled`, `expanded` or `form`; `Superseded`; `Resolution-<n>`, `Expansion-<n>` | `Expansion-<n>` holds the category only ([handover-0-25-2.md](../handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)) |
 | the concluded licence (W8, W9, W20 when a licence is stated) | C `conclude`, A `conclusion_claims` | `sbom-tool`, `synthesized`, `inferred`, a rule of `CONCLUSION_RULES`, no source | - |
 | W12 | S and A as W7 | `originator`, read, `declared`, kind `registry` | not run (network) |
