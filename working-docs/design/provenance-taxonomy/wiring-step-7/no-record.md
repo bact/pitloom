@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,8 +87,8 @@ recorded always. A candidate it found goes to the conflict record as
 | 6b | declared `BSD-3-Clause` (the file), concluded by `sole-statement`; a conflict record holds "BSD License" as `passed-over`, rule `not-comparable` | the same | conflict.md, "Candidate status" |
 | 7a | no statement: the reader returns before one exists | `Outcome: refused \| Reason: outside-project` | basis.md, "Outcome of a source" (`refused`: "one record for the source, with its reason") |
 | 7b | no statement | `Outcome: refused`, reason `over-<setting>` (the setting's name is not fixed for this cap) | the same; the form `over-<setting>` is ruled in wiring-step-2/flip.md (rulings table, RN, O-7 to O-9) and not built: the code maps to `over-cap` |
-| 7c | no statement | not ruled: the reason `lfs-pointer` exists (basis.md, reason.md, class reference), its outcome is not placed in basis.md's table: [questions.md](questions.md), Q3 | - |
-| 7d | no statement | not ruled: see [questions.md](questions.md), Q3 | - |
+| 7c | no statement | `Source: LICENSE \| Kind: pointer \| Outcome: refused \| Reason: lfs-pointer`, and an `INFO:` line with a code that says to run `git lfs pull` and generate again; the pointer is not followed | ruled 2026-12-09 (relayed; [questions.md](questions.md), Q3) |
+| 7d | no statement | nothing: no licence file is there (`unavailable`, silent) | ruled 2026-12-09 (relayed; [questions.md](questions.md), Q3) |
 
 Three things follow for the plan:
 
@@ -110,7 +110,7 @@ Three things follow for the plan:
    message code: `CATALOGUE_TO_REASON` (`core/claim/_reasons.py`)
    already maps `over-cap`, `lfs-pointer`, `file-unreadable` and
    `file-unreadable/outside-project`. Case 7c has no catalogue line
-   above `DEBUG` to map from.
+   above `DEBUG` to map from: its `INFO:` line and code are new.
 
 In case 1 the stated `BSD-3-Clause` is also one of the three ids the
 file holds. The run lists it as `passed-over` beside a standing claim

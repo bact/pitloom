@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,9 +13,10 @@ See also: [licences.md](licences.md) (the step plan),
 [no-record.md](no-record.md),
 [agreement-conflict.md](agreement-conflict.md).
 
-Status (2026-12-08): seven questions (eight before the review of
-2026-12-08: one was ruled already, one is settled by a page, one is
-new, one was narrowed). For each, the taxonomy pages
+Status (2026-12-09): six questions open (Q1, Q2, Q4 to Q7). Q3 was
+ruled on 2026-12-09 and keeps its number. Before that: eight, of
+which the review of 2026-12-08 found one ruled already and one
+settled by a page, added one and narrowed one. For each, the taxonomy pages
 were searched for a ruling first (`grep` over
 `working-docs/design/provenance-taxonomy/` for the words named, then
 the section read); the nearest ruling is cited with what it leaves
@@ -95,9 +96,25 @@ a directory is a source at all.
 | B | `Outcome: refused \| Reason: lfs-pointer` (Pitloom chose not to fetch) | `Outcome: failed \| Reason: file-unreadable` |
 | C | silent, as today | silent |
 
-Recommended: A. The pointer names a real licence file that was not
-read, which a reader of the SBOM needs to know; a directory is not a
-licence file.
+Recommended (before the ruling): A.
+
+**Ruled (owner, 2026-12-09; given to another session and relayed
+here, not on a taxonomy page yet).** Pitloom does not follow a Git
+LFS pointer to fetch a licence file. The pointer is recorded as
+
+```text
+Source: LICENSE | Kind: pointer | Outcome: refused | Reason: lfs-pointer
+```
+
+`refused`, not `failed`: nothing was tried and broke; Pitloom chose
+not to read. An `INFO:` line with a code tells the user to run
+`git lfs pull` and generate again. A directory named `LICENSE` stays
+silent: no licence file is there. The grounds, as relayed: a fetch
+needs the network on a local route, an LFS client and credentials,
+and the remote's address is text from the project; the user's fix is
+one command. Noted for later, not ruled: an opt-in fetch; matching
+the pointer's SHA-256 against known licence texts. So the pointer is
+option B and the directory option A; this question is closed.
 
 ### Q4. A `file` table: its location, and one source or two
 

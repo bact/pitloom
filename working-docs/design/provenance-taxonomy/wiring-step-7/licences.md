@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -393,8 +393,10 @@ each catalogue change (`scripts/generate_message_reference.py`).
 | `license-conflict` | classifiers beside an expression in one manifest | stays; not the conflict of two sources |
 | `license-expression-invalid`, `license-expression-invalid/resolved`, `license-expression-malformed`, `license-relationship-invalid` | read in the catalogue; not traced | no change planned |
 | new: one line per licence file read for the root | - | 7.2, `INFO:` |
+| new: a licence file that is a Git LFS pointer (run `git lfs pull`) | `DEBUG` only | 7.2, `INFO:` |
 | new: a conflict of two licence sources | - | step 8, `WARNING:` |
 
-A Git LFS pointer in place of a licence file has a `DEBUG` line only;
-its outcome (Q3) is written from the reader, not from a catalogue
-line.
+A Git LFS pointer in place of a licence file has a `DEBUG` line only
+today. Ruled 2026-12-09 ([questions.md](questions.md), Q3): outcome
+`refused`, reason `lfs-pointer`, kind `pointer`, and a new `INFO:`
+line with a code (PR 7.2 for the line, PR 7.3 for the outcome).
