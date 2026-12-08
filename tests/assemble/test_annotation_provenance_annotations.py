@@ -62,7 +62,10 @@ def test_build_unification_annotation_shape_and_determinism() -> None:
     assert statement["criterion"] == "sha256"
     # Lists are sorted for byte-stability.
     assert statement["unified"] == ["urn:doc#File-4", "urn:doc#File-9"]
-    assert statement["fragments"] == ["a/frag.json", "b/frag.json"]
+    assert statement["fragment"] == ["a/frag.json", "b/frag.json"]
+    # The whole record: version 2, and no key beside these five.
+    assert UNIFICATION_SCHEMA_URL.endswith("/provenance/unification/2")
+    assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
 
 
 # ---------------------------------------------------------------------------

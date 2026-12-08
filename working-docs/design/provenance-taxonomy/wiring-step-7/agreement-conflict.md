@@ -36,7 +36,11 @@ where the bases are equal, the value read as stated stands.
 Annotation. Each candidate holds `value`, `status` (`selected`,
 `coexisting`, `passed-over`), `slot`, `asserter`, `basis`, the method
 facets, `source` (`label`, `kind`, `location`) and `ref`; `rule` per
-slot; `grades`, one entry per graded pair. Also from "What is
+slot; `grades`, one entry per graded pair (as that page had it;
+ruled 2026-12-09, [step 8, Q2](../wiring-step-8/questions.md): the
+facets flat with no nested `source`, the list keys `candidate` and
+`grade`, the slot words `declared_license` and `concluded_license`,
+the key `no_conclusion`). Also from "What is
 recorded": every candidate is listed (item 1), a conflict also warns
 with a catalogue code (item 6), differing declared licences are all
 written (item 7).

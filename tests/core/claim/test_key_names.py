@@ -7,8 +7,8 @@
 it holds a list or a map (ruled 2026-12-09): each key the code accepts is
 in this table, none in its plural form.
 
-See also: working-docs/design/provenance-taxonomy/README.md ("Key names of
-a statement").
+See also: working-docs/design/provenance-taxonomy/README.md (rule 3 of
+"Rules for every vocabulary").
 """
 
 from __future__ import annotations

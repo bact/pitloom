@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,7 +13,10 @@ See also: [README.md](README.md) (the claim model),
 [basis.md](basis.md), [alignment.md](alignment.md),
 [resweep-rulings.md](resweep-rulings.md) (C3, ruled 2026-11-28),
 [conflict-mappings.md](conflict-mappings.md) (the loose mappings to
-other vocabularies). Revises
+other vocabularies),
+[wiring-step-8/questions.md](wiring-step-8/questions.md) and
+[questions-7-to-12.md](wiring-step-8/questions-7-to-12.md) (the
+record's words, ids and merge, ruled 2026-12-09). Revises
 [multi-source-conflict.md](../../implementation/provenance/multi-source-conflict.md)
 and answers
 [generic-multi-candidate-fields.md](../generic-multi-candidate-fields.md)
@@ -28,6 +31,14 @@ and [license-rules.md](../license-rules.md) question 5.
   (`hasDeclaredLicense`, `hasConcludedLicense`); a version has one.
   A slot takes one value, except the declared licence slot, which takes
   every licence the originator stated (ruled 2026-11-16).
+  **A slot word** is Pitloom's own, format-neutral name, never a
+  property or relationship name of SPDX (ruled, owner, 2026-12-09;
+  step 8, Q2 g; the reason is O-15's: records outlive one format): the
+  field name for a field with one slot (`version`), `declared_license`
+  and `concluded_license` for a licence. The two SPDX relationships
+  above are what these map to; the mapping belongs to the mapping
+  pages. Not built: the slot constants hold the SPDX names
+  (`core/claim/_vocab.py:388-390`, read).
 - A **candidate set** is every claim Pitloom holds for one field of one
   element.
 - A **selection** picks, for one slot, the claim that fills it, by a named
@@ -102,8 +113,9 @@ record, as written, `passed-over` with rule `not-comparable`. No
 the conflict record: the reason token of the source when the cause is
 that source's own reading (`several-texts`, `tie-unbroken`, ...), else
 one of `no-statement`, `differs`, `notice-not-agreed`, `not-combined`,
-`statement-blocks`, `relation-unknown` ([reason.md](reason.md)). No
-written key is fixed yet: the record has no string or JSON form built.
+`statement-blocks`, `relation-unknown` ([reason.md](reason.md)). Its
+key is `no_conclusion` (ruled, owner, 2026-12-09; step 8, Q2 d); the
+record has no string or JSON form built.
 
 ## Grade of a conflict
 
@@ -156,6 +168,10 @@ The key and its place (G1) and who decides the grade for a licence pair
   ```json
   "grades": [{"pair": [0, 1], "grade": "incompatible"}]
   ```
+
+  Since 2026-12-09 the list key is `grade` and the candidates' list
+  `candidate` (the singular-names ruling; confirmed, step 8, Q2 c); an
+  entry keeps `pair` and `grade`.
 
   Not taken: one `grade` for the whole record (`incompatible` when
   any pair is). It is shorter and says, with three candidates, neither
@@ -242,7 +258,8 @@ name says an order was used; the table says which.
 `tie-break` and `no-rule` meet the same case: candidates that no
 earlier rule tells apart. The first fills the slot by an order that
 says nothing about which value is right; the second leaves it empty.
-Which of the two a site uses is open ("Open points"). `tie-break` is
+Which of the two a site uses is ruled (2026-12-09, below the table of
+sites). `tie-break` is
 not `source-order`: a source order is the field's documented order of
 sources, a tie-break an order of the tool's own (the first reference
 met, a sort by file name) (ruled 2026-11-28,
@@ -264,11 +281,20 @@ work for the code stage under "What is recorded", item 1.
 | `lock-entry-conflict`: `extract/lock/_pins.py` (`resolve_pinned_dependencies`), `assemble/spdx3/_document_locked_deps.py` (`_dedup_and_locked_versions`) | one package at several versions in a lock, or in the locked dependencies of a document: no pin is written (a `requirements.txt` is dropped whole) | `no-rule` | no: the versions are on the `WARNING:` line only |
 | `dist-info-ambiguous`, `WARNING:` route: `core/wheel_dist_info.py` (`resolve_own_dist_info`), `extract/wheel.py` (`read_wheel`) | several top-level `.dist-info` that the file name does not pick: none is read; the package is named `unknown` | `no-rule` (the name is a candidate stand-in; the members are open under C7) | no |
 
+**Ruled (owner, 2026-12-09; step 8, Q5): the seven sites keep the
+value written today.** The record: the winner `selected`, the others
+`passed-over`, `rule: tie-break`; ONNX's repeated key and configured
+fragments `rule: source-order`. A sweep per site only for a site the
+owner names later. Read into it, not ruled anew: the two rows that
+write no value today stay `no-rule`. Not built: no site writes a
+record.
+
 Not a site of this list: `registry-key-ambiguous`
 (`id_registry/_session.py` (`_info_alias_tie`), `id_registry/_generate.py`
 (`_one_file_per_key`), `id_registry/_ambiguous.py` (`say_ambiguous_keys`)), where several things share one ID
 registry key and none is used for it. That is an identifier, not a
-claim for a field (this page's reading, not ruled; see "Open points").
+claim for a field (ruled 2026-12-09: out of the conflict rules; see
+"Open points").
 The GGUF line of `model-field-conflict`
 (`extract/ai_model/_gguf_fields.py`, `read_fields`) is read here as a clash
 of names, so no selection: the file states a scalar under the name
@@ -320,8 +346,11 @@ them the same way.
 
 ## Record shape
 
-The `conflict` Annotation, next version. Each candidate carries the parsed
-facets, not a raw provenance string. `rule` is per slot; the example has
+The `conflict` Annotation, next version. Its words are ruled (owner,
+2026-12-09; step 8, Q2) and the sketch below is drawn again from them;
+none is built. Each candidate carries the parsed facets, flat, with
+the key names of a claim record (before the ruling: a nested
+`source`). `rule` is a map from slot to rule; the example has
 two `originator` claims that differ, both in the declared slot, and no
 concluded licence. The second candidate writes its match as `method`,
 `technique` and `tool` (ruled 2026-11-21; [asserter-licence.md](asserter-licence.md),
@@ -333,32 +362,49 @@ concluded licence. The second candidate writes its match as `method`,
   "schema": "https://bact.github.io/pitloom/provenance/conflict/2",
   "kind": "conflict",
   "field": "license",
-  "candidates": [
+  "candidate": [
     {"value": "MIT", "status": "coexisting",
-     "slot": "hasDeclaredLicense", "asserter": "originator",
+     "slot": "declared_license", "asserter": "originator",
      "basis": "declared",
-     "source": {"label": "pyproject.toml", "kind": "manifest",
-                "location": "project.license"},
+     "source": "pyproject.toml", "kind": "manifest",
+     "location": "project.license",
      "ref": "<spdxId of the MIT licence element>"},
     {"value": "Apache-2.0", "status": "coexisting",
-     "slot": "hasDeclaredLicense", "asserter": "originator",
+     "slot": "declared_license", "asserter": "originator",
      "basis": "declared",
      "method": "matched", "technique": "license-text",
      "tool": "licenseid==0.10.0",
-     "source": {"label": "LICENSE", "kind": "package-file"},
+     "source": "LICENSE", "kind": "package-file",
      "ref": "<spdxId of the Apache-2.0 licence element>"}
   ],
-  "grades": [{"pair": [0, 1], "grade": "compatible"}]
+  "grade": [{"pair": [0, 1], "grade": "compatible"}]
 }
 ```
 
-`grades` (ruled 2026-11-23, "Grade of a conflict") has one entry per
-pair of candidates that Pitloom graded, each pair named by the places
-of its two candidates in the list.
+`grade` (ruled 2026-11-23 as `grades`, "Grade of a conflict") has one
+entry per pair of candidates that Pitloom graded, each pair named by
+the places of its two candidates in the list.
 
-A candidate's `value` is typed by the field: a dependency version conflict
-holds a specifier on one side and a version on the other; a `value_type`
-(`version`, `specifier`) says which, so a reader does not assume.
+A candidate's `value` is typed by the field: a dependency version
+conflict (field `version`, not `dependency_version`) holds a specifier
+on one side and a version on the other; a range candidate carries
+`value_type: specifier`, so a reader does not assume.
+
+Ruled the same day (owner, 2026-12-09; each under its question in the
+two step 8 pages named at the top):
+
+- a candidate passed over has no `slot` key; why nothing is concluded
+  is `no_conclusion` (Q2);
+- a candidate's value is sanitised exactly as a claim's (`|` becomes
+  `/`), a loss; a lossless handling of `|` is open for step 9 (Q3);
+- the record's id is `Annotation-conflict-<n>`, as every record kind
+  gets `Annotation-<kind>-<n>` (Q4);
+- a candidate of a record the merge makes names its fragment under
+  `fragment`, not `container`; a fragment's old `conflict/1` passes a
+  merge unchanged, not read and with no line (Q9, as superseded by
+  [step 9, Q1](wiring-step-9/questions.md));
+- the record is an Annotation in every format and at every detail
+  level, with no comment line (Q10).
 
 ## Asserters in a conflict
 
@@ -380,15 +426,17 @@ licence table in [asserter-licence.md](asserter-licence.md) read again.
 
 ## Open points
 
+All three are ruled (owner, 2026-12-09; step 8, Q5 and Q12).
+
 1. Under C3 (ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md)): which sites keep
-   `tie-break` and which become `no-rule`. A site that moves to
-   `no-rule` loses a value that is written today, so the move needs a
-   sweep of output before and after. Not decided here.
+   `tie-break` and which become `no-rule`. Ruled: every site keeps the
+   value written today ("Sites of rules 9 and 10"); no site moves to
+   `no-rule`.
 2. Whether the order a format's own library applies (ONNX keeps the
    last of a repeated key) is `source-order` or `tie-break`, and
    whether configured fragments, merged in the order the configuration
-   lists them, are `source-order`.
+   lists them, are `source-order`. Ruled: `source-order` for both.
 3. Whether a clash of identifiers (`registry-key-ambiguous`) is in the
-   scope of the conflict rules. This page leaves it out, as an
-   identifier and not a claim for a field.
+   scope of the conflict rules. Ruled: out of them (stderr, as today,
+   no record).

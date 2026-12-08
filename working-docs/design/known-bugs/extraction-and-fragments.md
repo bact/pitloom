@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -295,6 +295,25 @@ the one list.
   applies PEP 263 only to a name ending `.py`, so a `.pyw` (also `.pyi`,
   `.pyx`) with a latin-1 cookie loses its SPDX tags to a false
   `file-unreadable/not-utf8` warning. Follow-up of #645.
+- [ ] **Merge: the graph's bytes depend on the configured fragment order
+  (S-M).** `merge_fragments()` (library route, an explicit list of
+  `FragmentConfig`) with the same two fragments in both orders gives two
+  graphs; the first difference is `_:CreationInfo1`, whose `createdBy` names
+  the agent of whichever fragment came first. The unification record is the
+  same bytes in both orders
+  (`tests/core/test_fragments_unification_record.py`). Run on the branch of
+  #703, which changes none of this code; `loom merge` (a directory, read by
+  file name) was not tested. Whether an explicit order may decide the bytes
+  is not ruled.
+  *Found 2026-12-09, building #703.*
+- [ ] **Merge: an absolute configured fragment path is written as given
+  (S).** `frag.path` goes as configured into the unification record's
+  `fragment` list (run: a fragment configured by an absolute temp path gives
+  that path in the record) and into `ExternalMap.locationHint`
+  (`assemble/spdx3/fragments.py`; read, not run), against the rule "no
+  absolute temp paths" for deterministic output. Run on the branch of #703,
+  which changes none of this code.
+  *Found 2026-12-09, building #703.*
 
 ## Fixed
 
