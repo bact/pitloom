@@ -65,8 +65,9 @@ The claims and their entries are in `extract/_license_entries.py`
 
 ## The proof, run
 
-The offline CLI (`project`, and `env`) on `main` (`c0b3511`, from
-`git archive origin/main src`) and on the tree, `PYTHONPATH` naming
+The offline CLI (`project`, and `env`) on `main` (`2180269`, from
+`git archive origin/main src`; run before on `c0b3511` too, with the
+same result) and on the tree, `PYTHONPATH` naming
 each, `SOURCE_DATE_EPOCH=1767225600`, three configurations
 (`annotation` with `detail = "full"`, `comment` with `full`, `both`
 with `minimal`), each input copied out of the checkout first, none
