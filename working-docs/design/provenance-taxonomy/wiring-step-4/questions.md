@@ -14,9 +14,8 @@ See also: [project-metadata.md](project-metadata.md) (the step page),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
 [pull-requests.md](pull-requests.md).
 
-Eight questions; the owner answered seven on 2026-12-08 (the ruling
-is under each), and Q6 has the owner's proposal, to be confirmed. For
-each, the taxonomy pages were searched first
+Eight questions, all answered by the owner on 2026-12-08; the ruling
+is under each. For each, the taxonomy pages were searched first
 (`source.md`, `method.md`, `basis.md`, `conflict.md`,
 `value-strength.md`, `reason.md`, `change.md`, and the measured page);
 "Searched" says what was found and why it does not settle the point.
@@ -229,30 +228,22 @@ So neither file wins whole: the manifest is the original for what it
 states as a literal, `PKG-INFO` the only place for what the backend
 computed.
 
-**Proposed by the owner (2026-12-08), to be confirmed:** one rule for
-every field: the archived manifest first, and `PKG-INFO` as the
-fallback for what the manifest does not give.
+**Ruled (owner, 2026-12-08): A, as one rule.** `PKG-INFO` first for
+every field, since it is what the backend built, with every computed
+value resolved; the archived manifest fills in what `PKG-INFO` lacks.
+Authors the other way round: the manifest first when it gives a
+literal list, `PKG-INFO` as the fallback, because the author headers
+lose data (2 of 20 above). The name stays as the code has it (from the
+manifest; equal in all 19 sdists where both state it). When both files
+state a field and differ, a conflict is recorded (the ruling on one
+statement). The rule table of [conflict.md](../conflict.md) says so
+since this ruling.
 
-Assessed against the measurement above: it works. A field the manifest
-states as a literal is the original, and `PKG-INFO` repeats it; a
-field the manifest marks `dynamic` or lacks (10 of 20 versions; all of
-`flake8` and `PyYAML`) is found in `PKG-INFO` only. It is simpler than
-option A (one order, not one per field). What it costs:
-
-- It changes what the code does. Today `PKG-INFO` is read first for
-  every field but authors and name, so the source named on most sdist
-  entries moves from `PKG-INFO` to `pyproject.toml` (120 entries in the
-  run name `PKG-INFO` today). The values should be equal; a sweep has
-  to show it, and a difference is a conflict record by the ruling on
-  one statement.
-- "Gives" has to mean a literal value: a field listed under `dynamic`,
-  or a Poetry or setuptools table that defers to a file or a plug-in,
-  counts as not given.
-- A Poetry manifest states dependencies in Poetry's own notation,
-  `PKG-INFO` in the standard one; the manifest-first read spells them
-  as Pitloom's Poetry reader does.
-- It is a change of behaviour, so it is a PR of its own beside 4.2,
-  not part of the change of form.
+Considered on the way and not taken: the manifest first for every
+field with `PKG-INFO` as the fallback. It works too, but moves the
+source of most sdist entries (120 in the run name `PKG-INFO`), needs
+"gives" to mean a literal value, and spells Poetry dependencies in
+Poetry's notation.
 
 ## Q7. A literal keyword of `setup.py`
 

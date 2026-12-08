@@ -149,8 +149,8 @@ What the rulings give each:
   recorded, with a `WARNING:` (asserter-licence-points.md, ruling of
   2026-11-23). The code compares four options of S5, three fields of
   S9 and nothing of S8. S8 also runs against the order in the rule
-  table (`PKG-INFO` over the archived manifest): Q6, where the
-  owner proposes the manifest first and `PKG-INFO` as the fallback.
+  table as it stood (`PKG-INFO` over the archived manifest). Ruled
+  (Q6): `PKG-INFO` first, the manifest first for authors and name.
 - S7: two tables of one file; not named in that ruling. Read here as
   the same case (one file, merged by the reader); said so, not ruled.
 - S4, S6, S10, S11, S12: a choice inside one source, or between files

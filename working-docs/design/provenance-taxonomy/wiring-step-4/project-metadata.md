@@ -164,13 +164,14 @@ Each was seen in a run; none is fixed by this plan.
    recorded as conflicts ([joined-fields.md](joined-fields.md)).
 7. **An sdist's authors come from its archived `pyproject.toml`, over
    `PKG-INFO`**; the rule table of [conflict.md](../conflict.md)
-   ("Rules", `source-order`) names the other order.
+   ("Rules", `source-order`) named the other order, and was narrowed
+   by the ruling on Q6.
 
-## What the step needs from the owner
+## The owner's answers
 
 Eight questions, in [questions.md](questions.md); four were narrowed
-after a review to what the pages leave open. Seven are answered (owner,
-2026-12-08); Q6 has the owner's proposal, to be confirmed. The
+after a review to what the pages leave open. All eight are answered (owner,
+2026-12-08). The
 conversion PR (4.1 in [pull-requests.md](pull-requests.md)) needs none
 of them as long as its claims fit today's legacy rows, which is how it
-is planned; the output change (4.2) needs Q6 confirmed.
+is planned; the output change (4.2) needs the three new techniques registered.

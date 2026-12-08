@@ -23,7 +23,7 @@ each becomes), [questions.md](questions.md) (what 4.2 waits for),
 | --- | --- | --- | --- |
 | 4.0 | the sweep learns to read project metadata; corpus cases; a baseline note | none | nothing |
 | 4.1 | typed claims at the sites through `claim_entry`, printed as today's strings; each claim fits today's legacy row | none | nothing, on that condition: a claim with `module-attribute` or `vcs-tag` cannot be built before the names are registered (Q1 and Q2 are answered; `claim_problems` refuses an unregistered technique and one in the wrong class) |
-| 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | Q6 confirmed (the other seven answered 2026-12-08); the three new techniques registered |
+| 4.2 | project entries in the claim form; per-part URLs; location lists; two claims for two files; stand-in marks; missing entries of the wheel reader; docs, skills, golden values, CHANGELOG, format-gap ledger | changes | the three new techniques registered (all eight questions answered 2026-12-08) |
 
 No release from `main` in between, as for every step.
 
