@@ -36,6 +36,8 @@ the rulings on the flip as recorded in
 [wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
 [wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
 step 7, licences),
+[wiring-step-8/conflicts.md](wiring-step-8/conflicts.md) (the plan of
+step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
