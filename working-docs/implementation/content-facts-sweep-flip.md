@@ -81,29 +81,31 @@ on a real transparent source.
 ## The run of PR 2.4
 
 The tool learnt the source outcome: a string of a `fields/2` statement's
-list `source_outcome`, or a `Source outcome/1:` line of the comment
-(since the owner's ruling of 2026-12-09; the run below read the earlier
-entry on the `/2` line), is a record of the kind `outcome` (not a content fact; not in the
-default `--expect-kinds`, so a tree before PR 2.4 passes the guard), one
-per (run, element, source), its field `source_outcome.<source>`, its value
+list `source_outcome`, or a `Source outcome/1:` line of the comment, is
+a record of the kind `outcome` (not a content fact; not in the default
+`--expect-kinds`, so a tree before PR 2.4 passes the guard), one per
+(run, element, source), its field `source_outcome.<source>`, its value
 the string from `Outcome:` on, its writer `source-outcome`. The corpus
 gained `wheel-sweepdemo-gated` (a wheel around the fixture
 `pytorch/example-model.pth`, the default readers).
 
-Run (2026-12-09), offline, `--expect-diff`, base `git archive origin/main
-src` at `4b589ae3`, head this tree: 151 runs; 143 byte-identical in every
-file (SBOM, stdout, stderr, exit); 8 SBOMs differ, the two cases at the four
-settings; stdout, stderr and exit equal in every run. Records: digest 716
-to 716, size 8 to 8, count 204 to 204, outcome 0 to 8; 8 changes, all
-`record-added` of the kind `outcome` (4 `over-model-extract-size` on
-`sweepdemo/model.safetensors`, 4 `reader-not-run` on `sweepdemo/model.pth`,
-each with `Container: sweepdemo-0.1.0-py3-none-any.whl`); 0 lost, 0 lost
-inputs. In the 8 SBOMs the element ids, the `Annotation-n` counters and
-every value but the model's fields statement and comment are equal (a
-script over the saved SBOMs). SBOM bytes 1,235,316 to 1,237,524 (rerun
-2026-12-09 after the label ruling "Use D": path in the wheel and
-`Container`; the first run, base names, gave 1,236,852). Base: `4b589ae3`,
-the branch point, not `origin/main` (which has moved since).
+Last run (2026-12-09), offline, `--expect-diff`, base `git archive
+c0b35115 src` (the `origin/main` merged into this branch; `main` has moved
+since), head this tree after the owner's rulings of that day (path and
+`Container` labels, the wheel's canonical name, the comment line of its
+own): 151 runs; 143 byte-identical in every file (SBOM, stdout, stderr,
+exit); 8 SBOMs differ, the two cases at the four settings; stdout, stderr
+and exit equal in every run. Records: digest 716 to 716, size 8 to 8,
+count 204 to 204, outcome 0 to 8; 8 changes, all `record-added` of the
+kind `outcome` (4 `over-model-extract-size` on
+`sweepdemo/model.safetensors`, 4 `reader-not-run` on
+`sweepdemo/model.pth`, each with `Container:
+sweepdemo-0.1.0-py3-none-any.whl`); 0 lost, 0 lost inputs. In the 8 SBOMs
+the element ids, the `Annotation-n` counters and every value but the
+model's fields statement and comment are equal (a script over the saved
+SBOMs). SBOM bytes 1,235,316 to 1,237,398 (earlier runs of this branch:
+1,236,852 with base-name labels, 1,237,524 with the outcome on the `/2`
+line).
 
 Not covered: Windows; W5 and W9 (no `--network`); the Git URL and PyPI URL
 routes (the tests reach them, the offline corpus does not).
