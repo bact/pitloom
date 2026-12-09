@@ -13,6 +13,7 @@ sweep).
 
 import importlib
 import json
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -452,3 +453,21 @@ def test_the_same_fact(
 def test_no_claim_is_no_fact(mods: dict[str, ModuleType]) -> None:
     assert not mods["rules"].same_fact({"source": "a"}, [], "pkg")
     assert not mods["rules"].same_fact({"source": "a"}, [{"source": "a"}], "pkg")
+
+
+@pytest.mark.parametrize("flag", ["--project", "--remote"])
+def test_the_dependency_mode_goes_with_no_other_mode(
+    content_sweep: dict[str, ModuleType],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+) -> None:
+    repo = Path(__file__).resolve().parents[2]
+    argv = ["--dependencies", flag, "--base", str(repo), "--head", str(repo)]
+    out = tmp_path / "out"
+    code = content_sweep["main"].main([*argv, "--same-tree", "--out", str(out)])
+    assert code == 2
+    assert "--dependencies goes with neither --remote nor --project" in (
+        capsys.readouterr().err
+    )
+    assert not out.exists()

@@ -167,7 +167,7 @@ def test_the_unusable_entries_are_partial_outcomes_and_no_id_input() -> None:
     metadata.record_lock_origin(origin)
     assert metadata.lock_source_outcomes() == outcomes
     metadata.provenance["locked_dependencies"] = "Source: my lock"
-    assert metadata.lock_source_outcomes() == ()
+    assert not metadata.lock_source_outcomes()
 
 
 @pytest.mark.parametrize(("files", "origin", "expected"), _ROUTE_PARAMS)

@@ -155,3 +155,7 @@ test) and refuse a suffix-only library's: 81 inputs, 324 runs per tree,
 11666 differences, none unexplained; every class count as the run above,
 so no real record changed class. The classes and a counter-example each:
 `tests/scripts/test_content_sweep_deps_rules.py`.
+
+2026-12-09, base `origin/main` 5392714f (the remote sweep and typed
+conflict records merged): 83 inputs, 332 runs per tree, 11666
+differences, none unexplained; every class count as the run above.
