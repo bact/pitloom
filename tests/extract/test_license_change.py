@@ -24,11 +24,11 @@ from pitloom.extract._license_change import (
     NO_CHANGE,
     ValueChange,
     deprecated_notes,
-    licenseid_tool,
     normalization_notes,
     value_change,
 )
 from pitloom.extract._license_resolve import DeclaredResolution, resolve_value
+from pitloom.extract._licenseid_tool import licenseid_tool
 
 _TOOL = f"licenseid=={version('licenseid')}"
 

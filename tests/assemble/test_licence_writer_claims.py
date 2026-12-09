@@ -37,6 +37,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract import _license_change as change_mod
 from pitloom.extract import _license_entries as entries_mod
+from tests._licenseid_version import UNREADABLE, licenseid_version_as
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
 
@@ -79,6 +80,19 @@ def test_a_dependency_file_is_the_packages_own_claim(meta: Any) -> None:
     assert claim.source == cm.SourceRef(label=_ENTRY, kind=cm.KIND_PACKAGE_FILE)
     assert (form.source, form.file) == ("installed metadata", _ENTRY)
     assert not cm.claim_problems(claim)
+
+
+@pytest.mark.usefixtures("licenseid_db_path")
+@pytest.mark.parametrize("found", UNREADABLE.values(), ids=list(UNREADABLE))
+def test_a_dependency_file_matched_with_no_version_read(
+    meta: Any, found: object
+) -> None:
+    """No ``Tool``, nothing raised: the entry of a match whose tool
+    version cannot be read."""
+    with licenseid_version_as(found):
+        entry = license_from_dist_files("dep", meta, None, "installed metadata")
+    assert entry == ("MIT", _PRINTED.removesuffix(f" | Tool: {_TOOL}"))
+    assert _PRINTED.endswith(f" | Rule: single-text | Tool: {_TOOL}")
 
 
 _STATED = "Source: installed metadata | Package: dep"

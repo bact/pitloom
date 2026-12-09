@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for licence detection edge cases, tool tag formatting, and OS error handling.
+"""Tests for licence detection edge cases and OS error handling.
 
 See also:
 - :mod:`tests.assemble.test_license_detection` for primary licence detection suite.
@@ -14,20 +14,14 @@ See also:
 
 from __future__ import annotations
 
-import importlib
 import tempfile
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
-import pitloom.extract._license as _license_module
 from pitloom.extract import _license_detect
-from pitloom.extract._license import (
-    _with_tool_tag,
-    detect_independent_license,
-)
+from pitloom.extract._license import detect_independent_license
 from pitloom.extract._license_detect import (
     _license_from_citation_cff,
     _license_from_codemeta_json,
@@ -42,13 +36,6 @@ def test_looks_like_spdx_license_expression_newlines_and_length() -> None:
     """_looks_like_spdx_license_expression rejects newlines and long strings."""
     assert not _looks_like_spdx_license_expression("MIT OR\nApache-2.0")
     assert not _looks_like_spdx_license_expression("MIT OR " + ("Apache-2.0 " * 30))
-
-
-def test_tool_tag_without_a_version() -> None:
-    """_with_tool_tag handles a None version gracefully."""
-    with patch("pitloom.extract._license._LICENSEID_VERSION", None):
-        res = _with_tool_tag("Source: test")
-        assert res == "Source: test"
 
 
 def test_find_license_files_oserror(tmp_path: Path) -> None:
@@ -90,26 +77,6 @@ def test_collect_license_candidates_file_read_oserror() -> None:
         ):
             candidates = collect_license_candidates(p)
             assert len(candidates) == 0
-
-
-def test_module_level_version_lookup_missing_packages() -> None:
-    """_LICENSEID_VERSION falls back to None when the distribution is not
-    installed (PackageNotFoundError)."""
-
-    def _raise(_name: str) -> str:
-        raise PackageNotFoundError(_name)
-
-    # Restore each namespace, not reload it again: a reload makes new classes
-    # (``ClassifiedLicense``), which do not equal instances other tests'
-    # already-imported functions create.
-    saved = [(m, dict(vars(m))) for m in (_license_module,)]
-    try:
-        with patch("importlib.metadata.version", side_effect=_raise):
-            importlib.reload(_license_module)
-            assert _license_module._LICENSEID_VERSION is None
-    finally:
-        for module, namespace in saved:
-            vars(module).update(namespace)
 
 
 def test_collect_license_candidates_skips_blank_file_and_continues() -> None:

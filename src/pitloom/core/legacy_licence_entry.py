@@ -65,6 +65,9 @@ class LicenceForm:
             placeholder, a matched text); ``None`` for the change's.
         tool: The old ``Tool`` text of a change of form only, which the
             claim's change does not hold; ``None`` for the change's.
+        tool_written: Whether the claim's own ``Tool`` (of a match) is
+            written: false for a tool whose version could not be read,
+            which today's entry leaves out.
     """
 
     method: str | None = None
@@ -74,6 +77,7 @@ class LicenceForm:
     file: str | None = None
     normalized_from: str | None = None
     tool: str | None = None
+    tool_written: bool = True
 
 
 class ChangeFacets(NamedTuple):
@@ -145,9 +149,10 @@ def legacy_licence_entry(claim: cm.Claim, form: LicenceForm) -> str:
     """*claim*, a licence claim, as today's provenance entry: ``Source``
     and ``File`` (the label and container, or *form*'s label alone),
     ``Package``, ``File`` (*form*'s), ``Field``, ``Method`` and ``Rule``
-    (*form*'s), ``Tool`` (the claim's own, of a match), then the keys of
-    :func:`legacy_change_notes`; each present as *form* and the claim give
-    it. A claim's value is not written: no licence entry has a ``Value``.
+    (*form*'s), ``Tool`` (the claim's own, of a match, unless *form*
+    leaves it out), then the keys of :func:`legacy_change_notes`; each
+    present as *form* and the claim give it. A claim's value is not
+    written: no licence entry has a ``Value``.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
@@ -168,7 +173,7 @@ def legacy_licence_entry(claim: cm.Claim, form: LicenceForm) -> str:
         entry = provenance_segment(entry, "Method", form.method)
     if form.rule is not None:
         entry = provenance_segment(entry, "Rule", form.rule)
-    if claim.tool is not None:
+    if claim.tool is not None and form.tool_written:
         entry = provenance_segment(entry, "Tool", claim.tool)
     changed = ChangeFacets(
         claim.change, claim.superseded, claim.resolutions, claim.expansions

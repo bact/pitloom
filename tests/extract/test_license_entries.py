@@ -35,13 +35,13 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
     license_from_candidates,
     stated_license,
+    stated_license_entry,
 )
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
     matched_claim,
-    matched_licence_entry,
     stated_claim,
     stated_licence_entry,
 )
@@ -49,13 +49,16 @@ from pitloom.extract.project._pyproject_license import (
     _resolve_license_hint,
     stated_pyproject_license,
 )
+from pitloom.extract.project.hatchling import _licence_provenance
+from tests._licenseid_version import UNREADABLE, licenseid_version_as
 
 # Licence texts are read from files, and a licence file from a directory.
 pytestmark = pytest.mark.platform
 
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
-_TOOL = f"licenseid=={version('licenseid')}"
+_INSTALLED = version("licenseid")
+_TOOL = f"licenseid=={_INSTALLED}"
 _DETECTED = f"Method: licenseid_detection | Rule: single-text | Tool: {_TOOL}"
 _CFF = b"cff-version: 1.2.0\nlicense: Apache-2.0\n"
 
@@ -246,34 +249,82 @@ def test_a_classifier_is_the_manifests_claim(printed: Printed) -> None:
     assert claim.source.location == "project.classifiers"
 
 
-@pytest.mark.parametrize(
-    ("obj", "licence"),
-    [("MIT", "MIT"), (License(text="", file=None), None)],
-    ids=["id-as-written", "empty-table"],
-)
-def test_no_entry_is_no_claim(printed: Printed, obj: Any, licence: str | None) -> None:
+def test_an_id_as_written_is_no_entry_and_no_claim(printed: Printed) -> None:
     """The default entry of the field is the caller's: nothing printed."""
-    found = stated_pyproject_license(obj, [], None)
-    assert found[1] is None
-    assert found[0] == licence or licence is None
+    assert stated_pyproject_license("MIT", [], None) == ("MIT", None)
     assert not printed
 
 
-def test_the_string_front_prints_the_same_entry() -> None:
-    """The Hatchling hook holds its source as a string: the same text as
-    the claim's entry, one writer drifting from the other shows here."""
-    origin = LicenceOrigin(
-        cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST, location="k")
+def test_an_empty_table_is_no_entry_and_no_claim(printed: Printed) -> None:
+    """The licence an empty table gives is not held here: it is a known
+    bug (``working-docs/design/known-bugs/licences-and-licenseid.md``)."""
+    found = stated_pyproject_license(License(text="", file=None), [], None)
+    assert found[1] is None
+    assert not printed
+
+
+def _hook_origin(key: str) -> LicenceOrigin:
+    """The claim route's origin for the text the hook writes of
+    ``project.<key>``. The kind is the manifest's: the hook's own claim
+    comes with its step, and the kind is not printed."""
+    return LicenceOrigin(
+        cm.SourceRef(
+            label="Hatchling build backend",
+            kind=cm.KIND_MANIFEST,
+            location=f"project.{key}",
+        )
     )
-    assert stated_license(_MIT, "Source: pyproject.toml | Field: k") == (
-        "MIT",
-        matched_licence_entry(origin),
-    )
-    assert stated_license(_MIT) == (
-        "MIT",
-        f"Method: licenseid_detection | Tool: {_TOOL}",
-    )
-    assert stated_license("  ") == (None, None)
+
+
+@pytest.mark.parametrize("key", ["license", "license.text"])
+@pytest.mark.parametrize(
+    ("hint", "found", "licence", "tail"),
+    [
+        (_MIT, _INSTALLED, "MIT", f" | Method: licenseid_detection | Tool: {_TOOL}"),
+        (_MIT, UNREADABLE["not-installed"], "MIT", " | Method: licenseid_detection"),
+        (_MIT, UNREADABLE["none"], "MIT", " | Method: licenseid_detection"),
+        ("  ", _INSTALLED, None, None),
+        ("  ", UNREADABLE["not-installed"], None, None),
+        (" MIT ", _INSTALLED, "MIT", None),
+        ("My own terms", _INSTALLED, "My own terms", None),
+    ],
+    ids=[
+        "matched",
+        "matched-not-installed",
+        "matched-no-version",
+        "blank",
+        "blank-not-installed",
+        "id",
+        "text",
+    ],
+)
+def test_the_string_front_prints_the_same_entry(
+    key: str, hint: str, found: object, licence: str | None, tail: str | None
+) -> None:
+    """The Hatchling hook holds its source as a string, the field string
+    its reader makes: the same licence and text as the claim's entry, with
+    a version read or not; one writer drifting from the other shows here."""
+    field = _licence_provenance(key)
+    assert field == f"Source: Hatchling build backend | Field: project.{key}"
+    expected = (licence, None if tail is None else field + tail)
+    with licenseid_version_as(found):
+        assert stated_license(hint, field) == expected
+        assert stated_license_entry(hint, _hook_origin(key)) == expected
+
+
+@pytest.mark.parametrize(
+    ("found", "entry"),
+    [
+        (_INSTALLED, f"Method: licenseid_detection | Tool: {_TOOL}"),
+        (UNREADABLE["not-installed"], "Method: licenseid_detection"),
+    ],
+    ids=["version", "no-version"],
+)
+def test_the_string_front_with_no_source(found: object, entry: str) -> None:
+    """Only the string front has no source: a claim always names one."""
+    with licenseid_version_as(found):
+        assert stated_license(_MIT) == ("MIT", entry)
+        assert stated_license("  ") == (None, None)
 
 
 def test_origins_and_claims() -> None:

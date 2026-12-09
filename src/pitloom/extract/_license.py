@@ -29,13 +29,10 @@ See Also:
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _pkg_version
 from pathlib import Path
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_classify import (
     classify_license,
     empty_blank_lines,
@@ -67,16 +64,10 @@ from pitloom.extract._license_text_match import (
     read_license_text,
     say_reading,
 )
+from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 
-try:
-    _LICENSEID_VERSION: str | None = _pkg_version("licenseid")
-except PackageNotFoundError:
-    _LICENSEID_VERSION = None
-
 __all__ = [
-    "_LICENSEID_VERSION",
-    "_with_tool_tag",
     "apply_in_package_license",
     "apply_in_package_license_files",
     "classify_license",
@@ -94,13 +85,6 @@ __all__ = [
     "tag_license_normalization",
     "warn_unless_expression",
 ]
-
-
-def _with_tool_tag(provenance: str) -> str:
-    """Append the LicenseID library version to a detection provenance string."""
-    if _LICENSEID_VERSION is None:
-        return provenance
-    return provenance_segment(provenance, "Tool", f"licenseid=={_LICENSEID_VERSION}")
 
 
 def license_from_candidates(
@@ -253,13 +237,14 @@ def stated_license(
     """``(id, provenance)`` for the licence a manifest states, *license_hint*
     (:func:`_stated_reading`), for a caller that holds its source as a
     string, *hint_source*: the provenance is that string with the method
+    and the tool (:func:`~pitloom.extract._licenseid_tool.with_tool`)
     when LicenseID identified the text, else ``None``. The project's own
     files are not read here (:func:`apply_in_package_license`)."""
     value, matched = _stated_reading(license_hint)
     if not matched:
         return value, None
     method = f"Method: {DETECTION_METHOD}"
-    return value, _with_tool_tag(f"{hint_source} | {method}" if hint_source else method)
+    return value, with_tool(f"{hint_source} | {method}" if hint_source else method)
 
 
 def stated_license_entry(

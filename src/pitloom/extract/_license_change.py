@@ -25,7 +25,6 @@ which takes the same facets) and :mod:`pitloom.extract._license_classify`
 
 from __future__ import annotations
 
-from importlib.metadata import version
 from typing import Final
 
 from pitloom.core import claim as cm
@@ -40,15 +39,9 @@ __all__ = [
     "NO_CHANGE",
     "ValueChange",
     "deprecated_notes",
-    "licenseid_tool",
     "normalization_notes",
     "value_change",
 ]
-
-
-def licenseid_tool() -> str:
-    """The ``Tool`` of a match: LicenseID and its installed version."""
-    return f"licenseid=={version('licenseid')}"
 
 
 #: The change facets of a licence value

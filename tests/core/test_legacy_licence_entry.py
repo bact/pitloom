@@ -135,6 +135,20 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
             "Source: LICENSE | File: a.tar.gz | Method: licenseid_detection"
             f" | Rule: single-text | Tool: {_TOOL}",
         ),
+        # A tool whose version was not read is in the claim, not written.
+        (
+            replace(_MATCHED, tool="licenseid"),
+            LicenceForm(method=_DETECTION, rule="single-text", tool_written=False),
+            "Source: LICENSE | File: a.tar.gz | Method: licenseid_detection"
+            " | Rule: single-text",
+        ),
+        # No tool of the claim's own to leave out: the change's is written.
+        (
+            replace(_STATED, change=_RESPELLED),
+            LicenceForm(tool_written=False),
+            "Source: pyproject.toml | Field: k | Normalized-From: Apache2"
+            f" | Tool: {_TOOL}",
+        ),
         # A dependency's file: Package, then the form's File.
         (
             replace(_MATCHED, package="dep"),
@@ -159,6 +173,8 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
         "label-of-form",
         "container",
         "matched",
+        "matched-no-version",
+        "tool-of-the-change",
         "dependency-file",
         "change",
     ],

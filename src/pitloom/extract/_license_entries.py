@@ -18,8 +18,9 @@ caller's.
 See also: :mod:`pitloom.extract._license` and
 :mod:`pitloom.assemble.spdx3._deps_license_files` (the writers),
 :mod:`pitloom.extract._license_claims` (the claims of the typed reading,
-not wired yet) and :mod:`pitloom.extract._license_change` (the keys of a
-value LicenseID rewrote).
+not wired yet), :mod:`pitloom.extract._license_change` (the keys of a
+value LicenseID rewrote) and :mod:`pitloom.extract._licenseid_tool` (the
+``Tool`` of a match).
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from typing import Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import NoField
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
-from pitloom.extract._license_change import licenseid_tool
+from pitloom.extract._licenseid_tool import licenseid_tool, names_version
 
 __all__ = [
     "DETECTION_METHOD",
@@ -98,7 +99,9 @@ def stated_claim(origin: LicenceOrigin) -> cm.Claim:
 def matched_claim(origin: LicenceOrigin) -> cm.Claim:
     """The claim that the text *origin* holds is the licence LicenseID
     matched it to: the element's own text, so ``originator`` and
-    ``declared``, ``matched`` by ``license-text`` with the tool."""
+    ``declared``, ``matched`` by ``license-text`` with the tool
+    (:func:`~pitloom.extract._licenseid_tool.licenseid_tool`: its name
+    alone when its version cannot be read)."""
     return cm.Claim(
         field=cm.LICENSE_FIELD,
         source=origin.ref,
@@ -111,7 +114,12 @@ def matched_claim(origin: LicenceOrigin) -> cm.Claim:
     )
 
 
-def _form(origin: LicenceOrigin, method: str | None, rule: str | None) -> LicenceForm:
+def _form(
+    origin: LicenceOrigin,
+    method: str | None,
+    rule: str | None,
+    tool_written: bool = True,
+) -> LicenceForm:
     """Today's form of an entry read from *origin*."""
     return LicenceForm(
         method=method,
@@ -119,6 +127,7 @@ def _form(origin: LicenceOrigin, method: str | None, rule: str | None) -> Licenc
         rule=rule,
         source=origin.label,
         file=origin.file,
+        tool_written=tool_written,
     )
 
 
@@ -137,11 +146,14 @@ def stated_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> s
 def matched_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
     """:func:`matched_claim` as today's entry: the keys of
     :func:`stated_licence_entry`, ``Method: licenseid_detection`` before
-    ``Rule``, then ``Tool``.
+    ``Rule``, then ``Tool``; no ``Tool`` when LicenseID's version cannot
+    be read (:func:`~pitloom.extract._licenseid_tool.names_version`), as
+    :func:`~pitloom.extract._licenseid_tool.with_tool` writes a string.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`.
     """
-    form = _form(origin, DETECTION_METHOD, rule)
-    return legacy_licence_entry(matched_claim(origin), form)
+    claim = matched_claim(origin)
+    form = _form(origin, DETECTION_METHOD, rule, names_version(claim.tool))
+    return legacy_licence_entry(claim, form)
