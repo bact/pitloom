@@ -157,6 +157,30 @@ def test_a_source_reads_back_as_the_annotations_value(tail: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("note", "shown"),
+    [
+        # An earlier Pitloom wrote the six characters as they were: read
+        # back they are a space, and only the text as written is a URL.
+        ("foo @ https://us\\u0020er:p@example.invalid/x", True),
+        # Today's builder: only the text read back is the URL.
+        (provenance_note("foo @ https://user:pa|ss@example.invalid/x"), False),
+    ],
+    ids=["as-written", "read-back"],
+)
+def test_a_comment_value_is_read_both_ways_and_found_once(
+    note: str, shown: bool
+) -> None:
+    """A value of today's form is checked as read back and as written; a
+    credential either way is one finding."""
+    if not note.startswith("Note: "):
+        note = f"Note: {note}"
+    comment = f"{PROVENANCE_COMMENT_PREFIX}{_FIELD}: {note}"
+    found = _one([{"spdxId": "urn:a", "comment": comment}])
+    assert found.pointer == _POINTER
+    assert bool(found.read) is shown  # the text the hit was in, when not the value
+
+
+@pytest.mark.parametrize(
     "comment",
     [
         f"See {_URL} for the mirror",

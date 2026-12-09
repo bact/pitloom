@@ -20,12 +20,17 @@ from types import ModuleType
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.provenance import (
+    escape_provenance_comment_part,
+    provenance_segment,
+    provenance_source,
+)
 
 pytestmark = pytest.mark.platform
 
-#: A label holding a separator, a backslash and the text of an escape.
-_LABEL = "a|b" + chr(0x5C) + "c" + chr(0x5C) + "u007c d "
+#: A label holding a separator, a backslash, the text of an escape and a
+#: ``;`` (which the comment writer escapes too).
+_LABEL = "a|b" + chr(0x5C) + "c" + chr(0x5C) + "u007c d;e "
 
 
 def _module(content_sweep: dict[str, ModuleType], name: str) -> ModuleType:
@@ -39,7 +44,11 @@ def test_each_reader_gives_the_json_forms_value(
     claim = cm.Claim(field="f", source=cm.SourceRef(label=_LABEL), basis="declared")
     claim_text = cm.claim_string(claim)
     record = cm.claim_record(claim)
-    today = provenance_segment(provenance_source(_LABEL), "Field", "k")
+    today = escape_provenance_comment_part(
+        provenance_segment(provenance_source(_LABEL), "Field", "k")
+    )
+    claim_text = escape_provenance_comment_part(claim_text)
+    assert ";" not in today + claim_text  # as the comment line holds them
     assert "|" in record["source"] and "a|b" not in claim_text  # not vacuous
     segments = _module(content_sweep, "_cs_segments")
     assert segments.segments(today)[0] == ("Source", ": ", _LABEL)

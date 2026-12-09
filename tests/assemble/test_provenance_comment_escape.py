@@ -166,6 +166,8 @@ def test_values_on_one_comment_line_read_back(form: str) -> None:
     """Every value as one entry of one line: read back as its own value,
     with the comment's reader and the form's parser; two values never read
     alike."""
+    # The type the builder takes: a claim text is a ``str``.
+    provenance: dict[str, str]
     if form == "today":
         provenance = {f"f{n}": provenance_source(v) for n, v in enumerate(_VALUES)}
     else:

@@ -333,7 +333,7 @@ def _is_known_key(key: str) -> bool:
     return key in _KNOWN_KEYS or bool(_NUMBERED_SEGMENT_KEY.fullmatch(key.capitalize()))
 
 
-def parse_provenance_value(value: str) -> dict[str, str]:
+def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, str]:
     """Parse ``"Source: X | Field: Y"`` into a structured dict.
 
     A segment is ``Key: value`` only for a known key (:func:`_is_known_key`),
@@ -341,7 +341,9 @@ def parse_provenance_value(value: str) -> dict[str, str]:
     value of a ``Note:`` segment. The notes, in order, are joined by
     ``" | "`` into ``note``. Each value and note comes back as the builders
     were given it (:func:`unescape_provenance_value`), but for a display
-    control, which stays escaped."""
+    control, which stays escaped; with *unescape* false, as written (a
+    string an earlier Pitloom wrote, which escaped no backslash)."""
+    read = unescape_provenance_value if unescape else str
     parsed: dict[str, str] = {}
     notes: list[str] = []
     for raw in value.split("|"):
@@ -351,11 +353,11 @@ def parse_provenance_value(value: str) -> dict[str, str]:
         key, sep, val = segment.partition(":")
         key = key.strip().lower()
         if not sep or not _is_known_key(key):
-            notes.append(unescape_provenance_value(segment))
+            notes.append(read(segment))
         elif key == _NOTE_KEY:
-            notes.append(unescape_provenance_value(val.strip()))
+            notes.append(read(val.strip()))
         else:
-            parsed[_KEY_MAP.get(key, key)] = unescape_provenance_value(val.strip())
+            parsed[_KEY_MAP.get(key, key)] = read(val.strip())
     if notes:
         parsed[_NOTE_KEY] = " | ".join(notes)
     return parsed

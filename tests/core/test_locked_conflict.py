@@ -62,10 +62,12 @@ def test_one_order_whatever_order_the_pins_were_met_in() -> None:
 
 def test_two_pins_a_bar_apart_are_two_candidates() -> None:
     """A ``|`` is kept in the record: ``1|2`` and ``1/2`` are two pins."""
-    (record,) = several_versions_conflicts(
+    records = several_versions_conflicts(
         _CLAIM, [SeveralVersions("cfgv", ("cfgv==1|2", "cfgv==1/2"))]
     )
-    assert [c.value for c in record.candidates] == ["cfgv==1/2", "cfgv==1|2"]
+    assert [[c.value for c in r.candidates] for r in records] == [
+        ["cfgv==1/2", "cfgv==1|2"]
+    ]
 
 
 def test_three_packages_three_records_in_the_order_given() -> None:

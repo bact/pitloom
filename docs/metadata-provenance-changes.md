@@ -17,7 +17,8 @@ those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
 only the new form, and a consumer that reads the 0.25.2 form must change.
 `loom merge` keeps a statement of the old form from an older fragment as it
 is: it is carried into the merged SBOM, neither read nor converted, and no
-line says so.
+line says so. The credential check does read an old comment line, each
+value both as read back and as written, so neither spelling hides a URL.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `originator`,
@@ -38,7 +39,7 @@ record.
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
 | `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
 | A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
-| The same value in a JSON statement (`legacy`, a claim record, a conflict candidate) | `\|` replaced by `/` (`src/pk/a/b.py`) | the exact value (`src/pk/a\|b.py`) |
+| The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in `legacy`, a claim record and a conflict candidate (`src/pk/a\|b.py`) |
 
 ## Keys
 

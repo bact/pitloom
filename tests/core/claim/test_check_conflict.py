@@ -368,7 +368,7 @@ def test_two_files_a_bar_apart_are_two_candidates() -> None:
             ),
         ),
     )
-    assert found_in(conflict_problems(record)) == ()
+    assert not found_in(conflict_problems(record))
 
 
 def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
