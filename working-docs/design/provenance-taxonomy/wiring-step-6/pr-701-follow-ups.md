@@ -67,6 +67,34 @@ Evidence levels: **run** (a command was run and its result read),
 - 77 tests under `tests/scripts/action/` fail in a container whose
   `PATH` has no `rm`, on a clean `main` as well (run).
 
+## State (2026-12-09, PR 715)
+
+Read in the code of the branch `remote-routes-claim-form-2` (GitHub PR
+715) after the merge of `main` at 5c122d78. Struck means settled, with
+the test or ruling named; the per-row state of the plan's deferred table
+is in [deferred-state.md](deferred-state.md).
+
+| # | State |
+|---|---|
+| ~~R1~~ | settled by the owner's ruling "D" (2026-12-09): a value from the invocation is an ordinary claim, `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared` (library: `Kind: caller`); built, `tests/core/test_invocation.py`, `tests/extract/remote/test_hub_route_sbom.py` (`test_a_name_typed_by_the_user_says_where_on_each_surface`) |
+| ~~R2~~ | settled: A1, A6, A7 and A8 are dropped (step 4, Q8 point 2, 2026-12-08), so their facets need no ruling; the record is two claims, `test_the_record_is_two_claims_in_a_fixed_order` |
+| ~~R3~~ | settled as picked: `chosen_by` is a registered rule where it is set (`pypi.py`), the branch comparing it is gone, and another word is refused: `test_a_pick_word_that_is_no_rule_is_a_programming_error` |
+| ~~R4~~ | settled as picked: the Hub dataset reader no longer writes `keywords` (no SBOM byte changes: assembly dropped it) |
+| R5 | ruled (owner, 2026-12-09, "Step 6 Q-a A": the word `identifier-composition`, one run-record default for the composed Hub URL); not built: the second default-lookup source, with the checks P5 to P8, in a follow-up pull request |
+| ~~R6~~ | settled by ruling "D": the name is the id typed, a claim of the invocation |
+| ~~R7~~ | moot on the Hub route: the claim form is written and no legacy row is looked up; the two-step read of a tag holding a page URL (`tag-prefix`, then `url-path`) has no home yet |
+| W1 | not this pull request's: another session builds the sweep drivers; until then the proof is the fixture comparison |
+| ~~W2~~ | built: `Rule: default-branch` on each card and file claim when the Hub stated no `sha` (`HubRepo.unpinned`): `test_files_read_at_the_default_branch_say_so` |
+| W3 | built on the Hub route: `#/datasets/<index>` per dataset (`test_each_dataset_entry_is_its_claim`, `test_a_dataset_name_points_at_its_item`) through an optional `claims` hook added to `core/hub_dataset_id.py` (`CardDatasetSource.claims`, default `None`: the local card and GGUF keep today's strings); that shared module is PR 717's to convert for its readers |
+| ~~W4~~ | built: `card_paragraph` says whether it cut; `Change: cut`: `test_a_description_cut_short_says_so` |
+| W5 | PyPI: built (a version or a project name spelled otherwise, `test_a_url_spelling_of_the_release_is_kept_in_the_run_record`, `test_a_name_typed_otherwise_keeps_the_address_asked_for`). A Hub revision: PR 6.3. A moved Hub repository: not built; the run record holds no `asked` then, the SBOM names the id typed (`name`, `hf.url`) and the files are read from the id the Hub answers with, which is written nowhere. Pick: no `asked` (nothing written differs from what was asked); whether the id read is recorded is for PR 6.3 with the revision |
+| C1 | not this pull request's: a mutation pass runs after it |
+| C2 | open for this pull request too: an independent review of PR 715 is the coordinator's |
+| C3 | covered by PR 715's fixture comparison only (`claim-form-report.md`), until W1 |
+| C4 | open: a network run before release |
+| C5 | not run (the brief forbids building fixture projects) |
+| ~~C6~~ | settled: the plan names `tests/assemble/test_provenance_minimal_claims.py` (with `test_annotation_provenance_emit.py`) |
+
 ## Order proposed
 
 W1 first, then the rulings R1 to R7, then W2 to W5 with the output

@@ -48,8 +48,9 @@ class Acquisition:
         tags: A wheel's tags, sorted; empty for an sdist.
         compatible_skipped: How many other wheels matched the environment
             and were not picked; ``None`` for an sdist (no choice was made).
-        chosen_by: How the file was picked (``running-environment``), or
-            ``None`` when nothing was chosen between.
+        chosen_by: How the file was picked, a rule of the claim model
+            (``running-environment``), or ``None`` when nothing was chosen
+            between.
         requested_version: The version the URL named, as spelled there
             (*version* is the index's spelling of the same release), or
             ``None``: the URL named none and the latest release was read.

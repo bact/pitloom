@@ -194,8 +194,8 @@ def _apply_card(
         )
     keywords = card_tags(card.get("tags"), where)
     if keywords:
+        # No SBOM property holds them, so they have no entry (step 4, Q8).
         meta.keywords = keywords
-        meta.provenance["keywords"] = hub_entry(card_claim("keywords", "#/tags", repo))
 
 
 def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:

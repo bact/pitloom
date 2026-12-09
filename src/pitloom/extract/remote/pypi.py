@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
 from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
@@ -119,8 +120,9 @@ __all__ = [
 #: What a digest was checked against, as its line names it.
 DIGEST_SOURCE: Final = f"the {PYPI_JSON_API}"
 
-#: The wheel's ``chosen_by``: picked for the running environment.
-RUNNING_ENVIRONMENT: Final = "running-environment"
+#: The wheel's ``chosen_by``: picked for the running environment (the
+#: claim model's rule of that name).
+RUNNING_ENVIRONMENT: Final = cm.RULE_RUNNING_ENVIRONMENT
 
 #: How many wheel file names a refusal lists before "and N more".
 _NAMES_SHOWN: Final = 10

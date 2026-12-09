@@ -137,8 +137,6 @@ def test_every_stated_field_is_read_with_its_provenance() -> None:
         "license": "Source: Hugging Face Hub | Field: dataset card license",
         "description": f"{card} | Container: {page}{says} | Method: parsed"
         " | Technique: first-paragraph | Basis: declared",
-        "keywords": f"{card} | Location: #/tags | Container: {page}{says}"
-        " | Basis: declared",
         "version": f"{api}sha{says} | Basis: declared | Rule: default-branch",
         "creator": f"{api}author | Asserter: other-party | Basis: declared",
     }

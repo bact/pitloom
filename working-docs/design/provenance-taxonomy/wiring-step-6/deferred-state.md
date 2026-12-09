@@ -33,7 +33,7 @@ folder is named.
 | H11, H12 | an entry per part | built: `test_hub_route_claims.py`, `test_each_model_entry_is_its_claim` (`extra_data.hf.<key>`, `extra_list.hf.<key>`) |
 | every card and file claim | `Rule: default-branch` on each claim of a file read at the default branch (Q9, ruled E) | built (`HubRepo.unpinned`): `test_hub_route_claims.py`, `test_files_read_at_the_default_branch_say_so` |
 | the run record, Hub route | the key `asked`: `target` and `revision` for a URL naming a revision; `target` for a moved repository | the revision: not built, waits for 6.3. The moved repository: superseded by ruling "D" with `hub_model_name`: the SBOM writes the id typed, so nothing written differs from what was asked and no `asked` is due |
-| D4 `keywords` | no entry | not built, no home yet: the reader still writes the entry (claim form, `#/tags`) and assembly still drops it (`UNWRITTEN_DATASET_FIELDS`); whether the reader stops writing it is not ruled |
+| D4 `keywords` | no entry | built: the Hub dataset reader writes no `keywords` entry (step 4, Q8: no SBOM property holds them); no SBOM byte changes, as assembly dropped it; `test_huggingface_dataset.py`, `test_hub_route_claims.py`, `test_each_dataset_entry_is_its_claim` |
 | `hf.license_name`, `hf.license_raw` | their claims | not built, waits for step 7 (under today's `extra_data` table entry) |
 | H5 `generation.<key>` | the printed location | built (`generation_config.json`, `#/<key>`): `test_hub_route_claims.py`, `_MODEL` |
 | H14 | `#/safetensors/total`, `#/gguf/total` | built: `test_huggingface_producer_count.py` (the `safetensors`, `gguf`, `both` cases) |
@@ -49,5 +49,5 @@ folder is named.
 | --- | --- |
 | The legacy row of `hub_dataset_id` asks for a `card` source; a `dataset:` tag's page URL gave a `registry` claim no row fits | moot on the Hub route: the claim form is written, no legacy row is looked up. The two-step read (`tag-prefix`, then `url-path`) is not said: no home yet (above) |
 | Q1 B and a moved model | superseded by ruling "D" (2026-12-09): the name is the id typed, a claim of the invocation |
-| `Acquisition.chosen_by` is free text | not changed, no home yet: a rule is written only for the word `running-environment`; any other word is written nowhere |
-| `test_generator_model_enrichment.py` named under `tests/assemble/`, not there | a mistake of the plan's text; nothing to build |
+| `Acquisition.chosen_by` is free text | built: the pick is a rule of the claim model where it is set (`pypi.py`, `RUNNING_ENVIRONMENT` is `RULE_RUNNING_ENVIRONMENT`) and is written as the claim's rule when other wheels matched; another word is refused (`InternalError`): `tests/assemble/test_provenance_acquisition_claims.py`, `test_a_pick_word_that_is_no_rule_is_a_programming_error` |
+| `test_generator_model_enrichment.py` named under `tests/assemble/`, not there | the plan's text now names the real file, `tests/assemble/test_provenance_minimal_claims.py` |

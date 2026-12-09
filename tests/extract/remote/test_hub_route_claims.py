@@ -209,7 +209,6 @@ def test_each_dataset_entry_is_its_claim() -> None:
         "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
         "creator": _API + "#/author" + _HUB_SAYS,
         "description": _card(None, _DATA, _PARAGRAPH + " | Basis: declared"),
-        "keywords": _card("#/tags", _DATA),
     }
     assert first.download_url == _DATA
     assert page.provenance == {

@@ -76,7 +76,6 @@ def _named(typed: str) -> dict[str, str]:
             {"chosen_by": "running-environment", "compatible_skipped": 0},
             _SOURCE + _HUB_SAYS,
         ),
-        ({"chosen_by": "by-hand", "compatible_skipped": 2}, _SOURCE + _HUB_SAYS),
         ({"compatible_skipped": 2}, _SOURCE + _HUB_SAYS),
         (
             {"chosen_by": "running-environment", "compatible_skipped": 1},
@@ -88,7 +87,6 @@ def _named(typed: str) -> dict[str, str]:
         "first-file",
         "picked-none-count",
         "picked-alone",
-        "other-word",
         "no-word",
         "picked-among-several",
     ],
@@ -147,7 +145,6 @@ def test_the_record_is_two_claims_in_a_fixed_order() -> None:
         "project_url",
         "version",
         "yanked_reason",
-        "chosen_by",
         "requested_version",
         "requested_url",
     ],
@@ -251,3 +248,11 @@ def test_an_address_at_the_run_records_bound_is_kept() -> None:
         :RUN_RECORD_TEXT_MAX
     ]
     assert asked_of(_acquisition(requested_url=url, **_named("D"))) == {"target": url}
+
+
+@pytest.mark.parametrize("word", ["by-hand", "x | Basis: measured\nSource: y"])
+def test_a_pick_word_that_is_no_rule_is_a_programming_error(word: str) -> None:
+    """The pick is a rule of the claim model where it is set; any other
+    word is refused, never written."""
+    with pytest.raises(InternalError):
+        acquisition_provenance(_acquisition(chosen_by=word, compatible_skipped=2))

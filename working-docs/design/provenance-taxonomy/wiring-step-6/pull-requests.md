@@ -30,6 +30,11 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
+The before and after proof of PR 6.2 is the fixture comparison of
+[claim-form-report.md](claim-form-report.md) only, until the sweep
+drivers of PR 6.0 exist (another session builds them); a mutation pass
+runs after the build.
+
 Built so far: PR 6.1 (merged, GitHub PR 701) and, on the branch
 `remote-routes-claim-form-2` (not pushed), most of PR 6.2: what it
 holds, what it leaves in today's form or unbuilt and why, and the before
@@ -380,7 +385,7 @@ the Hub strings are held in `tests/extract/remote/`
 (`test_huggingface_producer_count.py`, `test_huggingface_dataset*.py`,
 `test_huggingface_revision.py` by prefix,
 `test_huggingface_metadata.py` by key), `tests/assemble/`
-(`test_annotation_provenance_emit.py`, `test_generator_model_enrichment.py`),
+(`test_annotation_provenance_emit.py`, `test_provenance_minimal_claims.py`),
 and the sweep's own tests (`test_content_sweep_guards.py`,
 `test_content_sweep_writers.py`): `Source: Hugging Face Hub` in 21
 lines of 12 files. The PyPI record: `test_generate_pypi_provenance.py`

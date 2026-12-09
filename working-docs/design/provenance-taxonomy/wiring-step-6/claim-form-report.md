@@ -139,8 +139,10 @@ the URL of the file fetched (Q6 C).
   ref are PR 6.3.
 - The local model card and GGUF routes that share
   `core/hub_dataset_id.py` keep `Method: hub_dataset_id`.
-- A dataset's `keywords` entry is still written by the reader (claim
-  form) and still dropped at assembly, as before.
+- A dataset's `keywords`: the Hub reader no longer writes an entry
+  (follow-up R4 of PR 701); the SBOM never held it, so no byte changes.
+- The PyPI record's pick rule (`chosen_by`) is a rule of the claim model
+  where it is set; another word is refused (follow-up R3).
 
 ## Inputs that lost every record
 

@@ -51,17 +51,20 @@ VERSION_FIELD: Final = "version"
 def _download_location(acquisition: Acquisition) -> claim.Claim:
     """The URL the file was downloaded from, which the index's answer lists
     (its own record), at the file's place in the answer's ``urls`` when
-    the record keeps it; picked for the running environment when other
-    wheels matched it too."""
+    the record keeps it; with its pick rule (*chosen_by*, a rule of the
+    claim model) when other wheels matched too.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *chosen_by* is not a
+            registered rule (:func:`~pitloom.core.legacy_entry.claim_entry`
+            refuses the claim).
+    """
     pointer: str | None = None
     if acquisition.url_index is not None:
         pointer = f"#/urls/{acquisition.url_index}/url"
     rule: str | None = None
-    if (
-        acquisition.chosen_by == claim.RULE_RUNNING_ENVIRONMENT
-        and acquisition.compatible_skipped
-    ):
-        rule = claim.RULE_RUNNING_ENVIRONMENT
+    if acquisition.compatible_skipped:
+        rule = acquisition.chosen_by
     return claim.Claim(
         field=DOWNLOAD_LOCATION_FIELD,
         source=claim.SourceRef(
