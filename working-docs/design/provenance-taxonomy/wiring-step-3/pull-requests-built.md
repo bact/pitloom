@@ -217,7 +217,7 @@ and the like) prepare or shape data: preparation nodes. Tests hold the
 table and the 12 to `onnx.defs`, and the test's table to the reader's.
 
 Proof. The sweep (155 runs, network blocked; rerun 2026-12-09 on the
-merge with `main` 058c0a1c): 40
+merge with `main` 51f218ee, after OP10): 40
 files differ, the 5 ONNX, 4 NumPy and the new fixture in four
 configurations each. `scripts/content_sweep/_cs_type_classes.py`:
 `type-not-observed` 36 runs (9 fixtures), `type-from-operator` 4 runs
