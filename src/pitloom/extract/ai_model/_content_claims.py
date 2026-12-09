@@ -11,8 +11,8 @@ count) are written in the claim form by
 :func:`~pitloom.core.legacy_entry.record_claim`. Every other value a reader
 records (a key of the file read as it is, a code looked up, a version
 decoded) is a typed claim printed as today's entry
-(:func:`model_claim`, :func:`record_key_claims`), until the output change
-of wiring step 3. Each facet is spelt here once.
+(:func:`model_claim`, :func:`record_key_claims`). Each facet is spelt here
+once.
 
 See also: :mod:`pitloom.core.legacy_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
@@ -34,22 +34,36 @@ from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 
 __all__ = [
     "ARCHIVE_FIELD",
+    "TECHNIQUE_FORMAT_IMPLIED",
+    "TECHNIQUE_LABEL_SUMMARY",
     "archive_contents_claim",
     "archive_member_count_claim",
     "array_length_claim",
     "content_source",
+    "cut_claim",
     "feature_count_claim",
+    "inferred_claim",
     "json_pointer",
     "keys_location",
     "measured_claim",
     "model_claim",
+    "pointer_location",
+    "record_format_implied",
     "record_key_claims",
+    "record_looked_up",
+    "record_measured_claim",
+    "record_model_claim",
     "tensor_sum_claim",
 ]
 
 #: The ``Field`` text of the archive's listing (``archive_contents``), an
 #: entry of today's form; the member count's claim has no location.
 ARCHIVE_FIELD = "ZIP archive structure"
+#: The technique of a value the format's rules imply (the shape of a
+#: tagger's output), no value of the file.
+TECHNIQUE_FORMAT_IMPLIED = "format-implied"
+#: The technique of a text composed from a model's labels.
+TECHNIQUE_LABEL_SUMMARY = "label-summary"
 
 
 def content_source(
@@ -75,6 +89,13 @@ def json_pointer(*parts: str) -> str:
     return "".join("/" + p.replace("~", "~0").replace("/", "~1") for p in parts)
 
 
+def pointer_location(part: str, *keys: str) -> str:
+    """Where the value at *keys* of the JSON document *part* (a member, an
+    attribute) is: the part, ``#`` and a JSON Pointer
+    (``config.json#/config/name``)."""
+    return f"{part}#{json_pointer(*keys)}"
+
+
 def model_claim(
     field: str,
     label: str,
@@ -92,6 +113,23 @@ def model_claim(
     if text is None:
         return claim, PLAIN_FORM
     return claim, LegacyForm(field=text)
+
+
+def record_model_claim(
+    provenance: dict[str, str],
+    field: str,
+    label: str,
+    location: str | tuple[str, ...] | None,
+    text: str | None = None,
+) -> None:
+    """Record :func:`model_claim` in *provenance* under *field*, as today's
+    entry.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    record_legacy_claim(provenance, *model_claim(field, label, location, text))
 
 
 def record_key_claims(
@@ -135,6 +173,77 @@ def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim
     )
 
 
+def record_measured_claim(
+    provenance: dict[str, str],
+    field: str,
+    source: cm.SourceRef,
+    technique: str,
+    form: LegacyForm,
+) -> None:
+    """Record in *provenance*, as today's entry of *form*, the claim that
+    Pitloom measured *field* from *source* by *technique*
+    (:func:`measured_claim`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    record_legacy_claim(provenance, measured_claim(field, source, technique), form)
+
+
+def record_looked_up(
+    provenance: dict[str, str],
+    field: str,
+    label: str,
+    location: str,
+    form: LegacyForm | None = None,
+) -> None:
+    """Record that *field* is the word for a code the file *label* stores
+    at *location* (``args/model``): looked up, not read as written. Today's
+    entry is *form*, else one that names the place with a dot.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    if form is None:
+        form = LegacyForm(field=location.replace("/", "."))
+    source = content_source(label, location)
+    record_measured_claim(provenance, field, source, cm.TECHNIQUE_CODE_LOOKUP, form)
+
+
+def record_format_implied(
+    provenance: dict[str, str], field: str, label: str, location: str, text: str
+) -> None:
+    """Record that *field* is what the format implies for the value the
+    file *label* holds at *location*, which states no such value; today's
+    entry has ``Field`` *text*.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.legacy_claim_entry`.
+    """
+    claim = inferred_claim(
+        field, content_source(label, location), TECHNIQUE_FORMAT_IMPLIED
+    )
+    record_legacy_claim(
+        provenance, claim, LegacyForm(field=text, method="derived_from_format")
+    )
+
+
+def inferred_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim Pitloom composed from what *source* holds, which states no
+    such value: ``sbom-tool``, ``synthesized``, ``inferred``."""
+    return cm.Claim(
+        field=field,
+        source=source,
+        asserter=cm.SBOM_TOOL,
+        method=cm.SYNTHESIZED,
+        technique=technique,
+        basis=cm.INFERRED,
+    )
+
+
 def tensor_sum_claim(source: cm.SourceRef) -> cm.Claim:
     """The parameter count as the sum of the elements of the tensor shapes
     read at *source*."""
@@ -168,6 +277,12 @@ def array_length_claim(
     return measured_claim(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
 
 
+def cut_claim(claim: cm.Claim) -> cm.Claim:
+    """*claim* for a value of which only the start is kept (``Change:
+    cut``)."""
+    return dataclasses.replace(claim, change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+
+
 def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     """The names of the members of the archive *label*, read from its
     listing: no location (what was listed is told by the field); *cut*:
@@ -175,7 +290,7 @@ def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     claim = stated_claim("properties.archive_contents", content_source(label))
     if not cut:
         return claim
-    return dataclasses.replace(claim, change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+    return cut_claim(claim)
 
 
 def archive_member_count_claim(label: str) -> cm.Claim:
