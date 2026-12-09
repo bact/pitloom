@@ -346,8 +346,12 @@ directory by what the file is, not by how its path was typed (a symbolic
 link, another letter case, macOS `/tmp` for `/private/tmp`), and each
 part is spelt as its directory lists it. On Linux and macOS a backslash
 can be part of a file name (`c\d.py`); it stays, and is not read as a
-separator. The escaping of a provenance string applies after the path is
-made.
+separator. The text is in Unicode normalisation form C (NFC) on every
+operating system, as an ID registry key is, so a name one file system
+stores decomposed (`e` and a combining accent) and another composed is
+one `Source`; two files of one Linux directory whose names differ only in
+that form share a `Source`. The escaping of a provenance string applies
+after the path is made.
 
 A file inside a wheel or an sdist is named as Pitloom's archive reader
 lists the member, not by this rule: with `/` between the parts, a member

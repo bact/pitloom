@@ -44,8 +44,7 @@ Built without a further ruling, as what the rule already means: never a
 is (spelling, else `(st_dev, st_ino)`, else `realpath`), not by how the
 path was typed; each part below the root is spelt as its directory lists
 it. That is what `pitloom.id_registry.keys.path_key(on_disk=True)` does:
-the two share `pitloom.core.path_below`, and differ in one step only (a
-registry key is NFC; a `Source` is not: Q2).
+the two share `pitloom.core.path_below`, and both write NFC (ruled, below).
 
 A name read from inside an archive is NOT covered by this rule and is not
 "kept exactly as stored" either: the archive reader
@@ -159,13 +158,8 @@ Tests of today's behaviour say "as built, owner to confirm".
   `corpus/README.md`); (c) none: the file name only. Only (b) and (c) do
   not depend on where the process runs. `loom model <file>` and
   `generate(<file>)` already write the file name only.
-- **Q2. Unicode form of the text** (`_as_written()`; today as the
-  directory lists it). A file stored `cafe\u0301.py` (NFD, as HFS+ and
-  some macOS tools store it) is `Source: cafe\u0301.py` there and
-  `caf\u00e9.py` on Linux for the same commit. Options: (a) NFC always, as
-  an ID registry key already is (`keys._nfc`): one text on every OS, but a
-  Linux directory holding both forms gets one `Source` for two files;
-  (b) as listed (today).
+- **Q2. Unicode form of the text: RULED 2026-12-10, "2A"**, see "Ruled:
+  the text is NFC" below. Open beside it: keeping the original form.
 - **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
   member is its `physical_path`, the raw stored name
   (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
@@ -182,6 +176,32 @@ Tests of today's behaviour say "as built, owner to confirm".
 - **Q7. Two names that differ only in case** (`README`, `readme`) are one
   file on a case-insensitive file system and two on Linux. Options: accept
   (today); a `WARNING:` when two scanned names fold alike.
+
+## Ruled: the text is NFC (Q2, 2026-12-10)
+
+Owner, 2026-12-10, answered "2A" to: "A. Always write NFC. Same text on
+every OS. The ID registry key is already NFC, so Source would agree with
+the key of the same file. Cost: two Linux files differing only in form
+would share a Source (very rare)."
+
+Built: `source_path` writes NFC (`pitloom.core.source_path._nfc`), inside
+the root and for a file name outside it. A file stored `cafe\u0301.py`
+(NFD, as HFS+ and some macOS tools store it) is `Source: caf\u00e9.py` on
+every OS, equal to the path of its registry key
+(`test_the_text_is_nfc_and_agrees_with_the_registry_key`, RAN). A lone
+surrogate (an undecodable byte of a name) has no composed form and stays
+(RAN). The stated cost holds: one Linux directory with both forms of a
+name gives one `Source` for two files.
+
+Not moved by this: `cwd_relative_label` (the `loom` labels) and
+`project_relative_or_fallback` callers write the text they are given.
+
+**Open item: the original on-disk form.** The owner also asked to keep
+it, for traceability: "the normalized form is used for search, the
+original form is used in case we need to find exact file in disk". Its
+shape is NOT ruled (a second key of the claim, a segment, only when it
+differs from the NFC text, which statements): not built. Today the
+on-disk form is not recorded where it differs from NFC.
 
 ## Not built (later steps)
 

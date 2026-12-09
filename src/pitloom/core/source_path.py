@@ -20,6 +20,7 @@ project-relative path the caller already holds).
 from __future__ import annotations
 
 import os
+import unicodedata
 from pathlib import PurePath
 
 from pitloom.core.path_below import anchored, below_root, on_disk_parts
@@ -41,10 +42,12 @@ def single_file_root() -> PurePath | None:
         return None
 
 
-def _as_written(text: str) -> str:
-    """The text of a ``Source`` for the path *text*: as the directory lists
-    it, in no Unicode normalisation form of its own."""
-    return text
+def _nfc(text: str) -> str:
+    """The text of a ``Source`` for the path *text*: in Unicode
+    normalisation form C, as an ID registry path key is, so one file has
+    one name on every file system. A lone surrogate (an undecodable byte
+    of a name) stays as it is."""
+    return unicodedata.normalize("NFC", text)
 
 
 def _last_part(path: PurePath) -> str:
@@ -57,8 +60,9 @@ def _last_part(path: PurePath) -> str:
 def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
     """*path* as a provenance ``Source`` names it. Never raises.
 
-    Below *root* (or *root* itself: :data:`NAMELESS`): the parts below it,
-    each spelt as its directory lists it, joined with ``/``. The root is
+    The text is NFC. Below *root* (or *root* itself: :data:`NAMELESS`):
+    the parts below it, each spelt as its directory lists it, joined with
+    ``/``. The root is
     matched as an ID registry path key matches its own
     (:func:`~pitloom.core.path_below.below_root`): *path* made absolute
     from the current directory and ``..`` collapsed lexically, the root
@@ -69,11 +73,11 @@ def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
     found = None if root is None else below_root(root, path)
     if found is not None:
         ancestor, parts = found
-        return _as_written("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
+        return _nfc("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
     lexical = anchored(path)
     if lexical is None:  # relative, and no current directory to take it from
         lexical = PurePath(os.path.normpath(path))
-    return _as_written(_last_part(lexical))
+    return _nfc(_last_part(lexical))
 
 
 def single_file_source(path: str | os.PathLike[str]) -> str:

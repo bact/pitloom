@@ -7,9 +7,8 @@
 read from disk. Below the root: its parts as listed, ``/``-joined; anywhere
 else: its name alone; never absolute, never a ``..``, never empty.
 
-Three behaviours are as built, owner to confirm: the root of a file given
-alone (the current directory), no Unicode normalisation of the text, and
-``.`` for a path with no last part.
+Two behaviours are as built, owner to confirm: the root of a file given
+alone (the current directory) and ``.`` for a path with no last part.
 
 See also: tests/id_registry/test_keys.py (the same mechanism as a registry
 path key, Windows spellings included).
@@ -29,6 +28,8 @@ from pitloom.core import file_identity
 from pitloom.core import source_path as sp
 from pitloom.core.path_below import below
 from pitloom.core.source_path import single_file_source, source_path
+from pitloom.id_registry import path_key
+from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform
 
@@ -155,13 +156,36 @@ def test_a_backslash_in_a_posix_file_name_stays(root: Path) -> None:
     assert source_path(outside, PurePath(root)) == "c\\d.py"
 
 
-def test_the_text_is_as_listed_in_no_normalisation_form(root: Path) -> None:
-    """As built, owner to confirm: a name stored decomposed is written
-    decomposed (an ID registry key is NFC)."""
+def test_the_text_is_nfc_and_agrees_with_the_registry_key(root: Path) -> None:
+    """A name stored decomposed is written composed, inside the root and
+    outside it, and is the path an ID registry keys the same file by (two
+    builders of one path: they must not drift)."""
     (root / _NFD).write_bytes(b"")
-    listed = next(n for n in os.listdir(root) if n not in ("src",))
-    assert source_path(root / _NFC, PurePath(root)) in (listed, _NFC)
-    assert source_path(root / listed, PurePath(root)) == listed
+    (root.parent / "other" / _NFD).write_bytes(b"")
+    listed = next(n for n in os.listdir(root) if n != "src")
+    if listed != _NFD:  # the file system stored another form: text level
+        # pylint: disable-next=protected-access
+        assert sp._nfc(_NFD) == _NFC
+    assert _NFD != _NFC
+    registry = make_registry(project_root=root)
+    for typed in (_NFD, _NFC, listed):
+        found = source_path(root / typed, PurePath(root))
+        assert found == _NFC
+        assert found == path_key(registry, root / typed, on_disk=True)
+    assert source_path(root.parent / "other" / _NFD, PurePath(root)) == _NFC
+    assert source_path(root / "src" / _NFD, PurePath(root)) == f"src/{_NFC}"
+
+
+@pytest.mark.parametrize(
+    "name", ["\udcff.py", "a\udce9b", "\ud800"], ids=["byte", "inside", "lone"]
+)
+def test_a_lone_surrogate_is_unchanged_and_does_not_raise(
+    root: Path, name: str
+) -> None:
+    """An undecodable byte of a file name (a lone surrogate in the text)
+    has no composed form: it stays, inside the root and outside it."""
+    assert source_path(root / "src" / name, PurePath(root)) == f"src/{name}"
+    assert source_path(root.parent / "other" / name, PurePath(root)) == name
 
 
 @pytest.mark.parametrize(
