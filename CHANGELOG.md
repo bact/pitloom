@@ -28,13 +28,21 @@ and this project adheres to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
   is not read as Pitloom's ([#683])
 - Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
-  with a run record in every SBOM ([#694])
+  with a run record in every SBOM; `schema = "pitloom/1"` is refused ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- `[over-cap]` takes its run-record setting as a variant: `dataset-hash-size`,
+  `model-extract-size`, `size-number-limit`, `reader-model-limit`,
+  `reader-field-limit` ([#694], [#728])
+- Claims are on a comment line `Metadata provenance/2:`, source outcomes on
+  `Source outcome/1:`; every renamed key: [changes since 0.25.2] ([#694], [#705])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
-- A model file not read, over `max-model-extract-bytes` or its reader not
-  run, records why as a source outcome in its provenance ([#705])
+- A model file over `max-model-extract-bytes` or a reader's limit, its reader
+  not run or its read failed, records a source outcome: `refused`, `partial`
+  or `failed` ([#705], [#728])
+- A wheel or sdist whose file name is not the one its metadata gives gets one
+  `INFO:` `[wheel-name-conflict]` (`/sdist`) ([#705], [#707])
 - Project-metadata provenance is written as claims, one per URL label used;
   readme, keywords and Python requirement get no entry, also after a merge ([#707])
 - A main package with no version has no `software_packageVersion`; stand-in
@@ -50,7 +58,8 @@ and this project adheres to
   key `[tool.pitloom.content-type] method`, argument `content_type_method`
   ([#712])
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
-  unknown-key warning names the key to use ([#712])
+  unknown-key warning names the key to use; `--content-type-method` exits 2
+  ([#712])
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched ([#715])
 - A Hub run's record states `hub_fetch_limit` and `hub_timeout`; an address
@@ -58,27 +67,27 @@ and this project adheres to
 - A PyPI URL over 2,048 characters or holding an invisible character is
   refused ([#715])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
-  `originator` ([#715], [#717])
+  `originator`, `dependency`, `locked_dependency` ([#715], [#717], [#721])
+- Provenance key renamed: a dependency's `originatedBy` to `author`,
+  `software_attributionText` to `attribution_text`; a model's `framework` is
+  gone ([#717], [#721])
 - AI model readers write their provenance as claims with a location in the
   file; no format version entry ([#717])
 - An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
   its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
-- Dependency provenance is written as claims under singular keys; a skipped
-  lock entry is a `partial` outcome; no version where none was found ([#721])
+- Dependency provenance is written as claims; a skipped lock entry is a
+  `partial` outcome; no version where none was found ([#721])
 - A dependency has no `declared_constraint` entry: no element holds its
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A name, version or dependency-version conflict candidate's `source` is a
+  claim string, under `conflict/1` still ([#725], [#731])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A model file over a reader's limit, or whose read failed, records a source
-  outcome in its provenance: `refused`, `partial` or `failed` ([#728])
 - A limit note has one form, `<what>, <unit> limit <n>`, the Hub's and a
-  wheel name's too ([#728])
-- The run record lists `reader_field_limit` and `reader_model_limit`, both
-  `fixed` ([#728])
-- A model reader's `[over-cap]` line takes its setting as a variant:
-  `[over-cap/reader-model-limit]`, `[over-cap/reader-field-limit]` ([#728])
+  wheel name's too; the run record lists `reader_field_limit`,
+  `reader_model_limit` as `fixed` ([#728])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is written with no conflict ([#732])
 - With no other version, the SBOM has none, with one `INFO:`
@@ -101,9 +110,12 @@ and this project adheres to
 [#715]: https://github.com/bact/pitloom/pull/715
 [#717]: https://github.com/bact/pitloom/pull/717
 [#721]: https://github.com/bact/pitloom/pull/721
+[#725]: https://github.com/bact/pitloom/pull/725
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
+[#731]: https://github.com/bact/pitloom/pull/731
 [#732]: https://github.com/bact/pitloom/pull/732
+[changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
 

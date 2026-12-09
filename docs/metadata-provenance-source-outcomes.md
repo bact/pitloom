@@ -13,10 +13,14 @@ provenance annotations and the claim form,
 [the run record](metadata-provenance-run-record.md), and
 [AI model scan limits, size and count caps](ai-model-scan-limits-caps.md).
 
-
-An AI model file that Pitloom did not read, or did not read in full, says
-why in the model's provenance, in a source outcome. Two kinds are listed by
-their file, format and hashes only, by a choice of the run:
+An AI model file that Pitloom did not read, or did not read in full, found
+in a project directory, a wheel or a Git URL's checkout, or named by
+`loom model FILE`, says why in the model's provenance, in a source outcome.
+A model file in an sdist is not scanned at all: it is a `software_File`
+with its hashes, with no `ai_AIPackage` and no source outcome (see
+[which scans apply which
+limits](ai-model-scan-limits.md#which-scans-apply-which-limits)). Two kinds
+are listed by their file, format and hashes only, by a choice of the run:
 
 - a model file in a wheel larger than `max-model-extract-bytes`
   (`--max-model-extract-bytes`; the run record's setting
@@ -123,9 +127,11 @@ the record's `Note: wheel name, character limit 255`. For a file of a Git
 URL's repository, its path in the
 repository, and `Container` the repository's URL as cloned, without its
 user information or a secret parameter's value. So two
-files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
-was read still name it by its file name alone; they take the path and
-`Container` in a later release.
+files `a/m.gguf` and `b/m.gguf` give two records. The claims of a model
+file read from a wheel or a Git URL's checkout name it the same way, by its
+path and `Container`. A model file of a local project directory, or named
+by `loom model FILE`, is named by its file name alone, in its claims and
+in its source outcome.
 
 `Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
 read the source and left out or cut a part, or could not use an entry) or

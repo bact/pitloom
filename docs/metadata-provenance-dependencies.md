@@ -98,6 +98,12 @@ no `dependency` entry. In both cases its `primary_purpose` (`library`) is
 told by the file name's suffix (`Method: synthesized`, `Technique:
 library-file-suffix`, `Basis: inferred`).
 
+Such packages come from the wheel routes (`loom wheel`, `embed-wheel`) and
+from the Hatchling build hook, which looks at the files the build selects.
+`loom project` and the library's `generate_project_sbom()` on a project
+directory do not add them: there the shared library is a file only, so a
+Source SBOM and the hook's Build SBOM of one directory differ here.
+
 ## A lock entry that cannot be used
 
 A lock entry with no registry pin to record (a directory, path, VCS or URL

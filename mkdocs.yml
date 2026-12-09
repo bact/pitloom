@@ -61,6 +61,7 @@ nav:
       - Metadata provenance, authors: metadata-provenance-authors.md
       - Metadata provenance, project metadata: metadata-provenance-project.md
       - Metadata provenance, dependencies: metadata-provenance-dependencies.md
+      - Metadata provenance, changes since 0.25.2: metadata-provenance-changes.md
       - Reading values back: metadata-reading-back.md
       - Messages and codes: messages.md
       - Message codes:
