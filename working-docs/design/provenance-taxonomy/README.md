@@ -8,6 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Provenance taxonomy: the claim model
 
+On one page, for a first read: [summary.md](summary.md).
+
 See also: [asserter.md](asserter.md) (with
 [asserter-licence.md](asserter-licence.md) for the licence field, its
 points in [asserter-licence-points.md](asserter-licence-points.md) and
@@ -40,6 +42,8 @@ step 7, licences),
 step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
+[rulings-2026-12-09-late.md](rulings-2026-12-09-late.md) (four late rulings
+of 2026-12-09, ruled, not built),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
 built, the rulings of 2026-12-03 and what they leave to reconcile),
 [reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
@@ -47,8 +51,8 @@ built, the rulings of 2026-12-03 and what they leave to reconcile),
 [reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md) (what
 those rulings leave to the plan; the thresholds and rule X, ruled
 2026-12-05 after the sweep),
-[talk-outline.md](talk-outline.md) (material for slides, each part
-marked stable, ruled or open),
+[talk-outline.md](talk-outline.md) (a 12-minute talk on the model,
+slides with speaker notes),
 [alignment.md](alignment.md) (the model in PROV-O, SOSA, SSN and SIO;
 ODRL for licence claims),
 [vocabularies-considered.md](vocabularies-considered.md) and
@@ -285,6 +289,7 @@ mapping targets; none is written into an SBOM.
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
+| `Eligibility-Rule` | the rule by which a candidate was shut out before any selection (`not-comparable`); JSON key `eligibility_rule`; on a candidate `Rule` and `Reason` are the claim's own (ruled 2026-12-09, step 8 Q13-b: A; ruled, not built) | (new) |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
 A one-line key is the JSON key with `_` written as `-` and each word
