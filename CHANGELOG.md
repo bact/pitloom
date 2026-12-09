@@ -90,6 +90,8 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
+- Any pyproject-metadata warning (a multi-line description, ...) is a coded
+  `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -104,6 +106,7 @@ and this project adheres to
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
 [#732]: https://github.com/bact/pitloom/pull/732
+[#734]: https://github.com/bact/pitloom/pull/734
 
 ## [0.25.2] - 2026-12-03
 
