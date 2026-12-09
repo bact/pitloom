@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.field_origin import FieldOrigin, backend_tool
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
 from pitloom.extract._core_metadata import (
     archive_metadata_source,
@@ -31,7 +31,7 @@ from pitloom.extract._core_metadata import (
     folder_metadata_source,
 )
 from pitloom.extract._core_metadata_license import core_metadata_licence_origin
-from pitloom.extract._license_entries import stated_licence_entry
+from pitloom.extract._license_entries import stated_claim, stated_licence_entry
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_LICENSE_KEY,
     pyproject_licence_entry,
@@ -151,7 +151,9 @@ def test_a_project_table_is_the_claim_of_its_source(
             f"Field: project.license | Method: licenseid_detection | {TOOL}"
         )
     else:
-        assert _facets(claim) == _STATED
+        # The hook's stated claim names Hatchling, which is not printed.
+        tool = backend_tool("hatchling") if route is _hook_route else None
+        assert _facets(claim) == (*_STATED[:-1], tool)
         assert entry.endswith(f"Field: {location}")
 
 
@@ -264,16 +266,19 @@ def test_the_manifest_writers_name_one_source() -> None:
 
 
 def test_the_hook_writers_name_one_source() -> None:
-    """The hook's licence writer and its writer of every other field name
-    one source for one key."""
+    """The hook's licence writer and its writer of every other field make
+    one claim for one key: the source, and Hatchling in ``Tool``, which
+    today's licence entry does not write."""
     for key in ("license", "license.text", "classifiers"):
         origin = _licence_origin(key)
-        assert origin.ref == _hatch_claim("license", f"project.{key}").source
+        hatch = _hatch_claim("license", f"project.{key}")
+        assert stated_claim(origin) == hatch
+        assert hatch.tool is not None and hatch.tool.startswith("hatchling ")
         assert stated_licence_entry(origin) == (
             f"Source: Hatchling build backend | Field: project.{key}"
         )
     at_file = _licence_origin("license.file", field=PROJECT_LICENSE_KEY)
-    assert at_file.ref.location == "project.license.file"
+    assert stated_claim(at_file) == _hatch_claim("license", "project.license.file")
     assert stated_licence_entry(at_file) == (
         "Source: Hatchling build backend | Field: project.license"
     )

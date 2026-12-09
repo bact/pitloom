@@ -132,10 +132,11 @@ def _hatch_urls_entry(urls: dict[str, str]) -> str:
 
 def _licence_origin(key: str, *, field: str | None = None) -> LicenceOrigin:
     """The origin of a licence Hatchling resolved from ``project.<key>``,
-    in memory (a source of the kind ``build-backend``); *field* is today's
-    ``Field`` text where it differs from the key."""
+    in memory (a source of the kind ``build-backend``, Hatchling in
+    ``Tool``, as :func:`_hatch_claim`); *field* is today's ``Field`` text
+    where it differs from the key."""
     source = origin_source(_hatch_origin(key), cm.KIND_BUILD_BACKEND)
-    return LicenceOrigin(source, field=field)
+    return LicenceOrigin(source, field=field, tool=backend_tool("hatchling"))
 
 
 def _hatchling_field_declared(core: Any, project_key: str) -> bool:
@@ -226,7 +227,7 @@ def _stated_origin(core: Any, expression: str | None) -> LicenceOrigin:
     the manifest's claim at ``project.license.file``, which today's entry
     names by the key ``project.license``."""
     key = _license_field(core, expression)
-    if expression is not None or key != "license":
+    if key != "license":
         return _licence_origin(key)
     raw = _license_table(core)
     if raw is None or not raw.get("file"):
