@@ -31,16 +31,16 @@ and this project adheres to
   with a run record in every SBOM; `schema = "pitloom/1"` is refused ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
-- `[over-cap]` takes its run-record setting as a variant: `dataset-hash-size`,
-  `model-extract-size`, `size-number-limit`, `reader-model-limit`,
-  `reader-field-limit` ([#694], [#728])
+- At `detail = "full"` the comment line holds only the entries `minimal`
+  keeps; the others are in the Annotation only ([#694])
+- An `[over-cap]` line takes its run-record setting as a variant:
+  `dataset-hash-size`, `model-extract-size`, `size-number-limit` ([#694])
 - Claims are on a comment line `Metadata provenance/2:`, source outcomes on
   `Source outcome/1:`; every renamed key: [changes since 0.25.2] ([#694], [#705])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
-- A model file over `max-model-extract-bytes` or a reader's limit, its reader
-  not run or its read failed, records a source outcome: `refused`, `partial`
-  or `failed` ([#705], [#728])
+- A model file not read, over `max-model-extract-bytes` or its reader not
+  run, records why as a source outcome in its provenance ([#705])
 - A wheel or sdist whose file name is not the one its metadata gives gets one
   `INFO:` `[wheel-name-conflict]` (`/sdist`) ([#705], [#707])
 - Project-metadata provenance is written as claims, one per URL label used;
@@ -68,9 +68,9 @@ and this project adheres to
   refused ([#715])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
   `originator`, `dependency`, `locked_dependency` ([#715], [#717], [#721])
-- Provenance key renamed: a dependency's `originatedBy` to `author`,
-  `software_attributionText` to `attribution_text`; a model's `framework` is
-  gone ([#717], [#721])
+- Renamed provenance keys: a dependency's `originatedBy` to `author`,
+  `software_attributionText` to `attribution_text`; no model `framework`
+  ([#717], [#721])
 - AI model readers write their provenance as claims with a location in the
   file; no format version entry ([#717])
 - An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
@@ -81,13 +81,18 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A bundled library's provenance is `name` and `primary_purpose` claims, no
+  longer a `package` note ([#721])
 - A name, version or dependency-version conflict candidate's `source` is a
   claim string, under `conflict/1` still ([#725], [#731])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A limit note has one form, `<what>, <unit> limit <n>`, the Hub's and a
-  wheel name's too; the run record lists `reader_field_limit`,
-  `reader_model_limit` as `fixed` ([#728])
+- A model file over a reader's limit, or whose read failed, records a source
+  outcome in its provenance: `refused`, `partial` or `failed` ([#728])
+- A model reader's limits are `[over-cap/reader-model-limit]`,
+  `[over-cap/reader-field-limit]` ([#728])
+- One limit note form, `<what>, <unit> limit <n>` (Hub, wheel name too); the
+  run record lists `reader_field_limit`, `reader_model_limit` as `fixed` ([#728])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is written with no conflict ([#732])
 - With no other version, the SBOM has none, with one `INFO:`

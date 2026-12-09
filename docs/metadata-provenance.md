@@ -237,7 +237,10 @@ Basis: detected`.
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
 `Reason` is a short code, never free text. A reason is paired with the
-[run-record](metadata-provenance-run-record.md#the-run-record) setting that caused it, where there is one:
+[run-record](metadata-provenance-run-record.md#the-run-record) setting that
+caused it, where there is one.
+The table lists the reasons this version can write, plus two it registers
+but does not write, marked so:
 
 | `Reason` | Setting | Meaning |
 | --- | --- | --- |
@@ -253,7 +256,8 @@ Basis: detected`.
 | `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `entry-unusable` | -- | An entry of a lock or pin file that cannot be used (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
-| `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
+| `download-network-failed` | -- | The code of the `WARNING:` that said why. |
+| `lfs-pointer`, `download-timeout` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
 
 A reason over a setting's limit is `over-` and the setting's name, and the
 `WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
