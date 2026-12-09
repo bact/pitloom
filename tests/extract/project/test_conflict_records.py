@@ -15,11 +15,14 @@ See also: ``tests/core/test_field_conflict.py`` (the record and its
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
+from pitloom.core.creation import CreationMetadata
 from pitloom.core.field_conflict import (
     FieldConflict,
     UntypedConflict,
@@ -290,3 +293,73 @@ def test_three_sources_of_a_version_are_one_record() -> None:
         "MIT",
         "BSD-3-Clause",
     ]
+
+
+def _conflict_statements(sbom: str) -> dict[str, list[tuple[str, str]]]:
+    """``field -> (value, source)`` of each candidate, for every conflict
+    Annotation of *sbom*; each candidate is ``declared``."""
+    found: dict[str, list[tuple[str, str]]] = {}
+    for element in json.loads(sbom)["@graph"]:
+        statement = json.loads(element.get("statement", "{}"))
+        if statement.get("kind") != "conflict":
+            continue
+        assert statement["schema"].endswith("/provenance/conflict/1")
+        assert {c["role"] for c in statement["candidates"]} == {"declared"}
+        assert statement["field"] not in found  # one Annotation per field
+        found[statement["field"]] = [
+            (c["value"], c["source"]) for c in statement["candidates"]
+        ]
+    return found
+
+
+_PY_CLAIM = (
+    "Source: setup.py | Kind: manifest | Location: %s | Asserter: originator | "
+    "Method: parsed | Technique: call-keyword | Basis: declared"
+)
+_CFG_CLAIM = (
+    "Source: setup.cfg | Kind: manifest | Location: metadata.%s | "
+    "Asserter: originator | Basis: declared"
+)
+_PY_LICENCE = "Source: setup.py | Field: setup(license=...)"
+_CFG_LICENCE = "Source: setup.cfg | Field: metadata.license"
+_EGG_INFO = "sampleproject_setuptools_installed_conflict.egg-info"
+
+
+def test_the_sbom_writes_each_conflict_as_before() -> None:
+    """The ``conflict/1`` statement of every conflict held, typed or not,
+    of one comparison or two: the candidates, their order and their
+    ``source`` text, the same in a second run."""
+    created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+    one = _FIXTURES / "setuptools-conflict"
+    two = _FIXTURES / "setuptools-installed-conflict"
+    sbom = generate_project_sbom(two, creation_metadata=created)
+    assert sbom == generate_project_sbom(two, creation_metadata=created)
+    assert _conflict_statements(sbom) == {
+        "version": [
+            ("2.0.0", _PY_CLAIM % "version"),
+            ("1.0.0", _CFG_CLAIM % "version"),
+            (
+                "3.0.0",
+                "Source: PKG-INFO | Kind: core-metadata | Location: Version | "
+                f"Container: {_EGG_INFO} | Asserter: originator | Basis: declared",
+            ),
+        ],
+        "license": [
+            ("Apache-2.0", _PY_LICENCE),
+            ("MIT", _CFG_LICENCE),
+            ("BSD-3-Clause", f"Source: {_EGG_INFO} | File: PKG-INFO"),
+        ],
+    }
+    assert _conflict_statements(
+        generate_project_sbom(one, creation_metadata=created)
+    ) == {
+        "name": [
+            ("sampleproject-setuptools-conflict", _PY_CLAIM % "name"),
+            ("sampleproject-setuptools-conflict-cfg", _CFG_CLAIM % "name"),
+        ],
+        "version": [
+            ("2.0.0", _PY_CLAIM % "version"),
+            ("1.0.0", _CFG_CLAIM % "version"),
+        ],
+        "license": [("Apache-2.0", _PY_LICENCE), ("MIT", _CFG_LICENCE)],
+    }

@@ -187,13 +187,12 @@ def source_order_conflict(
     record breaks no rule of
     :func:`~pitloom.core.claim.conflict_problems` and its ``conflict/1``
     candidates are the two sides as written (a claim facet a candidate has
-    no place for would be lost). Otherwise, and for a licence (its two
-    slots have no status for one licence that stands over another by an
-    order, and its entries are not claims), an :class:`UntypedConflict`.
+    no place for would be lost). Otherwise an :class:`UntypedConflict`;
+    so for a licence, whose slots are not the field's name (its record
+    breaks a rule: no status is defined for one licence that stands over
+    another by an order) and whose entries are not claims.
     """
     untyped = UntypedConflict((_as_written(kept), _as_written(dropped)))
-    if field == cm.LICENSE_FIELD:
-        return untyped
     record = _source_order_record(field, kept, dropped)
     if record is None or cm.conflict_problems(record):
         return untyped
@@ -202,27 +201,14 @@ def source_order_conflict(
     return record
 
 
-def _standing(record: cm.ConflictRecord) -> tuple[cm.Candidate, ...]:
-    """The candidates of *record* that fill a slot."""
-    found: list[cm.Candidate] = []
-    for candidate in record.candidates:
-        if candidate.status != cm.PASSED_OVER:
-            found.append(candidate)
-    return tuple(found)
-
-
 def _joined(last: FieldConflict, new: FieldConflict) -> cm.ConflictRecord | None:
     """*last* and *new* as one record: the candidates of *last*, then those
     of *new* it has not. ``None`` unless both are typed records of one
-    field with the same candidates standing by the same rules, and the
-    record of both breaks no rule."""
+    field with the same rules and the record of both breaks no rule (a
+    second candidate ``selected`` in a slot does)."""
     if isinstance(last, UntypedConflict) or isinstance(new, UntypedConflict):
         return None
-    if (last.field, _standing(last), last.rules) != (
-        new.field,
-        _standing(new),
-        new.rules,
-    ):
+    if (last.field, last.rules) != (new.field, new.rules):
         return None
     candidates = list(last.candidates)
     for candidate in new.candidates:
@@ -238,10 +224,10 @@ def with_conflict(
     held: tuple[FieldConflict, ...], new: FieldConflict
 ) -> tuple[FieldConflict, ...]:
     """*held*, the conflicts of one field, with *new* after them. One held
-    already is not held twice. A typed record whose standing candidate and
-    rule are those of the last one held adds its other candidates to that
-    record (one record of every candidate of one selection); any other
-    conflict is held apart, so no record is given a second winner."""
+    already is not held twice. A typed record whose winner and rule are
+    those of the last one held adds its other candidates to that record
+    (one record of every candidate of one selection); any other conflict
+    is held apart, so no record is given a second winner."""
     if new in held:
         return held
     if held:

@@ -190,7 +190,9 @@ def test_a_side_that_is_not_one_claim_keeps_the_conflict_untyped(
 
 
 def test_a_licence_conflict_is_not_typed() -> None:
-    """Two claims that would make a record for any other field."""
+    """Two claims that would make a record for any other field: a
+    licence's slot is not the field's name, and no status is defined for
+    a licence kept over another by an order."""
     kept = _side("MIT", dataclasses.replace(_PY, field="license"))
     dropped = _side("Apache-2.0", dataclasses.replace(_CFG, field="license"))
     assert isinstance(source_order_conflict("name", kept, dropped), cm.ConflictRecord)

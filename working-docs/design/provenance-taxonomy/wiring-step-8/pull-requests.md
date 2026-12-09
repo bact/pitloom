@@ -183,6 +183,14 @@ fixtures. The sweep ends with status 2: its base-coverage check of
 `authors`, `urls`, `readme`, `keywords`, `requires_python` (the classes
 of PR 4.2) finds no base entry since #707. The scratch inputs were not
 run (no `make_scratch.py` in the repository).
+A seeded change (winner and loser swapped, the print guard off) on
+the three `*conflict*` project inputs gives 16 unexplained differences.
+Mutation, by hand: 25 changes to the builder, the join, the printer
+and the two sites, 24 caught by the tests; the one not caught is
+equivalent (an entry of several claims is also refused by the print
+guard). Not run: Python 3.10, Windows and macOS (Linux, Python 3.13
+only); `scripts/manual_cli_checks` beyond `1` and `S1` (`2` and `18`
+build a project; the `M/project/*` cells include `--trust-model-files`).
 
 ## Docs, skills, CHANGELOG, catalogue
 
