@@ -338,6 +338,19 @@ def _views(text: str) -> None:
 #: The first size of the short text, and the most it grows to.
 _FIRST = 1 << 10
 _LAST = 1 << 20
+#: The (shape, view index) pairs whose scan is in C and stays under the
+#: floor even at 1 MiB: their check is only that the 16 MiB run takes under
+#: 320 ms; every other pair must be timed (tests/_linear_time.py).
+_UNDER_THE_FLOOR = frozenset(
+    {
+        ("late-scheme", 0),
+        ("requirement-space", 1),
+        ("requirement-space", 2),
+        ("requirement-bracket", 1),
+        ("requirement-bracket", 2),
+        ("requirement-extras", 2),
+    }
+)
 
 
 @pytest.mark.parametrize("name", list(_SHAPES), ids=list(_SHAPES))
@@ -345,11 +358,9 @@ def test_each_view_is_linear(name: str) -> None:
     """For each view, 16 times the text takes about 16 times as long,
     never 256 (a quadratic scan), the short text sized by the clock from
     1 KiB up (tests/_linear_time.py)."""
-    for view in _VIEWS:
-        # A scan in C (find_urls on a late scheme; a view on a run of
-        # spaces) stays under the floor even at 1 MiB: its check is then
-        # only that the 16 MiB run takes under 320 ms.
-        assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST, floor_ok=True)
+    for index, view in enumerate(_VIEWS):
+        floor_ok = (name, index) in _UNDER_THE_FLOOR
+        assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST, floor_ok=floor_ok)
 
 
 @pytest.mark.skipif(_COVERED, reason="a coverage tracer slows the scan many times")

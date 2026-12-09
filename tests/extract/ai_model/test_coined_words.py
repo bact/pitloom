@@ -16,10 +16,12 @@ attribute, a method call on the field such as ``domain.append``, a
 passed as ``properties=`` or ``hyperparameters=``, a module-level string
 constant or tuple of the same module named in any of those, and a coined
 word written as a literal anywhere (a table, a ``return``). What it does
-not see: a value passed through a function's default argument, a constant
-imported from another module (other than the table's), an ``Enum`` value,
-a value returned by a call, a table indexed at run time, a module outside
-the scope. It is a guard against the shapes readers used, not a proof.
+not see: a value passed through a function's default argument, a
+function-local variable, a class attribute (``self.K``), a ``**{...}``
+spread, a module tuple mixing strings and numbers, a constant imported
+from another module (other than the table's), an ``Enum`` value, a value
+returned by a call, a table indexed at run time, a module outside the
+scope. It is a guard against the shapes readers used, not a proof.
 
 See also: test_onnx_type.py (the ONNX-ML table),
 tests/test_provenance_builders_lint.py (the same kind of source scan).
@@ -301,10 +303,10 @@ def test_the_scan_reaches_the_readers_outside_the_folder_and_the_core() -> None:
         'def f():\n    return "linear model"',
         'meta.domain.append("text classification")',
         'PARAMETER_COUNT_KEY = "parameters"',
-        'meta = Meta(properties={"format_detail": "raw pickle"})',
-        'meta = Meta(hyperparameters={"k": "product quantization"})',
+        'meta = Meta(properties={"format_detail": "bespoke thing"})',
+        'meta = Meta(hyperparameters={"k": "bespoke thing"})',
         '_KIND = "label_sequence"\noutputs = [{"name": _KIND}]',
-        '_TYPES = ("linear model",)\nmeta = Meta(type_of_model=_TYPES)',
+        '_TYPES = ("bespoke thing",)\nmeta = Meta(type_of_model=_TYPES)',
     ],
     ids=[
         "keyword",

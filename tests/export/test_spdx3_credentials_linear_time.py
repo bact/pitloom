@@ -31,8 +31,9 @@ _REFUSE = CredentialPolicy(refuse=True)
 #: Each long value holding no credential: the field holding it, its text of
 #: about *n* characters, the most the short size grows to (a run of 5 ms or
 #: more there), and whether it is too fast to time even so: the ``@`` run
-#: ends at its first word, in constant time, so its check is only that the
-#: run at sixteen times takes under 320 ms.
+#: is scanned in linear time but fast (about 0.4 ms at 200k characters,
+#: 6.4 ms at 3.2M), under the floor at the short size, so its check is only
+#: that the run at sixteen times takes under 320 ms.
 _LONG: dict[str, tuple[str, Callable[[int], str], int, bool]] = {
     "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 160_000, False),
     "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000, True),
