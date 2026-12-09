@@ -29,10 +29,10 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import (
     PROVENANCE_SEGMENT_KEYS,
     parse_provenance_value,
+    provenance_json_text,
     provenance_note,
     provenance_segment,
     provenance_source,
-    provenance_value,
     sanitize_provenance_text,
     unescape_provenance_value,
 )
@@ -42,22 +42,31 @@ from pitloom.core.untrusted_text import escape_display_controls
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("a|b||c", "a/b//c"),
+        ("a|b||c", "a\\u007cb\\u007c\\u007cc"),
         ("a;b,c:d", "a;b,c:d"),  # documented: left as they are
-        ("a\nb\rc\td", "a\nb\rc\td"),  # the comment writer and JSON escape them
+        ("a\nb\rc\td", "a\\u000ab\\u000dc\td"),  # one line; TAB kept
         ("a\x00b", "a\\u0000b"),
         ("a\x85b", "a\\u0085b"),  # C1
         ("a\u202eb", "a\\u202eb"),
         ("a\u2028b", "a\\u2028b"),
         ("\udcff.gguf", "\\udcff.gguf"),  # os.fsdecode(b"\xff.gguf")
-        ("x|\u202e\udcff\ud800", "x/\\u202e\\udcff\\ud800"),
+        ("x|\u202e\udcff\ud800", "x\\u007c\\u202e\\udcff\\ud800"),
     ],
-    ids=["pipe", "kept-punct", "kept-ws", "nul", "c1", "rlo", "u2028", "lone", "all"],
+    ids=["pipe", "kept-punct", "line-ends", "nul", "c1", "rlo", "u2028", "lone", "all"],
 )
 def test_sanitize_provenance_text(text: str, expected: str) -> None:
     shown = sanitize_provenance_text(text)
     assert shown == expected
     shown.encode("utf-8")  # always writable
+
+
+@pytest.mark.parametrize(
+    ("text", "written"),
+    [("a|b", "a|b"), ("a\nb\\c", "a\nb\\c"), ("a\u202eb", "a\\u202eb")],
+    ids=["pipe", "line-end-backslash", "rlo"],
+)
+def test_provenance_json_text_keeps_the_value(text: str, written: str) -> None:
+    assert provenance_json_text(text) == written
 
 
 @pytest.mark.parametrize(
@@ -195,7 +204,7 @@ def test_a_note_is_read_back_as_one_note(texts: list[str], written: str) -> None
 #: white space.
 _HOSTILE = [
     "a|b", "a/b", "a\\u007cb", "a%b", "a||b", "|", "a|", "|a",
-    "a: b", "a\nb", "a ", "ä",
+    "a: b", "a\nb", "a ", "\N{LATIN SMALL LETTER A WITH DIAERESIS}",
 ]  # fmt: skip
 _READ_AS = {"label": "source", "file": "file", "value": "location"}
 
@@ -219,12 +228,12 @@ def test_hostile_values_stay_apart_and_read_back(where: str) -> None:
         ("a\\u007cb", "a\\\\u007cb"),  # the escape's own text
         ("a\\b", "a\\\\b"),
         (" a\t", "\\u0020a\\u0009"),
-        ("　", "\\u3000"),  # all white space
+        ("\N{IDEOGRAPHIC SPACE}", "\\u3000"),  # all white space
     ],
     ids=["pipe", "own-escape", "backslash", "ends", "all-space"],
 )
 def test_provenance_value_round_trips(text: str, written: str) -> None:
-    assert provenance_value(text) == written
+    assert sanitize_provenance_text(text) == written
     assert unescape_provenance_value(written) == text
 
 
@@ -233,7 +242,7 @@ def test_every_end_space_reads_back() -> None:
     and read back; a display control among them stays the sanitiser's
     escape."""
     spaces = [chr(c) for c in range(0x110000) if chr(c).isspace()]
-    assert " " in spaces and " " in spaces  # not vacuous
+    assert "\u2028" in spaces and " " in spaces  # not vacuous
     for char in spaces:
         text = provenance_segment("Source: m", "Field", char)
         assert parse_provenance_value(text)["location"] == (

@@ -90,8 +90,8 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
-- A `|` in a file name no longer reads as `/` in a legacy provenance entry:
-  `|` in the comment, as named in the statement ([#NNN])
+- A `|` in a file or key name no longer reads as `/` in provenance: written
+  `\u007c` in the one-line form, as named in the JSON form ([#736])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -106,6 +106,7 @@ and this project adheres to
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
 [#732]: https://github.com/bact/pitloom/pull/732
+[#736]: https://github.com/bact/pitloom/pull/736
 
 ## [0.25.2] - 2026-12-03
 

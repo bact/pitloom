@@ -37,11 +37,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
-from pitloom.core.provenance import (
-    ProvenanceConfig,
-    provenance_value,
-    sanitize_provenance_text,
-)
+from pitloom.core.provenance import ProvenanceConfig, sanitize_provenance_text
 from pitloom.extract._license_change import normalization_notes
 from pitloom.extract._license_classify import tag_license_normalization
 from pitloom.extract._license_detect import license_candidates_from_members
@@ -261,12 +257,7 @@ def _check(
     assert any(entry[1] == field for entry in shape), (field, shape)
     # The hostile run adds no key to any entry, and loses none.
     assert provenance_shape(sbom) == shape
-    texts = provenance_texts(sbom)
-    # Today's form writes a "|" as |; the claim form still as "/".
-    shown = provenance_value(hostile)
-    if not any(shown in text for text in texts):
-        shown = sanitize_provenance_text(hostile)
-    assert_escaped(texts, shown)
+    assert_escaped(provenance_texts(sbom), sanitize_provenance_text(hostile))
 
 
 @pytest.mark.parametrize("hostile", _NAMES)
@@ -297,7 +288,7 @@ def test_hostile_archive_file_name_reaches_no_provenance(
     texts = provenance_texts(build(tmp_path / "hostile", hostile))
     assert any("copyright_notice_lines" in text for text in benign), benign
     assert texts == benign
-    assert not any(provenance_value(hostile) in text for text in texts)
+    assert not any(sanitize_provenance_text(hostile) in text for text in texts)
 
 
 @pytest.mark.parametrize("hostile", _CFG_NAMES)
@@ -333,7 +324,7 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
     hostile_sources = sources(hostile)
     assert len(benign) == 4
     assert keys_of(hostile_sources) == keys_of(benign)
-    assert_escaped(hostile_sources, provenance_value(hostile))
+    assert_escaped(hostile_sources, sanitize_provenance_text(hostile))
 
 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
@@ -343,7 +334,7 @@ def test_hostile_licence_text_in_normalized_from(hostile: str) -> None:
     note = tag_license_normalization(base, f"mit {hostile}", "MIT", None)
     assert keys_of([note]) == keys_of([benign])
     assert "normalized-from" in keys_of([note])[0]
-    assert_escaped([note], provenance_value(f"mit {hostile}"))
+    assert_escaped([note], sanitize_provenance_text(f"mit {hostile}"))
 
 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
@@ -366,7 +357,7 @@ def test_hostile_licence_text_in_resolution_keys(hostile: str) -> None:
     benign = normalization_notes("Apache2", "Apache-2.0", benign_answer)
     assert keys_of([f"Source: x{notes}"]) == keys_of([f"Source: x{benign}"])
     assert "resolution-1" in keys_of([f"Source: x{notes}"])[0]
-    assert_escaped([notes], provenance_value(f"Apache2 {hostile}"))
+    assert_escaped([notes], sanitize_provenance_text(f"Apache2 {hostile}"))
 
 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)

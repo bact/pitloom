@@ -113,12 +113,15 @@ includes `"comment"`, the default `"both"` does):
 }
 ```
 
-In a value of this form, a `|` is written `|` and a backslash `\\`,
-so no value adds a segment and two names never read alike (`src/a|b.py`
-reads `src/a|b.py`, apart from `src/a/b.py`); white space at either
-end of a value is written as its `\uXXXX` too. The `legacy` map of the
-statement holds each value as read (`src/a|b.py`); a control character
-stays escaped in both
+Both one-line forms, this one and the claim string below, write a value
+the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
+line break as `\u000a` or `\u000d`, and white space at either end
+of a value as its `\uXXXX`. So no value adds a segment, the text is
+one line, and two names never read alike: the files `src/a|b.py` and
+`src/a/b.py` are written `Source: src/a\u007cb.py` and
+`Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
+a conflict candidate) holds each value as named (`src/a|b.py`). A
+control character stays escaped in both forms
 ([reading back](metadata-reading-back.md)).
 
 A claim is written in the comment on a second line,

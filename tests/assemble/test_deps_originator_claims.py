@@ -15,7 +15,6 @@ are), tests/core/test_legacy_entry.py (the printer).
 
 from __future__ import annotations
 
-import dataclasses
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -155,8 +154,9 @@ def test_entry_is_the_claim_form(label: str, count: int, name: str) -> None:
     assert "\n" not in entry
     parsed = cm.parse_claim_string(entry, field="author")
     assert not parsed.problems
-    # A pipe in a value is written as `/` (it would start a segment).
-    assert parsed.claim == dataclasses.replace(claim, package=name.replace("|", "/"))
+    # A pipe in a value is escaped, never a segment, and read back as given.
+    assert "| Method: x" not in entry
+    assert parsed.claim == claim
 
 
 def test_no_claim_writes_no_entry() -> None:

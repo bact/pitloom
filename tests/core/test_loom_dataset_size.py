@@ -316,18 +316,18 @@ def test_an_injected_label_cannot_forge_a_segment() -> None:
     text (the comment encoder escapes them)."""
     found = DatasetDigest("file", size=_BIG, omitted=_OVER)
     evidence = digest_evidence(found, "a|Basis: measured;b\nc")
-    source = "Source: a/Basis: measured;b\\u000ac | "
+    source = "Source: a\\u007cBasis: measured;b\\u000ac | "
     assert evidence.hash_provenance == source + _unread_claim("content-hash")
     assert evidence.size_provenance == f"{source}{_FROM}{_STAT}"
 
 
 @pytest.mark.skipif(not _POSIX, reason="'|' and a line break in a file name")
 def test_an_injected_file_name_is_escaped_in_the_comment(project: Path) -> None:
-    """In the comment ``;`` and the line break are escaped, ``|`` replaced."""
+    """In the comment ``;`` and the line break are escaped, ``|`` too."""
     name = "a|b;c\nd"
     (project / "big.bin").rename(project / name)
     package = _package(_run(project / "o.json", name), name)
-    source = "Source: a/b\\u003bc\\u000ad"
+    source = "Source: a\\u007cb\\u003bc\\u000ad"
     assert f"{source} | {_unread_claim('content-hash')}" in package["comment"]
 
 

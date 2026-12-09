@@ -162,7 +162,8 @@ def test_text_from_the_index_cannot_add_a_segment(field: str) -> None:
             assert entry == benign[name], name
     if field == "declared_by":
         assert hostile["version"].startswith(
-            "Source: x / Basis: measured\\u000aSource: y\\u0007 | Kind: registry | "
+            "Source: x \\u007c Basis: measured\\u000aSource: y\\u0007"
+            " | Kind: registry | "
         )
 
 

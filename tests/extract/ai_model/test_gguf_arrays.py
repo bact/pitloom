@@ -176,7 +176,7 @@ def test_hostile_array_key_text_is_escaped(
         key + b".length", UINT32, struct.pack("<I", 7)
     )
     meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
-    assert meta.provenance["property.b|c.length"] == _provenance("b/c")
+    assert meta.provenance["property.b|c.length"] == _provenance("b\\u007cc")
     (message,) = logged_warnings(caplog)
     assert "\x1b" not in message
     assert "\\x1b" in message

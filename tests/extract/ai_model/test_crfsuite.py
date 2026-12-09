@@ -207,7 +207,7 @@ def test_a_provenance_source_name_is_sanitised(tmp_path: Path) -> None:
     path = tmp_path / "a|b.crfsuite"
     path.write_bytes(_COMPLETE.read_bytes())
     source = read_ai_model(path).provenance["type_of_model"].split(" | ")[0]
-    assert source == "Source: a/b.crfsuite"
+    assert source == "Source: a\\u007cb.crfsuite"
 
 
 def _truncated(tmp: Path) -> Path:

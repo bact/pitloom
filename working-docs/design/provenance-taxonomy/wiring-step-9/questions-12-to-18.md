@@ -118,7 +118,10 @@ collision too: two members `a|b.gguf` and `a/b.gguf` of one wheel are
 written with one label today, recorded as a known loss in
 [flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
 (wording read there: "a member name with a `|` is written with `/`").
-Not built.
+Built in #736: one escape for both one-line forms, today's and the
+claim string (`sanitize_provenance_text`, `core/provenance.py`: below
+`core/claim` in the import order, so not in `core/claim` as point e
+has it), and `provenance_json_text` for every JSON record.
 
 ## Q14. The ids of the records: the order of the two id changes
 

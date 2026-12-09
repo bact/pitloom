@@ -367,7 +367,7 @@ def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
     relabelled = relabel_entry(_claim_text("0.pt"), "0.pt", "r|n")
     assert isinstance(relabelled, cm.ClaimText)
     assert relabelled == _claim_text("r|n")
-    assert relabelled.startswith("Source: r/n | Kind: artifact-content | ")
+    assert relabelled.startswith("Source: r\\u007cn | Kind: artifact-content | ")
 
 
 @pytest.mark.parametrize(

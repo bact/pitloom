@@ -186,46 +186,29 @@ _KNOWN_KEYS: frozenset[str] = frozenset(
 _NOTE_KEY = "note"
 
 
-def sanitize_provenance_text(text: str) -> str:
-    """*text*, untrusted, made safe to write into a provenance string.
-
-    :func:`parse_provenance_value` splits a provenance string on ``|`` to
-    find its ``Source:``/``Field:``/``Method:`` segments, so a ``|`` in a
-    file name or a key read from a model would forge a segment (an
-    ``Evidence: not_measured`` a merge acts on, a ``Source:`` that drops
-    the entry in minimal detail mode). It becomes ``/``: ``a|b`` and
-    ``a/b`` then read the same. The builders of today's form
-    (:func:`provenance_source`, :func:`provenance_segment`,
-    :func:`provenance_note`) write it ``\\u007c`` first
-    (:func:`provenance_value`), so they keep the two apart; the claim form
-    and the other callers of this function do not yet.
-
-    The string is shown to a reader (an Annotation ``statement``, the
-    element's ``comment``), so each code point of
-    :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` is written as
-    ``\\uXXXX`` (:func:`~pitloom.core.untrusted_text.escape_display_controls`),
-    and each lone surrogate (a non-UTF-8 POSIX file name, ``b"\\xff"`` read
-    as ``"\\udcff"``), which no UTF-8 output can hold, too
-    (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates`).
-
-    Left as they are: LF, CR and TAB (the comment writer,
-    :func:`escape_provenance_comment_part`, escapes ``;``, CR and LF, and
-    JSON escapes the Annotation); ``;``, ``,`` and ``:`` (a name with a
-    comma reads like a joined source list; only the first ``:`` of a
-    segment ends its key). No length cap. Clean text comes back unchanged.
-    """
-    return escape_display_controls(escape_lone_surrogates(text.replace("|", "/")))
-
-
-#: The escapes of a value of a provenance string written before the
-#: sanitiser, in the ``\\uXXXX`` spelling of its display escape: the
-#: backslash first, so a value's own six characters ``\\u007c`` stay apart
-#: from an escape, and ``|``, so no value is read as a separator.
-_VALUE_ESCAPES = str.maketrans({"\\": "\\\\", "|": "\\u007c"})
-#: One escape :func:`provenance_value` writes, or a display escape, matched
-#: left to right in one pass by :func:`unescape_provenance_value`.
+#: The escapes written before the display escape, in its ``\\uXXXX``
+#: spelling: the backslash first, so a value's own six characters
+#: ``\\u007c`` stay apart from an escape; ``|``, so no value is read as a
+#: separator; LF and CR, so the text is one line.
+_VALUE_ESCAPES = str.maketrans(
+    {"\\": "\\\\", "|": "\\u007c", "\n": "\\u000a", "\r": "\\u000d"}
+)
+#: One escape :func:`sanitize_provenance_text` writes, matched left to
+#: right in one pass by :func:`unescape_provenance_value`.
 _VALUE_ESCAPED = re.compile(r"\\(\\|u[0-9a-f]{4})")
 _PIPE_ESCAPE = "u007c"
+
+
+def provenance_json_text(text: str) -> str:
+    """*text*, untrusted, as a string of a JSON provenance record (a claim
+    record, a candidate, an ``agrees`` entry, a conflict record): each code
+    point of :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` and each
+    lone surrogate written as ``\\uXXXX``
+    (:func:`~pitloom.core.untrusted_text.escape_display_controls`,
+    :func:`~pitloom.core.untrusted_text.escape_lone_surrogates`); nothing
+    else changed: a ``|`` separates nothing there, so ``a|b`` stays
+    ``a|b``."""
+    return escape_display_controls(escape_lone_surrogates(text))
 
 
 def _escape_spaces(text: str) -> str:
@@ -234,14 +217,26 @@ def _escape_spaces(text: str) -> str:
     return "".join(f"\\u{ord(char):04x}" for char in text)
 
 
-def provenance_value(text: str) -> str:
-    """*text*, a value of a provenance string, as written there: each
-    backslash as ``\\\\`` and each ``|`` as ``\\u007c``, then through
-    :func:`sanitize_provenance_text`, then each white space code point at
-    either end as its ``\\uXXXX`` (:func:`parse_provenance_value` strips a
-    segment). Two values never read alike, and none forges a segment;
-    :func:`unescape_provenance_value` undoes all but the display escape."""
-    shown = sanitize_provenance_text(text.translate(_VALUE_ESCAPES))
+def sanitize_provenance_text(text: str) -> str:
+    """*text*, untrusted, as one value of a one-line provenance string: of
+    today's form (:func:`provenance_source`, :func:`provenance_segment`,
+    :func:`provenance_note`) and of a claim string
+    (:func:`pitloom.core.claim.claim_string`), the one escape of both.
+
+    Each backslash is written ``\\\\``, each ``|`` ``\\u007c`` and each LF
+    and CR ``\\u000a`` and ``\\u000d``; then each code point of
+    :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` and each lone
+    surrogate as ``\\uXXXX`` (:func:`provenance_json_text`); then each white
+    space code point at either end as its ``\\uXXXX``
+    (:func:`parse_provenance_value` strips a segment). The backslash goes
+    first, so every escape follows a single backslash: two values never
+    read alike, none forges a segment and the text is one line;
+    :func:`unescape_provenance_value` gives the value back but for a
+    display control or lone surrogate, which stays escaped. Left as they
+    are: TAB inside the value, ``;``, ``,`` and ``:`` (only the first
+    ``:`` of a segment ends its key). No length cap. Clean text comes back
+    unchanged."""
+    shown = provenance_json_text(text.translate(_VALUE_ESCAPES))
     end = len(shown.rstrip())
     start = min(len(shown) - len(shown.lstrip()), end)
     return (
@@ -263,23 +258,24 @@ def _unescaped(match: re.Match[str]) -> str:
 
 
 def unescape_provenance_value(text: str) -> str:
-    """*text*, a value :func:`provenance_value` wrote, with its backslash,
-    pipe and white space escapes turned back, left to right. A display
-    escape (``\\u202e``) stays six characters, as the sanitiser wrote it."""
+    """*text*, a value :func:`sanitize_provenance_text` wrote, with its
+    backslash, pipe and white space escapes turned back, left to right; any
+    other backslash kept as it is. A display escape (``\\u202e``) stays six
+    characters, as written."""
     return _VALUE_ESCAPED.sub(_unescaped, text) if "\\" in text else text
 
 
 def provenance_source(label: str, *, file: str | None = None) -> str:
     """``"Source: <label>"``, plus ``" | File: <file>"`` when *file* is
-    given, both through :func:`provenance_value`: the first part of a
+    given, both through :func:`sanitize_provenance_text`: the first part of a
     provenance string."""
-    source = f"Source: {provenance_value(label)}"
+    source = f"Source: {sanitize_provenance_text(label)}"
     return source if file is None else provenance_segment(source, "File", file)
 
 
 def provenance_segment(base: str, key: str, value: str) -> str:
     """*base*, a provenance string, with ``" | <key>: <value>"`` appended,
-    *value* through :func:`provenance_value`; *base* is taken as built (by
+    *value* through :func:`sanitize_provenance_text`; *base* is taken as built (by
     :func:`provenance_source` or this function).
 
     Raises:
@@ -289,16 +285,16 @@ def provenance_segment(base: str, key: str, value: str) -> str:
     """
     if key not in PROVENANCE_SEGMENT_KEYS and not _NUMBERED_SEGMENT_KEY.fullmatch(key):
         raise InternalError(f"unknown provenance segment key: {key!r}")
-    return f"{base} | {key}: {provenance_value(value)}"
+    return f"{base} | {key}: {sanitize_provenance_text(value)}"
 
 
 def provenance_note(text: str) -> str:
     """*text*, free text (a declared requirement, a sentence holding a URL),
-    as one provenance note segment, through :func:`provenance_value`:
+    as one provenance note segment, through :func:`sanitize_provenance_text`:
     after ``"Note: "`` when it holds a ``:``, so no part of it is read as a
     key (``pkg @ https://x/p.whl`` is no ``pkg @ https`` key), as itself
     otherwise. Join several with ``" | "``."""
-    shown = provenance_value(text)
+    shown = sanitize_provenance_text(text)
     return f"Note: {shown}" if ":" in shown else shown
 
 

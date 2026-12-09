@@ -104,10 +104,10 @@ def _escape(token: str) -> str:
 def _split_notes(note: object) -> list[str]:
     """Each note of *note*, a ``note`` value of a parsed provenance string:
     :func:`~pitloom.core.provenance.parse_provenance_value` joins several
-    with ``" | "``, and no value holds a ``|`` of its own
-    (:func:`~pitloom.core.provenance.sanitize_provenance_text`), so each is
-    one whole value (two declared requirements of one dependency). Not a
-    string: none."""
+    with ``" | "`` (two declared requirements of one dependency). A note
+    that held a ``|`` of its own (written ``\\u007c``, read back as ``|``)
+    is split there too, in the annotation's ``note`` and in the comment's
+    alike. Not a string: none."""
     return note.split(NOTE_SEPARATOR) if isinstance(note, str) else []
 
 
@@ -263,12 +263,13 @@ def _comment_values(comment: str) -> Iterator[tuple[str, str]]:
     outcome lines from 0, as in the statement's list
     (``/source_outcome/<n>`` for a segment with no key). Any other line is
     prose, not read. A value cannot
-    forge an entry or a segment: the builders write its ``|`` as ``/``
-    (:func:`~pitloom.core.provenance.sanitize_provenance_text`) and its
-    ``;``, CR and LF escaped. The writer does not escape a backslash, so a
-    source holding the literal text of an escape (``\\u003b``) reads back
-    as its character: not the annotation's value then (another
-    fingerprint), still read."""
+    forge an entry or a segment: the builders write its ``|`` as
+    ``\\u007c`` and a backslash as two
+    (:func:`~pitloom.core.provenance.sanitize_provenance_text`), the
+    comment writer its ``;``, CR and LF escaped. The comment's reader
+    undoes ``\\u003b`` even after an escaped backslash, so a source holding
+    the literal text of that escape reads back as a backslash and a ``;``:
+    not the annotation's value then (another fingerprint), still read."""
     outcomes = 0
     for line in comment.split("\n"):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):

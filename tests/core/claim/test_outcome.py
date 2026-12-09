@@ -79,8 +79,9 @@ def test_every_key_is_written_and_read_back() -> None:
 
 
 def test_a_name_cannot_forge_a_segment_or_a_line() -> None:
-    """A ``|`` in a file name is written ``/``; a display control as its
-    escape; the string stays one line and reads back as one source."""
+    """A ``|`` in a file name is written ``\\u007c``; a display control as
+    its escape; the string stays one line and reads back as one source,
+    the ``|`` as itself."""
     hostile = SourceOutcome(
         source=SourceRef(
             label="a | Outcome: used\u202e.gguf", kind=KIND_ARTIFACT_CONTENT
@@ -89,14 +90,14 @@ def test_a_name_cannot_forge_a_segment_or_a_line() -> None:
         reason="reader-not-run",
     )
     text = outcome_string(hostile)
-    assert text.startswith("Source: a / Outcome: used\\u202e.gguf | Kind: ")
+    assert text.startswith("Source: a \\u007c Outcome: used\\u202e.gguf | Kind: ")
     assert "\u202e" not in text
     assert "\n" not in text
     parsed = parse_outcome_string(text)
     assert not parsed.problems
     assert parsed.outcome is not None
     assert parsed.outcome.outcome == "refused"
-    assert parsed.outcome.source.label == "a / Outcome: used\\u202e.gguf"
+    assert parsed.outcome.source.label == "a | Outcome: used\\u202e.gguf"
 
 
 @pytest.mark.parametrize(

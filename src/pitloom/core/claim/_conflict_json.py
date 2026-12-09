@@ -22,8 +22,8 @@ a record's candidates.
 
 ``None`` and an empty tuple are not written: a ``passed-over`` candidate
 has no ``slot`` key, a record with no rule no ``rule``. Every string goes
-through :func:`pitloom.core.provenance.sanitize_provenance_text`, as a
-claim's does (a ``|`` becomes ``/``), so a selected candidate reads as
+through :func:`pitloom.core.provenance.provenance_json_text`, as a
+claim's does (a ``|`` is kept), so a selected candidate reads as
 its standing claim. Every object has its keys in the order of RFC 8785.
 
 :func:`parse_conflict_statement` is the inverse. :func:`ordered_conflict`
@@ -60,7 +60,7 @@ from pitloom.core.claim._vocab import (
     PASSED_OVER,
     SELECTED,
 )
-from pitloom.core.provenance import sanitize_provenance_text
+from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
     "CANDIDATE_CLAIM_KEYS",
@@ -130,23 +130,23 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
     statement: dict[str, object] = {
         "schema": CONFLICT_SCHEMA,
         "kind": CONFLICT_KIND,
-        "field": sanitize_provenance_text(record.field),
+        "field": provenance_json_text(record.field),
         "candidate": [
             candidate_record(record.field, candidate) for candidate in record.candidates
         ],
     }
     rules: dict[str, str] = {}
     for slot, rule in record.rules:
-        rules.setdefault(sanitize_provenance_text(slot), sanitize_provenance_text(rule))
+        rules.setdefault(provenance_json_text(slot), provenance_json_text(rule))
     if rules:
         statement["rule"] = _sorted(rules)
     if record.grades:
         statement["grade"] = [
-            {"grade": sanitize_provenance_text(grade.grade), "pair": list(grade.pair)}
+            {"grade": provenance_json_text(grade.grade), "pair": list(grade.pair)}
             for grade in record.grades
         ]
     if record.no_conclusion is not None:
-        statement["no_conclusion"] = sanitize_provenance_text(record.no_conclusion)
+        statement["no_conclusion"] = provenance_json_text(record.no_conclusion)
     return _sorted(statement)
 
 

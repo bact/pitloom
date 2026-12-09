@@ -34,7 +34,7 @@ from pitloom.core.claim._vocab import (
     METHOD_CLASSES,
     SOURCE_KINDS,
 )
-from pitloom.core.provenance import sanitize_provenance_text
+from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
     "AGREES_KEY",
@@ -95,13 +95,13 @@ def agrees_of_text(text: str | None) -> tuple[Agreeing, ...]:
 def agrees_records(agrees: tuple[Agreeing, ...]) -> list[dict[str, str]]:
     """*agrees* as the list of a claim record: one object per entry, in
     order, with the keys that are set, sorted, each value through
-    :func:`pitloom.core.provenance.sanitize_provenance_text`."""
+    :func:`pitloom.core.provenance.provenance_json_text`."""
     records: list[dict[str, str]] = []
     for entry in agrees:
         record: dict[str, str] = {}
         for key, value in entry_values(entry).items():
             if value is not None:
-                record[key] = sanitize_provenance_text(value)
+                record[key] = provenance_json_text(value)
         records.append(record)
     return records
 

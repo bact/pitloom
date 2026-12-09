@@ -32,7 +32,7 @@ _BIG = 2**53  # past the largest integer canonical JSON writes
 #: A label as a reader gets it, and as an entry writes it.
 _LABELS = [
     ("m.bin", "m.bin"),
-    ("a|b", "a/b"),
+    ("a|b", "a\\u007cb"),
     ("a\nb", "a\\u000ab"),
     ("a\\b", "a\\\\b"),
     ("a" + chr(0x202E) + "b", "a\\u202eb"),
