@@ -34,23 +34,30 @@ from pitloom.core.run_settings import (
     SETTING_SIZE_NUMBER_LIMIT,
 )
 
-__all__ = ["RUN_RECORD_KEYS", "SCOPE_KEYS", "run_record_is_valid"]
+__all__ = [
+    "DEFAULT_FIELDS",
+    "MAX_ID_CHARS",
+    "RUN_RECORD_KEYS",
+    "SCOPE_KEYS",
+    "SETTING_VALUE_SHAPES",
+    "run_record_is_valid",
+]
 
 #: The keys of a run record, and of its ``scope``.
 RUN_RECORD_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
 SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 _SIZE: Final = re.compile(r"[0-9]{1,20} B")
-#: The shape of each setting's value.
-_SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
+#: The shape of each setting's value, matched whole.
+SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_DATASET_HASH_SIZE: _SIZE,
     SETTING_MODEL_EXTRACT_SIZE: _SIZE,
     SETTING_MODEL_READER: re.compile(f"{MODEL_READERS_ALL}|{MODEL_READERS_SAFE_ONLY}"),
     SETTING_SIZE_NUMBER_LIMIT: re.compile(SETTING_FIXED),
 }
 #: The fields a default may be written for.
-_DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
 #: The longest id or namespace a scope may name, in characters.
-_MAX_ID_CHARS: Final = 2048
+MAX_ID_CHARS: Final = 2048
 
 
 def _settings_valid(setting: object) -> bool:
@@ -58,14 +65,14 @@ def _settings_valid(setting: object) -> bool:
         return False
     return all(
         isinstance(value, str)
-        and name in _SETTING_VALUES
-        and _SETTING_VALUES[name].fullmatch(value) is not None
+        and name in SETTING_VALUE_SHAPES
+        and SETTING_VALUE_SHAPES[name].fullmatch(value) is not None
         for name, value in setting.items()
     )
 
 
 def _default_valid(name: object, record: object) -> bool:
-    if name not in _DEFAULT_FIELDS or not isinstance(record, dict):
+    if name not in DEFAULT_FIELDS or not isinstance(record, dict):
         return False
     words = record.get("applies_to")
     if not (
@@ -83,7 +90,7 @@ def _default_valid(name: object, record: object) -> bool:
 def _one_id(value: object) -> bool:
     return (
         isinstance(value, str)
-        and 0 < len(value) <= _MAX_ID_CHARS
+        and 0 < len(value) <= MAX_ID_CHARS
         and value.isprintable()
         and value.isascii()
     )

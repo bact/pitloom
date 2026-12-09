@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The claim schema generator, loaded for its tests as its command line
+loads it, and its schemas.
+
+See also: ``scripts/generate_claim_schemas.py`` and
+``tests/scripts/_json_schema_subset.py`` (the validator).
+"""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+from typing import Any, Final
+
+from tests.scripts._json_schema_subset import valid
+
+__all__ = ["CONFLICT", "FIELDS", "OUTCOME", "ROOT", "RUN", "SCRIPT", "UNIFICATION"]
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+SCRIPT: Final = ROOT / "scripts" / "generate_claim_schemas.py"
+
+
+def load() -> ModuleType:
+    """The script, loaded by its path as a new module."""
+    spec = importlib.util.spec_from_file_location("generate_claim_schemas", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+gen: Final = load()
+
+
+def part(name: str) -> ModuleType:
+    """The helper module *name* of the generator (it has put the
+    repository root on the path)."""
+    return importlib.import_module(f"scripts.claim_schemas.{name}")
+
+
+_SCHEMAS: Final[dict[str, dict[str, Any]]] = part("records").schemas()
+FIELDS: Final = "fields-2.schema.json"
+RUN: Final = "run-1.schema.json"
+CONFLICT: Final = "conflict-2.schema.json"
+UNIFICATION: Final = "unification-2.schema.json"
+OUTCOME: Final = "source-outcome.schema.json"
+
+
+def schema(name: str) -> dict[str, Any]:
+    """The schema of the file *name*."""
+    return _SCHEMAS[name]
+
+
+def meets(name: str, value: object, definition: str | None = None) -> bool:
+    """Whether *value* meets the schema of the file *name*, or its
+    ``$defs`` entry *definition*."""
+    root = _SCHEMAS[name]
+    return valid(root if definition is None else root["$defs"][definition], value, root)
