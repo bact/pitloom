@@ -147,11 +147,13 @@ def test_each_route_keeps_the_kind_of_its_dependencies_source(tmp_path: Path) ->
     manifest's, the Hatchling hook's a build backend's, and each still
     stands for the string it wrote."""
     (tmp_path / "pyproject.toml").write_text(_HATCH, encoding="utf-8")
-    cli = read_pyproject(tmp_path / "pyproject.toml")[0].stated_dependencies_claim()
+    found = read_pyproject(tmp_path / "pyproject.toml")[0].stated_dependencies_claims()
     hatch = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
-    hook = metadata_from_hatchling(hatch, tmp_path).stated_dependencies_claim()
-    assert cli is not None and cli.kind == cm.KIND_MANIFEST
-    assert hook is not None and hook.kind == cm.KIND_BUILD_BACKEND
+    held = metadata_from_hatchling(hatch, tmp_path).stated_dependencies_claims()
+    assert found is not None and held is not None
+    (cli,), (hook,) = found, held
+    assert cli.kind == cm.KIND_MANIFEST
+    assert hook.kind == cm.KIND_BUILD_BACKEND
     assert cli.source is not None and hook.source is not None
     assert cli.source.location == hook.source.location == "project.dependencies"
 

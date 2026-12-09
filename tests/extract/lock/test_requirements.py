@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.extract.lock.requirements import (
     _join_continuation_lines,
     extract_pinned_requirements_dependencies,
@@ -480,9 +481,8 @@ def test_read_project_populates_locked_dependencies_from_setup_py_only() -> None
         metadata, _config, _path = read_project(tmp_path)
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
-        assert metadata.provenance["locked_dependencies"] == (
-            "Source: requirements.txt | Method: pinned_requirements"
-        )
+        origin = LockOrigin("requirements.txt", "pinned_requirements")
+        assert metadata.provenance["locked_dependencies"] == lock_provenance(origin)
 
 
 def test_read_project_pipfile_lock_takes_priority_over_requirements_txt() -> None:
@@ -504,9 +504,8 @@ def test_read_project_pipfile_lock_takes_priority_over_requirements_txt() -> Non
         metadata, _config, _path = read_project(tmp_path)
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
-        assert metadata.provenance["locked_dependencies"] == (
-            "Source: Pipfile.lock | Method: resolved_lockfile"
-        )
+        origin = LockOrigin("Pipfile.lock", "resolved_lockfile")
+        assert metadata.provenance["locked_dependencies"] == lock_provenance(origin)
 
 
 # --- real-world fixtures -------------------------------------------------

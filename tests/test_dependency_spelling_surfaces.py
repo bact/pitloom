@@ -125,15 +125,10 @@ _ROUTES: dict[str, Callable[[Path], str]] = {
 
 _PURL = "pkg:pypi/{}"
 _EXPECTED = [
-    ("foo-bar", _PURL.format("foo-bar"), "foo-bar<3 | foo-bar>=1", "dependsOn"),
-    ("foo-bar2", _PURL.format("foo-bar2"), "foo-bar2", "dependsOn"),
-    ("foo-baz", _PURL.format("foo-baz"), "foo-baz", "dependsOn"),
-    (
-        "qux-q",
-        _PURL.format("qux-q"),
-        'qux-q; python_version > "3" and extra == "zed-extra"',
-        "hasOptionalDependency",
-    ),
+    ("foo-bar", _PURL.format("foo-bar"), None, "dependsOn"),
+    ("foo-bar2", _PURL.format("foo-bar2"), None, "dependsOn"),
+    ("foo-baz", _PURL.format("foo-baz"), None, "dependsOn"),
+    ("qux-q", _PURL.format("qux-q"), None, "hasOptionalDependency"),
 ]
 
 

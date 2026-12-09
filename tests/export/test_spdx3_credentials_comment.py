@@ -182,9 +182,12 @@ def test_an_ordinary_comment_is_never_read(comment: str) -> None:
 
 @pytest.mark.platform
 @pytest.mark.parametrize("provenance_format", ["comment", "annotation", "both"])
-def test_every_provenance_format_is_refused_end_to_end(
+def test_a_direct_reference_is_in_no_provenance_format(
     provenance_format: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """A requirement's text is no entry (no element holds it), so a
+    credential in a direct reference is not written in any format, and
+    the refusing mode has nothing to refuse."""
     proj = tmp_path / "proj"
     (proj / "testpkg").mkdir(parents=True)
     (proj / "testpkg" / "__init__.py").write_bytes(b"")
@@ -196,12 +199,9 @@ def test_every_provenance_format_is_refused_end_to_end(
         provenance_format=provenance_format, url_credentials="refuse"
     )
     out = tmp_path / "o.json"
-    with caplog.at_level(logging.ERROR), pytest.raises(ValueError) as caught:
+    with caplog.at_level(logging.ERROR):
         generate_project_sbom(
             proj, output_path=out, offline=True, pitloom_config=config
         )
-    assert code_of(caught.value) == "credentials-unsafe/refused"
-    assert not out.exists() and _SECRET not in caplog.text
-    # With both, the value is one finding, at the annotation (first in order).
-    pointer = _POINTER if provenance_format == "comment" else "/statement/legacy/"
-    assert pointer in caplog.text and caplog.text.count("holds a credential") == 1
+    assert _SECRET not in out.read_text(encoding="utf-8")
+    assert "holds a credential" not in caplog.text

@@ -62,7 +62,6 @@ from pitloom.extract.project._setuptools_claims import (
     SETUP_PY,
     Located,
     files_entry,
-    joint_entry,
     option_claim,
     option_entry,
 )
@@ -348,21 +347,12 @@ _OPTION_FIELDS = {
 }
 
 
-def _joint_source(options: list[SetupOption], field: str, split: bool) -> str:
-    """The provenance of *field* built from *options*: the one option's
-    (its claim ``list-split`` when *split*), or, from several, ``Source:
-    <files> | Field: <fields>`` with the files in ``setup.py``,
-    ``setup.cfg`` order (one source of joined labels)."""
-    if len(options) == 1:
-        claim = replace(option_located(options[0]).claim, field=field)
-        return option_entry(claim, option_origin(options[0]), split=split)
-    by_file: dict[str, list[str]] = {}
-    for option in options:
-        origin = option_origin(option)
-        by_file.setdefault(origin.file, []).append(origin.field)
-    names = [name for name in (SETUP_PY, SETUP_CFG) if name in by_file]
-    texts = [text for name in names for text in by_file[name]]
-    return joint_entry(field, names, texts, split=split)
+def _one_source(option: SetupOption, field: str) -> str:
+    """The provenance of *field*, a field of one option (the Python
+    requirement, the keywords), stated by *option*: its claim, today's
+    ``Field`` text."""
+    claim = replace(option_located(option).claim, field=field)
+    return option_entry(claim, option_origin(option))
 
 
 def _urls_entry(merged: SetupOptions, stating: list[SetupOption]) -> str:
@@ -385,10 +375,12 @@ def _urls_entry(merged: SetupOptions, stating: list[SetupOption]) -> str:
 
 
 #: The fields whose entry is written in the claim form; the others are
-#: today's strings (``dependencies``: its own step converts it) or not
-#: written (``requires_python``, ``keywords``, ``readme``: no element
-#: holds their value).
+#: today's strings, not written (``requires_python``, ``keywords``,
+#: ``readme``: no element holds their value).
 _CLAIM_FORM = frozenset({"name", "version", "description", "authors", "urls"})
+#: The fields whose entry is one claim per file, its location the keys of
+#: that file read.
+_PER_FILE = frozenset({"authors", "dependencies"})
 
 
 def _provenance(merged: SetupOptions, authors_split: bool) -> dict[str, str]:
@@ -411,11 +403,11 @@ def _provenance(merged: SetupOptions, authors_split: bool) -> dict[str, str]:
         split = authors_split and prov_key == "authors"
         if prov_key == "urls":
             prov[prov_key] = _urls_entry(merged, stating)
-        elif prov_key == "authors":
+        elif prov_key in _PER_FILE:
             located = [option_located(option) for option in stating]
             prov[prov_key] = files_entry(prov_key, located, split=split)
         else:
-            prov[prov_key] = _joint_source(stating, prov_key, split)
+            prov[prov_key] = _one_source(stating[0], prov_key)
     return prov
 
 

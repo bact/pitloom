@@ -49,6 +49,10 @@ of scratch projects and wheels::
     python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
         --scratch-inputs SCRATCH
 
+``--dependencies`` runs the dependency sweep instead: every package's
+provenance of the same corpus (and the dependency scratch inputs) under
+the four settings, every difference classified (``_cs_deps_main.py``).
+
 ``--remote`` runs the remote-route sweep instead: the Hugging Face Hub,
 PyPI address and Git URL routes against servers of this machine
 (``127.0.0.1``), every difference classified (``_cs_remote_main.py``)::
@@ -78,6 +82,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
 from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
+from _cs_deps_main import sweep as deps_sweep  # noqa: E402
 from _cs_diff import (  # noqa: E402
     RunStatus,
     byte_diffs,
@@ -190,11 +195,16 @@ def _parser() -> argparse.ArgumentParser:
         help="the project-metadata sweep (main package provenance) instead",
     )
     parser.add_argument(
+        "--dependencies",
+        action="store_true",
+        help="the dependency sweep (every package's provenance) instead",
+    )
+    parser.add_argument(
         "--scratch-inputs",
         type=Path,
         default=None,
         metavar="DIR",
-        help="with --project: a folder of scratch projects and wheels to add",
+        help="with --project or --dependencies: a folder of scratch inputs to add",
     )
     parser.add_argument(
         "--remote",
@@ -226,6 +236,8 @@ def _check_args(args: argparse.Namespace) -> list[str]:
         )
     if args.remote and (args.project or args.network):
         problems.append("--remote goes with neither --project nor --network")
+    if args.dependencies and (args.remote or args.project):
+        problems.append("--dependencies goes with neither --remote nor --project")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
     for flag, known, names in (
@@ -348,6 +360,8 @@ def _summary(
 def _sweep(args: argparse.Namespace) -> int:
     if args.project:
         return project_sweep(args, _run_trees)
+    if args.dependencies:
+        return deps_sweep(args, _run_trees)
     if args.remote:
         # Imported here: its servers are the test suite's helpers.
         # pylint: disable-next=import-outside-toplevel

@@ -24,6 +24,9 @@ from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.lock._common_warnings import (
+    note_unusable_entry,
+    unusable_entries,
+    unusable_names,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -65,11 +68,14 @@ __all__ = [
     "is_usable_version",
     "load_lock_json",
     "load_lock_toml",
+    "note_unusable_entry",
     "parse_exact_pin_requirement",
     "read_lock_bytes",
     "resolve_pinned_dependencies",
     "shape_validated_package",
     "single_exact_pin",
+    "unusable_entries",
+    "unusable_names",
     "version_key",
     "warn_conflicting_versions",
     "warn_malformed_entry_not_table",

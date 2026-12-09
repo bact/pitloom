@@ -4,8 +4,9 @@
 
 """The targets an SBOM is generated for, and their working copies.
 
-Fixture projects are copied out of the repository first (a run never
-writes into the tree); sdist fixtures are read where they are; the built
+Fixture projects, and the project folders of the real-world groups
+(:data:`PROJECT_GROUPS`), are copied out of the repository first (a run
+never writes into the tree); sdist fixtures are read where they are; the built
 cases (``_sweep_cases.py``) become a project directory and a wheel each;
 one model folder is put together from a model fixture and a licence
 text; the installed environment is the interpreter's own. Nothing is
@@ -35,6 +36,9 @@ from _sweep_corpus import (
 )
 
 _MODEL = "aimodels/safetensors/phi-tiny-random.safetensors"
+#: The fixture groups whose folders, one level below a backend's or a
+#: lock format's, are each a project: the group and the label's prefix.
+PROJECT_GROUPS = (("real-world-extras", "extras"), ("real-world-locks", "locks"))
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,37 @@ def _fixture_projects(corpus_root: Path, work: Path) -> list[Target]:
     return targets
 
 
+def _is_project(folder: Path) -> bool:
+    """Whether *folder* holds a manifest a project is read from."""
+    return any(
+        (folder / name).is_file()
+        for name in ("pyproject.toml", "setup.cfg", "setup.py")
+    )
+
+
+def _group_projects(corpus_root: Path, work: Path) -> list[Target]:
+    """One target for each project folder of :data:`PROJECT_GROUPS`,
+    copied out, labelled ``<prefix>:<backend>/<name>``; a group the
+    corpus does not hold gives none."""
+    targets = []
+    for group, prefix in PROJECT_GROUPS:
+        source = corpus_root / FIXTURES / group
+        if not source.is_dir():
+            continue
+        for backend in sorted(p for p in source.iterdir() if p.is_dir()):
+            for folder in sorted(p for p in backend.iterdir() if _is_project(p)):
+                refuse_hostile(folder)
+                shown = f"{backend.name}/{folder.name}"
+                copy = work / group / backend.name / folder.name
+                shutil.copytree(folder, copy, symlinks=True)
+                targets.append(
+                    Target(
+                        f"{prefix}:{shown}", "project", str(copy), _root_licences(copy)
+                    )
+                )
+    return targets
+
+
 def _sdists(corpus_root: Path) -> list[Target]:
     """One target for each sdist fixture, labelled by its path under the
     fixtures (two files of one name stay apart)."""
@@ -152,6 +187,7 @@ def prepare(
     work.mkdir(parents=True, exist_ok=True)
     targets = [
         *_fixture_projects(corpus_root, work),
+        *_group_projects(corpus_root, work),
         *_sdists(corpus_root),
         *(t for case in cases for t in _case_targets(corpus_root, work, case)),
         _model_folder(corpus_root, work),

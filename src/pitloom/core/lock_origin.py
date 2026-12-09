@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Which lock/pin source gave a project's locked dependencies, as typed
-facts, the claim made from them (:func:`lock_claim`) and the two texts:
-the provenance string (:func:`lock_provenance`, the claim written in
-today's form) and the seed text of the document id.
+facts, the claim made from them (:func:`lock_claim`), the outcomes of its
+entries that could not be used (:func:`lock_outcomes`) and the two texts:
+the provenance entry (:func:`lock_provenance`, the claim form) and the
+seed text of the document id.
 
 The claim is the project's own statement of the versions it uses:
 ``originator``, ``declared``, read, no technique; the source's kind is
-``lock-file``, or ``pin-file`` for ``requirements.txt``. The ``Method``
-word and ``Note: supersedes <file>`` are today's text, printed from the
-:class:`~pitloom.core.legacy_entry.LegacyForm`.
+``lock-file``, or ``pin-file`` for ``requirements.txt``; ``Note:
+supersedes <file>`` when it replaced a lower-priority source.
 
 See also: :mod:`pitloom.extract.lock.cascade` (which source wins),
 :func:`pitloom.core.models.compute_doc_uuid` (what the seed text feeds).
@@ -23,10 +23,17 @@ from __future__ import annotations
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claims_entry
 
-__all__ = ["LockOrigin", "lock_claim", "lock_provenance", "lock_seed_text"]
+__all__ = [
+    "LockOrigin",
+    "lock_claim",
+    "lock_outcomes",
+    "lock_provenance",
+    "lock_seed_text",
+]
 
 #: The source kind of each ``Method`` word a lock source is read with.
 _KIND_BY_METHOD: Final[dict[str, cm.SourceKind]] = {
@@ -44,15 +51,19 @@ class LockOrigin(NamedTuple):
             ``"pinned_requirements"``).
         supersedes: The lower-priority source whose result this one
             replaced, ``None`` when there was none.
+        unusable: The packages of its entries that could not be used (a
+            directory, path or VCS source, a version per marker), sorted,
+            each once; empty when every entry was used.
     """
 
     source: str
     method: str
     supersedes: str | None = None
+    unusable: tuple[str, ...] = ()
 
 
-def lock_claim(origin: LockOrigin) -> cm.Claim:
-    """The claim that *origin*'s source states ``locked_dependencies``.
+def _lock_source(origin: LockOrigin) -> cm.SourceRef:
+    """*origin*'s source: its file, of the kind its method reads.
 
     Raises:
         pitloom.core.internal_error.InternalError: *origin*'s method is no
@@ -61,24 +72,53 @@ def lock_claim(origin: LockOrigin) -> cm.Claim:
     kind = _KIND_BY_METHOD.get(origin.method)
     if kind is None:
         raise InternalError(f"a lock source read by no known method: {origin.method}")
+    return cm.SourceRef(label=origin.source, kind=kind)
+
+
+def lock_claim(origin: LockOrigin) -> cm.Claim:
+    """The claim that *origin*'s source states ``locked_dependencies``,
+    with ``Note: supersedes <file>`` when it replaced one.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
+    """
     return cm.Claim(
         field="locked_dependencies",
-        source=cm.SourceRef(label=origin.source, kind=kind),
+        source=_lock_source(origin),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
+        note=None if origin.supersedes is None else f"supersedes {origin.supersedes}",
     )
 
 
-def lock_provenance(origin: LockOrigin) -> str:
-    """The ``provenance["locked_dependencies"]`` string of *origin*:
-    :func:`lock_claim` as today's entry, ``Source: <file> | Method:
-    <method>``, then ``Note: supersedes <file>`` when it replaced one.
+def lock_provenance(origin: LockOrigin) -> ClaimEntry:
+    """The ``provenance["locked_dependencies"]`` entry of *origin*:
+    :func:`lock_claim` in the claim form.
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`lock_claim`.
     """
-    note = None if origin.supersedes is None else f"supersedes {origin.supersedes}"
-    return legacy_claim_entry(lock_claim(origin), LegacyForm(origin.method, note=note))
+    return claims_entry(lock_claim(origin))
+
+
+def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
+    """The outcome of *origin*'s source for each entry it could not use:
+    ``partial``, reason ``entry-unusable``, the package in ``Note``; none
+    when every entry was used.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
+    """
+    source = _lock_source(origin)
+    return tuple(
+        cm.SourceOutcome(
+            source=source,
+            outcome=cm.OUTCOME_PARTIAL,
+            reason=cm.REASON_ENTRY_UNUSABLE,
+            note=package,
+        )
+        for package in origin.unusable
+    )
 
 
 def lock_seed_text(origin: LockOrigin) -> str:

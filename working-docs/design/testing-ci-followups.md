@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-28
-Last-Modified: 2026-11-10
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,6 +77,11 @@ file-size guidance -- moved verbatim, no content changed.
 - [ ] **Manual-check matrix: standalone `embed-wheel` on `gated-wheel`** --
   add a cell for `--trust-model-files` in `scripts/manual_cli_checks/_matrix_plan.py`
   (today only `wheel` runs it live; the other cells are inert).
+- [ ] **One linear-time helper** -- merge `tests/_linear_time.py` (factor
+  5, bound 15) and `_growth`/`_tick` in `test_url_masking_hits.py` (factor
+  16, bound 64, clock-sized); move the three wall-clock bounds left to it
+  (`test_url_masking_hits.py:411` < 40 s, `test_url_masking_modes.py:186`
+  and `test_url_masking_query.py:101` < 5 s).
 
 ## CI workflow review (0.20.0)
 

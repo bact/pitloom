@@ -78,7 +78,8 @@ the whole field value. Never try to recover the masked part.
 
 1. **Which value and where**: the URL as the line shows it, the element and
    the field. You may point to where it likely comes from (a
-   `[project.urls]` entry, a dependency's direct URL, a fragment) by
+   `[project.urls]` entry, a fragment; a dependency's direct URL is not
+   in the SBOM, so never the cause) by
    reading their files; do not edit them.
 2. **It is exposed**: for a `written` line, the credential is now in the
    SBOM file just written, so do not publish or share that SBOM. A

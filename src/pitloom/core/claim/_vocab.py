@@ -251,8 +251,10 @@ CONCLUSION_RULES: Final[tuple[str, ...]] = (
 )
 
 # Outcome of a source (basis.md, "Outcome of a source"); the provisional
-# fifth, a source read that gave no claim (reason.md, 2026-12-08), last.
-Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive"]
+# fifth, a source read that gave no claim (reason.md, 2026-12-08), then a
+# source that gave claims and not all of it was used (ruled 2026-12-08,
+# widened 2026-12-09).
+Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive", "partial"]
 OUTCOME_USED: Final = "used"
 #: Never recorded.
 OUTCOME_UNAVAILABLE: Final = "unavailable"
@@ -260,12 +262,14 @@ OUTCOME_REFUSED: Final = "refused"
 OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
+OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
     OUTCOME_UNAVAILABLE,
     OUTCOME_REFUSED,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
 )
 
 # Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
@@ -321,6 +325,10 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_HUB_FETCH_LIMIT,
     REASON_ADDRESS_REFUSED,
 )
+#: An entry of a source that cannot be used (a lock entry with a directory,
+#: path or VCS source, or a version per marker), so the source is
+#: ``partial``; ``Note`` names the entry (ruled 2026-12-09).
+REASON_ENTRY_UNUSABLE: Final = "entry-unusable"
 
 # Reasons of the fifth outcome, a source read that gave no claim
 # (reason.md, 2026-12-08, in the order of its table); all provisional.
@@ -452,7 +460,7 @@ VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "selection-rule": SELECTION_RULES,
         "conclusion-rule": CONCLUSION_RULES,
         "outcome": OUTCOMES,
-        "reason": REASONS,
+        "reason": (*REASONS, REASON_ENTRY_UNUSABLE),
         "no-claim-reason": NO_CLAIM_REASONS,
         "no-conclusion-reason": NO_CONCLUSION_OWN,
         "stand-in-technique": STAND_IN_TECHNIQUES,

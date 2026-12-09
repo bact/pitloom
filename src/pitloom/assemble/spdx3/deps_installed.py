@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterable
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
+from typing import Final, Literal
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier
@@ -35,6 +36,7 @@ from pitloom.assemble.spdx3.deps_originator import (
     _resolve_author_or_maintainer,
     _resolve_metadata_url,
     dependency_author_claim,
+    dependency_licence_origin,
 )
 from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
@@ -51,7 +53,7 @@ from pitloom.core.provenance import (
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._core_metadata import core_metadata_license_with_source
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract.lock.common import is_same_version, single_exact_pin
 from pitloom.messages import emit
@@ -64,6 +66,14 @@ from pitloom.messages.dependencies import (
 )
 
 _VERSION_OPERATORS = ("===", "~=", "!=", "==", ">=", "<=", ">", "<")
+
+#: Where a dependency's version came from (:func:`_resolve_version`): an
+#: exact pin of its requirement, the project's lock, or the environment
+#: Pitloom runs in.
+VersionFrom = Literal["pin", "lock", "environment"]
+VERSION_FROM_PIN: Final = "pin"
+VERSION_FROM_LOCK: Final = "lock"
+VERSION_FROM_ENVIRONMENT: Final = "environment"
 _HOMEPAGE_LABELS = ("homepage", "home page", "home")
 _DOWNLOAD_LABELS = ("download",)
 
@@ -240,9 +250,9 @@ def _resolve_dependency_with_conflict(
     locked_versions: dict[str, str] | None,
     dep_provenance: str,
     locked_provenance: str | None,
-) -> tuple[str, str, str, str | None, list[ConflictCandidate] | None]:
+) -> tuple[str, str, str, VersionFrom | None, list[ConflictCandidate] | None]:
     """Resolve one declared dependency string's name, authoritative version,
-    version-provenance note, and (when a lock file supplied a conflicting
+    where that version came from, and (when a lock file supplied a conflicting
     version) its G2 conflict candidates.
 
     Extracted out of :func:`~pitloom.assemble.spdx3.deps.add_dependencies`'s
@@ -255,7 +265,7 @@ def _resolve_dependency_with_conflict(
         if locked_versions is not None
         else None
     )
-    dep_version, version_note = _resolve_version(
+    dep_version, version_from = _resolve_version(
         dep_name, dep, locked_version=locked_ver
     )
     conflict_candidates = (
@@ -268,7 +278,7 @@ def _resolve_dependency_with_conflict(
         if locked_ver is not None
         else None
     )
-    return dep, dep_name, dep_version, version_note, conflict_candidates
+    return dep, dep_name, dep_version, version_from, conflict_candidates
 
 
 def merge_conflict_candidates(
@@ -307,8 +317,9 @@ def _resolve_version(
     *,
     locked_version: str | None = None,
     warn: bool = True,
-) -> tuple[str, str | None]:
-    """Resolve the authoritative version string and provenance note for *dep*.
+) -> tuple[str, VersionFrom | None]:
+    """Resolve the authoritative version string for *dep* and where it came
+    from (:data:`VersionFrom`; ``None`` for the stand-in ``unknown``).
 
     Honours the "explicit pin beats local environment" rule: an exact pin
     (``==`` or ``===``) declared directly on the dependency is authoritative;
@@ -340,7 +351,7 @@ def _resolve_version(
                 kept=pinned,
                 dropped=locked_version,
             )
-        return pinned, None
+        return pinned, VERSION_FROM_PIN
 
     if locked_version is not None:
         if warn:
@@ -364,12 +375,10 @@ def _resolve_version(
                     kept=locked_version,
                     dropped=dep,
                 )
-        return locked_version, "Version resolved: Project lock file"
+        return locked_version, VERSION_FROM_LOCK
 
     try:
-        return get_package_version(dep_name), (
-            "Version resolved: Build-time environment (importlib.metadata)"
-        )
+        return get_package_version(dep_name), VERSION_FROM_ENVIRONMENT
     except PackageNotFoundError:
         pass
 
@@ -465,8 +474,8 @@ def _enrich_from_installed(
         dep_package.software_copyrightText = copyright_text
         filled.add("copyright")
 
-    source = package_provenance_source(installed_source, dep_name)
-    license_id, provenance = core_metadata_license_with_source(pkg_meta, source)
+    origin = dependency_licence_origin(installed_source, dep_name)
+    license_id, provenance = core_metadata_license_with_source(pkg_meta, origin)
     license_id, provenance, other = with_dist_license_files(
         dep_name, pkg_meta, (license_id, provenance), installed_source
     )

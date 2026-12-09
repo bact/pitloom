@@ -42,6 +42,7 @@ from pitloom.export.spdx3_json import (
     require_spdx_id,
 )
 from pitloom.extract._license import warn_unless_expression
+from pitloom.extract._license_entries import file_origin, stated_licence_entry
 
 # SPDX 2.x FileType -> SPDX 3 SoftwarePurpose: only the categories with a
 # clean, identity-shaped equivalent. BINARY/AUDIO/IMAGE/TEXT/VIDEO
@@ -60,11 +61,15 @@ _FILE_TYPE_TO_SOFTWARE_PURPOSE: dict[str, str] = {
     "SPDX": spdx3.software_SoftwarePurpose.bom,
 }
 
+#: The header tag a file states its own licence with, and the location of
+#: that claim.
+_LICENSE_TAG = "SPDX-License-Identifier"
+
 
 def _stand_in_pointer(package_file: ProjectFile) -> LfsPointer | None:
     """The Git LFS pointer of a checkout's *package_file*, recorded by its
     ``oid`` (no SHA-512 read), else ``None``: an archive's pointer keeps
-    its own digests (:func:`~pitloom.core.project.digest_fields`)."""
+    its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
     if package_file.digest_sha512 is not None:
         return None
     return package_file.lfs_pointer
@@ -225,7 +230,7 @@ def _emit_file_header_metadata(
     _emit_file_license_relationship(
         package_entry,
         package_file,
-        source,
+        label,
         spdx_ci,
         doc_name,
         doc_uuid,
@@ -239,7 +244,7 @@ def _emit_file_header_metadata(
 def _emit_file_license_relationship(
     package_entry: spdx3.software_File,
     package_file: ProjectFile,
-    source: str,
+    label: str,
     spdx_ci: spdx3.CreationInfo,
     doc_name: str,
     doc_uuid: str,
@@ -249,12 +254,14 @@ def _emit_file_license_relationship(
     encoder: ProvenanceEncoder | None,
 ) -> None:
     """Build *package_entry*'s ``hasDeclaredLicense`` relationship from the
-    file's own ``SPDX-License-Identifier:`` header tag, if it has one."""
+    file's own ``SPDX-License-Identifier:`` header tag, if it has one; its
+    provenance is the entry of the claim that the file, named *label*,
+    states the licence at that tag."""
     license_id = package_file.spdx_license_identifier
     if not license_id:
         return
-    warn_unless_expression(license_id, "SPDX-License-Identifier")
-    license_provenance = provenance_segment(source, "Field", "SPDX-License-Identifier")
+    warn_unless_expression(license_id, _LICENSE_TAG)
+    license_provenance = stated_licence_entry(file_origin(label, field=_LICENSE_TAG))
 
     relationship = build_file_declared_license(
         license_id,

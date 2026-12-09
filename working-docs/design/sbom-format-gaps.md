@@ -472,7 +472,7 @@ declined or fixed entry with its outcome.
 - Status: noted
 - Date: 2026-12-09
 
-### FG-21 to FG-30
+### FG-21 to FG-31
 
 New in this change, recorded in
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
@@ -483,4 +483,4 @@ FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, and FG-30 (a model file's format
-version and framework).
+version and framework) and FG-31 (a dependency's declared requirement).

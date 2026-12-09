@@ -13,6 +13,7 @@ See also: working-docs/design/provenance-taxonomy/README.md (rule 3 of
 
 from __future__ import annotations
 
+from pitloom.assemble.spdx3._main_package_provenance import SBOM_FIELD_NAMES
 from pitloom.assemble.spdx3._run_record_check import (
     ASKED_KEYS,
     RUN_RECORD_KEYS,
@@ -20,6 +21,7 @@ from pitloom.assemble.spdx3._run_record_check import (
 )
 from pitloom.core import model_keys
 from pitloom.core.claim import V2_STATEMENT_KEYS
+from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.provenance import PROVENANCE_PROPERTY_FIELDS
 
@@ -42,6 +44,27 @@ _SINGULAR: dict[str, str] = {
     "version": "versions",
     "revision": "revisions",
 }
+
+
+def test_every_dependency_field_key_is_singular() -> None:
+    """The field keys the dependency area writes (ruled 2026-12-09: each
+    key singular in its own area's output change)."""
+    written = {
+        *SBOM_FIELD_NAMES.values(),
+        DEPENDENCY,
+        PRIMARY_PURPOSE,
+        "author",
+        "attribution_text",
+    }
+    assert written == {
+        "author",
+        "attribution_text",
+        "dependency",
+        "locked_dependency",
+        "primary_purpose",
+    }
+    assert not {key for key in written if key.endswith("s")}
+    assert set(SBOM_FIELD_NAMES) == {"authors", "dependencies", "locked_dependencies"}
 
 
 def test_every_statement_key_is_singular() -> None:

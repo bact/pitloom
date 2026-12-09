@@ -50,6 +50,7 @@ from pitloom.extract.lock.common import (
     has_required_top_level_table,
     is_usable_name,
     load_lock_json,
+    note_unusable_entry,
     resolve_pinned_dependencies,
     single_exact_pin,
     warn_missing_name,
@@ -198,6 +199,7 @@ def _exact_pinned_version(name: str, version: object) -> tuple[str, str] | None:
         return None
     pin = single_exact_pin(specifier_set)
     if pin is None:
+        note_unusable_entry(name)
         say_lock_entry(
             log, NOT_EXACT_LINE, file=_LOCK_NAME, package=name, lock_value=version
         )

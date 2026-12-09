@@ -9,10 +9,10 @@ of them.
 A tree's records are: one ``meta`` (which ``pitloom`` ran), one ``file``
 for each licence file of the corpus (an installed distribution's also
 with ``own``, the reading with its stated licence), one ``target`` for
-each SBOM (its outcome and its ``INFO:``, ``WARNING:`` and ``ERROR:``
-lines), one ``element`` for each element with a licence fact and one
-``typed`` for each element the typed licence modules are run over
-(``_sweep_typed.py``).
+each SBOM (its outcome, its ``INFO:``, ``WARNING:`` and ``ERROR:``
+lines and the digest of its bytes), one ``element`` for each element
+with a licence fact and one ``typed`` for each element the typed licence
+modules are run over (``_sweep_typed.py``).
 Sorted, so the same tree and corpus write the same bytes.
 
 See also: ``_sweep_worker.py`` (the process), ``_sweep_targets.py``.
@@ -21,6 +21,7 @@ See also: ``_sweep_worker.py`` (the process), ``_sweep_targets.py``.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 import os
 import subprocess  # nosec B404
@@ -99,6 +100,15 @@ def tagged_lines(stderr: str) -> list[str]:
     """The ``ERROR:``, ``WARNING:`` and ``INFO:`` lines of *stderr*, in
     the order written."""
     return [line for line in stderr.splitlines() if line.startswith(TAGS)]
+
+
+def sbom_digest(sbom: str | None, replacements: list[tuple[str, str]]) -> str | None:
+    """The SHA-256 of the SBOM text *sbom* as UTF-8, its machine paths
+    masked first (:func:`mask`), so two trees that write the same
+    document give one digest; ``None`` for no SBOM."""
+    if sbom is None:
+        return None
+    return hashlib.sha256(mask(sbom, replacements).encode("utf-8")).hexdigest()
 
 
 def child_env(tree: Tree, netlog: Path) -> dict[str, str]:
@@ -203,6 +213,7 @@ def _sweep_target(
         "error": None if error is None else mask(error, masks),
         "licence_files": list(target.licence_files),
         "stderr": [mask(line, masks) for line in tagged_lines(stderr)],
+        "sbom_sha256": sbom_digest(outcome.get("sbom"), masks),
         "network_attempts": _attempts(out),
     }
     return [summary, *(mask_deep(r, masks) for r in records[1:])]

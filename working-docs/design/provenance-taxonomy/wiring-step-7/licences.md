@@ -19,20 +19,22 @@ step table and the rule of the steps),
 [handover-0-25-2.md](../handover-0-25-2.md) and
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
 
-Status (2026-12-09): part of PR 7.0 and part of PR 7.1 built in one
-pull request, not merged; the rest is a plan. Built:
+Status (2026-12-09): PR 7.0 and PR 7.1 are built in two pull
+requests, the first merged, the second not, except for what is listed;
+the rest is a plan.
 
-- PR 7.0: items 1 and 2, and of item 3 the statement's path only. Not
-  built: the other two points of item 3 (the stable order, the
-  comparison by canonical id), item 4 (`agrees`), item 5 (the sweep).
-- PR 7.1: 7 of the 15 writers of this step (W2, W3, W8, W9, W10, W11,
-  W20) and the copyright notices. Not built: W1, W4, W5, W6, W7, W13,
-  W14, W21, and the form of W18 and W19.
+- PR 7.0: items 1, 2 and 4 (`agrees`), of item 3 the statement's path
+  only, of item 5 the byte comparison and the corpus. Not built: the
+  stable order and the comparison by canonical id (item 3), the
+  `fields/2` reader of the sweep (item 5).
+- PR 7.1: W1 to W11, W13, W20, W21 and the copyright notices print
+  today's string from a claim (W6 since step 4). Not typed: W14 (no
+  source), W18 and W19 (the Hub dataset code is being rewritten).
 
-What was left out, why, and where the code differs from this plan:
-[typed-claims-built.md](typed-claims-built.md), which also holds one
-question open for the owner (the `Tool` of a match when LicenseID's
-version cannot be read). The owner answered all
+As built, with what was left out and why:
+[typed-claims-built.md](typed-claims-built.md) (the first; it holds the
+questions open for the owner) and
+[typed-claims-rest-built.md](typed-claims-rest-built.md). The owner answered all
 seven questions on 2026-12-09 and the plan follows the answers.
 Written on `main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in
@@ -322,12 +324,15 @@ the reader `parse_fields_statement_v2` and no writer).
 Records that appear, with one example each. The claim strings are the
 output of `claim_string` on the typed modules' claims (run); their
 place in the statement follows the rulings and no writer produced it.
+A claim's `Tool` is in the ruled space form (`licenseid 0.10.1`,
+[wiring-step-3/pull-requests.md](../wiring-step-3/pull-requests.md));
+a printed legacy entry ("Before") keeps today's `licenseid==0.10.1`.
 
 **A stated licence and a licence file that agree** (tomli). After:
 
 ```text
 Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Value: MIT
-Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: MIT
+Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.10.1 | Basis: declared | Value: MIT
 Asserter: sbom-tool | Method: synthesized | Basis: inferred | Rule: statements-agree | Value: MIT
 ```
 
@@ -357,7 +362,7 @@ names of a claim record (Q7):
 "agrees": [{"source": "LICENSE", "kind": "package-file",
             "asserter": "originator", "basis": "declared",
             "method": "matched", "technique": "license-text",
-            "tool": "licenseid==0.10.1"}]
+            "tool": "licenseid 0.10.1"}]
 ```
 
 **A `file` table** (mousebender). Before:
@@ -365,7 +370,7 @@ names of a claim record (Q7):
 licenseid_detection | Tool: licenseid==0.10.1`. After:
 
 ```text
-Source: pyproject.toml | Kind: manifest | Location: project.license.file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
+Source: pyproject.toml | Kind: manifest | Location: project.license.file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.10.1 | Basis: declared | Value: BSD-3-Clause
 ```
 
 **A file of several texts** (case 1). Before: one `INFO:` line, no

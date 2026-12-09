@@ -257,7 +257,11 @@ a new reason.
 
 Its class, `unable`, was ruled on 2026-12-09 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)).
 A package pinned at several versions is not this reason: it is
-a conflict record (step 8). Not built.
+a conflict record (step 8). Built (2026-12-09, the first output change of
+step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
+`core/claim/_vocab.py`; its class is in `REASON_TO_CLASS` as `not-able`
+(the code's spelling of `unable`) and written nowhere (the class is not
+written yet, 9.2d).
 
 ## Ruled 2026-12-09: the Hub route's fetch limits and a refused address
 

@@ -93,3 +93,29 @@ def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_split() -> None:
     found = find_graph_credentials([_annotation(provenance)])
     assert {f.pointer for f in found} == {"/statement/legacy/declared_constraint/note"}
     assert {f.value for f in found} == {dep}
+
+
+def test_an_agreeing_source_is_read_in_either_form() -> None:
+    """A source that agrees with the claim's value is a label too: one
+    finding in each form, one fingerprint; the list beside it is read
+    item by item."""
+    found = cm.Claim(
+        field="license",
+        source=cm.SourceRef(
+            label="PKG-INFO",
+            kind=cm.KIND_CORE_METADATA,
+            location=("License", "Classifier"),
+        ),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        agrees=(cm.Agreeing(source=_URL),),
+    )
+    assert not cm.claim_problems(found)
+    provenance: dict[str, str] = {"license": claim_entry(found)}
+    record = find_graph_credentials([_annotation(provenance)])
+    line = find_graph_credentials([_comment(provenance)])
+    assert [(f.pointer, f.value) for f in record] == [
+        ("/statement/field/license/agrees/0/source", _URL)
+    ]
+    assert [(f.pointer, f.value) for f in line] == [("/comment/license/agrees", _URL)]
+    assert [f.fingerprint for f in record] == [f.fingerprint for f in line]

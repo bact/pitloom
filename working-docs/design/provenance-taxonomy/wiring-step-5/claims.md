@@ -41,19 +41,19 @@ none was run through `claim_problems`.
 | D3, `Unknown source` | none: a fault (rule 5); every reader writes a `dependencies` entry (read), so the default goes | | | | |
 | D4, `declared_constraint` | no claim: the requirement text is a value no element holds; dropped at PR 5.2 (the rule "an entry is about a value the SBOM holds", [README.md](../README.md#keys)); a format-gap entry for the version range | | | | |
 | D5, version from a lock | as D1 | `originator`, `declared` | `read` | `Location: version` with `Package: <name>` | `Rule: explicit-pin` when another candidate was passed over (Q2, ruled A) |
-| D5, version from the environment | `installed metadata`, `environment` | `sbom-tool`, `measured` (field table: "which versions are installed", ruled 2026-11-23) | `derived`, new, proposed: `installed-version` | `Package: <name>` | no rule unless a candidate in hand was passed over (Q2, ruled A) |
+| D5, version from the environment | `installed metadata`, `environment` | `sbom-tool`, `measured` (field table: "which versions are installed", ruled 2026-11-23) | `derived`, ~~new, proposed: `installed-version`~~ `environment-inspection` (ruled 2026-12-09) | `Package: <name>` | no rule unless a candidate in hand was passed over (Q2, ruled A) |
 | exact pin, no entry today | as D3 for a declared package | `originator`, `declared` | `parsed` (a value picked out of a requirement string, [method.md](../method.md), "Choosing the class") | the requirement's key (`project.dependencies`) | no rule unless a candidate in hand was passed over (Q2, ruled A) |
 | D6, conflict `dependency_version` | its candidates' `source` texts stay as they are written now until step 8 (`conflict/2`) | | | | the standing candidate is the version claim of D5 |
 | D7, authors, installed copy | `installed metadata`, `environment` (`deployed package metadata` for `loom env`) | `originator`, `declared` (field table: Core Metadata fields) | `read`; `parsed`, `list-split` when the fields name several | the header (`Author`, `Author-email`, `Maintainer`, ...), `Package: <name>` | none |
 | D7, authors, PyPI JSON API | `PyPI JSON API`, `registry` | `originator`, `declared` (field table: `info.*`) | as above | `info.author`, ...; `Package: <name>` | with no version: `Package: <name>==<release>`, `Rule: latest` ([source.md](../source.md), B1) |
-| D8, attribution, not fetched (offline, `--content-type-method extension`, a URL with fewer than two path segments, another host, a URL that is not `http(s)`) or a failed fetch | no source: the sentence is Pitloom's | `sbom-tool`, `inferred` | `synthesized`, new, proposed: `reference-sentence` | none | the note "Fetched from AUTHORS" goes (finding 1 of the step page) |
+| D8, attribution, not fetched (offline, `--content-type-method extension`, a URL with fewer than two path segments, another host, a URL that is not `http(s)`) or a failed fetch | no source: the sentence is Pitloom's | `sbom-tool`, `inferred` | `synthesized`, ~~new, proposed: `reference-sentence`~~ `template-composition` (ruled 2026-12-09; R-c, run-record default, follow-up PR) | none | the note "Fetched from AUTHORS" goes (finding 1 of the step page) |
 | D8, attribution, fetched | the file's name (`AUTHORS`), `repository`, `Container:` the repository URL | `originator`, `declared` | `read` | none | `Rule: default-branch` (read at `HEAD`; [source.md](../source.md), rule C, C8); `Change: cut` and outcome `partial` when cut at 64 KiB |
 | D9, a package of an environment, name | `pipdeptree`, `environment` | `originator`, `declared` (the distribution's own metadata, relayed) | `read` | `Package: <name>` | `Tool: pipdeptree <version>` |
-| D9, its version | as above | `sbom-tool`, `measured` (field table) | `derived`, `installed-version` | `Package: <name>` | as above |
-| D9, R2, R3, the tree | as above | `sbom-tool`, `measured` (field table: "the dependency tree") | `derived`, new, proposed: `dependency-tree` | none | on the dependency package (Q1, ruled A) |
+| D9, its version | as above | `sbom-tool`, `measured` (field table) | `derived`, ~~`installed-version`~~ `environment-inspection` | `Package: <name>` | as above |
+| D9, R2, R3, the tree | as above | `sbom-tool`, `measured` (field table: "the dependency tree") | ~~`derived`, new, proposed: `dependency-tree`~~ `matched`, `installed-requirement-match`, `detected`, `Tool` (R-b, ruled 2026-12-09) | none | on the dependency package (Q1, ruled A) |
 | D10, a bundled library, name | the file's path in the wheel, `artifact-name` | `sbom-tool`, `inferred` | `synthesized`, `file-name-stem` | none | the note text goes |
 | D10, R4, the edge | the same file | `sbom-tool`, `inferred` | `synthesized`, new, proposed: `bundled-library` | none | on the dependency package (Q1, ruled A) |
-| D11, the root's dependencies | `pipdeptree`, `environment` | `sbom-tool`, `measured` | `derived`, `dependency-tree` | none | on the dependency package (Q1, ruled A) |
+| D11, the root's dependencies | `pipdeptree`, `environment` | `sbom-tool`, `measured` | ~~`derived`, `dependency-tree`~~ plain `derived`, no technique (R-b; OPEN for step 9) | none | on the dependency package (Q1, ruled A) |
 | H1 to H4 | see [hashes.md](hashes.md) | | | | |
 | package URL | none: the run-record default `package_url` (name proposed), `sbom-tool`, `synthesized`, `inferred`, technique proposed `identifier-composition`, `applies_to` proposed `package` | | | | |
 | primary purpose | none: the default `primary_purpose` (name proposed), technique proposed `type-default` | | | | |
@@ -89,10 +89,10 @@ Notes on the rows:
 
 | Name | Class | One-line definition | Status |
 | --- | --- | --- | --- |
-| `installed-version` | `derived` | the version of a distribution as the environment Pitloom runs in or inspects reports it installed | new, proposed |
-| `dependency-tree` | `derived` | the requirements between installed distributions, as a tool reports them for one environment | new, proposed |
+| ~~`installed-version`~~ | `derived` | the version of a distribution as the environment Pitloom runs in or inspects reports it installed | superseded by `environment-inspection` (superseded 2026-12-09: see [output-change-rulings.md](output-change-rulings.md)) |
+| ~~`dependency-tree`~~ | `derived` | the requirements between installed distributions, as a tool reports them for one environment | not registered: superseded by `installed-requirement-match` (superseded 2026-12-09: see [output-change-rulings.md](output-change-rulings.md)) |
 | `bundled-library` | `synthesized` | a dependency taken to exist because a shared library that is no extension module is bundled in the artefact | new, proposed |
-| `reference-sentence` | `synthesized` | a sentence that names the file holding a value, written where the file was not read | new, proposed |
+| ~~`reference-sentence`~~ | `synthesized` | a sentence that names the file holding a value, written where the file was not read | superseded by `template-composition` (superseded 2026-12-09: see [output-change-rulings.md](output-change-rulings.md)) |
 | `merkle-root` | `derived` | the root of a hash tree over the hashes of an artefact's files | new; ruled 2026-12-09 (Q5): written only when every leaf was measured |
 
 Each "has a technique" so that `minimal` keeps it, as ruled for every
