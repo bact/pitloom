@@ -32,8 +32,12 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
+from pitloom.core.http_status import DENIED_STATUSES, NOT_FOUND
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.untrusted_text import escape_display_controls
+from pitloom.core.untrusted_text import (
+    escape_display_controls,
+    escape_lone_surrogates,
+)
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract._extract_utils import close_http_error
 from pitloom.extract._file_headers import guess_content_type
@@ -52,12 +56,12 @@ __all__ = [
 AUTHORS_FILE_CAP: Final = 64 * 1024
 _FIELD: Final = "attribution_text"
 _BRANCH: Final = "HEAD"
-#: The HTTP statuses of a request refused for want of access.
-_DENIED_STATUSES: Final = frozenset({401, 403})
-#: The HTTP status of a file the host does not have.
-_NOT_FOUND: Final = 404
-#: A line break in the sentence, written as the claim string writes it.
-_LINE_BREAKS: Final = str.maketrans({"\n": "\\u000a", "\r": "\\u000d"})
+#: A line break or TAB in the sentence, written as ``\\uXXXX`` as the
+#: display controls are. Use the shared sanitiser of provenance text in
+#: its place once it is on main.
+_SENTENCE_ESCAPES: Final = str.maketrans(
+    {"\n": "\\u000a", "\r": "\\u000d", "\t": "\\u0009"}
+)
 
 
 class AuthorsFile(NamedTuple):
@@ -118,9 +122,9 @@ def _failure_reason(exc: BaseException) -> str | None:
     not a failure), ``access-denied`` for a 401 or 403, ``download-timeout``
     for a fetch past its time, else ``download-network-failed``."""
     if isinstance(exc, HTTPError):
-        if exc.code == _NOT_FOUND:
+        if exc.code == NOT_FOUND:
             return None
-        if exc.code in _DENIED_STATUSES:
+        if exc.code in DENIED_STATUSES:
             return cm.REASON_ACCESS_DENIED
     cause = exc.reason if isinstance(exc, URLError) else exc
     if isinstance(cause, TimeoutError):
@@ -173,18 +177,41 @@ def resolve_remote_authors_file(
     if offline or content_type_detector == "extension" or not fetchable:
         return AuthorsFile(locator, by_extension, None)
 
-    try:
-        req = urllib.request.Request(raw_url, headers={"User-Agent": "pitloom"})
-        with urllib.request.urlopen(req, timeout=5) as res:  # nosec B310
-            content = res.read(AUTHORS_FILE_CAP + 1)
-    except (URLError, http.client.HTTPException, OSError, ValueError) as exc:
-        reraise_internal(exc)
-        close_http_error(exc)
-        return AuthorsFile(locator, by_extension, None, failure=_failure_reason(exc))
+    content, failure = _fetch(raw_url)
+    if content is None:
+        return AuthorsFile(locator, by_extension, None, failure=failure)
     cut = len(content) > AUTHORS_FILE_CAP
     content = content[:AUTHORS_FILE_CAP]
     ctype, _ = guess_content_type(content, filename, method=content_type_detector)
     return AuthorsFile(locator, ctype, _decoded(content, cut), cut)
+
+
+def _fetch(raw_url: str) -> tuple[bytes | None, str | None]:
+    """The bytes of *raw_url*, up to one past the cap, else ``None`` and
+    why (:func:`_failure_reason`; ``download-network-failed`` for an
+    answer cut short, :func:`_cut_short`)."""
+    try:
+        req = urllib.request.Request(raw_url, headers={"User-Agent": "pitloom"})
+        with urllib.request.urlopen(req, timeout=5) as res:  # nosec B310
+            content = res.read(AUTHORS_FILE_CAP + 1)
+            short = _cut_short(content, getattr(res, "length", None))
+    except (URLError, http.client.HTTPException, OSError, ValueError) as exc:
+        reraise_internal(exc)
+        close_http_error(exc)
+        return None, _failure_reason(exc)
+    if short:
+        return None, cm.REASON_DOWNLOAD_NETWORK_FAILED
+    return content, None
+
+
+def _cut_short(content: bytes, left: object) -> bool:
+    """Whether the answer ended before the length it declared: *left*, the
+    bytes ``http.client`` still expects after the read (``None``: no length
+    declared), is over 0 while *content* is within the cap. A read with a
+    size raises nothing for a body cut short (``http.client.HTTPResponse.read``),
+    so this is the one sign of it. The declared length only detects this:
+    it never sets the size read."""
+    return isinstance(left, int) and left > 0 and len(content) <= AUTHORS_FILE_CAP
 
 
 def _decoded(content: bytes, cut: bool) -> str:
@@ -200,10 +227,10 @@ def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution
     claim; else the sentence Pitloom composes, with the outcome of a fetch
     that failed. *repo_url* is written with its credentials masked and its
     display controls escaped, in the sentence, the claim and the outcome
-    alike, and a line break in the sentence as the claim string writes it
-    (``\\u000a``): the text is Pitloom's, not the source's."""
+    alike, and a line break, TAB or lone surrogate in the sentence as
+    ``\\uXXXX``: the text is Pitloom's, not the source's."""
     shown = escape_display_controls(sanitize_url(repo_url))
-    in_sentence = shown.translate(_LINE_BREAKS)
+    in_sentence = escape_lone_surrogates(shown).translate(_SENTENCE_ESCAPES)
     if found.text:
         claim = authors_file_claim(filename, shown, found.cut)
         return Attribution(found.text, claim=claim)

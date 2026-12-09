@@ -62,9 +62,12 @@ def _fresh_cache() -> Iterator[None]:
     resolve_remote_authors_file.cache_clear()
 
 
-def _response(body: bytes) -> MagicMock:
+def _response(body: bytes, left: object = None) -> MagicMock:
+    """An answer of *body*; *left*: what ``http.client`` still expects after
+    the read (``length``), ``None`` for no declared length."""
     response = MagicMock()
     response.__enter__.return_value.read.side_effect = lambda size=-1: body[:size]
+    response.__enter__.return_value.length = left
     return response
 
 
@@ -218,9 +221,10 @@ def test_failed_fetch_is_an_outcome(
     assert "Fetched" not in json.dumps(statement) + comment
 
 
-def test_absent_file_is_no_failure() -> None:
-    """HTTP 404: the repository has no such file, absent data
-    (``unavailable``): the composed sentence, no entry and no outcome."""
+def test_http_404_writes_no_record_as_built() -> None:
+    """HTTP 404 (no such file, or one a private repository does not
+    show): the composed sentence, no entry and no outcome. As built, owner
+    to confirm (step 5 page, question (a))."""
     raised = _http(404)()
 
     def fail(*_args: Any, **_kwargs: Any) -> None:
@@ -236,8 +240,8 @@ def test_absent_file_is_no_failure() -> None:
 
 @pytest.mark.parametrize(
     ("char", "before"),
-    [("\u00e9", 1), ("\U0001f600", 2)],
-    ids=["two-bytes", "four-bytes"],
+    [("\u00e9", 1), ("\u20ac", 1), ("\u20ac", 2), ("\U0001f600", 2)],
+    ids=["two-bytes", "three-bytes-1", "three-bytes-2", "four-bytes"],
 )
 def test_cut_drops_a_split_character(char: str, before: int) -> None:
     """A character the cut splits is dropped whole, never written as
@@ -289,3 +293,43 @@ def test_repository_url_forges_no_segment(tail: str) -> None:
     assert keys == [part.split(":", 1)[0] for part in benign.split(" | ")]
     parsed = cm.parse_claim_string(entry, field="attribution_text")
     assert not parsed.problems
+
+
+def test_cut_keeps_replacement_of_bad_bytes_elsewhere() -> None:
+    """A cut text with a byte that is not UTF-8 inside it: that byte is
+    U+FFFD, and only the character the cut split is dropped."""
+    body = b"ab\xffc" + b"a" * (AUTHORS_FILE_CAP - 5) + "\u00e9".encode()
+    package, _statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
+    assert package.software_attributionText == [
+        "ab\ufffdc" + "a" * (AUTHORS_FILE_CAP - 5)
+    ]
+
+
+def test_sentence_escapes_tab_and_lone_surrogate() -> None:
+    """A TAB and a lone surrogate in the repository URL are written as
+    ``\\uXXXX`` in the composed sentence."""
+    url = _REPO + "/a\tb\udcffc"
+    package, _statement, _comment, _spy = _run(_no_fetch, repo_url=url, offline=True)
+    (sentence,) = package.software_attributionText
+    assert "\t" not in sentence
+    sentence.encode("utf-8")  # no lone surrogate left
+    assert f"{_REPO}/a\\u0009b\\udcffc." in sentence
+
+
+def test_html_page_is_read_as_built() -> None:
+    """A 200 answer that is an HTML page (a login page a redirect led to)
+    is a ``read`` claim with the page as the text. As built, owner to
+    confirm (step 5 page, question (b))."""
+    body = b"<!DOCTYPE html><html><body>Sign in</body></html>"
+    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
+    assert package.software_attributionText == [body.decode()]
+    assert statement["field"]["attribution_text"]["source"] == "AUTHORS"
+
+
+def test_empty_body_writes_no_record_as_built() -> None:
+    """A 200 with an empty body: the composed sentence, no entry, no
+    outcome. As built, owner to confirm (step 5 page, question (c))."""
+    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(b""))
+    assert package.software_attributionText == [_COMPOSED]
+    assert set(statement) == {"field", "kind", "schema"}
+    assert set(statement["field"]) == {"author"}

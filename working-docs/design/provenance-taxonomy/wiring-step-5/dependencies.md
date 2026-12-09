@@ -48,22 +48,41 @@ from AUTHORS" goes; a fetched text is a `read` claim of the file
 default-branch`, `Change: cut` past 64 KiB, a character the cut splits
 dropped whole); a failed fetch is a `failed` outcome (`access-denied`
 for HTTP 401 or 403, as the Hub route records it, `download-timeout`,
-else `download-network-failed`); an HTTP 404, a repository without the
-file, is absent data, `unavailable`, with no record
-([../basis.md](../basis.md), "Outcome of a source": "`unavailable`
-stays silent (absent data is not an error)"); a composed sentence has no
-entry. The repository URL is written with its credentials masked and
-display controls escaped in the sentence, the claim and the outcome, and
-a line break in the sentence as `\u000a`.
+else `download-network-failed`, also for an answer shorter than the
+length it declared); an HTTP 404 writes no record (as built, owner to
+confirm: question (a) below); a composed sentence has no entry. The
+repository URL is written with its credentials masked and display
+controls escaped in the sentence, the claim and the outcome, and a line
+break, TAB or lone surrogate in the sentence as `\uXXXX`.
 
-**Found, not fixed: a failed fetch says no line.** The Hub route says
-`WARNING: ... [download-network-failed]` or `[download-timeout]` for a
-failed file. Those catalogue entries list their routes (PyPI, a Hugging
-Face file, a Croissant document, the Hub API, Git) and what Pitloom did
-on each; a dependency's authors file is none of them, so reusing the
-code would widen its definition. The failure is recorded only as the
-outcome; a line needs a catalogue change (a route added to those
-entries, or a code of its own).
+**OPEN (owner), the fetch's edge cases.** Each is as built, owner to
+confirm (marked so in `tests/assemble/test_deps_attribution_text.py`).
+
+- (a) **An HTTP 404.** As built: no record, the composed sentence.
+  The `unavailable` row of [../basis.md](../basis.md) ("Outcome of a
+  source") was cited for it, but that row is about a field a source
+  lacks, not a source that does not answer; and a private repository
+  answers 404 too (the same page records that for the Hub), so "no such
+  file" and "not shown" look the same. Example: `numpy` online, no
+  `AUTHORS` at `HEAD`. Options: stay silent; `failed` with a network
+  reason; a new reason word for "not found".
+- (b) **A 200 answer that is an HTML page**, or a redirect to a login
+  page: as built, a `read` claim with the page as the attribution text
+  (`main` kept the page as text too). Example: a host that redirects
+  `raw/HEAD/AUTHORS` to `/users/sign_in`. Options: refuse a redirect
+  that leaves the file's path; refuse an `html` content type; keep.
+- (c) **A 200 with an empty body**: as built, the composed sentence and
+  no record. Options: keep; `inconclusive` with a reason; a `read`
+  claim of an empty text.
+- (d) **A failed fetch says no line on stderr.** The Hub route says
+  `WARNING: ... [download-network-failed]` or `[download-timeout]` for
+  the same failure (`main` was silent here too). Those catalogue
+  entries list their routes and what Pitloom did on each; this route is
+  none of them. Options: a new line in the `download-*` family; add
+  this route to the existing entries; stay silent.
+- (e) A fact: `access-denied` is marked provisional in
+  `core/claim/_vocab.py`, and this is the second route that writes it
+  (after the Hub route).
 
 **Not built, OPEN (owner): the run-record default `attribution_text`**
 (`sbom-tool`, `synthesized`, `template-composition`, `inferred`). The
