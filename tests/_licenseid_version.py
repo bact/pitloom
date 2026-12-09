@@ -20,8 +20,9 @@ from unittest import mock
 from pitloom.extract import _licenseid_tool as tool_mod
 
 #: What the lookup of a version can give when it cannot be read: each
-#: error of ``importlib.metadata.version``, and the ``None`` of metadata
-#: with no ``Version`` (Python 3.10 and 3.11).
+#: error the reader names (``importlib.metadata.version`` raises the
+#: first and the third today), and the ``None`` of metadata that is
+#: missing or has no ``Version``.
 UNREADABLE: dict[str, object] = {
     "not-installed": PackageNotFoundError("licenseid"),
     "no-version-key": KeyError("Version"),

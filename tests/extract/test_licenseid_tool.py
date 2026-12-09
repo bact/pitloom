@@ -22,6 +22,7 @@ import pytest
 from pyproject_metadata import License
 
 from pitloom.core import claim as cm
+from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_licence_entry import legacy_licence_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import _license_entries as entries_mod
@@ -86,6 +87,16 @@ def test_an_unreadable_version_is_no_tool_and_not_kept(
         assert licenseid_version() == "1.2"
     assert not caplog.records
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize(
+    "error", [InternalError("a bug"), ValueError("other")], ids=["internal", "value"]
+)
+def test_an_error_that_is_no_unreadable_version_is_raised(error: Exception) -> None:
+    """Only the named errors are a version not read: a programming error
+    (a ``ValueError``) is not taken for one."""
+    with licenseid_version_as(error), pytest.raises(type(error)):
+        licenseid_version()
 
 
 _NO_TOOL = "Method: licenseid_detection | Rule: single-text"

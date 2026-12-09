@@ -39,11 +39,14 @@ __all__ = [
 #: tool version could not be read.
 LICENSEID: Final = "licenseid"
 
-#: What :func:`importlib.metadata.version` raises for a distribution that
-#: is absent (``PackageNotFoundError``), or whose metadata has no
-#: ``Version`` (``KeyError``), is not text (``ValueError``) or cannot be
-#: opened (``OSError``).
-_UNREADABLE: Final = (PackageNotFoundError, KeyError, ValueError, OSError)
+#: What a lookup that cannot read the version raises. Measured on Python
+#: 3.10 to 3.14, :func:`importlib.metadata.version` raises two of these:
+#: ``PackageNotFoundError`` (no distribution) and ``UnicodeDecodeError``
+#: (metadata that is not UTF-8). ``KeyError`` and ``OSError`` were not
+#: seen raised: they are named for a later Python that raises one for
+#: metadata with no ``Version`` or metadata it cannot open, both of which
+#: give ``None`` today.
+_UNREADABLE: Final = (PackageNotFoundError, UnicodeDecodeError, KeyError, OSError)
 
 
 @functools.lru_cache(maxsize=1)
@@ -60,9 +63,10 @@ def clear_version_cache() -> None:
 
 def licenseid_version() -> str | None:
     """The version of the installed LicenseID, looked up until it is read
-    once; ``None``, silently, when its distribution metadata cannot be
-    read, or gives no version text (metadata with no ``Version``, before
-    Python 3.12), which is not kept either."""
+    once; ``None``, silently, when the lookup raises one of
+    :data:`_UNREADABLE`, or gives no text: ``None``, measured on Python
+    3.10 to 3.14 for metadata that is missing, empty, a directory, not
+    opened or without ``Version``. Neither is kept."""
     try:
         found: object = _installed_version()
     except _UNREADABLE:

@@ -218,10 +218,20 @@ project file does not show) 12 of them fail.
    - the lookup is made at the first match, not at import, and a
      version read is kept; a failure is not kept, so it is looked up
      again at the next match;
-   - `KeyError`, `ValueError` and `OSError` of the lookup are taken
-     as "cannot be read" too; on `main` each of them ends the import
-     of `extract/_license.py` (read in the code, not run). A lookup
-     that gives no text (`None`) is no `Tool` in both.
+   - what counts as "cannot be read". Measured by a later look, with
+     dist-info really broken, on Python 3.10 to 3.14 (not run again
+     here): `importlib.metadata.version` raises `PackageNotFoundError`
+     (no distribution) and `UnicodeDecodeError` (a `METADATA` that is
+     not UTF-8); for a `METADATA` that is missing, empty, a directory
+     or not opened, and for one with no `Version`, it returns `None`,
+     on 3.12 to 3.14 with a `DeprecationWarning`. `main` catches
+     `PackageNotFoundError` and takes `None` as no `Tool`; here the
+     same, and `UnicodeDecodeError` is no `Tool` too, where on `main`
+     it ends the import of `extract/_license.py` (read in the code,
+     not run). `KeyError` and `OSError` are caught by name as cover
+     for a later Python; neither was seen raised. Under
+     `-W error` the `DeprecationWarning` is raised on `main` and here
+     alike (not run).
 
 ## Open question for the owner
 
@@ -238,6 +248,10 @@ then, once the facets are printed? The options seen, none picked:
 3. no match recorded: a LicenseID whose metadata cannot be read is
    taken as a failure of the reading, said with a message;
 4. with 1 or 2, a `WARNING:` once per run (today nothing is said).
+
+Beside it: a `METADATA` with a blank `Version:` gives the empty text,
+which is a version read: `Tool: licenseid==` on `main` and here alike
+(read in the code of both; not run with a real blank `Version:`).
 
 ## Shared files touched
 
