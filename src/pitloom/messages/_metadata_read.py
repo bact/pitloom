@@ -99,6 +99,14 @@ PROJECT_LINE: Final = Line(
     level="ERROR",
     template="FILE=%(file)s: not valid [project] metadata; %(failure)s",
 )
+#: [project] metadata pyproject-metadata warns about and keeps (a
+#: description of several lines, an invalid extra name); the warning's
+#: text is its own.
+PROJECT_WARNED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: pyproject-metadata warns: %(failure)s; kept as written",
+    since="0.26.0",
+)
 #: A [project] version or requires-python with a number too long to parse.
 NUMBER_LINE: Final = Line(
     level="ERROR",
@@ -152,6 +160,7 @@ METADATA_INVALID: Final = Message(
         TYPE_LINE,
         # Twinned: 'loom fragment list' says them as a WARNING and goes on.
         *warning_twins((PROJECT_LINE, NUMBER_LINE)),
+        PROJECT_WARNED_LINE,
         PROJECT_NO_NAME_LINE,
         KEYWORD_UNPACKED_LINE,
         KEYWORD_NOT_LITERAL_LINE,
@@ -163,13 +172,17 @@ METADATA_INVALID: Final = Message(
         LISTED_NO_FILE_LINE,
     ),
     summary="A project metadata value is not what its format allows: a "
-    "[project] that pyproject-metadata refuses (its words), a [project] or "
+    "[project] that pyproject-metadata refuses (its words), one it warns "
+    "about and keeps (its words: a description of several lines, an "
+    "invalid extra name), a [project] or "
     "[tool.poetry] that is no table, a name that is no string, a version with "
     "a number too long to parse, a [project] with no name, a value of the "
     "wrong type, a setup() keyword Pitloom cannot read statically, a "
     "tool.setuptools.dynamic entry that is no {file = ...} table, or a "
     "requirements file a setting lists that is not there.",
-    did=f"{_NOT_WRITTEN} As a WARNING, read on without the value: a wrong "
+    did=f"{_NOT_WRITTEN} A value pyproject-metadata warns about is kept as "
+    "written, said once per file and warning per process. As any other "
+    "WARNING, read on without the value: a wrong "
     "type is ignored; a setup() keyword is treated as undeclared, so a "
     "lower-priority source may give the field; a [project] with no name "
     "leaves setup.cfg and setup.py to name the project; a listed file not "
@@ -181,7 +194,8 @@ METADATA_INVALID: Final = Message(
     actor="user",
     advice="Tell the user which value is refused or ignored and what was "
     "expected, as the line says; a WARNING leaves the field out of the SBOM "
-    "or takes it from another source. They fix the value in the file named "
+    "or takes it from another source, except a pyproject-metadata warning, "
+    "which keeps it as written. They fix the value in the file named "
     f"and generate again. {_NO_EDIT}",
     subject_key="FILE",
     since=_SINCE,
