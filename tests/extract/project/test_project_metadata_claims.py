@@ -5,8 +5,8 @@
 
 """The project-metadata writers write their claims in the claim form
 (wiring step 4, PR 4.2): each reader, run on a small project (the real
-call shape), writes the literal entries below; the licence and
-dependencies entries keep today's strings. A drift guard holds the CLI
+call shape), writes the literal entries below; the licence entries
+keep today's strings. A drift guard holds the CLI
 reader and the Hatchling hook route to the same locations.
 
 See also: tests/assemble/test_main_package_provenance.py (what the SBOM
@@ -127,10 +127,7 @@ _PROJECT_ENTRIES = {
     "version": _py("project.version"),
     "description": _py("project.description"),
     "urls": _py('project.urls."Home page"'),
-    "dependencies": (
-        "Source: pyproject.toml | "
-        "Field: project.dependencies, project.optional-dependencies"
-    ),
+    "dependencies": _py("project.dependencies, project.optional-dependencies"),
     "authors": _py("project.authors"),
     "keywords": _py("project.keywords"),
     "readme": _py("project.readme"),
@@ -167,7 +164,7 @@ _POETRY_ENTRIES = {
     "readme": _py("tool.poetry.readme"),
     "authors": _py("tool.poetry.authors"),
     "urls": _py("tool.poetry.homepage") + "\n" + _py("tool.poetry.documentation"),
-    "dependencies": "Source: pyproject.toml | Field: tool.poetry.dependencies",
+    "dependencies": _py("tool.poetry.dependencies"),
     "requires_python": _py("tool.poetry.dependencies.python"),
     "keywords": _py("tool.poetry.keywords"),
 }
@@ -198,7 +195,7 @@ _CFG_ENTRIES = {
     "description": _read("setup.cfg", "metadata.description"),
     "requires_python": "Source: setup.cfg | Field: options.python_requires",
     "keywords": "Source: setup.cfg | Field: metadata.keywords",
-    "dependencies": "Source: setup.cfg | Field: options.install_requires",
+    "dependencies": _read("setup.cfg", "options.install_requires"),
     "authors": _read("setup.cfg", "metadata.author_email"),
     "urls": _read("setup.cfg", "metadata.url"),
 }
@@ -290,7 +287,7 @@ _READERS: dict[str, tuple[Callable[[Path], dict[str, str]], dict[str, str]]] = {
                     "authors",
                 ],
             ),
-            "dependencies": "Source: sdist PKG-INFO | File: demo-1.0.tar.gz",
+            "dependencies": _read("PKG-INFO", "Requires-Dist", _SDIST_NAME),
         },
     ),
     "P13-installed": (
@@ -305,7 +302,7 @@ _READERS: dict[str, tuple[Callable[[Path], dict[str, str]], dict[str, str]]] = {
         _wheel_entries,
         {
             **_core("METADATA", _WHEEL_NAME, ["name", "version", "description"]),
-            "dependencies": "Source: wheel METADATA | File: " + _WHEEL_NAME,
+            "dependencies": _read("METADATA", "Requires-Dist", _WHEEL_NAME),
             **_core("METADATA", _WHEEL_NAME, ["authors", "urls"]),
         },
     ),
@@ -337,10 +334,6 @@ def test_the_hook_route_and_the_cli_reader_write_the_same_fields(
         ).replace(" | Basis: declared", f"{tool} | Basis: declared")
         for field, entry in cli.items()
     }
-    expected["dependencies"] = (
-        "Source: Hatchling build backend | "
-        "Field: project.dependencies, project.optional-dependencies"
-    )
     assert {field: str(entry) for field, entry in hook.items()} == expected
 
 

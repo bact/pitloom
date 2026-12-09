@@ -21,7 +21,6 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import PhantomDependency
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -74,8 +73,6 @@ def add_phantom_dependencies(
             exporter.registry_non_readers.add(require_spdx_id(dep_package))
         if dep.version:
             dep_package.software_packageVersion = dep.version
-        else:
-            dep_package.software_packageVersion = UNKNOWN_VERSION
 
         dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION

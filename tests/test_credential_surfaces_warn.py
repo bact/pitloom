@@ -153,7 +153,9 @@ def test_the_library_called_twice_warns_twice(
         generate_project_sbom(proj, output_path=tmp_path / "a.json", offline=True)
         first = len(_written(caplog))
         generate_project_sbom(proj, output_path=tmp_path / "b.json", offline=True)
-    assert first >= 2 and len(_written(caplog)) == 2 * first
+    # The Homepage, in two fields, is one line; the direct reference is
+    # not in the SBOM.
+    assert first == 1 and len(_written(caplog)) == 2 * first
 
 
 def test_one_value_in_two_fields_of_one_sbom_is_one_line(

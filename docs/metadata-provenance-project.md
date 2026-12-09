@@ -19,8 +19,9 @@ The main package's name, version, description, authors and URLs are
 recorded in the claim form: a claim record under `field` in the
 [`fields/2` statement](metadata-provenance.md#provenance-examples), and a
 claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. The licence fields and the dependencies keep
-today's form under `legacy` until their own change.
+`minimal` detail keeps it. The licence fields keep today's form under `legacy`
+until their own change; the dependencies and the lock file are in
+[Dependencies](metadata-provenance-dependencies.md).
 
 ## Fields
 

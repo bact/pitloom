@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-11-17
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,9 +31,9 @@ file is present, Pitloom uses the lock file's exact resolved version
 for the emitted SBOM package.** For example, if `pyproject.toml`
 declares `requests>=2.0` and your lock file resolved it to `2.31.0`, the
 package's `software_packageVersion` and PyPI PURL become `2.31.0` (with
-enrichment fetching metadata for that exact release), while the
-original declared range is preserved in the element's
-`declared_constraint` provenance annotation. The same holds for a
+enrichment fetching metadata for that exact release), and the
+package's `version` provenance names the lock file
+([dependencies](metadata-provenance-dependencies.md#fields)). The same holds for a
 requirement of one of your own extras for `uv.lock`, `poetry.lock` and
 `pdm.lock` (see the table). Transitive dependencies revealed only by the
 lock file (e.g. `idna==3.7`) are added as new, additive entries.
@@ -49,8 +49,8 @@ project`), an sdist, a wheel, the Hatchling build hook and the GitHub
 Action; `loom env` describes an environment, not a project, and lists
 none. The sources are `[project.optional-dependencies]`, Poetry's
 `[tool.poetry.extras]` and setuptools' `extras_require`. Each requirement
-is tagged `; extra == "x"`, as a built wheel writes it, in the dependency's
-`declared_constraint` provenance. An extra's requirement on the project
+is tagged `; extra == "x"`, as a built wheel writes it, which gives the
+`hasOptionalDependency` edge and its `extras:` comment. An extra's requirement on the project
 itself (`demo[dev]` in `all`) is replaced by the requirements of the extras
 it names, its marker joined to theirs; Hatchling drops that marker and
 setuptools and flit_core keep the requirement as declared, but the
@@ -159,9 +159,9 @@ that maps an extra to a scope the project states is planned.
 | 5 | Pipenv | `Pipfile.lock` | Packages in the `default` section only (not `develop`; no extras). A package whose resolved `version` isn't a single exact `==`/`===` pin is skipped, not guessed at. |
 | 6 (lowest) | -- | pinned `requirements.txt` | Not a real lock file -- only used when *every* line in the file is already a single exact `==`/`===` pin (no extras). If even one line is unpinned, ranged, a pip option (`-e`, `-r`, `--hash`, ...), a URL-based requirement (even one that looks like it points at a tagged release), or one package name is pinned to two conflicting versions, the **whole file** is skipped, not just that line -- see below. |
 
-`requirements.txt`'s entry is tagged `Method: pinned_requirements` in
-its provenance annotation (see "How to tell which source was used"
-below), not `Method: resolved_lockfile` like every format above it --
+`requirements.txt`'s entry is of the kind `pin-file` in its provenance
+(see "How to tell which source was used" below), not `lock-file` like
+every format above it --
 it's the one source here that isn't a real lock file, just a list of
 lines that happen to already be fully pinned.
 
@@ -328,18 +328,20 @@ either.
 ## How to tell which source was used
 
 Every transitive SBOM package introduced by a lock file carries a
-provenance annotation naming the file and method Pitloom used, e.g.
-`Source: pylock.toml | Method: resolved_lockfile`. Direct dependencies
-retain their declared source (e.g. `Source: pyproject.toml`), with
-`Version resolved: Project lock file` noting when a declared range was
-resolved to an exact version by the lock file. The cascade stops at
+`dependencies` claim naming the file, e.g. `Source: pylock.toml | Kind:
+lock-file | Package: idna | Asserter: originator | Basis: declared`.
+Direct dependencies retain their declared source (e.g. `Source:
+pyproject.toml`), with a `version` claim of the lock file (`Location:
+version`) when a declared range was resolved to an exact version by it;
+the main package's `locked_dependency` claim names the lock file
+([dependencies](metadata-provenance-dependencies.md)). The cascade stops at
 the first usable source it tries, so it doesn't itself check whether a
 still-lower-priority lock file is *also* present on disk -- the one
 case it does detect and annotate is `poetry.lock`, since that one is
 resolved earlier, before the cascade runs, and the cascade can see its
 already-set result: if a higher-priority format then wins over it, the
-annotation adds a note, e.g. `Source: pylock.toml | Method:
-resolved_lockfile | Note: supersedes poetry.lock`. Two lock files that
+claim adds a note, e.g. `Source: pylock.toml | Kind: lock-file |
+Asserter: originator | Basis: declared | Note: supersedes poetry.lock`. Two lock files that
 are both tried by the cascade itself (e.g. `pdm.lock` and `Pipfile.lock`
 both present) never produce this note -- only the single winning
 source's own annotation appears. See [Metadata
@@ -348,16 +350,19 @@ in the generated SBOM.
 
 ## Credentials in a URL
 
-A URL a project declares (a direct dependency, a project URL, a dataset's
-download URL and the PURL built from it) may hold a user name or password, a
+A URL a project declares (a project URL, a dataset's download URL and the
+PURL built from it) may hold a user name or password, a
 query parameter named like a secret (`token`, `key`, `signature`, `session_id`)
 or an access token. An SBOM can be published, so Pitloom says so loudly; it
 never rewrites the URL. By default (the `warn` mode) the SBOM is written as it
 is, with one `WARNING:` line per value naming the value (masked), the element
-and field that hold it and a fingerprint, and the command exits 0:
+and field that hold it and a fingerprint, and the command exits 0 (a
+project with `Homepage = "https://user:pass@example.org/home"`). A direct
+dependency's URL (`foo @ https://...`) is not in the SBOM, so it is not
+reported:
 
 ```text
-WARNING: URL=foo @ https://***:***@example.org/foo-1.0.whl: holds a credential (<element> /statement/fields/declared_constraint/note, sha256:64a27d8a8c117f80); the SBOM states it as written; remove it from the source, or refuse such values with --refuse-url-credentials [credentials-unsafe/written]
+WARNING: URL=https://***:***@example.org/home: holds a credential (<element> /software_downloadLocation, sha256:0c64bbfb4eff9cb4); the SBOM states it as written; remove it from the source, or refuse such values with --refuse-url-credentials [credentials-unsafe/written]
 ```
 
 With `url-credentials = "refuse"` in `[tool.pitloom]` or
@@ -366,7 +371,7 @@ line instead; a count line follows, the SBOM is refused (none is written) and
 the command exits 1.
 
 ```text
-ERROR: loom project: URL=foo @ https://***:***@example.org/foo-1.0.whl: holds a credential (<element> /statement/fields/declared_constraint/note, sha256:64a27d8a8c117f80); remove it from the source, or accept this value with --accept-url-credential sha256:64a27d8a8c117f80 [credentials-unsafe/refused]
+ERROR: loom project: URL=https://***:***@example.org/home: holds a credential (<element> /software_downloadLocation, sha256:0c64bbfb4eff9cb4); remove it from the source, or accept this value with --accept-url-credential sha256:0c64bbfb4eff9cb4 [credentials-unsafe/refused]
 ERROR: loom project: 1 URL value(s) in the SBOM hold credentials; the SBOM is refused [credentials-unsafe/refused]
 ```
 

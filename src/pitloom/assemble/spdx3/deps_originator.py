@@ -5,11 +5,11 @@
 
 """Originator resolution for dependency enrichment.
 
-The ``originatedBy`` entry is a typed claim (:func:`dependency_author_claim`)
-written as today's string through
-:func:`~pitloom.core.legacy_entry.claim_entry`: the package's own metadata,
-relayed (``originator``, ``declared``), read, or ``parsed`` with
-``list-split`` when the fields name several people.
+The ``author`` entry of a dependency is a claim in the claim form
+(:func:`dependency_author_claim`): the package's own metadata, relayed
+(``originator``, ``declared``), read, or ``parsed`` with ``list-split``
+when the fields name several people. The ``attribution_text`` entry of a
+sentence Pitloom composes stays today's note.
 
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
 to populate a dependency package's ``originatedBy``.
@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import split_claim
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, provenance_note
 from pitloom.export.spdx3_json import (
@@ -67,9 +67,6 @@ _AUTHOR_SOURCE_KINDS: Final[dict[str, cm.SourceKind]] = {
     DEPLOYED_PACKAGE_SOURCE: cm.KIND_ENVIRONMENT,
     PYPI_JSON_API: cm.KIND_REGISTRY,
 }
-#: The form of an ``originatedBy`` entry for several people: today's
-#: ``parsed_author_list`` (one person: :data:`PLAIN_FORM`).
-_SPLIT_AUTHORS_FORM: Final = LegacyForm("parsed_author_list")
 
 
 def dependency_author_claim(label: str, package: str) -> cm.Claim:
@@ -87,7 +84,7 @@ def dependency_author_claim(label: str, package: str) -> cm.Claim:
     if kind is None:
         raise InternalError(f"no source of a dependency's authors: {label}")
     return cm.Claim(
-        field="originatedBy",
+        field="author",
         source=cm.SourceRef(label=label, kind=kind),
         package=package,
         asserter=cm.ORIGINATOR,
@@ -345,13 +342,12 @@ def _emit_originator_provenance(
     (``None`` for none), split when *originators_count* is over one."""
     if author_claim is None:
         return
+    claim = author_claim
     if originators_count > 1:
-        entry = legacy_claim_entry(split_claim(author_claim), _SPLIT_AUTHORS_FORM)
-    else:
-        entry = legacy_claim_entry(author_claim, PLAIN_FORM)
-    prov_dict = {"originatedBy": entry}
+        claim = split_claim(author_claim)
+    prov_dict: dict[str, str] = {"author": claim_entry(claim)}
     if dep_package.software_attributionText and repo_url:
-        prov_dict["software_attributionText"] = provenance_note(
+        prov_dict["attribution_text"] = provenance_note(
             f"Fetched from AUTHORS at {repo_url}"
         )
     emit_provenance(

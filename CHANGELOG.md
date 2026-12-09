@@ -51,6 +51,9 @@ and this project adheres to
   ([#712])
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
+- Dependency and lock-file provenance is written as claims; no
+  `declared_constraint` entry or `unknown` version; a skipped lock entry is a
+  `partial` outcome ([#NNN])
 
 ### Fixed
 
@@ -66,6 +69,7 @@ and this project adheres to
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03
 

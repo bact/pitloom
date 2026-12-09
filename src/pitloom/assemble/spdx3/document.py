@@ -262,6 +262,7 @@ def build(
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
+        source_outcome=metadata.lock_source_outcomes(),
     )
 
     # --- License ---

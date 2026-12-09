@@ -182,7 +182,7 @@ _URL = "https://github.com/o/r"
 
 
 def _originator_provenance(repo_url: str) -> str:
-    """The ``software_attributionText`` provenance value written for *repo_url*."""
+    """The ``attribution_text`` provenance value written for *repo_url*."""
     package = MagicMock(spec=spdx3.software_Package)
     package.software_attributionText = ["text"]
     claim = deps_originator.dependency_author_claim("PyPI JSON API", "pkg")
@@ -191,7 +191,7 @@ def _originator_provenance(repo_url: str) -> str:
             package, 1, claim, repo_url,
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
-    return str(emit.call_args.kwargs["provenance"]["software_attributionText"])
+    return str(emit.call_args.kwargs["provenance"]["attribution_text"])
 
 
 @pytest.mark.parametrize(
@@ -242,13 +242,13 @@ def _declared(tmp_path: Path, requirement: str) -> tuple[list[dict[str, str]], s
 
 
 def test_dependency_marker_forges_no_segment(tmp_path: Path) -> None:
-    """A PEP 508 marker's string literal can hold a ``|``: it adds no
-    ``Evidence`` or ``Reason`` key to the declared constraint."""
+    """A PEP 508 marker's string literal can hold a ``|``: the declared
+    text is no entry (no element holds it), so nothing of it is written."""
     marker = 'foo; os_name == "x | Evidence: not_measured | Reason: over-cap"'
-    found = [set(entry) for entry in _declared(tmp_path, marker)[0]]
+    entries, comments = _declared(tmp_path, marker)
 
-    assert found
-    assert all(not {"evidence", "reason"} & keys for keys in found), found
+    assert entries == []
+    assert "over-cap" not in comments and "not_measured" not in comments
 
 
 @pytest.mark.parametrize(
@@ -262,15 +262,12 @@ def test_dependency_marker_forges_no_segment(tmp_path: Path) -> None:
     ],
     ids=["benign", "url", "marker", "marker-colon", "hostile"],
 )
-def test_requirement_text_is_one_note(
+def test_requirement_text_is_no_entry(
     tmp_path: Path, requirement: str, text: str
 ) -> None:
-    """Requirement text is a note, whatever ``:`` it holds: no ``pkg @
-    https`` key, the keys of a plain ``foo>=1``; written after ``Note:``
-    only when it holds one."""
-    (entry,), comments = _declared(tmp_path, requirement)
+    """Requirement text is no entry, whatever ``:`` it holds (ruled
+    2026-12-08: an entry is about a value the SBOM holds)."""
+    entries, comments = _declared(tmp_path, requirement)
 
-    assert set(entry) == {"note"}
-    assert text in entry["note"]
-    noted = "declared_constraint: Note: " in comments
-    assert noted == (":" in requirement), comments
+    assert entries == []
+    assert text not in comments

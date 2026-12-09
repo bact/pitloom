@@ -44,18 +44,20 @@ import os
 import stat
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import NamedTuple, TypedDict
 
 from pitloom.core.lfs_pointer import LfsPointer, PrefixCapture
 from pitloom.core.path_confine import NotRegularFileError, open_nonblocking
 
 __all__ = [
     "CHUNK_BYTES",
+    "DigestFields",
     "DigestHasher",
     "FileDigests",
     "HexDigests",
     "ReadBudgetExceeded",
     "Sha256Read",
+    "digest_fields",
     "file_digests",
     "sha256_digest",
     "sha256_digest_and_size",
@@ -248,3 +250,33 @@ def sha256_digest(
     """The raw SHA-256 digest of *path*'s content (see
     :func:`sha256_digest_and_size`, which also raises the same errors)."""
     return sha256_digest_and_size(path, max_bytes=max_bytes)[0]
+
+
+class DigestFields(TypedDict):
+    """The digest fields of a :class:`~pitloom.core.project.ProjectFile`,
+    from one read (:func:`digest_fields`); a
+    :class:`~pitloom.core.project.PhantomDependency` takes the two digests
+    from its file one by one."""
+
+    digest_sha256: str
+    digest_sha512: str | None
+    lfs_pointer: LfsPointer | None
+
+
+def digest_fields(digests: FileDigests, *, bytes_as_is: bool = False) -> DigestFields:
+    """*digests* as the keyword arguments of a
+    :class:`~pitloom.core.project.ProjectFile`: every constructor that
+    hashed the file's bytes sets them through here.
+
+    A Git LFS pointer records its ``oid`` as the SHA-256 and no SHA-512
+    (the content was not read), unless *bytes_as_is*: an archive, or a
+    build that packages the tree, ships the pointer text itself, so its
+    own digests stay (they match the wheel's ``RECORD``). Either way
+    ``lfs_pointer`` says what the pointer states.
+    """
+    recorded = digests.hex() if bytes_as_is else digests.stated()
+    return DigestFields(
+        digest_sha256=recorded.sha256,
+        digest_sha512=recorded.sha512,
+        lfs_pointer=digests.lfs_pointer,
+    )

@@ -69,8 +69,9 @@ def test_phantom_dependency_creates_package_and_dependency_relationship() -> Non
     ]
 
 
-def test_phantom_dependency_without_version_is_unknown() -> None:
-    """A phantom dependency with no inferred version gets 'unknown'."""
+def test_phantom_dependency_without_version_has_none() -> None:
+    """A phantom dependency with no inferred version gets no version (an
+    earlier release wrote 'unknown')."""
     project = ProjectMetadata(name="main-project", version="1.0.0")
     doc = DocumentModel(
         project=project,
@@ -90,7 +91,7 @@ def test_phantom_dependency_without_version_is_unknown() -> None:
 
     packages = [e for e in graph if e.get("type") == "software_Package"]
     phantom_pkg = next(p for p in packages if p["name"] == "libbar")
-    assert phantom_pkg["software_packageVersion"] == "unknown"
+    assert "software_packageVersion" not in phantom_pkg
 
 
 def test_phantom_dependency_links_to_matching_file() -> None:

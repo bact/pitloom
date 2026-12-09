@@ -4,10 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The claim model: one value for one field of one element, its facets,
-and the records about several claims. The ``_`` modules hold the parts;
-import their public names from here only (and
-:mod:`pitloom.core.claim.entry`). See also: the provenance taxonomy pages.
-"""
+and the records about several claims, in ``_`` modules: import their public
+names from here only (and :mod:`pitloom.core.claim.entry`). See also: the
+provenance taxonomy pages."""
 
 from __future__ import annotations
 
@@ -192,6 +191,7 @@ from pitloom.core.claim._vocab import (
     OTHER_PARTY,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
     OUTCOME_REFUSED,
     OUTCOME_UNAVAILABLE,
     OUTCOME_USED,
@@ -204,6 +204,7 @@ from pitloom.core.claim._vocab import (
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
+    REASON_ENTRY_UNUSABLE,
     REASON_FILE_UNREADABLE,
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
@@ -369,6 +370,7 @@ __all__ = [
     "OUTCOME_FAILED",
     "OUTCOME_INCONCLUSIVE",
     "OUTCOME_KEY_ORDER",
+    "OUTCOME_PARTIAL",
     "OUTCOME_REFUSED",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
@@ -386,6 +388,7 @@ __all__ = [
     "REASON_DIR_UNLISTABLE",
     "REASON_DOWNLOAD_NETWORK_FAILED",
     "REASON_DOWNLOAD_TIMEOUT",
+    "REASON_ENTRY_UNUSABLE",
     "REASON_FILE_UNREADABLE",
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",

@@ -155,7 +155,6 @@ value, not just where it read it from:
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `parsed_author_list` | A dependency's originators, when its author fields name more than one (several address-field entries, several mailboxes in a name field, or a name beside them). |
 | `inspect_caller` | Recorded automatically by the `pitloom.loom` tracking SDK via Python stack inspection -- identifies which script/function called the SDK. |
 | `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
@@ -164,8 +163,8 @@ value, not just where it read it from:
 | `crfsuite_model_type` | A CRFsuite model's type of model, `conditional random field`, derived from the header's model type (`FOMC`, a first-order Markov CRF, the only type CRFsuite writes). |
 | `generated_from_labels` | A CRFsuite model's description, written by Pitloom from the model's labels (the file has no description): the label count and the first 20 labels, each cut to 64 characters. |
 | `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |
-| `resolved_lockfile` | A dependency version pinned by a lock file (`pylock.toml`, `uv.lock`, `poetry.lock` and similar), not by the project's own requirement specifier. |
-| `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
+| `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
+| `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
 | `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
@@ -323,8 +322,8 @@ wins), and Pitloom adds a `conflict` Annotation (`field:
 ```json
 {
   "candidates": [
-    {"role": "declared", "source": "Source: pyproject.toml | Field: project.dependencies", "value": ">=2.0"},
-    {"role": "declared", "source": "Source: requirements.txt | Method: pinned_requirements", "value": "1.5.0"}
+    {"role": "declared", "source": "Source: pyproject.toml | Kind: manifest | Location: project.dependencies | Asserter: originator | Basis: declared", "value": ">=2.0"},
+    {"role": "declared", "source": "Source: requirements.txt | Kind: pin-file | Asserter: originator | Basis: declared", "value": "1.5.0"}
   ],
   "field": "dependency_version",
   "kind": "conflict",
@@ -337,12 +336,10 @@ Note the declared candidate's `value` is a PEP 440 specifier expression
 range rather than pinned exactly -- the exact-pin case instead has a
 concrete version on both sides.
 
-A dependency's `declared_constraint` annotation holds every string declared
-for that package, extras included (see [Extras and the optional
-edge](dependency-sources.md#extras-and-the-optional-edge)), sorted and
-joined by ` | `, each one a note: one holding a `:` (a direct URL, a
-marker) is written after a `Note:` key. Every route spells a dependency
-alike: the package name is the PEP 503 name its `pkg:pypi` PURL uses
+The version claim of a dependency carries `Rule: explicit-pin` when its
+value stood over the other candidate ([dependencies](metadata-provenance-dependencies.md#fields)).
+The declared strings of a dependency get no entry (no element holds them).
+Every route spells a dependency alike: the package name is the PEP 503 name its `pkg:pypi` PURL uses
 (`Foo_Bar` is `foo-bar`), and each declared string is spelt as `packaging`
 writes it, whether the source kept the spelling (a setuptools wheel) or
 not. `loom env` names each installed distribution the same way (`PyYAML` is

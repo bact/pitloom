@@ -16,6 +16,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._dep_claims import set_package_version
 from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._document_main_package import (
     add_creation_bundle,
@@ -149,7 +150,7 @@ def _build_deployed_package(
         name=dep_name,
         creationInfo=spdx_ci,
     )
-    dep_package.software_packageVersion = dep_version
+    set_package_version(dep_package, dep_version)
     dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
 
     _finish_dependency_enrichment(

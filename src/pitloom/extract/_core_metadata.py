@@ -16,19 +16,13 @@ import email.message
 import logging
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import replace
 from importlib.metadata import PackageMetadata
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
-from pitloom.core.legacy_entry import (
-    NO_FIELD,
-    LegacyForm,
-    claims_entry,
-    legacy_claim_entry,
-)
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license import classify_license, warn_unless_expression
@@ -309,22 +303,13 @@ class CoreMetadataSource(NamedTuple):
     *container* (the archive, the ``.egg-info``/``.dist-info`` folder), the
     label and container of a claim (rule 7 of the claim model's source
     page); and *legacy_label* and *legacy_container*, as the entries of a
-    licence and of the dependencies name it until their steps convert
-    them (``sdist PKG-INFO`` and the archive; the folder and the file)."""
+    licence name it until their step converts them (``sdist PKG-INFO`` and
+    the archive; the folder and the file)."""
 
     file: str
     container: str
     legacy_label: str
     legacy_container: str
-
-    @property
-    def legacy(self) -> cm.SourceRef:
-        """The source as the licence and dependencies entries name it."""
-        return cm.SourceRef(
-            label=self.legacy_label,
-            kind=cm.KIND_CORE_METADATA,
-            container=self.legacy_container,
-        )
 
     def at(self, location: str | tuple[str, ...] | None) -> cm.SourceRef:
         """The file at *location* (its header), as a claim names it."""
@@ -376,13 +361,8 @@ def core_metadata_claim(field: str, source: CoreMetadataSource) -> cm.Claim:
 
 
 def core_metadata_entry(field: str, source: CoreMetadataSource) -> str:
-    """The entry of *field* as the Core-Metadata *source* states it: the
-    claim form (:func:`core_metadata_claim`); for ``dependencies``, which
-    the dependencies step converts, today's ``Source: <legacy label> |
-    File: <legacy container>``."""
-    if field == "dependencies":
-        claim = stated_claim(field, replace(source.legacy, location="Requires-Dist"))
-        return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
+    """The entry of *field* as the Core-Metadata *source* states it, in the
+    claim form (:func:`core_metadata_claim`)."""
     return claims_entry(core_metadata_claim(field, source))
 
 
