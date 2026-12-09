@@ -60,5 +60,7 @@ def stated_version(value: _Read) -> _Read | None:
     ``None`` for a placeholder word of a version (``UNKNOWN``): no claim,
     so a reader takes it as not stated, it gives way to another source's
     version and is never a conflict's candidate. ``0.0.0`` and ``unknown``
-    are versions as stated."""
+    are versions as stated. Alone it gives no version, and it is set
+    aside with no message: both as built, owner to confirm (step 8 Q15,
+    open points a and b)."""
     return None if is_placeholder_word("version", value) else value

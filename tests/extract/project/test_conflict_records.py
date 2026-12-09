@@ -157,7 +157,8 @@ def test_a_setuptools_licence_conflict_is_left_untyped(
     [
         ("version = 1.0.0", "'UNKNOWN'", "1.0.0"),
         ("version = UNKNOWN", "'1.0.0'", "1.0.0"),  # the other side
-        ("", "'UNKNOWN'", None),  # alone: not stated, no version
+        # alone: no version, as built, owner to confirm (Q15 a)
+        ("", "'UNKNOWN'", None),
         ("version = UNKNOWN", None, None),
         ("version = UNKNOWN", "'UNKNOWN'", None),
         ("version = 1.0.0", "' UNKNOWN '", "1.0.0"),
@@ -209,6 +210,7 @@ def _installed_project(root: Path, cfg: str, py: str, installed: str) -> Path:
         ("version = 1.0.0", "Version: UNKNOWN", "1.0.0", "setup.cfg"),
         ("version = UNKNOWN", "Version: 1.0.0", "1.0.0", "PKG-INFO"),
         ("version = 1.0.0", "Version:  UNKNOWN ", "1.0.0", "setup.cfg"),
+        # alone: no version, as built, owner to confirm (Q15 a)
         ("version = UNKNOWN", "Version: UNKNOWN", None, None),
         ("", "Version: UNKNOWN", None, None),
     ],

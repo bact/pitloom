@@ -221,7 +221,8 @@ detail = "full"`, `format = "both"` (no row differs):
 
 A version written or gone also changes the document's id. No message
 was added: the word is set aside silently, as a name's or an author's
-`UNKNOWN` is.
+`UNKNOWN` is. The rows "alone" and "both" (no version) and the silence
+are as built, owner to confirm (Q15 a and b, open).
 
 Proof, `main` at 51f218ee against the tree, offline: `content_sweep`
 151 runs, no difference, no input lost a record;

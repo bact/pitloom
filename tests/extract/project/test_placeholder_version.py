@@ -81,7 +81,8 @@ def test_the_cli_writes_the_real_version_and_no_conflict(
     assert __main__.main() == 0
     captured = capsys.readouterr()
     assert _package_and_conflicts(captured.out) == (["1.0.0"], {})
-    assert "WARNING:" not in captured.err
+    # Silent: as built, owner to confirm (Q15 b).
+    assert not captured.err
 
 
 def test_the_library_lists_only_the_real_versions(tmp_path: Path) -> None:
@@ -99,6 +100,7 @@ def test_the_library_lists_only_the_real_versions(tmp_path: Path) -> None:
     ("pkg_info", "manifest", "kept"),
     [
         ("UNKNOWN", "1.0.0", "1.0.0"),  # the manifest fills it in
+        # alone: no version, as built, owner to confirm (Q15 a)
         ("UNKNOWN", "UNKNOWN", None),
         ("1.0.0", "UNKNOWN", "1.0.0"),
         (None, "UNKNOWN", None),  # no PKG-INFO: the manifest alone
@@ -123,6 +125,7 @@ def test_an_sdist_placeholder_version_gives_way(
 
 @pytest.mark.parametrize(
     ("stated", "kept"),
+    # None: no version, as built, owner to confirm (Q15 a)
     [("UNKNOWN", None), (" UNKNOWN ", None), ("unknown", "unknown")],
     ids=["word", "spaces", "lower-case"],
 )

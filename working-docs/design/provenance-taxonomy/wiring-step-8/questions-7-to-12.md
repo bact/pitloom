@@ -23,7 +23,8 @@ Q13, opened by PR 714 while the typed record was built, is ruled
 Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review: Q15 is ruled (owner, 2026-12-09:
-C) and built; Q14 and Q16 are OPEN. Each
+C) and built (two points of it, a and b, are open); Q14 and Q16 are
+OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -416,11 +417,41 @@ sdist's `PKG-INFO` and archived `[project]` table, `[tool.poetry]`. So
 the other source's version is written, no record is held (typed or
 `conflict/1`) and no `WARNING:` is given; with three sources the record
 holds the real two. Alone, the word gives no version, as a name stated
-`UNKNOWN` gives none (the stand-in rule). Silent, as the name's and the
-author's placeholder are: a source's placeholder is no instruction set
-aside. `[project].version` and the Hatchling hook refuse the word (not
+`UNKNOWN` gives none, and it is set aside silently: both as built, open
+for the owner (Q15 a and b, below). `[project].version` and the Hatchling hook refuse the word (not
 PEP 440), so they cannot meet it. The before and after table is in
 [pull-requests.md](pull-requests.md#q15-c-as-built).
+
+Built but not ruled, OPEN for the owner (as built, owner to confirm;
+no pick here). The ruling C, as put, said what happens beside a real
+value, not with nothing better:
+
+- **Q15 a. `UNKNOWN` alone.** Example: `setup.py` `version='UNKNOWN'`,
+  no other source states a version. Measured on `main` (51f218ee,
+  `loom project --offline`): `software_packageVersion` `UNKNOWN`, PURL
+  `pkg:pypi/p@UNKNOWN`, a version claim of `setup.py`. Against each
+  other: CLAUDE.md's "keep it weak in a cascade (emit it only if
+  nothing better)" and the name's path (`stated_name`), which drops it.
+  - A. As built: dropped. The consumer sees no
+    `software_packageVersion`, no `software_packageUrl`, no version
+    claim; a minimum-elements check that needs a component version
+    (NTIA, CISA 2026, BSI TR-03183-2 COMP-003, G7) reports it missing.
+  - B. Written as on `main` when nothing better: the consumer sees
+    `software_packageVersion` `UNKNOWN`, the PURL `pkg:pypi/p@UNKNOWN`
+    (no valid PEP 440 version) and the claim; such a check finds a
+    version present, though it is no version.
+- **Q15 b. Silence.** A stated value is set aside with no message.
+  - A. As built: silent, as the name's and the author's `UNKNOWN` are
+    today.
+  - B. One `INFO:` line through the catalogue (a code to be chosen,
+    reusing one first), naming the source and the word, for example
+    `INFO: DIR=<dir>: version: setup.py states the placeholder
+    'UNKNOWN'; not used`.
+
+Found, not built (not asked): a `setup.py` `name='UNKNOWN'` against a
+real `setup.cfg` name is still a typed conflict with `UNKNOWN`
+`selected` (the setuptools route does not classify a name); the
+ruling's logic would apply to it.
 
 Open, not ruled (the owner was not asked):
 
@@ -431,10 +462,7 @@ Open, not ruled (the owner was not asked):
 - a wheel's own `METADATA` `Version: UNKNOWN` (`loom wheel`, the
   PEP 770 cross-check): read as stated;
 - other words (`N/A`, `none`, any case of `unknown`) and an empty value
-  (Q16);
-- a `setup.py` `name='UNKNOWN'` against a real `setup.cfg` name: still
-  a typed conflict with `UNKNOWN` `selected` (the setuptools route does
-  not classify a name).
+  (Q16).
 
 ## Step 8 Q16. An empty stated value as a candidate (open)
 
