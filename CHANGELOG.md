@@ -108,6 +108,8 @@ and this project adheres to
   `source-malformed`, no longer as a measured `raw pickle` ([#733])
 - Any pyproject-metadata warning (a multi-line description, ...) is a coded
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
+- A dependency's attribution text no longer says "Fetched from AUTHORS" unless
+  fetched: a fetched file is a claim, a failed fetch an outcome ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

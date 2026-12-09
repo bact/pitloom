@@ -29,9 +29,23 @@ the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
 
 Status (2026-12-09): PR 5.1 merged; PR 5.2, the output change, merged
-in part (#721); the parts it left wait for later rows, among them the
-attribution-text follow-up (ruled C)
-([pull-requests.md](pull-requests.md#pr-52-the-output-change)). PR 5.1: (D1, D7, D9, D11 build
+in part (#721); the parts it left wait for later rows
+([pull-requests.md](pull-requests.md#pr-52-the-output-change)). The
+attribution-text follow-up (ruled C) is built in part (branch
+`attribution-note-true-of-the-run`): the note "Fetched from AUTHORS"
+goes; a fetched text is a `read` claim of the file (`Kind: repository`,
+`Container:` the repository URL, `Rule: default-branch`, `Change: cut`
+past 64 KiB); a failed fetch is a `failed` outcome
+(`download-network-failed`, `download-timeout`); a composed sentence has
+no entry. Not built: the run-record default `attribution_text`
+(`sbom-tool`, `synthesized`, `template-composition`, `inferred`), which
+needs the run record's own module and its scope to reach packages.
+**OPEN** (owner): the `partial` outcome of a file cut at 64 KiB needs a
+`limit` reason, and none fits (`over-hub-fetch-limit` is the Hub's; no
+setting names this cap). Example: an `AUTHORS` of 70,000 bytes keeps
+65,536 with `Change: cut` and no outcome. Options: (A) a new reason for a
+fixed cap of a fetched file; (B) `over-reader-field-limit`, widened to
+any reader; (C) `Change: cut` alone, no outcome. PR 5.1: (D1, D7, D9, D11 build
 typed claims and print today's strings; no output change; what it
 deferred: [pull-requests.md](pull-requests.md#pr-51-the-conversion-that-changes-no-output)).
 PR 5.0 not started as its own PR: PR 5.2 built its sweep. The plan below was read and run at commit

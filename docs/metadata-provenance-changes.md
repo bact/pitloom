@@ -47,7 +47,7 @@ record.
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dependency | `originatedBy` | `author` |
-| Dependency | `software_attributionText` | `attribution_text`, under `legacy` |
+| Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |

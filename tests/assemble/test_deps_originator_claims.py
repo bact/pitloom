@@ -147,7 +147,7 @@ def test_entry_is_the_claim_form(label: str, count: int, name: str) -> None:
     written = deps_originator.dependency_author_claim(label, name)
     with patch.object(deps_originator, "emit_provenance", autospec=True) as emit:
         deps_originator._emit_originator_provenance(
-            package, count, written, None,
+            package, count, written, (),
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
     entry = emit.call_args.kwargs["provenance"]["author"]
@@ -162,7 +162,7 @@ def test_entry_is_the_claim_form(label: str, count: int, name: str) -> None:
 def test_no_claim_writes_no_entry() -> None:
     with patch.object(deps_originator, "emit_provenance", autospec=True) as emit:
         deps_originator._emit_originator_provenance(
-            MagicMock(), 1, None, None,
+            MagicMock(), 1, None, (),
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
     emit.assert_not_called()
