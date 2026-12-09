@@ -9,17 +9,19 @@ allowed to relax (a PEP 639 licence expression beside ``License ::``
 classifiers) and the refusal of an overlong version number.
 
 pyproject-metadata warns, through Python's :mod:`warnings`, about a value
-it keeps (a ``project.description`` of several lines, an invalid extra
-name): a :class:`pyproject_metadata.ConfigurationWarning`. Unrelayed,
+it accepts: a :class:`pyproject_metadata.ConfigurationWarning` (a
+``project.description`` of several lines, an invalid extra name,
+``License ::`` classifiers beside ``license-files``, ...). Unrelayed,
 Python prints it in its own format (the library's file path and a source
 line, no tag), and a ``-W error`` (or pytest's ``filterwarnings =
 ["error"]``) raises it, which refuses a project the plain run accepts.
-Every ``StandardMetadata.from_pyproject`` call runs in
-:func:`_relayed_configuration_warnings` instead: such a warning is never
-raised, ignored or printed by Python; it is said as one ``WARNING:``
-(``metadata-invalid/kept``), once per file and text
-per process, so the retry and a re-read of the same file do not say it
-again. The value stays as written.
+Every ``StandardMetadata.from_pyproject`` call, the retry included, runs
+in :func:`_relayed_configuration_warnings` instead: any such warning is
+never raised, ignored or printed by Python, whatever the filters; it is
+said as one ``WARNING:``, once per file and text per process, so the retry
+and a re-read of the same file do not say it again:
+``metadata-invalid/kept`` when the parse succeeds (the value stays as
+written), ``metadata-invalid`` before the error when it fails.
 
 See also: :mod:`pitloom.extract.project.pyproject` (the caller).
 """
@@ -49,6 +51,8 @@ from pitloom.messages.metadata import (
     METADATA_INVALID_KEPT,
     NUMBER_LINE,
     PROJECT_LINE,
+    PROJECT_WARNED_LINE,
+    PROJECT_WARNED_REFUSED_LINE,
 )
 
 log = logging.getLogger(__name__)
@@ -147,7 +151,8 @@ def _relayed_configuration_warnings(
 ) -> Iterator[None]:
     """Say each pyproject-metadata warning given in the block, in this
     thread, as one coded ``WARNING:`` about *pyproject_path* (nothing when
-    *quiet*), also when the block raises; see the module docstring.
+    *quiet*), also when the block raises, then without "kept"; see the
+    module docstring.
 
     One filter, ``always`` for a
     :class:`pyproject_metadata.ConfigurationWarning`, is put first inside
@@ -161,17 +166,20 @@ def _relayed_configuration_warnings(
     (:func:`pitloom.core.warning_capture.recorded_in_thread`). Any other
     warning keeps the host's filters."""
     caught: list[warnings.WarningMessage] = []
+    kept = False
     try:
         with WARNINGS_LOCK, warnings.catch_warnings():
             warnings.filterwarnings("always", category=ConfigurationWarning)
             with recorded_in_thread(_is_configuration_warning) as caught:
                 yield
+        kept = True
     finally:
         for warning in [] if quiet else caught:
             emit(
                 log,
-                METADATA_INVALID_KEPT,
+                METADATA_INVALID_KEPT if kept else METADATA_INVALID,
                 logging.WARNING,
+                line=PROJECT_WARNED_LINE if kept else PROJECT_WARNED_REFUSED_LINE,
                 once=f"{quote_source(pyproject_path)}: {warning.message}",
                 file=pyproject_path,
                 failure=warning.message,
@@ -179,21 +187,15 @@ def _relayed_configuration_warnings(
 
 
 def _from_pyproject(
-    data: dict[str, Any],
-    pyproject_path: Path,
-    dynamic_fields: list[str],
-    *,
-    quiet: bool,
+    data: dict[str, Any], pyproject_path: Path, dynamic_fields: list[str]
 ) -> StandardMetadata:
-    """``StandardMetadata.from_pyproject`` on *data*, its warnings relayed
-    (:func:`_relayed_configuration_warnings`)."""
-    with _relayed_configuration_warnings(pyproject_path, quiet=quiet):
-        return StandardMetadata.from_pyproject(
-            data,
-            project_dir=str(pyproject_path.parent),
-            dynamic_metadata=dynamic_fields or None,
-            allow_extra_keys=True,
-        )
+    """``StandardMetadata.from_pyproject`` on *data*."""
+    return StandardMetadata.from_pyproject(
+        data,
+        project_dir=str(pyproject_path.parent),
+        dynamic_metadata=dynamic_fields or None,
+        allow_extra_keys=True,
+    )
 
 
 def parse_standard_metadata_with_retry(
@@ -225,9 +227,21 @@ def parse_standard_metadata_with_retry(
             (:func:`pitloom.core.pep440.has_overlong_number`).
     """
     _refuse_overlong_numbers(data["project"], pyproject_path)
+    with _relayed_configuration_warnings(pyproject_path, quiet=quiet):
+        return _parse_with_retry(data, pyproject_path, dynamic_fields, quiet=quiet)
+
+
+def _parse_with_retry(
+    data: dict[str, Any],
+    pyproject_path: Path,
+    dynamic_fields: list[str],
+    *,
+    quiet: bool,
+) -> tuple[StandardMetadata, dict[str, Any]]:
+    """The body of :func:`parse_standard_metadata_with_retry`."""
     try:
         return (
-            _from_pyproject(data, pyproject_path, dynamic_fields, quiet=quiet),
+            _from_pyproject(data, pyproject_path, dynamic_fields),
             data,
         )
     except ConfigurationError as exc:
@@ -254,7 +268,7 @@ def parse_standard_metadata_with_retry(
             data = _drop_redundant_license_classifiers(data)
         try:
             return (
-                _from_pyproject(data, pyproject_path, dynamic_fields, quiet=quiet),
+                _from_pyproject(data, pyproject_path, dynamic_fields),
                 data,
             )
         except Exception as retry_exc:
