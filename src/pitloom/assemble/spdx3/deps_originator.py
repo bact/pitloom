@@ -254,7 +254,7 @@ def get_or_create_originator_agent(
             ref_kwargs["contentType"] = found.content_type
 
         agent.externalRef = [spdx3.ExternalRef(**ref_kwargs)]
-        attributed = attribution(repo_url, filename, found)
+        attributed = attribution(repo_url, filename, found, package_name)
 
     exporter.add_agent(agent, key=key)
     return require_spdx_id(agent), attributed

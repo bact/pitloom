@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import urllib.request
 from collections.abc import Callable, Iterator
 from email.message import Message
@@ -30,9 +31,12 @@ from urllib.error import HTTPError, URLError
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom import logging_config
 from pitloom.assemble.spdx3 import deps_originator
 from pitloom.assemble.spdx3._deps_authors_file import (
     AUTHORS_FILE_CAP,
+    AuthorsFile,
+    attribution,
     authors_file_claim,
     resolve_remote_authors_file,
 )
@@ -333,3 +337,22 @@ def test_empty_body_writes_no_record_as_built() -> None:
     assert package.software_attributionText == [_COMPOSED]
     assert set(statement) == {"field", "kind", "schema"}
     assert set(statement["field"]) == {"author"}
+
+
+@pytest.mark.parametrize("size", [AUTHORS_FILE_CAP, AUTHORS_FILE_CAP + 1])
+def test_a_cut_file_warns_once(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch, size: int
+) -> None:
+    """Over the cap: one ``[over-cap]`` line for the file, the text cut
+    and ``Change: cut``; at the cap: no line."""
+    monkeypatch.setattr(logging_config, "_WARNED_ONCE", set())
+    found = AuthorsFile("loc", None, "x", cut=size > AUTHORS_FILE_CAP)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        claims = [attribution(_REPO, "AUTHORS", found, "pkg").claim for _ in "ab"]
+    expected = (
+        "PACKAGE=pkg FILE=AUTHORS: larger than the 65536-byte authors-file cap;"
+        " the first 65536 bytes kept"
+    )
+    over = size > AUTHORS_FILE_CAP
+    assert caplog.messages == ([expected] if over else [])
+    assert all(c is not None and (c.change is not None) is over for c in claims)

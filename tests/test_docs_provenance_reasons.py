@@ -45,19 +45,19 @@ WRITTEN: frozenset[str] = frozenset(
         "reader-not-run",  # model_reader safe-only
         "over-hub-timeout",  # a Hub request past its time limit
         "over-hub-fetch-limit",  # a Hub file or lookup over a cap
-        "access-denied",  # Hub HTTP 401 or 403
+        "access-denied",  # Hub or authors-file HTTP 401 or 403
         "address-refused",  # a Hub download address refused
         "entry-unusable",  # a lock entry that cannot be used
         "file-unreadable",  # the system refused the read
         "dir-unlistable",  # the system refused the listing
-        "download-network-failed",  # a Hub file or request failed
+        "download-network-failed",  # a Hub or authors-file request failed
+        "download-timeout",  # an authors file past its time limit
     }
 )
 #: Registered, not written, kept in the table with :data:`_MARK`.
 UNWRITTEN_LISTED: frozenset[str] = frozenset(
     {
         "lfs-pointer",  # row kept from before; no writer
-        "download-timeout",  # row kept from before; no writer
     }
 )
 #: Registered, not written, and not in the table.
@@ -70,7 +70,6 @@ UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
 #: shares the spelling of some, so the constant is what a writer imports.
 _CONSTANTS = {
     "lfs-pointer": "REASON_LFS_POINTER",
-    "download-timeout": "REASON_DOWNLOAD_TIMEOUT",
     "outside-project": "REASON_OUTSIDE_PROJECT",
 }
 

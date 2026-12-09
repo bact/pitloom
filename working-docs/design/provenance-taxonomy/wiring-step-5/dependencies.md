@@ -118,8 +118,12 @@ outcome needs a `limit` reason. `over-hub-fetch-limit` is the Hub
 route's fixed cap (setting `hub_fetch_limit`); `over-reader-field-limit`
 is a model reader's limit on one field; neither names a fetched file
 outside the Hub, and no run-record setting names this cap (O-14:
-`over-` plus a setting). Example: an `AUTHORS` of 70,000 bytes keeps
-65,536, with `Change: cut` and no outcome. Options: (A) a new reason
+`over-` plus a setting). The message family already names this limit:
+the cut says `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
+65536-byte authors-file cap; the first 65536 bytes kept [over-cap]`, the
+plain `over-cap` code with no variant (no setting sets the cap), purpose
+`authors-file`. Example: an `AUTHORS` of 70,000 bytes keeps 65,536,
+with `Change: cut`, that line, and no outcome. Options: (A) a new reason
 and fixed setting for this cap; (B) widen `over-hub-fetch-limit` to
 any fixed cap of a fetched file; (C) widen `over-reader-field-limit`;
 (D) `Change: cut` alone, no outcome (as built).

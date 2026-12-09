@@ -26,6 +26,7 @@ from __future__ import annotations
 import codecs
 import functools
 import http.client
+import logging
 import urllib.request
 from typing import Final, NamedTuple
 from urllib.error import HTTPError, URLError
@@ -41,6 +42,7 @@ from pitloom.core.untrusted_text import (
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract._extract_utils import close_http_error
 from pitloom.extract._file_headers import guess_content_type
+from pitloom.messages.files import Cap, warn_over_cap
 
 __all__ = [
     "AUTHORS_FILE_CAP",
@@ -54,6 +56,9 @@ __all__ = [
 
 #: The most bytes of an authors file kept; a longer file is cut.
 AUTHORS_FILE_CAP: Final = 64 * 1024
+#: :data:`AUTHORS_FILE_CAP` as the ``over-cap`` line names it.
+_AUTHORS_CAP: Final = Cap(AUTHORS_FILE_CAP, "byte", "authors-file")
+log = logging.getLogger(__name__)
 _FIELD: Final = "attribution_text"
 _BRANCH: Final = "HEAD"
 #: A line break or TAB in the sentence, written as ``\\uXXXX`` as the
@@ -221,16 +226,23 @@ def _decoded(content: bytes, cut: bool) -> str:
     return decoder.decode(content, final=not cut)
 
 
-def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution:
+def attribution(
+    repo_url: str, filename: str, found: AuthorsFile, package: str | None = None
+) -> Attribution:
     """The attribution text of a contributor group whose authors are in
     *filename* of *repo_url*, *found* as given: the fetched text with its
     claim; else the sentence Pitloom composes, with the outcome of a fetch
-    that failed. *repo_url* is written with its credentials masked and its
+    that failed; a text cut at :data:`AUTHORS_FILE_CAP` says so once, by
+    the dependency *package* and *filename* (``over-cap``). *repo_url* is
+    written with its credentials masked and its
     display controls escaped, in the sentence, the claim and the outcome
     alike, and a line break, TAB or lone surrogate in the sentence as
     ``\\uXXXX``: the text is Pitloom's, not the source's."""
     shown = escape_display_controls(sanitize_url(repo_url))
     in_sentence = escape_lone_surrogates(shown).translate(_SENTENCE_ESCAPES)
+    if found.cut:
+        kept = f"the first {AUTHORS_FILE_CAP} bytes kept"
+        warn_over_cap(log, _AUTHORS_CAP, filename, kept, once=True, package=package)
     if found.text:
         claim = authors_file_claim(filename, shown, found.cut)
         return Attribution(found.text, claim=claim)

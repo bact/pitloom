@@ -53,8 +53,10 @@ it yet. A fetch that failed adds a source outcome of the file, `Outcome:
 failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
 or `download-network-failed` (also for an answer shorter than the length it
 declared); an HTTP 404 (the repository has no such file, or does not show it,
-as a private one does) adds none. A character the 64 KiB cut splits is
-dropped whole. In
+as a private one does) adds none. A file cut at 64 KiB says so once,
+`WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the 65536-byte
+authors-file cap; the first 65536 bytes kept [over-cap]`, and a character
+the cut splits is dropped whole. In
 the sentence, the claim and the outcome, a credential in the repository URL
 is masked (`https://***:***@github.com/o/r`) and a control character or
 bidi mark is escaped (a line break, TAB or lone surrogate in the sentence

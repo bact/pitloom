@@ -112,6 +112,7 @@ and this project adheres to
   fetched: a fetched file is a claim, a failed fetch an outcome ([#739])
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
+- A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
