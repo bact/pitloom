@@ -36,6 +36,7 @@ from pitloom.core.run_settings import (
     RUN_SETTING_NAMES,
     RunSettings,
     model_readers_in_force,
+    seconds_text,
     setting_reason,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -282,3 +283,41 @@ def test_only_a_run_that_asks_the_hub_writes_its_settings(asks_hub: bool) -> Non
     assert (hub <= set(settings)) == asks_hub
     assert bool(hub & set(settings)) == asks_hub
     assert list(settings) == sorted(settings)
+
+
+def _with_timeout(text: str) -> dict[str, Any]:
+    statement = run_statement(RunSettings(asks_hub=True), {})
+    statement["setting"]["hub_timeout"] = text
+    return statement
+
+
+@pytest.mark.parametrize(
+    ("seconds", "text"),
+    [
+        (30, "30 s"),
+        (30.0, "30 s"),
+        (0.5, "0.5 s"),
+        (1e-5, "0.00001 s"),
+        (1234567, "1234567 s"),
+        (0.25, "0.25 s"),
+        (120, "120 s"),
+    ],
+)
+def test_a_time_is_written_in_the_one_form_the_check_accepts(
+    seconds: float, text: str
+) -> None:
+    """Drift guard: the writer's exact decimal (no exponent, nothing
+    rounded, no trailing zero) is what a merge adopts."""
+    assert seconds_text(seconds) == text
+    assert run_record_is_valid(_with_timeout(text))
+
+
+@pytest.mark.parametrize("text", ["0.50 s", "030 s", "1e-3 s", ".5 s", "-1 s", "inf s"])
+def test_another_form_of_a_time_is_refused(text: str) -> None:
+    assert not run_record_is_valid(_with_timeout(text))
+
+
+@pytest.mark.parametrize("seconds", [-1.0, float("inf"), float("nan")])
+def test_no_time_limit_is_negative_or_not_finite(seconds: float) -> None:
+    with pytest.raises(InternalError):
+        seconds_text(seconds)

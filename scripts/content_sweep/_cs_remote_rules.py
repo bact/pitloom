@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal
 from typing import Any, NamedTuple
 
 from _cs_project_rules import UNEXPLAINED, as_text, claim_of_text, transparent
@@ -157,8 +158,20 @@ RUN_RECORD_KEYS = {
 }
 #: The map of the run record's settings.
 RUN_SETTING_MAP = "run.setting"
+#: The Hub's settings: a Hub run writes both, no other run either.
+HUB_SETTING_NAMES = ("hub_fetch_limit", "hub_timeout")
 #: The default socket time limit, as the run record writes it.
 DEFAULT_HUB_TIMEOUT = "30"
+
+
+def seconds_text(seconds: float) -> str:
+    """A time as Pitloom's run record writes it
+    (``pitloom.core.run_settings.seconds_text``): the shortest decimal of
+    the float, no exponent, no trailing zero, then `` s``."""
+    text = format(Decimal(repr(seconds)), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return f"{text} s"
 
 
 def hub_setting(name: str, timeout: str | None) -> str | None:
@@ -170,7 +183,7 @@ def hub_setting(name: str, timeout: str | None) -> str | None:
     if name == "hub_fetch_limit":
         return "fixed"
     if name == "hub_timeout":
-        return f"{float(timeout or DEFAULT_HUB_TIMEOUT):g} s"
+        return seconds_text(float(timeout or DEFAULT_HUB_TIMEOUT))
     return None
 
 

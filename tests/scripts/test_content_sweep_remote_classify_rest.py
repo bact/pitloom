@@ -65,6 +65,13 @@ def test_the_hub_settings_only_on_a_hub_run(
     force, on a run of a Hub case; on any other run they are unexplained,
     as is a Hub run that lost them or writes another limit."""
     hub = "hub-full/annotation-full"
+    # One of the two alone, the other missing or of another value: neither
+    # is explained.
+    for name in ("hub_fetch_limit", "hub_timeout"):
+        one = {k: v for k, v in _HUB_SETTINGS.items() if k[2] == name}
+        assert classes(remote_sweep, {}, one, run=hub) == [("UNEXPLAINED", name)]
+    wrong = {**_HUB_SETTINGS, ("run", "run.setting", "hub_fetch_limit"): "64 B"}
+    assert {c for c, _ in classes(remote_sweep, {}, wrong, run=hub)} == {"UNEXPLAINED"}
     found = classes(remote_sweep, {}, _HUB_SETTINGS, run=hub)
     assert found == [
         ("hub-settings", "hub_fetch_limit"),

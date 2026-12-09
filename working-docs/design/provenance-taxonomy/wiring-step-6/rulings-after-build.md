@@ -34,9 +34,18 @@ one in force (`SOCKET_TIMEOUT_SECONDS`, read when the record is written).
 A project, wheel, environment, PyPI URL or Git URL run never asks the Hub
 today (a Hub source is refused for enrichment), so none writes them. A
 Hub target with `--offline` is refused before any request and writes no
-SBOM at all. For the offline sweep's class `run-record`: two lines
-(`hub_fetch_limit`, `hub_timeout`) go from the record of every non-Hub
-run, and stay on every Hub run.
+SBOM at all. For the offline sweep's class `hub-settings`
+(`working-docs/implementation/remote-routes-sweep.md`): both lines
+(`hub_fetch_limit`, `hub_timeout`) on every Hub run, on no other.
+
+**Open for the owner.** `asks_hub` follows the target's kind alone (a Hub
+target, `assemble/_model_generator.py`, `is_hf`): under `HF_HUB_OFFLINE`,
+or with `HF_ENDPOINT` refused, nothing is asked of the Hub, yet both
+settings are written (the sweep's `hub-offline-variable` and
+`hub-endpoint-refused` show them). The ruling's word is "a run that asks
+the Hub". A: keep (a Hub target: the settings were in force even if no
+request left). B: write them only when a request was really made. No
+pick.
 
 ## An invisible character in a typed target: ruled "A" (refuse)
 
@@ -103,3 +112,14 @@ Not built in this round: the record is written last so that no other id
 moves, and folding it into the main package's statement moves the ids of
 later Annotations at `minimal` where that statement was empty; a
 follow-up with its own before and after.
+
+## Found for other pull requests (not changed here)
+
+- `_loom_caller.py` (the loom SDK) writes `hyperparameters.<key>` plural
+  (on `main` too); the singular ruling of step 3 covers it.
+- `tests/extract/project/test_archive_containers.py` (two tests, the
+  renamed sdist and the one above it) call `generate_project_sbom` twice
+  with no `creation_datetime` and no `SOURCE_DATE_EPOCH`: `created` comes
+  from the clock, so the test fails when the second ticks over between
+  the two calls (seen once in a wide run of this branch; measured by a
+  review).

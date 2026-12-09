@@ -294,11 +294,11 @@ REASON_ACCESS_DENIED: Final = "access-denied"
 #: A library Pitloom needs is present and does not behave as Pitloom
 #: requires (ruled 2026-12-09); ``Note`` names the library.
 REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
-#: The Hub route's limits (wiring step 6, ruled 2026-12-09): a request or
-#: one socket operation of a download past the 30 seconds of the setting
-#: ``hub_timeout``; a fixed cap of the route (a file over the cap of its
-#: kind, a dataset past the lookups made; the limit in ``Note``), setting
-#: ``hub_fetch_limit``.
+#: The Hub route's limits (wiring step 6, ruled 2026-12-09): one socket
+#: operation of a request to the Hub past the setting ``hub_timeout`` (not
+#: the overall deadlines, nor the library's own request); a fixed cap of
+#: the route (a file over the cap of its kind, a dataset past the lookups
+#: made; the limit in ``Note``), setting ``hub_fetch_limit``.
 REASON_OVER_HUB_TIMEOUT: Final = "over-hub-timeout"
 REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
 #: A download redirected to a host that is not allowed (ruled 2026-12-09).

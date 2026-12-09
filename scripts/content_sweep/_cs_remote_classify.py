@@ -381,14 +381,23 @@ class _Run:
 
     def run_record(self, key: Key) -> None:
         if key[1] == r.RUN_SETTING_MAP and key not in self.base:
-            expected = r.hub_setting(key[2], self.timeout)
-            if expected is not None and self.head.get(key) == expected:
+            if key[2] in r.HUB_SETTING_NAMES and self._hub_settings(key[0]):
                 self.add(r.HUB_SETTINGS, key, "Hub setting of a Hub run, in force")
                 return
         if key not in self.base and key[2] in r.RUN_RECORD_KEYS.get(key[1], ()):
             self.add(r.RUN_RECORD, key, "new key of the run record")
         else:
             self.add(UNEXPLAINED, key, "run record")
+
+    def _hub_settings(self, element: str) -> bool:
+        """Whether the head gained both Hub settings, each with the value
+        the run had, where the base held neither."""
+        keys = [(element, r.RUN_SETTING_MAP, name) for name in r.HUB_SETTING_NAMES]
+        return all(
+            key not in self.base
+            and self.head.get(key) == r.hub_setting(key[2], self.timeout)
+            for key in keys
+        )
 
     def prop(self, key: Key) -> None:
         """A property: the download location may become the URL the base

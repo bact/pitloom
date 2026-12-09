@@ -52,10 +52,15 @@ and this project adheres to
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
-  package's download location is the file fetched; a PyPI URL over 2,048
-  characters or with an invisible character is refused ([#715])
+  package's download location is the file fetched ([#715])
+- A Hub run's record states `hub_fetch_limit` and `hub_timeout`; an address
+  that names a PyPI release otherwise is kept under `asked` ([#715])
+- A PyPI URL over 2,048 characters or holding an invisible character is
+  refused ([#715])
+- Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
+  `originator` ([#715], [#717])
 - AI model readers write their provenance as claims with a location in the
-  file, keys singular (`property.*`, `originator`); no format version entry ([#717])
+  file; no format version entry ([#717])
 - An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
   its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
 

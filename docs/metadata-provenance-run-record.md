@@ -55,7 +55,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
   (2^53-1, not a setting a user can change). A run that reads a Hugging
   Face Hub model adds the Hub route's two: `hub_fetch_limit` (`fixed`) and
-  `hub_timeout`, the time one request may take as in force (`30 s`); no
+  `hub_timeout`, the time one socket operation of each request Pitloom
+  makes to the Hub may take, as in force (`30 s`; not the overall
+  deadlines, nor the library's own request); no
   other run writes them.
 - `asked`, only when the SBOM differs from what was asked for: the address
   asked for (`target`), with the version as it spelled it (`version`); see

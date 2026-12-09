@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Final, Literal
 
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_trusted
@@ -45,11 +46,13 @@ __all__ = [
     "SETTING_MODEL_EXTRACT_SIZE",
     "SETTING_MODEL_READER",
     "SETTING_SIZE_NUMBER_LIMIT",
+    "SECONDS_PATTERN",
     "SOCKET_TIMEOUT_SECONDS",
     "ModelReaders",
     "RunSettings",
     "model_readers_in_force",
     "run_record_text",
+    "seconds_text",
     "setting_reason",
 ]
 
@@ -79,14 +82,42 @@ SETTING_DATASET_HASH_SIZE: Final = "dataset_hash_size"
 #: over the cap of its kind, the dataset repositories looked up for one
 #: model.
 SETTING_HUB_FETCH_LIMIT: Final = "hub_fetch_limit"
-#: The time one request to the Hugging Face Hub, or one socket operation
-#: of a file's download from it, may take.
+#: The time one socket operation of each request Pitloom makes to the
+#: Hugging Face Hub may take; not the overall deadlines of a request, nor
+#: the library's own request.
 SETTING_HUB_TIMEOUT: Final = "hub_timeout"
-#: Seconds one socket operation of a request may take, on every route:
-#: the one value in force, which each request reads when it is made and the
-#: run record writes as :data:`SETTING_HUB_TIMEOUT` (not ``Final``: a test
-#: shortens it).
+#: Seconds one socket operation of a request may take on the Hub and the
+#: PyPI address routes (their requests read it when made; the run record
+#: of a Hub run writes it as :data:`SETTING_HUB_TIMEOUT`). Not ``Final``: a
+#: test shortens it. Other limits are their own: the overall deadlines of
+#: a request, the dependency lookups' and the Git redirect check's, and the
+#: Croissant fetch's 30 seconds (``fetch_json``), a whole read of one file.
 SOCKET_TIMEOUT_SECONDS: float = 30.0
+#: The one form of a time in the run record (:func:`seconds_text`): a
+#: decimal with no exponent, no sign, no leading zero, no trailing zero
+#: after the point, then `` s``.
+SECONDS_PATTERN: Final = r"(0|[1-9][0-9]{0,19})(\.[0-9]{0,19}[1-9])? s"
+
+
+def seconds_text(seconds: float) -> str:
+    """*seconds* as the run record writes a time: the shortest decimal that
+    is the float (no exponent, nothing rounded), its trailing zeros and a
+    bare point dropped, then `` s`` (``30.0`` is ``30 s``, ``1e-05`` is
+    ``0.00001 s``).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *seconds* is negative
+            or not finite: no time limit is.
+    """
+    value = Decimal(repr(float(seconds)))
+    if not value.is_finite() or value.is_signed():
+        raise InternalError(f"no time limit is {seconds!r} seconds")
+    text = format(value, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return f"{text} s"
+
+
 #: The model extract cap (``max-model-extract-bytes``).
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
@@ -183,5 +214,5 @@ class RunSettings:
         }
         if self.asks_hub:
             written[SETTING_HUB_FETCH_LIMIT] = SETTING_FIXED
-            written[SETTING_HUB_TIMEOUT] = f"{SOCKET_TIMEOUT_SECONDS:g} s"
+            written[SETTING_HUB_TIMEOUT] = seconds_text(SOCKET_TIMEOUT_SECONDS)
         return dict(sorted(written.items()))

@@ -99,7 +99,8 @@ The Hugging Face Hub route records a source that gave nothing the same way,
 on the model or the dataset it was read for, beside the `WARNING:` that
 says it. A request to the Hub's API that failed names the source
 `Hugging Face Hub API`, kind `registry`, outcome `failed`, with reason
-`over-hub-timeout` (no answer within 30 s, the run record's `hub_timeout`),
+`over-hub-timeout` (one socket operation of the request past the run
+record's `hub_timeout`, 30 s),
 `access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
 `over-hub-fetch-limit` and `Note: limit 20 dataset lookups`. A file of the
