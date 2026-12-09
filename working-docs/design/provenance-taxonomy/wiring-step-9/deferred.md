@@ -129,6 +129,7 @@ word before it: answered, or left open on purpose.
 | P10 | several values in one field: is the lookup per field or per value | Open 9 |
 | P11 | the comment form: a reader of the line alone sees no default | Open 7 |
 | P12 | no reader in Pitloom resolves a field through a default; "The lookup is a rule for consumers and for the user page" | Open 1 |
+| P13 | open, not ruled, not in the twelve below: an entry of a claim's `agrees` is checked against each closed list alone, never as an asserter and basis pair (R3, R4): measured, `claim_problems` finds nothing in an `ai-agent` entry with basis `measured`, and the generated schema accepts it | the review of 9.0c ([claim-schema-generator.md](../../../implementation/claim-schema-generator.md)) |
 
 All twelve picks are ruled (owner, 2026-12-09, Q8: "accept all picks"), with this said by the session with the picks and accepted by the owner: the checks of P5 to P8 are written into the brief of the PR that adds the second default (5.2 or 6.2), and a step 9 gate verifies them (RG-N6, the plan's own gate). P5 to P8 bite as soon as a second default exists; steps 5 and 6 add
 defaults (flip-rulings.md, RR-8 "Since"; step 6, PR 6.2: "two
