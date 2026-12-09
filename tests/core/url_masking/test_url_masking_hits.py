@@ -356,6 +356,8 @@ def test_each_view_is_linear(name: str) -> None:
 )
 def test_a_mebibyte_ends_in_seconds(name: str) -> None:
     """The two shapes that once took minutes, and the decoded query values,
-    at 1 MiB, end within the one hang budget (tests/_linear_time.py)."""
+    at 1 MiB, end within the one hang budget (tests/_linear_time.py). The
+    budget only guards a hang, so a slow runner never fails it; how the time
+    grows is checked by ``test_each_view_is_linear``'s ratio."""
     text = _SHAPES[name](1 << 20)
     assert_ends_in_budget(lambda: _views(text))

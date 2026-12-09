@@ -47,6 +47,9 @@ CLEAR_RATIO = 2 * RATIO_BOUND
 HANG_SECONDS = 60
 
 #: The least time one run of the short text must take to count as timed.
+#: Lower makes the check cheaper but times smaller texts, where a quadratic
+#: part is too small a share to show: at 2.5 ms two seeded quadratic
+#: rescans passed.
 _FLOOR_SECONDS = 0.005
 
 #: The step between two sizes tried for the short text, and how far below

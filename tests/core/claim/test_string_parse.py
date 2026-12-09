@@ -15,13 +15,14 @@ writer and the round trip).
 
 from __future__ import annotations
 
-import time
+from collections.abc import Callable
 
 import pytest
 
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import ChangeSteps, SourceRef
 from pitloom.core.claim._string import parse_claim_string
+from tests._linear_time import assert_linear_time
 
 # The closed-list check the parser shares with the checks (R1).
 _NOT_IN_LIST = "value-not-in-list"
@@ -164,18 +165,18 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
 
 
 @pytest.mark.parametrize(
-    "text",
+    "make",
     [
-        "Note: " + "a" * 100_000,
-        "Note: " + ": " * 50_000,
-        " | ".join(["Note: x"] * 10_000),
-        " | ".join(f"Resolution-{n}: v" for n in range(1, 8_000)),
-        "|" * 100_000,
-        " |" * 50_000,
-        "Resolution-" + "9" * 100_000 + ": x",
-        "Change: " + "form," * 20_000,
-        "Note: " + chr(0x5C) * 100_000,
-        "Note: " + (chr(0x5C) + "u000") * 20_000,
+        lambda n: "Note: " + "a" * n,
+        lambda n: "Note: " + ": " * (n // 2),
+        lambda n: " | ".join(["Note: x"] * (n // 10)),
+        lambda n: " | ".join(f"Resolution-{k}: v" for k in range(1, n // 12)),
+        lambda n: "|" * n,
+        lambda n: " |" * (n // 2),
+        lambda n: "Resolution-" + "9" * n + ": x",
+        lambda n: "Change: " + "form," * (n // 5),
+        lambda n: "Note: " + chr(0x5C) * n,
+        lambda n: "Note: " + (chr(0x5C) + "u000") * (n // 5),
     ],
     ids=[
         "long-note",
@@ -190,11 +191,11 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
         "near-escapes",
     ],
 )
-def test_parse_time_is_linear_on_a_long_input(text: str) -> None:
-    assert len(text) >= 70_000
-    start = time.monotonic()
-    parse_claim_string(text, field="f")
-    assert time.monotonic() - start < 2.0
+def test_parse_time_is_linear_on_a_long_input(make: Callable[[int], str]) -> None:
+    """Sixteen times the text takes about sixteen times as long (a quadratic
+    parse: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
+    assert len(make(100_000)) >= 70_000
+    assert_linear_time(lambda text: parse_claim_string(text, field="f"), make)
 
 
 def test_a_six_digit_number_is_read() -> None:

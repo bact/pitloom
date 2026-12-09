@@ -6,7 +6,7 @@
 (``scripts/manual_cli_checks/_model_routes.py``): the facts, the
 provenance comment and statements, the source outcomes, the run record
 and the Sboms rooted at the model, as data; only the named route traits
-are allowed, a known difference ends the check KNOWN, anything else fails.
+are allowed (four on main), anything else fails.
 
 See also: ``test_manual_cli_checks.py`` (the runner and its matrix).
 """
@@ -86,7 +86,8 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
     main; *change* replaces a part: ``claim`` (comment and statement),
     ``statement_claim`` (the statement only), ``outcome``, ``setting``
     (the run record's), ``sboms`` (the sbomType of each Sbom rooted at
-    the model), ``extra`` (one more statement on the model)."""
+    the model), ``package_sbom`` (the sbomType of the package's Sbom),
+    ``extra`` (one more statement on the model)."""
     claim = change.get("claim", _claim(wheel))
     outcome = change.get("outcome", _outcome(wheel))
     reader = "safe-only" if wheel else "all"
@@ -108,6 +109,13 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
             "statement": json.dumps({"kind": "run", "setting": setting}),
         },
         {"type": "Annotation", "subject": _DOC, "statement": "plain text"},
+        {
+            "type": "software_Sbom",
+            "rootElement": [f"{_DOC}#Package-1"],
+            "software_sbomType": change.get(
+                "package_sbom", ["analyzed"] if wheel else ["build"]
+            ),
+        },
     ]
     if "extra" in change:
         extra = json.dumps(change["extra"])
@@ -127,27 +135,20 @@ def _check(routes: ModuleType, project: Any, wheel: Any) -> str:
     """The failure text of the check, ``""`` when it passes."""
     try:
         routes.expect_model_routes_agree(project, wheel, _WHEEL)
-    except routes.CheckFailed as failed:
+    except sys.modules["_harness"].CheckFailed as failed:
         return str(failed)
     return ""
 
 
-def test_the_route_traits_and_the_known_difference_end_known(
-    routes: ModuleType,
-) -> None:
-    found = _check(routes, _graph(False), _graph(True))
-    assert found == (
-        f"{routes.KNOWN_SIGN}: tiny: run setting.model_reader: 'all' vs 'safe-only'"
-    )
-
-
-def test_a_known_difference_no_longer_found_fails(routes: ModuleType) -> None:
-    wheel = _graph(True, setting={"model_reader": "all"})
-    found = _check(routes, _graph(False), wheel)
-    assert found == (
-        "known route differences no longer found: ['run setting.model_reader']; "
-        "remove them"
-    )
+def test_the_route_traits_alone_pass(routes: ModuleType) -> None:
+    assert sorted(routes.ROUTE_TRAITS) == [
+        "bare-file-name",
+        "build-sbom-type",
+        "model-build-sbom",
+        "wheel-container",
+        "wheel-safe-readers",
+    ]
+    assert _check(routes, _graph(False), _graph(True)) == ""
 
 
 def _moved(claim: Claim, label: str, container: str | None) -> Claim:
@@ -167,6 +168,17 @@ _DIFFERENCES: dict[str, tuple[str, dict[str, Any], str]] = {
         "statement field name: entries differ",
     ),
     "run-setting": ("wheel", {"setting": {"x": "over"}}, "run setting.x"),
+    "reader-all": (
+        "wheel",
+        {"setting": {"model_reader": "all"}},
+        "run model_reader: ('all', 'all')",
+    ),
+    "reader-safe": (
+        "project",
+        {"setting": {"model_reader": "safe-only"}},
+        "run model_reader: ('safe-only', 'safe-only')",
+    ),
+    "package-sbom": ("wheel", {"package_sbom": ["build"]}, "package Sboms"),
     "extra-statement": ("wheel", {"extra": {"kind": "other"}}, "entry keys"),
     "sbom-not-a1": ("project", {"sboms": [["build"], ["build"]]}, "sboms rooted"),
     "sbom-type": ("wheel", {"sboms": [["analyzed"]]}, "sboms rooted"),

@@ -9,10 +9,9 @@ directory (``embed-wheel --project-dir``) and found inside the wheel
 Compared as data (``_model_route_records.py``): the ``ai_AIPackage``'s
 facts; each provenance entry and source outcome of its comment and of its
 statements, facet by facet; any other statement on it; the run record;
-the Sboms rooted at it. They must be equal but for :data:`ROUTE_TRAITS`,
-the differences the routes really have, each allowed by name. Every other
-difference fails the check; one named in :data:`KNOWN_ROUTE_DIFFERENCES`
-ends it ``KNOWN`` (``_known.py``) while it is the only kind found.
+the Sboms rooted at it and the document's other Sboms. They must be equal
+but for :data:`ROUTE_TRAITS`, the differences the routes really have, each
+allowed by name; every other difference fails the check.
 
 See also: ``_checks_core.py`` (check 3), ``_harness.py``.
 """
@@ -23,7 +22,7 @@ import dataclasses
 from pathlib import PurePosixPath
 from typing import Any
 
-from _harness import CheckFailed, ai_packages_by_name, expect
+from _harness import ai_packages_by_name, expect
 from _model_route_records import Entry, model_records
 
 from pitloom.core.claim import Claim, SourceOutcome, SourceRef
@@ -36,26 +35,25 @@ ROUTE_TRAITS: dict[str, str] = {
     # working-docs/design/provenance-taxonomy/wiring-step-3/questions.md.
     "bare-file-name": "the project route names the model file alone, the "
     "wheel route by its path inside the wheel (OP9)",
-    # Finding A1 of the 2026-12-09 review: older behaviour.
+    # Finding A1 of the 2026-12-09 review (older behaviour, recorded in the
+    # combined-review findings): the project-directory routes add a second
+    # software_Sbom of type build, and type their own Sbom build too.
     "model-build-sbom": "a project-directory route writes a second "
     "software_Sbom of type build rooted at the model (A1)",
-}
-
-#: Differences found on main that are no route trait, waiting for an owner
-#: ruling: the check ends KNOWN while only these are found, and fails when
-#: one is no longer found (remove it then).
-KNOWN_ROUTE_DIFFERENCES: dict[str, str] = {
-    "run setting.model_reader": "the run record says model_reader 'all' on "
-    "the project route and 'safe-only' on the wheel route (the wheel's model "
-    "files are read by the safe readers only, PR 469): whether one model's "
-    "two routes should agree is an owner question",
+    "build-sbom-type": "the project route's Sbom of the package is of type "
+    "build, the wheel route's analyzed (A1)",
+    # The reader gate of a wheel (docs/ai-model-scan-limits.md, "Settings
+    # that change the SBOM"): without --trust-model-files a wheel's models
+    # are read by the safe readers only; a project directory has no gate.
+    "wheel-safe-readers": "the run record's model_reader is all on the "
+    "project route and safe-only on the wheel route",
 }
 
 #: The Source both entries of a pair get once their own is compared.
 _NO_SOURCE = SourceRef(label="")
-
-#: The text a failure of known differences only holds (``_known.py``).
-KNOWN_SIGN = "known route differences only"
+#: The run record's key of the readers that ran, and its value per route.
+_READER_KEY = "model_reader"
+_READERS = ("all", "safe-only")
 
 
 def _source_differences(
@@ -117,6 +115,32 @@ def _data_differences(where: str, project: Any, wheel: Any) -> list[str]:
     return [] if project == wheel else [f"{where}: {project!r} vs {wheel!r}"]
 
 
+def _run_differences(project: Any, wheel: Any) -> list[str]:
+    """How the run records differ beyond the trait wheel-safe-readers."""
+    if not (isinstance(project, dict) and isinstance(wheel, dict)):
+        return [f"run record: {project!r} vs {wheel!r}"]
+    mine, theirs = project.get("setting"), wheel.get("setting")
+    if not (isinstance(mine, dict) and isinstance(theirs, dict)):
+        return [f"run settings: {mine!r} vs {theirs!r}"]
+    readers = (str(mine.get(_READER_KEY)), str(theirs.get(_READER_KEY)))
+    found = [] if readers == _READERS else [f"run {_READER_KEY}: {readers}"]
+    project, wheel = (
+        {**record, "setting": {k: v for k, v in s.items() if k != _READER_KEY}}
+        for record, s in ((project, mine), (wheel, theirs))
+    )
+    return found + [f"run {d}" for d in _data_differences("", project, wheel)]
+
+
+def _package_sboms(graph: list[dict[str, Any]]) -> list[tuple[str, ...]]:
+    """The sbomType of each Sbom rooted at no model, sorted."""
+    models = {e.get("spdxId") for e in graph if e.get("type") == "ai_AIPackage"}
+    return sorted(
+        tuple(e.get("software_sbomType", []))
+        for e in graph
+        if e.get("type") == "software_Sbom" and not models & set(e["rootElement"])
+    )
+
+
 def model_differences(
     project: list[dict[str, Any]],
     wheel: list[dict[str, Any]],
@@ -136,7 +160,7 @@ def model_differences(
             continue
         for a, b in zip(mine, theirs, strict=True):
             found += _pair_differences(key, a, b, wheel_name)
-    found += [f"run {d}" for d in _data_differences("", one.run, other.run)]
+    found += _run_differences(one.run, other.run)
     # model-build-sbom
     if one.sboms != sorted([*other.sboms, ("build",)]):
         found.append(f"sboms rooted at the model: {one.sboms} vs {other.sboms}")
@@ -157,10 +181,8 @@ def expect_model_routes_agree(
         for name in names[0]
         for d in model_differences(project, wheel, name, wheel_name)
     ]
-    known = sorted(k for k in KNOWN_ROUTE_DIFFERENCES if any(k in d for d in found))
-    other = [d for d in found if not any(k in d for k in KNOWN_ROUTE_DIFFERENCES)]
-    gone = sorted(set(KNOWN_ROUTE_DIFFERENCES) - set(known))
-    expect(not other, "route differences: " + "; ".join(other))
-    expect(not gone, f"known route differences no longer found: {gone}; remove them")
-    if found:
-        raise CheckFailed(f"{KNOWN_SIGN}: " + "; ".join(found))
+    # build-sbom-type
+    sboms = _package_sboms(project), _package_sboms(wheel)
+    if sboms[0] != [("build",)] or sboms[1] != [("analyzed",)]:
+        found.append(f"package Sboms: {sboms[0]} vs {sboms[1]}")
+    expect(not found, "route differences: " + "; ".join(found))

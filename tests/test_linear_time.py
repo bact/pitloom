@@ -123,7 +123,7 @@ def test_an_equal_term_quadratic_call_fails_at_once() -> None:
 
 
 def test_the_short_text_is_the_first_size_long_enough_to_time() -> None:
-    """A run of 5 ms or more is timed at that size, never under it."""
+    """A run as long as the floor is timed at that size, never under it."""
     run = _FakeRun(lambda size, _attempt: 0.005 * (size >= 400))
     assert timed_size(run, lambda n: "a" * n, _SHORT, run.clock) == 400
     assert run.calls == _SEARCH
