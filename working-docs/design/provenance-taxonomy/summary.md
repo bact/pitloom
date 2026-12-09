@@ -1,0 +1,110 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Provenance taxonomy on one page
+
+See also: [README.md](README.md) (the full model: rules, keys, examples),
+[talk-outline.md](talk-outline.md) (the 12-minute talk).
+
+## Why, and what it is
+
+Writing an SBOM is deciding under imperfect input: information missing,
+sources competing or in conflict, files too big or unsafe to read. A
+reader needs the source, the decision, its rule, and why nothing was got.
+A **claim** is one value recorded for one field of one element. Its
+provenance says who says this value, from what, how, and how sure. In
+SPDX 3 a claim is written, by default in both forms, in an
+`Annotation` that holds a JSON statement with a versioned `schema`
+(`fields/2`), and as one line `Key: value | Key: value` in the
+element's `comment` (`Metadata provenance/2:`). It is the provenance
+of a value, not the lineage of an artefact.
+
+## Structure
+
+Six facets; each answers one question with one vocabulary. `Reason` is
+the sixth (ruled 2026-12-09,
+[rulings-2026-12-09-late.md](rulings-2026-12-09-late.md), item 4).
+
+| Facet: keys | Holds | Values | Question |
+| --- | --- | --- | --- |
+| Source: `Source`, `Kind` | what Pitloom read | a label; 18 kinds (`manifest`, `registry`, `config`, ...) | Where was it read? |
+| Asserter: `Asserter` | whose statement it is | 5: `originator`, `sbom-tool`, `sbom-author`, `other-party`, `ai-agent` | Who brought it in? |
+| Basis: `Basis` | how the asserter knows it | 6: `declared`, `measured`, `detected`, `inferred`, `lower-bound`, `not-measured` | How is it known? |
+| Method: `Method`, `Technique`, `Tool` | what Pitloom did | 5 classes: `read`, `parsed`, `matched`, `derived`, `synthesized`; registered techniques | What did the tool do? |
+| Change: `Change` | how the written value differs | 6: `form`, `respelled`, `expanded`, `cut`, `escaped`, `split` | Is it as written? |
+| Reason: `Reason`, `Reason-Class` | why a value is missing or partial | registered reason words, each in one of 6 classes: `fault`, `limit`, `policy`, `denied`, `reference`, `unable` (names ruled 2026-12-09, recorded in PR 715); the class: ruled, not built | Why no value, or only part? |
+
+Beside the claim:
+
+- **Value strength**: `absent`, `placeholder`, `none`, `real`.
+- **Source outcome**: one record per source that was `refused`,
+  `failed`, `inconclusive` or `partial`, with a reason and no basis;
+  `used` is the claim, `unavailable` stays silent.
+- **Run record** (`run/1`, one per SBOM): the settings in force and a
+  `default` per field. Lookup: own entry, else default, else silent.
+- **Conflict record**: several claims for one field; which stood, by
+  which `Rule`; grade `compatible` or `incompatible`.
+- **Enrichment**, **unification**, **artifact metadata**: a field a
+  fragment changed; elements a merge made one; a model file's own
+  metadata, kept as read.
+
+## Examples
+
+Real output for `stories260K.gguf` (the `field` map, then the line;
+[flip-example.md](wiring-step-2/flip-example.md), (iii); #694):
+
+```text
+"parameter_count":{"asserter":"sbom-tool","basis":"measured","kind":"artifact-content","location":"tensor_infos","method":"derived","source":"stories260K.gguf","technique":"tensor-element-sum"}
+parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+```
+
+A version a build backend computed (`sampleproject-flit`, before and
+after #707; `asserter`, `basis` cut;
+[output-change-examples.md](wiring-step-4/output-change-examples.md)):
+
+```text
+before  "version": {"method": "flit_dynamic_metadata", "source": "pyproject.toml"}
+after   "version": {"kind": "package-file", "location": "__version__", "method": "parsed", "source": "src/sampleproject_flit/__init__.py", "technique": "module-attribute", "tool": "flit-core 4.2.0"}
+```
+
+## Design principles
+
+1. One question per facet; no word in two vocabularies; facets vary
+   apart (README rules 1, 2).
+2. `Asserter`, `Basis` and `Kind` are always written (README rule 7).
+3. An entry is about a value the SBOM holds; absent is silent; a source
+   tried and not read leaves a record with its reason (README, "Keys";
+   [basis.md](basis.md#outcome-of-a-source)).
+4. A reason never travels without its class (step 9 Q12; not built).
+5. Closed lists; a released term is never renamed or reused; a new key
+   is a new version (README rules 4, 10; step 9 Q5).
+6. No tool or format name in a value; a technique says how, the source
+   where (README rule 6; [typed-claims.md](wiring-step-2/typed-claims.md), 1).
+7. Keys snake_case and singular; values kebab-case (README rule 3).
+8. The taxonomy leads; messages follow (renames-and-migration.md, 17).
+
+## Status
+
+Nothing is released; no release before step 9. In review: an open PR.
+
+| Area (step) | On `main` | In review | Ruled, not built |
+| --- | --- | --- | --- |
+| Content facts, run record (2) | claim form (#679 to #683, #694) | - | - |
+| Source outcomes (2.4) | a refused model file (#705) | - | the other areas' |
+| Model readers (3) | typed claims, same output (#699, #706) | output (#717) | 3.4, 3.5 |
+| Project metadata (4) | output in the claim form (#691, #707) | - | - |
+| Dependencies (5) | typed claims, same output (#693) | output (#721) | the rest of 5.2 |
+| Remote routes (6) | typed claims, same output (#701) | output (#715) | 6.0 (the sweep), 6.3 |
+| Licences (7) | typed modules (#676 to #678); 7 of 15 writers typed, same output (#709) | the other writers, same output (#719) | 7.2, 7.3 (the output) |
+| Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714) | - | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
+| Final switch, release 0.26.0 (9) | three renames (#712); old-form report, 680 references (#716) | - | Q1 to Q16; Q17, Q18 (recorded in PR 715) |
+
+Open: the owner's pass over the "taken" names of the ledger (step 9 Q6;
+no ledger yet); the code of the tool-version warning and a check before
+the merge-made id (late rulings 1, 2); where the source-outcome text
+goes (late 4); may `eligibility_rule` and `reason` stand together (step 8 Q13).

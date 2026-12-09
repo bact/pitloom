@@ -34,11 +34,24 @@ __all__ = [
     "LicenceForm",
     "legacy_change_notes",
     "legacy_licence_entry",
+    "legacy_tool_text",
 ]
 
 #: The old ``Method`` word of a value LicenseID re-spelt, written before
 #: its ``Resolution-<n>`` keys.
 RESOLUTION_METHOD: Final = "licenseid_resolution"
+
+
+def legacy_tool_text(tool: str) -> str:
+    """*tool*, a claim's ``Tool`` in the space form
+    (:func:`pitloom.core.installed_tool.versioned_tool`:
+    ``licenseid 0.10.1``), as today's licence entry writes it:
+    ``<name>==<version>``, split at the first space; a tool with no
+    version (no space) as it is."""
+    name, space, found = tool.partition(" ")
+    if not space:
+        return tool
+    return f"{name}=={found}"
 
 
 @dataclass(frozen=True)
@@ -65,9 +78,9 @@ class LicenceForm:
             placeholder, a matched text); ``None`` for the change's.
         tool: The old ``Tool`` text of a change of form only, which the
             claim's change does not hold; ``None`` for the change's.
-        tool_written: Whether the claim's own ``Tool`` (of a match) is
-            written: false for a tool whose version could not be read,
-            which today's entry leaves out.
+        tool_written: Whether the claim's own ``Tool`` is written: false
+            for a tool today's entry leaves out (a match's whose version
+            could not be read; a stated claim's build backend).
     """
 
     method: str | None = None
@@ -122,7 +135,7 @@ def legacy_change_notes(changed: ChangeFacets, form: LicenceForm) -> str:
         notes = _numbered(notes, "Resolution", changed.resolutions)
     notes = _numbered(notes, "Expansion", changed.expansions)
     if tool is not None:
-        notes = provenance_segment(notes, "Tool", tool)
+        notes = provenance_segment(notes, "Tool", legacy_tool_text(tool))
     if changed.superseded is not None:
         notes = provenance_segment(notes, "Deprecated-License-Id", changed.superseded)
     return notes
@@ -174,7 +187,7 @@ def legacy_licence_entry(claim: cm.Claim, form: LicenceForm) -> str:
     if form.rule is not None:
         entry = provenance_segment(entry, "Rule", form.rule)
     if claim.tool is not None and form.tool_written:
-        entry = provenance_segment(entry, "Tool", claim.tool)
+        entry = provenance_segment(entry, "Tool", legacy_tool_text(claim.tool))
     changed = ChangeFacets(
         claim.change, claim.superseded, claim.resolutions, claim.expansions
     )

@@ -57,8 +57,10 @@ pytestmark = pytest.mark.platform
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _INSTALLED = version("licenseid")
-_TOOL = f"licenseid=={_INSTALLED}"
-_DETECTED = f"Method: licenseid_detection | Rule: single-text | Tool: {_TOOL}"
+#: The claim's ``Tool`` (space form) and the one today's entry prints.
+_TOOL = f"licenseid {_INSTALLED}"
+_PRINTED_TOOL = f"licenseid=={_INSTALLED}"
+_DETECTED = f"Method: licenseid_detection | Rule: single-text | Tool: {_PRINTED_TOOL}"
 _CFF = b"cff-version: 1.2.0\nlicense: Apache-2.0\n"
 
 
@@ -171,7 +173,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
             License(text=_MIT, file=None),
             "MIT",
             "Source: pyproject.toml | Field: project.license.text"
-            f" | Method: licenseid_detection | Tool: {_TOOL}",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.text",
         ),
@@ -181,7 +183,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
             License(text=_MIT, file=Path("LICENCE.md")),
             "MIT",
             "Source: pyproject.toml | Field: project.license"
-            f" | Method: licenseid_detection | Tool: {_TOOL}",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.file",
         ),
@@ -189,7 +191,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
         (
             "file-table",
             "MIT",
-            f"Source: LICENCE.md | Method: licenseid_detection | Tool: {_TOOL}",
+            f"Source: LICENCE.md | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.file",
         ),
@@ -249,7 +251,12 @@ def test_an_empty_table_is_no_entry_and_no_claim(printed: Printed) -> None:
 @pytest.mark.parametrize(
     ("hint", "found", "licence", "tail"),
     [
-        (_MIT, _INSTALLED, "MIT", f" | Method: licenseid_detection | Tool: {_TOOL}"),
+        (
+            _MIT,
+            _INSTALLED,
+            "MIT",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
+        ),
         (_MIT, UNREADABLE["not-installed"], "MIT", " | Method: licenseid_detection"),
         (_MIT, UNREADABLE["none"], "MIT", " | Method: licenseid_detection"),
         ("  ", _INSTALLED, None, None),
@@ -287,7 +294,7 @@ def test_the_string_front_prints_the_same_entry(
 @pytest.mark.parametrize(
     ("found", "entry"),
     [
-        (_INSTALLED, f"Method: licenseid_detection | Tool: {_TOOL}"),
+        (_INSTALLED, f"Method: licenseid_detection | Tool: {_PRINTED_TOOL}"),
         (UNREADABLE["not-installed"], "Method: licenseid_detection"),
     ],
     ids=["version", "no-version"],

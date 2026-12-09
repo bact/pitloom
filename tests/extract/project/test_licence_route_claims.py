@@ -42,6 +42,7 @@ from pitloom.extract.project._setuptools_options import stated_option
 from pitloom.extract.project.hatchling import _hatch_claim, _licence_origin
 from tests import _licence_route_readers as routes
 from tests._licence_route_readers import (
+    CLAIM_TOOL,
     CLASSIFIER,
     META,
     MIT,
@@ -145,7 +146,7 @@ def test_a_project_table_is_the_claim_of_its_source(
     claim = _claim_of(printed, entry)
     assert _source(claim) == (*source, location, container)
     if matched:
-        assert _facets(claim) == (*_MATCHED, TOOL[len("Tool: ") :])
+        assert _facets(claim) == (*_MATCHED, CLAIM_TOOL)
         assert entry.endswith(
             f"Field: project.license | Method: licenseid_detection | {TOOL}"
         )

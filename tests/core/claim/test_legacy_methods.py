@@ -35,7 +35,8 @@ from pitloom.core.claim._techniques import (
     technique_class,
     technique_for_was,
 )
-from pitloom.core.provenance import GENERATED_METHODS, parse_provenance_value
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
+from pitloom.core.provenance import parse_provenance_value
 from tests._provenance_methods import source_methods
 
 # These tests read repository files, which a Windows checkout may hold with
@@ -64,15 +65,21 @@ def _documented() -> set[str]:
     return set(_ROW.findall(section)) - {"method"}
 
 
-#: The methods the content-fact writers wrote before the claim form: their
-#: rows stay, to read the text of an earlier release; no code writes them
-#: and the docs no longer list them.
+#: The methods the content-fact writers and the model readers wrote before
+#: the claim form: their rows stay, to read the text of an earlier release;
+#: no code writes them and the docs no longer list them.
 _READ_ONLY = frozenset(
     {
         "array_length",
+        "comma_list",
+        "crfsuite_model_type",
+        "derived_from_format",
+        "file_name_stem",
+        "generated_from_labels",
         "lfs_pointer",
         "member_count",
         "one_weight_per_feature",
+        "semver_bit_packed",
         "tensor_element_sum",
     }
 )
@@ -81,11 +88,12 @@ _READ_ONLY = frozenset(
 def test_every_method_of_the_code_is_mapped() -> None:
     """A ``Method`` value the scan finds, or the docs list, is mapped."""
     found, unseen = source_methods(_ROOT / "src" / "pitloom")
-    assert {"resolved_lockfile", "comma_list"} <= found
+    assert {"resolved_lockfile", "hub_dataset_id"} <= found
+    assert not found & _READ_ONLY
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
-    assert len(_documented()) == 26
+    assert len(_documented()) == 20
 
 
 def test_no_method_row_is_stale() -> None:
@@ -101,11 +109,14 @@ def test_no_method_row_is_stale() -> None:
     assert _MAPPED - _READ_ONLY == _documented()
 
 
-def test_generated_methods_are_synthesized() -> None:
-    """The methods a fragment's value replaces map to ``synthesized``."""
-    for legacy in sorted(GENERATED_METHODS):
+def test_generated_techniques_are_synthesized() -> None:
+    """The techniques whose value a fragment's replaces are registered
+    ``synthesized``, as the rows of their old words are."""
+    for technique in sorted(GENERATED_TECHNIQUES):
+        assert technique_class(technique) == _vocab.SYNTHESIZED
+    for legacy in ("generated_from_labels", "derived_from_format"):
         rows = legacy_lookup("method", legacy)
-        assert [row.method_class for row in rows] == [_vocab.SYNTHESIZED]
+        assert [row.technique for row in rows][0] in GENERATED_TECHNIQUES
 
 
 def test_techniques_agree_with_the_registry() -> None:

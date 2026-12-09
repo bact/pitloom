@@ -77,9 +77,7 @@ def test_the_fixture_is_a_pytorch_export_with_its_count() -> None:
     meta = read_pytorch_pt2(_FIXTURE)
     info = meta.format_info
     assert (info.framework, info.framework_version) == ("pytorch", "2.11.0")
-    assert meta.provenance["framework_version"] == (
-        "Source: example-model.pt2 | Field: models/model.json torch_version"
-    )
+    assert "framework_version" not in meta.provenance  # no value in the SBOM
     # nn.Linear(10, 1): a 1x10 weight and a bias of 1
     assert meta.parameter_count == 11
 

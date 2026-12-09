@@ -4,10 +4,12 @@
 
 """The ``Tool`` of a claim: a library by the name and version installed.
 
-:func:`installed_version` is the one lookup of a library's version, and
-:func:`installed_tool` the one writer of ``<name>==<version>``. A version
-that cannot be read is no error: the tool is then the name alone, nothing
-is said and nothing is raised.
+:func:`versioned_tool` is the one writer of a claim's ``Tool``, in the
+space form ``<name> <version>``. :func:`installed_version` is the
+lenient, kept lookup (LicenseID's): a version that cannot be read is no
+error, nothing is said and nothing is raised. :func:`installed_tool` is
+the strict lookup (fickling's): only a library with no distribution
+metadata is named alone.
 
 See also: :mod:`pitloom.extract._licenseid_tool` (LicenseID as the tool
 of a licence match, and what today's entry writes for it).
@@ -63,17 +65,22 @@ def installed_version(distribution: str) -> str | None:
 
 
 def versioned_tool(distribution: str, found: str) -> str:
-    """The ``Tool`` text of *distribution* at the version *found*:
-    ``<name>==<version>``."""
-    return f"{distribution}=={found}"
+    """The ``Tool`` text of *distribution* at the version *found*: the
+    space form ``<name> <version>`` (``fickling 0.1.3``), the one spelling
+    of a claim's ``Tool``."""
+    return f"{distribution} {found}"
 
 
 def installed_tool(distribution: str) -> str:
     """The ``Tool`` text for the library *distribution*, which did the work
-    of a claim: ``<name>==<version>`` as installed, or the name alone when
-    its version cannot be read (:func:`installed_version`): a claim made
-    with a tool always names it."""
-    found = installed_version(distribution)
-    if found is None:
+    of a claim: ``<name> <version>`` as installed (``fickling 0.1.3``), or
+    the name alone when it is importable with no distribution metadata.
+
+    Unlike :func:`installed_version`, nothing is kept and any other error
+    of the lookup is raised.
+    """
+    try:
+        found = version(distribution)
+    except PackageNotFoundError:
         return distribution
     return versioned_tool(distribution, found)

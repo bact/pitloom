@@ -30,7 +30,8 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.claim import PARSED, TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.installed_tool import installed_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import property_key
 from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model import archive_member
@@ -241,12 +242,9 @@ def _record_top_class(
     """Record that ``type_of_model`` is the top-level class of the pickle
     *member* of the archive *label* (``None``: the file itself is the
     pickle), parsed by fickling, which runs none of it."""
-    claim, _ = model_claim("type_of_model", label, member)
+    claim = model_claim("type_of_model", label, member)
     claim = dataclasses.replace(claim, method=PARSED, tool=installed_tool("fickling"))
-    text = f"{member} (fickling)"
-    if member is None:
-        text = "raw pickle (fickling)"
-    record_legacy_claim(provenance, claim, LegacyForm(field=text))
+    record_claim(provenance, claim)
 
 
 def _read_pytorch_zip(
@@ -355,10 +353,9 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         # Told from the file's first bytes: no ZIP archive.
         record_measured_claim(
             provenance,
-            "properties.format_detail",
+            property_key("format_detail"),
             content_source(label),
             TECHNIQUE_FORMAT_SIGNATURE,
-            LegacyForm(field="raw pickle format"),
         )
         try:
             with model_path.open("rb") as fh:

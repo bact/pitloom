@@ -28,9 +28,9 @@ from typing import IO, Any, NamedTuple
 
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm, record_claim, record_legacy_claim
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY
 from pitloom.extract.ai_model._content_claims import (
-    ARCHIVE_FIELD,
     archive_contents_claim,
     archive_member_count_claim,
 )
@@ -58,7 +58,7 @@ MAX_ARCHIVE_MEMBER_BYTES = 8 * 1024 * 1024
 #: tensor, a few thousand at most.
 MAX_MODEL_ZIP_ENTRIES = 100_000
 
-#: Member names of a model ZIP shown in ``properties.archive_contents``.
+#: Member names of a model ZIP shown in ``properties.archive_content``.
 ARCHIVE_CONTENTS_SHOWN = 20
 
 
@@ -69,7 +69,7 @@ def record_archive_contents(
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Record an archive whose members are *names* in *properties*: the
-    first :data:`ARCHIVE_CONTENTS_SHOWN` names as ``archive_contents``
+    first :data:`ARCHIVE_CONTENTS_SHOWN` names as ``archive_content``
     (ending ``, ... (<N> total)`` when that cuts the list) and the count of
     members as ``archive_member_count``, each with its *provenance*.
 
@@ -81,14 +81,11 @@ def record_archive_contents(
     text = ", ".join(shown)
     if len(names) > ARCHIVE_CONTENTS_SHOWN:
         text += f", ... ({len(names)} total)"
-    properties["archive_contents"] = text
-    natives: dict[str, Any] = {"archive_contents": shown}
+    properties[ARCHIVE_CONTENT_PROPERTY] = text
+    natives: dict[str, Any] = {ARCHIVE_CONTENT_PROPERTY: shown}
     record_scalar_property(properties, natives, "archive_member_count", len(names))
-    record_legacy_claim(
-        provenance,
-        archive_contents_claim(label, cut=len(names) > ARCHIVE_CONTENTS_SHOWN),
-        LegacyForm(field=ARCHIVE_FIELD),
-    )
+    cut = len(names) > ARCHIVE_CONTENTS_SHOWN
+    record_claim(provenance, archive_contents_claim(label, cut=cut))
     record_claim(provenance, archive_member_count_claim(label))
     return natives
 

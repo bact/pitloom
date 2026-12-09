@@ -80,15 +80,15 @@ class FieldsAnnotation:
         return found
 
     def methods(self) -> dict[str, str | None]:
-        """The ``Method`` word of each field's entry of today's form; a
-        claim has none (``None``): its method class is another vocabulary,
-        and no claim says a value was generated."""
-        return {
-            name: entry["method"]
-            if isinstance(entry, dict) and isinstance(entry.get("method"), str)
-            else None
-            for name, entry in self.entries().items()
-        }
+        """How each field got its value: the ``Technique`` of its claim;
+        ``None`` for a claim without one and for an entry of today's form,
+        whose ``Method`` word is another vocabulary."""
+        found: dict[str, str | None] = {}
+        for name, entry in self.entries().items():
+            found[name] = None
+            if isinstance(entry, ParsedClaim):
+                found[name] = entry.claim.technique
+        return found
 
     def drop(self, key: str) -> bool:
         """Remove *key* from every map, its stand-in mark too; a version 2

@@ -31,6 +31,7 @@ from pitloom.extract.ai_model.pytorch import (
     _read_pytorch_zip,
     read_pytorch,
 )
+from tests.extract.ai_model.entry_text import made
 
 # ---------------------------------------------------------------------------
 # Classic PyTorch extractor (mocked / stdlib ZIP)
@@ -85,8 +86,8 @@ def test_read_pytorch_archive_contents_in_properties(tmp_path: Path) -> None:
     )
     with patch.dict("sys.modules", {"fickling": None, "fickling.fickle": None}):
         meta = read_pytorch(model_file)
-    assert "archive_contents" in meta.properties
-    assert "archive/data.pkl" in meta.properties["archive_contents"]
+    assert "archive_content" in meta.properties
+    assert "archive/data.pkl" in meta.properties["archive_content"]
 
 
 def test_read_pytorch_pth_format(tmp_path: Path) -> None:
@@ -105,8 +106,8 @@ def test_read_pytorch_raw_pickle_format_detail(tmp_path: Path) -> None:
         meta = read_pytorch(model_file)
     assert meta.format_info.model_format == AiModelFormat.PYTORCH
     assert meta.properties.get("format_detail") == "raw pickle"
-    assert meta.provenance["properties.format_detail"] == (
-        "Source: model.pt | Field: raw pickle format"
+    assert meta.provenance["property.format_detail"] == made(
+        "model.pt", None, "format-signature"
     )
 
 
@@ -167,7 +168,7 @@ def test_read_pytorch_zip_inspect_failure_logs_and_continues(
 
     assert type_of_model is None
     assert "type_of_model" not in provenance
-    assert "archive_contents" in properties
+    assert "archive_content" in properties
     assert any("archive/data.pkl" in r.message for r in caplog.records)
 
 
@@ -195,13 +196,13 @@ def test_read_pytorch_zip_large_file_list() -> None:
     mock_zf.namelist.return_value = [f"file_{i}.bin" for i in range(25)]
 
     _, properties, raw_metadata, provenance, _ = _read_pytorch_zip(mock_zf, "model.pt")
-    assert "... (25 total)" in properties["archive_contents"]
+    assert "... (25 total)" in properties["archive_content"]
     raw = raw_metadata["raw_metadata"]
-    assert raw["archive_contents"] == [f"file_{i}.bin" for i in range(20)]
+    assert raw["archive_content"] == [f"file_{i}.bin" for i in range(20)]
     assert properties["archive_member_count"] == "25"
     assert raw["archive_member_count"] == "25"
     assert raw_metadata["raw_metadata_types"] == {"archive_member_count": "integer"}
-    assert "properties.archive_member_count" in provenance
+    assert "property.archive_member_count" in provenance
 
 
 def test_read_pytorch_is_zipfile_oserror(tmp_path: Path) -> None:
@@ -264,9 +265,12 @@ def test_read_pytorch_raw_pickle_with_class(tmp_path: Path) -> None:
         ):
             meta = read_pytorch(fake_pt)
             assert meta.type_of_model == "torch.nn.Linear"
-            assert meta.provenance["type_of_model"] == (
-                "Source: model.pt | Field: raw pickle (fickling)"
+            entry = meta.provenance["type_of_model"]
+            assert entry.startswith(
+                "Source: model.pt | Kind: artifact-content | Asserter: originator"
+                " | Method: parsed | Tool: fickling"
             )
+            assert entry.endswith(" | Basis: declared")
 
 
 def test_fickling_get_top_class_no_title_case_returns_none() -> None:

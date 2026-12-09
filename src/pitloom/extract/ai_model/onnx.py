@@ -23,12 +23,14 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
-from pitloom.extract.ai_model._content_claims import content_source
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._onnx_properties import (
     onnx_properties,
-    record_read,
     record_version,
     resolve_onnx_license,
     resolve_onnx_originators,
@@ -160,7 +162,7 @@ def _resolve_onnx_name(
         or _names_the_producer(name, producer_name)
     ):
         return None
-    record_read(provenance, "name", label, "/graph/name", "graph.name")
+    record_model_claim(provenance, "name", label, "/graph/name")
     return name
 
 
@@ -280,34 +282,23 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     format_version: str | None = None
     if model.ir_version:
         format_version = str(model.ir_version)
-        # No claim: the SBOM holds no format version, and the entry goes
-        # with the output change of wiring step 3.
-        provenance["format_version"] = provenance_segment(
-            provenance_source(label), "Field", "ir_version"
-        )
 
     # The exporter or converter that wrote the file (``pytorch``,
     # ``tf2onnx``, ``skl2onnx``): neither the model's producer nor, for a
     # converter, its framework.
     writing_tool = stated_text(model.producer_name)
     if writing_tool:
-        record_read(
-            provenance, "writing_tool", label, "/producer_name", "producer_name"
-        )
+        record_model_claim(provenance, "writing_tool", label, "/producer_name")
     writing_tool_version = stated_text(model.producer_version)
     if writing_tool_version:
-        record_read(
-            provenance,
-            "writing_tool_version",
-            label,
-            "/producer_version",
-            "producer_version",
+        record_model_claim(
+            provenance, "writing_tool_version", label, "/producer_version"
         )
 
     name = _resolve_onnx_name(model.graph.name, model.producer_name, label, provenance)
     description = stated_text(model.doc_string)
     if description:
-        record_read(provenance, "description", label, "/doc_string", "doc_string")
+        record_model_claim(provenance, "description", label, "/doc_string")
 
     version: str | None = None
     if model.model_version:
@@ -322,11 +313,11 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         model.graph.input, type_names, _initializer_names(model)
     )
     if inputs:
-        record_read(provenance, "inputs", label, "/graph/input", "graph.input")
+        record_model_claim(provenance, INPUT_KEY, label, "/graph/input")
 
     outputs = _onnx_tensor_specs(model.graph.output, type_names)
     if outputs:
-        record_read(provenance, "outputs", label, "/graph/output", "graph.output")
+        record_model_claim(provenance, OUTPUT_KEY, label, "/graph/output")
 
     parameter_count = derived_parameter_count(
         _initializer_shapes(model, onnx),

@@ -26,7 +26,8 @@ through
 :func:`~pitloom.core.provenance.provenance_segment` and
 :func:`~pitloom.core.evidence.evidence_segment`;
 :func:`record_legacy_claim` writes it. :func:`relabel_entry` rewrites the
-source label of an entry of either form.
+source label of an entry of either form, and :func:`place_entry` names a
+file read inside an archive or a repository as each form names it.
 
 See also: :mod:`pitloom.core.claim` (the claim model and the legacy
 mapping) and :mod:`pitloom.core.evidence` (:func:`record_fact`, whose
@@ -35,12 +36,14 @@ mapping) and :mod:`pitloom.core.evidence` (:func:`record_fact`, whose
 
 from __future__ import annotations
 
+import dataclasses
 import enum
 from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim.text_edit import contained_claim_text
 from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -55,6 +58,7 @@ __all__ = [
     "claims_entry",
     "legacy_claim_entry",
     "legacy_claim_source",
+    "place_entry",
     "record_claim",
     "record_legacy_claim",
     "relabel_entry",
@@ -343,3 +347,34 @@ def relabel_entry(entry: str, old: str, new: str) -> str:
     if entry == copied or entry.startswith(copied + " |"):
         return provenance_source(new) + entry[len(copied) :]
     return entry
+
+
+def place_entry(entry: str, old: str, name: str, inside: cm.SourceRef | None) -> str:
+    """*entry* of a file read under the label *old*, named as its form
+    names a file: a claim string by *inside* (its path inside what holds
+    it as the label, that as the ``Container``), else by *name*; an entry
+    of today's form by *name*, the file's own (:func:`relabel_entry`). An
+    entry that keeps its claims (:class:`pitloom.core.claim.ClaimEntry`)
+    keeps them, each of *old* named so."""
+    if isinstance(entry, ce.ClaimEntry):
+        target = inside or cm.SourceRef(label=name)
+        return ce.ClaimEntry.of(tuple(_placed(c, old, target) for c in entry.claims))
+    if inside is None or not isinstance(entry, cm.ClaimText):
+        return relabel_entry(entry, old, name)
+    moved = cm.relabel_claim_text(entry, old, inside.label)
+    if inside.container is None:
+        return moved
+    return contained_claim_text(moved, inside.label, inside.container)
+
+
+def _placed(claim: cm.Claim, old: str, target: cm.SourceRef) -> cm.Claim:
+    """*claim*, its source named by *target*'s label (and container, when
+    it has one) when its label is *old*; else *claim* itself."""
+    source = claim.source
+    if source is None or source.label != old:
+        return claim
+    container = source.container
+    if target.container is not None:
+        container = target.container
+    moved = dataclasses.replace(source, label=target.label, container=container)
+    return dataclasses.replace(claim, source=moved)

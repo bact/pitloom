@@ -60,10 +60,12 @@ pytestmark = pytest.mark.platform
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
-_TOOL = f"licenseid=={version('licenseid')}"
+#: The claim's ``Tool`` (space form) and the one today's entry prints.
+_TOOL = f"licenseid {version('licenseid')}"
+_PRINTED_TOOL = f"licenseid=={version('licenseid')}"
 _PRINTED = (
     f"Source: installed metadata | Package: dep | File: {_ENTRY}"
-    f" | Method: licenseid_detection | Rule: single-text | Tool: {_TOOL}"
+    f" | Method: licenseid_detection | Rule: single-text | Tool: {_PRINTED_TOOL}"
 )
 
 
@@ -104,8 +106,8 @@ def test_a_dependency_file_matched_with_no_version_read(
     version cannot be read."""
     with licenseid_version_as(found):
         entry = license_from_dist_files("dep", meta, None, "installed metadata")
-    assert entry == ("MIT", _PRINTED.removesuffix(f" | Tool: {_TOOL}"))
-    assert _PRINTED.endswith(f" | Rule: single-text | Tool: {_TOOL}")
+    assert entry == ("MIT", _PRINTED.removesuffix(f" | Tool: {_PRINTED_TOOL}"))
+    assert _PRINTED.endswith(f" | Rule: single-text | Tool: {_PRINTED_TOOL}")
 
 
 _STATED = "Source: installed metadata | Package: dep"

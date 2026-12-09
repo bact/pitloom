@@ -88,7 +88,7 @@ in PR 3.1 and PR 3.2, only removed in PR 3.3.
 | G10 | `format_version` | goes (question Q3) | - | - |
 | L1, L2 | `license` | default; converted here, written form changed in step 7 (question Q6, taken) | `general.license`, `general.license.name` | - |
 | D1 | dataset `name` | `originator`, `parsed`, `url-path`, `declared` (legacy row; a GGUF variant needed: the row has kind `card`) | the `repo_url` key | - |
-| D1 | dataset `download_url`, from the id | default, with `Written` and `Change: respelled` ([../method.md](../method.md), "Old values that need no technique") | the `repo_url` key | - |
+| D1 | dataset `download_url`, from the id | ~~default, with `Written` and `Change: respelled`~~ (superseded, owner 2026-12-09, Q-d: C, [questions.md](questions.md)): ~~`sbom-tool`, `synthesized`, `identifier-composition`, `inferred`, `Written` the id as stored, no `Tool`~~ (superseded the same day, Q-d: A): `sbom-tool`, `synthesized`, `identifier-composition`, `inferred`, no `Written`, no `Tool` (owner, 2026-12-09, Q-d: A); a stored URL that is the page: a plain read | the `repo_url` key | - |
 | D2 to D4 | dataset fields | default | the key read | - |
 | H1 | `framework_version` | goes (question Q3) | - | - |
 | H2 | `format_version` | goes (question Q3); with it the fallback `v2` and the proposed technique `version-generation` | - | - |

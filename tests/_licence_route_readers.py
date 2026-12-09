@@ -36,7 +36,9 @@ MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_bytes()
 SEVERAL = MIT + b"\n\n" + (_TEXTS.parents[2] / "LICENSE").read_bytes()
 #: A licence text with bytes that are no UTF-8 before it.
 NOT_UTF8 = b"\xa9 2026 A Person \xff\xfe\n" + MIT
+#: The ``Tool`` key today's entry prints, and a claim's ``Tool`` (space form).
 TOOL = f"Tool: licenseid=={version('licenseid')}"
+CLAIM_TOOL = f"licenseid {version('licenseid')}"
 
 PROJECT = '[project]\nname = "demo"\nversion = "1.0"\n'
 POETRY = '[tool.poetry]\nname = "demo"\nversion = "1.0"\n'

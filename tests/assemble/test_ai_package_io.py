@@ -92,7 +92,7 @@ def test_a_signature_is_written_and_only_a_signature(
         assert "ai_informationAboutApplication" not in package
         return
     info = json.loads(package["ai_informationAboutApplication"])
-    assert [i["name"] for i in info["inputs"]] == inputs
+    assert [i["name"] for i in info["input"]] == inputs
     if outputs:
-        assert [o["name"] for o in info["outputs"]] == outputs
-    assert set(info) <= {"inputs", "outputs"}
+        assert [o["name"] for o in info["output"]] == outputs
+    assert set(info) <= {"input", "output"}

@@ -22,11 +22,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.core.installed_tool import (
-    installed_tool,
-    installed_version,
-    versioned_tool,
-)
+from pitloom.core.installed_tool import installed_version, versioned_tool
+from pitloom.core.legacy_licence_entry import legacy_tool_text
 from pitloom.core.provenance import provenance_segment
 
 __all__ = [
@@ -51,9 +48,14 @@ def licenseid_version() -> str | None:
 
 def licenseid_tool() -> str:
     """The ``Tool`` of a claim LicenseID's match made:
-    ``licenseid==<version>``, or :data:`LICENSEID` alone when the version
-    cannot be read (a match always names its tool)."""
-    return installed_tool(LICENSEID)
+    ``licenseid <version>``, or :data:`LICENSEID` alone when the version
+    cannot be read (a match always names its tool). Today's entry writes
+    it ``licenseid==<version>``
+    (:func:`pitloom.core.legacy_licence_entry.legacy_tool_text`)."""
+    found = licenseid_version()
+    if found is None:
+        return LICENSEID
+    return versioned_tool(LICENSEID, found)
 
 
 def names_version(tool: str | None) -> bool:
@@ -69,4 +71,5 @@ def with_tool(entry: str) -> str:
     found = licenseid_version()
     if found is None:
         return entry
-    return provenance_segment(entry, "Tool", versioned_tool(LICENSEID, found))
+    tool = legacy_tool_text(versioned_tool(LICENSEID, found))
+    return provenance_segment(entry, "Tool", tool)

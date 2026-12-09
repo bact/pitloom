@@ -5,8 +5,8 @@
 
 """The claim model: one value for one field of one element, its facets,
 and the records about several claims. The ``_`` modules hold the parts;
-import their public names from here only (and
-:mod:`pitloom.core.claim.entry`). See also: the provenance taxonomy pages.
+import their public names from here only (and :mod:`~.entry`,
+:mod:`~.technique_names`). See also: the provenance taxonomy pages.
 """
 
 from __future__ import annotations
