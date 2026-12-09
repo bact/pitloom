@@ -90,8 +90,12 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
-- A `|` in a file or key name no longer reads as `/` in provenance: written
-  `\u007c` in the one-line form, as named in the JSON form ([#736])
+- Any pyproject-metadata warning (a multi-line description, ...) is a coded
+  `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
+- A `|` in a provenance file or key name stays apart from `/`: one-line
+  form `\u007c`, `\` as `\\`, end spaces as `\uXXXX`; JSON keeps the name ([#736])
+- A credential in a requirement whose password holds `|` or `\` is found and
+  masked in provenance ([#736])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -106,6 +110,7 @@ and this project adheres to
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
 [#732]: https://github.com/bact/pitloom/pull/732
+[#734]: https://github.com/bact/pitloom/pull/734
 [#736]: https://github.com/bact/pitloom/pull/736
 
 ## [0.25.2] - 2026-12-03

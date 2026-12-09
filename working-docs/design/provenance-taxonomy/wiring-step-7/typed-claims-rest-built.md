@@ -15,7 +15,7 @@ pull request, and the
 [writers.md](writers.md) (W1 to W21),
 [agreement-conflict.md](agreement-conflict.md) (`agrees`, Q7).
 
-Status (2026-12-09): built in one pull request, not merged. It ends
+Status (2026-12-09): built in one pull request, merged (#719). It ends
 the output-neutral half of step 7 except for what
 [Not built](#not-built) lists. No output changes on the surfaces
 compared, by run, [below](#the-proof-run), and again after the

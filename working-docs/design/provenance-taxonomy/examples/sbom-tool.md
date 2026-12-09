@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -76,8 +76,8 @@ data.
 | ST-2 | a model file (constructed) | the file's bytes, by a content matcher | a media type | yes |
 
 ```text
-ST-1  Source: LICENSE | Kind: linked-document | Container: MiniMaxAI/MiniMax-H3 | Asserter: sbom-tool | Method: matched | Technique: license-text | Tool: licenseid==0.8.4 | Basis: detected
-ST-2  Source: <file> | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: content-type | Tool: magika==<version> | Basis: detected
+ST-1  Source: LICENSE | Kind: linked-document | Container: MiniMaxAI/MiniMax-H3 | Asserter: sbom-tool | Method: matched | Technique: license-text | Tool: licenseid 0.8.4 | Basis: detected
+ST-2  Source: <file> | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: content-type | Tool: magika <version> | Basis: detected
 ```
 
 Notes:
@@ -153,14 +153,19 @@ No value: not safe or not possible to read, and no party states it.
 | SN-2 | `black-forest-labs/FLUX.1-dev`, `ae.safetensors` | gated repository; the fetch is refused, HTTP 401 | parameter count, hash | no: `download-network-failed` has no writer |
 
 ```text
-SN-1  Source: model.onnx | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-cap
+SN-1  Source: model.onnx | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-model-extract-size
 SN-2  Source: ae.safetensors | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: download-network-failed
 ```
 
 Notes:
 
 - **SN-1** is the same repository as SM-3: one file measured, its sibling
-  not. The claim is per file.
+  not. The claim is per file. The bare `over-cap` of the first draft is
+  no registered reason, and the checker refuses it (`reason-unknown`,
+  checked 2026-12-09). `over-model-extract-size` stands in as an
+  illustration only: which cap stopped this read was not checked, the
+  file (344,569,044 bytes) is under today's 512 MiB defaults, and on the
+  Hub route a file over `max-download-bytes` leaves no record at all.
 - **SN-2**: `download-network-failed` says "the fetch was refused or
   broke". A refusal of access is neither a fault nor a cap; a reader of the SBOM
   can act on it (ask for access). A code of its own (`access-denied`)

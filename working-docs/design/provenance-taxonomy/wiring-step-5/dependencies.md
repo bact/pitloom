@@ -28,7 +28,9 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
 
-Status (2026-12-09): PR 5.1 merged; PR 5.2 built in part, not merged
+Status (2026-12-09): PR 5.1 merged; PR 5.2, the output change, merged
+in part (#721); the parts it left wait for later rows, among them the
+attribution-text follow-up (ruled C)
 ([pull-requests.md](pull-requests.md#pr-52-the-output-change)). PR 5.1: (D1, D7, D9, D11 build
 typed claims and print today's strings; no output change; what it
 deferred: [pull-requests.md](pull-requests.md#pr-51-the-conversion-that-changes-no-output)).

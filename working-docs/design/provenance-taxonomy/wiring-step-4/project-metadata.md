@@ -23,7 +23,7 @@ for the owner, and what was not checked),
 (the first measurement and the rulings of 2026-12-08).
 
 Status (2026-12-09): PR 4.1 merged (#691): the writers build typed claims
-and print today's strings. PR 4.2 built, not merged: project entries in
+and print today's strings. PR 4.2 merged (#707): project entries in
 the claim form, the ruled drops, stand-in marks, the version `unknown`
 gone for the main package; proof and examples in
 [pull-requests.md](pull-requests.md) ("PR 4.2: the output change") and
