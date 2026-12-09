@@ -38,9 +38,13 @@ _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 def _keras(path: Path) -> Path:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        zf.writestr("metadata.json", json.dumps({"keras_version": "3.0.0"}))
+        # ZipInfo, not a name: writestr(name) stamps the clock, so two
+        # files made a second apart would differ.
+        meta = zipfile.ZipInfo("metadata.json", date_time=(2026, 1, 1, 0, 0, 0))
+        zf.writestr(meta, json.dumps({"keras_version": "3.0.0"}))
         config = {"class_name": "Sequential", "config": {_KEY: "v"}}
-        zf.writestr("config.json", json.dumps(config))
+        info = zipfile.ZipInfo("config.json", date_time=(2026, 1, 1, 0, 0, 0))
+        zf.writestr(info, json.dumps(config))
     path.write_bytes(buf.getvalue())
     return path
 

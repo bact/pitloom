@@ -159,3 +159,7 @@ so no real record changed class. The classes and a counter-example each:
 2026-12-09, base `origin/main` 5392714f (the remote sweep and typed
 conflict records merged): 83 inputs, 332 runs per tree, 11666
 differences, none unexplained; every class count as the run above.
+
+2026-12-09, base `origin/main` 1a8691dc (the licence writers typed): 83
+inputs, 332 runs per tree, 11666 differences, none unexplained; every
+class count as the run above.
