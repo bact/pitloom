@@ -9,7 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Metadata provenance: source outcomes
 
 See also: [Metadata provenance](metadata-provenance.md) for the
-provenance annotations, the claim form and the run record, and
+provenance annotations and the claim form,
+[the run record](metadata-provenance-run-record.md), and
 [AI model scan limits, size and count caps](ai-model-scan-limits-caps.md).
 
 

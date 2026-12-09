@@ -3,14 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value for one field of one element, its facets
-(Source, Asserter, Basis, Method, Change), and the records about several
-claims. The ``_`` modules hold the parts; import their public names from
-here only. An area flipped writes the claim form, the others today's;
-readers tell them apart by :class:`ClaimText` and the comment's prefix.
-"""
-
-from __future__ import annotations
+"""The claim model and its records: import its public names from here."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,
@@ -27,7 +20,6 @@ from pitloom.core.claim._defaults import (
     FIELD_DEFAULTS,
     FIELD_DEFAULTS_BY_KEY,
     LOCK_ARTEFACT_ENTRIES,
-    FieldDefault,
     default_asserter,
     default_basis,
     effective_method,
@@ -37,6 +29,7 @@ from pitloom.core.claim._fields import (
     FIELDS_KIND,
     FIELDS_SCHEMA_V1,
     FIELDS_SCHEMA_V2,
+    STAND_IN_MAP,
     V2_STATEMENT_KEYS,
     FieldsStatement,
     fields_statement_version,
@@ -54,7 +47,6 @@ from pitloom.core.claim._legacy import (
 from pitloom.core.claim._outcome import (
     OUTCOME_KEY_ORDER,
     SOURCE_OUTCOME_KEY,
-    ParsedOutcome,
     outcome_string,
     outcome_text_problems,
     parse_outcome_string,
@@ -90,6 +82,7 @@ from pitloom.core.claim._string import (
 )
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BYTE_COUNT,
+    TECHNIQUE_CALL_KEYWORD,
     TECHNIQUE_CODE_LOOKUP,
     TECHNIQUE_CONTENT_HASH,
     TECHNIQUE_ELEMENT_COUNT,
@@ -99,12 +92,14 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_FORMAT_SIGNATURE,
     TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
+    TECHNIQUE_MODULE_DOCSTRING,
     TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
     TECHNIQUE_TAG_PREFIX,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
     TECHNIQUE_URL_PATH,
+    TECHNIQUE_VCS_TAG,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -312,7 +307,6 @@ __all__ = [
     "FIELDS_SCHEMA_V2",
     "FIELD_DEFAULTS",
     "FIELD_DEFAULTS_BY_KEY",
-    "FieldDefault",
     "FieldsStatement",
     "GRADES",
     "Grade",
@@ -380,7 +374,6 @@ __all__ = [
     "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
-    "ParsedOutcome",
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
@@ -425,6 +418,7 @@ __all__ = [
     "SOURCE_KINDS",
     "SOURCE_OUTCOME_KEY",
     "STAND_IN_CREATED",
+    "STAND_IN_MAP",
     "STAND_IN_NAME",
     "STAND_IN_ROOT",
     "STAND_IN_TECHNIQUES",
@@ -442,6 +436,7 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
@@ -453,12 +448,14 @@ __all__ = [
     "TECHNIQUE_LICENSE_TEXT",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TAG_PREFIX",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
+    "TECHNIQUE_VCS_TAG",
     "Technique",
     "UNMAPPED_LEGACY",
     "V2_STATEMENT_KEYS",

@@ -109,9 +109,10 @@ _ALLOWED = {
         "reports a differing value"
     ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
-    "assemble/spdx3/_run_record_check.py:_MAX_ID_CHARS": (
+    "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
-        "is not adopted with its own fragment-invalid/provenance line"
+        "is not adopted with its own fragment-invalid/provenance line; a "
+        "longer PyPI address is refused as pypi-url-invalid"
     ),
     "assemble/spdx3/_license_elements.py:_MAX_NAME_LENGTH": _DISPLAY,
     "assemble/spdx3/deps_pypi.py:_PYPI_LICENSE_FIELD_MAX_LEN": _HEURISTIC,
@@ -146,9 +147,10 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
-    # extract/_wheel_container.py warns with its own Cap of it (wheel-name).
+    # extract/_wheel_container.py and extract/_sdist_container.py warn with
+    # their own Cap of it (wheel-name, sdist-name).
     "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (
-        "warned by its caller, the wheel scan"
+        "warned by its callers, the wheel and sdist containers"
     ),
     "core/wheel_canonical_name.py:_MAX_TAGS": (
         "a format rule: more tags give no canonical name, the kind word"

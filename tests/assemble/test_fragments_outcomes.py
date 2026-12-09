@@ -145,7 +145,8 @@ def test_a_malformed_list_is_dropped_once_per_fragment(
     (line,) = lines
     assert line.startswith("Merge: FILE=f.json ELEMENT=https://spdx.org/spdxdocs/")
     assert line.endswith(
-        "#Annotation-1: source outcomes malformed in 1 provenance statement(s) "
+        # Annotation-1 is the package's own: its METADATA claims, kept at minimal
+        "#Annotation-2: source outcomes malformed in 1 provenance statement(s) "
         "of the fragment; dropped from each, the rest kept"
     )
     assert merged == _merge(tmp_path / "in", caplog)[0]
@@ -173,7 +174,7 @@ def test_two_malformed_lists_of_a_fragment_are_said_once(
     folder = _with(fragment, 5, tmp_path / "in", extra=[1])
     merged, lines = _merge(folder, caplog)
     (line,) = lines
-    assert "#Annotation-1: source outcomes malformed in 2 provenance" in line
+    assert "#Annotation-2: source outcomes malformed in 2 provenance" in line
     statements = [
         e["statement"]
         for e in json.loads(merged)["@graph"]

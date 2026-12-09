@@ -40,7 +40,11 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-PYPROJECT_NAME_SOURCE = pyproject_entry("name", "project.name")
+
+def pyproject_name_entry(container: str) -> str:
+    """The entry of the name ``[project].name`` of the archive
+    *container*'s ``pyproject.toml`` states."""
+    return pyproject_entry("name", "project.name", container)
 
 
 def _warn_ignored(where: str, key: str, value: object, expected: str) -> None:
@@ -99,11 +103,12 @@ def _optional_dependencies_table(
 
 
 def metadata_from_pyproject(
-    data: Any, licence: dict[str, bytes], sdist_name: str
+    data: Any, licence: dict[str, bytes], sdist_name: str, container: str
 ) -> ProjectMetadata:
     """Fallback ProjectMetadata from a parsed ``pyproject.toml``; its
     licence as a directory reads it, a ``license.file`` from *licence*.
-    A warning names the member as *sdist_name*:``pyproject.toml``."""
+    A warning names the member as *sdist_name*:``pyproject.toml``; a claim
+    names the archive *container* (its name in the SBOM)."""
     where = f"{sdist_name}:{PYPROJECT}"
     proj = data.get("project", {}) if isinstance(data, dict) else {}
     if not isinstance(proj, dict):
@@ -119,7 +124,7 @@ def metadata_from_pyproject(
         dependencies=dependencies or [],
     )
     if name:
-        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+        metadata.provenance["name"] = pyproject_name_entry(container)
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)

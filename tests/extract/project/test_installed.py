@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.extract._core_metadata import core_metadata_source as _cms
+from pitloom.extract._core_metadata import folder_metadata_source as _cms
 from pitloom.extract.project.installed import (
     _discover_candidate,
     _parse_installed_metadata,
@@ -30,7 +30,7 @@ from pitloom.extract.project.installed import (
 )
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "projects"
-_SOURCE = _cms("pkg.egg-info")
+_SOURCE = _cms("PKG-INFO", "pkg.egg-info")
 
 
 def _msg(text: str) -> email.message.Message:
@@ -64,7 +64,7 @@ def test_parse_installed_metadata_license_expression_preferred_over_legacy() -> 
     )
     metadata = _parse_installed_metadata(msg, _SOURCE)
     assert metadata.license_name == "MIT"
-    assert metadata.provenance["license"] == "Source: pkg.egg-info"
+    assert metadata.provenance["license"] == ("Source: pkg.egg-info | File: PKG-INFO")
 
 
 def test_parse_installed_metadata_legacy_license_fallback() -> None:
@@ -191,14 +191,14 @@ def test_public_discovery_and_read_match_internal_discovery_and_parse() -> None:
     found = find_installed_metadata_candidate(fixture, name)
     assert found is not None
     marker_path, label = found
-    via_public_api = read_installed_metadata(marker_path, _cms(label, marker_path.name))
+    via_public_api = read_installed_metadata(marker_path, _cms(marker_path.name, label))
     assert via_public_api is not None
 
     candidate = _discover_candidate(fixture, name)
     assert candidate is not None
     via_internal_path = _parse_installed_metadata(
         candidate.message,
-        _cms(candidate.label, candidate.marker_path.name),
+        _cms(candidate.marker_path.name, candidate.label),
     )
 
     assert via_public_api == via_internal_path

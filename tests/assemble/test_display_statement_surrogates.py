@@ -54,11 +54,11 @@ def _ci() -> spdx3.CreationInfo:
 def _conflict(tmp_path: Path) -> str:
     """Through a project build: ``setup.py`` and ``setup.cfg`` disagree."""
     (tmp_path / "setup.cfg").write_bytes(
-        b"[metadata]\nname = p\nversion = 1.0\n[options]\npython_requires = >=3.10\n"
+        b"[metadata]\nname = p\nversion = 1.0\nlicense = MIT\n"
     )
     (tmp_path / "setup.py").write_bytes(
         b"from setuptools import setup\nsetup(name='p', version='1.0', "
-        b"python_requires='>=3.9" + chr(92).encode() + b"ud800')\n"
+        b"license='Custom" + chr(92).encode() + b"ud800')\n"
     )
     graph = json.loads(generate_project_sbom(tmp_path, offline=True))["@graph"]
     (text,) = (
@@ -106,11 +106,11 @@ def _enrichment(_: Path) -> str:
         (
             _conflict,
             '{"candidates":[{"role":"declared","source":"Source: setup.py | '
-            'Field: setup(python_requires=...)","value":">=3.9'
+            'Field: setup(license=...)","value":"Custom'
             + _SHOWN_JSON
             + '"},{"role":"declared","source":"Source: setup.cfg | Field: '
-            'options.python_requires","value":">=3.10"}],'
-            '"field":"requires_python","kind":"conflict","schema":"'
+            'metadata.license","value":"MIT"}],'
+            '"field":"license","kind":"conflict","schema":"'
             + CONFLICT_SCHEMA_URL
             + '"}',
         ),

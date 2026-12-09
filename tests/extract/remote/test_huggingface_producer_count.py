@@ -23,7 +23,10 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.core.model_originators import SUPPLIER_PROVENANCE_KEY
+from pitloom.core.model_originators import (
+    ORIGINATORS_PROVENANCE_KEY,
+    SUPPLIER_PROVENANCE_KEY,
+)
 from pitloom.core.model_parameters import (
     MAX_PARAMETER_COUNT,
     PARAMETER_COUNT_NOTE,
@@ -31,7 +34,6 @@ from pitloom.core.model_parameters import (
 )
 from pitloom.extract.remote.huggingface import read_huggingface
 from pitloom.extract.remote.huggingface_hub_info import (
-    HUB_ORIGINATOR_KEY,
     HubProducer,
     hub_producer_and_count,
 )
@@ -74,7 +76,7 @@ def test_the_author_is_the_one_originator_and_the_supplier(
     assert producer == HubProducer(expected, supplier, None)
     assert provenance == (
         {
-            HUB_ORIGINATOR_KEY: _OWNER_PROVENANCE,
+            ORIGINATORS_PROVENANCE_KEY: _OWNER_PROVENANCE,
             SUPPLIER_PROVENANCE_KEY: _OWNER_PROVENANCE,
         }
         if expected
@@ -87,11 +89,11 @@ def test_the_originator_and_supplier_reach_the_model_metadata() -> None:
     meta = _read(author=" o ", sha="x")
 
     assert (meta.originators, meta.supplier) == (["o"], "o")
-    assert meta.provenance[HUB_ORIGINATOR_KEY] == _OWNER_PROVENANCE
+    assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == _OWNER_PROVENANCE
     assert meta.provenance[SUPPLIER_PROVENANCE_KEY] == _OWNER_PROVENANCE
     assert meta.extra_data["hf.author"] == " o "  # as read, unchanged
     no_author = _read(sha="x")
-    assert HUB_ORIGINATOR_KEY not in no_author.provenance
+    assert ORIGINATORS_PROVENANCE_KEY not in no_author.provenance
     assert SUPPLIER_PROVENANCE_KEY not in no_author.provenance
     assert (no_author.originators, no_author.supplier) == ([], None)
 
@@ -186,7 +188,7 @@ def test_the_owner_and_count_reach_the_sbom() -> None:
     assert len(lines) == 2 and lines[0] == PARAMETER_COUNT_NOTE
     assert lines[1].startswith("Metadata provenance/2: ")
     assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[1]
-    assert f"{HUB_ORIGINATOR_KEY}: {_OWNER_PROVENANCE}" in lines[1]
+    assert f"{ORIGINATORS_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
     assert f"{SUPPLIER_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
 
 

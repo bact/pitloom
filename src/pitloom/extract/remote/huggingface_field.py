@@ -74,11 +74,6 @@ _GEN_HYPER_KEYS: tuple[str, ...] = (
     "max_new_tokens",
 )
 
-#: The entry keys of the training datasets and of each hyperparameter
-#: (``hyperparameter.<key>``): a key is singular.
-DATASET = "dataset"
-HYPERPARAMETER = "hyperparameter"
-
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
 
@@ -172,7 +167,7 @@ def _parse_config_data(
     # must not change the output bytes.
     for name in sorted(read_at):
         file, key = read_at[name]
-        field = f"{HYPERPARAMETER}.{name}"
+        field = f"hyperparameters.{name}"
         provenance[field] = hub_entry(file_claim(field, file, f"#/{key}", repo))
     return type_of_model, architecture, hyperparameters
 
@@ -305,16 +300,16 @@ def _extract_datasets(
     )
     if card_dataset_ids:
         names = card_dataset_ids
-        source = hub_entry(card_claim(DATASET, "#/datasets", repo))
+        source = hub_entry(card_claim("datasets", "#/datasets", repo))
         entries = _card_dataset_entries(card_data.get("datasets"), repo)
     elif tag_data.info_dataset_ids:
         names = tag_data.info_dataset_ids
-        source = hub_entry(tag_claim(DATASET, "#/tags", note="prefix dataset:"))
+        source = hub_entry(tag_claim("datasets", "#/tags", note="prefix dataset:"))
         entries = _tag_dataset_entries(tag_data.dataset_at)
     else:
         return []
     cap = model_cap(CARD_DATASETS_CAP, "huggingface")
-    provenance[DATASET] = source
+    provenance["datasets"] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
         DatasetReference(relationship_type="trainedOn", metadata=meta)

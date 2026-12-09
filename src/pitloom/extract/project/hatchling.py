@@ -16,12 +16,22 @@ library use :func:`~pitloom.extract.project.read_project`.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core._project_toml import load_project_toml
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.field_origin import (
+    FieldOrigin,
+    backend_tool,
+    dotted_key,
+    field_provenance,
+    origin_source,
+    stated_claim,
+    table_entry,
+)
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment
 from pitloom.core.requirements import normalize_dependency_specifier
@@ -93,11 +103,32 @@ def _hatch_origin(key: str) -> FieldOrigin:
     return FieldOrigin(_SOURCE_NAME, f"project.{key}")
 
 
+def _hatch_claim(field: str, location: str) -> cm.Claim:
+    """The claim of *field* as Hatchling resolved it at *location*
+    (``project.<key>``), in memory: ``read`` from a ``build-backend``
+    source, Hatchling in ``Tool``."""
+    claim = stated_claim(
+        field, origin_source(FieldOrigin(_SOURCE_NAME, location), cm.KIND_BUILD_BACKEND)
+    )
+    return dataclasses.replace(claim, tool=backend_tool("hatchling"))
+
+
 def _hatch_entry(field: str, key: str | None = None) -> str:
     """The entry of *field* as Hatchling resolved ``project.<key>`` (*key*
-    is *field* unless given)."""
-    origin = _hatch_origin(field if key is None else key)
-    return field_provenance(origin, field, cm.KIND_BUILD_BACKEND)
+    is *field* unless given), in the claim form."""
+    return claims_entry(_hatch_claim(field, f"project.{field if key is None else key}"))
+
+
+def _hatch_urls_entry(urls: dict[str, str]) -> str:
+    """The entry of the URL table Hatchling resolved, a claim per label at
+    ``project.urls.<label>``."""
+    return table_entry(
+        _hatch_claim("urls", "project.urls"),
+        (
+            (label, _hatch_claim("urls", dotted_key("project", "urls", label)))
+            for label in urls
+        ),
+    )
 
 
 def _licence_provenance(key: str) -> str:
@@ -221,7 +252,7 @@ def metadata_from_hatchling(
 
     urls = dict(core.urls or {})
     if _hatchling_field_declared(core, "urls"):
-        provenance["urls"] = _hatch_entry("urls")
+        provenance["urls"] = _hatch_urls_entry(urls)
 
     dependencies = [
         normalize_dependency_specifier(dep) for dep in (core.dependencies or [])

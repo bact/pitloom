@@ -214,7 +214,7 @@ JSON `statement` holds one claim per field below, and, with the default
 `format = "both"`, the same claims in the package's `comment`, on a line
 `Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
 is written and what `Source`, `Location` and `Rule` mean:
-[Metadata provenance](metadata-provenance.md#the-download-record-a-file-read-from-a-pypi-url).
+[Metadata provenance](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
 
 | Field | Meaning |

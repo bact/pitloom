@@ -22,10 +22,12 @@ for the owner, and what was not checked),
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md)
 (the first measurement and the rulings of 2026-12-08).
 
-Status (2026-12-09): PR 4.1 built, not merged: the writers build typed
-claims and print today's strings; no output change (byte comparison in
-[pull-requests.md](pull-requests.md), "PR 4.1: the conversion that
-changes no output"). PR 4.2 not started.
+Status (2026-12-09): PR 4.1 merged (#691): the writers build typed claims
+and print today's strings. PR 4.2 built, not merged: project entries in
+the claim form, the ruled drops, stand-in marks, the version `unknown`
+gone for the main package; proof and examples in
+[pull-requests.md](pull-requests.md) ("PR 4.2: the output change") and
+[output-change-examples.md](output-change-examples.md).
 
 Status of the plan (2026-12-08): no file under `src/`, `tests/`, `docs/`,
 `skills/` or `scripts/` was changed. Read and run at commit `00c18018`

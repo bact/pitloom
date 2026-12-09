@@ -29,6 +29,32 @@ from pitloom.messages.config import Parameter
 #: Creator Agent types a dependency originator or an author can be.
 _KEYED_CREATORS = (spdx3.Person, spdx3.Organization)
 
+#: The URL labels of the download location, the first one given (exact
+#: spelling), and of the home page: the fixed mapping from a project's URL
+#: table to the package (ruled 2026-12-08, Q8 point 1).
+DOWNLOAD_LOCATION_LABELS = ("Source", "Homepage")
+HOME_PAGE_LABEL = "Homepage"
+
+
+def _download_label(urls: dict[str, str]) -> str | None:
+    """The label of *urls* whose URL is the download location, if any."""
+    return next((label for label in DOWNLOAD_LOCATION_LABELS if urls.get(label)), None)
+
+
+def used_url_labels(
+    urls: dict[str, str], download_location: str | None
+) -> frozenset[str]:
+    """The labels of *urls* the main package writes: its download location
+    (only when the package's, *download_location*, is that label's URL: a
+    downloaded archive's is the file fetched) and its home page."""
+    labels = set()
+    download = _download_label(urls)
+    if download is not None and urls[download] == download_location:
+        labels.add(download)
+    if urls.get(HOME_PAGE_LABEL):
+        labels.add(HOME_PAGE_LABEL)
+    return frozenset(labels)
+
 
 def add_creation_bundle(
     exporter: Spdx3JsonExporter, doc: DocumentModel, doc_uuid: str
@@ -81,18 +107,18 @@ def build_main_package(
     """
     metadata = doc.project
     creation_metadata = doc.creation_metadata
-    download_location = metadata.urls.get("Source") or metadata.urls.get("Homepage")
-    if doc.acquisition is not None:
-        # A downloaded archive: the exact file fetched is what the package
-        # describes, not the project's own statement of where its source is.
-        download_location = doc.acquisition.file_url
+    download_label = _download_label(metadata.urls)
     main_package = spdx3.software_Package(
         spdxId=resolved_id
         or generate_spdx_id("Package", doc_name=metadata.name, doc_uuid=doc_uuid),
         name=metadata.name,
         creationInfo=spdx_ci,
     )
-    main_package.software_packageVersion = metadata.version or UNKNOWN_VERSION
+    # A version no source gives is left absent (ruled 2026-12-08, Q4); one a
+    # source states is written, the word "unknown" too (no reader makes it
+    # up). The document id's own input "unknown" is apart (core.document).
+    if metadata.version:
+        main_package.software_packageVersion = metadata.version
     # suppliedBy names who supplied the package, so only assert it for a named
     # person, organisation or generic agent -- not for a software agent (the
     # default "Pitloom", or a service that ran Pitloom), which made the SBOM and
@@ -111,10 +137,14 @@ def build_main_package(
         main_package.suppliedBy = supplier.spdxId
     if metadata.description:
         main_package.description = metadata.description
-    if download_location:
-        main_package.software_downloadLocation = download_location
-    if metadata.urls.get("Homepage"):
-        main_package.software_homePage = metadata.urls.get("Homepage")
+    if doc.acquisition is not None:
+        # A downloaded archive: the exact file fetched is what the package
+        # describes, not the project's own statement of where its source is.
+        main_package.software_downloadLocation = doc.acquisition.file_url
+    elif download_label is not None:
+        main_package.software_downloadLocation = metadata.urls[download_label]
+    if metadata.urls.get(HOME_PAGE_LABEL):
+        main_package.software_homePage = metadata.urls[HOME_PAGE_LABEL]
     # The notices found in its licence files; none found is no assertion.
     main_package.software_copyrightText = (
         metadata.copyright_text or COPYRIGHT_NOASSERTION

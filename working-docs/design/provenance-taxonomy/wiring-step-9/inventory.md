@@ -224,6 +224,7 @@ Each is this plan's, not ruled. Line numbers are as read that day.
 | S4 | to verify by running (inferred, **not run**): a merged `format = "comment"` document whose only provenance is `Source outcome/1:` lines may get an Annotation added | `_run_record_write_out.py:107-112` (`_comment_entries` counts a line only if `read_provenance_comment_line` returns one, which is read for `Metadata provenance` lines) | inferred from the code; a run with a fragment holding such a document settles it |
 | S5 | the file-size baseline can tighten | `tests/fixtures/file-size/baseline.txt`: `src/pitloom/assemble/spdx3/deps_license.py` 556 listed, 542 lines now; `tests/assemble/test_fragments_generated.py` 587 listed, 531 now (`wc -l`) | measured |
 | S6 | CHANGELOG: whether the `wheel-name-conflict` `INFO:` and the 255-character wheel-name warning of #705 need a bullet of their own | `CHANGELOG.md` | open: the owner or the release notes of step 9 decide |
+| S7 | a `\|` in a claim's `Source` label is written as `/` too: `src/a\|b.py` reads `src/a/b.py`, a file name that may exist (a PDM `tool.pdm.version.path` reaches it; a module path, a `file:` directive) | `core/claim/_string.py:262` (the label passes `sanitize_provenance_text` as every value does) | measured (`claim_string` of a `src/a\|b.py` source prints `Source: src/a/b.py`); found by the review of #707; covered by D13's lossless change ([deferred.md](deferred.md)), which must name the label as well as the value |
 
 ## Not an item
 

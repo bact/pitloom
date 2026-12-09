@@ -29,7 +29,7 @@ No release from `main` in between, as for every step.
 
 ## PR 4.1: the conversion that changes no output
 
-Status (2026-12-09): built, not merged. Sites converted: P1, P2, P4 to
+Status (2026-12-09): merged (#691). Sites converted: P1, P2, P4 to
 P16 (P12 by its constant and the `dependencies` helper; P16's root name
 and version as `StandIn` records printed by `stand_in_entry`, its
 `pipdeptree` entry left to step 5). Left as it was: P3 (unreachable
@@ -124,14 +124,79 @@ list (printed as today's fixed text), `Tool`.
 
 ## PR 4.2: the output change
 
-The container rule (owner, 2026-12-09): a claim read from a wheel's core
+Status (2026-12-09): built, in review (#707). The project-metadata sweep
+(`scripts/content_sweep --project`,
+[project-metadata-sweep.md](../../../implementation/project-metadata-sweep.md)),
+base `4b589ae3` against the tree, offline, 89 inputs (the 73 of the
+corpus, 12 scratch inputs, `loom env`, 3 hook inputs by a library call)
+in both formats and both detail levels, 356 runs a side: 0 unexplained;
+433 entries moved to the claim form, 242 dropped by ruling
+(`requires_python` 136, `keywords` 46, `readme` 44, unused URL labels 16;
+counts over the four settings), 206 added, 203 left the comment line
+(R-2s), 88 runs lost the version `unknown`, 20 stand-in marks, 16
+conflict sources in the claim form, 42 Annotation ids renumbered by an
+Annotation added or dropped by those; every other `spdxId` unchanged in
+the corpus. Not in the corpus, and measured by a review: an sdist whose
+`PKG-INFO` lacks the version that its archived `pyproject.toml` states
+(Q6's reading order) gets that version, so its PURL, its document id and
+every `spdxId` change ([output-change-examples.md](output-change-examples.md),
+"A version the manifest fills"). Real examples:
+[output-change-examples.md](output-change-examples.md). The hand-drawn
+"after" forms below are kept as planned; where the build differs it says
+so in that page.
+
+Taken in the build, proposed and not ruled: the label `scm` of a PDM
+version made from the repository's tags; the comment form of a stand-in
+mark, `<field>: Technique: <technique>` on the `Metadata provenance/2:`
+line. Q3's example (`Stand-ins: name, version (stand-in-root)`) was
+left because that line is parts of `<field>: <claim string>` that a merge
+reads part by part (`_fragments_flip.one_comment_form`): a `Stand-ins`
+part would be a field of that name with no claim string, while
+`<field>: Technique: <technique>` reads as a claim of one key.
+
+Ruled (owner, 2026-12-09): a merged comment line leaves out the fields
+Pitloom no longer writes (`readme`, `keywords`, `requires_python`), from
+either line of either form; no backward compatibility. Built in the fix
+round of this PR (one constant, `RETIRED_FIELDS`).
+
+This plan's note (not ruled): one `author` claim covers both headers
+(`Author`, `Author-email`; a list location), so `list-split` is per
+record, not per header: the claim is `list-split` when either header was
+cut by a warned split into more than one author (`split_into_several`),
+and read when not, also for a name field read as one author though it
+holds `,`, `;` or `and` (said by its `INFO:` line). A two-address
+`Author-email` is an RFC 5322 address list, read as two authors by the
+address rule, and is not a split (measured:
+`read_core_metadata_authors` gives two authors and no split for
+`Ann <a@x.org>, Bob <b@x.org>` in `Author-email`, a split in `Author`).
+
+Ruled (owner, 2026-12-09): the `Container` of a wheel or an sdist is its
+canonical name rebuilt from its own metadata (PEP 427, PEP 625), never the
+file name as given. Built on the shared helper of PR #705
+(`pitloom.core.wheel_canonical_name`, this branch stacked on it):
+`pitloom.extract._wheel_container` for a wheel (the metadata reader and
+the model scan share it; its line said once per wheel and process), and
+the sdist counterpart under the same rules (`canonical_sdist_name`,
+`same_sdist_name`, `SDIST_KIND` beside the helper;
+`pitloom.extract._sdist_container.sdist_container` reads `PKG-INFO`, then
+the archived `pyproject.toml`; the 255-character cap, its `WARNING:` with
+the name cut, key `SDIST`), with the `INFO:` codes
+`wheel-name-conflict` and `wheel-name-conflict/sdist` (the second taken
+here, as a variant of the first). The licence entries of an archive name
+it so too (`File:`), so a renamed wheel or sdist gives the same SBOM,
+byte for byte. Not ruled in words: the kind words `wheel` and `sdist`, and
+the `INFO:` line.
+
+The container rule as planned before the build (owner, 2026-12-09), kept
+for the record: a claim read from a wheel's core
 metadata names the wheel by the canonical file name its own `METADATA` and
 `WHEEL` give, never the file name as given (today `wheel METADATA | File:
 <given name>`), with the same helper as PR 2.4's source outcomes:
 `pitloom.core.wheel_canonical_name.wheel_canonical_name(zf, members,
 archive) -> str | None` (`canonical_wheel_name(name, version, tags, build)`
 from values), `None` giving the kind word `wheel`; an sdist takes
-`{name}-{version}.tar.gz` (PEP 625), no helper yet.
+`{name}-{version}.tar.gz` (PEP 625), its helper built since
+(`canonical_sdist_name`, the paragraph above).
 
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
@@ -236,13 +301,39 @@ in a scratch run (`setup.py` against `setup.cfg`:
 (`metadata-conflict`); what becomes of the comparison and that line
 is decided with the rest of the field, in this PR.
 
-Also changed in 4.2, with no example: `minimal` must keep exactly what
-it keeps today ([flip.md](../wiring-step-2/flip.md), R-3), and today it
+Also changed in 4.2. The plan, superseded: "`minimal` must keep exactly
+what it keeps today" ([flip.md](../wiring-step-2/flip.md), R-3); today it
 drops an entry by its label (`TRANSPARENT_SOURCES`: `pyproject.toml`,
 `setup.cfg`, `setup.py`, `wheel metadata`, `sdist pkg-info`,
 `hatchling build backend`). New labels (`PKG-INFO`, `METADATA`, a
-module path) need the rule restated by kind, with a test that the kept
-set is equal on the corpus.
+module path) need the rule restated by kind.
+
+Ruled (owner, 2026-12-09, the owner's words: "707 - A keep"): a wheel's
+and an sdist's Core Metadata claims are kept at `minimal` and on the
+comment line, as built. This confirms by the owner's own word R-3 as
+amended in [flip-rulings.md](../wiring-step-2/flip-rulings.md) (`minimal`
+"may keep more entries than today, never fewer"). The rule restated by
+kind keeps every claim that is not `manifest` or `build-backend`
+(`TRANSPARENT_KINDS`), so `core-metadata` claims are kept, in the
+statement and on the comment line, where `main` drops them by their
+labels (`wheel metadata`, `sdist pkg-info`). In the sweep against
+`main` e4f1612f (four settings, 89 inputs), 182 of the 206 `entry-added`
+differences come from it: 91 statement claims at `annotation-minimal`
+and 91 comment claims at `comment-minimal`, all `core-metadata`. The
+other 24: 18 at `minimal` from `setup.py` keywords (`parsed`,
+`call-keyword`: not transparent, by R-3b) and 6 at `full` (the wheel
+route's new fields). One before/after, `sdist-flit-tomli-2.4.1`,
+`comment-minimal`, the main package's comment (the licence line, the
+same on both sides, left out):
+
+```text
+before: (no Metadata provenance/2: line)
+after:  Metadata provenance/2: name: Source: PKG-INFO | Kind: core-metadata
+        | Location: Name | Container: tomli-2.4.1.tar.gz | Asserter:
+        originator | Basis: declared; version: ... Location: Version ...;
+        description: ... Location: Summary ...; project_url.Homepage: ...
+        Location: Project-URL ...
+```
 
 ## Left out of step 4
 

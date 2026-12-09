@@ -67,8 +67,6 @@ _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
 }
 #: The fields a default may be written for.
 _DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
-#: The longest id or namespace a scope may name, in characters.
-_MAX_ID_CHARS: Final = RUN_RECORD_TEXT_MAX
 
 
 def _settings_valid(setting: object) -> bool:
@@ -101,7 +99,7 @@ def _default_valid(name: object, record: object) -> bool:
 def _one_id(value: object) -> bool:
     return (
         isinstance(value, str)
-        and 0 < len(value) <= _MAX_ID_CHARS
+        and 0 < len(value) <= RUN_RECORD_TEXT_MAX
         and value.isprintable()
         and value.isascii()
     )
@@ -124,7 +122,7 @@ def _asked_valid(asked: object) -> bool:
         return False
     return "target" in asked and all(
         isinstance(value, str)
-        and 0 < len(value) <= _MAX_ID_CHARS
+        and 0 < len(value) <= RUN_RECORD_TEXT_MAX
         and value.isprintable()
         for value in asked.values()
     )

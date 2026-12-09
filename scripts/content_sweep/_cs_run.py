@@ -62,7 +62,8 @@ class Setting:
     fixtures are the corpus (*corpus_root*) and how many runs go at once
     (*jobs*), each run for at most *timeout* seconds. Only with *network*
     does a case flagged as network get the network; every other run keeps
-    the block."""
+    the block. *configs*: the provenance settings a configured case runs
+    under (:data:`~_cs_constants.CONFIGS`)."""
 
     where: Path
     stage: Path
@@ -70,20 +71,25 @@ class Setting:
     jobs: int = 4
     timeout: float = TIMEOUT
     network: bool = False
+    configs: tuple[tuple[str, str, str], ...] = k.CONFIGS
 
 
-def plan(cases: Iterable[Case], only: Iterable[str]) -> list[tuple[Case, str, str]]:
+def plan(
+    cases: Iterable[Case],
+    only: Iterable[str],
+    configs: tuple[tuple[str, str, str], ...] = k.CONFIGS,
+) -> list[tuple[Case, str, str]]:
     """``(case, config, run id)`` for each run whose id matches one of the
     :mod:`fnmatch` patterns *only*, sorted by id. The id is
-    ``<case>/<config>``; a case with no provenance settings runs once as
-    ``<case>/default``.
+    ``<case>/<config>`` for each of *configs*; a case with no provenance
+    settings runs once as ``<case>/default``.
 
     Raises:
         SweepError: a pattern of *only* matches no run (named).
     """
     every: list[tuple[Case, str, str]] = []
     for case in cases:
-        names = [c[0] for c in k.CONFIGS] if case.configured else ["default"]
+        names = [c[0] for c in configs] if case.configured else ["default"]
         every.extend((case, name, f"{case.id}/{name}") for name in names)
     dead = [
         pattern
@@ -152,29 +158,37 @@ def _scrub(raw: bytes, masks: list[tuple[str, str]]) -> bytes:
         return raw
 
 
-def _argv(case: Case, config: str, work: Path, corpus_root: Path) -> list[str]:
+def _argv(case: Case, config: str, work: Path, setting: Setting) -> list[str]:
+    chosen = {name: (fmt, detail) for name, fmt, detail in setting.configs}
     if case.command == "loom":
+        # A configured driver gets the provenance format and detail too.
+        settings = chosen[config] if case.configured else ()
         return [
             sys.executable,
             str(case.source),
-            str(corpus_root),
+            str(setting.corpus_root),
             *case.extra,
+            *settings,
             k.EPOCH,
         ]
     target: Path | str = case.address or case.source
     if case.copy:
         target = work / case.source.name
-        shutil.copytree(case.source, target)
+        if case.source.is_dir():
+            shutil.copytree(case.source, target)
+        else:
+            shutil.copy2(case.source, target)
     flags = ["-o", _SBOM]
     if case.configured:
-        chosen = {name: (fmt, detail) for name, fmt, detail in k.CONFIGS}[config]
         (work / "config.toml").write_text(
             "[tool.pitloom.provenance]\n"
-            f'format = "{chosen[0]}"\ndetail = "{chosen[1]}"\n',
+            f'format = "{chosen[config][0]}"\ndetail = "{chosen[config][1]}"\n',
             encoding="ascii",
             newline="\n",
         )
         flags = ["--config", "config.toml", *flags]
+    # ``env`` reads the running environment: it takes no target.
+    targets = [] if case.command == "env" else [str(target)]
     return [
         sys.executable,
         "-m",
@@ -182,7 +196,7 @@ def _argv(case: Case, config: str, work: Path, corpus_root: Path) -> list[str]:
         case.command,
         *flags,
         *case.extra,
-        str(target),
+        *targets,
     ]
 
 
@@ -277,7 +291,7 @@ def _run_child(
 ) -> RunFiles:
     """Run *case* under *tree* in the folder *work* and gather what it made,
     every machine path replaced."""
-    command = _argv(case, config, work, setting.corpus_root)
+    command = _argv(case, config, work, setting)
     masks = _masks(tree, setting, work)
     env = child_env(tree, work / "net.log")
     if case.network and setting.network:
