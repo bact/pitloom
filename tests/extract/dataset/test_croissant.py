@@ -22,6 +22,11 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    provenance_segment,
+    provenance_source,
+)
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
 from pitloom.extract.dataset.croissant import (
     _collect_data_types,
@@ -436,6 +441,7 @@ def test_read_croissant_license_rules(
     assert meta.further_licenses is None
 
 
+@pytest.mark.platform  # the source is the path as the OS writes it
 def test_read_croissant_license_list(tmp_path: Path) -> None:
     """Each licence of a list, in order and once each, the node's ``@id``
     too, the weak left out; one provenance entry."""
@@ -447,4 +453,19 @@ def test_read_croissant_license_list(tmp_path: Path) -> None:
     assert meta.further_licenses == FurtherLicences(
         ("https://example.org/t",), "Croissant file"
     )
-    assert meta.provenance["license"] == f"Source: {path} | Field: license"
+    # Built by the writer: a Windows path's backslashes are escaped.
+    assert meta.provenance["license"] == provenance_segment(
+        provenance_source(str(path)), "Field", "license"
+    )
+    assert parse_provenance_value(meta.provenance["license"])["source"] == str(path)
+
+
+def test_a_windows_label_reads_back_as_given(tmp_path: Path) -> None:
+    """A label holding backslashes (a Windows path, on any OS) is written
+    with each doubled and read back as given."""
+    label = "D:" + chr(0x5C) + "a" + chr(0x5C) + "x" + chr(0x5C) + "ds.json"
+    path = tmp_path / "ds.json"
+    path.write_text(json.dumps({"name": "ds", "license": "MIT"}), encoding="utf-8")
+    entry = read_croissant(path, label=label).provenance["license"]
+    assert entry.startswith("Source: D:" + chr(0x5C) * 2 + "a")
+    assert parse_provenance_value(entry)["source"] == label
