@@ -26,9 +26,17 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     source_metadata,
 )
+from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import LegacyForm
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    record_looked_up,
+    record_measured_claim,
+    record_model_claim,
+)
 from pitloom.extract.ai_model.archive_member import open_model_binary
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.ai_model.reader_requirements import (
@@ -49,6 +57,9 @@ _ArrayHeader = tuple[tuple[int, ...], bool, Any]
 #   Version 3.x: 4-byte LE uint32 header-length field, UTF-8 encoding.
 # Unknown future versions default to utf-8 (the newer, stricter encoding).
 _NPY_HEADER_ENCODING: dict[int, str] = {1: "latin1", 2: "latin1", 3: "utf-8"}
+#: Property -> the key of the header dictionary it is read from, as a
+#: claim's location names it.
+_NPY_HEADER_KEYS = {"array_shape": "header/shape", "array_dtype": "header/descr"}
 
 # Largest header numpy itself accepts (its ``max_header_size`` default).
 # numpy reads the declared number of header bytes before it checks that, so
@@ -100,9 +111,10 @@ def _read_npy_version(model_path: Path) -> tuple[int, int]:
 
 
 def _read_npy_metadata(
-    model_path: Path, source: str
+    model_path: Path,
 ) -> tuple[str, dict[str, str], dict[str, str]]:
-    """Helper to read .npy format metadata."""
+    """Helper to read .npy format metadata. The ``format_version`` entry
+    is a string with no claim: the SBOM holds no format version."""
     # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
@@ -113,24 +125,30 @@ def _read_npy_metadata(
     format_version = f"{major}.{minor}"
     encoding = _NPY_HEADER_ENCODING.get(major, "utf-8")
     properties = {"header_encoding": encoding}
+    label = model_path.name
     provenance = {
         "format_version": provenance_segment(
-            source, "Field", ".npy format header version (bytes 6-7)"
-        ),
-        "properties.header_encoding": (
-            provenance_segment(
-                source, "Field", ".npy header encoding (from format version)"
-            )
-        ),
+            provenance_source(label),
+            "Field",
+            ".npy format header version (bytes 6-7)",
+        )
     }
+    # The encoding is not stored: the format version's major number implies it.
+    record_looked_up(
+        provenance,
+        "properties.header_encoding",
+        label,
+        "header/version[bytes 6-7]",
+        LegacyForm(field=".npy header encoding (from format version)"),
+    )
     # mmap_mode='r' reads shape/dtype from header without loading full tensor
     arr = np.load(str(model_path), mmap_mode="r", allow_pickle=False)
     # The array's shape and dtype are file properties, not model inputs.
     properties["array_shape"] = "x".join(map(str, arr.shape)) or "scalar"
     properties["array_dtype"] = str(arr.dtype)
-    for key in ("array_shape", "array_dtype"):
-        provenance[f"properties.{key}"] = provenance_segment(
-            source, "Field", ".npy header"
+    for key, location in _NPY_HEADER_KEYS.items():
+        record_model_claim(
+            provenance, f"properties.{key}", label, location, ".npy header"
         )
     # np.memmap has no close() of its own -- drop the only reference now
     # that shape/dtype are copied out, so the mapped file handle is
@@ -176,7 +194,7 @@ def _shim_read_array_header(fp: Any, version: tuple[int, int]) -> _ArrayHeader:
 
 
 def _read_npz_metadata(
-    model_path: Path, source: str
+    model_path: Path,
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Helper to read .npz format metadata."""
     # pylint: disable-next=import-outside-toplevel
@@ -202,11 +220,15 @@ def _read_npz_metadata(
                 _shim_read_array_header(header, version)  # a bad header raises
     # The arrays are not model inputs: only their number is recorded.
     properties = {"array_count": str(len(members))}
-    provenance = {
-        "properties.array_count": provenance_segment(
-            source, "Field", ".npz archive members"
-        )
-    }
+    provenance: dict[str, str] = {}
+    # Counted by Pitloom; no location: what is counted is told by the field.
+    record_measured_claim(
+        provenance,
+        "properties.array_count",
+        content_source(model_path.name),
+        TECHNIQUE_ELEMENT_COUNT,
+        LegacyForm(field=".npz archive members"),
+    )
 
     return properties, provenance
 
@@ -277,7 +299,6 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
         reraise_internal(exc)
         raise missing_library(AiModelFormat.NUMPY, exc) from exc
 
-    source = provenance_source(model_path.name)
     format_version: str | None = None
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
@@ -285,11 +306,9 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
     kind = _detect_numpy_kind(model_path)
     try:
         if kind == "npy":
-            format_version, properties, provenance = _read_npy_metadata(
-                model_path, source
-            )
+            format_version, properties, provenance = _read_npy_metadata(model_path)
         elif kind == "npz":
-            properties, provenance = _read_npz_metadata(model_path, source)
+            properties, provenance = _read_npz_metadata(model_path)
     except ModelLimitExceeded:
         raise
     except Exception as exc:
@@ -303,7 +322,11 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             f"Failed to read NumPy file {quote_source(model_path)}: {exc}"
         ) from exc
 
-    provenance["type_of_model"] = provenance_segment(source, "Field", "format type")
+    # No claim: the type is a constant of the format, not a value observed
+    # in the file.
+    provenance["type_of_model"] = provenance_segment(
+        provenance_source(model_path.name), "Field", "format type"
+    )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

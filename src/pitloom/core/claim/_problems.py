@@ -36,7 +36,8 @@ _ONE_TOOL: Final = "one-tool"
 #: Every problem code with the rule it breaks: ``R1`` .. ``R16`` as
 #: numbered in the plan of the claim model, ``one-tool`` (the claim's and
 #: the change's ``Tool`` agree) or ``grammar`` (the shape of the claim
-#: string, of the JSON record and of a version 2 ``fields`` statement).
+#: string, of the JSON record, of a version 2 ``fields`` statement and of
+#: a conflict statement).
 PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
     {
         # R1: closed lists and spelling.
@@ -88,6 +89,9 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "licence-slot-wrong": "R14",
         # R15: the conflict record.
         "slot-missing": "R15",
+        "passed-over-with-slot": "R15",
+        "slot-not-of-field": "R15",
+        "rule-slot-not-of-field": "R15",
         "coexisting-wrong-slot": "R15",
         "selected-in-declared-slot": "R15",
         "rule-not-selection": "R15",
@@ -100,6 +104,7 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "grade-pair-invalid": "R15",
         "grade-pair-repeated": "R15",
         "candidates-too-few": "R15",
+        "candidate-repeated": "R15",
         "no-conclusion-unknown": "R15",
         "record-kind-wrong": "R15",
         "record-schema-wrong": "R15",
@@ -129,6 +134,9 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "key-in-both-maps": _GRAMMAR,
         "list-not-array": _GRAMMAR,
         "list-empty": _GRAMMAR,
+        # The shape of a conflict statement.
+        "key-missing": _GRAMMAR,
+        "pair-not-places": _GRAMMAR,
     }
 )
 
@@ -141,7 +149,7 @@ class ClaimProblem:
 
     *place* is a key path that never holds text of the value checked:
     ``""`` for the whole object; a key in lower case (``asserter``,
-    ``basis``, ``kind``, ``change``, ``written``, ``tool``, ``no-conclusion``)
+    ``basis``, ``kind``, ``change``, ``written``, ``tool``, ``no_conclusion``)
     for a claim or a record; ``candidate[1].basis`` for a key of a
     candidate, ``grade[0]`` and ``rule[0]`` for a grade and a slot's rule of
     a conflict record, all counted from 0 as in the record's tuples;

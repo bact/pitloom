@@ -20,6 +20,13 @@ the claim form, and the run of PR 2.3b).
 W5 and W9, added after). It changes no behaviour of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,
 Python 3.10, macOS, 2026-12-08: no file differs.
 
+Every entry, not only a content fact's: `scripts/content_sweep/_cs_entries.py OUT`
+compares the provenance entries of the two trees of a finished sweep,
+each form apart (`fields`, `field`, `legacy`, `comment`, `comment/2`);
+a repeated key by its `INDEX`;
+stdout `CHANGE=entry-lost|entry-changed|entry-added ...`, exit 0, 1 or 2
+(wiring step 3; tests: `tests/scripts/test_content_sweep_entries.py`).
+
 ## What it is for
 
 Pull requests 2.2 and 2.3 of the plan change how content facts (digests,

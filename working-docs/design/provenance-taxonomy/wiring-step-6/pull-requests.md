@@ -28,19 +28,18 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
-Built so far: PR 6.1 (GitHub PR 701) and, on the branch
-`remote-routes-claim-form` (not pushed, 2026-12-09), most of PR 6.2: what
-it holds, what it leaves in today's form or unbuilt and why, and the
-before and after of every entry are in
-[claim-form-report.md](claim-form-report.md). Neither holds any part of
-PR 6.0: no sweep driver and no baseline note, and `scripts/content_sweep`
-is unchanged (its `PROV_OWN_DIGEST_KEYS` names two entries 6.2 no longer
-writes). The capture that stood in for the sweep in the proof of 6.1 is
-not in the repository.
+Built so far: PR 6.1 (merged, GitHub PR 701) and, on the branch
+`remote-routes-claim-form-2` (not pushed), most of PR 6.2: what it
+holds, what it leaves in today's form or unbuilt and why, and the before
+and after of every entry are in [claim-form-report.md](claim-form-report.md).
+Neither holds any part of PR 6.0: no sweep driver and no baseline note,
+and `scripts/content_sweep` is unchanged (its `PROV_OWN_DIGEST_KEYS`
+names two entries 6.2 no longer writes). The capture that stood in for
+the sweep in the proof of 6.1 is not in the repository.
 
 ## PR 6.1: the conversion that changes no output
 
-Status (2026-12-09): built, not merged (GitHub PR 701, which is PR 6.1
+Status (2026-12-09): merged (GitHub PR 701, which is PR 6.1
 and nothing of PR 6.0). Sites converted: H1 to H13, H15,
 H16, D1 to D4, A1, A2, A5 to A8; H14, A3 and A4 were typed claims already
 and are left as they are. The Git route has no site. Kept as plain

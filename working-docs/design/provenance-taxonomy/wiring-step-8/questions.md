@@ -17,7 +17,9 @@ See also: [conflicts.md](conflicts.md) (the plan),
 [questions-7-to-12.md](questions-7-to-12.md) (Q7 to Q12, split off for
 the size limit).
 
-Status (2026-12-09): all twelve questions are ruled (owner,
+Status (2026-12-09): twelve questions are ruled; one more,
+[step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-open),
+was opened 2026-12-09 by PR 714 and is open. The twelve are ruled (owner,
 2026-12-09): Q1 to Q6 here, Q7 to Q12 in
 [questions-7-to-12.md](questions-7-to-12.md). Each ruling is under its
 question, with the options not chosen; what this session reads into a
@@ -157,12 +159,13 @@ drawn (no `slot` key); a licence record reads
 `"slot": "declared_license"` and
 `"rule": {"concluded_license": "statements-agree"}`.
 
-Ruled, not built (read on `main` at 2ddbabf4): the slot constants
-`DECLARED_LICENSE_SLOT` and `CONCLUDED_LICENSE_SLOT` hold the SPDX
-names (`src/pitloom/core/claim/_vocab.py:388-390`); the docstring of
-`Candidate` says key `value-type` (`core/claim/_records.py:170`); the
-writers still write `candidates` and `dependency_version`
-([inventory.md](inventory.md)).
+Built since (2026-12-09, [pull-requests.md](pull-requests.md), row
+8.0a): the slot constants `DECLARED_LICENSE_SLOT` and
+`CONCLUDED_LICENSE_SLOT` hold `declared_license` and
+`concluded_license`; the docstring of `Candidate` says key
+`value_type`; the typed record prints and parses with the ruled words.
+Ruled, not built (read on `main` at 2ddbabf4): the writers still write
+`candidates` and `dependency_version` ([inventory.md](inventory.md)).
 
 ### The naming convention, restated
 

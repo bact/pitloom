@@ -396,12 +396,15 @@ TECHNIQUE_LICENSE_TEXT: Final = "license-text"
 
 #: The field name of a licence claim, whose candidates fill a licence slot.
 LICENSE_FIELD: Final = "license"
-#: The SPDX relationship of the declared licence: the slot of an
-#: ``originator`` licence, which takes several values (conflict.md,
-#: "Candidate status").
-DECLARED_LICENSE_SLOT: Final = "hasDeclaredLicense"
-#: The SPDX relationship of the concluded licence, which takes one value.
-CONCLUDED_LICENSE_SLOT: Final = "hasConcludedLicense"
+#: The slot of the declared licence, an ``originator`` licence's, which
+#: takes several values (conflict.md, "Candidate status"). A slot word is
+#: Pitloom's own, never a name of one SBOM format, and is spelt as a key
+#: (snake_case): it is a key of a conflict record's ``rule`` map. SPDX's
+#: ``hasDeclaredLicense``.
+DECLARED_LICENSE_SLOT: Final = "declared_license"
+#: The slot of the concluded licence, which takes one value. SPDX's
+#: ``hasConcludedLicense``.
+CONCLUDED_LICENSE_SLOT: Final = "concluded_license"
 
 #: The address every schema marker Pitloom writes starts with; a marker
 #: is this, the kind of the statement and its version.

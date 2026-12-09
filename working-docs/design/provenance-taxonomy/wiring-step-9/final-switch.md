@@ -62,11 +62,13 @@ Three rulings fix its end state:
 
 ## Where `main` stands
 
-Read in `git log` on 75c83e99 and in `roadmap.md` (lines 63 to 78):
-merged are PR 2.0 to 2.3b (#679 to #683, #694), 3.0 in part and 3.1
-(#699), 4.1 (#691), 5.1 (#693), 8.0b (#702) and the plans of steps 3
-to 8. Not merged: 2.4, 3.2 to 3.5, 4.2, 5.2, every PR of steps 6 and
-7, and step 8 but 8.0b.
+Refreshed on `main` at c25f7dd1 (2026-12-09, `git log origin/main`;
+the run below and the counts after it are of 75c83e99, not repeated).
+Merged are PR 2.0 to 2.4 (#679 to #683, #694, #705), 3.0 in part and
+3.1 (#699), 4.1 (#691), 5.1 (#693), 6.1 (#701), 8.0b (#702), 8.3a
+(#703, `unification/2`) and the plans and owner answers of steps 3 to 9
+(#704, #708, #710 among them). Not merged: 3.2 to 3.5, 4.2, 5.2, 6.0,
+6.2, 6.3, every PR of step 7, step 8 but 8.0b and 8.3a, and step 9.
 
 Measured (one run here, `python -m pitloom project <copy of
 tests/fixtures/projects/sampleproject-setuptools> --offline
@@ -150,12 +152,12 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 
 | Thing | Today (read or measured) | After |
 | --- | --- | --- |
-| a `fields/2` statement | `field`, `legacy`, `source_outcome` (`core/claim/_fields.py:76-81`) | `field` and `source_outcome`; a statement with `legacy` is one with a key the schema lacks |
-| the comment line | two prefixes (`assemble/spdx3/_provenance_comment.py:29-31`) | `Metadata provenance/2: ` only (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) |
+| a `fields/2` statement | `field`, `legacy`, `source_outcome` (`core/claim/_fields.py:85-91`) | `field` and `source_outcome`; a statement with `legacy` is one with a key the schema lacks |
+| the comment line | three prefixes: the old and the claim form's, and, since #705, `Source outcome/1: ` (`assemble/spdx3/_provenance_comment.py:38-43`) | `Metadata provenance/2: ` for an entry (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) and `Source outcome/1: ` for an outcome (ruled 2026-12-09); no old prefix (Q16 may renumber both, see [questions-12-to-18.md](questions-12-to-18.md)) |
 | a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); the merge says nothing of it (ruled, Q1) |
 | entries | strings from `provenance_source` and `provenance_segment`, parsed by `parse_provenance_value` | every entry a `ClaimText` from `claim_entry`; the three functions gone |
 | `core/legacy_entry.py`, `core/claim/_legacy*.py` | 265 and 1,056 lines (`wc -l`) | the first renamed without `LegacyForm`; the mapping gone from `src` (it stays readable in the history and in [renames-and-migration.md](../renames-and-migration.md)) |
-| markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/1`, `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
+| markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/2` (since #703), `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
 | the terms | `https://pitloom.dev/provenance/terms/` in the mapping set (`mappings/pitloom-provenance.sssom.tsv:2`) | `https://bact.github.io/pitloom/provenance/terms/<term>` (ruled, M-2) |
 
 An example of an old-form entry, real (measured, the run above; a
