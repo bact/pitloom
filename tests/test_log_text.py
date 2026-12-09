@@ -29,7 +29,7 @@ from pitloom.logging_config import (
     one_line,
 )
 from pitloom.messages._field_writers import _steady, failure_text
-from tests._linear_time import RATIO_BOUND, linear_ratio
+from tests._linear_time import assert_linear_time
 
 #: A fake token, built at run time so no secret scanner reads the source.
 _BODY = "A1b2C3d4E5" * 3 + "F6g7H8"
@@ -264,5 +264,4 @@ def test_one_line_with_steady_is_linear_in_time(shape: str) -> None:
     both masker passes, the collapse and the ``steady`` step (a quadratic
     step: 256); tests/_linear_time.py."""
     make = _COLLAPSE_SHAPES[shape]
-    ratio = linear_ratio(lambda text: one_line(text, steady=_steady), make)
-    assert ratio < RATIO_BOUND, f"ratio {ratio:.1f}"
+    assert_linear_time(lambda text: one_line(text, steady=_steady), make)

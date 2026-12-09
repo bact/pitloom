@@ -74,7 +74,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
-from _cs_args import check_args, expected_writers, names  # noqa: E402
+from _cs_args import check_args, expected_kinds, expected_writers  # noqa: E402
 from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
 from _cs_deps_main import sweep as deps_sweep  # noqa: E402
 from _cs_diff import (  # noqa: E402
@@ -144,8 +144,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--expect-kinds",
-        default=",".join(k.DEFAULT_EXPECTED),
-        help="kinds that need a base record, comma separated",
+        default=None,
+        help="kinds that need a base record, comma separated "
+        f"(default: {','.join(k.DEFAULT_EXPECTED)})",
     )
     parser.add_argument(
         "--expect-writers",
@@ -231,7 +232,7 @@ def _guard(args: argparse.Namespace, base_facts: list[Fact], planned: set[str]) 
     Raises:
         SweepError: a kind, a writer or a shape expected has none.
     """
-    kinds = missing_kinds(kind_counts(base_facts), names(args.expect_kinds))
+    kinds = missing_kinds(kind_counts(base_facts), expected_kinds(args))
     if kinds:
         raise SweepError(
             f"no base record of kind {', '.join(kinds)}: the sweep proves nothing"

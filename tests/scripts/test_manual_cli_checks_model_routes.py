@@ -38,6 +38,7 @@ from pitloom.core.claim import (
 _WHEEL = "demo-0.1-py2.py3-none-any.whl"
 _DOC = "https://x/d"
 _MODEL = f"{_DOC}#AIPackage-tiny-1"
+_FILE = f"{_DOC}#File-5"
 
 
 @pytest.fixture(name="routes")
@@ -87,7 +88,8 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
     ``statement_claim`` (the statement only), ``outcome``, ``setting``
     (the run record's), ``sboms`` (the sbomType of each Sbom rooted at
     the model), ``package_sbom`` (the sbomType of the package's Sbom),
-    ``extra`` (one more statement on the model)."""
+    ``extra`` (one more statement on the model), ``bare`` (no provenance
+    at all)."""
     claim = change.get("claim", _claim(wheel))
     outcome = change.get("outcome", _outcome(wheel))
     reader = "safe-only" if wheel else "all"
@@ -109,6 +111,13 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
             "statement": json.dumps({"kind": "run", "setting": setting}),
         },
         {"type": "Annotation", "subject": _DOC, "statement": "plain text"},
+        {"type": "software_File", "spdxId": _FILE, "name": "demo/tiny.safetensors"},
+        {
+            "type": "Relationship",
+            "relationshipType": "contains",
+            "from": _MODEL,
+            "to": [_FILE],
+        },
         {
             "type": "software_Sbom",
             "rootElement": [f"{_DOC}#Package-1"],
@@ -120,6 +129,9 @@ def _graph(wheel: bool, **change: Any) -> list[dict[str, Any]]:
     if "extra" in change:
         extra = json.dumps(change["extra"])
         graph.append({"type": "Annotation", "subject": _MODEL, "statement": extra})
+    if change.get("bare"):
+        graph[1]["comment"] = "Parameter count: a note only."
+        del graph[2]
     for types in change.get("sboms", [] if wheel else [["build"]]):
         graph.append(
             {
@@ -198,6 +210,11 @@ _DIFFERENCES: dict[str, tuple[str, dict[str, Any], str]] = {
         {"claim": _moved(_claim(False), "other.safetensors", None)},
         "Source 'other.safetensors' vs 'demo/tiny.safetensors'",
     ),
+    "wrong-folder": (
+        "wheel",
+        {"claim": _moved(_claim(True), "other/tiny.safetensors", _WHEEL)},
+        "Source 'tiny.safetensors' vs 'other/tiny.safetensors'",
+    ),
     "flat-path": (
         "wheel",
         {"claim": _moved(_claim(True), "tiny.safetensors", _WHEEL)},
@@ -223,3 +240,13 @@ def test_an_unreadable_outcome_line_fails(routes: ModuleType) -> None:
     project = _graph(False)
     project[1]["comment"] += "\nSource outcome/1: Outcome: failed"
     assert _check(routes, project, _graph(True)).startswith("comment: unreadable")
+
+
+@pytest.mark.parametrize("sides", [("project",), ("wheel",), ("project", "wheel")])
+def test_a_route_with_no_provenance_on_the_model_fails(
+    routes: ModuleType, sides: tuple[str, ...]
+) -> None:
+    project = _graph(False, bare="project" in sides)
+    wheel = _graph(True, bare="wheel" in sides)
+    found = _check(routes, project, wheel)
+    assert found == f"tiny: no provenance entry on the {sides[0]} route"

@@ -24,6 +24,14 @@ def names(text: str) -> list[str]:
     return [name for name in text.split(",") if name]
 
 
+def expected_kinds(args: argparse.Namespace) -> list[str]:
+    """The field kinds that need a base record: those given, else the
+    default ones."""
+    if args.expect_kinds is not None:
+        return names(args.expect_kinds)
+    return list(k.DEFAULT_EXPECTED)
+
+
 def expected_writers(args: argparse.Namespace) -> list[str]:
     """The writers that need a record: those given, else the ones the corpus
     reaches (W5 and W9 too with ``--network``)."""
@@ -48,6 +56,22 @@ def _mode_problems(args: argparse.Namespace) -> list[str]:
         )
     if args.scratch_inputs is not None and not (args.project or args.dependencies):
         problems.append("--scratch-inputs goes only with --project or --dependencies")
+    # The guards and verdict of the content-facts sweep: no mode reads them.
+    given = [
+        flag
+        for flag, value in (
+            ("--expect-kinds", args.expect_kinds is not None),
+            ("--expect-writers", args.expect_writers is not None),
+            ("--expect-diff", args.expect_diff),
+            ("--expect-shape-loss", args.expect_shape_loss),
+        )
+        if value
+    ]
+    if given and any((args.project, args.dependencies, args.outcome, args.remote)):
+        problems.append(
+            f"{', '.join(given)}: only the content-facts sweep reads it, not "
+            "--project, --dependencies, --outcome or --remote"
+        )
     return problems
 
 
@@ -66,7 +90,7 @@ def check_args(args: argparse.Namespace) -> list[str]:
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
     for flag, known, given in (
-        ("kinds", k.KINDS, names(args.expect_kinds)),
+        ("kinds", k.KINDS, expected_kinds(args)),
         ("writers", WRITERS, expected_writers(args)),
     ):
         unknown = [n for n in given if n not in known]

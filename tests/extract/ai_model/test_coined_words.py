@@ -9,6 +9,18 @@ plain lower-case English (ruled 2026-12-09), and no module writing a
 model's facts writes a coined field from a string literal instead of a
 name from :mod:`pitloom.extract.ai_model.coined_words`.
 
+What the scan sees, in the modules :func:`_readers` finds: a string literal
+written to a coined field (a keyword argument, an assignment to a name or an
+attribute, a method call on the field such as ``domain.append``, a
+``properties["format_detail"]`` item), the string values of a dict literal
+passed as ``properties=`` or ``hyperparameters=``, a module-level string
+constant or tuple of the same module named in any of those, and a coined
+word written as a literal anywhere (a table, a ``return``). What it does
+not see: a value passed through a function's default argument, a constant
+imported from another module (other than the table's), an ``Enum`` value,
+a value returned by a call, a table indexed at run time, a module outside
+the scope. It is a guard against the shapes readers used, not a proof.
+
 See also: test_onnx_type.py (the ONNX-ML table),
 tests/test_provenance_builders_lint.py (the same kind of source scan).
 """
@@ -42,16 +54,21 @@ _FIELD_WORDS = {
 }
 
 #: Names a coined value is written to: a keyword argument, a variable or an
-#: attribute; the ``properties`` key; and the module constants whose value
-#: Pitloom writes as a key of its own coining.
+#: attribute; the ``properties`` key; the keywords whose dict literal's
+#: values are written; and the module constants whose value Pitloom writes
+#: as a key of its own coining.
 _FIELDS = frozenset({"type_of_model", "domain", "quantization", "inputs", "outputs"})
+_MAP_KEYWORDS = frozenset({"properties", "hyperparameters"})
 _PROPERTY_KEYS = frozenset({"format_detail"})
 _KEY_CONSTANTS = frozenset({"PARAMETER_COUNT_KEY"})
 
 #: Literals the modules write today that are neither in the table nor a
 #: name from it: whether each is a coined word (into the table) or a name
 #: that keeps its spelling is an owner question. The guard fails on a new
-#: one and when one of these is gone, so the set cannot rot.
+#: one and when one of these is gone, so the set cannot rot. An entry is
+#: added only with an owner ruling or, for a format's own word in a coined
+#: field (``domain=["ai.onnx.ml"]``), the format specification's term it
+#: copies, cited in its comment line.
 _KNOWN_OWNER_TO_RULE = frozenset(
     {
         # CRFsuite's output name: ``outputs`` in extract/ai_model/crfsuite.py.
@@ -112,6 +129,12 @@ def _targets(node: ast.AST) -> list[ast.AST]:
     ``meta.domain.append(...)``)."""
     if isinstance(node, ast.keyword) and node.arg in _FIELDS:
         return [node.value]
+    if (
+        isinstance(node, ast.keyword)
+        and node.arg in _MAP_KEYWORDS
+        and isinstance(node.value, ast.Dict)
+    ):
+        return [node.value]
     if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
         if any(_assigned(target) for target in targets):
@@ -125,19 +148,41 @@ def _targets(node: ast.AST) -> list[ast.AST]:
     return []
 
 
-def _written(value: ast.AST) -> list[str]:
+def _constants(tree: ast.Module) -> dict[str, list[str]]:
+    """The module-level string constants and tuples or lists of strings of
+    *tree*, by name: what a coined field may be written from."""
+    found: dict[str, list[str]] = {}
+    for node in tree.body:
+        target: ast.expr | None = (
+            node.target if isinstance(node, ast.AnnAssign) else None
+        )
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+        value = getattr(node, "value", None)
+        if not isinstance(target, ast.Name) or value is None:
+            continue
+        items = value.elts if isinstance(value, (ast.Tuple, ast.List)) else [value]
+        texts = [i.value for i in items if isinstance(i, ast.Constant)]
+        if texts and all(isinstance(text, str) for text in texts):
+            found[target.id] = [str(text) for text in texts]
+    return found
+
+
+def _written(value: ast.AST, constants: dict[str, list[str]]) -> list[str]:
     """The string literals *value* itself is made of (an element, a dict's
-    value, a branch of ``a if c else b``); a dict's keys name its parts, and
-    the arguments of a call inside it (``getattr(enum, "name")``) are not
-    values written."""
+    value, a branch of ``a if c else b``, a module constant it names); a
+    dict's keys name its parts, and the arguments of a call inside it
+    (``getattr(enum, "name")``) are not values written."""
     if isinstance(value, ast.Constant) and isinstance(value.value, str):
         return [value.value]
+    if isinstance(value, ast.Name):
+        return constants.get(value.id, [])
     if isinstance(value, ast.Call):
         return []
     children: list[ast.AST] = list(
         value.values if isinstance(value, ast.Dict) else ast.iter_child_nodes(value)
     )
-    return [text for child in children for text in _written(child)]
+    return [text for child in children for text in _written(child, constants)]
 
 
 def _literals(source: str) -> list[str]:
@@ -145,11 +190,12 @@ def _literals(source: str) -> list[str]:
     other literal that is a coined word wherever it stands (a table, a
     ``return``)."""
     tree = ast.parse(source)
+    constants = _constants(tree)
     found = [
         text
         for node in ast.walk(tree)
         for value in _targets(node)
-        for text in _written(value)
+        for text in _written(value, constants)
     ]
     words = [
         node.value
@@ -255,6 +301,10 @@ def test_the_scan_reaches_the_readers_outside_the_folder_and_the_core() -> None:
         'def f():\n    return "linear model"',
         'meta.domain.append("text classification")',
         'PARAMETER_COUNT_KEY = "parameters"',
+        'meta = Meta(properties={"format_detail": "raw pickle"})',
+        'meta = Meta(hyperparameters={"k": "product quantization"})',
+        '_KIND = "label_sequence"\noutputs = [{"name": _KIND}]',
+        '_TYPES = ("linear model",)\nmeta = Meta(type_of_model=_TYPES)',
     ],
     ids=[
         "keyword",
@@ -268,6 +318,10 @@ def test_the_scan_reaches_the_readers_outside_the_folder_and_the_core() -> None:
         "return",
         "attribute-method",
         "key-constant",
+        "properties-dict",
+        "hyperparameters-dict",
+        "module-constant",
+        "module-tuple",
     ],
 )
 def test_the_scan_finds_each_shape_of_literal(source: str) -> None:

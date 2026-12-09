@@ -210,6 +210,10 @@ def test_one_directory_given_as_both_trees_is_refused_unless_said(
 
 _NET = "--network goes with none of --project, --dependencies, --outcome"
 _SCRATCH = "--scratch-inputs goes only with --project or --dependencies"
+_ONLY = (
+    ": only the content-facts sweep reads it, not --project, --dependencies, "
+    "--outcome or --remote"
+)
 
 
 @pytest.mark.parametrize(
@@ -223,6 +227,14 @@ _SCRATCH = "--scratch-inputs goes only with --project or --dependencies"
         (["--scratch-inputs", "s", "--remote"], _SCRATCH),
         (["--scratch-inputs", "s", "--network"], _SCRATCH),
         (["--network"], None),
+        (["--outcome", "--expect-diff"], "--expect-diff" + _ONLY),
+        (["--remote", "--expect-shape-loss"], "--expect-shape-loss" + _ONLY),
+        (["--project", "--expect-kinds", ""], "--expect-kinds" + _ONLY),
+        (
+            ["--dependencies", "--expect-writers", "W1", "--expect-diff"],
+            "--expect-writers, --expect-diff" + _ONLY,
+        ),
+        (["--expect-kinds", "", "--expect-diff", "--expect-shape-loss"], None),
         (["--project", "--scratch-inputs", "s"], None),
         (["--dependencies", "--scratch-inputs", "s"], None),
     ],

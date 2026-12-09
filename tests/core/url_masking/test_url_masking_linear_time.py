@@ -17,7 +17,7 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.url_masking import masked_given_path
-from tests._linear_time import RATIO_BOUND, linear_ratio, settled_ratio
+from tests._linear_time import RATIO_BOUND, assert_linear_time, settled_ratio
 
 #: Each adversarial text, of about *n* characters.
 _ADVERSARIAL: dict[str, Callable[[int], str]] = {
@@ -124,5 +124,4 @@ def test_a_given_path_is_masked_in_linear_time(shape: str, line: bool) -> None:
     times as long (a quadratic masker: 256). The ratio, not a wall-clock
     bound (tests/_linear_time.py)."""
     make = _ADVERSARIAL[shape]
-    ratio = linear_ratio(lambda text: masked_given_path(text, line=line), make)
-    assert ratio < RATIO_BOUND, f"ratio {ratio:.1f}"
+    assert_linear_time(lambda text: masked_given_path(text, line=line), make, 400_000)

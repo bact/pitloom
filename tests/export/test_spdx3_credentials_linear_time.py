@@ -29,13 +29,14 @@ pytestmark = pytest.mark.platform
 _REFUSE = CredentialPolicy(refuse=True)
 
 #: Each long value holding no credential: the field holding it, its text of
-#: about *n* characters, and the most the short size grows to (a run of about
-#: 10 ms; the ``@`` run ends at its first word, in under 1 ms, so it counts
-#: as the floor).
-_LONG: dict[str, tuple[str, Callable[[int], str], int]] = {
-    "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 40_000),
-    "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000),
-    "id-colon-run": ("spdxId", lambda n: "urn:" + "x:" * (n // 2), 4_000),
+#: about *n* characters, the most the short size grows to (a run of 5 ms or
+#: more there), and whether it is too fast to time even so: the ``@`` run
+#: ends at its first word, in constant time, so its check is only that the
+#: run at sixteen times takes under 320 ms.
+_LONG: dict[str, tuple[str, Callable[[int], str], int, bool]] = {
+    "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 160_000, False),
+    "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000, True),
+    "id-colon-run": ("spdxId", lambda n: "urn:" + "x:" * (n // 2), 16_000, False),
 }
 
 
@@ -44,7 +45,10 @@ def test_a_long_value_is_checked_in_linear_time(shape: str) -> None:
     """Checking a value sixteen times as long takes about sixteen times as
     long (a quadratic scan: 256). The ratio, not a wall-clock bound
     (tests/_linear_time.py)."""
-    field, make, short = _LONG[shape]
+    field, make, short, floor_ok = _LONG[shape]
     assert_linear_time(
-        lambda text: check_graph_credentials([{field: text}], _REFUSE), make, short
+        lambda text: check_graph_credentials([{field: text}], _REFUSE),
+        make,
+        short,
+        floor_ok=floor_ok,
     )

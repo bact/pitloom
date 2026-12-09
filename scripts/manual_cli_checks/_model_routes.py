@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, NamedTuple
 
 from _harness import ai_packages_by_name, expect
 from _model_route_records import Entry, model_records
@@ -56,8 +56,16 @@ _READER_KEY = "model_reader"
 _READERS = ("all", "safe-only")
 
 
+class _Wheel(NamedTuple):
+    """The wheel route's side: the wheel's file *name*, and the *members*
+    the model contains there (the paths its Source may name)."""
+
+    name: str
+    members: frozenset[str]
+
+
 def _source_differences(
-    key: str, here: SourceRef | None, inside: SourceRef | None, wheel_name: str
+    key: str, here: SourceRef | None, inside: SourceRef | None, wheel: _Wheel
 ) -> list[str]:
     """How the wheel route's *inside* differs from the project route's
     *here* beyond :data:`ROUTE_TRAITS`."""
@@ -65,10 +73,13 @@ def _source_differences(
         return [f"{key}: an entry with no Source: {here!r} / {inside!r}"]
     found = []
     # wheel-container
-    if inside.container != wheel_name or here.container is not None:
+    if inside.container != wheel.name or here.container is not None:
         found.append(f"{key}: Container {here.container!r} vs {inside.container!r}")
-    # bare-file-name
-    if not (here.label == PurePosixPath(inside.label).name and "/" in inside.label):
+    # bare-file-name: the wheel side names the member the model contains
+    # there, the project side that member's base name.
+    if not (
+        inside.label in wheel.members and here.label == PurePosixPath(inside.label).name
+    ):
         found.append(f"{key}: Source {here.label!r} vs {inside.label!r}")
     if dataclasses.replace(here, label="", container=None) != dataclasses.replace(
         inside, label="", container=None
@@ -78,25 +89,25 @@ def _source_differences(
 
 
 def _pair_differences(
-    key: str, project: Entry, wheel: Entry, wheel_name: str
+    key: str, project: Entry, wheel: Entry, side: _Wheel
 ) -> list[str]:
     """How one entry of each route for *key* differs beyond the traits."""
     if isinstance(project, Claim) and isinstance(wheel, Claim):
-        return _sourced_differences(key, (project, wheel), wheel_name)
+        return _sourced_differences(key, (project, wheel), side)
     if isinstance(project, SourceOutcome) and isinstance(wheel, SourceOutcome):
-        return _sourced_differences(key, (project, wheel), wheel_name)
+        return _sourced_differences(key, (project, wheel), side)
     return [] if project == wheel else [f"{key}: {project!r} vs {wheel!r}"]
 
 
 def _sourced_differences(
     key: str,
     pair: tuple[Claim, Claim] | tuple[SourceOutcome, SourceOutcome],
-    wheel_name: str,
+    side: _Wheel,
 ) -> list[str]:
     """How a claim or outcome of each route differs: its Source beyond the
     traits, then every other key."""
     project, wheel = pair
-    found = _source_differences(key, project.source, wheel.source, wheel_name)
+    found = _source_differences(key, project.source, wheel.source, side)
     if dataclasses.replace(project, source=_NO_SOURCE) != dataclasses.replace(
         wheel, source=_NO_SOURCE
     ):
@@ -150,6 +161,9 @@ def model_differences(
     """Every difference beyond :data:`ROUTE_TRAITS` between the records of
     the model *name* in the *project* and *wheel* graphs."""
     one, other = model_records(project, name), model_records(wheel, name)
+    expect(bool(one.entries), f"{name}: no provenance entry on the project route")
+    expect(bool(other.entries), f"{name}: no provenance entry on the wheel route")
+    side = _Wheel(wheel_name, other.files)
     found = [f"facts {d}" for d in _data_differences("", one.facts, other.facts)]
     if sorted(one.entries) != sorted(other.entries):
         found.append(f"entry keys: {sorted(one.entries)} vs {sorted(other.entries)}")
@@ -159,7 +173,7 @@ def model_differences(
             found.append(f"{key}: {len(mine)} entries vs {len(theirs)}")
             continue
         for a, b in zip(mine, theirs, strict=True):
-            found += _pair_differences(key, a, b, wheel_name)
+            found += _pair_differences(key, a, b, side)
     found += _run_differences(one.run, other.run)
     # model-build-sbom
     if one.sboms != sorted([*other.sboms, ("build",)]):

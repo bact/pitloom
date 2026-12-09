@@ -27,6 +27,7 @@ from __future__ import annotations
 import functools
 import time
 from collections.abc import Callable
+from typing import NamedTuple
 
 #: How many times longer the long text is than the short one.
 FACTOR = 16
@@ -115,12 +116,15 @@ def timed_size(
     first: int | None = None,
 ) -> int:
     """The first size, from *first* (default a sixteenth of *short*) up by
-    four times, at which one run of *run* on ``make(size)`` takes
-    :func:`floor_seconds` or longer; *short* when none under it does."""
+    four times, at which the best of three runs of *run* on ``make(size)``
+    takes :func:`floor_seconds` or longer; *short* when none under it does.
+    One run first, untimed: a cost paid once (an import, a cache filled)
+    would size the text too small."""
     floor = floor_seconds(clock)
     size = max(1, short // _SPAN if first is None else first)
+    run(make(size))
     while size < short:
-        if _timed(run, make(size), clock) >= floor:
+        if best_time(run, make(size), clock) >= floor:
             return size
         size *= _STEP
     return short
@@ -146,30 +150,42 @@ def settled_ratio(
     return ratio
 
 
+class Timing(NamedTuple):
+    """What :func:`linear_ratio` measured: the *ratio*, the short *size*, and
+    whether the search reached *short* with no run as long as the floor and
+    the short run stayed under it on every try (*floored*):
+    the ratio is then the long run's time over the floor, so the check is
+    only that the long run takes under the floor times the bound."""
+
+    ratio: float
+    size: int
+    floored: bool
+
+
 def linear_ratio(
     run: Callable[[str], object],
     make: Callable[[int], str],
-    short: int = 100_000,
-    clock: Clock = time.perf_counter,
-    started: float | None = None,
+    short: int,
+    clock: Clock,
+    started: float,
     first: int | None = None,
-) -> float:
+) -> Timing:
     """The settled ratio of *run*'s best time on ``make(16 * size)`` to its
-    best time on ``make(size)``, *size* from :func:`timed_size`.
-
-    A run at *short* still under the floor counts as the floor: the check is
-    then that the run at sixteen times *short* takes under the floor times
-    :data:`RATIO_BOUND`, a text size far past any the caller needs timed
-    (a call that ends before it scans its text, in constant time)."""
+    best time on ``make(size)`` (at least the floor), *size* from
+    :func:`timed_size`, within the budget from *started*."""
     check_budget(clock, started)
     size = timed_size(run, make, short, clock, first)
     floor = floor_seconds(clock)
+    smalls: list[float] = []
 
     def measure() -> float:
-        small = max(best_time(run, make(size), clock), floor)
-        return best_time(run, make(FACTOR * size), clock) / small
+        smalls.append(best_time(run, make(size), clock))
+        return best_time(run, make(FACTOR * size), clock) / max(smalls[-1], floor)
 
-    return settled_ratio(measure, clock=clock, started=started)
+    ratio = settled_ratio(measure, clock=clock, started=started)
+    # Sized at *short* without reaching the floor in the search: untimed.
+    floored = size == short and all(small < floor for small in smalls)
+    return Timing(ratio, size, floored)
 
 
 def assert_linear_time(
@@ -178,16 +194,27 @@ def assert_linear_time(
     short: int = 100_000,
     clock: Clock = time.perf_counter,
     first: int | None = None,
+    *,
+    floor_ok: bool = False,
 ) -> None:
     """Fail unless :func:`linear_ratio` of *run* is under :data:`RATIO_BOUND`.
     A try (the best of three runs at each size) is repeated only for a ratio
     between the bound and :data:`CLEAR_RATIO`; no try starts once
     :data:`HANG_SECONDS` are spent, and a measurement still running then
     fails when it ends ("too slow to measure"). So a call failing costs at
-    most the budget and one try."""
+    most the budget and one try.
+
+    A short run still under the floor at *short* fails too ("too fast to
+    time"): give a larger *short*, or, for a call that ends without scanning
+    its text, *floor_ok* to accept knowingly that the check is then only the
+    absolute one (the long run under the floor times the bound)."""
     started = clock()
-    ratio = linear_ratio(run, make, short, clock, started, first)
-    assert ratio < RATIO_BOUND, f"ratio {ratio:.1f}"
+    timing = linear_ratio(run, make, short, clock, started, first)
+    assert timing.ratio < RATIO_BOUND, f"ratio {timing.ratio:.1f}"
+    assert floor_ok or not timing.floored, (
+        f"too fast to time: under {floor_seconds(clock) * 1000:.1f} ms at "
+        f"{timing.size} characters; give a larger short size"
+    )
     check_budget(clock, started)
 
 

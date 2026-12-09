@@ -44,13 +44,15 @@ Entry = Claim | SourceOutcome | str | dict[str, Any]
 class ModelRecords:
     """One route's records of one model: *facts* (the element, ids aside,
     its comment without the provenance lines), *entries* by key in the
-    order written, the *run* record (``None`` when absent) and the
-    ``software_sbomType`` of each Sbom rooted at the model, sorted."""
+    order written, the *run* record (``None`` when absent), the
+    ``software_sbomType`` of each Sbom rooted at the model, sorted, and the
+    names of the *files* it contains."""
 
     facts: dict[str, Any]
     entries: dict[str, list[Entry]] = field(default_factory=dict)
     run: dict[str, Any] | None = None
     sboms: list[tuple[str, ...]] = field(default_factory=list)
+    files: frozenset[str] = frozenset()
 
     def add(self, key: str, entry: Entry) -> None:
         """Append *entry* under *key*."""
@@ -144,4 +146,20 @@ def model_records(graph: list[dict[str, Any]], name: str) -> ModelRecords:
         else:
             records.add(f"statement {statement.get('kind')}", statement)
     records.sboms.sort()
+    records.files = _contained_files(graph, model_id)
     return records
+
+
+def _contained_files(graph: list[dict[str, Any]], model_id: str) -> frozenset[str]:
+    """The names of the ``software_File`` elements the model contains: the
+    member path a route holds for the model's file."""
+    names = {
+        e["spdxId"]: e.get("name") for e in graph if e.get("type") == "software_File"
+    }
+    return frozenset(
+        str(names[target])
+        for e in graph
+        if e.get("relationshipType") == "contains" and e.get("from") == model_id
+        for target in e.get("to", [])
+        if target in names
+    )

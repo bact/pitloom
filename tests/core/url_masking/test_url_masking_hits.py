@@ -346,7 +346,10 @@ def test_each_view_is_linear(name: str) -> None:
     never 256 (a quadratic scan), the short text sized by the clock from
     1 KiB up (tests/_linear_time.py)."""
     for view in _VIEWS:
-        assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST)
+        # A scan in C (find_urls on a late scheme; a view on a run of
+        # spaces) stays under the floor even at 1 MiB: its check is then
+        # only that the 16 MiB run takes under 320 ms.
+        assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST, floor_ok=True)
 
 
 @pytest.mark.skipif(_COVERED, reason="a coverage tracer slows the scan many times")
