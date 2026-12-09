@@ -24,7 +24,6 @@ from tests._code_records import coded
 
 _PY = "Source: setup.py"
 _CFG = "Source: setup.cfg"
-_BOTH = "Source: setup.py, setup.cfg"
 
 
 def write_project(root: Path, cfg: str | None, py: str | None) -> None:
@@ -42,8 +41,9 @@ def _origin(metadata: ProjectMetadata, key: str) -> str | None:
     source = metadata.provenance.get(key)
     if source is None:
         return None
-    for origin, prefix in (("both", _BOTH), ("py", _PY), ("cfg", _CFG)):
-        if source.startswith(prefix):
+    files = {line.split(" | ")[0] for line in source.splitlines()}
+    for origin, expected in (("both", {_PY, _CFG}), ("py", {_PY}), ("cfg", {_CFG})):
+        if files == expected:
             return origin
     return source
 
@@ -246,33 +246,6 @@ def test_setup_py_overrides_setup_cfg_per_option(
     metadata, _ = read_setuptools(tmp_path, quiet=True)
     assert {k: getattr(metadata, k) for k in fields} == fields
     assert {k: _origin(metadata, k) for k in origins} == origins
-
-
-@pytest.mark.parametrize(
-    ("cfg", "py", "key", "fields"),
-    [
-        (
-            "author = C\n",
-            "author_email='p@x.org'",
-            "authors",
-            "setup(author=...), metadata.author/author_email",
-        ),
-        (
-            "url = https://c\n",
-            "project_urls={'S': 'https://s'}",
-            "urls",
-            "setup(url=...), metadata.url/project_urls",
-        ),
-    ],
-    ids=["cfg-author-py-email", "cfg-url-py-urls"],
-)
-def test_a_field_built_from_both_files_names_both(
-    cfg: str, py: str, key: str, fields: str, tmp_path: Path
-) -> None:
-    """setup.py first, whichever file states which part."""
-    write_project(tmp_path, _NAMED + cfg, py)
-    metadata, _ = read_setuptools(tmp_path, quiet=True)
-    assert metadata.provenance[key] == f"{_BOTH} | Field: {fields}"
 
 
 @pytest.mark.parametrize(

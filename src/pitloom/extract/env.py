@@ -21,7 +21,7 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry, stand_in_entry
+from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
@@ -38,8 +38,7 @@ from pitloom.messages.dependencies import (
 #: The root package standing for the environment: no source gives it.
 _ROOT_NAME = "deployed-environment"
 _ROOT_VERSION = "0.0.0"
-#: The label today's entries of the root show.
-_GENERATOR = "Pitloom generator"
+_ROOT_DESCRIPTION = "Deployed Python environment"
 #: The labels of the tree and of each package in today's entries.
 _PIPDEPTREE = "pipdeptree"
 _PIPDEPTREE_PACKAGE = "pipdeptree (deployed environment)"
@@ -77,11 +76,15 @@ def package_entry() -> str:
 
 
 def root_stand_ins() -> tuple[cm.StandIn, ...]:
-    """The stand-ins of the environment root, name and version, each marked
-    ``stand-in-root``."""
+    """The stand-ins of the environment root, name, version and
+    description, each marked ``stand-in-root``."""
     return tuple(
         cm.StandIn(field=field, technique=cm.STAND_IN_ROOT, value=value)
-        for field, value in (("name", _ROOT_NAME), ("version", _ROOT_VERSION))
+        for field, value in (
+            ("name", _ROOT_NAME),
+            ("version", _ROOT_VERSION),
+            ("description", _ROOT_DESCRIPTION),
+        )
     )
 
 
@@ -181,13 +184,13 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
-    metadata.description = "Deployed Python environment"
+    metadata.description = _ROOT_DESCRIPTION
 
-    # name/version are Pitloom's own stand-ins for this synthetic root, no
-    # claim: not values pipdeptree reported -- only the package list is.
-    provenance = {
-        stand_in.field: stand_in_entry(stand_in, _GENERATOR)
-        for stand_in in root_stand_ins()
+    # name, version and description are Pitloom's own stand-ins for this
+    # synthetic root, no claim: not values pipdeptree reported -- only the
+    # package list is. Each is marked (the `stand_in` map).
+    provenance: dict[str, str] = {
+        stand_in.field: stand_in_mark(stand_in) for stand_in in root_stand_ins()
     }
     provenance["dependencies"] = legacy_claim_entry(tree_claim(), PLAIN_FORM)
     metadata.provenance = provenance

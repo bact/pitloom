@@ -23,6 +23,7 @@ _SINGULAR: dict[str, str] = {
     "field": "fields",
     "legacy": "legacies",
     "source_outcome": "source_outcomes",
+    "stand_in": "stand_ins",
     "setting": "settings",
     "default": "defaults",
     "scope": "scopes",

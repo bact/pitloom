@@ -22,6 +22,7 @@ from pitloom.assemble.spdx3._document_main_package import (
     build_main_package,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
+from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import DEPENDENCY_LABEL, resolve_package_id
 from pitloom.assemble.spdx3._reserved_ids import reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
@@ -329,7 +330,7 @@ def build_deployed(
     exporter.add_package(main_package)
     emit_provenance(
         subject=main_package,
-        provenance=metadata.provenance,
+        provenance=held_project_provenance(metadata, main_package),
         creation_info=spdx_ci,
         doc_name=metadata.name,
         doc_uuid=doc_uuid,

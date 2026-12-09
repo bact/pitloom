@@ -95,8 +95,8 @@ registry.
 - The first `@` separates the name from the version; an `@` or `%` in a name
   that is not PEP 508 is written `%40` or `%25` (`%40scope/pkg@1`).
 
-A `project` run of a project whose version is dynamic states `unknown` for
-its own package, so it keys it bare, while a wheel or Hatchling hook run
+A `project` run of a project whose version is dynamic and cannot be read
+states no version for its own package, so it keys it bare, while a wheel or Hatchling hook run
 states the real version: the two runs give the project's own package two ids.
 
 ## Content gates

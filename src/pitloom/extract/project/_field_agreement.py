@@ -21,7 +21,6 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.pep440 import parse_specifier_set
 from pitloom.core.project import ConflictCandidate, ProjectMetadata
 from pitloom.extract._license import classify_license, is_weak_licence
 from pitloom.extract.lock.common import is_same_version
@@ -53,24 +52,13 @@ def conflict_text(value: object) -> str:
 
 #: Fields checked for a genuine disagreement between two sources: a real
 #: conflict is recorded (never silently substituted).
-CONFLICT_CHECKED_FIELDS = frozenset({"version", "requires_python", "license_name"})
+CONFLICT_CHECKED_FIELDS = frozenset({"version", "license_name"})
 
 #: Fields only ever gap-filled from a second source -- equality semantics
-#: are too fuzzy to flag as a conflict (e.g. ``Summary`` free text).
-GAP_FILL_ONLY_FIELDS = frozenset({"description", "keywords", "urls"})
-
-
-def _requires_python_equal(a: str, b: str) -> bool:
-    """PEP 440 specifier-set equality (``'>=3.9'`` == ``'>= 3.9'``), not
-    raw string equality. Falls back to stripped-string equality if either
-    side fails to parse as a :class:`~packaging.specifiers.SpecifierSet`
-    (:func:`pitloom.core.pep440.parse_specifier_set`: an overlong number
-    too)."""
-    try:
-        return parse_specifier_set(a) == parse_specifier_set(b)
-    except ValueError as exc:
-        reraise_internal(exc)
-        return a.strip() == b.strip()
+#: are too fuzzy to flag as a conflict (e.g. ``Summary`` free text), or no
+#: element holds the value, so no conflict is recorded for it
+#: (``requires_python``; ruled 2026-12-08, Q8).
+GAP_FILL_ONLY_FIELDS = frozenset({"description", "keywords", "urls", "requires_python"})
 
 
 def _license_equal(a: str, b: str) -> bool:
@@ -92,7 +80,6 @@ _FIELD_COMPARATORS: dict[str, Callable[[str, str], bool]] = {
     "name": lambda a, b: canonicalize_name(a) == canonicalize_name(b),  # PEP 503
     "version": is_same_version,
     "license_name": _license_equal,
-    "requires_python": _requires_python_equal,
 }
 
 

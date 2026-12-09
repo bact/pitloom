@@ -36,12 +36,6 @@ def test_conflict_text(value: object, text: str) -> None:
     [
         ("version", "1.0", "1.0.0", True),  # PEP 440, not SemVer
         ("version", "2.0", "1.0", False),
-        ("requires_python", ">=3.9", ">= 3.9", True),
-        ("requires_python", ">=3.9", ">=3.10", False),
-        # never raise on an unparseable specifier: stripped strings compared
-        ("requires_python", " not-a-specifier ", "not-a-specifier", True),
-        ("requires_python", "not-a-specifier", "also-not-one", False),
-        ("requires_python", None, "", True),
         ("license_name", "MIT License", "MIT", True),
         ("license_name", "UNKNOWN", "Apache-2.0", True),  # weak agrees
         ("license_name", "NONE", "MIT", False),  # NONE is a statement

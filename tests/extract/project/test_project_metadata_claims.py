@@ -3,17 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The project-metadata writers build typed claims and write today's exact
-entries (wiring step 4, PR 4.1: no output changes).
+"""The project-metadata writers write their claims in the claim form
+(wiring step 4, PR 4.2): each reader, run on a small project (the real
+call shape), writes the literal entries below; the licence and
+dependencies entries keep today's strings. A drift guard holds the CLI
+reader and the Hatchling hook route to the same locations.
 
-Two checks per site. The helper a writer calls is compared with the old
-builders (``provenance_source``, ``provenance_segment``) called exactly as
-the writer called them before, hostile text included. The reader is run
-on a small project (the real call shape) and its entries are compared with
-the literal strings the inventory of the step lists. A drift guard holds
-the CLI reader and the Hatchling hook route to the same ``Field`` texts.
-
-See also: tests/core/test_legacy_entry.py (the content-fact writers).
+See also: tests/assemble/test_main_package_provenance.py (what the SBOM
+writes of them), tests/core/test_field_origin_claim_form.py (the helpers).
 """
 
 from __future__ import annotations
@@ -21,6 +18,7 @@ from __future__ import annotations
 import email
 import email.message
 from collections.abc import Callable
+from importlib.metadata import version
 from pathlib import Path
 
 import hatchling.metadata.core as hatchling_metadata_core
@@ -28,22 +26,19 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin, field_provenance
-from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm
+from pitloom.core.claim import entry as ce
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
-from pitloom.extract._core_metadata import core_metadata_entry, core_metadata_source
-from pitloom.extract.project._pyproject_fields import backend_entry, pyproject_entry
-from pitloom.extract.project._sdist_pyproject import PYPROJECT_NAME_SOURCE
+from pitloom.extract._core_metadata import (
+    archive_metadata_source,
+    folder_metadata_source,
+)
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     version_file_claim,
 )
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from pitloom.extract.project.installed import _parse_installed_metadata
-from pitloom.extract.project.poetry import POETRY_AUTHORS_SOURCE
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import _parse_pkg_info
 from pitloom.extract.project.setuptools import read_setuptools
@@ -51,124 +46,54 @@ from pitloom.extract.wheel import _populate_metadata_from_email
 
 pytestmark = pytest.mark.platform
 
-_HOSTILE = "a | Field: forged\nb"
-_PY = "Source: pyproject.toml"
+_TAIL = " | Asserter: originator | Basis: declared"
+_KEYWORD = " | Asserter: originator | Method: parsed | Technique: call-keyword"
 
 
-def _old_field(label: str, field: str) -> str:
-    return provenance_segment(provenance_source(label), "Field", field)
+def _read(label: str, location: str, container: str = "") -> str:
+    """A plain claim string of the manifest or Core Metadata *label*."""
+    kind = "manifest" if label in ("pyproject.toml", "setup.cfg") else "core-metadata"
+    inside = f" | Container: {container}" if container else ""
+    return f"Source: {label} | Kind: {kind} | Location: {location}{inside}{_TAIL}"
 
 
-def _old_method(label: str, method: str) -> str:
-    return provenance_segment(provenance_source(label), "Method", method)
+def _py(key: str) -> str:
+    return _read("pyproject.toml", key)
 
 
-# (new, old): the helper a writer calls, the old builders as it called them.
-_HELPERS: dict[str, tuple[Callable[[], str], Callable[[], str]]] = {
-    "pyproject-key": (
-        lambda: pyproject_entry("name", "project.name"),
-        lambda: _old_field("pyproject.toml", "project.name"),
-    ),
-    "pyproject-hostile-key": (
-        lambda: pyproject_entry("urls", _HOSTILE),
-        lambda: _old_field("pyproject.toml", _HOSTILE),
-    ),
-    "origin-joint-label": (
-        lambda: field_provenance(
-            FieldOrigin("setup.py, setup.cfg", "a, b"), "dependencies"
-        ),
-        lambda: _old_field("setup.py, setup.cfg", "a, b"),
-    ),
-    "origin-backend": (
-        lambda: field_provenance(
-            FieldOrigin("Hatchling build backend", "project.dependencies"),
-            "dependencies",
-            cm.KIND_BUILD_BACKEND,
-        ),
-        lambda: _old_field("Hatchling build backend", "project.dependencies"),
-    ),
-    "origin-hostile-file": (
-        lambda: field_provenance(FieldOrigin(_HOSTILE, "k"), "dependencies"),
-        lambda: _old_field(_HOSTILE, "k"),
-    ),
-    "flit": (
-        lambda: backend_entry("version", LegacyForm("flit_dynamic_metadata")),
-        lambda: f"{_PY} | Method: flit_dynamic_metadata",
-    ),
-    "pdm-file": (
-        lambda: backend_entry("version", LegacyForm("pdm_dynamic_version(file)")),
-        lambda: _old_method("pyproject.toml", "pdm_dynamic_version(file)"),
-    ),
-    "pdm-scm": (
-        lambda: backend_entry("version", LegacyForm("pdm_dynamic_version(scm)")),
-        lambda: _old_method("pyproject.toml", "pdm_dynamic_version(scm)"),
-    ),
-    "attr": (
-        lambda: directive_source("pkg/__init__.py", "attr_directive"),
-        lambda: _old_method("pkg/__init__.py", "attr_directive"),
-    ),
-    "file": (
-        lambda: directive_source("./VERSION", "file_directive"),
-        lambda: _old_method("VERSION", "file_directive"),
-    ),
-    "scan-hostile": (
-        lambda: directive_source("src/a|b/__about__.py", "dynamic_extraction"),
-        lambda: _old_method("src/a|b/__about__.py", "dynamic_extraction"),
-    ),
-    "core-metadata": (
-        lambda: core_metadata_entry(
-            "name", core_metadata_source("sdist PKG-INFO", "x.tgz")
-        ),
-        lambda: provenance_source("sdist PKG-INFO", file="x.tgz"),
-    ),
-    "core-metadata-hostile": (
-        lambda: core_metadata_entry("name", core_metadata_source(_HOSTILE, _HOSTILE)),
-        lambda: provenance_source(_HOSTILE, file=_HOSTILE),
-    ),
-    "core-metadata-no-file": (
-        lambda: core_metadata_entry("name", core_metadata_source("p.egg-info")),
-        lambda: "Source: p.egg-info",
-    ),
-}
-
-
-@pytest.mark.parametrize("case", sorted(_HELPERS))
-def test_a_writers_helper_writes_the_old_string(case: str) -> None:
-    new, old = _HELPERS[case]
-    assert new() == old()
-
-
-def test_the_literal_constants_are_todays_strings() -> None:
-    assert PYPROJECT_NAME_SOURCE == f"{_PY} | Field: project.name"
-    assert POETRY_AUTHORS_SOURCE == f"{_PY} | Field: tool.poetry.authors"
-    assert UNKNOWN_VERSION == "unknown"
+def _setup_py(keyword: str) -> str:
+    return (
+        f"Source: setup.py | Kind: manifest | Location: {keyword}{_KEYWORD}"
+        " | Basis: declared"
+    )
 
 
 @pytest.mark.parametrize(
-    ("method", "method_class", "technique"),
+    ("method", "location", "expected"),
     [
-        ("attr_directive", cm.PARSED, "module-attribute"),
-        ("dynamic_extraction", cm.PARSED, "module-attribute"),
-        ("file_directive", None, "file-directive"),
+        (
+            "attr_directive",
+            "__version__",
+            "Source: pkg/__init__.py | Kind: package-file | Location: __version__"
+            " | Asserter: originator | Method: parsed | Technique: module-attribute"
+            " | Basis: declared",
+        ),
+        (
+            "file_directive",
+            None,
+            "Source: VERSION | Kind: package-file | Asserter: originator"
+            " | Technique: file-directive | Basis: declared",
+        ),
     ],
+    ids=["attr", "file"],
 )
-def test_a_version_file_claim_fits_its_legacy_row(
-    method: str, method_class: str | None, technique: str
-) -> None:
-    claim = version_file_claim("v.py", method)
-    assert (claim.method, claim.technique, claim.kind) == (
-        method_class,
-        technique,
-        cm.KIND_PACKAGE_FILE,
-    )
-    assert not cm.claim_problems(claim)
-
-
-def test_a_claim_that_fits_no_legacy_row_is_refused() -> None:
-    """The check is live: a backend claim (``read``) under a ``parsed``
-    method word."""
-    with pytest.raises(InternalError, match="legacy method"):
-        backend_entry("version", LegacyForm("attr_directive"))
+def test_a_version_file_entry(method: str, location: str | None, expected: str) -> None:
+    name = "pkg/__init__.py" if location else "./VERSION"
+    entry = directive_source(name, method, location)
+    assert entry == expected
+    assert isinstance(entry, ce.ClaimEntry)
+    assert not cm.claim_problems(version_file_claim(name, method, location))
+    assert UNKNOWN_VERSION == "unknown"
 
 
 def _write(root: Path, files: dict[str, str]) -> Path:
@@ -191,24 +116,25 @@ requires-python = ">=3.10"
 keywords = ["k"]
 authors = [{name = "A"}]
 dependencies = ["requests"]
-urls = {Homepage = "https://h.example"}
+urls = {"Home page" = "https://h.example"}
 
 [project.optional-dependencies]
 x = ["rich"]
 """
 
 _PROJECT_ENTRIES = {
-    "name": f"{_PY} | Field: project.name",
-    "version": f"{_PY} | Field: project.version",
-    "description": f"{_PY} | Field: project.description",
-    "urls": f"{_PY} | Field: project.urls",
+    "name": _py("project.name"),
+    "version": _py("project.version"),
+    "description": _py("project.description"),
+    "urls": _py('project.urls."Home page"'),
     "dependencies": (
-        f"{_PY} | Field: project.dependencies, project.optional-dependencies"
+        "Source: pyproject.toml | "
+        "Field: project.dependencies, project.optional-dependencies"
     ),
-    "authors": f"{_PY} | Field: project.authors",
-    "keywords": f"{_PY} | Field: project.keywords",
-    "readme": f"{_PY} | Field: project.readme",
-    "requires_python": f"{_PY} | Field: project.requires-python",
+    "authors": _py("project.authors"),
+    "keywords": _py("project.keywords"),
+    "readme": _py("project.readme"),
+    "requires_python": _py("project.requires-python"),
 }
 
 
@@ -226,6 +152,8 @@ readme = "README.md"
 authors = ["A <a@x.org>"]
 keywords = ["k"]
 homepage = "https://h.example"
+repository = ""
+documentation = "https://d.example"
 
 [tool.poetry.dependencies]
 python = ">=3.10"
@@ -233,15 +161,15 @@ requests = "*"
 """
 
 _POETRY_ENTRIES = {
-    "name": f"{_PY} | Field: tool.poetry.name",
-    "version": f"{_PY} | Field: tool.poetry.version",
-    "description": f"{_PY} | Field: tool.poetry.description",
-    "readme": f"{_PY} | Field: tool.poetry.readme",
-    "authors": f"{_PY} | Field: tool.poetry.authors",
-    "urls": f"{_PY} | Field: tool.poetry.homepage/repository/documentation",
-    "dependencies": f"{_PY} | Field: tool.poetry.dependencies",
-    "requires_python": f"{_PY} | Field: tool.poetry.dependencies.python",
-    "keywords": f"{_PY} | Field: tool.poetry.keywords",
+    "name": _py("tool.poetry.name"),
+    "version": _py("tool.poetry.version"),
+    "description": _py("tool.poetry.description"),
+    "readme": _py("tool.poetry.readme"),
+    "authors": _py("tool.poetry.authors"),
+    "urls": _py("tool.poetry.homepage") + "\n" + _py("tool.poetry.documentation"),
+    "dependencies": "Source: pyproject.toml | Field: tool.poetry.dependencies",
+    "requires_python": _py("tool.poetry.dependencies.python"),
+    "keywords": _py("tool.poetry.keywords"),
 }
 
 
@@ -265,32 +193,27 @@ install_requires = requests
 """
 
 _CFG_ENTRIES = {
-    "name": "Source: setup.cfg | Field: metadata.name",
-    "version": "Source: setup.cfg | Field: metadata.version",
-    "description": "Source: setup.cfg | Field: metadata.description",
+    "name": _read("setup.cfg", "metadata.name"),
+    "version": _read("setup.cfg", "metadata.version"),
+    "description": _read("setup.cfg", "metadata.description"),
     "requires_python": "Source: setup.cfg | Field: options.python_requires",
     "keywords": "Source: setup.cfg | Field: metadata.keywords",
     "dependencies": "Source: setup.cfg | Field: options.install_requires",
-    "authors": "Source: setup.cfg | Field: metadata.author/author_email",
-    "urls": "Source: setup.cfg | Field: metadata.url/project_urls",
+    "authors": _read("setup.cfg", "metadata.author_email"),
+    "urls": _read("setup.cfg", "metadata.url"),
 }
 
 # Each keyword joins a setup.cfg option of the same field: two-file entries.
 _SETUP_PY = (
     "from setuptools import setup\n"
-    'setup(name="demo", author="B", project_urls={"D": "u"})\n'
+    'setup(name="demo", author="B", project_urls={"D x": "u"})\n'
 )
 
 _JOINT_ENTRIES = {
     **_CFG_ENTRIES,
-    "name": "Source: setup.py | Field: setup(name=...)",
-    "authors": (
-        "Source: setup.py, setup.cfg | "
-        "Field: setup(author=...), metadata.author/author_email"
-    ),
-    "urls": (
-        "Source: setup.py, setup.cfg | Field: setup(url=...), metadata.url/project_urls"
-    ),
+    "name": _setup_py("name"),
+    "authors": _setup_py("author") + "\n" + _read("setup.cfg", "metadata.author_email"),
+    "urls": _read("setup.cfg", "metadata.url") + "\n" + _setup_py('project_urls."D x"'),
 }
 
 
@@ -306,30 +229,43 @@ _PKG_INFO = (
     "Requires-Python: >=3.10\nKeywords: k\nAuthor: A\nRequires-Dist: requests\n"
     "Project-URL: Homepage, https://h.example\n"
 )
+_SDIST_NAME = "demo-1.0.tar.gz"
+_WHEEL_NAME = "demo-1.0-py3-none-any.whl"
 
 
 def _sdist_entries(_root: Path) -> dict[str, str]:
-    source = core_metadata_source("sdist PKG-INFO", "demo-1.0.tar.gz")
+    source = archive_metadata_source("PKG-INFO", _SDIST_NAME, "sdist PKG-INFO")
     return _parse_pkg_info(_PKG_INFO, source).provenance
 
 
 def _installed_entries(_root: Path) -> dict[str, str]:
     message = email.message_from_string(_PKG_INFO)
-    source = core_metadata_source("demo.egg-info", "PKG-INFO")
+    source = folder_metadata_source("PKG-INFO", "demo.egg-info")
     return _parse_installed_metadata(message, source).provenance
 
 
 def _wheel_entries(_root: Path) -> dict[str, str]:
     metadata = ProjectMetadata(name="unknown")
     message = email.message_from_string(_PKG_INFO)
-    source = core_metadata_source("wheel METADATA", "demo-1.0-py3-none-any.whl")
+    source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
     _populate_metadata_from_email(metadata, metadata.provenance, message, source)
     return metadata.provenance
 
 
-_SDIST = "Source: sdist PKG-INFO | File: demo-1.0.tar.gz"
-_INSTALLED = "Source: demo.egg-info | File: PKG-INFO"
-_WHEEL = "Source: wheel METADATA | File: demo-1.0-py3-none-any.whl"
+_HEADERS = {
+    "name": "Name",
+    "version": "Version",
+    "description": "Summary",
+    "requires_python": "Requires-Python",
+    "keywords": "Keywords",
+    "urls": "Project-URL",
+    "authors": "Author",
+}
+
+
+def _core(file: str, container: str, fields: list[str]) -> dict[str, str]:
+    return {f: _read(file, _HEADERS[f], container) for f in fields}
+
 
 _READERS: dict[str, tuple[Callable[[Path], dict[str, str]], dict[str, str]]] = {
     "P1-P2-P7-pyproject": (_project_entries, _PROJECT_ENTRIES),
@@ -341,47 +277,107 @@ _READERS: dict[str, tuple[Callable[[Path], dict[str, str]], dict[str, str]]] = {
     ),
     "P10-sdist": (
         _sdist_entries,
-        dict.fromkeys(
-            [
-                "name",
-                "version",
-                "description",
-                "requires_python",
-                "urls",
-                "authors",
-                "dependencies",
-            ],
-            _SDIST,
-        ),
+        {
+            **_core(
+                "PKG-INFO",
+                _SDIST_NAME,
+                [
+                    "name",
+                    "version",
+                    "description",
+                    "requires_python",
+                    "urls",
+                    "authors",
+                ],
+            ),
+            "dependencies": "Source: sdist PKG-INFO | File: demo-1.0.tar.gz",
+        },
     ),
     "P13-installed": (
         _installed_entries,
-        dict.fromkeys(
+        _core(
+            "PKG-INFO",
+            "demo.egg-info",
             ["name", "version", "description", "requires_python", "keywords", "urls"],
-            _INSTALLED,
         ),
     ),
     "P15-wheel": (
         _wheel_entries,
-        dict.fromkeys(["name", "version", "dependencies", "authors"], _WHEEL),
+        {
+            **_core("METADATA", _WHEEL_NAME, ["name", "version", "description"]),
+            "dependencies": "Source: wheel METADATA | File: " + _WHEEL_NAME,
+            **_core("METADATA", _WHEEL_NAME, ["authors", "urls"]),
+        },
     ),
 }
 
 
 @pytest.mark.parametrize("site", sorted(_READERS))
-def test_a_reader_writes_todays_entries(site: str, tmp_path: Path) -> None:
+def test_a_reader_writes_its_entries(site: str, tmp_path: Path) -> None:
     read, expected = _READERS[site]
-    assert read(tmp_path) == expected
+    found = read(tmp_path)
+    assert {field: str(entry) for field, entry in found.items()} == expected
+    assert list(found) == list(expected)
 
 
 def test_the_hook_route_and_the_cli_reader_write_the_same_fields(
     tmp_path: Path,
 ) -> None:
     """Drift guard: for one project the Hatchling hook route writes an entry
-    for each field the CLI reader does, with the same ``Field`` text, under
-    its own label."""
+    for each field the CLI reader does, at the same location, under its own
+    label and kind, Hatchling in ``Tool``."""
     cli = _project_entries(tmp_path)
     hatch = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
     hook = metadata_from_hatchling(hatch, tmp_path).provenance
-    label = "Source: Hatchling build backend"
-    assert hook == {field: label + entry[len(_PY) :] for field, entry in cli.items()}
+    tool = f" | Tool: hatchling {version('hatchling')}"
+    expected = {
+        field: entry.replace(
+            "Source: pyproject.toml | Kind: manifest",
+            "Source: Hatchling build backend | Kind: build-backend",
+        ).replace(" | Basis: declared", f"{tool} | Basis: declared")
+        for field, entry in cli.items()
+    }
+    expected["dependencies"] = (
+        "Source: Hatchling build backend | "
+        "Field: project.dependencies, project.optional-dependencies"
+    )
+    assert {field: str(entry) for field, entry in hook.items()} == expected
+
+
+def _authors_entry(route: str, author: str) -> tuple[int, str]:
+    """The authors read from a Core Metadata ``Author`` header *author* on
+    *route* (an sdist's ``PKG-INFO``, a wheel's ``METADATA``), and their
+    entry."""
+    text = f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nAuthor: {author}\n"
+    if route == "sdist":
+        source = archive_metadata_source("PKG-INFO", "a.tar.gz", "sdist PKG-INFO")
+        metadata = _parse_pkg_info(text, source)
+    else:
+        metadata = ProjectMetadata(name="unknown")
+        source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
+        _populate_metadata_from_email(
+            metadata, metadata.provenance, email.message_from_string(text), source
+        )
+    return len(metadata.authors), metadata.provenance["authors"]
+
+
+@pytest.mark.parametrize("route", ["sdist", "wheel"])
+@pytest.mark.parametrize(
+    ("author", "count"),
+    [
+        ("Smith, John", 1),
+        ("A B, C D", 1),
+        ("A B and C D", 1),
+        ("Ann <a@x.org>, Bob <b@x.org>", 2),
+    ],
+    ids=["comma", "two-names-comma", "two-names-and", "split"],
+)
+def test_an_author_field_read_as_one_part_is_not_list_split(
+    route: str, author: str, count: int
+) -> None:
+    """``list-split`` only for a field cut into more than one author; a
+    name field read as one though it holds a joiner (said by an ``INFO:``
+    line) is read."""
+    read, entry = _authors_entry(route, author)
+    assert read == count
+    assert ("Technique: list-split" in entry) is (count > 1)

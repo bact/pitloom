@@ -20,9 +20,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
@@ -189,11 +189,8 @@ def version_file_claim(name: str, method: str, location: str | None = None) -> c
 
 def directive_source(name: str, method: str, location: str | None = None) -> str:
     """The provenance of a version read by *method* from the file *name*,
-    inside the project: ``Source: <name> | Method: <method>``, written from
-    :func:`version_file_claim` (today's entry has no ``Field``, whatever
-    the location)."""
-    claim = version_file_claim(name, method, location)
-    return legacy_claim_entry(claim, LegacyForm(method, NO_FIELD))
+    inside the project: :func:`version_file_claim` in the claim form."""
+    return claims_entry(version_file_claim(name, method, location))
 
 
 def _resolve_cfg_version(
@@ -212,8 +209,8 @@ def _resolve_cfg_version(
 
     m = _DIRECTIVE_RE.match(raw)
     if not m:
-        return raw, field_provenance(
-            FieldOrigin("setup.cfg", "metadata.version"), "version"
+        return raw, stated_claim_entry(
+            "version", origin_source(FieldOrigin("setup.cfg", "metadata.version"))
         )
 
     directive, value = m.group(1), m.group(2).strip()

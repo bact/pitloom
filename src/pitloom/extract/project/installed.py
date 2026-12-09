@@ -31,12 +31,13 @@ from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
-from pitloom.core import claim as cm
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
+    CoreMetadataSource,
     core_metadata_entry,
     core_metadata_license_with_source,
+    core_metadata_urls_entry,
     licence_source_text,
     parse_project_urls,
 )
@@ -282,7 +283,7 @@ def _parse_installed_urls(msg: email.message.Message) -> dict[str, str]:
 
 
 def _parse_installed_metadata(
-    msg: email.message.Message, source: cm.SourceRef
+    msg: email.message.Message, source: CoreMetadataSource
 ) -> ProjectMetadata:
     """Map RFC 822 Core Metadata fields from *msg* into a
     :class:`~pitloom.core.project.ProjectMetadata`, each field's entry a
@@ -346,13 +347,13 @@ def _parse_installed_metadata(
     urls = _parse_installed_urls(msg)
     if urls:
         metadata.urls = urls
-        provenance["urls"] = core_metadata_entry("urls", source)
+        provenance["urls"] = core_metadata_urls_entry(msg, source)
 
     return metadata
 
 
 def read_installed_metadata(
-    marker_path: Path, source: cm.SourceRef, *, quiet: bool = False
+    marker_path: Path, source: CoreMetadataSource, *, quiet: bool = False
 ) -> ProjectMetadata | None:
     """Read and parse *marker_path* (the winning candidate returned by
     :func:`find_installed_metadata_candidate`) into a

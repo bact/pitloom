@@ -20,9 +20,15 @@ from typing import Any
 from pyproject_metadata import StandardMetadata
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin, field_provenance, stated_entry
+from pitloom.core.field_origin import (
+    FieldOrigin,
+    dotted_key,
+    field_provenance,
+    stated_claim,
+    stated_claim_entry,
+    table_entry,
+)
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import collapse_whitespace
@@ -56,28 +62,41 @@ _PROJECT_FIELDS = (
 )
 
 
-def pyproject_entry(field: str, key: str) -> str:
-    """The entry of *field* as the key *key* of ``pyproject.toml`` states it
-    (``project.name``, ``tool.poetry.authors``): ``Source: pyproject.toml |
-    Field: <key>``."""
-    return field_provenance(FieldOrigin(PYPROJECT, key), field)
+def pyproject_source(key: str, container: str | None = None) -> cm.SourceRef:
+    """``pyproject.toml``, a manifest, at the key *key* (``project.name``,
+    ``tool.poetry.authors``), inside *container* (an sdist) when given."""
+    return cm.SourceRef(
+        label=PYPROJECT, kind=cm.KIND_MANIFEST, location=key, container=container
+    )
 
 
-def pyproject_keys_entry(field: str, text: str) -> str:
-    """The entry of *field* read from several keys of ``pyproject.toml``,
-    ``Field`` today's fixed *text* (``tool.poetry.homepage/...``). The
-    claim has no location: its list of keys waits for the output change."""
-    source = cm.SourceRef(label=PYPROJECT, kind=cm.KIND_MANIFEST)
-    return stated_entry(field, source, LegacyForm(field=text))
+def pyproject_entry(field: str, key: str, container: str | None = None) -> str:
+    """The entry of *field* as the key *key* of ``pyproject.toml`` states
+    it, in the claim form (:func:`pyproject_source`)."""
+    return stated_claim_entry(field, pyproject_source(key, container))
 
 
-def backend_entry(field: str, form: LegacyForm) -> str:
-    """The entry of *field* as a build backend's library computed it for
-    ``pyproject.toml`` (Flit, PDM): ``Source: pyproject.toml | Method:
-    <method of form>``. The claim fits that method's legacy row: ``read``
-    from a source of the kind ``build-backend``, no location."""
-    source = cm.SourceRef(label=PYPROJECT, kind=cm.KIND_BUILD_BACKEND)
-    return stated_entry(field, source, form)
+def pyproject_urls_entry(
+    table: str, keys: dict[str, str], container: str | None = None
+) -> str:
+    """The entry of the URL table *table* (``project.urls``) of
+    ``pyproject.toml``: a claim per label of *keys*, each at its key
+    (``project.urls.Homepage``, or Poetry's ``tool.poetry.homepage``),
+    the table itself when it has none."""
+    whole = stated_claim("urls", pyproject_source(table, container))
+    return table_entry(
+        whole,
+        (
+            (label, stated_claim("urls", pyproject_source(key, container)))
+            for label, key in keys.items()
+        ),
+    )
+
+
+def project_urls_keys(urls: dict[str, Any]) -> dict[str, str]:
+    """Each label of ``[project.urls]`` as read (*urls*, a table) with its
+    key, ``project.urls.<label>`` quoted as TOML quotes it."""
+    return {label: dotted_key("project", "urls", label) for label in urls}
 
 
 def build_provenance(
@@ -96,6 +115,17 @@ def build_provenance(
     for field_key in _PROJECT_FIELDS:
         if field_key == "description" and description_source:
             prov["description"] = description_source
+        elif field_key == "urls":
+            if field_declared(project_data, field_key):
+                keys = project_urls_keys(project_data["urls"])
+                prov["urls"] = pyproject_urls_entry("project.urls", keys)
+        elif field_key == "dependencies":
+            # The dependencies step converts this entry; the reader then
+            # records its origin over it (`record_dependencies_origin`).
+            if field_declared(project_data, field_key):
+                prov[field_key] = field_provenance(
+                    PROJECT_DEPENDENCIES_ORIGIN, field_key
+                )
         elif field_key == "license":
             # license_prov_override, when truthy, always sets prov["license"]
             # here -- nothing downstream can unset it, so no post-loop

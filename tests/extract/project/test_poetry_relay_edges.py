@@ -89,7 +89,10 @@ def test_a_blank_poetry_name_defers_to_the_stripped_project_name(
     }
     metadata = extract_poetry_metadata(data, tmp_path, quiet=True)
     assert metadata.name == "real"
-    assert metadata.provenance["name"].endswith("Field: project.name")
+    assert metadata.provenance["name"] == (
+        "Source: pyproject.toml | Kind: manifest | Location: project.name | "
+        "Asserter: originator | Basis: declared"
+    )
 
 
 @pytest.mark.parametrize(

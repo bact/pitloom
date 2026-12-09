@@ -113,14 +113,15 @@ def test_the_target_given_to_pitloom_is_the_address(
 ) -> None:
     run, corpus = content_sweep["_cs_run"], content_sweep["_cs_corpus"]
     cases = {c.id: c for c in corpus.build_corpus(REPO, tmp_path, network=True)}
+    setting = run.Setting(where=tmp_path, stage=tmp_path, corpus_root=REPO)
     # pylint: disable-next=protected-access
-    hub = run._argv(cases[HUB], "both-minimal", tmp_path, REPO)
+    hub = run._argv(cases[HUB], "both-minimal", tmp_path, setting)
     # pylint: disable-next=protected-access
-    pypi = run._argv(cases[PYPI], "both-minimal", tmp_path, REPO)
+    pypi = run._argv(cases[PYPI], "both-minimal", tmp_path, setting)
     assert hub[-1] == "openai-community/gpt2" and hub[3] == "model"
     assert pypi[-1] == "https://pypi.org/project/six/1.16.0/" and pypi[3] == "wheel"
     # pylint: disable-next=protected-access
-    local = run._argv(cases[PHI], "both-minimal", tmp_path, REPO)
+    local = run._argv(cases[PHI], "both-minimal", tmp_path, setting)
     assert local[-1] == str(cases[PHI].source)
 
 

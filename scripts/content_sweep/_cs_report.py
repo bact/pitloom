@@ -135,7 +135,8 @@ def total_size(runs: Mapping[str, RunFiles]) -> int:
     return sum(len(files.sbom) for files in runs.values() if files.sbom is not None)
 
 
-def _table(header: list[str], rows: list[list[str]]) -> list[str]:
+def markdown_table(header: list[str], rows: list[list[str]]) -> list[str]:
+    """The lines of a Markdown table of *header* and *rows*."""
     lines = [
         "| " + " | ".join(header) + " |",
         "| " + " | ".join("---" for _ in header) + " |",
@@ -168,7 +169,12 @@ def _bytes_section(data: Summary) -> list[str]:
     rows = [
         [name, str(len(runs) - differing[name]), str(differing[name])] for name in FILES
     ]
-    return ["## Bytes", "", *_table(["file", "identical", "different"], rows), ""]
+    return [
+        "## Bytes",
+        "",
+        *markdown_table(["file", "identical", "different"], rows),
+        "",
+    ]
 
 
 def status_line(status: RunStatus) -> str:
@@ -194,7 +200,7 @@ def _status_section(data: Summary) -> list[str]:
         for s in data.statuses
     ]
     header = ["run", "side", "exit", "SBOM", "expected exit", "as expected"]
-    body = _table(header, rows) if rows else ["None."]
+    body = markdown_table(header, rows) if rows else ["None."]
     return ["## Runs that did not end clean", "", *body, ""]
 
 
@@ -243,7 +249,7 @@ def _kinds_section(data: Summary) -> list[str]:
         "head annotation",
         "head comment",
     ]
-    return ["## Records per field kind", "", *_table(header, rows), ""]
+    return ["## Records per field kind", "", *markdown_table(header, rows), ""]
 
 
 def _classes_section(data: Summary) -> list[str]:
@@ -252,7 +258,9 @@ def _classes_section(data: Summary) -> list[str]:
     lines: list[str] = [
         "## Changes",
         "",
-        *_table(["class", "records"], [[c, str(by_class[c])] for c in k.CLASSES]),
+        *markdown_table(
+            ["class", "records"], [[c, str(by_class[c])] for c in k.CLASSES]
+        ),
         "",
     ]
     lines += _writers_section(data, by_writer)
@@ -289,7 +297,7 @@ def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list
         "head with entry",
         *k.CLASSES,
     ]
-    lines = ["### By writer", "", *_table(header, rows), ""]
+    lines = ["### By writer", "", *markdown_table(header, rows), ""]
     lines += [
         "A writer is told from the field, the words of the entry and the route",
         f"of the run; a record no rule matches is `{UNATTRIBUTED}` "
@@ -348,7 +356,7 @@ def summary_markdown(data: Summary, pitloom: Mapping[str, str]) -> str:
     lines += [
         "## Document size",
         "",
-        *_table(
+        *markdown_table(
             ["tree", "SBOM bytes"],
             [
                 ["base", str(total_size(data.base))],

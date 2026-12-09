@@ -27,12 +27,15 @@ from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 from pitloom.core.claim import (
+    Claim,
     ClaimText,
     ParsedClaim,
     SourceOutcome,
+    claim_string,
     outcome_string,
     parse_claim_string,
 )
+from pitloom.core.claim.entry import ClaimEntry, StandInText
 from pitloom.core.provenance import escape_provenance_comment_part
 
 #: How a provenance comment line starts (:func:`build_provenance_comment`).
@@ -52,19 +55,37 @@ def _part(field: str, source: str) -> str:
     )
 
 
+def _claim_parts(field: str, source: str) -> list[str]:
+    """The parts of a ``Metadata provenance/2:`` line for *source*, the
+    entry of *field*: one per claim a
+    :class:`~pitloom.core.claim.ClaimEntry` keeps, the claim string as it
+    is for any other; a stand-in mark as ``Technique: <its technique>``."""
+    if isinstance(source, ClaimEntry):
+        return [_part(field, claim_string(claim)) for claim in source.claims]
+    if isinstance(source, StandInText):
+        mark = Claim(field=field, technique=source.technique)
+        return [_part(field, claim_string(mark))]
+    return [_part(field, source)]
+
+
 def build_provenance_comment(
     provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
 ) -> str | None:
     """Return the human-readable comment form: a ``"Metadata provenance:
     ..."`` line of the entries of today's form, then a ``"Metadata
     provenance/2: ..."`` line of the claim strings
-    (:class:`~pitloom.core.claim.ClaimText`), each line only when it has an
-    entry, each part through
+    (:class:`~pitloom.core.claim.ClaimText`) and the stand-in marks, each
+    line only when it has an entry, each part through
     :func:`~pitloom.core.provenance.escape_provenance_comment_part`; then
     one ``"Source outcome/1: ..."`` line per *outcomes*, in order
     (:func:`source_outcome_line`); ``None`` for none of them."""
-    old = [_part(f, s) for f, s in provenance.items() if not isinstance(s, ClaimText)]
-    new = [_part(f, s) for f, s in provenance.items() if isinstance(s, ClaimText)]
+    old: list[str] = []
+    new: list[str] = []
+    for field, source in provenance.items():
+        if isinstance(source, (ClaimText, StandInText)):
+            new += _claim_parts(field, source)
+        else:
+            old.append(_part(field, source))
     lines = []
     if old:
         lines.append(provenance_comment_line(old))

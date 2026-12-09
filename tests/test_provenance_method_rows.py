@@ -44,8 +44,6 @@ _UNSEEN_FILES = {
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
     "core/legacy_licence_entry.py",  # LicenceForm.method: the same
     "core/lock_origin.py",  # the lock cascade's method
-    "extract/project/_setup_cfg_directives.py",  # the caller's method
-    "extract/project/pdm.py",  # text built at run time
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
@@ -55,7 +53,6 @@ _SCANNED = [
     "derived_from_format",
     "extension_guess",
     "file_name_stem",
-    "flit_dynamic_metadata",
     "generated_from_labels",
     "hub_dataset_id",
     "inspect_caller",

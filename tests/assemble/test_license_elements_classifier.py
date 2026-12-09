@@ -25,7 +25,10 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._core_metadata import core_metadata_source
+from pitloom.extract._core_metadata import (
+    archive_metadata_source,
+    folder_metadata_source,
+)
 from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
@@ -65,7 +68,7 @@ def _from_wheel(
         metadata,
         metadata.provenance,
         email.message_from_string(_metadata_text(license_name, classifiers)),
-        core_metadata_source("wheel METADATA", "demo.whl"),
+        archive_metadata_source("METADATA", "demo.whl", "wheel METADATA"),
     )
     return metadata
 
@@ -83,7 +86,7 @@ def _from_installed(
 ) -> ProjectMetadata:
     return _parse_installed_metadata(
         email.message_from_string(_metadata_text(license_name, classifiers)),
-        core_metadata_source("demo-1.0.0.dist-info", "METADATA"),
+        folder_metadata_source("METADATA", "demo-1.0.0.dist-info"),
     )
 
 

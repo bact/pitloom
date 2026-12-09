@@ -78,7 +78,7 @@ rename.
 | :--- | :--- | :--- |
 | Supplier Name | dependency: `originatedBy` -> `Person` (with its e-mail) from installed metadata (also `--offline`) or the PyPI JSON API (`deps_originator.py`); main package: `originatedBy` -> one `Person` per `[project].authors` entry (only a contributor group such as `et al.` is an `Organization`), and `suppliedBy` only for the first creator (`[[tool.pitloom.creator]]` or `--creator-*`) that is not a `software-agent` (`document.py`) | conditional (deps, installed- or PyPI-resolvable only); main package: **covered** by `originatedBy` when authors are declared, a **gap** for `suppliedBy` unless a person, organisation or generic-agent creator is set -- the same config fixes `Author of SBOM Data` below; an AI model: `originatedBy` from structured fields, `suppliedBy` only on the Hugging Face route (see `minimum-elements-g7.md`, "Model producer") |
 | Component Name | `software_Package.name` / `ai_AIPackage.name` | covered |
-| Version of the Component | `software_packageVersion` (explicit `"unknown"` string when not resolvable -- already matches the 2021/2026 "indicate unknown" guidance) | covered |
+| Version of the Component | `software_packageVersion`; the main package has none when no source states its version (a dependency still gets the `"unknown"` string) | conditional; **gap** for a main package with no version: ask, fill via fragment |
 | Other Unique Identifiers | `software_packageUrl` (PURL): main package `pkg:pypi/...` when its version is known; deps only when resolvable; a model `pkg:huggingface/...` or `pkg:generic/<file>?checksum=...` (see `minimum-elements-g7.md`, "Model identifier"); a dataset only with an http(s) download URL | conditional |
 | Dependency Relationship | `Relationship`/`LifecycleScopedRelationship` (`contains`, `dependsOn` with scope `runtime`, `hasOptionalDependency` for extras, `generates`, etc.; `hasDataFile` from a `.py` file to a model file only with `--scan-model-usage`, and from a `loom.run` script to a model it uses, `use_model()`; `set_model()` gives `generates`). The checker counts only `contains`, `dependsOn`, `hasStaticLink` and `hasDynamicLink` | covered for a project; **gap** for a single-model SBOM |
 | Author of SBOM Data | `CreationInfo.createdBy` -> `SoftwareAgent` named "Pitloom" (the *tool*, not a person/org) unless `[[tool.pitloom.creator]]` or `--creator-name`/`--creator-type`/`--creator-email` names one | **gap** unless the project configures `[[tool.pitloom.creator]]` (or the run passed `--creator-*`) -- check that first before asking the user. **One config answers two elements at once:** the same creator also becomes the main package's `suppliedBy` unless it is a `software-agent` (a program that made the SBOM did not supply the package), closing `Author of SBOM Data`/`SBOM Author` *and* the supplier in one answer -- lead with this when ranking gaps by effort-to-impact |
@@ -96,7 +96,8 @@ document (no other type counts), so it is missing for a single-model SBOM.
 
 Practices (process expectations, not data fields: report satisfied/not by
 observation, nothing to draft): Depth (no fixed depth limit -- covered), Known
-Unknowns (the `"unknown"` string -- covered), Distribution and Access Control
+Unknowns (a dependency's `"unknown"` version string -- covered; a main package
+with no version has none, see the version row), Distribution and Access Control
 and Frequency (out of scope), Accommodation of Mistakes (re-run `loom` --
 covered), Automation Support (SPDX 3 JSON-LD -- covered).
 
@@ -161,7 +162,8 @@ Process observations, not fields to fill: Accommodation of Updates (re-run
 `loom` -- covered), Coverage (the full Python dependency graph -- covered; a
 mixed-ecosystem project has real gaps outside Python, see `sbom-generate`'s
 "Known limitations"), Distribution and Delivery and Frequency (out of scope),
-Explicitly Identifying Unknown Information (the `"unknown"` placeholder and, for
+Explicitly Identifying Unknown Information (a dependency's `"unknown"` version
+and, for
 a licence a source calls unknown, `NoAssertionLicense` -- covered; an unstated
 licence has no relationship, and the final report follows the same convention
 for anything the user declines to answer), Machine-Processable Data (SPDX 3

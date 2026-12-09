@@ -25,7 +25,11 @@ from pitloom.extract.project._field_agreement import (
     conflict_text,
     values_agree,
 )
-from pitloom.extract.project._setuptools_options import SetupOption, SetupOptions
+from pitloom.extract.project._setuptools_options import (
+    SetupOption,
+    SetupOptions,
+    option_claim_entry,
+)
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -89,11 +93,12 @@ def own_licence(options: SetupOptions) -> tuple[str | None, SetupOption | None]:
     return candidates[index], field if index == 0 else classifiers
 
 
-#: ProjectMetadata field -> option, checked for a real value overridden.
+#: ProjectMetadata field -> option, checked for a real value overridden
+#: (``python_requires`` is not: no element holds its value, so no conflict
+#: is recorded for it; ruled 2026-12-08, Q8).
 _OVERRIDE_CHECKED = (
     ("name", "name"),
     ("version", "version"),
-    ("requires_python", "python_requires"),
 )
 
 
@@ -105,8 +110,8 @@ def record_setuptools_conflicts(
     *,
     licence_from: FieldOrigin | None,
 ) -> None:
-    """Record where the two files state different real values: the name,
-    version and ``python_requires`` ``setup.py`` overrides, and the licence each
+    """Record where the two files state different real values: the name
+    and version ``setup.py`` overrides, and the licence each
     file states on its own (:func:`own_licence`), whichever file's is kept
     (a ``license`` field beats a classifier): ``setup.py``'s when
     *licence_from*, where the kept licence is stated
@@ -121,8 +126,8 @@ def record_setuptools_conflicts(
         if values_agree(field_name, py_option.value, cfg_option.value):
             continue
         sides = (
-            (py_option.value, py_option.source),
-            (cfg_option.value, cfg_option.source),
+            (py_option.value, option_claim_entry(py_option, field_name)),
+            (cfg_option.value, option_claim_entry(cfg_option, field_name)),
         )
         _record(metadata, field_name, sides, True, report)
     py_licence, py_option = own_licence(py)

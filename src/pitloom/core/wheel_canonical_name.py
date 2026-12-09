@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The canonical file name of a wheel, rebuilt from its own metadata.
+"""The canonical file name of a wheel or an sdist, rebuilt from its own
+metadata.
 
 A wheel is named in an SBOM (the ``Container`` of what it holds) by the
 PEP 427 file name its ``METADATA`` (``Name``, ``Version``) and ``WHEEL``
@@ -17,6 +18,10 @@ before 26 does not ensure), the ``Tag`` lines as one compressed tag set
 joined by ``.``). Metadata that cannot give one (missing, malformed, tags
 that are no compressed set, a value that would make a path or a second
 line) gives ``None``; the caller writes :data:`WHEEL_KIND` instead.
+
+An sdist is named alike by the PEP 625 file name its own metadata gives
+(:func:`canonical_sdist_name`, ``{distribution}-{version}.tar.gz``), else
+:data:`SDIST_KIND`.
 
 See also: :mod:`pitloom.core.wheel_dist_info` (the wheel's own
 ``.dist-info`` and the bounded reader of its headers).
@@ -35,6 +40,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
+from pitloom.core.project import SDIST_EXTENSIONS
 from pitloom.core.wheel_dist_info import (
     HeaderBlockOverCap,
     read_header_block,
@@ -44,15 +50,20 @@ from pitloom.core.wheel_dist_info import (
 )
 
 __all__ = [
+    "SDIST_KIND",
     "MAX_WHEEL_NAME_CHARS",
     "WHEEL_KIND",
+    "canonical_sdist_name",
     "canonical_wheel_name",
+    "same_sdist_name",
     "same_wheel_name",
     "wheel_canonical_name",
 ]
 
 #: The container of a wheel whose metadata gives no canonical name.
 WHEEL_KIND: Final = "wheel"
+#: The container of an sdist whose metadata gives no canonical name.
+SDIST_KIND: Final = "sdist"
 #: The longest canonical name written as a container (a file name of most
 #: file systems); a longer one is not written: the caller writes
 #: :data:`WHEEL_KIND` and says so.
@@ -144,6 +155,34 @@ def same_wheel_name(given: str, canonical: str) -> bool:
     return found == _name_parts(canonical)
 
 
+def same_sdist_name(given: str, canonical: str) -> bool:
+    """Whether the file name *given* names the sdist *canonical* names
+    (``{name}-{version}.tar.gz``), as the ecosystem compares them: the same
+    PEP 503 name and PEP 440 version, whatever the archive's suffix
+    (:data:`~pitloom.core.project.SDIST_EXTENSIONS`: ``.tgz`` is ``.tar.gz``
+    too)."""
+    found = _sdist_parts(given)
+    if found is None:
+        return False
+    return found == _sdist_parts(canonical)
+
+
+def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
+    """The name (PEP 503) and version (PEP 440) of the sdist file name
+    *file_name*, or ``None`` where it is not one or not ASCII; the suffix
+    in any case, as :func:`pitloom.core.project.is_sdist_archive` reads it."""
+    if not file_name.isascii():
+        return None
+    for suffix in SDIST_EXTENSIONS:
+        if file_name.lower().endswith(suffix):
+            name, _, version = file_name[: -len(suffix)].rpartition("-")
+            parsed = parse_version(version)
+            if _NAME.fullmatch(name) is None or parsed is None:
+                return None
+            return canonicalize_name(name), parsed
+    return None
+
+
 def _ascii_version(version: str) -> str | None:
     """The normalised PEP 440 *version*, or ``None`` when it does not
     parse or its normal form is not ASCII (``1.0+\u017f``, which a
@@ -167,18 +206,38 @@ def canonical_wheel_name(
     and *version*, and whose ``WHEEL`` states the ``Tag`` lines *tags* and
     the ``Build`` *build* (``None``: none); ``None`` when they cannot give
     one (see the module)."""
-    if name is None or version is None or _NAME.fullmatch(name.strip()) is None:
-        return None
-    parsed = _ascii_version(version)
+    stem = _stem(name, version)
     tag_set = _compressed(tags)
-    if parsed is None or tag_set is None:
+    if stem is None or tag_set is None:
         return None
-    stem = [canonicalize_name(name.strip()).replace("-", "_"), parsed]
     if build is not None:
         if _BUILD.fullmatch(build.strip()) is None:
             return None
         stem.append(build.strip())
     return "-".join([*stem, tag_set]) + ".whl"
+
+
+def _stem(name: str | None, version: str | None) -> list[str] | None:
+    """The distribution and version parts of a canonical file name: the
+    name canonical (PEP 503) with ``-`` as ``_``, the version normalised
+    (:func:`_ascii_version`); ``None`` when either is missing or no such
+    value."""
+    if name is None or version is None or _NAME.fullmatch(name.strip()) is None:
+        return None
+    parsed = _ascii_version(version)
+    if parsed is None:
+        return None
+    return [canonicalize_name(name.strip()).replace("-", "_"), parsed]
+
+
+def canonical_sdist_name(name: str | None, version: str | None) -> str | None:
+    """The PEP 625 file name of an sdist whose metadata states *name* and
+    *version* (``{distribution}-{version}.tar.gz``); ``None`` when they
+    cannot give one."""
+    stem = _stem(name, version)
+    if stem is None:
+        return None
+    return "-".join(stem) + ".tar.gz"
 
 
 def _wheel_headers(

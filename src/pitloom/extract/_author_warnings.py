@@ -55,6 +55,12 @@ class AuthorSplit(NamedTuple):
     named: bool = False
 
 
+def split_into_several(splits: list[AuthorSplit]) -> bool:
+    """Whether one of *splits* cut a field into more than one author (a
+    name field read as one author though it holds a joiner is not)."""
+    return any(split.entries > 1 for split in splits)
+
+
 def warn_field_cap(
     field: str, key: str, cap: Cap, read: str | None, package: str | None = None
 ) -> None:

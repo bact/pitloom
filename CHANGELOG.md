@@ -35,6 +35,15 @@ and this project adheres to
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
+- Project-metadata provenance is written as claims, one per URL label used;
+  readme, keywords and Python requirement get no entry, also after a merge ([#707])
+- A main package with no version has no `software_packageVersion`; stand-in
+  values are marked under `stand_in` ([#707])
+- A differing Python requirement is no longer a conflict or warning ([#707])
+- An sdist fills a version, description or URLs `PKG-INFO` lacks from its
+  `pyproject.toml`; a version so found changes the PURL and every id ([#707])
+- `minimal` provenance keeps an sdist's and a wheel's Core Metadata claims;
+  an archive is named by the file name its metadata gives ([#707])
 - Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
   (`ROLE=`) to `describes` (`DESCRIBES=`) ([#712])
 - Renamed to `detector`: `--content-type-method` (flag, Action input), config
@@ -55,6 +64,7 @@ and this project adheres to
 [#702]: https://github.com/bact/pitloom/pull/702
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
+[#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
 
 ## [0.25.2] - 2026-12-03

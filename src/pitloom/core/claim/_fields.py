@@ -14,11 +14,13 @@ the keys of an entry:
   "fields", "fields": {<field>: <today's parsed entry>}}``;
 - version 2 (:data:`FIELDS_SCHEMA_V2`): ``{"schema": ..., "kind":
   "fields", "field": {<field>: <claim record>}, "legacy": {<field>:
-  <today's parsed entry>}, "source_outcome": [<outcome string>]}``.
-  ``field`` holds the entries in the claim form
-  (:func:`~pitloom.core.claim._string.claim_record`), ``legacy`` those of
-  the areas not yet written in it, as version 1 writes them, and
-  ``source_outcome`` the element's source outcomes
+  <today's parsed entry>}, "stand_in": {<field>: <stand-in technique>},
+  "source_outcome": [<outcome string>]}``. ``field`` holds the entries in
+  the claim form (:func:`~pitloom.core.claim._string.claim_record`; a list
+  of records for a field two sources state), ``legacy`` those of the areas
+  not yet written in it, as version 1 writes them, ``stand_in`` the fields
+  whose value is a stand-in (no claim), and ``source_outcome`` the
+  element's source outcomes
   (:func:`~pitloom.core.claim._outcome.outcome_string`), in the order the
   sources were tried. A field is in one map only, and an empty map or
   list is left out.
@@ -60,6 +62,8 @@ from pitloom.core.claim._vocab import (
     METHOD_CLASSES,
     SCHEMA_BASE,
     SOURCE_KINDS,
+    STAND_IN_TECHNIQUES,
+    StandInTechnique,
 )
 from pitloom.core.provenance import PROVENANCE_SEGMENT_KEYS
 
@@ -67,6 +71,7 @@ __all__ = [
     "FIELDS_KIND",
     "FIELDS_SCHEMA_V1",
     "FIELDS_SCHEMA_V2",
+    "STAND_IN_MAP",
     "V2_STATEMENT_KEYS",
     "FieldsStatement",
     "fields_statement_version",
@@ -84,10 +89,12 @@ FIELDS_KIND: Final = "fields"
 #: The map of claim records of a version 2 statement (a name is singular).
 _CLAIMS_MAP: Final = "field"
 _LEGACY_MAP: Final = "legacy"
+#: The map of the stand-in marks of a version 2 statement.
+STAND_IN_MAP: Final = "stand_in"
 #: Every key a version 2 statement may hold (``source_outcome``, the list
 #: of source outcomes: its name ruled by the owner, 2026-12-09).
 V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
-    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, SOURCE_OUTCOME_KEY}
+    {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
 )
 #: Every key of a claim record (``claim_record`` lower-cases the string's).
 _RECORD_KEYS: Final[frozenset[str]] = frozenset(key.lower() for key in KEY_ORDER)
@@ -260,17 +267,24 @@ def parse_claim_record(
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class FieldsStatement:
     """What :func:`parse_fields_statement_v2` read: *claims*, each field of
-    the ``fields`` map with its parsed record; *legacy*, each field of the
-    ``legacy`` map with its version 1 entry as given; *outcomes*, each
-    string of ``source_outcome`` parsed, in order; *problems*, every
-    problem met, those of a record at ``fields[<n>].<place>``, those of an
-    outcome at ``source_outcome[<n>]`` (``.<place>`` added for a
-    segment). A field in both maps, or whose entry is no object, is in
-    neither; an item of ``source_outcome`` that is no string is left
-    out."""
+    the ``field`` map with its parsed record; *claim_lists*, each field of
+    it whose entry is a list of two or more records (two sources), each
+    parsed; *legacy*, each field of the ``legacy`` map with its version 1
+    entry as given; *stand_ins*, each field of the ``stand_in`` map with
+    its technique; *outcomes*, each string of ``source_outcome`` parsed, in
+    order; *problems*, every problem met, those of a record at
+    ``field[<n>].<place>`` (``field[<n>][<i>].<place>`` in a list), those
+    of an outcome at ``source_outcome[<n>]`` (``.<place>`` added for a
+    segment). A field in two maps, or whose entry is neither an object nor
+    such a list, is in none; an item of ``source_outcome`` that is no
+    string is left out."""
 
     claims: Mapping[str, ParsedClaim] = dataclasses.field(default_factory=dict)
+    claim_lists: Mapping[str, tuple[ParsedClaim, ...]] = dataclasses.field(
+        default_factory=dict
+    )
     legacy: Mapping[str, Mapping[str, object]] = dataclasses.field(default_factory=dict)
+    stand_ins: Mapping[str, StandInTechnique] = dataclasses.field(default_factory=dict)
     outcomes: tuple[ParsedOutcome, ...] = ()
     problems: tuple[ClaimProblem, ...] = ()
 
@@ -297,23 +311,57 @@ def _map(
     return found
 
 
+def _parsed(
+    entry: Mapping[str, object], name: str, place: str, problems: list[ClaimProblem]
+) -> ParsedClaim:
+    parsed = parse_claim_record(entry, field=name)
+    problems += [
+        problem(item.code, f"{place}.{item.place}") for item in parsed.problems
+    ]
+    return parsed
+
+
 def _claims(
     entries: dict[str, object], skip: set[str], problems: list[ClaimProblem]
-) -> dict[str, ParsedClaim]:
+) -> tuple[dict[str, ParsedClaim], dict[str, tuple[ParsedClaim, ...]]]:
     claims: dict[str, ParsedClaim] = {}
+    lists: dict[str, tuple[ParsedClaim, ...]] = {}
     for index, (name, entry) in enumerate(entries.items()):
         place = f"{_CLAIMS_MAP}[{index}]"
         if name in skip:
             problems.append(problem("key-in-both-maps", place))
-        elif not isinstance(entry, Mapping):
-            problems.append(problem("entry-not-object", place))
+        elif isinstance(entry, Mapping):
+            claims[name] = _parsed(entry, name, place, problems)
+        elif (
+            isinstance(entry, list)
+            and len(entry) >= 2
+            and all(isinstance(item, Mapping) for item in entry)
+        ):
+            lists[name] = tuple(
+                _parsed(item, name, f"{place}[{i}]", problems)
+                for i, item in enumerate(entry)
+            )
         else:
-            parsed = parse_claim_record(entry, field=name)
-            claims[name] = parsed
-            problems += [
-                problem(item.code, f"{place}.{item.place}") for item in parsed.problems
-            ]
-    return claims
+            problems.append(problem("entry-not-object", place))
+    return claims, lists
+
+
+def _stand_ins(
+    entries: dict[str, object], skip: set[str], problems: list[ClaimProblem]
+) -> dict[str, StandInTechnique]:
+    found: dict[str, StandInTechnique] = {}
+    for index, (name, technique) in enumerate(entries.items()):
+        place = f"{STAND_IN_MAP}[{index}]"
+        member = None
+        if isinstance(technique, str):
+            member = vocabulary_member(technique, STAND_IN_TECHNIQUES)
+        if name in skip:
+            problems.append(problem("key-in-both-maps", place))
+        elif member is None:
+            problems.append(problem("value-not-in-list", place))
+        else:
+            found[name] = member
+    return found
 
 
 def _legacy(
@@ -368,8 +416,10 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
     (``statement-key-unknown``: an old plural ``fields`` is one; the
     schema is unreleased, so no alias). Problems: a ``kind`` other than
     ``fields``; a map
-    that is no object, or empty; a field in both maps (in neither then);
-    an entry that is no object (left out); the problems of each record
+    that is no object, or empty; a field in two maps (in none then); an
+    entry that is neither an object nor a list of two or more objects
+    (left out); a stand-in mark that is no stand-in technique (left out);
+    the problems of each record
     (:func:`parse_claim_record`: a version 1 key such as ``evidence`` in a
     record of ``fields`` is one); a ``source_outcome`` that is no list, or
     empty; an item of it that is no string (left out); and the problems
@@ -384,10 +434,15 @@ def parse_fields_statement_v2(statement: object) -> FieldsStatement:
         problems.append(problem("statement-kind-wrong", "kind"))
     claims = _map(statement, _CLAIMS_MAP, problems)
     legacy = _map(statement, _LEGACY_MAP, problems)
+    stand_ins = _map(statement, STAND_IN_MAP, problems)
     both = set(claims) & set(legacy)
+    marked = (set(claims) | set(legacy)) & set(stand_ins)
+    records, lists = _claims(claims, both | marked, problems)
     return FieldsStatement(
-        claims=_claims(claims, both, problems),
-        legacy=_legacy(legacy, both, problems),
+        claims=records,
+        claim_lists=lists,
+        legacy=_legacy(legacy, both | marked, problems),
+        stand_ins=_stand_ins(stand_ins, marked, problems),
         outcomes=_outcomes(statement, problems),
         problems=tuple(problems),
     )

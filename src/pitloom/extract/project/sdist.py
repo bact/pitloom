@@ -24,7 +24,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple, TypeVar
 
-from pitloom.core import claim as cm
 from pitloom.core._project_toml import decode_member_text, load_project_toml_bytes
 from pitloom.core.config import (
     PitloomConfig,
@@ -37,19 +36,27 @@ from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
+    CoreMetadataSource,
+    archive_metadata_source,
+    core_metadata_authors_entry,
     core_metadata_entry,
     core_metadata_license_with_source,
-    core_metadata_source,
+    core_metadata_urls_entry,
     licence_source_text,
-    parse_core_metadata_authors,
     parse_project_urls,
+    read_core_metadata_authors,
 )
 from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._sdist_container import sdist_container
 from pitloom.extract.authors import collapse_whitespace
-from pitloom.extract.project._pyproject_fields import pyproject_entry
+from pitloom.extract.project._pyproject_fields import (
+    project_urls_keys,
+    pyproject_entry,
+    pyproject_urls_entry,
+)
 from pitloom.extract.project._sdist_pyproject import (
-    PYPROJECT_NAME_SOURCE,
     metadata_from_pyproject,
+    pyproject_name_entry,
 )
 from pitloom.extract.project._sdist_scan import (
     PKG_INFO,
@@ -58,8 +65,8 @@ from pitloom.extract.project._sdist_scan import (
     scan_archive,
 )
 from pitloom.extract.project.poetry import (
-    POETRY_AUTHORS_SOURCE,
     parse_poetry_authors,
+    poetry_authors_entry,
 )
 from pitloom.extract.project.setuptools_cfg import setup_cfg_pitloom_config
 from pitloom.logging_config import field_loss_suffix
@@ -76,8 +83,13 @@ from pitloom.messages.targets import input_not_found, is_input_file
 log = logging.getLogger(__name__)
 
 
+#: The label of an sdist's Core Metadata in the entries not converted yet
+#: (a licence's, the dependencies').
+_LEGACY_PKG_INFO = "sdist PKG-INFO"
+
+
 def _parse_pkg_info(
-    pkg_info_text: str, source: cm.SourceRef, *, quiet_authors: bool = False
+    pkg_info_text: str, source: CoreMetadataSource, *, quiet_authors: bool = False
 ) -> ProjectMetadata:
     """Parse Metadata-Version 2.x PKG-INFO content into ProjectMetadata,
     each field's entry a claim of *source*.
@@ -121,12 +133,16 @@ def _parse_pkg_info(
     urls = parse_project_urls(msg, include_homepage=False)
     if urls:
         metadata.urls = urls
-        metadata.provenance["urls"] = core_metadata_entry("urls", source)
+        metadata.provenance["urls"] = core_metadata_urls_entry(
+            msg, source, include_homepage=False
+        )
 
-    authors = parse_core_metadata_authors(msg, quiet=quiet_authors)
+    authors, split = read_core_metadata_authors(msg, quiet=quiet_authors)
     if authors:
         metadata.authors = authors
-        metadata.provenance["authors"] = core_metadata_entry("authors", source)
+        metadata.provenance["authors"] = core_metadata_authors_entry(
+            msg, source, split=split
+        )
 
     requires_dist = msg.get_all("Requires-Dist") or []
     if requires_dist:
@@ -137,8 +153,6 @@ def _parse_pkg_info(
 
     return metadata
 
-
-_PYPROJECT_AUTHORS_SOURCE = pyproject_entry("authors", "project.authors")
 
 _METADATA_FIELDS = ("name", "version", "description", "dependencies")
 #: What :func:`_parse_pkg_info` reads beyond :data:`_METADATA_FIELDS`.
@@ -218,9 +232,10 @@ class _DeclaredAuthors(NamedTuple):
     source: str
 
 
-def _poetry_authors(pyproject: Any) -> _DeclaredAuthors | None:
+def _poetry_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
     """``[tool.poetry].authors`` (``"Name <email>"`` strings, never split)
-    as the directory reads them, or ``None`` when not a list of strings."""
+    as the directory reads them, or ``None`` when not a list of strings;
+    the archive *container* holds the file."""
     tool = pyproject.get("tool") if isinstance(pyproject, dict) else None
     poetry = tool.get("poetry") if isinstance(tool, dict) else None
     declared = poetry.get("authors") if isinstance(poetry, dict) else None
@@ -228,21 +243,24 @@ def _poetry_authors(pyproject: Any) -> _DeclaredAuthors | None:
         isinstance(entry, str) for entry in declared
     ):
         return None
-    return _DeclaredAuthors(parse_poetry_authors(declared), POETRY_AUTHORS_SOURCE)
+    return _DeclaredAuthors(
+        parse_poetry_authors(declared), poetry_authors_entry(container)
+    )
 
 
-def _declared_authors(pyproject: Any) -> _DeclaredAuthors | None:
+def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
     """``[project].authors`` of a parsed ``pyproject.toml`` as
     ``{name?, email?}`` dicts in declared order (a name's white space
     collapsed, :func:`~pitloom.extract.authors.collapse_whitespace`), else,
     as the directory fills that gap, ``[tool.poetry].authors``
     (:func:`_poetry_authors`);
     ``None`` when neither is declared as a list of tables with string
-    values or of strings (``PKG-INFO`` then stays the source)."""
+    values or of strings (``PKG-INFO`` then stays the source). The archive
+    *container* holds the file."""
     proj = pyproject.get("project") if isinstance(pyproject, dict) else None
     declared = proj.get("authors") if isinstance(proj, dict) else None
     if declared is None:
-        return _poetry_authors(pyproject)
+        return _poetry_authors(pyproject, container)
     if not isinstance(declared, list):
         return None
     authors: list[dict[str, str]] = []
@@ -255,7 +273,9 @@ def _declared_authors(pyproject: Any) -> _DeclaredAuthors | None:
         author = {key: named[key] for key in ("name", "email") if named.get(key)}
         if author:
             authors.append(author)
-    return _DeclaredAuthors(authors, _PYPROJECT_AUTHORS_SOURCE)
+    return _DeclaredAuthors(
+        authors, pyproject_entry("authors", "project.authors", container)
+    )
 
 
 def _apply_declared_authors(
@@ -272,14 +292,35 @@ def _apply_declared_authors(
     metadata.provenance["authors"] = declared.source
 
 
-def _apply_declared_name(metadata: ProjectMetadata, pyproject: Any) -> None:
-    """Name *metadata*, read from a ``PKG-INFO`` that states no name, by
-    the ``[project].name`` of the archive's parsed *pyproject*, if any."""
+def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -> None:
+    """Fill what *metadata*, read from ``PKG-INFO``, lacks from the
+    ``[project]`` table of the archive's parsed *pyproject* (in the archive
+    *container*): the name, the version, the description and the URL
+    table, each when the table states it (ruled 2026-12-08, Q6:
+    ``PKG-INFO`` first, the manifest filling in)."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
-    name = stated_name(project.get("name")) if isinstance(project, dict) else None
+    if not isinstance(project, dict):
+        return
+    name = stated_name(project.get("name"))
     if name and "name" not in metadata.provenance:
         metadata.name = name
-        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+        metadata.provenance["name"] = pyproject_name_entry(container)
+    for field in ("version", "description"):
+        value = project.get(field)
+        if isinstance(value, str) and value and field not in metadata.provenance:
+            setattr(metadata, field, value)
+            entry = pyproject_entry(field, f"project.{field}", container)
+            metadata.provenance[field] = entry
+    urls = project.get("urls")
+    stated = isinstance(urls, dict) and all(
+        isinstance(url, str) for url in urls.values()
+    )
+    if stated and urls and "urls" not in metadata.provenance:
+        metadata.urls = dict(urls)
+        keys = project_urls_keys(urls)
+        metadata.provenance["urls"] = pyproject_urls_entry(
+            "project.urls", keys, container
+        )
 
 
 def _optional_pyproject(raw: bytes | Cap, sdist_name: str) -> Any:
@@ -396,22 +437,23 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     elif PYPROJECT in members.root:
         pyproject = _optional_pyproject(members.root[PYPROJECT], name)
 
-    declared_authors = _declared_authors(pyproject)
+    container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
+    declared_authors = _declared_authors(pyproject, container)
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
-            core_metadata_source("sdist PKG-INFO", sdist_path.name),
+            archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=declared_authors is not None,
         )
-        _apply_declared_name(metadata, pyproject)
+        _apply_manifest(metadata, pyproject, container)
     elif pyproject is not None:
-        metadata = metadata_from_pyproject(pyproject, members.licence, name)
+        metadata = metadata_from_pyproject(pyproject, members.licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
     _apply_declared_authors(metadata, declared_authors)
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
-    apply_in_package_license_files(metadata, members.licence, sdist_path.name)
+    apply_in_package_license_files(metadata, members.licence, container)
 
     config, member = (
         _config(members.root, pyproject, name)
