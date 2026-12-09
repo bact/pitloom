@@ -23,6 +23,7 @@ a claim), :mod:`pitloom.core.claim._fields` (the reader of a record) and
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import fields
 from typing import Final, TypeVar
 
 from pitloom.core.claim._problems import ClaimProblem, problem
@@ -57,16 +58,8 @@ AGREES_VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = {
     "basis": BASES,
     "method": METHOD_CLASSES,
 }
-#: Every key of an entry.
-_ENTRY_KEYS: Final[tuple[str, ...]] = (
-    "asserter",
-    "basis",
-    "kind",
-    "method",
-    "source",
-    "technique",
-    "tool",
-)
+#: Every key of an entry: the fields of :class:`Agreeing`, as named.
+_ENTRY_KEYS: Final[frozenset[str]] = frozenset(field.name for field in fields(Agreeing))
 
 
 def entry_values(entry: Agreeing) -> dict[str, str | None]:
