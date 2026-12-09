@@ -10,9 +10,10 @@ written means (``default``), in every SBOM, at every detail level.
 Its statement is a ``run/1`` statement of its own (never a ``fields``
 one): ``{"schema": ..., "kind": "run", "setting": {...}, "default":
 {...}, "scope": {...}}``, written as canonical JSON, so ``setting`` is an
-object in the order of RFC 8785. Its id is minted under a prefix of its
-own (``RunRecord-<n>``), so no ``Annotation-<n>`` of the document moves
-for it.
+object in the order of RFC 8785; with ``"asked": {...}`` only when the
+SBOM differs from what was asked for (the address, and the version or
+revision asked for). Its id is minted under a prefix of its own
+(``RunRecord-<n>``), so no ``Annotation-<n>`` of the document moves for it.
 
 Every record states its scope (``namespace``, ``element``): a default
 reaches only the elements of the run that wrote it, of the kinds it
@@ -69,6 +70,7 @@ RUN_RECORD_PREFIX: Final = "RunRecord"
 #: the dependencies step); sorted.
 HASH_DEFAULT_APPLIES_TO: Final[tuple[str, ...]] = ("file", "model")
 _APPLIES_TO: Final = "applies_to"
+_ASKED: Final = "asked"
 #: The SPDX 3 class each word of ``applies_to`` names (the user page's
 #: table): only an element of the class a default names is in a scope.
 APPLIES_TO_TYPES: Final[Mapping[str, str]] = {
@@ -102,12 +104,16 @@ def hash_default() -> dict[str, Any]:
 
 
 def run_statement(
-    settings: RunSettings, scope: Mapping[str, Any] | None = None
+    settings: RunSettings,
+    scope: Mapping[str, Any] | None = None,
+    asked: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """The ``run/1`` statement of a run with *settings*, reaching the
     elements of *scope* (``namespace``, ``element``; an empty one reaches
     nothing; no key when not given, as a statement for a test only: every
-    record written carries one, O-18)."""
+    record written carries one, O-18). *asked*: what was asked for and not
+    written (``target``, and ``version`` or ``revision``); no key for
+    ``None`` or an empty one."""
     statement: dict[str, Any] = {
         "schema": RUN_SCHEMA,
         "kind": RUN_KIND,
@@ -116,6 +122,8 @@ def run_statement(
     }
     if scope is not None:
         statement[SCOPE_KEY] = dict(scope)
+    if asked:
+        statement[_ASKED] = dict(asked)
     return statement
 
 
@@ -128,6 +136,8 @@ def add_run_record(
     doc_name: str,
     doc_uuid: str,
     settings: RunSettings | None = None,
+    *,
+    asked: Mapping[str, str] | None = None,
 ) -> spdx3.Annotation:
     """Add the run record of a run with *settings* (default: every default
     in force) to *exporter*, on the ``SpdxDocument`` *document_id*: after
@@ -135,7 +145,8 @@ def add_run_record(
     is the run's: the document's namespace, and by id each element of
     *exporter* outside it (a registry's id), so a merge cannot stretch its
     defaults over another run's elements. Only elements of the kinds a
-    default applies to are named (no default reaches any other)."""
+    default applies to are named (no default reaches any other). *asked*:
+    as :func:`run_statement`."""
     kinds = {APPLIES_TO_TYPES[word] for word in HASH_DEFAULT_APPLIES_TO}
     run_ids = {
         str(o.spdxId)
@@ -151,7 +162,9 @@ def add_run_record(
         annotationType=spdx3.AnnotationType.other,
         contentType="application/json",
         subject=document_id,
-        statement=canonical_json(run_statement(settings or RunSettings(), scope)),
+        statement=canonical_json(
+            run_statement(settings or RunSettings(), scope, asked)
+        ),
     )
     exporter.add_annotation(annotation)
     return annotation

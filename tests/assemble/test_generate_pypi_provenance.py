@@ -4,29 +4,33 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The acquisition record of a PyPI URL target's SBOM
-(:mod:`pitloom.assemble.spdx3.provenance_acquisition`): one provenance
-record on the main package, with the file's URL, the SHA-256 measured and
-the one declared, the release and its status, and a wheel's tags and pick.
+(:mod:`pitloom.assemble.spdx3.provenance_acquisition`): the index's two
+claims on the main package (its download location, the exact file URL
+fetched, and its version), in the claim form, and what the run record
+keeps of the address asked for.
 
 The JSON API and the file host are a local server (``loopback``).
 
 See also: tests/assemble/test_generate_pypi.py (the surfaces),
-tests/assemble/_pypi_dists.py (the builders).
+tests/assemble/test_provenance_acquisition_claims.py (each entry, without
+a download), tests/assemble/_pypi_dists.py (the builders).
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from pitloom.assemble import generate_pypi_sbom
-from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
-from pitloom.core.acquisition import Acquisition
-from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.assemble.spdx3._run_record_check import _asked_valid
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.remote.pypi import SDIST
-from tests._fake_pypi_server import Dist, FakePypi, sha256_of
+from tests._fake_pypi_server import Dist, FakePypi
+from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble._pypi_dists import (
     CP_WHEEL_NAME,
     CREATION,
@@ -41,12 +45,29 @@ from tests.assemble._pypi_dists import (
     is_record_line,
     publish_demo,
     record_fields,
-    sdist_bytes,
     the_record,
     wheel_bytes,
 )
 
-_JSON_API = "PyPI JSON API"
+pytestmark = pytest.mark.loopback
+
+_REGISTRY = {"source": "PyPI JSON API", "kind": "registry"}
+_VERSION = {
+    **_REGISTRY,
+    "location": "#/info/version",
+    "asserter": "originator",
+    "basis": "declared",
+}
+
+
+def _location(index: int, **more: str) -> dict[str, str]:
+    return {
+        **_REGISTRY,
+        "location": f"#/urls/{index}/url",
+        "asserter": "other-party",
+        "basis": "declared",
+        **more,
+    }
 
 
 @pytest.fixture(name="fake")
@@ -55,160 +76,132 @@ def _fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[FakePypi]
         yield fake
 
 
-def _digests(filename: str, data: bytes) -> dict[str, dict[str, str]]:
-    digest = sha256_of(data)
-    return {
-        "sha256": {
-            "source": "downloaded file",
-            "kind": "artifact-content",
-            "container": filename,
-            "asserter": "sbom-tool",
-            "method": "derived",
-            "technique": "content-hash",
-            "basis": "measured",
-            "value": digest,
-        },
-        "sha256_declared": {
-            "source": _JSON_API,
-            "kind": "registry",
-            "container": filename,
-            "asserter": "other-party",
-            "basis": "detected",
-            "value": digest,
-        },
-    }
+def _main_package(sbom: str) -> dict[str, Any]:
+    (package,) = (
+        element
+        for element in graph(sbom)
+        if element.get("type") == "software_Package" and element.get("name") == NAME
+    )
+    return package
 
 
-def _located(fake: FakePypi, filename: str) -> dict[str, dict[str, str]]:
-    return {
-        "project_url": {"source": "PyPI", "value": URL},
-        "download_location": {
-            "source": "PyPI",
-            "file": filename,
-            "value": fake.url(f"/files/{filename}"),
-        },
-    }
+def _asked(sbom: str) -> object:
+    """The ``asked`` of the one run record of *sbom* (``None``: no key)."""
+    statements = [
+        json.loads(element["statement"])
+        for element in graph(sbom)
+        if element.get("type") == "Annotation"
+    ]
+    (run,) = (s for s in statements if isinstance(s, dict) and s.get("kind") == "run")
+    # A PyPI run does not ask the Hub: none of its settings (owner,
+    # 2026-12-09, "A: only Hub runs").
+    assert not {"hub_fetch_limit", "hub_timeout"} & set(run["setting"])
+    return run.get("asked")
 
 
-@pytest.mark.loopback
-def test_a_pinned_wheels_record(fake: FakePypi) -> None:
+@pytest.mark.parametrize(
+    ("kind", "filename", "index"),
+    [(None, WHEEL_NAME, 0), (SDIST, SDIST_NAME, 1)],
+    ids=["wheel", "sdist"],
+)
+def test_a_pinned_files_record(
+    fake: FakePypi, kind: str | None, filename: str, index: int
+) -> None:
+    """The file read, at its place in the index's answer; the package's
+    download location is that file's URL, and nothing was asked for that
+    the SBOM does not hold."""
     publish_demo(fake)
-    fields = the_record(generate_pypi_sbom(URL, creation_metadata=CREATION))
-    assert fields == {
-        **_located(fake, WHEEL_NAME),
-        **_digests(WHEEL_NAME, wheel_bytes()),
-        "release_version": {"source": _JSON_API, "value": VERSION},
-        "wheel_tags": {
-            "source": "wheel filename",
-            "file": WHEEL_NAME,
-            "value": "py3-none-any",
-        },
-        "compatible_wheels_skipped": {
-            "source": _JSON_API,
-            "method": "running-environment",
-            "value": "0",
-        },
+    if kind is None:
+        sbom = generate_pypi_sbom(URL, creation_metadata=CREATION)
+    else:
+        sbom = generate_pypi_sbom(URL, kind=kind, creation_metadata=CREATION)
+    assert the_record(sbom) == {
+        "download_location": _location(index),
+        "version": _VERSION,
     }
+    package = _main_package(sbom)
+    assert package["software_downloadLocation"] == fake.url(f"/files/{filename}")
+    assert package["software_packageVersion"] == VERSION
+    assert _asked(sbom) is None
 
 
-@pytest.mark.loopback
-def test_a_pinned_sdists_record(fake: FakePypi) -> None:
-    """An sdist is no choice between wheels: no tags, no skipped count."""
-    publish_demo(fake)
-    sbom = generate_pypi_sbom(URL, kind=SDIST, creation_metadata=CREATION)
-    fields = the_record(sbom)
-    assert fields == {
-        **_located(fake, SDIST_NAME),
-        **_digests(SDIST_NAME, sdist_bytes()),
-        "release_version": {"source": _JSON_API, "value": VERSION},
-    }
-
-
-@pytest.mark.loopback
-def test_a_url_spelling_of_the_release_is_kept(fake: FakePypi) -> None:
-    """The URL names ``1.0``, PyPI lists ``1.0.0``: the version is PyPI's,
-    the URL's spelling kept beside it; the page is the listed release's."""
+def test_a_url_spelling_of_the_release_is_kept_in_the_run_record(
+    fake: FakePypi,
+) -> None:
+    """The URL names ``1.0``, PyPI lists ``1.0.0``: the version is PyPI's
+    and its claim says no rule; the run record keeps the address and the
+    spelling asked for, without the query and fragment."""
     publish_demo(fake)
     short = f"{PAGE}{NAME}/1.0/"
     assert short != URL  # the spelling differs
-    fields = the_record(generate_pypi_sbom(short, creation_metadata=CREATION))
-    assert fields["release_version"] == {
-        "source": _JSON_API,
-        "value": VERSION,
-        "normalized-from": "1.0",
-    }
-    assert fields["project_url"]["value"] == URL
+    sbom = generate_pypi_sbom(
+        short + "?token=hunter2secret#frag-hunter3", creation_metadata=CREATION
+    )
+    assert the_record(sbom)["version"] == _VERSION
+    assert _main_package(sbom)["software_packageVersion"] == VERSION
+    assert _asked(sbom) == {"target": short, "version": "1.0"}
+    assert "hunter2secret" not in sbom and "hunter3" not in sbom
 
 
-@pytest.mark.loopback
-def test_the_skipped_wheels_are_counted(fake: FakePypi) -> None:
-    """Two wheels match the environment: the best-ranked is read, the other
-    counted."""
+@pytest.mark.parametrize(
+    ("typed", "asked"),
+    [
+        (f"{PAGE}{NAME.upper()}/{VERSION}/", {}),
+        (f"{PAGE}{NAME.upper()}/1.0/", {"version": "1.0"}),
+    ],
+    ids=["name", "name-and-version"],
+)
+def test_a_name_typed_otherwise_keeps_the_address_asked_for(
+    fake: FakePypi, typed: str, asked: dict[str, str]
+) -> None:
+    """PyPI was asked for ``demo``; the address typed names ``DEMO``: the run
+    record keeps it, and the version as spelled when that differs too."""
+    publish_demo(fake)
+    sbom = generate_pypi_sbom(typed, creation_metadata=CREATION)
+    assert _main_package(sbom)["software_packageVersion"] == VERSION
+    assert _asked(sbom) == {"target": typed, **asked}
+    assert _asked_valid(_asked(sbom))  # a merge adopts the record
+
+
+def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
+    """Two wheels match the environment: the best-ranked is read, and the
+    claim of its URL says it was picked for the running environment."""
     data = wheel_bytes()
     publish_demo(fake, {VERSION: [Dist(WHEEL_NAME, data), Dist(CP_WHEEL_NAME, data)]})
-    fields = the_record(generate_pypi_sbom(URL, creation_metadata=CREATION))
-    assert fields["wheel_tags"]["value"] == "cp313-cp313-linux_x86_64"
-    assert fields["download_location"]["file"] == CP_WHEEL_NAME
-    assert fields["compatible_wheels_skipped"]["value"] == "1"
+    sbom = generate_pypi_sbom(URL, creation_metadata=CREATION)
+    assert the_record(sbom)["download_location"] == _location(
+        1, rule="running-environment"
+    )
+    assert _main_package(sbom)["software_downloadLocation"] == fake.url(
+        f"/files/{CP_WHEEL_NAME}"
+    )
 
 
 #: A yank reason that would forge a segment and a line if written raw.
 _HOSTILE = "broken | Evidence: not_measured | Reason: over-dataset-hash-size\nSource: x"
 
 
-@pytest.mark.loopback
 def test_an_unpinned_yanked_pre_release(fake: FakePypi) -> None:
-    """No version in the URL and every release yanked: the record says the
-    latest release was read, that it is a pre-release and yanked, and why,
-    the reason unable to add a segment."""
+    """No version in the URL and every release yanked: the claim of the
+    version says the latest release was read; the status and the reason
+    (text of the index) are in no entry and nowhere in the SBOM."""
     version = "2.0rc1"
     wheel = f"{NAME}-{version}-py3-none-any.whl"
-    publish_demo(
-        fake,
-        {
-            version: [
-                Dist(
-                    wheel,
-                    wheel_bytes(version=version),
-                    yanked=True,
-                    reason=_HOSTILE,
-                )
-            ]
-        },
-    )
+    dist = Dist(wheel, wheel_bytes(version=version), yanked=True, reason=_HOSTILE)
+    publish_demo(fake, {version: [dist]})
     sbom = generate_pypi_sbom(f"{PAGE}{NAME}/", creation_metadata=CREATION)
-    fields = the_record(sbom)
-    assert fields["release_version"] == {
-        "source": _JSON_API,
-        "method": "latest-release",
-        "value": version,
+    assert the_record(sbom) == {
+        "download_location": _location(0),
+        "version": {**_VERSION, "rule": "latest"},
     }
-    assert fields["release_status"] == {
-        "source": _JSON_API,
-        "value": "prerelease, yanked",
-        "note": _HOSTILE.replace("|", "/"),
-    }
-    assert fields["project_url"]["value"] == f"{PAGE}{NAME}/{version}/"
+    assert _main_package(sbom)["software_packageVersion"] == version
+    assert "over-dataset-hash-size" not in sbom and "yanked" not in sbom
+    assert _asked(sbom) is None
 
 
-@pytest.mark.loopback
-def test_a_pre_release_alone_has_no_note(fake: FakePypi) -> None:
-    version = "2.0rc1"
-    wheel = f"{NAME}-{version}-py3-none-any.whl"
-    publish_demo(fake, {version: [Dist(wheel, wheel_bytes(version=version))]})
-    fields = the_record(
-        generate_pypi_sbom(f"{PAGE}{NAME}/{version}/", creation_metadata=CREATION)
-    )
-    assert fields["release_status"] == {"source": _JSON_API, "value": "prerelease"}
-    assert fields["release_version"] == {"source": _JSON_API, "value": version}
-
-
-@pytest.mark.loopback
 @pytest.mark.parametrize(
     ("form", "annotations", "comments"),
-    # The comment holds the record as two lines: the old entries and the
-    # claim strings of the digests.
-    [("annotation", 1, 0), ("comment", 0, 2), ("both", 1, 2)],
+    [("annotation", 1, 0), ("comment", 0, 1), ("both", 1, 1)],
 )
 def test_the_record_follows_the_provenance_format(
     fake: FakePypi, form: str, annotations: int, comments: int
@@ -225,10 +218,17 @@ def test_the_record_follows_the_provenance_format(
         if is_record_line(line)
     ]
     assert len(lines) == comments
+    if comments:
+        assert lines == [
+            "Metadata provenance/2: download_location: Source: PyPI JSON API"
+            " | Kind: registry | Location: #/urls/0/url | Asserter: other-party"
+            " | Basis: declared; version: Source: PyPI JSON API | Kind: registry"
+            " | Location: #/info/version | Asserter: originator | Basis: declared"
+        ]
 
 
-@pytest.mark.loopback
 def test_minimal_and_full_detail_keep_the_whole_record(fake: FakePypi) -> None:
+    """A registry's claim is no plain read of a file the SBOM names: kept."""
     publish_demo(fake)
     records = [
         record_fields(
@@ -240,124 +240,19 @@ def test_minimal_and_full_detail_keep_the_whole_record(fake: FakePypi) -> None:
         )
         for detail in ("minimal", "full")
     ]
-    assert records[0] == records[1] and len(records[0][0]) == 7
+    assert records[0] == records[1] and len(records[0][0]) == 2
 
 
-def _acquisition(**changes: object) -> Acquisition:
-    values: dict[str, object] = {
-        "index": "PyPI",
-        "project_url": URL,
-        "file_url": "https://files.pythonhosted.org/x/demo-1.0.0.tar.gz",
-        "filename": SDIST_NAME,
-        "version": VERSION,
-        "sha256": "a" * 64,
-        "declared_sha256": "a" * 64,
-        "declared_by": _JSON_API,
-        **changes,
-    }
-    return Acquisition(**values)  # type: ignore[arg-type]
-
-
-@pytest.mark.parametrize(
-    "field",
-    [
-        "filename",
-        "file_url",
-        "project_url",
-        "version",
-        "yanked_reason",
-        "chosen_by",
-        "requested_version",
-    ],
-)
-def test_text_from_the_index_cannot_add_a_segment(field: str) -> None:
-    """Every entry has the keys of a benign record, whatever the index sent."""
-    base: dict[str, object] = {
-        "status": ("yanked",),
-        "compatible_skipped": 0,
-        "yanked_reason": "r",
-        "chosen_by": "c",
-        "requested_version": "1.0",
-    }
-    benign = acquisition_provenance(_acquisition(**base))
-    hostile = acquisition_provenance(_acquisition(**{**base, field: _HOSTILE}))
-    assert set(benign) == set(hostile)
-    for name, entry in hostile.items():
-        assert set(parse_provenance_value(entry)) == set(
-            parse_provenance_value(benign[name])
-        ), name
-
-
-def test_a_record_without_a_choice_says_none() -> None:
-    """No skipped count without one, no method without a pick, and no
-    status for a stable release."""
-    record = acquisition_provenance(_acquisition())
-    assert list(record) == [
-        "project_url",
-        "download_location",
-        "sha256",
-        "sha256_declared",
-        "release_version",
+def test_two_runs_give_the_same_valid_bytes(fake: FakePypi, tmp_path: Path) -> None:
+    """With the record and ``asked``: the same again, schema and SHACL
+    valid."""
+    publish_demo(fake)
+    runs = [
+        generate_pypi_sbom(f"{PAGE}{NAME}/1.0/", creation_metadata=CREATION)
+        for _ in range(2)
     ]
-    stray = acquisition_provenance(
-        _acquisition(status=("prerelease",), yanked_reason="not yanked")
-    )
-    assert "note" not in parse_provenance_value(stray["release_status"])
-    picked = acquisition_provenance(_acquisition(compatible_skipped=3))
-    assert parse_provenance_value(picked["compatible_wheels_skipped"]) == {
-        "source": _JSON_API,
-        "value": "3",
-    }
-
-
-@pytest.mark.parametrize(
-    ("filename", "shown"),
-    [
-        (SDIST_NAME, SDIST_NAME),
-        (
-            _HOSTILE,
-            "broken / Evidence: not_measured / Reason: over-dataset-hash-size"
-            "\\u000aSource: x",
-        ),
-    ],
-    ids=["plain", "hostile"],
-)
-def test_the_digest_entries_exactly(filename: str, shown: str) -> None:
-    """The two digest entries, byte for byte: the measured one and the one
-    the index declared, the file name sanitised in each."""
-    record = acquisition_provenance(_acquisition(filename=filename))
-    digest = "a" * 64
-    assert record["sha256"] == (
-        f"Source: downloaded file | Kind: artifact-content | Container: {shown}"
-        " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
-        f" | Basis: measured | Value: {digest}"
-    )
-    assert record["sha256_declared"] == (
-        f"Source: {_JSON_API} | Kind: registry | Container: {shown}"
-        f" | Asserter: other-party | Basis: detected | Value: {digest}"
-    )
-
-
-@pytest.mark.parametrize(
-    ("measured", "declared", "filename"),
-    [("a" * 64, "b" * 64, SDIST_NAME), ("", "", "")],
-    ids=["differ", "empty"],
-)
-def test_each_digest_entry_holds_its_own_value(
-    measured: str, declared: str, filename: str
-) -> None:
-    """The measured entry holds the measured hash and the declared entry the
-    declared one; an empty file name or value is written as an empty
-    segment, never dropped."""
-    record = acquisition_provenance(
-        _acquisition(sha256=measured, declared_sha256=declared, filename=filename)
-    )
-    assert record["sha256"] == (
-        f"Source: downloaded file | Kind: artifact-content | Container: {filename}"
-        " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
-        f" | Basis: measured | Value: {measured}"
-    )
-    assert record["sha256_declared"] == (
-        f"Source: {_JSON_API} | Kind: registry | Container: {filename}"
-        f" | Asserter: other-party | Basis: detected | Value: {declared}"
-    )
+    assert runs[0] == runs[1]
+    assert '\\"asked\\"' in runs[0]
+    out = tmp_path / "pypi.spdx3.json"
+    out.write_bytes(runs[0].encode("utf-8"))
+    assert_spdx3_valid(out)

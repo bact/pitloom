@@ -3,10 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model (one value of one field of one element) in ``_`` modules:
-import from here only (and :mod:`~.entry`, :mod:`~.technique_names`)."""
-
-from __future__ import annotations
+"""The claim model and its records: import public names from here only (and
+:mod:`~.entry`, :mod:`~.technique_names`)."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,
@@ -23,7 +21,6 @@ from pitloom.core.claim._defaults import (
     FIELD_DEFAULTS,
     FIELD_DEFAULTS_BY_KEY,
     LOCK_ARTEFACT_ENTRIES,
-    FieldDefault,
     default_asserter,
     default_basis,
     effective_method,
@@ -35,7 +32,6 @@ from pitloom.core.claim._fields import (
     FIELDS_SCHEMA_V2,
     STAND_IN_MAP,
     V2_STATEMENT_KEYS,
-    FieldsStatement,
     fields_statement_version,
     parse_claim_record,
     parse_fields_statement_v2,
@@ -51,7 +47,6 @@ from pitloom.core.claim._legacy import (
 from pitloom.core.claim._outcome import (
     OUTCOME_KEY_ORDER,
     SOURCE_OUTCOME_KEY,
-    ParsedOutcome,
     outcome_string,
     outcome_text_problems,
     parse_outcome_string,
@@ -61,7 +56,6 @@ from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
     REASON_CLASSES,
     REASON_TO_CLASS,
-    ReasonClass,
     reason_class,
     reasons_of_class,
     reasons_of_outcome,
@@ -94,6 +88,7 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_ELEMENT_COUNT,
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_FILE_STAT,
+    TECHNIQUE_FIRST_PARAGRAPH,
     TECHNIQUE_FORMAT_SIGNATURE,
     TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
@@ -101,6 +96,7 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_TAG_PREFIX,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
     TECHNIQUE_URL_PATH,
     TECHNIQUE_VCS_TAG,
@@ -200,6 +196,7 @@ from pitloom.core.claim._vocab import (
     PROVISIONAL,
     READ,
     REASON_ACCESS_DENIED,
+    REASON_ADDRESS_REFUSED,
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
@@ -208,6 +205,8 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_HUB_FETCH_LIMIT,
+    REASON_OVER_HUB_TIMEOUT,
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
@@ -311,8 +310,6 @@ __all__ = [
     "FIELDS_SCHEMA_V2",
     "FIELD_DEFAULTS",
     "FIELD_DEFAULTS_BY_KEY",
-    "FieldDefault",
-    "FieldsStatement",
     "GRADES",
     "Grade",
     "INCOMPATIBLE",
@@ -380,10 +377,10 @@ __all__ = [
     "PROBLEM_CODES",
     "PROVISIONAL",
     "ParsedClaim",
-    "ParsedOutcome",
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
+    "REASON_ADDRESS_REFUSED",
     "REASON_CLASSES",
     "REASON_DIR_UNLISTABLE",
     "REASON_DOWNLOAD_NETWORK_FAILED",
@@ -393,6 +390,8 @@ __all__ = [
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
     "REASON_OVER_DATASET_HASH_SIZE",
+    "REASON_OVER_HUB_FETCH_LIMIT",
+    "REASON_OVER_HUB_TIMEOUT",
     "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
@@ -413,7 +412,6 @@ __all__ = [
     "RULE_TIE_BREAK",
     "RUN_KIND",
     "RUN_SCHEMA",
-    "ReasonClass",
     "SBOM_AUTHOR",
     "SBOM_TOOL",
     "SCHEMA_BASE",
@@ -447,6 +445,7 @@ __all__ = [
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FIRST_PARAGRAPH",
     "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
@@ -456,6 +455,7 @@ __all__ = [
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TAG_PREFIX",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",

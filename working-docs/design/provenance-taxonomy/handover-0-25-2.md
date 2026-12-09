@@ -245,7 +245,8 @@ Still open:
   `reference`, `not-able`) are provisional.
   Ruled since (owner, 2026-12-09, step 9 Q12): the class is written in
   the SBOM (`reason_class`, `Reason-Class`), which reverses the ruling
-  of 2026-12-05; the names are not ruled (step 9, Q17), nor the class of
+  of 2026-12-05; the names are ruled (step 9, Q17: `not-able` is named
+  `unable`), and so are the classes of `over-hub-fetch-limit`,
   `address-refused` and `entry-unusable` (Q18). Not built. See
   [reason.md](reason.md).
 - A rule for the wiring step: a `Source` label that is a path is written

@@ -158,7 +158,7 @@ says that a value exists (the measured page).
 | `primary_purpose` (name proposed) | not ruled (a package's) | `sbom-tool`, `synthesized`, `type-default` (proposed), `inferred` | the same | no |
 | `file_kind` (name proposed) | not ruled (a file's) | `sbom-tool`, `synthesized`, `element-kind` (proposed), `inferred` | the same | no |
 | `download_url` (name proposed) | `dataset` | `sbom-tool`, `synthesized`, `identifier-composition` (proposed), `inferred` | Q11 A, 2026-12-09 | no (PR 6.2) |
-| `extra_data.hf.url` (name proposed) | `model` | the same | Q11 A, 2026-12-09 | no (PR 6.2) |
+| `extra_data.hf.url` (name proposed) | `model` | `sbom-tool`, `synthesized`, `identifier-composition` (ruled 2026-12-09, "Step 6 Q-a A"), `inferred` | Q11 A and Q-a A, 2026-12-09: one default in the run record, not an entry on each element | no: today's `extra_data` table entry stays until the default replaces it (a follow-up pull request, with the checks P5 to P8) |
 
 Sources: [flip-rulings.md](wiring-step-2/flip-rulings.md) (RR-8, the
 O rulings), the measured page, `wiring-step-3/fields-without-entry.md`,

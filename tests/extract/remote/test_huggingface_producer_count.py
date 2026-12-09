@@ -42,13 +42,14 @@ from tests.warning_helpers import logged_warnings
 
 _URL = "https://huggingface.co/o/model"
 _OWNER_PROVENANCE = (
-    "Source: Hugging Face Hub | Field: model_info author | Method: repository_owner"
+    "Source: Hugging Face Hub API | Kind: registry | Location: #/author"
+    " | Asserter: other-party | Basis: declared"
 )
 _COUNT_PROVENANCE = (
-    "Source: Hugging Face Hub | Kind: registry | Location: model_info {} | "
-    "Asserter: other-party | Basis: detected"
+    "Source: Hugging Face Hub API | Kind: registry | Location: #/{}"
+    " | Asserter: other-party | Basis: detected"
 )
-_ST_COUNT = _COUNT_PROVENANCE.format("safetensors.total")
+_ST_COUNT = _COUNT_PROVENANCE.format("safetensors/total")
 _SKIPPED = "parameter count not recorded"
 
 
@@ -100,9 +101,9 @@ def test_the_originator_and_supplier_reach_the_model_metadata() -> None:
 @pytest.mark.parametrize(
     ("totals", "count", "field"),
     [
-        ({"safetensors_total": 7}, 7, "safetensors.total"),
-        ({"gguf_total": 9}, 9, "gguf.total"),  # a GGUF-only repository
-        ({"safetensors_total": 7, "gguf_total": 9}, 7, "safetensors.total"),
+        ({"safetensors_total": 7}, 7, "safetensors/total"),
+        ({"gguf_total": 9}, 9, "gguf/total"),  # a GGUF-only repository
+        ({"safetensors_total": 7, "gguf_total": 9}, 7, "safetensors/total"),
         # A stated Safetensors zero is no count, not a reason to try GGUF
         ({"safetensors_total": 0, "gguf_total": 9}, None, None),
     ],
@@ -120,7 +121,8 @@ def test_a_stated_count_is_recorded_with_its_source(
     assert meta.provenance.get(PARAMETER_COUNT_PROVENANCE_KEY) == (
         field and _COUNT_PROVENANCE.format(field)
     )
-    assert "extra_data" in meta.provenance  # the rest of the provenance stays
+    # The rest of the provenance stays
+    assert "extra_data.hf.sha" in meta.provenance
     assert not logged_warnings(caplog)
 
 
@@ -169,8 +171,6 @@ def test_a_rejected_count_warns_once_and_records_nothing(
 def test_the_owner_and_count_reach_the_sbom() -> None:
     # Depends on the model assembler writing `originatedBy`, `suppliedBy`
     # and the count.
-    # The default provenance detail is `minimal`: the Hub is a transparent
-    # source, so only an entry with a Method is shown.
     with _patch_hf_calls(hub_info={"author": "o", "sha": "x", "safetensors_total": 7}):
         graph = json.loads(generate_model_sbom("o/model"))["@graph"]
 
@@ -183,11 +183,11 @@ def test_the_owner_and_count_reach_the_sbom() -> None:
     assert {h["key"]: h["value"] for h in package["ai_hyperparameter"]}[
         "parameters"
     ] == "7"
-    # All three entries survive `minimal`: the count is a claim (second line).
+    # The three claims are on the one claim line, after the count's note.
     lines = package["comment"].split("\n")
-    assert lines[0] == PARAMETER_COUNT_NOTE
-    assert lines[2].startswith("Metadata provenance/2: ")
-    assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[2]
+    assert len(lines) == 2 and lines[0] == PARAMETER_COUNT_NOTE
+    assert lines[1].startswith("Metadata provenance/2: ")
+    assert f"{PARAMETER_COUNT_PROVENANCE_KEY}: {_ST_COUNT}" in lines[1]
     assert f"{ORIGINATORS_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
     assert f"{SUPPLIER_PROVENANCE_KEY}: {_OWNER_PROVENANCE}" in lines[1]
 

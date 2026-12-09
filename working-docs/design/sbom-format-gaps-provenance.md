@@ -129,7 +129,7 @@ ledger's.
   `swhid` holds the commit and repository in a typed form, not the folder
 - Proposal: a stated syntax for a version control download location, to
   SPDX
-- Evidence: [source.md](provenance-taxonomy/source.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
+- Evidence: [source.md](provenance-taxonomy/source-revision.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
 
 ### FG-25 A wheel's name has no one spelling
 

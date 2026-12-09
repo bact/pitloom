@@ -29,6 +29,7 @@ from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import GIT_MODEL, HF, MODEL_FILE, forward_options
+from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.model_target import MODEL, model_path_of
 from pitloom.extract.remote import (
@@ -168,7 +169,7 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "Git URL or a HF repo.",
     )
     model_parser.add_argument(
-        "target",
+        TARGET_ARGUMENT,
         type=str,
         help="A local AI model file (recognised by its content), a folder "
         "holding one model file, the http(s) URL of a model file or folder "

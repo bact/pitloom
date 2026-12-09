@@ -55,7 +55,7 @@ TAGS = [Tag("cp313", "cp313", "linux_x86_64"), Tag("py3", "none", "any")]
 #: A creation time, so two runs (and two surfaces) give the same bytes.
 CREATION = CreationMetadata(creation_datetime="2026-11-10T00:00:00Z")
 #: A field only the acquisition record writes.
-RECORD_FIELD = "sha256_declared"
+RECORD_FIELD = "download_location"
 #: ``pypi.org`` spelled with a trailing dot: read as ``pypi.org``.
 DOTTED = f"https://pypi.org./project/{NAME}/{VERSION}/"
 #: Each refused spelling of a PyPI-family host and the line refusing it.
@@ -190,7 +190,7 @@ def graph(sbom: str) -> list[dict[str, Any]]:
 
 def record_fields(sbom: str) -> list[dict[str, dict[str, str]]]:
     """The entries of each acquisition record Annotation in *sbom*: its
-    claim records (the digests) and its old entries, merged."""
+    claim records."""
     found = []
     for element in graph(sbom):
         if element.get("type") != "Annotation":
@@ -209,11 +209,10 @@ def the_record(sbom: str) -> dict[str, dict[str, str]]:
 
 
 def is_record_line(line: str) -> bool:
-    """True for a comment line of the acquisition record: either form (the
-    old entries, the claim strings of the digests)."""
+    """True for the comment line of the acquisition record."""
     read = read_provenance_comment_line(line)
     fields = {part.split(": ", 1)[0] for part in read.parts} if read else set()
-    return bool(fields & {RECORD_FIELD, "project_url"})
+    return RECORD_FIELD in fields
 
 
 def without_record(sbom: str) -> tuple[list[dict[str, Any]], int]:
