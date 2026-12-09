@@ -231,7 +231,8 @@ Each is this plan's, not ruled. Line numbers are as read that day.
 
 Read and left out, with the reason:
 
-- `core/document.py:36` (`_LEGACY_PLACEHOLDER = "UNKNOWN"`): a
+- `core/placeholder_words.py` (`_LEGACY_UNKNOWN = "UNKNOWN"`, until
+  2026-12-09 `core/document.py`'s `_LEGACY_PLACEHOLDER`): a
   placeholder of package metadata, not of provenance.
 - `over-cap` as a message code (75 lines in 38 files of `src`): the
   code stays, with a variant per setting (O-9, O-12); only the reason

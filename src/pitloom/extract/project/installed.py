@@ -32,6 +32,7 @@ from pathlib import Path
 from packaging.utils import canonicalize_name
 
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
@@ -317,7 +318,10 @@ def _parse_installed_metadata(
 
     if name_declared:
         provenance["name"] = core_metadata_entry("name", source)
-    if field_declared(msg, "Version"):
+    # A placeholder version (UNKNOWN) states none: not declared.
+    if is_placeholder_word("version", msg.get("Version")):
+        metadata.version_placeholder_files = (source.file,)
+    elif field_declared(msg, "Version"):
         # Collapse a declared-but-empty value to None, matching every
         # static producer's convention (`str(x) if x else None`) --
         # provenance still records it as declared either way.
@@ -372,11 +376,23 @@ def read_installed_metadata(
         if not quiet:
             _warn_unread(text, marker_path, marker_path.parent.parent)
         return None
-    msg = email.message_from_string(text)
-    return _parse_installed_metadata(msg, source)
+    return parse_marker_file(email.message_from_string(text), source, marker_path)
+
+
+def parse_marker_file(
+    msg: email.message.Message, source: CoreMetadataSource, marker_path: Path
+) -> ProjectMetadata:
+    """:func:`_parse_installed_metadata` of *msg*, read from *marker_path*,
+    which a placeholder version names
+    (:attr:`~pitloom.core.project.ProjectMetadata.version_placeholder_files`)."""
+    metadata = _parse_installed_metadata(msg, source)
+    if metadata.version_placeholder_files:
+        metadata.version_placeholder_files = (str(marker_path),)
+    return metadata
 
 
 __all__ = [
     "find_installed_metadata_candidate",
+    "parse_marker_file",
     "read_installed_metadata",
 ]

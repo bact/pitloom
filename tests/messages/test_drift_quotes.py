@@ -45,6 +45,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
         "environment-unreadable",
         "model-field-invalid",
         "project-unreadable",
+        "project-version-missing",
         "sbom-name-invalid",
         "wheel-name-conflict",
         "wheel-sbom-ambiguous",

@@ -79,6 +79,10 @@ and this project adheres to
   `fixed` ([#728])
 - A model reader's `[over-cap]` line takes its setting as a variant:
   `[over-cap/reader-model-limit]`, `[over-cap/reader-field-limit]` ([#728])
+- A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
+  metadata) is not one: another source's is written with no conflict ([#732])
+- With no other version, the SBOM has none, with one `INFO:`
+  `[project-version-missing]` naming the file ([#732])
 
 ### Fixed
 
@@ -101,6 +105,7 @@ and this project adheres to
 [#721]: https://github.com/bact/pitloom/pull/721
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
+[#732]: https://github.com/bact/pitloom/pull/732
 [#733]: https://github.com/bact/pitloom/pull/733
 
 ## [0.25.2] - 2026-12-03
