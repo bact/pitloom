@@ -71,11 +71,9 @@ def test_a_hostile_key_keeps_every_entry_a_claim(tmp_path: Path) -> None:
     (hostile,) = [k for k in statement["field"] if k.startswith("hyperparameter.")]
     location = statement["field"][hostile]["location"]
     # The control and the surrogate as escapes; the line feed as itself in
-    # the record (JSON escapes it). KNOWN DEFECT, inventory item S8 of
-    # wiring step 9: the pipe is written "/", so the pointer names the
-    # nested key a -> b, another address, until the lossless pipe (Q13).
-    known_defect_s8 = "config.json#/config/a/b\nc\\u001bd\\ud800e"
-    assert location == known_defect_s8
+    # the record (JSON escapes it), and the pipe as itself: the key a|b, not
+    # a nested a -> b (inventory item S8 of wiring step 9, Q13).
+    assert location == "config.json#/config/a|b\nc\\u001bd\\ud800e"
     assert not any("\ud800" <= ch <= "\udfff" or ch == "\x1b" for ch in location)
     (line,) = model["comment"].split("\n")
     assert line.startswith("Metadata provenance/2: ")
@@ -84,7 +82,7 @@ def test_a_hostile_key_keeps_every_entry_a_claim(tmp_path: Path) -> None:
     for entry in entries:
         _, _, text = entry.partition(": ")
         assert not cm.parse_claim_string(text, field="").problems, entry
-    assert "Location: config.json#/config/a/b\\u000ac\\u001bd\\ud800e |" in line
+    assert "Location: config.json#/config/a\\u007cb\\u000ac\\u001bd\\ud800e |" in line
     out = tmp_path / "sbom.json"
     out.write_text(sbom, encoding="utf-8")
     assert_spdx3_valid(out)

@@ -248,7 +248,7 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
     ]
     found = find_graph_credentials(graph)
     assert [f.pointer for f in found] == [
-        "/statement/legacy/declared_constraint/note",
+        "/statement/legacy/declared_constraint/note/0",
     ]
     # The comment states the same value: one finding, refused in either.
     assert found[0].value == note.removeprefix("Note: ")

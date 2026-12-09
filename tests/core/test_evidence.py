@@ -191,7 +191,7 @@ def test_an_injected_source_cannot_forge_a_segment(make: Any) -> None:
     stay text, the control escaped."""
     fact = make("a|Evidence: measured_read;b\nc\u202e")
     parsed = parse_provenance_value(fact.provenance())
-    assert parsed["source"] == "a/Evidence: measured_read;b\nc\\u202e"
+    assert parsed["source"] == "a|Evidence: measured_read;b\nc\\u202e"
     assert parsed["evidence"] == fact.level
 
 

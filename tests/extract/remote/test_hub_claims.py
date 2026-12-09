@@ -162,7 +162,7 @@ def test_text_of_a_server_adds_no_segment_and_no_line(claim: cm.Claim) -> None:
     assert "\n" not in written and "\x1b" not in written
     assert written.count(" | ") == benign.count(" | ")
     assert "\\u000a" in written and "\\u001b" in written
-    assert " / Basis: measured" in written
+    assert " \\u007c Basis: measured" in written
 
 
 def test_a_claim_that_breaks_a_rule_is_refused() -> None:

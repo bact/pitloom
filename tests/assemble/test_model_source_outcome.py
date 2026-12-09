@@ -195,11 +195,11 @@ def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
     (text,) = _statement(sbom)["source_outcome"]
     tail = f"Kind: artifact-content | Container: {_WHEEL} | Outcome: refused | "
     tail += "Reason: reader-not-run"
-    assert text == f"Source: demo/a/b;c\\u202e.gguf | {tail}"
+    assert text == f"Source: demo/a\\u007cb;c\\u202e.gguf | {tail}"
     comment = _model(sbom)["comment"]
     # One line of its own: a ``;`` separates nothing there.
     assert comment.endswith(
-        f"\nSource outcome/1: Source: demo/a/b;c\\u202e.gguf | {tail}"
+        f"\nSource outcome/1: Source: demo/a\\u007cb;c\\u202e.gguf | {tail}"
     )
     assert "\u202e" not in comment + text
 
@@ -393,7 +393,7 @@ def test_each_outcome_is_a_comment_line_of_its_own() -> None:
     assert comment == (
         "Metadata provenance: name: Source: Pitloom generator | "
         "Method: file_name_stem\n"
-        "Source outcome/1: Source: a/b\\u000ac.gguf | Kind: artifact-content | "
+        "Source outcome/1: Source: a\\u007cb\\u000ac.gguf | Kind: artifact-content | "
         "Outcome: refused | Reason: reader-not-run\n"
         "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
         "Outcome: refused | Reason: over-model-extract-size"

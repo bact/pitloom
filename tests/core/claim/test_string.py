@@ -215,8 +215,8 @@ _LONE = chr(0xDCFF)
 @pytest.mark.parametrize(
     ("value", "kept"),
     [
-        ("a | Source: forged", "a / Source: forged"),
-        ("a|b", "a/b"),
+        ("a | Source: forged", "a | Source: forged"),
+        ("a|b", "a|b"),
         ("KEY=VALUE x=1", "KEY=VALUE x=1"),
         (" lead", " lead"),
         ("trail ", "trail "),
@@ -336,6 +336,28 @@ def test_a_value_round_trips_through_the_string_exactly(
     assert claim_record(claim)["value"] == value
 
 
+#: Labels a claim must keep apart (as the old form's builders must).
+_HOSTILE_LABELS = [
+    "a|b", "a/b", "a" + _BS + "u007cb", "a%b", "a||b", "|", "a|", "|a",
+    "a: b", "a\nb", "a ", "\N{LATIN SMALL LETTER A WITH DIAERESIS}",
+]  # fmt: skip
+
+
+def test_hostile_labels_stay_apart_and_read_back() -> None:
+    """Each label: one string per label, as many segments as a clean
+    one's, one line, read back as given; the record holds it as given."""
+    written = []
+    for label in _HOSTILE_LABELS:
+        claim = Claim(field="f", source=SourceRef(label=label), basis="declared")
+        text = claim_string(claim)
+        written.append(text)
+        assert text.count("|") == 1 and "\n" not in text, label
+        parsed = parse_claim_string(text, field="f")
+        assert parsed.claim == claim and not parsed.problems, label
+        assert claim_record(claim)["source"] == label
+    assert len(set(written)) == len(_HOSTILE_LABELS)
+
+
 def test_a_line_feed_and_its_spelling_are_two_strings() -> None:
     """The escaping is injective: a real LF and the six characters of its
     escape are written apart."""
@@ -345,14 +367,18 @@ def test_a_line_feed_and_its_spelling_are_two_strings() -> None:
     assert claim_string(real) != claim_string(spelt)
 
 
-def test_a_bar_comes_back_as_a_slash() -> None:
-    """The sanitiser's ``|`` to ``/`` is the one change a round trip shows
-    for a plain value."""
-    claim = Claim(field="f", asserter="ai-agent", value="a|b")
-    text = claim_string(claim)
-    assert text == "Asserter: ai-agent | Value: a/b"
-    parsed = parse_claim_string(text, field="f")
-    assert (parsed.claim.value, parsed.problems) == ("a/b", ())
+def test_a_bar_and_a_slash_stay_apart() -> None:
+    """A ``|`` is written ``\\u007c`` and comes back as itself, apart from a
+    ``/`` and from the six characters of its escape."""
+    texts = {}
+    for value in ("a|b", "a/b", _BS + "u007c"):
+        claim = Claim(field="f", asserter="ai-agent", value=value)
+        texts[value] = claim_string(claim)
+        parsed = parse_claim_string(texts[value], field="f")
+        assert (parsed.claim.value, parsed.problems) == (value, ())
+        assert claim_record(claim)["value"] == value
+    assert texts["a|b"] == "Asserter: ai-agent | Value: a\\u007cb"
+    assert len(set(texts.values())) == 3
 
 
 def test_a_display_control_and_its_spelling_stay_apart() -> None:

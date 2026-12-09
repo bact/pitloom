@@ -451,7 +451,10 @@ def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
     [
         (None, "Source: config.json | File: https://h/o/m | Field: #/k"),
         (LegacySource("Hub"), "Source: Hub | Field: #/k"),
-        (LegacySource("Hub", "a | b"), "Source: Hub | File: a / b | Field: #/k"),
+        (
+            LegacySource("Hub", "a | b"),
+            "Source: Hub | File: a \\u007c b | Field: #/k",
+        ),
     ],
     ids=["claim", "label", "label-and-file"],
 )

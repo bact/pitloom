@@ -83,11 +83,9 @@ several keys of one file (a GGUF model's `originator`, from
 keys) is one claim whose location is the keys in the order read: a list
 in the record, joined by `, ` on the comment line.
 
-A key read from the file is written as it is, its line ends as escapes,
-like every value of a claim string; its `|` is written `/`, so in a JSON
-Pointer a key holding `|` reads as a path one level deeper (`a|b` as
-`a/b`), another address, until a later release writes the pipe without
-loss.
+A key read from the file is written as it is, its line ends and its `|`
+as escapes (`\u007c`), like every value of a claim string; the claim
+record holds it as read (`a|b`).
 
 The step-2 count of a CRFsuite model's parameters reads `FEAT.num` (a
 dot), the feature count `FEAT/num`: one field, two spellings, until that

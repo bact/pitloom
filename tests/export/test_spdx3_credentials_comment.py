@@ -141,18 +141,47 @@ def test_every_segment_of_a_provenance_entry_is_read() -> None:
     assert (found.pointer, found.value) == (f"/comment/{_FIELD}/value", _URL)
 
 
-def test_a_literal_escape_in_a_source_reads_back_as_its_character() -> None:
-    """The writer escapes ``;`` but not a backslash, so a source holding the
-    literal text of an escape cannot be told from an escaped ``;``: the
-    comment's value then differs from the annotation's (two fingerprints,
-    each refused); a credential is found in either."""
-    literal = "\\u003b"
-    dep = f"foo @ {_URL}{literal}"
+@pytest.mark.parametrize(
+    "tail", ["\\u003b", ";", "\\;"], ids=["literal", "semi", "both"]
+)
+def test_a_source_reads_back_as_the_annotations_value(tail: str) -> None:
+    """The entry's builder doubles a backslash and the comment's reader
+    passes an escaped one over, so a source holding the text of an escape
+    (``\\u003b``), a ``;`` or a backslash before a ``;`` reads back as the
+    annotation's value: one fingerprint, found in either."""
+    dep = f"foo @ {_URL}{tail}"
     in_comment = _one([{"spdxId": "urn:a", "comment": _comment(dep)}])
     in_annotation = _one([_annotation(dep)])
-    assert in_annotation.value == dep
-    assert in_comment.value == dep.replace(literal, ";")
-    assert in_comment.fingerprint != in_annotation.fingerprint
+    assert in_annotation.value == in_comment.value == dep
+    assert in_comment.fingerprint == in_annotation.fingerprint
+
+
+_AS_WRITTEN = "foo @ https://us\\u0020er:p@example.invalid/x"
+_READ_BACK = "foo @ https://user:pa|ss@example.invalid/x"
+
+
+@pytest.mark.parametrize(
+    ("note", "value"),
+    [
+        # An earlier Pitloom wrote the six characters as they were: read
+        # back they are a space, and only the text as written is a URL.
+        (_AS_WRITTEN, _AS_WRITTEN),
+        # Today's builder: only the text read back is the URL.
+        (provenance_note(_READ_BACK), _READ_BACK),
+    ],
+    ids=["as-written", "read-back"],
+)
+def test_a_comment_value_is_read_both_ways_and_found_once(
+    note: str, value: str
+) -> None:
+    """A value of today's form is checked as read back and as written; a
+    credential either way is one finding, of the text it is in."""
+    if not note.startswith("Note: "):
+        note = f"Note: {note}"
+    comment = f"{PROVENANCE_COMMENT_PREFIX}{_FIELD}: {note}"
+    found = _one([{"spdxId": "urn:a", "comment": comment}])
+    assert (found.pointer, found.value) == (_POINTER, value)
+    assert found.fingerprint == fingerprint(value)
 
 
 @pytest.mark.parametrize(

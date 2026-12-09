@@ -366,7 +366,12 @@
     },
     "kind": {"const": "fields"},
     "legacy": {
-      "additionalProperties": {"type": "object"},
+      "additionalProperties": {
+        "properties": {
+          "note": {"items": {"type": "string"}, "minItems": 1, "type": "array"}
+        },
+        "type": "object"
+      },
       "minProperties": 1,
       "type": "object"
     },
