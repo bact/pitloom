@@ -10,18 +10,21 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [summary.md](summary.md) (the model on one page),
 [README.md](README.md) (the full model: rules, keys, examples),
+[talk-questions.md](talk-questions.md) (likely questions and answers),
 [sbom-generator-field-notes](../../implementation/sbom-generator-field-notes/README.md)
-(the problems of slide 2).
+(some problems of slides 2a and 2b).
 
-A 20-minute slot: 12 minutes of talk (slides 1 to 8), then 8 minutes of
-questions. Backup slides B1 to B8 are for questions only. The talk
-starts from the problems Pitloom met, then shows three real cases:
-input, what Pitloom decided, output. Every example is copied from a page
-of this repository or a fixture, and the notes name it. Status is
-`origin/main` at 5bbe9e59 (2026-12-09). Nothing here is released. "In
-review" means an open pull request, not merged. A block marked "cut" or
-"wrapped" is cut with `...` or broken into lines for the slide; the full
-text is on the named page.
+20 minutes: 12 of talk, 8 of questions. With 2a and 2b, 9 slides:
+0.5, 1.25, 1.25, 1.5, 1.5, 2, 2, 1, 1 minutes. With 2a alone, 8 slides:
+0.5, 1.5, 1.5, 1.5, 2, 2, 1.5, 1.5. Each line of 2a and 2b has a source
+tag; the benchmark SBOM-MinBench has releases 0.1 (640 entries) and 0.2
+(5,773 subjects): 2a uses only 0.2, 2b only 0.1. Backups B1 to B8 are
+for questions. The talk goes from the problems Pitloom met to three
+real cases: input, decision, output, each copied from a named page or
+fixture. Status: `origin/main` at 5bbe9e59 (2026-12-09); nothing is
+released; "in review" is an open pull request. "Cut" or "wrapped" marks
+a block cut with `...` or broken into lines; the full text is on the
+named page.
 
 ## Slide 1: The provenance taxonomy of Pitloom
 
@@ -39,34 +42,97 @@ clearly what is built and what is only decided.
 
 Time: 0.5 min
 
-## Slide 2: The problem: an SBOM is full of decisions
+## Slide 2a: What goes wrong when you fill an SBOM
 
-What Pitloom met while writing SBOMs (one line each):
+In AI model files:
 
-- **Missing**: no GGUF key holds a parameter count; 11 dependencies name no SPDX licence in their metadata.
-- **Placeholder read as a value**: a Hub card's `license: N/A` became the licence text `N/A`.
-- **Whose statement?**: the Hub's parameter count was written like Pitloom's own sum.
-- **Silent absence**: over a size cap, "no hash" meant both "unknown" and "skipped on purpose".
-- **Hostile input**: a wheel is often someone else's; model formats are made for loading, not inspection.
-- **Facts in conflict**: a stated licence against the licence file: 0 to 10 conflicts in one `loom env` SBOM.
+- Nothing is stated: 450 of 1,744 Safetensors files carry no metadata at all. [benchmark 0.2, probe]
+- Stated, but not what the field means: all 343 ONNX files are named by a tool default. [benchmark 0.2, probe]
+- Someone else computed it: the Hub says 9.24 billion parameters; the file stores 2.03 billion. [paper]
+- Two sources, two answers: the organisation in a GGUF file is not the repository owner in 891 of 895. [benchmark 0.2, probe]
+- We could not, or would not, read it: 81 GGUF files over the safe limit; a 308-byte test file drove a loader past 5 GB. [benchmark 0.2, probe; paper]
 
-Notes: An SBOM looks like a list of facts. But each fact is a decision.
-These six problems are real; they are in our field notes. First, data
-is missing: a GGUF file has no key for the parameter count, so we must
-compute it. Of 11 installed dependencies with no usable licence in their
-metadata, the licence files identified 8. Second, a placeholder is not a
-value: `N/A` on a model card was written as a licence. Third, who says
-it: the Hub counts parameters, and we wrote that count with the same
-method word as our own count. Fourth, an absence with no reason: over a
-size limit the hash was just missing. Fifth, hostile input: a wheel in
-CI may come from anyone, and a pickle file can run code. Sixth,
-conflicts: when dependency licences became declared, one environment
-SBOM went from 0 to 10 licence conflicts. Sources (field notes):
-model-file-metadata.md; dependency-licences-declared-and-concluded.md,
-sections 1 and 3; evidence-levels-and-provenance-of-absence.md, section
-1; ai-model-scan-security-lessons.md, section 1.
+Each needs a different answer in the record.
 
-Time: 1.5 min
+Notes: An SBOM looks like a list of facts. But each fact is a decision,
+and the input is often poor. These five come from real files. First,
+nothing is stated: 450 Safetensors files have no metadata, and 1,168
+more state only their format. Second, something is stated, but it means
+something else: every ONNX file we read is named `main_graph` (276),
+`torch_jit` (55) or `merged` (12), the defaults of the export tools. In
+one SBOM two different models were both called `torch-jit-export`.
+Third, someone else computed it: for a 4-bit model the Hub counts each
+packed integer as eight weights. Fourth, two sources name two parties:
+the file often names the maker of an original or base model; the Hub
+names the account that uploads the file.
+The most frequent value is `Unsloth`. Fifth, we could not or would not
+read it. Pitloom 0.24.0 refused 81 Gemma 4 GGUF headers over its limit
+of 1,000,000 elements, so it read no header field (fixed in 0.25.0,
+#517). And a 308-byte fastText file, a test file we built, drove the
+native loader past 5 GB. We built such files to test; we did not meet
+them in the wild. One more honest fact: licence conflicts are rare,
+1 subject in 5,773 (benchmark 0.2, data card status table).
+
+The answer per line, as a taxonomy page backs it: (1) silence: an
+`unavailable` source leaves no record (basis.md, "Outcome of a
+source"; value strength `absent`, value-strength.md); (2) source and
+location: the claim names the file and the key; dropping a known
+default is the reader's job, not provenance's; (3) `Asserter:
+other-party`, `Basis: detected` (README, worked example "Parameter
+total the Hub reports"); (4) two claims, each with its source, and a
+conflict record where both are for one field (conflict.md); (5) a
+source outcome with a reason (basis.md, "Outcome of a source";
+reason.md; #705).
+
+Sources: SBOM-MinBench `docs/data-card-probes.md`, "Model-file
+headers" (release 0.2, Pitloom 0.24.0 readers), findings 1, 3, 6 and
+"Limits" (1, 2, 4, the 81 files); its `docs/data-card.md` status table
+(release 0.2: conflicts); field notes, model-file-metadata.md
+(`torch-jit-export`); the paper draft, "Storage, not the model" (3) and
+"The file gives identity but must be parsed" (the 308-byte file).
+
+Time: 1.25 min (1.5 without slide 2b)
+
+## Slide 2b: And in ordinary packages too
+
+Skippable: the talk loses no step of its argument without it.
+
+- A placeholder written as a value: a card's `N/A` became a licence; 95 of 1,733 licence strings are empty or placeholders. [field notes; benchmark 0.1]
+- Wrong identity from a lookup by name: every setuptools 82-84 wheel was reported as `zipp 3.23.0`. [field notes]
+- A stand-in taken for the content: an unpulled Git LFS pointer recorded as the licence text. [field notes]
+- Changed on the way: 379 of 1,627 licence values were respelled. [benchmark 0.1]
+- A library's default read as the file's value: fastText trained with `lr` 0.77 reads back 0.05. [field notes; paper]
+- Agreement that is only a copy: 465 of 535 licence answers (87%) rest on one origin. [benchmark 0.1]
+
+Three have an answer in the record; three need a better reader or more independent sources.
+
+Notes: The same happens in ordinary packages. A placeholder like `N/A`
+is not a licence. A wheel reader took the metadata of a library
+vendored inside setuptools; and a dependency given as `name @ URL` once
+took the licence PyPI has for that name. A Git LFS pointer file, not
+pulled, was read as the licence. Many licence values need respelling
+before they are identifiers. A fastText loader returns its own default
+learning rate, not the one the model was trained with. And when two
+registries agree, often one only copies the other.
+
+The answer per line: (1) value strength `placeholder`
+(value-strength.md); (2) not solved by provenance: the reader must take
+the wheel's own metadata (fixed in the reader); (3) `Kind: pointer`
+(source.md) and the reason `lfs-pointer` (reason.md); (4) `Change:
+respelled` (change.md); (5) not solved by provenance: a reader records
+what the file stores; (6) not solved by provenance: it needs
+independent sources.
+
+Sources: field notes: model-file-metadata.md (1, 5),
+name-keyed-lookups-and-direct-references.md (2),
+post-publish-verification-of-a-release.md section 2 (3);
+ai-model-scan-security-lessons-transparency-and-correctness.md (2); the
+paper draft, "The library's default, not the file's value" (5);
+SBOM-MinBench `paper/numbers.tex`, release 0.1 (640 entries):
+`nLicEmptyOrPlaceholder` (1), `nTrailRespelled` (4), `nLicenseOneOrigin`
+465 and `nLicenseMultiOrigin` 70 (6).
+
+Time: 1.25 min
 
 ## Slide 3: What a reader cannot see
 
@@ -252,7 +318,7 @@ puts it in an SBOM yet. Sources: wiring-step-7/agreement-conflict.md,
 "Two cases run at site 1" (a scratch case, run at 00c1801);
 conflict.md, the `conflict/2` sketch (its values are an illustration).
 
-Time: 1.5 min
+Time: 1 min (1.5 without slide 2b)
 
 ## Slide 8: Principles and status
 
@@ -277,7 +343,7 @@ dependencies and remote routes, and the rest of the licence writers.
 Decided, not built: licence output, the conflict record in SBOMs, the
 reason class, and the final switch. Nothing is released yet. Thank you.
 
-Time: 1.5 min
+Time: 1 min (1.5 without slide 2b)
 
 ## Backup slide B1: Who against how
 
@@ -422,77 +488,13 @@ own configuration, kind `config`. Through the library the kind is
 tests of PR 715 (a fixture model, `acme/model`), not from a corpus run.
 Source: wiring-step-6/claim-form-report.md on the branch of PR 715.
 
-## Likely questions
-
-1. **How does this relate to SPDX 3 fields and to CycloneDX evidence?**
-   In SPDX 3 the claims travel in an `Annotation` and the element's
-   `comment`, because SPDX 3.0.1 has no property for the provenance of
-   one field; the gaps are in a ledger. A draft SSSOM mapping in this
-   folder (`mappings/pitloom-provenance.sssom.tsv`, placeholder
-   CycloneDX identifiers) relates method classes and basis values to
-   CycloneDX `technique` and `confidence`, as read from the 1.7 schema;
-   the exact fit is to verify, and Pitloom writes no CycloneDX.
-2. **What does it cost in SBOM size?** For the GGUF example, both forms
-   at full detail plus the run record add 1626 bytes, 15 % over the old
-   output; a refused model file adds 364 bytes. No corpus was measured,
-   and the default detail level `minimal` drops a plain declared entry
-   of the originator.
-3. **Who decides the closed lists?** The project owner rules each term,
-   with a date, and before the release one ledger of every written name
-   is signed off. After the release a new word keeps the schema version,
-   while a new or changed key is a new version.
-4. **Can other tools adopt it?** The values are format-neutral, with no
-   tool or format name in a value, and the class names are to be
-   published as terms. Whether any other tool writes it today is not
-   known to us; that is to verify.
-5. **What is released today?** Nothing: release 0.25.2 writes the old
-   vocabulary, and no release is cut from `main` before step 9. The
-   first release with the new form is planned as 0.26.0.
-6. **How are conflicts graded?** A pair of claims for one slot is
-   `compatible` if both can be true, `incompatible` if each excludes the
-   other; for a licence a closed test of two cases decides. The grade is
-   not licence compatibility in the legal sense. The typed record is
-   built in code (PR 714); no SBOM holds it yet.
-7. **Why a reason class?** A reader can act on six classes (fault,
-   limit, policy, denied, reference, unable) without knowing every
-   reason, and an older reader that skips a new reason word still
-   understands its class. The class is ruled and not built; the names
-   were ruled 2026-12-09, recorded in PR 715.
-8. **Is there backward compatibility?** No: by the owner's ruling no code
-   reads any old form of a provenance annotation; old forms pass a merge
-   as text. Every schema version restarts at 1 in the release.
-9. **Why is Reason a facet, and not part of Basis?** It answers its own
-   question: why is a value missing or partial? And it is written where
-   no basis exists: a source outcome has a reason, but no value and so
-   no basis. The owner ruled it the sixth facet on 2026-12-09.
-10. **What about a value the user typed?** It is a claim of the SBOM
-    author: kind `config`, `Asserter: sbom-author`, `Basis: declared`
-    (backup B8). Ruled 2026-12-09; in review, PR 715.
-11. **How do you know nothing was lost?** A sweep runs the base tree and
-    the new tree over the same inputs and compares the SBOMs. Every
-    difference must fall in a named class; zero may stay unexplained.
-    For project metadata: 89 inputs, 1250 differences, none
-    unexplained. A sweep proves only what it recorded: no loss that was
-    not ruled, and the same source. The facets themselves are proved by
-    tests with literal strings, which fail on the base tree.
-12. **What is not done?** The licence output and the conflict record in
-    SBOMs; the reason class; the final switch, which removes the old
-    form; the release. The remote routes change is held for its sweep,
-    a mutation pass and manual checks.
-
 ## Not checked
 
-- The CycloneDX facts (answer 1) are as read in
-  [vocabularies-considered-sbom.md](vocabularies-considered-sbom.md),
-  not read again in the specification.
-- Backup B1: the paper example is from the README text, not from a
-  measured input; the layout of every new string there is an
-  illustration.
-- The size figures (answer 2) are from two runs of
-  [flip-example.md](wiring-step-2/flip-example.md), one model each.
-- Slide 2: each line is as the field notes state it, not run again
-  here. Slide 5's two-file case and slide 7's case are scratch inputs,
-  not in the repository; their pages give the output, not the input
-  files.
-- The status of the open pull requests (715, 717, 719, 721) is as their
-  branches and the coordinator stated it on 2026-12-09.
+- Slides 2a and 2b: each number was found by `grep` in the named file
+  on 2026-12-09 and not computed again here. The benchmark's numbers
+  are of its repository as read that day (`sbomminbench-private`), the
+  paper's of `llmsc2027-model-file-metadata.tex` in the paper repository.
+- Backup B1: the strings of the README worked examples are illustrations.
+- Slide 5's two-file case and slide 7's case are scratch inputs, not in
+  the repository; their pages give the output, not the input files.
+- Open PRs 715, 717, 719, 721: status as their branches show it.
