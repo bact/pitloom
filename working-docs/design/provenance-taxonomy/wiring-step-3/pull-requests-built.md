@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (not merged)
+# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (726, not merged)
 
 See also: [pull-requests.md](pull-requests.md) (the plan these sections
 report on, split from it to keep it within its size),
@@ -186,7 +186,7 @@ project, wheel and merge cases; Windows and macOS.
 
 ## Built: PR 3.5 (2026-12-09)
 
-Not merged. Base `main` 5700b2e.
+Pull request 726, not merged. Base `main` 5700b2e.
 
 - `_onnx_type_of_model` (`extract/ai_model/onnx.py`) returns no type
   unless a node of the top-level graph has the domain `ai.onnx.ml` and
