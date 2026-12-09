@@ -34,6 +34,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.embed import embed_wheel_sbom
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract.project.reader import read_project
@@ -101,9 +102,26 @@ def _project(tmp_path: Path, files: dict[str, bytes]) -> Path:
     return project
 
 
-def _wheel(tmp_path: Path, files: dict[str, bytes], folder: str) -> Path:
-    licences = {f"{folder}{name}": data for name, data in files.items()}
-    return write_wheel(tmp_path, _METADATA, "1.0.0", licences)
+#: A ``WHEEL`` whose tags, with the ``METADATA``, give the wheel's
+#: canonical name, which its provenance names.
+_WHEEL_FILE = b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+
+
+def _wheel(
+    tmp_path: Path,
+    files: dict[str, bytes],
+    folder: str,
+    *,
+    tagged: bool = True,
+    metadata: str = _METADATA,
+) -> Path:
+    """A ``demo`` wheel with the licence *files* in *folder* of its
+    ``.dist-info``; with no ``WHEEL`` (so no canonical name) unless
+    *tagged*."""
+    members = {f"{folder}{name}": data for name, data in files.items()}
+    if tagged:
+        members["WHEEL"] = _WHEEL_FILE
+    return write_wheel(tmp_path, metadata, "1.0.0", members)
 
 
 def _embedded(wheel: Path) -> str:
@@ -207,6 +225,66 @@ def test_copyright_text_on_every_route(
     # The hook route logs unconfigured (caplog), the others on stderr.
     logged = capsys.readouterr().err + caplog.text
     assert (over_cap in logged) is (case == "over-cap")
+
+
+#: The project's claims in full, so each names its container.
+_FULL = '[tool.pitloom.provenance]\nformat = "annotation"\ndetail = "full"\n'
+_DECLARED = (
+    "License-Expression: BSD-3-Clause\nLicense-File: LICENSE\n"
+    "Requires-Dist: packaging>=20\nSummary: s\n"
+)
+
+
+def _containers(node: object, out: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Every ``(key, archive)`` a provenance statement names: a claim's
+    ``container``, an entry's ``file``."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("container", "file") and isinstance(value, str):
+                out.append((key, value))
+            _containers(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            _containers(value, out)
+    return out
+
+
+@pytest.mark.parametrize("tagged", [True, False], ids=["canonical", "no-wheel-file"])
+@pytest.mark.parametrize("route", ["bare-wheel", "cli-embed", "lib-embed"])
+def test_every_entry_of_a_wheel_names_one_container(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str, tagged: bool
+) -> None:
+    """Metadata claims, licence, copyright and dependency entries of one
+    wheel name it alike: the canonical name its ``METADATA`` and ``WHEEL``
+    give, else the kind word ``wheel``; never the file name as given."""
+    files = {"LICENSE": _BSD.encode("utf-8")}
+    given = _wheel(
+        tmp_path, files, "licenses/", tagged=tagged, metadata=_METADATA + _DECLARED
+    )
+    wheel = given.rename(tmp_path / "renamed-9-py3-none-any.whl")
+    if route == "bare-wheel":
+        full = ProvenanceConfig(format="annotation", detail="full")
+        sbom = generate_wheel_sbom(wheel, creation_metadata=CREATED, provenance=full)
+    else:
+        project = _project(tmp_path, files)
+        pyproject = project / "pyproject.toml"
+        declared = 'license = "BSD-3-Clause"\ndependencies = ["packaging>=20"]\n'
+        pyproject.write_text(_PYPROJECT + declared + _FULL, encoding="utf-8")
+        if route == "cli-embed":
+            argv = ["loom", "embed-wheel", str(wheel), "--project-dir", str(project)]
+            monkeypatch.setattr(sys, "argv", argv)
+            assert __main__.main() == 0
+        else:
+            embed_wheel_sbom(wheel, project_dir=project, creation_metadata=CREATED)
+        sbom = _embedded(wheel)
+    found: list[tuple[str, str]] = []
+    for element in json.loads(sbom)["@graph"]:
+        if element["type"] == "Annotation":
+            _containers(json.loads(element["statement"]), found)
+    expected = given.name if tagged else "wheel"
+    assert {name for _, name in found} == {expected}
+    # Claims and entries both: the claim form and today's form agree.
+    assert {key for key, _ in found} == {"container", "file"}
 
 
 #: Neither on Windows (no POSIX mode bits) nor as root (reads anyway).

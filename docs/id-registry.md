@@ -114,8 +114,8 @@ Exceptions:
   `WARNING:`. `loom id import` skips every key held by several elements, with
   one `INFO: ID registry: not imported (name held by several elements): <type>
   '<key>', ... [registry-key-ambiguous]` line.
-- A `project` run of a project with a dynamic version states `unknown` and so
-  keys its own package by name alone; a wheel or hook run of it states the
+- A `project` run of a project with a dynamic version it cannot read states
+  no version and so keys its own package by name alone; a wheel or hook run of it states the
   version: the two give that package two ids.
 - A self-referencing extra, or a bundled library named like the project or a
   dependency, never reads the registry and silently gets its own id; runs

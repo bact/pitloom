@@ -33,10 +33,10 @@ def _run(seed: str, *args: str) -> str:
     ("args", "listed"),
     [
         (("--help",), "{auto,extension,magika}"),
-        (("--content-type-method", "bogus"), "'auto', 'extension', 'magika'"),
+        (("--content-type-detector", "bogus"), "'auto', 'extension', 'magika'"),
         (("--creator-type", "bogus"), None),
     ],
-    ids=["help", "content-type-method-error", "creator-type-error"],
+    ids=["help", "content-type-detector-error", "creator-type-error"],
 )
 def test_choices_do_not_depend_on_the_hash_seed(
     args: tuple[str, ...], listed: str | None

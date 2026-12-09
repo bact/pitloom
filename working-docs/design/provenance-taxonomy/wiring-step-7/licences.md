@@ -19,7 +19,20 @@ step table and the rule of the steps),
 [handover-0-25-2.md](../handover-0-25-2.md) and
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
 
-Status (2026-12-09): a plan, nothing built; the owner answered all
+Status (2026-12-09): part of PR 7.0 and part of PR 7.1 built in one
+pull request, not merged; the rest is a plan. Built:
+
+- PR 7.0: items 1 and 2, and of item 3 the statement's path only. Not
+  built: the other two points of item 3 (the stable order, the
+  comparison by canonical id), item 4 (`agrees`), item 5 (the sweep).
+- PR 7.1: 7 of the 15 writers of this step (W2, W3, W8, W9, W10, W11,
+  W20) and the copyright notices. Not built: W1, W4, W5, W6, W7, W13,
+  W14, W21, and the form of W18 and W19.
+
+What was left out, why, and where the code differs from this plan:
+[typed-claims-built.md](typed-claims-built.md), which also holds one
+question open for the owner (the `Tool` of a match when LicenseID's
+version cannot be read). The owner answered all
 seven questions on 2026-12-09 and the plan follows the answers.
 Written on `main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in

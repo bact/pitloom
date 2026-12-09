@@ -47,9 +47,8 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
 
     assert metadata.name == "deployed-environment"
     assert returned_tree == tree
-    assert "pipdeptree" not in metadata.provenance["name"]
-    assert "Pitloom generator" in metadata.provenance["name"]
-    assert "pipdeptree" not in metadata.provenance["version"]
+    for field in ("name", "version", "description"):
+        assert metadata.provenance[field] == "stand-in-root"
     assert metadata.provenance["dependencies"] == "Source: pipdeptree"
 
 

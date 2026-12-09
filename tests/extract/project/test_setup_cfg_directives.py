@@ -348,7 +348,12 @@ def test_a_version_file_is_read_only_inside_the_project_and_under_the_cap(
 
 
 _ATTR = "pitloom.extract.project._setup_cfg_directives:resolve_attr_directive"
-_NINE = ("9", "Source: m.py | Method: attr_directive")
+_NINE = (
+    "9",
+    "Source: m.py | Kind: package-file | Location: __version__ | "
+    "Asserter: originator | Method: parsed | Technique: module-attribute | "
+    "Basis: declared",
+)
 
 
 @pytest.mark.parametrize(

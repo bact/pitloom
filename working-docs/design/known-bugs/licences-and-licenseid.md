@@ -45,6 +45,16 @@ entries come first; fixed entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **An empty `project.license` table gives the object's `repr` as
+  the licence (S).** `_resolve_license_hint`
+  (`extract/project/_pyproject_license.py`) ends in `str(license_obj)`
+  for an object with no text and no file read, so
+  `stated_pyproject_license(License(text="", file=None), [], None)`
+  returns `"License(text='', file=None)"` as the licence, with no
+  entry. Same on `main`. Not checked: whether `pyproject-metadata`
+  hands such an object over for a real `pyproject.toml`. The test of
+  the case holds only that no entry is written.
+  *Found 2026-12-09, #709 review.*
 - [ ] **Hugging Face and classifier names state no licence to detection
   (S).** `huggingface_fetch` and `stated_license()` call
   `detect_license_from_text` without `stated=`, so a repo `LICENSE` with a

@@ -146,9 +146,10 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
-    # extract/_wheel_container.py warns with its own Cap of it (wheel-name).
+    # extract/_wheel_container.py and extract/_sdist_container.py warn with
+    # their own Cap of it (wheel-name, sdist-name).
     "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (
-        "warned by its caller, the wheel scan"
+        "warned by its callers, the wheel and sdist containers"
     ),
     "core/wheel_canonical_name.py:_MAX_TAGS": (
         "a format rule: more tags give no canonical name, the kind word"

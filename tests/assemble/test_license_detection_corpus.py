@@ -28,6 +28,7 @@ from pitloom.extract._license import (
     stated_text_agrees,
 )
 from pitloom.extract._license_detect import LicenseCandidate
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_rules import SINGLE_TEXT, STATED_AGREES, TEXT_VARIANT
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
@@ -321,6 +322,7 @@ _SEVERAL_FILES = (
 )
 _SEVERAL_IDS = ("matched", "unmatched")
 _MIT_FILE = "RapidFuzz-3.14.5-LICENSE"
+_CODEMETA = "codemeta.json"
 
 
 @pytest.mark.parametrize("several", _SEVERAL_FILES, ids=_SEVERAL_IDS)
@@ -339,7 +341,7 @@ def test_a_file_of_several_licence_texts_ends_the_search(
     files = (several, _MIT_FILE) if first else (_MIT_FILE, several)
     candidates = [
         LicenseCandidate(
-            (_CORPUS / name).read_bytes().decode("utf-8"), f"Source: {name}", name
+            (_CORPUS / name).read_bytes().decode("utf-8"), file_origin(name), name
         )
         for name in files
     ]
@@ -352,8 +354,10 @@ def test_a_stated_id_before_a_file_of_several_texts_still_wins() -> None:
     text = (_CORPUS / _SEVERAL_FILES[0]).read_bytes().decode("utf-8")
     found = license_from_candidates(
         [
-            LicenseCandidate("Apache-2.0", "Source: codemeta.json", "codemeta.json"),
-            LicenseCandidate(text, "Source: LICENSE", "LICENSE"),
+            LicenseCandidate(
+                "Apache-2.0", file_origin("codemeta.json"), "codemeta.json"
+            ),
+            LicenseCandidate(text, file_origin("LICENSE"), "LICENSE"),
         ]
     )
     assert found == ("Apache-2.0", "Source: codemeta.json | Rule: stated-in-file")

@@ -166,7 +166,7 @@ def _resolve_remote_authors_file(
     repo_url: str,
     filename: str,
     offline: bool,
-    content_type_method: str,
+    content_type_detector: str,
 ) -> tuple[str, str | None, str | None]:
     """Resolve the URL locator and content type for a remote authors file."""
     base_url = repo_url[:-4] if repo_url.endswith(".git") else repo_url
@@ -194,7 +194,7 @@ def _resolve_remote_authors_file(
 
     # A host of another scheme (an ssh:// GitLab URL) is not fetched.
     fetchable = raw_url.startswith(("http://", "https://"))
-    if offline or content_type_method == "extension" or not fetchable:
+    if offline or content_type_detector == "extension" or not fetchable:
         ctype, _ = guess_content_type(b"", filename, method="extension")
         return locator, ctype, None
 
@@ -202,7 +202,7 @@ def _resolve_remote_authors_file(
         req = urllib.request.Request(raw_url, headers={"User-Agent": "pitloom"})
         with urllib.request.urlopen(req, timeout=5) as res:  # nosec B310
             content = res.read(1024 * 64)
-        ctype, _ = guess_content_type(content, filename, method=content_type_method)
+        ctype, _ = guess_content_type(content, filename, method=content_type_detector)
         return (
             locator,
             ctype,
@@ -227,7 +227,7 @@ def get_or_create_originator_agent(
     package_name: str | None = None,
     *,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
 ) -> tuple[str, str | None]:
     """Get or create an Agent for a dependency's originator, deduped by
     :func:`~pitloom.export.spdx3_json.agent_key` so packages sharing an
@@ -266,7 +266,7 @@ def get_or_create_originator_agent(
         filename = match.group(1) if match else "AUTHORS"
 
         locator, ctype, fetched_text = _resolve_remote_authors_file(
-            repo_url, filename, offline, content_type_method
+            repo_url, filename, offline, content_type_detector
         )
 
         ref_kwargs: dict[str, Any] = {
@@ -300,7 +300,7 @@ def _collect_originator_agents(
     exporter: Spdx3JsonExporter,
     repo_url: str | None,
     offline: bool,
-    content_type_method: str,
+    content_type_detector: str,
 ) -> list[str]:
     """Create originator agents and append attribution texts."""
     originator_ids = []
@@ -317,7 +317,7 @@ def _collect_originator_agents(
             repo_url=repo_url,
             package_name=dep_package.name,
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
         )
         originator_ids.append(agent_id)
         if attribution_text:
@@ -380,7 +380,7 @@ def _apply_originator(
     encoder: ProvenanceEncoder | None = None,
     author_claim: cm.Claim | None = None,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
 ) -> bool:
     """Set ``originatedBy`` to a list of Agent(s) built from *originators*.
     Returns whether it was set."""
@@ -396,7 +396,7 @@ def _apply_originator(
         exporter,
         repo_url,
         offline,
-        content_type_method,
+        content_type_detector,
     )
     if not originator_ids:
         return False

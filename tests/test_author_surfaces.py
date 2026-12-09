@@ -302,6 +302,11 @@ def test_adopt_project_authors_with_provenance(
         _DECLARED if adopted else ["W"]
     )
     assert metadata.provenance["authors"] == (
-        "Source: pyproject.toml | Field: project.authors" if adopted else wheel_source
+        (
+            "Source: pyproject.toml | Kind: manifest | Location: project.authors | "
+            "Asserter: originator | Basis: declared"
+        )
+        if adopted
+        else wheel_source
     )
     assert len(caplog.records) == (0 if adopted else 1)

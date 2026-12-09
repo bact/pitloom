@@ -107,7 +107,7 @@ from pitloom.extract.project._poetry_fields import (
 from pitloom.extract.project._pyproject_fields import (
     PYPROJECT,
     pyproject_entry,
-    pyproject_keys_entry,
+    pyproject_urls_entry,
 )
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
@@ -119,8 +119,19 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-#: The provenance of authors read from ``[tool.poetry].authors``.
-POETRY_AUTHORS_SOURCE = pyproject_entry("authors", "tool.poetry.authors")
+#: Each ``[tool.poetry]`` URL key, and the label Pitloom gives its URL.
+_POETRY_URL_KEYS = (
+    ("homepage", "Homepage"),
+    ("repository", "Repository"),
+    ("documentation", "Documentation"),
+)
+
+
+def poetry_authors_entry(container: str | None = None) -> str:
+    """The entry of authors read from ``[tool.poetry].authors`` (of the
+    ``pyproject.toml`` in the archive *container*, when given)."""
+    return pyproject_entry("authors", "tool.poetry.authors", container)
+
 
 # Matches "Name <email>", "Name", or "<email>"
 _AUTHOR_RE = re.compile(r"^(?P<name>[^<]*?)\s*(?:<(?P<email>[^>]+)>)?$")
@@ -298,14 +309,16 @@ def _build_poetry_provenance(
     # silently fill in from a lower-priority source, the same None-vs-[]
     # distinction pyproject.py's [project]-table path already applies.
     if field_declared(poetry, "authors"):
-        prov["authors"] = POETRY_AUTHORS_SOURCE
-    if any(
-        field_declared(poetry, key)
-        for key in ("homepage", "repository", "documentation")
-    ):
-        prov["urls"] = pyproject_keys_entry(
-            "urls", "tool.poetry.homepage/repository/documentation"
-        )
+        prov["authors"] = poetry_authors_entry()
+    declared = [key for key, _ in _POETRY_URL_KEYS if field_declared(poetry, key)]
+    if declared:
+        urls = _parse_poetry_urls(poetry)
+        keys = {
+            label: f"tool.poetry.{key}"
+            for key, label in _POETRY_URL_KEYS
+            if label in urls
+        }
+        prov["urls"] = pyproject_urls_entry(f"tool.poetry.{declared[0]}", keys)
     origin = _dependencies_origin(poetry)
     if origin is not None:
         # In place, so the provenance keeps its order; the origin is
@@ -333,11 +346,7 @@ def _parse_poetry_readme(readme_raw: str | list[str] | None) -> str | None:
 def _parse_poetry_urls(poetry: dict[str, Any]) -> dict[str, str]:
     """Collect ``homepage``/``repository``/``documentation`` into a URL dict."""
     urls: dict[str, str] = {}
-    for toml_key, label in (
-        ("homepage", "Homepage"),
-        ("repository", "Repository"),
-        ("documentation", "Documentation"),
-    ):
+    for toml_key, label in _POETRY_URL_KEYS:
         val = poetry.get(toml_key)
         if isinstance(val, str) and val.strip():
             urls[label] = val.strip()

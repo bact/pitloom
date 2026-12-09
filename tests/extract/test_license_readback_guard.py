@@ -48,4 +48,4 @@ def test_a_recorded_expression_reads_back_as_itself(raw: str) -> None:
     assert again.expression == got.value
     assert not again.decided
     assert not again.expansions
-    assert tag_license_normalization("P", got.value, again.expression) == "P"
+    assert tag_license_normalization("P", got.value, again.expression, again) == "P"

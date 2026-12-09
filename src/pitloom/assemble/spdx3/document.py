@@ -55,6 +55,7 @@ from pitloom.assemble.spdx3._document_model import (
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
+from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
@@ -142,7 +143,7 @@ def build(
     provenance: ProvenanceConfig | None = None,
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     identity_info_due: Callable[[], bool] | None = None,
     run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
@@ -163,7 +164,7 @@ def build(
     is the ``software_SbomType`` of the ``software_Sbom`` element. *registry*
     supplies stable ids; *provenance* defaults to
     :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
-    *content_type_method* reaches each dependency's originator enrichment.
+    *content_type_detector* reaches each dependency's originator enrichment.
     *identity_info_due* is called before the unknown-identity ``INFO:``
     (given with a *registry*) and returns whether to log it, so a batch logs
     it once. ``doc.acquisition`` (a downloaded archive) adds one provenance
@@ -254,7 +255,7 @@ def build(
             info_identity_unknown()
     emit_provenance(
         subject=main_package,
-        provenance=metadata.provenance,
+        provenance=held_project_provenance(metadata, main_package),
         creation_info=spdx_ci,
         doc_name=metadata.name,
         doc_uuid=doc_uuid,
@@ -303,7 +304,7 @@ def build(
             offline=offline,
             provenance_config=prov_cfg,
             encoder=encoder,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             release_info_cache=release_info_cache,
             locked_versions=locked_versions,
             locked_provenance=groups.locked_provenance,
@@ -326,7 +327,7 @@ def build(
                 offline=offline,
                 provenance_config=prov_cfg,
                 encoder=encoder,
-                content_type_method=content_type_method,
+                content_type_detector=content_type_detector,
                 release_info_cache=release_info_cache,
                 completeness=_locked_dependencies_completeness(metadata),
                 locked_hashes=metadata.locked_dependency_hashes,

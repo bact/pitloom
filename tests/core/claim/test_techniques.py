@@ -35,7 +35,14 @@ _BASIS_WORDS = {"detected", "declared", "inferred", "measured"}
 #: The registry of method.md, "Techniques", by class (the page's names).
 _PAGE = {
     "read": ["file-directive", "pointer-oid", "stated-length"],
-    "parsed": ["module-attribute", "list-split", "copyright-lines", "url-path"],
+    "parsed": [
+        "module-attribute",
+        "module-docstring",
+        "call-keyword",
+        "list-split",
+        "copyright-lines",
+        "url-path",
+    ],
     "matched": ["license-text", "content-type"],
     "derived": [
         "content-hash",
@@ -53,6 +60,7 @@ _PAGE = {
         "file-extension",
         "format-implied",
         "label-summary",
+        "vcs-tag",
         "stand-in-root",
     ],
 }
@@ -118,7 +126,7 @@ def test_technique_class(name: str, expected: str | None) -> None:
 
 def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None:
     parsed = techniques_of_class("parsed")
-    assert [t.name for t in parsed][:4] == _PAGE["parsed"]
+    assert [t.name for t in parsed][:6] == _PAGE["parsed"]
     assert all(t.method_class == "parsed" for t in parsed)
     assert not techniques_of_class("nope")
 

@@ -78,51 +78,36 @@ def test_reconcile_installed_not_declared_leaves_static_untouched(
     assert merged.field_conflicts == {}
 
 
-def test_reconcile_requires_python_conflict(tmp_path: Path) -> None:
-    static = static_metadata(requires_python=">=3.9")
-    static.provenance["requires_python"] = "Source: pyproject.toml"
-    installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python=">=3.8")
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
-
-    merged = reconcile_installed_metadata(static, installed, tmp_path)
-
-    assert merged.requires_python == ">=3.9"
-    assert "requires_python" in merged.field_conflicts
-
-
-def test_reconcile_requires_python_equivalent_reformatted(tmp_path: Path) -> None:
-    static = static_metadata(requires_python=">=3.9")
-    static.provenance["requires_python"] = "Source: pyproject.toml"
-    installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python=">= 3.9")
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
-
-    merged = reconcile_installed_metadata(static, installed, tmp_path)
-
-    assert merged.requires_python == ">=3.9"
-    assert "requires_python" not in merged.field_conflicts
-
-
-def test_reconcile_requires_python_declared_empty_vs_installed_conflict(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("declared", "installed_value", "expected"),
+    [
+        (">=3.9", ">=3.8", ">=3.9"),
+        (">=3.9", ">= 3.9", ">=3.9"),
+        # `requires-python = ""` (PEP 621's "no constraint") is declared, so
+        # it wins over installed's concrete constraint, and vice versa
+        (None, ">=3.9", None),
+        (">=3.9", None, ">=3.9"),
+    ],
+    ids=["differs", "reformatted", "declared-empty", "installed-empty"],
+)
+def test_reconcile_requires_python_is_gap_fill_only(
+    tmp_path: Path, declared: str | None, installed_value: str | None, expected: str
 ) -> None:
-    """`requires-python = ""` (PEP 621's explicit "no constraint") collapses to
-    `requires_python=None` in every static producer, but provenance still
-    records it as declared. It does not crash (SpecifierSet(None) raises
-    TypeError, which _requires_python_equal does not catch) and is a real
-    disagreement against installed's concrete constraint; static's None wins."""
-    static = static_metadata(requires_python=None)
+    """The declared ``requires_python`` wins and a differing installed one is
+    no conflict: no record, no warning."""
+    static = static_metadata(requires_python=declared)
     static.provenance["requires_python"] = "Source: pyproject.toml"
-    installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python=">=3.9")
+    installed = ProjectMetadata(
+        name="pkg", version="1.0.0", requires_python=installed_value
+    )
     installed.provenance["version"] = "Source: pkg.egg-info"
     installed.provenance["requires_python"] = "Source: pkg.egg-info"
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
-    assert merged.requires_python is None
-    assert "requires_python" in merged.field_conflicts
-    assert merged.field_conflicts["requires_python"][0]["value"] == ""
+    assert merged.requires_python == expected
+    assert merged.provenance["requires_python"] == "Source: pyproject.toml"
+    assert merged.field_conflicts == {}
 
 
 def test_reconcile_requires_python_declared_empty_both_sides_not_a_conflict(
@@ -141,27 +126,6 @@ def test_reconcile_requires_python_declared_empty_both_sides_not_a_conflict(
 
     assert merged.requires_python is None
     assert "requires_python" not in merged.field_conflicts
-
-
-def test_reconcile_requires_python_installed_declared_empty_vs_static_conflict(
-    tmp_path: Path,
-) -> None:
-    """Mirror of the declared-empty-static case above: when *installed*'s
-    declared-but-empty Requires-Python is already None from the parser, the
-    comparator does not crash (SpecifierSet(None) raises) and the
-    disagreement is recorded, with the installed candidate's ``value``
-    normalised to ``""``, never ``None``."""
-    static = static_metadata(requires_python=">=3.9")
-    static.provenance["requires_python"] = "Source: pyproject.toml"
-    installed = ProjectMetadata(name="pkg", version="1.0.0", requires_python=None)
-    installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["requires_python"] = "Source: pkg.egg-info"
-
-    merged = reconcile_installed_metadata(static, installed, tmp_path)
-
-    assert merged.requires_python == ">=3.9"
-    assert "requires_python" in merged.field_conflicts
-    assert merged.field_conflicts["requires_python"][1]["value"] == ""
 
 
 def test_reconcile_requires_python_gap_fill_from_installed_declared_empty_is_none(
@@ -310,9 +274,8 @@ def test_reconcile_unrelated_fields_never_touched(tmp_path: Path) -> None:
 
 def test_reconcile_field_conflicts_order_is_deterministic(tmp_path: Path) -> None:
     """field_conflicts insertion order follows dataclasses.fields()'s
-    stable declaration order (version, requires_python, license -- the
-    provenance-key alias for license_name), never a set's iteration
-    order."""
+    stable declaration order (version, license -- the provenance-key alias
+    for license_name), never a set's iteration order."""
     static = static_metadata(requires_python=">=3.9", license_name="MIT")
     static.provenance["requires_python"] = "Source: pyproject.toml"
     static.provenance["license"] = "Source: pyproject.toml"
@@ -328,11 +291,7 @@ def test_reconcile_field_conflicts_order_is_deterministic(tmp_path: Path) -> Non
 
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
-    assert list(merged.field_conflicts) == [
-        "version",
-        "requires_python",
-        "license",
-    ]
+    assert list(merged.field_conflicts) == ["version", "license"]
 
 
 def test_reconcile_does_not_mutate_static_provenance(tmp_path: Path) -> None:

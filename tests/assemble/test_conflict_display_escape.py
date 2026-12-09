@@ -106,14 +106,14 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
 
 
 def _setuptools(root: Path) -> AbstractContextManager[Any]:
-    """``setup.py`` and ``setup.cfg`` stating different ``python_requires``,
+    """``setup.py`` and ``setup.cfg`` stating different licences,
     ``setup.py``'s with the controls (the document's field conflicts)."""
     (root / "setup.cfg").write_bytes(
-        b"[metadata]\nname = p\nversion = 1.0\n[options]\npython_requires = >=3.10\n"
+        b"[metadata]\nname = p\nversion = 1.0\nlicense = MIT\n"
     )
     (root / "setup.py").write_bytes(
         b"from setuptools import setup\nsetup(name='p', version='1.0', "
-        b"python_requires='>=3.9\\u202e\\u200b\\ufeff\\x07')\n"
+        b"license='Custom\\u202e\\u200b\\ufeff\\x07 terms')\n"
     )
     return nullcontext()
 
@@ -150,7 +150,7 @@ def _dependency(root: Path) -> AbstractContextManager[Any]:
 @pytest.mark.parametrize(
     ("project", "field", "shown"),
     [
-        (_setuptools, "requires_python", ">=3.9" + _SHOWN),
+        (_setuptools, "license", "Custom" + _SHOWN + " terms"),
         (_licence, "license", "Custom" + _SHOWN + " terms"),
         (_dependency, "dependency_version", "1.2.3" + _SHOWN),
     ],

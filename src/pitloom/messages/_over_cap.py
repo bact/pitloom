@@ -52,7 +52,8 @@ class Cap:
     #: a setting sets the limit (``"max-model-extract-bytes"``).
     purpose: str
     #: The key naming the input: ``"FILE"``, ``"DIR"``, ``"FIELD"``,
-    #: ``"DATASET"``, ``"MARKER"`` or ``"REQUIREMENT"``.
+    #: ``"DATASET"``, ``"MARKER"``, ``"REQUIREMENT"``, ``"WHEEL"`` or
+    #: ``"SDIST"`` (:data:`~pitloom.messages._field_tables.CAP_KEYS`).
     subject: str = "FILE"
     #: The format of the model whose file is the input (``"gguf"``), named
     #: first (:func:`pitloom.core.ai_metadata.model_cap`); ``None`` otherwise.

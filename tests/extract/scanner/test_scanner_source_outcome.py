@@ -125,7 +125,7 @@ def test_the_wheel_is_named_by_its_metadata(
     if said:
         assert lines[0] == (
             f"ARCHIVE='{given}': not the file name its metadata gives; the "
-            f"source outcome names the wheel {_WHEEL}"
+            f"SBOM names the wheel {_WHEEL}"
         )
 
 

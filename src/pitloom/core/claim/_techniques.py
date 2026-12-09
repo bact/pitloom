@@ -9,8 +9,8 @@ A technique names the operation Pitloom did to get a value, and belongs
 to one method class (``method.md``, "Techniques"). The registry is open:
 a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
-``stated-length``, an array length a header states, ruled 2026-12-08;
-``format-signature``, taken for the model readers, not ruled),
+``stated-length``, an array length a header states;
+``format-signature``, for the model readers),
 the provisional ``license-name`` (a licence named in prose) and the four
 ``stand-in-`` stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
@@ -52,6 +52,7 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
@@ -60,11 +61,13 @@ __all__ = [
     "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
+    "TECHNIQUE_VCS_TAG",
     "Technique",
     "technique_class",
     "technique_for_was",
@@ -80,8 +83,7 @@ TECHNIQUE_TENSOR_ELEMENT_SUM: Final = "tensor-element-sum"
 TECHNIQUE_ELEMENT_COUNT: Final = "element-count"
 TECHNIQUE_PACKED_VERSION: Final = "packed-version"
 TECHNIQUE_CODE_LOOKUP: Final = "code-lookup"
-#: A file's format or container told from its signature bytes (taken for
-#: wiring step 3, not ruled).
+#: A file's format or container told from its signature bytes.
 TECHNIQUE_FORMAT_SIGNATURE: Final = "format-signature"
 #: The ``parsed`` technique of one text split into several values.
 TECHNIQUE_LIST_SPLIT: Final = "list-split"
@@ -97,9 +99,18 @@ TECHNIQUE_STATED_LENGTH: Final = "stated-length"
 #: names.
 TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
 #: The ``parsed`` technique of the string assigned to a named attribute of
-#: a module (``__version__``), found in its source without running it
-#: (ruled 2026-12-08: the name serves every backend).
+#: a module (``__version__``), found in its source without running it,
+#: for every backend.
 TECHNIQUE_MODULE_ATTRIBUTE: Final = "module-attribute"
+#: The ``parsed`` technique of the first line of a module's docstring,
+#: found in its source without running it (Flit's computed description).
+TECHNIQUE_MODULE_DOCSTRING: Final = "module-docstring"
+#: The ``synthesized`` technique of a version a build backend makes from
+#: the nearest tag of a repository, both on a tag and off one.
+TECHNIQUE_VCS_TAG: Final = "vcs-tag"
+#: The ``parsed`` technique of a literal keyword argument of a named call
+#: (``setup(name=...)``), found in source without running it.
+TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -146,6 +157,18 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "source without running it",
         "attr_directive",
         "dynamic_extraction",
+    ),
+    _t(
+        TECHNIQUE_MODULE_DOCSTRING,
+        PARSED,
+        "the first line of a module's docstring, found in its source without "
+        "running it",
+    ),
+    _t(
+        TECHNIQUE_CALL_KEYWORD,
+        PARSED,
+        "a literal keyword argument of a named call, found in source without "
+        "running it",
     ),
     _t(
         TECHNIQUE_LIST_SPLIT,
@@ -228,6 +251,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         DERIVED,
         "the calling script found by stack inspection",
         "inspect_caller",
+    ),
+    _t(
+        TECHNIQUE_VCS_TAG,
+        SYNTHESIZED,
+        "a version a build backend makes from the nearest tag of a repository",
     ),
     _t(
         "file-name-stem",

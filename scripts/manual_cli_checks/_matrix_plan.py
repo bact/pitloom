@@ -217,12 +217,12 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--no-pretty", "writes:copy.json", "-o", "copy.json", "--no-pretty"),
     ],
     ("id import", "-o"): f"exclude:{_TARGET} (-o is --id-registry here)",
-    # --content-type-method is live on a wheel/env (it steers the authors
+    # --content-type-detector is live on a wheel/env (it steers the authors
     # fetch) while --content-type is not, so give it alone there.
     **{
-        (command, "--content-type-method"): [
-            _v("extension", "any", "--content-type-method", "extension"),
-            _v("invalid", "exit:2", "--content-type-method", "bogus"),
+        (command, "--content-type-detector"): [
+            _v("extension", "any", "--content-type-detector", "extension"),
+            _v("invalid", "exit:2", "--content-type-detector", "bogus"),
         ]
         for command in ("wheel", "env")
     },
@@ -276,15 +276,15 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
     "--refuse-url-credentials": [
         _v("--refuse-url-credentials", "same", "--refuse-url-credentials")
     ],
-    "--content-type-method": [
+    "--content-type-detector": [
         _v(
             "extension",
             "changes",
             "--content-type",
-            "--content-type-method",
+            "--content-type-detector",
             "extension",
         ),
-        _v("invalid", "exit:2", "--content-type-method", "bogus"),
+        _v("invalid", "exit:2", "--content-type-detector", "bogus"),
     ],
     "--max-source-metadata-bytes": [
         _v("8", "any", "--max-source-metadata-bytes", "8"),

@@ -29,11 +29,9 @@ convey -- e.g. the value was inferred or detected rather than read
 verbatim. A value with a real native SPDX home (the licence itself, the
 package version, a dependency edge) is never restated in the Annotation;
 only *how it was determined* is. Set `detail = "full"` for an exhaustive
-per-field source map instead. A field built from more than one file names
-them all, comma-separated, with each `Field` in the same order (`Source:
-setup.py, setup.cfg | Field: setup(url=...), metadata.url/project_urls`);
-when every one is a manifest, `minimal` leaves it out like a single
-manifest read.
+per-field source map instead. A field of the main package built from
+more than one file has one claim per file ([Project
+metadata](metadata-provenance-project.md)).
 
 The provenance reference is split by topic:
 
@@ -46,6 +44,9 @@ The provenance reference is split by topic:
   file are in [Licence decision rules](licence-decision-rules.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
+- [Project metadata](metadata-provenance-project.md) -- the claims of the
+  main package's name, version, description, authors and URLs, the fields
+  that get none, and the stand-in marks.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
   file was not read, as its provenance records it.
 
@@ -68,14 +69,19 @@ The `schema` address identifies the statement's schema, its kind and
 version. Statements written by earlier versions of Pitloom (`fields/1`)
 carry another address and are not read as Pitloom's by this version.
 
-A `fields/2` statement has two maps. `field` holds the claim record of a
-[content fact](#content-facts-the-claim-form) (a parameter count, an array
-length, an archive's member count, a hash or size of a dataset, a digest
-read from a PyPI URL); `legacy` holds every other entry (name, licence,
-version and so on) in the form above. A model file Pitloom did not read
-adds a list, `source_outcome` ([source outcomes](metadata-provenance-source-outcomes.md)).
-A map or list with nothing in it is left out. A content fact reads, for
-example:
+A `fields/2` statement has up to three maps and a list. `field` holds
+the claim records of a [content fact](#content-facts-the-claim-form) (a
+parameter count, an array length, an archive's member count, a hash or
+size of a dataset, a digest read from a PyPI URL) and of the main
+package's [project metadata](metadata-provenance-project.md) (name,
+version, description, authors, URLs); a field two files state has a list
+of two records. `legacy` holds every other entry (a licence, the
+dependencies and so on) in the form above. `stand_in` marks a value
+Pitloom made up where the format wants one
+([stand-ins](metadata-provenance-project.md#stand-ins)). A model file
+Pitloom did not read adds a list, `source_outcome`
+([source outcomes](metadata-provenance-source-outcomes.md)). A map or list
+with nothing in it is left out. A content fact reads, for example:
 
 ```json
 {
@@ -103,7 +109,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: version: Source: src/mypackage/__about__.py | Method: dynamic_extraction"
+  "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1"
 }
 ```
 
@@ -123,7 +129,6 @@ whole record.
 
 The provenance information shows:
 
-- **Version**: Dynamically extracted from `src/mypackage/__about__.py`
 - **Licence**: Detected from a `LICENSE` file, not author-declared
 
 This transparency is crucial for:
@@ -141,15 +146,17 @@ value, not just where it read it from:
 
 | `method` | Meaning |
 | --- | --- |
-| `dynamic_extraction` | Read from a Python file at build time (e.g. a `__version__` or `__about__.py` variable), not from `pyproject.toml` directly. |
+| `dynamic_extraction` | Written by an earlier release for a version read from a project's version file (`__about__.py`, `tool.hatch.version.path`); now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `file_directive` | Written by an earlier release for a value read from the file a `file:` directive names; now `Technique: file-directive` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `attr_directive` | Written by an earlier release for a version read from a module attribute an `attr:` directive names; now `Technique: module-attribute` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `synthetic` | Written by an earlier release for the root package of `loom env`; now a stand-in mark, `stand-in-root` ([project metadata](metadata-provenance-project.md#stand-ins)). |
+| `pdm_dynamic_version` | Written by an earlier release for a PDM dynamic `version` (`pdm_dynamic_version(file)`, `(scm)`); now `Technique: module-attribute` or `vcs-tag` ([project metadata](metadata-provenance-project.md#techniques)). |
+| `flit_dynamic_metadata` | Written by an earlier release for a Flit dynamic `version` or `description`; now `Technique: module-attribute` or `module-docstring` ([project metadata](metadata-provenance-project.md#techniques)). |
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
 | `parsed_author_list` | A dependency's originators, when its author fields name more than one (several address-field entries, several mailboxes in a name field, or a name beside them). |
-| `file_directive` | A `pyproject.toml` dynamic field pointed at a file (`{file = "..."}`); the value was read from that file. |
-| `attr_directive` | A dynamic field pointed at a Python attribute (`pyproject.toml` `{attr = "..."}`, `setup.cfg` `attr:`); the string assigned to it was read from the module's source, which is never imported. |
 | `inspect_caller` | Recorded automatically by the `pitloom.loom` tracking SDK via Python stack inspection -- identifies which script/function called the SDK. |
-| `synthetic` | The element is Pitloom's own synthesised placeholder root package for an installed environment (`loom env`), not extracted from any source file. |
 | `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
 | `file_name_stem` | An AI model's name is its file name without the last extension: the file names no model (or only a tool's default graph name). |
@@ -159,23 +166,23 @@ value, not just where it read it from:
 | `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |
 | `resolved_lockfile` | A dependency version pinned by a lock file (`pylock.toml`, `uv.lock`, `poetry.lock` and similar), not by the project's own requirement specifier. |
 | `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
-| `pdm_dynamic_version` | A PDM dynamic `version`, resolved from `[tool.pdm.version]` with PDM's own resolver; the tag ends with the declared source in parentheses, e.g. `pdm_dynamic_version(file)`. |
-| `flit_dynamic_metadata` | A Flit dynamic `version` or `description`, read from the module's `__version__` and docstring with flit-core's own AST scan. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
 | `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
-| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
+| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
-the named file with no interpretation involved (e.g. `project.name` from
-`pyproject.toml`). In `detail = "minimal"` (the default), these
-no-`method` entries are dropped entirely when the source is a
-well-known, re-readable manifest (`pyproject.toml`, `setup.cfg`/`setup.py`,
-wheel metadata, an sdist's `PKG-INFO`, the Hugging Face Hub API) -- they
-add no signal beyond what's already implied by the native field. Set
-`detail = "full"` to see every field's source regardless.
+the named file with no interpretation involved. In `detail = "minimal"`
+(the default), these no-`method` entries are dropped entirely when the
+source is a well-known, re-readable manifest (`pyproject.toml`,
+`setup.cfg`/`setup.py`, the Hugging Face Hub API; for a claim, a source of
+the kind `manifest` or `build-backend`) -- they add no signal beyond what's
+already implied by the native field. Set `detail = "full"` to see every
+field's source regardless. How the main package's version is computed by a
+build backend is a technique of its claim ([project
+metadata](metadata-provenance-project.md#techniques)).
 
 ## Content facts: the claim form
 
@@ -206,7 +213,7 @@ things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of elements Pitloom reached the end of: a GGUF array's length (property `<key>.length`), a CRFsuite model's parameter count (the feature count of its `FEAT` chunk, each feature storing one weight), a ZIP model archive's member count (`archive_member_count`, from the central directory). |
 | `stated-length` | A GGUF array length its header states, the array not read to its end (`Basis: declared`). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `pointer-oid` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
@@ -225,7 +232,7 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
 `Reason` is a short code, never free text. A reason is paired with the
-[run-record](#the-run-record) setting that caused it, where there is one:
+[run-record](metadata-provenance-run-record.md#the-run-record) setting that caused it, where there is one:
 
 | `Reason` | Setting | Meaning |
 | --- | --- | --- |
@@ -290,138 +297,6 @@ model's provenance: a string in the list `source_outcome` of its `fields/2`
 statement, and a `Source outcome/1:` line of its comment. See
 [Source outcomes](metadata-provenance-source-outcomes.md).
 
-## The run record
-
-Every SBOM Pitloom builds (a project, a model, an installed environment, a
-`loom merge`) has one more `Annotation` whose subject is the
-`SpdxDocument`, with the id `<namespace>#RunRecord-1` and its own counter, so
-no other id moves. It records what was in force in the run, which a value
-elsewhere in the SBOM cannot say. A [fragment](fragments.md) of the `loom`
-library has no `SpdxDocument` and no run record. The statement is kind `run`,
-schema `https://bact.github.io/pitloom/provenance/run/1`:
-
-```json
-{
-  "default": {
-    "verified_using": {
-      "applies_to": ["file", "model"],
-      "asserter": "sbom-tool",
-      "basis": "measured",
-      "method": "derived",
-      "technique": "content-hash"
-    }
-  },
-  "kind": "run",
-  "schema": "https://bact.github.io/pitloom/provenance/run/1",
-  "scope": {
-    "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
-  },
-  "setting": {
-    "dataset_hash_size": "4294967296 B",
-    "model_extract_size": "536870912 B",
-    "model_reader": "all",
-    "size_number_limit": "fixed"
-  }
-}
-```
-
-- `setting` lists every setting in every run, also one that cannot act on
-  the route (`model_extract_size` in a project SBOM), with what was in force.
-  `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
-  `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
-  or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
-  (2^53-1, not a setting a user can change).
-- `default` says what a value has when its field has no entry of its own.
-  `verified_using`: a hash with no entry was measured by Pitloom (asserter
-  `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
-  `applies_to` names the element kinds the default holds for: the words of
-  the ID registry's element kinds, plus those it lacks (`file`, `model`,
-  `dataset`, `package`); a word is added only when a default needs it. They
-  are Pitloom's own words, not a format's type names. Today's default names
-  `file` and `model` only; a package's hash has neither an entry nor a default
-  yet:
-
-  | `applies_to` | SPDX 3 type |
-  | --- | --- |
-  | `file` | `software_File` |
-  | `model` | `ai_AIPackage` |
-  | `dataset` | `dataset_DatasetPackage` |
-  | `package` | `software_Package` |
-
-- `scope` says which elements the record reaches, so a default holds only for
-  the elements of the run that wrote it. `namespace` is the id of the
-  document; `element` lists the run's element ids outside it, only elements
-  of the kinds the default applies to (files and models today), not
-  Annotations or Relationships. A key is left out when empty. Every run
-  record carries `scope`: an empty `{}` means the record reaches nothing, so
-  no default applies to any element (a `loom merge` of fragments none of
-  which has a record writes its own record with `"scope":{}`). A record read
-  from a fragment without `scope` is malformed and not read. An element from
-  a fragment with no run record (another tool's, or a 0.25.x fragment) is in
-  no scope and gets no default.
-- A [merge](fragments.md) puts each fragment's record on the merged
-  document, under the id `<document>#RunRecord-<16 hex>`, the start of the
-  SHA-256 of its statement: two runs of one document id (a wheel read with
-  and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. Records equal scope aside fold into one (the merged
-  document's own, when equal to it), whose scope reaches the elements of
-  each run; a record that differs stays, with its scope. A record reaches
-  only the elements that came in with it: a scope naming an element outside
-  its own fragment reaches none of it. A record that is not well formed (an
-  unknown key or setting, a value of the wrong shape, a forged default, an
-  old plural key such as `settings`, `defaults` or `scope.elements`, or no
-  `scope`) is not adopted: it is left out of the merge, no default reaches
-  its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
-  says so.
-  A valid record whose scope reaches none of its fragment's hashed files or
-  models (an empty scope, or one naming only packages) is adopted, with a
-  `WARNING:` of the same code. Each such line names the fragment's file
-  (`FILE=`) before `ELEMENT=`.
-- A default reaches a hash only if the run that wrote the record wrote it.
-  When a merge folds two elements into one and the hashes of the result are
-  not those either run wrote (another tool adds a SHA-1 to a file, under
-  the same id), the element leaves every scope. The hashes a default stood
-  for get their entry written out, a claim whose `Value` names each
-  (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
-  gets none: what is not known stays unknown. The entry is written in the
-  forms the element's provenance already takes (its `fields` Annotation, its
-  `Metadata provenance/2:` comment line, or both); an element with neither
-  takes the forms of the merged document's provenance, and with none there,
-  both. A merge of SBOMs written with `format = "comment"` adds no
-  Annotation: a merge reads no configuration, so the format comes from the
-  SBOMs.
-
-## The download record: a file read from a PyPI URL
-
-A wheel or sdist that Pitloom downloaded from a PyPI URL
-([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. SPDX 3 has no
-property for it (gap FG-15), so each fact is a provenance entry; its keys are
-`project_url`, `download_location`, `sha256`, `sha256_declared`,
-`release_version`, `release_status` (only for a pre-release or a yanked
-release), `wheel_tags` and `compatible_wheels_skipped` (wheels only). They
-read, for example:
-
-```text
-sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
-sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
-release_version: Source: PyPI JSON API | Value: 1.0.0 | Normalized-From: 1.0
-```
-
-- `Value` carries a fact no SPDX property holds (a URL, a digest, a version, a
-  count); it is part of the entry's text, built through the same escaping as
-  every other segment, so text from the index cannot add a segment.
-- `sha256` and `sha256_declared` are [content facts](#content-facts-the-claim-form)
-  in the claim form (claim records under `field`): `sha256` is the digest of
-  the bytes Pitloom received (`Basis: measured`), `sha256_declared` the one
-  the PyPI JSON API gave for the file (`Basis: detected`). Pitloom compared
-  the two and refuses the download when they differ, so they are equal in
-  every SBOM. The other keys stay in `legacy`.
-- `Normalized-From` is the version as the URL spelled it, when PyPI lists the
-  release under an equal PEP 440 spelling (`1.0` for `1.0.0`).
-- No entry names a manifest as its `Source`, so `detail = "minimal"` leaves
-  every one in.
-
 ## How a dependency-version source is chosen
 
 The disagreement detection of [a licence
@@ -476,6 +351,9 @@ keeps the name the project declares (`Foo_Bar`), on every route; only its
 PURL is PEP 503.
 
 ## See also
+
+- [Metadata provenance: the run record](metadata-provenance-run-record.md)
+  -- the run record and the download record of a file read from a PyPI URL.
 
 `[tool.pitloom.provenance]` is read the same way regardless of entry
 point -- see [Command line flags](cli-flags.md#configuration), [Hatchling build

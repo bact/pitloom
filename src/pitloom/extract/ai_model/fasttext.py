@@ -21,9 +21,13 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import (
+    record_format_implied,
+    record_key_claims,
+    record_looked_up,
+    record_model_claim,
+)
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.fasttext_layout import (
     MAXN_RESET_VERSION,
@@ -291,7 +295,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     """
     model, version = _load_fasttext_model(model_path)
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     provenance: dict[str, str] = {}
     quantised = _read_fasttext_quantised(model)
     hyperparameters, args_properties, type_of_model = _extract_fasttext_args(
@@ -325,38 +329,41 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     # Exact per-key provenance: each hyperparameter maps to its own fastText
     # ``args.<name>`` (the dict key is the arg name here).
-    record_dict_field_provenance(
-        provenance, "hyperparameters", hyperparameters, source, location_prefix="args."
+    record_key_claims(
+        provenance,
+        "hyperparameters",
+        hyperparameters,
+        label,
+        location=lambda key: f"args/{key}",
+        text=lambda key: f"args.{key}",
     )
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
-        # A label for the stored flag, as ``type_of_model`` is for args.model;
+        # A word for the stored flag, as ``type_of_model`` is for args.model;
         # not a generated method, since it is one hyperparameter entry, not a
         # property a fragment may replace.
-        provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
+        record_looked_up(provenance, "quantization", label, "quant_input")
     if type_of_model:
-        provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
+        record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    provenance["domain"] = provenance_segment(
-        provenance_segment(source, "Field", "args.model"),
-        "Method",
-        "derived_from_format",
-    )
+    record_format_implied(provenance, "domain", label, "args/model", "args.model")
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        provenance["properties.lossName"] = provenance_segment(
-            source, "Field", "args.loss"
-        )
+        record_looked_up(provenance, "properties.lossName", label, "args/loss")
     if "labels" in properties:
-        provenance["properties.labels"] = provenance_segment(source, "Field", "labels")
+        record_model_claim(
+            provenance, "properties.labels", label, "dictionary", "labels"
+        )
 
     if outputs:
-        provenance["outputs"] = provenance_segment(
-            provenance_segment(source, "Field", "labels (supervised class count)"),
-            "Method",
-            "derived_from_format",
+        record_format_implied(
+            provenance,
+            "outputs",
+            label,
+            "dictionary",
+            "labels (supervised class count)",
         )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(

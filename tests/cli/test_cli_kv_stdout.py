@@ -43,7 +43,7 @@ from tests.kv_helpers import info_kv, info_lines, kv_stdout
 _SBOM_PATH = ("PITLOOM_SBOM_OUTPUT_PATH",)
 _FRAGMENT_LIST_KEYS = (
     "PATH",
-    "ROLE",
+    "DESCRIBES",
     "REQUIRED",
     "EXISTS",
     "ELEMENTS",

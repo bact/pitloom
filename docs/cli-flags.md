@@ -90,7 +90,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   `SPDX-License-Identifier` (on by default).
 - `--content-type` / `--no-content-type` -- detect each file's real content
   type via magika/mimetypes (off by default: real per-file cost).
-  `--content-type-method {auto,magika,extension}` picks the detector: `auto`
+  `--content-type-detector {auto,magika,extension}` picks the detector: `auto`
   tries magika, then an extension guess; `magika` errors at once if magika is
   not installed; `extension` skips magika (stdlib-only).
 - `--scan-model-usage` / `--no-scan-model-usage` -- on a project directory

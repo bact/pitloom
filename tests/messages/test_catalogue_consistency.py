@@ -53,6 +53,7 @@ SUBJECT_FIELDS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
         "PYPI": frozenset({"name"}),
         "RELATIONSHIP": frozenset({"name"}),
         "REQUIREMENT": frozenset({"name"}),
+        "SDIST": frozenset({"name"}),
         "SOURCE": frozenset({"dataset_source"}),
         "SOURCE_DATE_EPOCH": frozenset({"value"}),
         "URL": frozenset({"url"}),

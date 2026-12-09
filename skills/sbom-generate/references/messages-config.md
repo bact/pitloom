@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`config-invalid`](#config-invalid) | ERROR | A setting of Pitloom's configuration holds a value of the wrong type or shape: a string where true or false goes, 0 for a byte cap, a path where a file name goes, a table missing its name, an unknown choice. The line names the file, the setting (a table, a key, an array's entry counted from 0) and what it must be, then what it holds: its TOML type, and a short value (a string masked, escaped and cut to 40 characters). A URL credential fingerprint or a url-credentials mode is named by its type only: it may be the credential, pasted by mistake. A setup.cfg setting is named as setup.cfg spells it ([tool:pitloom]). The build hook's own [tool.hatch.build.hooks.pitloom] is named without a file: Hatchling may read it from hatch.toml. | 0.25.0 |
 | [`config-malformed`](#config-malformed) | ERROR, WARNING | A configuration or project metadata file is not valid TOML (a --config file, a project's or an sdist's pyproject.toml) or INI (a setup.cfg): the parser's failure, with its line and column where it gives them. The interpolation line is a setup.cfg value holding a % that is not a %% or a valid %(name)s reference. | 0.25.0 |
 | [`config-moved`](#config-moved) | ERROR | A configuration holds a key or table of an earlier release that now lives elsewhere: a single creator's creator-name in [tool.pitloom.creation] (now an entry of [[tool.pitloom.creator]]), ids-file (now id-registry), a [tool.pitloom.fragments] table, a build hook setting that moved to [tool.pitloom]. The line names where it goes now, as pyproject.toml spells it. | 0.25.0 |
-| [`config-unknown-key`](#config-unknown-key) | ERROR, WARNING | A configuration table holds a key Pitloom does not know: most often a misspelt one (the line names the known key it is closest to, never its opposite: no-creation-tool is not creation-tool), or one that belongs in another table (the line names it). As an ERROR, the build hook's [tool.hatch.build.hooks.pitloom] holds keys other than enabled and Hatchling's own hook keys. | 0.25.0 |
+| [`config-unknown-key`](#config-unknown-key) | ERROR, WARNING | A configuration table holds a key Pitloom does not know: most often a misspelt one (the line names the known key it is closest to, never its opposite: no-creation-tool is not creation-tool), or one that belongs in another table (the line names it), or one that was renamed (the line names the key to use; the old one is not read). As an ERROR, the build hook's [tool.hatch.build.hooks.pitloom] holds keys other than enabled and Hatchling's own hook keys. | 0.25.0 |
 | [`datetime-unpinned`](#datetime-unpinned) | INFO | The build hook found neither SOURCE_DATE_EPOCH nor creation-datetime in [tool.pitloom.creation], so the SBOM's created and the package's builtTime are the time of the build: two builds of the same sources give SBOMs (and wheels) that differ in those dates. | 0.25.0 |
 | [`source-date-epoch-invalid`](#source-date-epoch-invalid) | ERROR | The SOURCE_DATE_EPOCH environment variable, which pins the dates of a reproducible build, is set to something that is not a whole number of seconds since 1970-01-01 UTC, or to a number no date has. The specification says a build should fail on it, as Hatchling does. | 0.25.0 |
 
@@ -130,7 +130,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A configuration table holds a key Pitloom does not know: most often
   a misspelt one (the line names the known key it is closest to, never its
   opposite: no-creation-tool is not creation-tool), or one that belongs in
-  another table (the line names it). As an ERROR, the build hook's
+  another table (the line names it), or one that was renamed (the line names the
+  key to use; the old one is not read). As an ERROR, the build hook's
   [tool.hatch.build.hooks.pitloom] holds keys other than enabled and Hatchling's
   own hook keys.
 - **SBOM effect**: none: the SBOM states what the input holds.
@@ -149,12 +150,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: FILE=<file>: <config-key>: unknown key <entry>; did you mean <setting>? [config-unknown-key]
   WARNING: FILE=<file>: <config-key>: unknown key <entry>; it belongs in <tables> [config-unknown-key]
+  WARNING: FILE=<file>: <config-key>: unknown key <entry>; renamed to <setting>, use that key [config-unknown-key]
   WARNING: FILE=<file>: <config-key>: unknown key <entry> [config-unknown-key]
   WARNING: <config-key>: unknown key <entry>; did you mean <setting>? [config-unknown-key]
   WARNING: <config-key>: unknown key <entry>; it belongs in <tables> [config-unknown-key]
+  WARNING: <config-key>: unknown key <entry>; renamed to <setting>, use that key [config-unknown-key]
   WARNING: <config-key>: unknown key <entry> [config-unknown-key]
   ERROR: <config-key>: unknown keys <entries>; only enabled and Hatchling's own hook keys go here, other settings go in [tool.pitloom] [config-unknown-key]
   ```
+
+- **Since**: 0.25.0; lines 3, 7: 0.26.0
 
 ### `datetime-unpinned`
 

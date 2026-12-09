@@ -10,7 +10,10 @@ An area whose output is flipped writes its claims in the claim form:
 (:class:`~pitloom.core.claim.ClaimText`), which the encoders write under
 ``fields`` of a ``fields/2`` statement and on the ``Metadata
 provenance/2:`` comment line; :func:`record_claim` writes it under the
-claim's field. An area made output-neutral first (typed claims still
+claim's field; :func:`claims_entry` writes one or more claims of one field
+and keeps them (a location of several keys, a field two files state), and
+:func:`stand_in_mark` the mark of a stand-in value (no claim). An area
+made output-neutral first (typed claims still
 printed in today's strings, before the pull request that flips it) gives
 :func:`legacy_claim_entry` a :class:`LegacyForm`, the parts of today's
 string the claim's facets cannot give back (the old ``Method`` word, the
@@ -37,6 +40,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import entry as ce
 from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import provenance_segment, provenance_source
@@ -48,11 +52,14 @@ __all__ = [
     "LegacySource",
     "NoField",
     "claim_entry",
+    "claims_entry",
     "legacy_claim_entry",
+    "legacy_claim_source",
     "record_claim",
     "record_legacy_claim",
     "relabel_entry",
     "stand_in_entry",
+    "stand_in_mark",
     "states_same_fact",
 ]
 
@@ -172,6 +179,19 @@ def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
     return claim.source
 
 
+def legacy_claim_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
+    """*claim*'s source, once the claim is checked as
+    :func:`legacy_claim_entry` checks one it prints: for a printer of
+    today's form that composes its own segments
+    (:mod:`pitloom.core.legacy_licence_entry`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`legacy_claim_entry`.
+    """
+    return _checked_source(claim, form)
+
+
 def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:
     """The ``Field`` text of the entry (a location of several keys joined
     by ``", "``), ``None`` for no segment."""
@@ -231,6 +251,22 @@ def record_legacy_claim(
     provenance[claim.field] = legacy_claim_entry(claim, form)
 
 
+def _checked(claim: cm.Claim) -> cm.Claim:
+    """*claim*, once it breaks no rule and has a source.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: It does not (every
+            facet checked is a constant of the writer).
+    """
+    problems = cm.claim_problems(claim)
+    if problems:
+        codes = ", ".join(p.code for p in problems)
+        raise InternalError(f"a claim written as an entry breaks: {codes}")
+    if claim.source is None:
+        raise InternalError("a claim entry needs a claim with a source")
+    return claim
+
+
 def claim_entry(claim: cm.Claim) -> cm.ClaimText:
     """*claim* as its provenance entry in the claim form: its claim string,
     marked (:func:`pitloom.core.claim.claim_text`).
@@ -240,13 +276,23 @@ def claim_entry(claim: cm.Claim) -> cm.ClaimText:
             of :func:`pitloom.core.claim.claim_problems`, or has no source
             (every facet checked is a constant of the writer).
     """
-    problems = cm.claim_problems(claim)
-    if problems:
-        codes = ", ".join(p.code for p in problems)
-        raise InternalError(f"a claim written as an entry breaks: {codes}")
-    if claim.source is None:
-        raise InternalError("a claim entry needs a claim with a source")
-    return cm.claim_text(claim)
+    return cm.claim_text(_checked(claim))
+
+
+def claims_entry(*claims: cm.Claim) -> ce.ClaimEntry:
+    """*claims*, one or more of one field (two files that each state a
+    part of it, or the parts of a table), as one provenance entry in the
+    claim form that keeps them (:class:`pitloom.core.claim.ClaimEntry`):
+    its JSON record is each claim's, a list for several.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: There is none, or one
+            breaks a rule of :func:`pitloom.core.claim.claim_problems` or
+            has no source.
+    """
+    if not claims:
+        raise InternalError("a claims entry needs a claim")
+    return ce.ClaimEntry.of(tuple(_checked(claim) for claim in claims))
 
 
 def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
@@ -264,7 +310,8 @@ def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
 
 def stand_in_entry(stand_in: cm.StandIn, label: str) -> str:
     """*stand_in*, no claim, as today's entry: ``Source: <label> | Method:
-    <the old word of its technique>`` (``synthetic environment root``).
+    <the old word of its technique>`` (``synthetic environment root``), for
+    an area not yet flipped.
 
     Raises:
         pitloom.core.internal_error.InternalError: Its technique has not
@@ -274,6 +321,13 @@ def stand_in_entry(stand_in: cm.StandIn, label: str) -> str:
     if entry is None or len(entry.was) != 1:
         raise InternalError(f"a stand-in with no one old word: {stand_in.technique}")
     return provenance_segment(provenance_source(label), "Method", entry.was[0])
+
+
+def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
+    """The mark of *stand_in*, no claim, held under its field: written in
+    the ``stand_in`` map of a ``fields/2`` statement
+    (:class:`pitloom.core.claim.StandInText`)."""
+    return ce.stand_in_text(stand_in)
 
 
 def relabel_entry(entry: str, old: str, new: str) -> str:

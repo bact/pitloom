@@ -31,6 +31,10 @@ from pitloom.messages._config import (
     CONFIG_INVALID,
     CONFIG_MOVED,
     CONFIG_UNKNOWN_KEY,
+    UNKNOWN_CLOSE_FILE_LINE,
+    UNKNOWN_CLOSE_LINE,
+    UNKNOWN_RENAMED_FILE_LINE,
+    UNKNOWN_RENAMED_LINE,
 )
 from pitloom.messages._config_found import MISSING, Found, found_text, kind_text
 from pitloom.messages._config_place import (
@@ -41,7 +45,7 @@ from pitloom.messages._config_place import (
 )
 from pitloom.messages._emit import CodedTypeError, CodedValueError, emit
 from pitloom.messages._options import LOOM_SDK_VALUE_LINE, OPTION_INVALID, VALUE_LINE
-from pitloom.messages._types import Message
+from pitloom.messages._types import Line, Message
 
 
 class ConfigError(CodedValueError):
@@ -146,28 +150,41 @@ def warn_config_unknown_key(
     file: str | os.PathLike[str] | None,
     setting: str | None = None,
     tables: tuple[ConfigPlace, ...] = (),
+    renamed_to: str | None = None,
     once: str | None = None,
 ) -> None:
     """The one ``config-unknown-key`` warning on *log* for *key* of the
     table *place* (spelt for its source by the caller) in *file* (``None``:
     a configuration of no file): with the known key *setting* it is close
-    to, or the other *tables* that know it, or no hint. *once*: the said-once
+    to, or the other *tables* that know it, or the key it was *renamed_to*
+    (the old key is still not read), or no hint. *once*: the said-once
     key (:func:`~pitloom.logging_config.log_once`).
 
     Raises:
-        pitloom.core.internal_error.InternalError: Both a *setting* and
-            *tables* are given.
+        pitloom.core.internal_error.InternalError: More than one hint is
+            given.
     """
-    if setting is not None and tables:
-        raise InternalError("an unknown key's hint is a setting or tables")
+    if (setting is not None) + bool(tables) + (renamed_to is not None) > 1:
+        raise InternalError("an unknown key takes one hint")
+    line: Line | None = None
     values: dict[str, Any] = {"config_key": place, "entry": key}
     if file is not None:
         values["file"] = file
     if setting is not None:
         values["setting"] = setting
+        line = _file_or_not(file, UNKNOWN_CLOSE_FILE_LINE, UNKNOWN_CLOSE_LINE)
+    if renamed_to is not None:
+        values["setting"] = renamed_to
+        line = _file_or_not(file, UNKNOWN_RENAMED_FILE_LINE, UNKNOWN_RENAMED_LINE)
     if tables:
         values["tables"] = tables
-    emit(log, CONFIG_UNKNOWN_KEY, logging.WARNING, once=once, **values)
+    emit(log, CONFIG_UNKNOWN_KEY, logging.WARNING, once=once, line=line, **values)
+
+
+def _file_or_not(file: object, with_file: Line, without: Line) -> Line:
+    """The line that names a file when there is one: two lines of one
+    message that take the same fields are told apart by name."""
+    return without if file is None else with_file
 
 
 #: The :data:`EXPECTED` ids that name a Python type alone: a library value

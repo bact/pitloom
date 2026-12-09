@@ -46,6 +46,7 @@ from pitloom.core.claim._vocab import (
     SourceKind,
     StandInTechnique,
 )
+from pitloom.core.internal_error import InternalError
 
 __all__ = [
     "Candidate",
@@ -75,6 +76,16 @@ class SourceRef:
     kind: SourceKind | None = None
     location: str | tuple[str, ...] | None = None
     container: str | None = None
+
+    def one_location(self) -> str | None:
+        """:attr:`location` of one address, for a writer that takes one key.
+
+        Raises:
+            pitloom.core.internal_error.InternalError: It is several keys.
+        """
+        if isinstance(self.location, tuple):
+            raise InternalError("a location of several keys where one is read")
+        return self.location
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -171,12 +182,14 @@ class Candidate:
     *status*, the *slot* it fills (``None``: no slot, so ``passed-over``),
     its facets (*asserter*, *basis*, *method*, *technique*, *tool*,
     *source*), *ref* (the spdxId of the element that holds the value),
-    *value_type* (key ``value-type``: ``version``, ``specifier``) and a
+    *value_type* (key ``value_type``: ``version``, ``specifier``) and a
     *note* (free text). Why a ``passed-over`` candidate lost before any
     selection is on the candidate: *rule*, the selection rule that passed
     it over (``not-comparable``), or *reason*, the no-claim reason of the
     source that named it (``near-miss``). The rule of a slot is in
-    :attr:`ConflictRecord.rules`."""
+    :attr:`ConflictRecord.rules`. *fragment* (key ``fragment``) is the
+    fragment file a candidate of a record the merge makes came from; the
+    source's own container stays in *source*."""
 
     value: str
     status: CandidateStatus
@@ -192,6 +205,7 @@ class Candidate:
     note: str | None = None
     rule: str | None = None
     reason: str | None = None
+    fragment: str | None = None
 
 
 @dataclass(frozen=True)
@@ -207,9 +221,15 @@ class Grade:
 class ConflictRecord:
     """The record of several claims for one *field* of one *element*:
     every *candidate*, the *grades* of the pairs Pitloom graded, the
-    *rules* of each slot as ``(slot, rule)`` pairs, and *no_conclusion*,
-    the conflict record's own key for why nothing is concluded (not a
-    ``Reason``). *schema* and *kind* are the Annotation's."""
+    *rules* of each slot as ``(slot, rule)`` pairs (the map ``rule`` of
+    the statement), and *no_conclusion*, the conflict record's own key for
+    why nothing is concluded (not a ``Reason``). A slot is named by
+    Pitloom's own word: the field name for a field with one slot,
+    :data:`~pitloom.core.claim._vocab.DECLARED_LICENSE_SLOT` and
+    :data:`~pitloom.core.claim._vocab.CONCLUDED_LICENSE_SLOT` for a
+    licence. *schema* and *kind* are the Annotation's. The statement keys
+    are singular (``candidate``, ``grade``, ``rule``:
+    :mod:`pitloom.core.claim._conflict_json`)."""
 
     field: str
     candidates: tuple[Candidate, ...]

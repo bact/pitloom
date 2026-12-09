@@ -65,7 +65,7 @@ def test_add_datasets_trained_on_relationship() -> None:
     ci = _make_ci()
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
 
-    datasets = [DatasetReference(role="trainedOn", metadata=_make_meta())]
+    datasets = [DatasetReference(relationship_type="trainedOn", metadata=_make_meta())]
     _add(ai_spdx_id, datasets, ci, exporter)
 
     # Inspect the exported graph for the relationship
@@ -81,7 +81,7 @@ def test_add_datasets_tested_on_relationship() -> None:
     ci = _make_ci()
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
 
-    datasets = [DatasetReference(role="testedOn", metadata=_make_meta())]
+    datasets = [DatasetReference(relationship_type="testedOn", metadata=_make_meta())]
     _add(ai_spdx_id, datasets, ci, exporter)
 
     data = json.loads(exporter.to_json())
@@ -95,7 +95,9 @@ def test_add_datasets_finetuned_on_falls_back_to_other() -> None:
     ci = _make_ci()
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
 
-    datasets = [DatasetReference(role="finetunedOn", metadata=_make_meta())]
+    datasets = [
+        DatasetReference(relationship_type="finetunedOn", metadata=_make_meta())
+    ]
     _add(ai_spdx_id, datasets, ci, exporter)
 
     data = json.loads(exporter.to_json())
@@ -111,7 +113,9 @@ def test_add_datasets_unknown_role_falls_back_to_other() -> None:
     ci = _make_ci()
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
 
-    datasets = [DatasetReference(role="someNewRole", metadata=_make_meta())]
+    datasets = [
+        DatasetReference(relationship_type="someNewRole", metadata=_make_meta())
+    ]
     _add(ai_spdx_id, datasets, ci, exporter)
 
     data = json.loads(exporter.to_json())
@@ -126,8 +130,12 @@ def test_add_datasets_multiple_datasets() -> None:
     ai_spdx_id = generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID)
 
     datasets = [
-        DatasetReference(role="trainedOn", metadata=DatasetMetadata(name="Train")),
-        DatasetReference(role="testedOn", metadata=DatasetMetadata(name="Test")),
+        DatasetReference(
+            relationship_type="trainedOn", metadata=DatasetMetadata(name="Train")
+        ),
+        DatasetReference(
+            relationship_type="testedOn", metadata=DatasetMetadata(name="Test")
+        ),
     ]
     _add(ai_spdx_id, datasets, ci, exporter)
 
@@ -167,7 +175,8 @@ def test_add_datasets_skips_relationships_when_build_relationship_none(
 
     datasets = [
         DatasetReference(
-            role="trainedOn", metadata=_make_meta(creator="Dataset Creators Org")
+            relationship_type="trainedOn",
+            metadata=_make_meta(creator="Dataset Creators Org"),
         )
     ]
     _add(ai_spdx_id, datasets, ci, exporter)
@@ -193,7 +202,9 @@ def test_document_has_dataset_profile_when_model_has_datasets() -> None:
         name="MyModel",
         format_info=AiModelFormatInfo(model_format=AiModelFormat.ONNX),
         datasets=[
-            DatasetReference(role="trainedOn", metadata=DatasetMetadata(name="Wiki"))
+            DatasetReference(
+                relationship_type="trainedOn", metadata=DatasetMetadata(name="Wiki")
+            )
         ],
     )
     doc = DocumentModel(project=project, creation_metadata=creation, ai_models=[model])

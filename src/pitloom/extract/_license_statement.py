@@ -36,6 +36,7 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_notice import named_among, without_copyright_lines
+from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
     _ask_detector,
@@ -145,7 +146,10 @@ class LicenseStatement:
     where it measured nothing; *same_text*, the other ids of the text,
     counts both variants beside a bare id and is empty when no other id
     shares the text. For a read value *variant_stated* is derived the same way
-    (:func:`~pitloom.extract._license_variant.value_variant_stated`)."""
+    (:func:`~pitloom.extract._license_variant.value_variant_stated`).
+    *resolution*: LicenseID's reading that made the expression of a read
+    value, with its operands (``None`` for a match, for ``NONE`` and when
+    no licence is declared)."""
 
     label: str
     method: Method
@@ -161,6 +165,7 @@ class LicenseStatement:
     variant_stated: bool | None = None
     same_text: tuple[str, ...] = ()
     texts: tuple[str, ...] | None = None
+    resolution: DeclaredResolution | None = None
 
     @property
     def open_ids(self) -> tuple[str, ...]:
@@ -433,6 +438,7 @@ def read_statement(
             expression=classified.value,
             written=stripped,
             variant_stated=value_variant_stated(classified.value),
+            resolution=classified.resolution,
         )
     if len(stripped) < _MIN_LICENSE_TEXT_LENGTH and not _TAG_RE.search(stripped):
         outcome: Outcome = NO_MATCH if source.path is None else NOT_READ

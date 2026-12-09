@@ -17,6 +17,7 @@ import logging
 import tempfile
 import types
 from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as dist_version
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,14 +44,21 @@ from ..conftest import (
 )
 
 
+def _hatch_entry(location: str) -> str:
+    """The claim string of a project field the Hatchling hook read."""
+    return (
+        "Source: Hatchling build backend | Kind: build-backend | "
+        f"Location: {location} | Asserter: originator | "
+        f"Tool: hatchling {dist_version('hatchling')} | Basis: declared"
+    )
+
+
 def test_metadata_from_hatchling_maps_resolved_version() -> None:
     """The resolved (possibly dynamic) version must be used as-is."""
     hatch_meta = _fake_hatch_metadata(version="9.9.9")
     metadata = metadata_from_hatchling(hatch_meta, Path("."))
     assert metadata.version == "9.9.9"
-    assert metadata.provenance["version"] == (
-        "Source: Hatchling build backend | Field: project.version"
-    )
+    assert metadata.provenance["version"] == _hatch_entry("project.version")
 
 
 def test_metadata_from_hatchling_maps_dependencies() -> None:
@@ -95,8 +103,8 @@ def test_metadata_from_hatchling_explicit_empty_requires_python_gets_provenance(
     hatch_meta = _fake_hatch_metadata(core={"requires_python": ""})
     metadata = metadata_from_hatchling(hatch_meta, Path("."))
     assert metadata.requires_python is None
-    assert metadata.provenance["requires_python"] == (
-        "Source: Hatchling build backend | Field: project.requires-python"
+    assert metadata.provenance["requires_python"] == _hatch_entry(
+        "project.requires-python"
     )
 
 
@@ -190,9 +198,7 @@ def test_metadata_from_hatchling_maps_authors() -> None:
         {"email": "carol@example.com"},
         {"name": "Dan"},
     ]
-    assert metadata.provenance["authors"] == (
-        "Source: Hatchling build backend | Field: project.authors"
-    )
+    assert metadata.provenance["authors"] == _hatch_entry("project.authors")
 
 
 def test_metadata_from_hatchling_no_version_skips_provenance() -> None:

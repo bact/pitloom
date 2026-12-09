@@ -79,7 +79,9 @@ def test_read_pyproject_explicit_empty_requires_python_gets_provenance() -> None
         metadata, _config = read_pyproject(tmp_path / "pyproject.toml")
     assert metadata.requires_python is None
     assert metadata.provenance["requires_python"] == (
-        "Source: pyproject.toml | Field: project.requires-python"
+        "Source: pyproject.toml | Kind: manifest | "
+        "Location: project.requires-python | Asserter: originator | "
+        "Basis: declared"
     )
 
 
@@ -348,7 +350,10 @@ def test_read_pyproject_records_readme_provenance() -> None:
         )
         (tmp_path / "README.md").write_text("# Demo\n", encoding="utf-8")
         metadata, _config = read_pyproject(tmp_path / "pyproject.toml")
-    expected_prov = "Source: pyproject.toml | Field: project.readme"
+    expected_prov = (
+        "Source: pyproject.toml | Kind: manifest | Location: project.readme | "
+        "Asserter: originator | Basis: declared"
+    )
     assert metadata.provenance.get("readme") == expected_prov
 
 

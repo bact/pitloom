@@ -57,7 +57,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   when it has none.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the first reference's value; the other is left out.
-  The dataset is recorded once, with the roles of every reference.
+  The dataset is recorded once, with the relationship type of every reference.
 - **Tell the user**: which dataset and field the references disagree on, and of
   which model; the SBOM states the first value read. They may correct the source
   that is wrong and generate again. Do not edit a source for them.

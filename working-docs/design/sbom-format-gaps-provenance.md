@@ -130,8 +130,6 @@ ledger's.
 - Proposal: a stated syntax for a version control download location, to
   SPDX
 - Evidence: [source.md](provenance-taxonomy/source.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
-- Status: noted
-- Date: 2026-12-09
 
 ### FG-25 A wheel's name has no one spelling
 
@@ -173,5 +171,56 @@ ledger's.
   list, to SPDX [maintainer to add link and wording]
 - Evidence: [wiring-step-9/questions-12-to-18.md](provenance-taxonomy/wiring-step-9/questions-12-to-18.md)
   (Q12); [reason.md](provenance-taxonomy/reason.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-27 A package's Python requirement has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package`; nearest: none (a `dependsOn`
+  relationship names packages, not an interpreter range)
+- Fact to record: the Python versions a project declares it supports
+  (`requires-python`, `python_requires`, Core Metadata `Requires-Python`)
+- Pitloom today: read for its own checks and not written; since step 4 of
+  the claim-model wiring no provenance entry and no conflict record names
+  it (an entry is about a value the SBOM holds)
+- Why imprecise: no property
+- Proposal: a property for a runtime or interpreter requirement of a
+  package, to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-4/questions.md](provenance-taxonomy/wiring-step-4/questions.md)
+  (Q8, point 2)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-28 A package's keywords have no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package` (the Dataset profile has
+  `dataset_keyword`; the Software profile has none)
+- Fact to record: the keywords a project declares (`keywords`, Core
+  Metadata `Keywords`)
+- Pitloom today: read and not written, with no provenance entry (step 4 of
+  the claim-model wiring)
+- Why imprecise: no property on a software package
+- Proposal: a keyword property on `software_Package`, as datasets have
+  [maintainer to add link and wording]
+- Evidence: as FG-27
+- Status: noted
+- Date: 2026-12-09
+
+### FG-29 A package's readme has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package`; nearest: `description` (a
+  summary), a `software_File` with a documentation purpose
+- Fact to record: the readme a project names (`readme`,
+  `long_description`), its file or its text
+- Pitloom today: read and not written, with no provenance entry (step 4 of
+  the claim-model wiring)
+- Why imprecise: no property for a package's long description; listing the
+  file as documentation loses that it is the project's readme
+- Proposal: a long-description property, or a documentation-file purpose
+  for the readme [maintainer to add link and wording]
+- Evidence: as FG-27
 - Status: noted
 - Date: 2026-12-09

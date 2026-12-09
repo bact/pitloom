@@ -3,10 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""How a wheel scan names the wheel in its models' source outcomes (the
-``Container``), and what it says of that name.
+"""How a wheel is named as the ``Container`` of what is read from it (its
+models' source outcomes, its metadata claims and licence entries), and
+what is said of that name, once per wheel and process whichever reader
+says it first.
 
-See also: :mod:`pitloom.extract.scanner_wheel` (the caller) and
+See also: :mod:`pitloom.extract.scanner_wheel` and
+:mod:`pitloom.extract.wheel` (the callers),
+:mod:`pitloom.extract._sdist_container` (an sdist's counterpart) and
 :mod:`pitloom.core.wheel_canonical_name` (the name).
 """
 
@@ -27,7 +31,7 @@ from pitloom.messages import cut_name, emit
 from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.wheels import WHEEL_NAME_CONFLICT
 
-__all__ = ["WheelContainer", "say_container", "wheel_container"]
+__all__ = ["WheelContainer", "say_container", "say_name", "wheel_container"]
 
 log = logging.getLogger(__name__)
 
@@ -72,14 +76,14 @@ def say_container(
     models: list[AiModelMetadata], given: str, container: WheelContainer
 ) -> None:
     """What the wheel's name in its source outcomes needs said, once and
-    only when a model of the wheel has one (:func:`_say_name`)."""
+    only when a model of the wheel has one (:func:`say_name`)."""
     for model in models:
         if model.source_outcome:
-            _say_name(given, container)
+            say_name(given, container, "the source outcome names it")
             return
 
 
-def _say_name(given: str, container: WheelContainer) -> None:
+def say_name(given: str, container: WheelContainer, named: str) -> None:
     """One ``WARNING:`` for a canonical name over :data:`_NAME_CAP`, named
     cut (:func:`~pitloom.messages.cut_name`: a long version or many tags
     could make one line as long as the ``WHEEL`` file); else
@@ -87,9 +91,18 @@ def _say_name(given: str, container: WheelContainer) -> None:
     than the name its metadata gives, as the ecosystem compares them
     (:func:`~pitloom.core.wheel_canonical_name.same_wheel_name`: tags in
     another order are the same name); none for the kind word (the wheel's
-    reader says why)."""
+    reader says why). *named*: what names the wheel (``the source outcome
+    names it``), before the kind word. Each once per wheel and process."""
     if container.over_cap is not None:
-        outcome = f"the source outcome names it {WHEEL_KIND}"
-        warn_over_cap(log, _NAME_CAP, cut_name(container.over_cap), outcome)
+        cut = cut_name(container.over_cap)
+        outcome = f"{named} {WHEEL_KIND}"
+        warn_over_cap(log, _NAME_CAP, cut, outcome, once=True, key=given)
     elif container.name != WHEEL_KIND and not same_wheel_name(given, container.name):
-        emit(log, WHEEL_NAME_CONFLICT, logging.INFO, archive=given, name=container.name)
+        emit(
+            log,
+            WHEEL_NAME_CONFLICT,
+            logging.INFO,
+            once=f"{given}:{container.name}",
+            archive=given,
+            name=container.name,
+        )

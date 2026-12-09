@@ -37,8 +37,10 @@ and [license-rules.md](../license-rules.md) question 5.
   field name for a field with one slot (`version`), `declared_license`
   and `concluded_license` for a licence. The two SPDX relationships
   above are what these map to; the mapping belongs to the mapping
-  pages. Not built: the slot constants hold the SPDX names
-  (`core/claim/_vocab.py:388-390`, read).
+  pages. Built (2026-12-09): the slot constants hold these words
+  (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`,
+  `core/claim/_vocab.py`), and the check of a record holds a slot to
+  its field (`core/claim/_check_conflict.py`).
 - A **candidate set** is every claim Pitloom holds for one field of one
   element.
 - A **selection** picks, for one slot, the claim that fills it, by a named
@@ -103,10 +105,21 @@ the candidate, as `rule` (an eligibility rule such as `not-comparable`)
 or `reason` (the no-claim reason of the source that named it,
 [reason.md](reason.md)), never both. `note` is free text.
 
+Since (owner, 2026-12-09, step 8 Q13-b: A): on a candidate `rule` and
+`reason` always mean the claim's own (the rule by which its value was
+arrived at, such as `variant-default`; the no-claim reason of its
+source). The "as `rule`" wording above is superseded: the shut-out
+rule (`not-comparable`) sits under its own candidate key
+`eligibility_rule` (one-line form `Eligibility-Rule`). Ruled, not
+built (`CANDIDATE_OWN_KEYS` is unchanged). Open, not ruled: whether
+`eligibility_rule` and a `reason` may stand together. The candidate
+also holds its `Claim` in the model (step 8 Q13, option b; the record stays flat).
+
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
 the real licence from the file. The value is kept only in the conflict
-record, as written, `passed-over` with rule `not-comparable`. No
+record, as written, `passed-over` with rule `not-comparable` (since
+2026-12-09 the key is `eligibility_rule`, above). No
 `LicenseRef-` is made for it.
 
 **Ruled (owner, 2026-12-08): why nothing is concluded** is one value on
@@ -114,8 +127,10 @@ the conflict record: the reason token of the source when the cause is
 that source's own reading (`several-texts`, `tie-unbroken`, ...), else
 one of `no-statement`, `differs`, `notice-not-agreed`, `not-combined`,
 `statement-blocks`, `relation-unknown` ([reason.md](reason.md)). Its
-key is `no_conclusion` (ruled, owner, 2026-12-09; step 8, Q2 d); the
-record has no string or JSON form built.
+key is `no_conclusion` (ruled, owner, 2026-12-09; step 8, Q2 d). The
+record's JSON form is built (2026-12-09: `conflict_statement` and
+`parse_conflict_statement`, `core/claim/_conflict_json.py`); no writer
+calls it yet, and the record has no string form.
 
 ## Grade of a conflict
 
@@ -347,8 +362,11 @@ them the same way.
 ## Record shape
 
 The `conflict` Annotation, next version. Its words are ruled (owner,
-2026-12-09; step 8, Q2) and the sketch below is drawn again from them;
-none is built. Each candidate carries the parsed facets, flat, with
+2026-12-09; step 8, Q2) and the sketch below is drawn again from them.
+Built (2026-12-09) as the typed record's printer and parser
+(`core/claim/_conflict_json.py`; a test holds the printer to this
+sketch); not built: no writer prints it, today's writers write
+`conflict/1`. Each candidate carries the parsed facets, flat, with
 the key names of a claim record (before the ruling: a nested
 `source`). `rule` is a map from slot to rule; the example has
 two `originator` claims that differ, both in the declared slot, and no
@@ -394,14 +412,17 @@ Ruled the same day (owner, 2026-12-09; each under its question in the
 two step 8 pages named at the top):
 
 - a candidate passed over has no `slot` key; why nothing is concluded
-  is `no_conclusion` (Q2);
+  is `no_conclusion` (Q2); built in the printer, and a `passed-over`
+  candidate with a slot is a problem of the check;
 - a candidate's value is sanitised exactly as a claim's (`|` becomes
   `/`), a loss; a lossless handling of `|` is ruled since for step 9
-  (Q13, 2026-12-09), not built (Q3);
+  (step 9 Q13, 2026-12-09), not built (Q3); built: a candidate's facets are
+  printed by the claim record's own printer;
 - the record's id is `Annotation-conflict-<n>`, as every record kind
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
-  `fragment`, not `container`; a fragment's old `conflict/1` passes a
+  `fragment`, not `container` (the key is built, `Candidate.fragment`;
+  no merge sets it yet); a fragment's old `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));
 - the record is an Annotation in every format and at every detail

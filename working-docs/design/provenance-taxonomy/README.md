@@ -42,6 +42,8 @@ step 7, licences),
 step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
+[rulings-2026-12-09-late.md](rulings-2026-12-09-late.md) (four late rulings
+of 2026-12-09, ruled, not built),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
 built, the rulings of 2026-12-03 and what they leave to reconcile),
 [reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
@@ -219,8 +221,8 @@ mapping targets; none is written into an SBOM.
    singular". A value's kebab-case is checked in the code (problem
    `vocabulary-not-kebab`). The code's two slot constants
    (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
-   still hold the SPDX names (`hasDeclaredLicense`, `hasConcludedLicense`)
-   until step 8 renames them.
+   hold `declared_license` and `concluded_license` since 2026-12-09
+   (before: the SPDX names `hasDeclaredLicense`, `hasConcludedLicense`).
 
    The keys written today (read in the code on 2026-12-09, held to it by
    `tests/core/claim/test_key_names.py`):
@@ -287,6 +289,7 @@ mapping targets; none is written into an SBOM.
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
+| `Eligibility-Rule` | the rule by which a candidate was shut out before any selection (`not-comparable`); JSON key `eligibility_rule`; on a candidate `Rule` and `Reason` are the claim's own (ruled 2026-12-09, step 8 Q13-b: A; ruled, not built) | (new) |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
 A one-line key is the JSON key with `_` written as `-` and each word

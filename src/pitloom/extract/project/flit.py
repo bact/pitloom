@@ -22,11 +22,15 @@ file-discovery module, sharing the same ``flit_core.config.read_flit_config``
 
 from __future__ import annotations
 
+import ast
 import logging
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
+from pitloom.core import claim as cm
+from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.project._setup_cfg_directives import listed_file_readable
 from pitloom.messages import emit
 from pitloom.messages.metadata import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
@@ -48,9 +52,52 @@ def _version_files_inside(files: list[Path], project_dir: Path) -> bool:
     )
 
 
+def _version_file(module: Any) -> Path:
+    """The file of flit-core's *module* (a ``flit_core.common.Module``)
+    whose ``__version__`` flit-core takes: the last of its version files
+    with a literal assignment (later ones take precedence, as
+    ``get_docstring_and_version_via_ast`` reads them), by flit-core's own
+    test of the assignment; the last file when none has one."""
+    # pylint: disable-next=import-outside-toplevel
+    from flit_core.common import is_version_str_assignment
+
+    files: list[Path] = list(module.version_files)
+    found = files[-1]
+    for path in files:
+        tree = ast.parse(path.read_bytes())
+        if any(is_version_str_assignment(child) for child in tree.body):
+            found = path
+    return found
+
+
+def _flit_claim(
+    field: str, path: Path, project_dir: Path, technique: str, tool: str
+) -> str:
+    """The entry of *field* that flit-core read from the module file *path*
+    by *technique* (``module-attribute`` at ``__version__``,
+    ``module-docstring``), *tool* the program."""
+    label = path.relative_to(project_dir).as_posix()
+    location = None
+    if technique == cm.TECHNIQUE_MODULE_ATTRIBUTE:
+        location = "__version__"
+    return claims_entry(
+        cm.Claim(
+            field=field,
+            source=cm.SourceRef(
+                label=label, kind=cm.KIND_PACKAGE_FILE, location=location
+            ),
+            asserter=cm.ORIGINATOR,
+            method=cm.PARSED,
+            technique=technique,
+            tool=tool,
+            basis=cm.DECLARED,
+        )
+    )
+
+
 def resolve_flit_dynamic_metadata(
     pyproject_path: Path, dynamic_fields: list[str], *, quiet: bool = False
-) -> dict[str, str]:
+) -> dict[str, tuple[str, str]]:
     """Resolve Flit's dynamic ``version``/``description`` fields.
 
     Uses flit-core's own ``read_flit_config()`` + ``Module`` +
@@ -70,9 +117,11 @@ def resolve_flit_dynamic_metadata(
     AST-resolvable is left unresolved (falls through to the caller's
     generic heuristic) rather than resolved by running project code.
 
-    Returns a ``{field: value}`` mapping for whichever of ``"version"``/
-    ``"description"`` were both requested (in *dynamic_fields*) and
-    successfully resolved via the AST scan -- an empty dict on any
+    Returns a ``{field: (value, entry)}`` mapping for whichever of
+    ``"version"``/``"description"`` were both requested (in
+    *dynamic_fields*) and successfully resolved via the AST scan, *entry*
+    the claim that the module file (``package-file``) states it, read by
+    flit-core (``Tool``) -- an empty dict on any
     failure (not a Flit project, malformed config, module not found, or
     an AST-unresolvable dynamic field), logged as a ``WARNING:`` rather
     than raised, since the caller falls back to its own generic
@@ -104,6 +153,7 @@ def resolve_flit_dynamic_metadata(
         if not _version_files_inside(module.version_files, project_dir):
             return {}
         docstring, version = get_docstring_and_version_via_ast(module)
+        version_path = _version_file(module)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -118,9 +168,29 @@ def resolve_flit_dynamic_metadata(
             )
         return {}
 
-    result: dict[str, str] = {}
+    tool = backend_tool("flit-core")
+    result: dict[str, tuple[str, str]] = {}
     if "version" in wanted and version:
-        result["version"] = normalise_version(version)
+        result["version"] = (
+            normalise_version(version),
+            _flit_claim(
+                "version",
+                version_path,
+                project_dir,
+                cm.TECHNIQUE_MODULE_ATTRIBUTE,
+                tool,
+            ),
+        )
     if "description" in wanted and docstring and docstring.strip():
-        result["description"] = docstring.lstrip().splitlines()[0]
+        # The docstring is the last version file's (flit-core's loop).
+        result["description"] = (
+            docstring.lstrip().splitlines()[0],
+            _flit_claim(
+                "description",
+                module.version_files[-1],
+                project_dir,
+                cm.TECHNIQUE_MODULE_DOCSTRING,
+                tool,
+            ),
+        )
     return result

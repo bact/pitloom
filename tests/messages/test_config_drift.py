@@ -28,7 +28,7 @@ from pitloom.core._config_legacy import (
     _MOVED_FLAT_KEYS,
     _MOVED_TOP_LEVEL_TABLES,
 )
-from pitloom.core._config_types import VALID_CONTENT_TYPE_METHODS
+from pitloom.core._config_types import VALID_CONTENT_TYPE_DETECTORS
 from pitloom.core.config import (
     _VALID_PRESERVE_SOURCE_METADATA,
     _VALID_PROVENANCE_DETAIL,
@@ -73,11 +73,19 @@ _ENTRIES = (
         ("one-of-detail", _VALID_PROVENANCE_DETAIL),
         ("one-of-schema", KNOWN_PROVENANCE_SCHEMAS),
         ("one-of-preserve", _VALID_PRESERVE_SOURCE_METADATA),
-        ("one-of-method", VALID_CONTENT_TYPE_METHODS),
+        ("one-of-detector", VALID_CONTENT_TYPE_DETECTORS),
         ("creator-type", VALID_CREATOR_TYPES),
         ("one-of-dataset-type", DATASET_TYPES),
     ],
-    ids=["format", "detail", "schema", "preserve", "method", "creator-type", "dataset"],
+    ids=[
+        "format",
+        "detail",
+        "schema",
+        "preserve",
+        "detector",
+        "creator-type",
+        "dataset",
+    ],
 )
 def test_a_choice_text_lists_the_readers_choices(
     expected: str, choices: frozenset[str]

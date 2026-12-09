@@ -7,10 +7,12 @@
 and the provenance entry made from them.
 
 A project-metadata writer builds a typed :class:`~pitloom.core.claim.Claim`
-(:func:`stated_claim`) and writes it as today's entry through
-:func:`~pitloom.core.legacy_entry.legacy_claim_entry` (:func:`stated_entry`). A
-reader that needs the file or the field again reads them here, never back
-out of the string.
+(:func:`stated_claim`) and writes it in the claim form
+(:func:`stated_claim_entry`, :func:`table_entry`); the ``dependencies``
+entry, which the dependencies step converts, is still written as today's
+string (:func:`field_provenance`, :func:`stated_entry`). A reader that
+needs the file or the field again reads them here, never back out of the
+string.
 
 See also: :mod:`pitloom.core.lock_origin` (the same for a lock source) and
 :mod:`pitloom.core.legacy_entry`.
@@ -19,19 +21,42 @@ See also: :mod:`pitloom.core.lock_origin` (the same for a lock source) and
 from __future__ import annotations
 
 import dataclasses
+import json
+import re
+from collections.abc import Iterable
+from importlib.metadata import version
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
+from pitloom.core.claim import entry as ce
+from pitloom.core.legacy_entry import (
+    PLAIN_FORM,
+    LegacyForm,
+    claims_entry,
+    legacy_claim_entry,
+)
 
 __all__ = [
+    "PROJECT_URL_FIELD",
     "FieldOrigin",
+    "backend_tool",
+    "dotted_key",
     "field_provenance",
+    "located",
     "origin_source",
+    "project_url_field",
     "split_claim",
     "stated_claim",
+    "stated_claim_entry",
     "stated_entry",
+    "table_entry",
 ]
+
+#: The field of a part of a project's URL table: ``project_url.<label>``
+#: (proposed, not ruled: a model has a field ``url``).
+PROJECT_URL_FIELD: Final = "project_url"
+#: A key TOML writes bare in a dotted key; any other is quoted.
+_BARE_KEY: Final = re.compile(r"[A-Za-z0-9_-]+")
 
 #: The registered technique of a text split into several values.
 _LIST_SPLIT: Final = "list-split"
@@ -70,6 +95,74 @@ def split_claim(claim: cm.Claim) -> cm.Claim:
     """*claim* for a value split into several (authors): ``parsed``,
     ``list-split``."""
     return dataclasses.replace(claim, method=cm.PARSED, technique=_LIST_SPLIT)
+
+
+def backend_tool(distribution: str) -> str:
+    """The ``Tool`` of a value a build backend's library read:
+    *distribution* and its installed version (``flit-core 4.2.0``)."""
+    return f"{distribution} {version(distribution)}"
+
+
+def project_url_field(label: str) -> str:
+    """The field of the URL labelled *label*: ``project_url.<label>``."""
+    return f"{PROJECT_URL_FIELD}.{label}"
+
+
+def dotted_key(*keys: str) -> str:
+    """*keys* as one dotted key, each written as TOML writes it: bare when
+    it may be, else quoted as a basic string (``project.urls."Bug
+    Tracker"``), so a key that holds a dot or a comma stays one key."""
+    return ".".join(_toml_key(key) for key in keys)
+
+
+def _toml_key(key: str) -> str:
+    """*key* as TOML writes it in a dotted key: bare when it may be, else
+    a quoted basic string."""
+    if _BARE_KEY.fullmatch(key):
+        return key
+    return json.dumps(key, ensure_ascii=False)
+
+
+def located(keys: Iterable[str]) -> str | tuple[str, ...] | None:
+    """*keys*, the keys of one source that gave a value, as a location:
+    ``None`` for none, the key for one, the tuple of several (a list in the
+    JSON record)."""
+    found = tuple(keys)
+    if not found:
+        return None
+    if len(found) == 1:
+        return found[0]
+    return found
+
+
+def stated_claim_entry(field: str, source: cm.SourceRef) -> ce.ClaimEntry:
+    """:func:`stated_claim` as its entry in the claim form.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.claims_entry`.
+    """
+    return claims_entry(stated_claim(field, source))
+
+
+def table_entry(
+    table: cm.Claim, parts: Iterable[tuple[str, cm.Claim]]
+) -> ce.ClaimEntry:
+    """The entry of a table field (the URL table): a claim per part, its
+    field the part's (:func:`project_url_field`), or *table*, the claim of
+    the table itself, when it has none. The SBOM's writer keeps the parts
+    whose value an element holds; *table* says only that the table was
+    stated (an empty one stops a fallback).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.claims_entry`.
+    """
+    claims = [
+        dataclasses.replace(claim, field=project_url_field(label))
+        for label, claim in parts
+    ]
+    return claims_entry(*(claims or [table]))
 
 
 def stated_entry(
