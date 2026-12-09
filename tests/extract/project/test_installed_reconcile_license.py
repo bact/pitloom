@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract._license import classify_license
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from tests.extract.conftest import licence_pair
@@ -63,7 +64,8 @@ def test_reconcile_license_comparison_is_by_classified_value(
     assert ("license" in merged.field_conflicts) is conflict
     assert "license_name" not in merged.field_conflicts
     if conflict:  # the static candidate, a blank one as ""
-        assert merged.field_conflicts["license"][0]["value"] == (static_value or "")
+        candidates = conflict_candidates(merged.field_conflicts["license"])
+        assert candidates[0]["value"] == (static_value or "")
     assert merged.license_name == kept
     source = "pkg.egg-info" if kept != static_value else "pyproject.toml"
     assert merged.provenance["license"] == f"Source: {source}"

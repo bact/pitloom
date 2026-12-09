@@ -11,8 +11,9 @@ import dataclasses
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, NamedTuple, TypedDict
+from typing import Any, ClassVar, NamedTuple
 
+from pitloom.core import field_conflict
 from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind, SourceOutcome
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
 from pitloom.core.file_hash import HexDigests
@@ -28,6 +29,10 @@ from pitloom.core.lock_origin import (
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
+
+
+#: Defined in :mod:`pitloom.core.field_conflict`; importable from here too.
+ConflictCandidate = field_conflict.ConflictCandidate
 
 
 def is_sdist_archive(path: Path) -> bool:
@@ -171,23 +176,6 @@ def project_relative_or_fallback(physical_path: str, fallback: str) -> str:
     return physical_path
 
 
-class _ConflictCandidateRequired(TypedDict):
-    value: str
-    role: str
-    source: str
-
-
-class ConflictCandidate(_ConflictCandidateRequired, total=False):
-    """One source's reported value for a field under dispute.
-
-    Defined here so :mod:`pitloom.extract` and :mod:`pitloom.assemble` both
-    use it; :mod:`pitloom.assemble.spdx3.provenance` re-exports it. See
-    :attr:`ProjectMetadata.field_conflicts`.
-    """
-
-    ref: str
-
-
 @dataclass
 class PhantomDependency:
     """A bundled binary dependency not tracked by normal package metadata.
@@ -228,12 +216,13 @@ class ProjectMetadata:
     ``"Source: <location> | Field: <key>"`` or
     ``"Source: <location> | Method: <method>"``.
 
-    :attr:`field_conflicts` records a genuine disagreement between this
-    metadata's own value for a field and a second, independently-sourced
-    candidate (e.g. an in-tree ``.egg-info``/``.dist-info`` -- see
-    :mod:`pitloom.extract.project.installed`) that was rejected in favour of
-    this instance's value. Empty for metadata that was never reconciled
-    against a second source.
+    :attr:`field_conflicts` records, per provenance key, each genuine
+    disagreement between two sources of this metadata (``setup.py`` and
+    ``setup.cfg``; this metadata and an in-tree ``.egg-info``/``.dist-info``,
+    see :mod:`pitloom.extract.project.installed`): a typed conflict record
+    with the candidate that stands and the rule, or the candidates alone
+    (:mod:`pitloom.core.field_conflict`). Empty when no two sources
+    disagreed.
 
     Pitloom tool settings such as ``fragments`` and ``pretty`` are **not** stored
     here; they live in :class:`~pitloom.core.config.PitloomConfig` which is returned
@@ -280,7 +269,9 @@ class ProjectMetadata:
     locked_dependencies_origin: LockOrigin | None = None
     provenance: dict[str, str] = field(default_factory=dict)
     files: list[ProjectFile] = field(default_factory=list)
-    field_conflicts: dict[str, list[ConflictCandidate]] = field(default_factory=dict)
+    field_conflicts: dict[str, tuple[field_conflict.FieldConflict, ...]] = field(
+        default_factory=dict
+    )
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new

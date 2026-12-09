@@ -6,10 +6,10 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 8: questions 7 to 13 for the owner
+# Wiring step 8: questions 7 to 16 for the owner
 
-The file keeps its name, `questions-7-to-12.md`, though it holds a
-thirteenth question since 2026-12-09 (other pages link to it).
+The file keeps its name, `questions-7-to-12.md`, though it holds
+questions 13 to 16 since 2026-12-09 (other pages link to it).
 
 See also: [questions.md](questions.md) (questions 1 to 6, the naming
 convention, how each question was searched for first, what a page
@@ -21,7 +21,8 @@ Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
 Q13, opened by PR 714 while the typed record was built, is ruled
 (owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
 Q13, the lossless handling of `|`); the
-second half of Q9 a was superseded later the same day. Each
+second half of Q9 a was superseded later the same day. Step 8 Q14 to
+Q16, from PR 725 and its review, are OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -331,3 +332,99 @@ Noted with it, for the same PR or later:
   `status` or `grade` word outside its closed list. Step 9's Q5 (ruled
   C: after the release an older reader skips an unknown word with one
   `INFO:`) changes that, in a later PR.
+
+## Step 8 Q14. A licence over another in one statement (open)
+
+Opened by PR 725 (8.1a) while the typed record was built; moved here
+from [pull-requests.md](pull-requests.md), "8.1a as built". Not ruled,
+so not built: a licence conflict is still held untyped.
+
+Question: what status does a licence get that stands over another
+licence of the same statement (`setup.py` over `setup.cfg`, static over
+installed), when `source-order` chose it?
+
+Example (read: `tests/extract/project/test_conflict_records.py`, case
+`py-kept`): `setup.cfg` states `license = Apache-2.0`, `setup.py`
+states `license='MIT'`. Held today: an `UntypedConflict` of two
+`conflict/1` candidates, `MIT` (setup.py, the one kept) first, then
+`Apache-2.0` (setup.cfg), each `role: declared`; written: that
+`conflict/1`, the project's licence `MIT`. No `ConflictRecord` is held.
+
+The builder's words: the rule is ruled (`source-order`, "one declared
+licence": asserter-licence-points.md). The check refuses `selected` in
+`declared_license` (`selected-in-declared-slot`), and `coexisting` is
+defined as "no rule chose between them". Options:
+
+- A. the one kept `coexisting` in `declared_license`, the other
+  `passed-over`, `rule: {"declared_license": "source-order"}` (passes
+  the checks as they are; `coexisting` then also means "stands in the
+  declared slot", whatever chose it);
+- B. `selected` in `declared_license` (the check changes);
+- C. no record of a difference inside one statement (against "a
+  difference inside one statement is still recorded").
+
+The builder's pick, named as the builder's (not the owner's): A.
+
+## Step 8 Q15. A placeholder over a real value (open)
+
+Question: when a placeholder word and a real value of one field differ
+inside one statement, does the placeholder stand by `source-order`?
+
+Example (measured in review of PR 725, hand-made project,
+`loom project --offline`): `setup.py` gives `version='UNKNOWN'`,
+another source gives `1.0.0`. The typed record holds `UNKNOWN` as
+`selected` (slot `version`) and `1.0.0` as `passed-over`, `rule`
+`source-order`; the element's version is the selected `UNKNOWN`. Read
+in the code: `_setuptools_conflicts.py` (`record_setuptools_conflicts`)
+keeps `setup.py`'s name or version when it states one, and
+`_installed_reconcile.py` keeps the static value; `values_agree` does
+not count `UNKNOWN` and a real version as one; the tests pin it (case `version-unknown-word` at both sites).
+
+The rules: [conflict.md](../conflict.md), "Rules", rule 1 (`strength`):
+"a `placeholder` gives way to a `real` or `none` value"; "What is
+recorded", item 2: "A placeholder that gave way is never a conflict."
+Against it: [value-strength.md](../value-strength.md) lists no
+placeholder word of a version ("none read today"), so `UNKNOWN` as a
+version is read as `real` and rule 1 does not reach it; A and C need
+that table to list it.
+
+Options:
+
+- A. the placeholder gives way: the real value is selected (output
+  changes: the version written);
+- B. as held today: source order wins, even for a placeholder;
+- C. the placeholder is no candidate at all (value strength
+  `placeholder`: not a claim), and the conflict disappears.
+
+Pick: to be given with the question to the owner.
+
+## Step 8 Q16. An empty stated value as a candidate (open)
+
+Question: is a value a source states as empty a candidate of a
+conflict, or is it absent for the conflict rules?
+
+Example (measured in review of PR 725, hand-made project,
+`loom project --offline`): an installed `egg-info` whose `PKG-INFO` has
+an empty `Version:`, the static metadata a version. The typed record
+holds the static version `selected` and a candidate `""` with status
+`passed-over`. Read in the code: `_installed_reconcile.py`
+(`_reconcile_conflict_checked_field`) turns a stated-empty side (held
+as `None`, its field declared) into `""` and records it; the tests pin
+it (cases `installed-empty` and `static-empty`; in the second the
+record holds `""` as `selected` while the element has no version). The
+other site does not: `_setuptools_conflicts.py` records no conflict
+when either file's value is empty (case `cfg-empty`).
+
+The rules: [conflict.md](../conflict.md), "What is recorded", item 4:
+"Absent sources are never candidates." The project's rule (CLAUDE.md,
+"Recurring bug patterns"): "`None`/absent vs `[]`/`{}`
+(empty-but-present) are different signals: absent = try the next
+source; empty-but-real = authoritative, stop".
+
+Options:
+
+- A. an empty stated value is a candidate (as held today at the
+  installed site);
+- B. an empty value is treated as absent for conflicts (no candidate).
+
+Pick: to be given with the question to the owner.
