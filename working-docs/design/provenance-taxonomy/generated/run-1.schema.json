@@ -134,7 +134,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name"],
+                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name"],
                 "type": "string"
               }
             }
@@ -144,7 +144,10 @@
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
           "then": {
             "properties": {
-              "technique": {"enum": ["license-text", "content-type"], "type": "string"}
+              "technique": {
+                "enum": ["license-text", "content-type", "installed-requirement-match"],
+                "type": "string"
+              }
             }
           }
         },
@@ -153,7 +156,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame"],
+                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"],
                 "type": "string"
               }
             }
@@ -167,7 +170,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
                 "type": "string"
               }
             }
@@ -243,6 +246,36 @@
         }
       ],
       "properties": {
+        "agrees": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "asserter": {
+                "enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"],
+                "type": "string"
+              },
+              "basis": {
+                "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
+                "type": "string"
+              },
+              "kind": {
+                "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
+                "type": "string"
+              },
+              "method": {
+                "enum": ["read", "parsed", "matched", "derived", "synthesized"],
+                "type": "string"
+              },
+              "source": {"minLength": 1, "type": "string"},
+              "technique": {"type": "string"},
+              "tool": {"type": "string"}
+            },
+            "required": ["source"],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
         "applies_to": {
           "items": {"enum": ["dataset", "file", "model", "package"], "type": "string"},
           "minItems": 1,
@@ -287,7 +320,7 @@
         "note": {"type": "string"},
         "package": {"type": "string"},
         "reason": {
-          "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "outside-project", "tool-missing", "access-denied", "tool-incompatible"],
+          "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "outside-project", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused"],
           "type": "string"
         },
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
@@ -298,7 +331,7 @@
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
           "type": "string"
         },
         "tool": {"type": "string"},
@@ -313,6 +346,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "asked": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {"maxLength": 2048, "minLength": 1, "type": "string"},
+        "target": {"maxLength": 2048, "minLength": 1, "type": "string"},
+        "version": {"maxLength": 2048, "minLength": 1, "type": "string"}
+      },
+      "required": ["target"],
+      "type": "object"
+    },
     "default": {
       "additionalProperties": false,
       "properties": {"verified_using": {"$ref": "#/$defs/default"}},
@@ -347,6 +390,11 @@
       "additionalProperties": false,
       "properties": {
         "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
+        "hub_timeout": {
+          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
+          "type": "string"
+        },
         "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}

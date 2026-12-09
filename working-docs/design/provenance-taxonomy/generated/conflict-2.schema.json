@@ -134,7 +134,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name"],
+                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name"],
                 "type": "string"
               }
             }
@@ -144,7 +144,10 @@
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
           "then": {
             "properties": {
-              "technique": {"enum": ["license-text", "content-type"], "type": "string"}
+              "technique": {
+                "enum": ["license-text", "content-type", "installed-requirement-match"],
+                "type": "string"
+              }
             }
           }
         },
@@ -153,7 +156,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame"],
+                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"],
                 "type": "string"
               }
             }
@@ -167,7 +170,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
                 "type": "string"
               }
             }
@@ -275,7 +278,7 @@
         "source": {"type": "string"},
         "status": {"enum": ["selected", "coexisting", "passed-over"], "type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
           "type": "string"
         },
         "tool": {"type": "string"},

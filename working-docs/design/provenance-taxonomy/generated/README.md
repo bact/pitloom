@@ -37,14 +37,14 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [method-class](terms/method-class.md) | 5 | 5 |
 | [no-claim-reason](terms/no-claim-reason.md) | 6 | 6 |
 | [no-conclusion-reason](terms/no-conclusion-reason.md) | 6 | 6 |
-| [outcome](terms/outcome.md) | 5 | 5 |
-| [reason](terms/reason.md) | 13 | 13 |
+| [outcome](terms/outcome.md) | 6 | 6 |
+| [reason](terms/reason.md) | 17 | 17 |
 | [reason-class](terms/reason-class.md) | 6 | 6 |
 | [selection-rule](terms/selection-rule.md) | 11 | 11 |
 | [source-kind](terms/source-kind.md) | 18 | 18 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
-| [technique](terms/technique.md) | 27 | 0 |
+| [technique](terms/technique.md) | 34 | 0 |
 | [value-strength](terms/value-strength.md) | 4 | 4 |
 
-136 terms; 105 with no definition in the code. Every term by name:
+148 terms; 110 with no definition in the code. Every term by name:
 [terms/README.md](terms/README.md).
