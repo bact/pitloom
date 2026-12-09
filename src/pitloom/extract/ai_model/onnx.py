@@ -6,7 +6,8 @@
 """ONNX model metadata extractor.
 
 See also: :mod:`pitloom.extract.ai_model._onnx_properties` (the properties
-and the typed claims of the fields read).
+and the typed claims of the fields read),
+:mod:`pitloom.extract.ai_model.onnx_type` (the type of model).
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from pitloom.extract.ai_model._onnx_properties import (
     resolve_onnx_originators,
 )
 from pitloom.extract.ai_model._stated_text import stated_text
+from pitloom.extract.ai_model.onnx_type import onnx_type_of_model
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
 from pitloom.logging_config import loggable
@@ -84,9 +86,6 @@ _NUMPY_DTYPE_NAMES = {"FLOAT": "float32", "DOUBLE": "float64"}
 
 # Last IR version whose graph.input lists every initializer too
 _LAST_IR_WITH_WEIGHT_INPUTS = 3
-
-# Operator domain of the ONNX-ML operators (trees, linear models, SVMs, ...)
-_ONNX_ML_DOMAIN = "ai.onnx.ml"
 
 
 def _dtype_name(elem_type: int, type_names: Any) -> str | None:
@@ -178,17 +177,6 @@ def _initializer_names(model: Any) -> frozenset[str]:
     return frozenset(names)
 
 
-def _onnx_type_of_model(model: Any) -> str | None:
-    """``"neural network"``, unless a node uses an ONNX-ML operator: such a
-    model may be a tree ensemble, a linear model or an SVM, which the file
-    does not say, so the type is left unset. The opset *import* of the
-    ONNX-ML domain is not evidence: exporters such as tf2onnx add it to
-    plain neural networks."""
-    if any(node.domain == _ONNX_ML_DOMAIN for node in model.graph.node):
-        return None
-    return "neural network"
-
-
 def _decode_model_version(value: int) -> tuple[str, bool]:
     """Return ``(version, is_semver)`` for an ONNX ``model_version``.
 
@@ -237,8 +225,10 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     ``license`` is the standard ``model_license`` metadata property.
     ``version`` is ``model_version``, decoded to ``MAJOR.MINOR.PATCH`` when
     its upper 32 bits are non-zero (bit-packed SemVer). ``type_of_model`` is
-    ``"neural network"``, unset when a node uses an ``ai.onnx.ml``
-    operator; ``domain`` is kept in ``properties`` only. ``inputs`` and
+    set only when the graph's model operators are all of one ``ai.onnx.ml``
+    kind and every other node only prepares data
+    (:func:`pitloom.extract.ai_model.onnx_type.onnx_type_of_model`), else
+    unset; ``domain`` is kept in ``properties`` only. ``inputs`` and
     ``outputs`` give each tensor's NumPy-style ``dtype`` name; ``inputs``
     leaves out the initializers an IR version 3 graph lists as inputs
     (from IR 4 on, such an input is one with a default, and kept). A
@@ -344,7 +334,7 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         parameter_count=parameter_count,
         # ONNX has no model-type field. ``domain`` is the owner's reverse-DNS
         # namespace (``org.onnx``), not a type; it stays in ``properties``.
-        type_of_model=_onnx_type_of_model(model),
+        type_of_model=onnx_type_of_model(model, label, provenance),
         properties=properties,
         **source_metadata(properties, natives),
         inputs=inputs,

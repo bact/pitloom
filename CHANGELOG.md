@@ -69,6 +69,8 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A model's `ai_typeOfModel` is written only when observed: none for NumPy;
+  for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 
 ### Fixed
 
@@ -87,6 +89,7 @@ and this project adheres to
 [#715]: https://github.com/bact/pitloom/pull/715
 [#717]: https://github.com/bact/pitloom/pull/717
 [#721]: https://github.com/bact/pitloom/pull/721
+[#726]: https://github.com/bact/pitloom/pull/726
 
 ## [0.25.2] - 2026-12-03
 

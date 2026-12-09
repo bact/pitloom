@@ -39,6 +39,7 @@ from pitloom.extract.ai_model._content_claims import (
     record_looked_up,
     record_model_claim,
 )
+from pitloom.extract.ai_model.coined_words import CONDITIONAL_RANDOM_FIELD
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.crfsuite import (
     read_crfsuite as read_crfsuite_header,
@@ -191,7 +192,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
             framework="crfsuite",
         ),
         description=_description(labels),
-        type_of_model="conditional random field",
+        type_of_model=CONDITIONAL_RANDOM_FIELD,
         parameter_count=parameter_count,
         properties=properties,
         **source_metadata(properties, natives),

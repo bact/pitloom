@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706)
+# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (726, not merged)
 
 See also: [pull-requests.md](pull-requests.md) (the plan these sections
 report on, split from it to keep it within its size),
@@ -183,3 +183,66 @@ the model elements a side); a head copy with one entry removed and one
 changed gives one `entry-lost` and one `entry-changed`, exit 1. No
 dataset element of these runs carries an entry. Not run: the sweep's
 project, wheel and merge cases; Windows and macOS.
+
+## Built: PR 3.5 (2026-12-09)
+
+Pull request 726, not merged. Base `main` 5700b2e.
+
+- `onnx_type_of_model` (`extract/ai_model/onnx_type.py`) returns a type
+  only when the top-level graph has a node of the table below, every
+  such node gives one word, and every other node is a preparation node
+  (OP10, ruled B; the rule and its edges:
+  [questions.md](questions.md#ruled-for-pr-35-726)); then the claim O12
+  (`record_looked_up`: `sbom-tool`, `derived`, `code-lookup`,
+  `measured`), location the first model node, `/graph/node/<i>/op_type`.
+- NumPy's `numpy array` and its `legacy` entry (N5) are gone.
+- Fixture `tests/fixtures/aimodels/onnx/linear-classifier-ml.onnx`
+  (376 bytes; `Scaler` then `LinearClassifier`: `linear model`), made by
+  `generate_fixtures.py` beside it from literal numbers; two
+  generations give the same bytes, and a test compares the file with
+  the generator's output.
+
+The table (from the operators of the installed `onnx` 1.23.2; ruled
+(owner, 2026-12-09, "Table ok"); the words keep their spaces, ruled
+"A" the same day):
+
+| Operator (`ai.onnx.ml`) | Type |
+|---|---|
+| `LinearClassifier`, `LinearRegressor` | `linear model` |
+| `SVMClassifier`, `SVMRegressor` | `support vector machine` |
+| `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` | `tree ensemble` |
+
+The other 12 operators of the domain (`Scaler`, `Normalizer`, `ZipMap`
+and the like) prepare or shape data: preparation nodes. Tests hold the
+table and the 12 to `onnx.defs`, and the test's table to the reader's.
+
+Proof. The sweep (155 runs, network blocked; rerun 2026-12-09 on the
+merge with `main` 6e81ce3d, after OP10): 40
+files differ, the 5 ONNX, 4 NumPy and the new fixture in four
+configurations each. `scripts/content_sweep/_cs_type_classes.py`:
+`type-not-observed` 36 runs (9 fixtures), `type-from-operator` 4 runs
+(1 fixture), `UNEXPLAINED` 0. `_cs_entries.py`: 24 entries lost (the
+NumPy `type_of_model`, in `legacy` and the comment line), 0 changed, 6
+added (the new fixture's claim, in `field` and the `/2` comment line).
+Values with no entry: 42 on the base, 22 on the head; the 20 fewer are
+the 5 ONNX types in four configurations (`main`'s `loom-posix` case
+adds two `name` values with no entry, the same on both sides). G7
+expected table: 7 cells from present to missing (ONNX MDL-009.1,
+MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011, MDL-011.1).
+
+The owner's answers to the open table of this PR: the table and its
+words, ruled ("Table ok"; spaces kept, "A"); "the first matching node"
+and "two kinds in one graph" are replaced by OP10's ruling (one kind
+or no type). Open, for the owner (the builder's pick first):
+
+| Question | Pick | Other reading |
+|---|---|---|
+| nodes of a subgraph or a function | not read: a node holding one is other | read, with a longer pointer |
+| CRFsuite's `conditional random field` (`crfsuite.py:194`) | kept: the reader accepts only the header type `FOMC`, and the claim points at it | a table of one row from the header's type |
+| the 22 values with no entry left (`loom-plain`, `loom-posix`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
+| the fixture's licence | CC0-1.0, as the other generated fixtures | Apache-2.0, the repository's code licence |
+
+The edges of OP10's rule not put to the owner are listed, as built,
+in [questions.md](questions.md#ruled-for-pr-35-726).
+
+Not checked: Windows and macOS (a dry read only); the hostile folder.
