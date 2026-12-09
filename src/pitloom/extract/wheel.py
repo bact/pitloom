@@ -20,6 +20,7 @@ from pitloom.core.document import (
     stated_name,
 )
 from pitloom.core.file_hash import DigestHasher, digest_fields
+from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
@@ -136,7 +137,8 @@ def _populate_metadata_from_email(
     """Populate ProjectMetadata and provenance from parsed METADATA msg,
     each field's entry a claim of *source*; *author_splits* as for
     :func:`read_wheel`."""
-    raw_name, version = name_version_from_email_message(msg)
+    raw_name, raw_version = name_version_from_email_message(msg)
+    version = noted_version(metadata, raw_version, source.file)
     name = stated_name(raw_name)
     if name:
         metadata.name = name
@@ -303,6 +305,10 @@ def read_wheel(
     if msg is not None:
         source = archive_metadata_source("METADATA", container, _LEGACY_METADATA)
         _populate_metadata_from_email(metadata, provenance, msg, source, author_splits)
+        metadata.version_placeholder_files = tuple(
+            f"{wheel_path_obj}:{choice.prefix}{file}"
+            for file in metadata.version_placeholder_files
+        )
     metadata.provenance = provenance
     apply_in_package_copyright(metadata, licences, container)
     # Archive order is the writer's; SPDX ids are minted in file order.

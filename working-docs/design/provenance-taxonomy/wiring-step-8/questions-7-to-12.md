@@ -23,7 +23,8 @@ Q13, opened by PR 714 while the typed record was built, is ruled
 (owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
 Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
-Q16, from PR 725 and its review, are OPEN. Each
+Q16 come from PR 725 and its review: Q15 is ruled (owner, 2026-12-09:
+C, then "A" on its points a and b) and built; Q14 and Q16 are OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -366,7 +367,7 @@ defined as "no rule chose between them". Options:
 
 The builder's pick, named as the builder's (not the owner's): A.
 
-## Step 8 Q15. A placeholder over a real value (open)
+## Step 8 Q15. A placeholder over a real value (ruled)
 
 Question: when a placeholder word and a real value of one field differ
 inside one statement, does the placeholder stand by `source-order`?
@@ -397,7 +398,55 @@ Options:
 - C. the placeholder is no candidate at all (value strength
   `placeholder`: not a claim), and the conflict disappears.
 
-Pick: to be given with the question to the owner.
+**Ruled (owner, 2026-12-09): C.** The owner's words: "Q15 C". As put
+to the owner: `UNKNOWN` is no candidate at all: `1.0.0` is written, and
+no conflict record exists; it needs `UNKNOWN` listed as a placeholder
+word of a version in [value-strength.md](../value-strength.md). Scope
+stated to the owner: only the exact word `UNKNOWN`, not `0.0.0` (a
+valid version that may be meant); the project's version (the sites of
+PR 725). Not chosen: A, B.
+
+Built (2026-12-09): one table of placeholder words for the name, the
+author and the version (`core/placeholder_words.py`). Each reader of a
+project's own version takes `UNKNOWN` (exact, upper case, surrounding
+white space stripped: what setuptools writes and reads back as none,
+`setuptools._core_metadata` 84.2.1) as not stated: `setup.py`,
+`setup.cfg` (after a directive), `[tool.poetry]`, an in-tree
+`.egg-info`/`.dist-info`, an sdist's `PKG-INFO` and archived
+`[project]`, a wheel's `METADATA` (`loom wheel`, `embed-wheel`, a PyPI
+URL's wheel or sdist). The other source's version is written, with no
+record and no line. `[project].version` and the Hatchling hook refuse
+the word (not PEP 440). Before and after:
+[placeholder-version-as-built.md](placeholder-version-as-built.md).
+
+**Ruled (owner, 2026-12-09): "A"** on Q15 a (the word alone) and b
+(silence), as put: "A. Drop it everywhere. `UNKNOWN` is never written as
+a version, in any format: source files, sdist, wheel. When it is dropped
+and nothing better exists, Pitloom prints one `INFO:` line naming the
+file, so the user knows. Result for a consumer: the SBOM has no version,
+and a minimum-elements check reports 'version missing', which is true."
+Not chosen: writing the word when nothing better follows; silence.
+
+Built: no `software_packageVersion`, no PURL, the no-version id; one
+`INFO:` `project-version-missing` (since 0.26.0) naming the first file,
+once per process (`log_once`). `verify-wheel` keeps its code and status
+(`wheel-sbom-unusable`, `STATUS=ok`); for an SBOM with no version its
+text changes: details and the `main` findings in
+[placeholder-version-as-built.md](placeholder-version-as-built.md).
+
+**Q15 c, open (no pick).** The embedded SBOM's default name when the
+`.dist-info` folder and `METADATA` disagree: `p-1.0.0.dist-info` whose
+`METADATA` states `UNKNOWN` is named `p-1.0.0.spdx3.json` (the folder;
+`main`: `p-UNKNOWN.spdx3.json`). Re-embedding a wheel `main` embedded
+keeps the old SBOM (`wheel-sbom-conflict/held`); `verify-wheel` then
+says `wheel-sbom-ambiguous`. A: as built, the folder's name; B: a name
+with no version part.
+
+Open, not asked: `setup.py` `name='UNKNOWN'` against a real
+`setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a
+dependency's version (`six===UNKNOWN`, an installed distribution's
+`Version: UNKNOWN`, a lock entry: read as stated); other words (`N/A`,
+`none`, any case of `unknown`); an empty value (Q16).
 
 Met again by 8.1b (measured, hand-made project, `loom project
 --offline`): a declared `six===UNKNOWN` against a lock's `1.16.0`. The

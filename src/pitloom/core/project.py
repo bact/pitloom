@@ -272,6 +272,10 @@ class ProjectMetadata:
     field_conflicts: dict[str, tuple[field_conflict.FieldConflict, ...]] = field(
         default_factory=dict
     )
+    #: The files, in the order read, that stated the version as the
+    #: placeholder ``UNKNOWN``, which no reader takes as a version
+    #: (:func:`~pitloom.core.placeholder_words.stated_version`).
+    version_placeholder_files: tuple[str, ...] = ()
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new

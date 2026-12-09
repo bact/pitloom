@@ -33,6 +33,7 @@ from pitloom.core.config import (
 )
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
@@ -101,7 +102,6 @@ def _parse_pkg_info(
     which then replace these: a discarded read."""
     msg = email.message_from_string(pkg_info_text)
     name = stated_name(msg.get("Name"))
-    version = msg.get("Version")
     summary = msg.get("Summary")
     license_name, license_source = core_metadata_license_with_source(
         msg, core_metadata_licence_origin(source)
@@ -111,11 +111,12 @@ def _parse_pkg_info(
 
     metadata = ProjectMetadata(
         name=name or UNKNOWN_NAME,
-        version=version,
         description=summary,
         license_name=license_name,
         requires_python=requires_python,
     )
+    version = noted_version(metadata, msg.get("Version"), PKG_INFO)
+    metadata.version = version
     if name:
         metadata.provenance["name"] = core_metadata_entry("name", source)
     # Unlike Poetry's `python = "*"` or setup.cfg's `python_requires =`,
@@ -309,6 +310,8 @@ def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -
         metadata.provenance["name"] = pyproject_name_entry(container)
     for field in ("version", "description"):
         value = project.get(field)
+        if field == "version" and "version" not in metadata.provenance:
+            value = noted_version(metadata, value, PYPROJECT)
         if isinstance(value, str) and value and field not in metadata.provenance:
             setattr(metadata, field, value)
             entry = pyproject_entry(field, f"project.{field}", container)
@@ -453,6 +456,9 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
     _apply_declared_authors(metadata, declared_authors)
+    metadata.version_placeholder_files = tuple(
+        f"{name}:{member}" for member in metadata.version_placeholder_files
+    )
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
     apply_in_package_license_files(metadata, members.licence, container)

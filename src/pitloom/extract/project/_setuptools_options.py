@@ -13,8 +13,9 @@ option only when the keyword's value is falsy
 on the raw value, a list replacing the other, never joined. Pitloom reads
 ``setup.py`` without running it, so a keyword it cannot use (not a
 literal, blank, of a type it does not read) is not an option here and
-``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence or
-author (``UNKNOWN``) gives way to a real one in the other file. A real
+``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence,
+author or version (``UNKNOWN``; each file's reader drops the version's)
+gives way to a real one in the other file. A real
 disagreement on the name, the licence or the version is recorded as a
 conflict.
 
@@ -87,7 +88,8 @@ class SetupOption:
     is the typed claim *source* is written from (``None`` with no origin),
     and the claim of ``setup.cfg``'s ``version``; *source* stays today's
     string (a licence's and the dependencies' entry, which their own steps
-    convert).
+    convert). *placeholder*: the file stated the placeholder ``UNKNOWN``
+    (a version), held as no value (:func:`placeholder_option`).
     """
 
     value: Any
@@ -96,6 +98,14 @@ class SetupOption:
     declared: bool = True
     origin: FieldOrigin | None = None
     claim: cm.Claim | None = None
+    placeholder: bool = False
+
+
+def placeholder_option() -> SetupOption:
+    """An option a file states as the placeholder ``UNKNOWN``: no value, not
+    given (the other file's stands), not declared, no source; only
+    :attr:`SetupOption.placeholder` says the file stated it."""
+    return SetupOption(None, "", given=False, declared=False, placeholder=True)
 
 
 def stated_option(
@@ -449,6 +459,11 @@ def build_setuptools_project(
         dependency_files=files,
     )
     metadata.provenance = _provenance(merged, authors_split)
+    metadata.version_placeholder_files = tuple(
+        file
+        for file, options in ((SETUP_PY, py), (SETUP_CFG, cfg))
+        if (option := options.get("version")) is not None and option.placeholder
+    )
     licence, option = resolve_setuptools_licence(merged, cfg)
     metadata.license_name = licence
     if not (licence and option and option.source):
