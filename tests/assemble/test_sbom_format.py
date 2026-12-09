@@ -255,6 +255,19 @@ def test_compare_name_version_a_missing_part_is_a_gap(
     assert gaps == [gap]
 
 
+@pytest.mark.parametrize("sbom_version", [None, "1.0", "UNKNOWN"])
+def test_a_placeholder_wheel_version_is_the_invalid_version_gap(
+    sbom_version: str | None,
+) -> None:
+    """A wheel's ``Version: UNKNOWN`` (an SBOM of it states no version,
+    step 8 Q15) is the gap of a version that is not PEP 440's, as before,
+    whatever the SBOM states; never a mismatch."""
+    assert compare_name_version("pkg", " UNKNOWN ", "pkg", sbom_version) == (
+        [],
+        [CrossCheckGap(GAP_WHEEL_VERSION_INVALID, value=" UNKNOWN ")],
+    )
+
+
 def test_compare_name_version_a_wheel_with_neither_gaps_once() -> None:
     assert compare_name_version(None, None, "pkg", "1.0.0") == (
         [],
