@@ -34,7 +34,9 @@ from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._document_main_package import _say_version_placeholder
 from pitloom.core.creation import CreationMetadata
+from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract.project import read_project
+from pitloom.extract.project.installed import read_installed_metadata
 from pitloom.extract.project.pyproject import read_pyproject
 from tests.assemble.conftest import _make_sdist
 from tests.extract.project.test_setuptools_merge import write_project
@@ -293,3 +295,29 @@ def test_pyproject_refuses_the_word(tmp_path: Path) -> None:
     hatch = HatchlingMetadata(str(tmp_path), PluginManager(), config)
     with pytest.raises(ValueError, match="Invalid version"):
         _ = hatch.version
+
+
+def test_installed_dist_info_placeholder_alone_names_its_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``setup.cfg`` states no version, the ``.dist-info`` beside it
+    ``UNKNOWN``: no version, one ``INFO:`` naming the ``METADATA`` file;
+    :func:`read_installed_metadata` names it alike."""
+    write_project(tmp_path, "[metadata]\nname = p\n", "")
+    marker = tmp_path / "p-0.dist-info" / "METADATA"
+    marker.parent.mkdir()
+    marker.write_bytes(b"Metadata-Version: 2.1\nName: p\nVersion: UNKNOWN\n")
+    argv = ["loom", "project", str(tmp_path), "--offline", "-o", "-"]
+    monkeypatch.setattr(sys, "argv", [*argv, "--creation-datetime", _CREATED])
+    assert __main__.main() == 0
+    captured = capsys.readouterr()
+    assert _package_and_conflicts(captured.out) == ([None], {})
+    assert _info_lines(captured.err) == [
+        f"INFO: FILE={marker}: {_INFO} [project-version-missing]"
+    ]
+    source = folder_metadata_source("METADATA", "p-0.dist-info")
+    read = read_installed_metadata(marker, source)
+    assert read is not None
+    assert read.version_placeholder_files == (str(marker),)

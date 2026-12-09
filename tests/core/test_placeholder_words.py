@@ -19,8 +19,10 @@ from pitloom.core.document import placeholder_name, stated_name
 from pitloom.core.placeholder_words import (
     PlaceholderField,
     is_placeholder_word,
+    noted_version,
     stated_version,
 )
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.authors import is_unset_placeholder
 
 #: (value, whether it is the placeholder word of each field)
@@ -68,3 +70,11 @@ def test_stated_version_keeps_any_other_value_as_read(
 def test_stated_name_refuses_the_word() -> None:
     assert stated_name(" UNKNOWN ") is None
     assert stated_name(" unknown ") == "unknown"
+
+
+def test_noted_version_names_only_a_file_that_stated_the_word() -> None:
+    metadata = ProjectMetadata(name="p")
+    assert noted_version(metadata, None, "a") is None
+    assert noted_version(metadata, "1.0", "b") == "1.0"
+    assert noted_version(metadata, " UNKNOWN", "c") is None
+    assert metadata.version_placeholder_files == ("c",)

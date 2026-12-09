@@ -79,3 +79,16 @@ base-coverage check of the classes of PR 4.2, as in 8.1a). No input of
 either corpus states `UNKNOWN` as a version: the table above is the
 only evidence of the change. Each new regression test fails on `main`.
 
+
+Proof of the wheel round, `main` at 2cda4bf2 against the tree, offline:
+`content_sweep` 155 runs, 0 changes, 0 files different, no input lost a
+record; `content_sweep --project` 79 inputs, 316 runs, 0 differences
+(status 2 from the same base-coverage check); `--same-tree` control 155
+runs, 0 files different. `verify-wheel` on a wheel whose `METADATA`
+states `UNKNOWN`: the same `WARNING` gap (`wheel-sbom-unusable`, "not a
+PEP 440 version") and `STATUS=ok` on `main` and the tree, whether its
+SBOM came from `main` (version `UNKNOWN`) or the tree (none); the new
+tests fail on the previous head 404c5b37 (the surface file does not
+import there; the gap case `sbom_version=None` fails by itself).
+Manual checks (offline) `1,2,18,S1,M/project/*`, the wheel and embed
+set: 228 pass, 16 skip (need the network).

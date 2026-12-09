@@ -376,7 +376,16 @@ def read_installed_metadata(
         if not quiet:
             _warn_unread(text, marker_path, marker_path.parent.parent)
         return None
-    metadata = _parse_installed_metadata(email.message_from_string(text), source)
+    return parse_marker(email.message_from_string(text), source, marker_path)
+
+
+def parse_marker(
+    msg: email.message.Message, source: CoreMetadataSource, marker_path: Path
+) -> ProjectMetadata:
+    """:func:`_parse_installed_metadata` of *msg*, read from *marker_path*,
+    which a placeholder version names
+    (:attr:`~pitloom.core.project.ProjectMetadata.version_placeholder_files`)."""
+    metadata = _parse_installed_metadata(msg, source)
     if metadata.version_placeholder_files:
         metadata.version_placeholder_files = (str(marker_path),)
     return metadata
@@ -384,5 +393,6 @@ def read_installed_metadata(
 
 __all__ = [
     "find_installed_metadata_candidate",
+    "parse_marker",
     "read_installed_metadata",
 ]
