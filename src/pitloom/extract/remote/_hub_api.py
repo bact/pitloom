@@ -29,11 +29,13 @@ import sys
 from collections.abc import Mapping
 from typing import Any, Final
 
+from pitloom.core import claim as cm
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
+from pitloom.extract.remote._hub_outcomes import api_outcome
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import emit, whole_seconds
 from pitloom.messages.network import (
@@ -156,6 +158,15 @@ def _client_errors(name: str) -> tuple[type[BaseException], ...]:
     return tuple(found)
 
 
+#: The HTTP statuses of a request the Hub denies.
+_DENIED_STATUSES: Final = frozenset({401, 403})
+
+
+def _status(exc: Exception) -> object:
+    """The HTTP status of the response *exc* holds, or ``None``."""
+    return getattr(getattr(exc, "response", None), "status_code", None)
+
+
 def say_hub_failure(
     log: logging.Logger,
     exc: Exception,
@@ -163,7 +174,7 @@ def say_hub_failure(
     url: str,
     outcome: str,
     seconds: float,
-) -> None:
+) -> cm.SourceOutcome | None:
     """Say *exc*, what a Hub API request about the repository at *url*
     (:func:`repo_page_url`) raised, as one ``WARNING:`` ending in
     *outcome* (what is not recorded): ``offline-unusable`` under
@@ -174,6 +185,14 @@ def say_hub_failure(
     ``hub-response-invalid`` (an answer that is not JSON, or not of the
     API's shape). The text of *exc* holds the server's: it is masked, then
     written on one line.
+
+    Returns:
+        The source outcome of the request, for the element's provenance:
+        ``failed``, past the time limit (``over-hub-timeout``), denied (an
+        HTTP 401 or 403: ``access-denied``) or for any other network
+        failure (``download-network-failed``); ``None`` under
+        ``HF_HUB_OFFLINE`` (no request was made) and for an answer that is
+        not of the API's shape (no reason of the list fits yet).
 
     Raises:
         InternalError: *exc* is one, unchanged.
@@ -186,10 +205,12 @@ def say_hub_failure(
     level = logging.WARNING
     if isinstance(exc, OfflineModeIsEnabled):
         emit(log, OFFLINE_UNUSABLE, level, url=url, outcome=outcome)
-    elif isinstance(exc, (TimeoutError, *_client_errors("TimeoutException"))):
+        return None
+    if isinstance(exc, (TimeoutError, *_client_errors("TimeoutException"))):
         shown = whole_seconds(seconds)
         emit(log, DOWNLOAD_TIMEOUT, level, url=url, duration=shown, outcome=outcome)
-    elif isinstance(
+        return api_outcome(cm.REASON_OVER_HUB_TIMEOUT)
+    if isinstance(
         exc,
         (
             HfHubHTTPError,
@@ -199,5 +220,8 @@ def say_hub_failure(
         ),
     ):
         emit(log, DOWNLOAD_FAILED, level, url=url, failure=exc, outcome=outcome)
-    else:
-        emit(log, HUB_RESPONSE_INVALID, level, url=url, failure=exc, outcome=outcome)
+        if _status(exc) in _DENIED_STATUSES:
+            return api_outcome(cm.REASON_ACCESS_DENIED)
+        return api_outcome(cm.REASON_DOWNLOAD_NETWORK_FAILED)
+    emit(log, HUB_RESPONSE_INVALID, level, url=url, failure=exc, outcome=outcome)
+    return None

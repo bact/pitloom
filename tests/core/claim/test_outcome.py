@@ -183,17 +183,22 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
             [],
         ),
         (
+            "Source: Hugging Face Hub API | Kind: registry | Outcome: partial | "
+            "Reason: over-hub-fetch-limit | Note: Hub dataset lookup, dataset limit 20",
+            [],
+        ),
+        (
             "Source: m.gguf | Kind: artifact-content | Outcome: partial | "
             "Reason: source-malformed",
             [("reason-not-of-outcome", "reason")],
         ),
     ],
-    ids=["dependency", "model", "failure-reason"],
+    ids=["dependency", "model", "hub", "failure-reason"],
 )
 def test_partial_takes_a_limit_or_an_unusable_entry(
     text: str, expected: list[tuple[str, str]]
 ) -> None:
-    """One ``partial`` serves both writers: a lock entry that could not be
-    used and a model reader's field limit pass R12; a failure's reason
-    does not."""
+    """One ``partial`` serves three writers: a lock entry that could not be
+    used, a Hub fetch limit and a model reader's field limit pass R12; a
+    failure's reason does not."""
     assert _codes(outcome_text_problems(text)) == expected

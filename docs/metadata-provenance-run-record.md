@@ -50,7 +50,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 }
 ```
 
-- `setting` lists every setting in every run, also one that cannot act on
+- `setting` lists every setting in every run (but the Hub's, below), also one that cannot act on
   the route (`model_extract_size` in a project SBOM), with what was in force.
   `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
@@ -60,7 +60,15 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   built-in limits on one field or part of a model file, and on a whole
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
-  as its reason names the limit reached in its `Note`.
+  as its reason names the limit reached in its `Note`. A run that reads a
+  Hugging Face Hub model adds the Hub route's two: `hub_fetch_limit`
+  (`fixed`) and `hub_timeout`, the time one socket operation of each
+  request Pitloom makes to the Hub may take, as in force (`30 s`; not the
+  overall deadlines, nor the library's own request); no other run writes
+  them.
+- `asked`, only when the SBOM differs from what was asked for: the address
+  asked for (`target`), with the version as it spelled it (`version`); see
+  [the download record](#the-download-record-a-file-read-from-a-pypi-url).
 - `default` says what a value has when its field has no entry of its own.
   `verified_using`: a hash with no entry was measured by Pitloom (asserter
   `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
@@ -125,29 +133,30 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 
 A wheel or sdist that Pitloom downloaded from a PyPI URL
 ([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. SPDX 3 has no
-property for it (gap FG-15), so each fact is a provenance entry; its keys are
-`project_url`, `download_location`, `sha256`, `sha256_declared`,
-`release_version`, `release_status` (only for a pre-release or a yanked
-release), `wheel_tags` and `compatible_wheels_skipped` (wheels only). They
-read, for example:
+the main package, written last so that no other id changes. It holds two
+[claims](metadata-provenance.md#content-facts-the-claim-form) about two values
+the main package holds because the file was downloaded: its
+`software_downloadLocation`, the exact URL of the file fetched, and its
+version as PyPI lists the release. They read, for example:
 
 ```text
-sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
-sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
-release_version: Source: PyPI JSON API | Value: 1.0.0 | Normalized-From: 1.0
+download_location: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
+version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
 ```
 
-- `Value` carries a fact no SPDX property holds (a URL, a digest, a version, a
-  count); it is part of the entry's text, built through the same escaping as
-  every other segment, so text from the index cannot add a segment.
-- `sha256` and `sha256_declared` are [content facts](metadata-provenance.md#content-facts-the-claim-form)
-  in the claim form (claim records under `field`): `sha256` is the digest of
-  the bytes Pitloom received (`Basis: measured`), `sha256_declared` the one
-  the PyPI JSON API gave for the file (`Basis: detected`). Pitloom compared
-  the two and refuses the download when they differ, so they are equal in
-  every SBOM. The other keys stay in `legacy`.
-- `Normalized-From` is the version as the URL spelled it, when PyPI lists the
-  release under an equal PEP 440 spelling (`1.0` for `1.0.0`).
-- No entry names a manifest as its `Source`, so `detail = "minimal"` leaves
-  every one in.
+- `Rule: running-environment`: the wheel was picked for the running
+  environment over at least one other compatible wheel; `Rule: latest`: the
+  URL named no version.
+- No entry holds a value of its own. The release page, the file's SHA-256
+  (measured, and checked against the one PyPI declares: a mismatch is
+  refused), a pre-release or yanked status, a wheel's tags and the count of
+  wheels passed over are in no element, so have no entry (gap FG-15). The
+  run's `INFO:` lines say which release and wheel were read and a yank
+  ([Messages](pypi-urls.md#messages)).
+- When the URL names the project otherwise than PyPI was asked for it
+  (`Flask_SQLAlchemy` or `DEMO` for `demo`), or spells the version
+  differently (`1.0` for `1.0.0`), the run record keeps what was asked
+  for: `"asked": {"target": "<the URL without query and fragment>"}`, with
+  `"version": "1.0"` when the version differs. Each is compared as text, as
+  typed and as read.
+- `detail = "minimal"` keeps both.

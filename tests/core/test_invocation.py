@@ -1,0 +1,96 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A value taken from how Pitloom was started is an ordinary claim of the
+SBOM's author (owner, 2026-12-09, "D"): on the command line its source is
+``command line``, kind ``config``, at the argument's name; called as a
+library, the caller's script, kind ``caller``.
+
+See also: tests/extract/remote/test_hub_route_sbom.py (each surface of the
+Hub route).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+from pathlib import Path, PureWindowsPath
+
+import pytest
+
+from pitloom._loom_caller import cwd_relative_label
+from pitloom.core import claim as cm
+from pitloom.core import invocation
+from pitloom.core.internal_error import InternalError
+from pitloom.core.invocation import (
+    COMMAND_LINE,
+    TARGET_ARGUMENT,
+    caller_file,
+    invocation_claim,
+    under,
+)
+from pitloom.messages import SURFACE_CLI, SURFACE_HOOK, advice_surface
+
+pytestmark = pytest.mark.platform  # paths and frames, every OS
+
+
+def test_on_the_command_line_the_argument_is_the_source() -> None:
+    with advice_surface(SURFACE_CLI):
+        claim = invocation_claim("name", TARGET_ARGUMENT)
+    assert claim.source == cm.SourceRef(
+        label=COMMAND_LINE, kind=cm.KIND_CONFIG, location="target"
+    )
+    assert (claim.asserter, claim.basis) == (cm.SBOM_AUTHOR, cm.DECLARED)
+    assert not cm.claim_problems(claim)
+
+
+@pytest.mark.parametrize("surface", [None, SURFACE_HOOK], ids=["library", "hook"])
+def test_a_library_call_names_its_caller(surface: str | None) -> None:
+    """The calling script, from the current directory, as the loom library
+    names its caller; no location."""
+    if surface is None:
+        claim = invocation_claim("name", TARGET_ARGUMENT)
+    else:
+        with advice_surface(surface):
+            claim = invocation_claim("name", TARGET_ARGUMENT)
+    assert claim.source == cm.SourceRef(
+        label=cwd_relative_label(__file__), kind=cm.KIND_CALLER
+    )
+    assert claim.asserter == cm.SBOM_AUTHOR
+    assert not cm.claim_problems(claim)
+
+
+def test_the_caller_is_the_first_frame_outside_the_package() -> None:
+    assert Path(caller_file()) == Path(__file__)
+
+
+def test_no_frame_outside_the_package_is_a_programming_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every frame inside the package: no caller. Arranged by the check
+    itself, not by a root path: on Windows no one root holds every frame
+    (the interpreter's own files may lie on another drive than the tests)."""
+    monkeypatch.setattr(invocation, "_inside", lambda filename, root: True)
+    with pytest.raises(InternalError):
+        caller_file()
+
+
+@pytest.mark.parametrize(
+    ("path", "root", "inside"),
+    [
+        (r"C:\Users\A\Pitloom\core\x.py", r"c:\users\a\pitloom", True),
+        ("C:/Users/A/pitloom/core/x.py", r"C:\Users\A\pitloom", True),
+        (r"D:\a\pitloom\src\pitloom\core\x.py", "C:\\", False),
+        (r"C:\Users\A\pitloom-other\x.py", r"C:\Users\A\pitloom", False),
+    ],
+    ids=["letter-case", "separator", "other-drive", "name-prefix"],
+)
+def test_a_windows_path_is_compared_the_windows_way(
+    path: str, root: str, inside: bool
+) -> None:
+    """Dry run of Windows on every OS: the package check compares as
+    Windows does (a drive and a name in any case, either separator), and
+    a name that only starts like the package's is not inside it."""
+    assert under(PureWindowsPath(path), PureWindowsPath(root)) is inside

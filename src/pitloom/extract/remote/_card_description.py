@@ -21,10 +21,16 @@ See also: :mod:`pitloom.extract.remote.huggingface_field` (a model's) and
 from __future__ import annotations
 
 import re
+from typing import NamedTuple
 
 from pitloom.core.frontmatter import split_frontmatter
 
-__all__ = ["MAX_DESCRIPTION_CHARS", "card_description"]
+__all__ = [
+    "MAX_DESCRIPTION_CHARS",
+    "CardParagraph",
+    "card_description",
+    "card_paragraph",
+]
 
 #: The longest description kept; a longer paragraph is cut.
 MAX_DESCRIPTION_CHARS = 500
@@ -88,13 +94,33 @@ def _is_prose(paragraph: list[str]) -> bool:
     return any(_is_prose_line(line) for line in paragraph)
 
 
-def card_description(card_text: str) -> str | None:
+class CardParagraph(NamedTuple):
+    """A card's description as kept."""
+
+    #: The paragraph, at most :data:`MAX_DESCRIPTION_CHARS` characters.
+    text: str
+    #: Whether the paragraph was longer, so only its start is kept.
+    cut: bool
+
+
+def card_paragraph(card_text: str) -> CardParagraph | None:
     """The first prose paragraph of *card_text* (a whole card, front
     matter included), its lines joined by a space and cut to
-    :data:`MAX_DESCRIPTION_CHARS`; ``None`` when there is none."""
+    :data:`MAX_DESCRIPTION_CHARS`, with whether it was cut; ``None`` when
+    there is none."""
     split = split_frontmatter(card_text)
     lines = [] if split is None else split[1].splitlines()
     for paragraph in _paragraphs(lines):
         if _is_prose(paragraph):
-            return " ".join(paragraph)[:MAX_DESCRIPTION_CHARS]
+            whole = " ".join(paragraph)
+            kept = whole[:MAX_DESCRIPTION_CHARS]
+            return CardParagraph(kept, len(whole) > len(kept))
     return None
+
+
+def card_description(card_text: str) -> str | None:
+    """The text of :func:`card_paragraph`; ``None`` when there is none."""
+    found = card_paragraph(card_text)
+    if found is None:
+        return None
+    return found.text

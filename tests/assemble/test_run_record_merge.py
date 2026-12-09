@@ -23,7 +23,15 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_model_sbom
-from pitloom.assemble.spdx3._run_record_merge import _scope_parts, element_hashes
+from pitloom.assemble.spdx3._run_record import run_statement
+from pitloom.assemble.spdx3._run_record_merge import (
+    RunReach,
+    _scope_parts,
+    element_hashes,
+)
+from pitloom.core.canonical_json import canonical_json
+from pitloom.core.run_settings import RunSettings
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 pytestmark = pytest.mark.platform  # fragment files on disk
 
@@ -181,3 +189,35 @@ def test_a_scope_that_is_no_map_reaches_nothing(scope: Any) -> None:
     Pitloom's own is written with a map, so the helper is tested as a unit."""
     assert _scope_parts({"scope": scope}) == (None, set())
     assert _scope_parts({}) == (None, set())
+
+
+def _run_record(record_id: str, namespace: str) -> spdx3.Annotation:
+    """A run record of every default setting, reaching *namespace*."""
+    statement = run_statement(RunSettings(), {"namespace": namespace})
+    return spdx3.Annotation(
+        spdxId=record_id,
+        annotationType=spdx3.AnnotationType.other,
+        contentType="application/json",
+        subject=namespace,
+        statement=canonical_json(statement),
+    )
+
+
+def test_the_fold_keeps_the_merged_documents_own_record_whatever_its_id() -> None:
+    """Two equal records of one namespace fold into the merged document's
+    own, also when an adopted one sorts before it by id."""
+    namespace = "https://example.org/doc"
+    own = _run_record(f"{namespace}#RunRecord-ffffffffffffffff", namespace)
+    exporter = Spdx3JsonExporter()
+    exporter.object_set.add(own)
+    reach = RunReach(exporter.object_set.objects, namespace)
+    adopted = _run_record(f"{namespace}#RunRecord-0000000000000000", namespace)
+    exporter.object_set.add(adopted)
+    assert str(adopted.spdxId) < str(own.spdxId)  # not vacuous
+    reach.finish(exporter)
+    kept = [
+        str(o.spdxId)
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation)
+    ]
+    assert kept == [str(own.spdxId)]

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote.huggingface_field import (
     _extract_description,
     _parse_info_tags,
@@ -31,17 +32,17 @@ from pitloom.extract.remote.huggingface_field import (
 
 
 def test_extract_description_empty_result_sets_no_provenance() -> None:
-    # card_text is present, but card_description() finds no prose
+    # card_text is present, but card_paragraph() finds no prose
     # paragraph (e.g. YAML frontmatter with nothing after it) -> desc is
     # None/falsy, so no "description" provenance entry is recorded.
     hf_data = {"card_text": "---\nlicense: mit\n---\n"}
     with patch(
-        "pitloom.extract.remote.huggingface_field.card_description",
+        "pitloom.extract.remote.huggingface_field.card_paragraph",
         return_value=None,
     ):
         provenance: dict[str, str] = {}
         desc = _extract_description(
-            hf_data, provenance, repository="https://huggingface.co/o/m"
+            hf_data, provenance, HubRepo("https://huggingface.co/o/m")
         )
 
     assert desc is None

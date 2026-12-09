@@ -31,6 +31,7 @@ import pytest
 from huggingface_hub import hf_raise_for_status
 from huggingface_hub.errors import HfHubHTTPError, OfflineModeIsEnabled
 
+from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote import _hub_api
 from pitloom.extract.remote._hub_api import (
@@ -304,16 +305,16 @@ def test_a_loader_passes_an_internal_error_on_as_it_is(
     ("loader", "request_name", "failed", "outcome"), _loader_cases()
 )
 @pytest.mark.parametrize(
-    ("make", "expected"),
+    ("make", "expected", "reason"),
     [
-        (lambda: RuntimeError("answer is no mapping"), HUB_RESPONSE_INVALID),
-        (lambda: OfflineModeIsEnabled("off"), OFFLINE_UNUSABLE),
-        (lambda: TimeoutError("t"), DOWNLOAD_TIMEOUT),
+        (lambda: RuntimeError("answer is no mapping"), HUB_RESPONSE_INVALID, None),
+        (lambda: OfflineModeIsEnabled("off"), OFFLINE_UNUSABLE, None),
+        (lambda: TimeoutError("t"), DOWNLOAD_TIMEOUT, "over-hub-timeout"),
     ],
     ids=["invalid", "offline", "timeout"],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_a_loader_says_any_other_failure_once_and_gives_the_empty_result(
+def test_a_loader_says_any_other_failure_once_and_gives_its_result(
     capsys: pytest.CaptureFixture[str],
     loader: Callable[[str], Any],
     request_name: str,
@@ -321,10 +322,22 @@ def test_a_loader_says_any_other_failure_once_and_gives_the_empty_result(
     outcome: str,
     make: Callable[[], Exception],
     expected: Any,
+    reason: str | None,
 ) -> None:
+    """An answer of the wrong shape and offline mode give the empty
+    result (no request failed); a timeout gives the failed outcome."""
     configure_logging()
+    want = failed
+    if reason:
+        want = {
+            "failure": cm.SourceOutcome(
+                source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+                outcome="failed",
+                reason=reason,
+            )
+        }
     with patch(f"huggingface_hub.{request_name}", side_effect=make()):
-        assert loader("o/m") == failed
+        assert loader("o/m") == want
     (line,) = capsys.readouterr().err.splitlines()
     assert _code(line) == expected.code
     assert outcome in line
