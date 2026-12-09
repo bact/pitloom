@@ -38,8 +38,9 @@ from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._core_metadata import core_metadata_license_with_source
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
 from pitloom.extract._license import classify_license, warn_unless_expression
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.project._pyproject_license import (
     license_from_project_table,
@@ -144,6 +145,7 @@ def _no_file(_name: str) -> bytes | None:
 
 
 _HATCH = {"license_expression": "", "license": "", "classifiers": []}
+_S = file_origin("s")
 _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
 
 
@@ -151,7 +153,7 @@ _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
     ("read", "field"),
     [
         (lambda v: core_metadata_license_with_source(
-            _msg(License_Expression=v), "s"), "License-Expression"),
+            _msg(License_Expression=v), _S), "License-Expression"),
         (lambda v: _extract_pypi_license({"license_expression": v}, "s"),
          "license_expression"),
         (lambda v: stated_pyproject_license(v, [], None), "project.license"),
@@ -161,9 +163,9 @@ _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
             SimpleNamespace(**{**_HATCH, "license_expression": v}), {}),
          "project.license"),
         # Free text, or a placeholder that gives way: quiet
-        (lambda v: core_metadata_license_with_source(_msg(License=v), "s"), None),
+        (lambda v: core_metadata_license_with_source(_msg(License=v), _S), None),
         (lambda v: core_metadata_license_with_source(
-            _msg(License_Expression="UNKNOWN", License=v), "s"), None),
+            _msg(License_Expression="UNKNOWN", License=v), _S), None),
         (lambda v: _extract_pypi_license({"license": v}, "s"), None),
         (lambda v: stated_pyproject_license(License(v, None), [], None), None),
         (lambda v: license_from_project_table({"license": {"text": v}}, _no_file),

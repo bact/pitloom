@@ -168,10 +168,11 @@ By D2 a `Rule` stays on a conclusion only: the match of a text is a
 claim with `Method: matched | Technique: license-text | Basis:
 declared`, and it has no rule. So the fix is not to add
 `Rule: single-text` to this entry; it is that no matched statement
-carries one. The typed claim for mousebender (run):
+carries one. The typed claim for mousebender (run; its `Tool` in the
+ruled space form, where the printed entry above keeps `==`):
 
 ```text
-Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
+Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.10.1 | Basis: declared | Value: BSD-3-Clause
 ```
 
 - PR 7.1 (output-neutral) keeps today's entry byte for byte: the

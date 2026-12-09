@@ -8,16 +8,21 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 7: the groundwork and the typed claims, as built
 
-See also: [licences.md](licences.md) (the plan: PR 7.0 and PR 7.1),
+See also: [typed-claims-rest-built.md](typed-claims-rest-built.md) (the
+second pull request: the rest of the writers, `agrees`, the sweep),
+[licences.md](licences.md) (the plan: PR 7.0 and PR 7.1),
 [writers.md](writers.md) (W1 to W21), [questions.md](questions.md)
 (Q4: the `file` table),
 [../wiring-step-4/pull-requests.md](../wiring-step-4/pull-requests.md)
 (the same kind of page for step 4).
 
-Status (2026-12-09): built in one pull request, not merged: part of
-PR 7.0 and part of PR 7.1, listed below and in [Deferred](#deferred).
-No output changes on the surfaces compared, by run, below; one
-question is [open for the owner](#open-question-for-the-owner).
+Status (2026-12-09): this page's pull request is merged: part of
+PR 7.0 and part of PR 7.1, listed below. A second pull request, not
+merged, builds most of what [Deferred](#deferred) lists
+([typed-claims-rest-built.md](typed-claims-rest-built.md)); the table
+says what stays open after it. No output changes on the surfaces
+compared, by run, below; the questions for the output change are
+[open for the owner](#open-questions-for-the-owner).
 
 ## What was built
 
@@ -162,18 +167,23 @@ project file does not show) 12 of them fail.
 
 ## Deferred
 
-| What | Planned for | Why not here |
+What this page's pull request left out, and where it stands after the
+second one ([typed-claims-rest-built.md](typed-claims-rest-built.md),
+not merged):
+
+| What | Planned for | After the second pull request |
 | --- | --- | --- |
-| W1, W4, W5, W6, W7, W21 | PR 7.1 | their code is in files step 4 holds (`_pyproject_fields.py`, `hatchling.py`, `poetry.py`, `_setuptools_options.py`, `_sdist_pyproject.py`, `extract/_core_metadata.py`); the Hatchling hook keeps the string front `stated_license` |
-| W13 | PR 7.1 | the entry is `Field` appended to the string of the file's own source, made by the file writer: the claim needs that writer's `SourceRef` |
-| W14 | PR 7.1 | a default literal with no source (no claim to build), in `deps_license.py`, which another change holds |
-| W18, W19 | PR 7.1, the form only | `field_provenance` of `extract/dataset/licence.py` is every dataset field's writer, used by the remote route step 6 holds; the helper does not know the kind of its source |
+| W1, W4, W5, W7, W21 | PR 7.1 | typed |
+| W6 | PR 7.1 | typed already by step 4 (`SetupOption.claim`); a test holds its entry equal to the licence printer's |
+| W13 | PR 7.1 | typed |
+| W14 | PR 7.1 | not typed: two default literals with no source of their own (no claim to build) |
+| W18, W19 | PR 7.1, the form only | not typed: another open pull request rewrites the Hub dataset code |
 | W12, W15, W16, W17 | steps 6 and 3 | not this step's |
-| `Claim.agrees` | PR 7.0, item 4 | left out of this pull request by its brief; needed first in PR 7.3 |
-| the sweep extension (`scripts/licence_sweep`) | PR 7.0, item 5 | the byte comparison above was run in its place; the sweep is needed for PR 7.2, whose output changes |
-| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | both are in the conflict part of the typed modules, which nothing wired reads yet: they go with the reading (PR 7.2) |
-| a claim per licence file for the copyright notices | PR 7.3 | one entry of joined names today: two claims are an output change |
-| the `file` table's facets printed (`project.license.file`) | PR 7.3 | today's entry names `project.license`, or the file read; the claim holds the ruled place |
+| `Claim.agrees` | PR 7.0, item 4 | built; no writer sets it yet (PR 7.3) |
+| the sweep extension (`scripts/licence_sweep`) | PR 7.0, item 5 | built: the SBOM byte comparison and the corpus; the `fields/2` reader is left for PR 7.3 |
+| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | not built: both are in the conflict part of the typed modules, which nothing wired reads yet; they go with the reading (PR 7.2) |
+| a claim per licence file for the copyright notices | PR 7.3 | not built: one entry of joined names today; two claims are an output change |
+| the `file` table's facets printed (`project.license.file`) | PR 7.3 | not built: today's entry names `project.license`, or the file read; the claim holds the ruled place |
 
 ## Where the plan and the code differ
 
@@ -198,10 +208,14 @@ project file does not show) 12 of them fail.
    statement's claim (`_change`) is in the order written. The two
    orders differ for an expression LicenseID reorders; the printed one
    is today's.
-5. W3 on the Hatchling hook: the hook gives its source as a string
-   (step 4's file), so it uses `stated_license`, which prints the same
-   text without a claim; a test holds the two fronts equal.
-6. The `Tool` of a match, when LicenseID's version cannot be read.
+5. W3 on the Hatchling hook: in this page's pull request the hook gave
+   its source as a string and used `stated_license`, which prints the
+   same text without a claim. The second pull request gives it the
+   claim route; the string front stays for a caller that holds a
+   string, and a test holds the two fronts equal.
+6. The `Tool` of a match, when LicenseID's version cannot be read (the
+   lookup itself moved to `core/installed_tool.py` in the second pull
+   request; what it does is unchanged).
    `main` reads the version once, when `extract/_license.py` is
    imported, and catches `PackageNotFoundError` alone: the entry of a
    match then has no `Tool`, and nothing is said. Here the lookup is
@@ -233,31 +247,88 @@ project file does not show) 12 of them fail.
      `-W error` the `DeprecationWarning` is raised on `main` and here
      alike (not run).
 
-## Open question for the owner
+## Open questions for the owner
 
-For the output change (PR 7.3). The legacy row of a matched text says
-"Tool is always written" (`core/claim/_legacy.py`), and
-[method.md](../method.md) that `matched` always carries `Tool`. Today,
-and after this pull request, a match made while LicenseID's version
-cannot be read is written with no `Tool`, silently. What is written
-then, once the facets are printed? The options seen, none picked:
+All for the output change (PR 7.2 and PR 7.3). Nothing below is
+applied: each point is as it is today, or as the claim holds it with
+nothing printed. Each has the options seen and a pick; the pick is the
+writer's, not a ruling.
 
-1. no `Tool`, as today: the rule of the claim then needs an exception;
-2. the tool's name with no version (`Tool: licenseid`), which is what
-   the claim holds in this pull request;
-3. no match recorded: a LicenseID whose metadata cannot be read is
-   taken as a failure of the reading, said with a message;
-4. with 1 or 2, a `WARNING:` once per run (today nothing is said).
+1. **The `Tool` of a match when LicenseID's version cannot be read.**
+   The legacy row of a matched text says "Tool is always written"
+   (`core/claim/_legacy.py`), and [method.md](../method.md) that
+   `matched` always carries `Tool`. Today such a match is written with
+   no `Tool`, silently. Options:
+   1. no `Tool`, as today: the rule of the claim then needs an
+      exception;
+   2. the tool's name with no version (`Tool: licenseid`), which is
+      what the claim holds now;
+   3. no match recorded: a LicenseID whose metadata cannot be read is
+      a failure of the reading, said with a message;
+   4. with 1 or 2, a `WARNING:` once per run (today nothing is said).
 
-Beside it: a `METADATA` with a blank `Version:` gives the empty text,
-which is a version read: `Tool: licenseid==` on `main` and here alike
-(read in the code of both; not run with a real blank `Version:`).
+   Pick: 2 with 4. The tool is then always written, and an
+   installation whose metadata cannot be read is said once. Beside it:
+   a `METADATA` with a blank `Version:` gives the empty text, which is
+   a version read: `Tool: licenseid==` today (read in the code; not run
+   with a real blank `Version:`).
+2. **The form of a tool.** Ruled: `<name> <version>` (a space). Since
+   the second pull request's fix round every claim holds it
+   (`versioned_tool`, the one writer, `backend_tool` included) and the
+   licence printer alone rebuilds today's `licenseid==<version>`
+   ([typed-claims-rest-built.md](typed-claims-rest-built.md#one-helper-for-tool-name-and-version)).
+   Open: the lookups stay two, each as on `main` (LicenseID's lenient,
+   fickling's and `backend_tool`'s strict); one lookup with the ruled
+   `Tool: <name>` plus one `WARNING:` per tool per run is PR 7.3's.
+3. **Where `Agrees` stands in a claim string.** Built: after `Basis`,
+   before `Reason`, as the ruled example has it (Q7). Options: there;
+   or last before `Value`. Pick: as built.
+4. **Several agreeing sources in one string.** Built: one key, the
+   labels joined by `, `; read back it is one label. Options: as
+   built, the record being the form that keeps them apart; a key per
+   source (`Agrees-1`, a new key name); a list escape in the string.
+   Pick: as built.
+5. **The facets of an agreeing source in the record.** The record of a
+   run is made from the claim string, which holds the label alone, so
+   `kind`, `asserter`, `basis` and the match facets of an entry do not
+   reach the `fields/2` statement today. Options: the encoder takes
+   claims, not strings, from PR 7.3 on; or the string grows keys for
+   them. Pick: the encoder takes claims.
+6. **What an agreeing entry must carry.** Q7 names `source`, `kind`,
+   `asserter`, `basis` for every entry and `method`, `technique`,
+   `tool` for a match. Built: only `source` is required, since an entry
+   read from a string has nothing else. Options: as built; or the
+   first four required once the record is made from claims (point 5).
+   Pick: the second, in the pull request that makes point 5 true.
+7. **`agrees` on a candidate of a conflict.** A candidate record does
+   not take the key (`unknown-key`). Options: leave it so; or a
+   candidate that lost may list who agreed with it. Pick: leave it;
+   step 8 owns the conflict record.
+8. **The `Tool` of the Hatchling hook's licence claim.** The hook's
+   other claims carry `Tool: hatchling <version>`; its licence claim
+   carries none, and a matched one carries LicenseID (a claim has one
+   `Tool`). Options: none on a licence claim, as built; Hatchling on a
+   stated one, LicenseID on a matched one; a second key for the reader
+   of the source (a new key: the owner's). Pick: the second.
+9. **The kind of the hook's licence source.** Built: `build-backend`,
+   as the hook's other fields; [writers.md](writers.md) says "as W1 to
+   W3" (`manifest`). Pick: `build-backend`: the hook reads no file.
+10. **The source of a dependency's stated licence.** Built: the source
+    of its authors claim (label `installed metadata`, kind
+    `environment`, no container), located at the header;
+    [writers.md](writers.md) gives W7 the kind `core-metadata` and the
+    archive as container. Pick: as built for a dependency: one record,
+    one source, whichever fact is read from it.
+11. **A manifest read from an sdist.** The claim names the archive as
+    its container; today's entry does not. Pick: print the container in
+    PR 7.3, as the other fields of that manifest do.
 
 ## Shared files touched
 
 - `core/legacy_entry.py`: `legacy_claim_source` added, and its name in
   `__all__`; nothing else.
-- `core/claim/_legacy.py`: one row added (above).
+- `core/claim/_legacy.py`: one row added (above); a second one by the
+  second pull request (`build-backend`).
 - `tests/core/claim/test_legacy_methods.py`,
   `tests/test_provenance_method_rows.py`: the new printer module in the
   list of files whose `Method` the scan cannot read; the new variant.

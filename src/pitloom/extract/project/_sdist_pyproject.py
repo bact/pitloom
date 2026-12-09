@@ -25,8 +25,9 @@ from pitloom.extract.project._optional_dependencies import (
 )
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_DEPENDENCIES_ORIGIN,
-    PROJECT_LICENSE_SOURCE,
+    PROJECT_LICENSE_KEY,
     pyproject_entry,
+    pyproject_licence_entry,
 )
 from pitloom.extract.project._pyproject_license import license_from_project_table
 from pitloom.extract.project._sdist_scan import PYPROJECT
@@ -113,7 +114,9 @@ def metadata_from_pyproject(
     proj = data.get("project", {}) if isinstance(data, dict) else {}
     if not isinstance(proj, dict):
         proj = {}
-    license_name, license_prov = license_from_project_table(proj, licence.get)
+    license_name, license_prov = license_from_project_table(
+        proj, licence.get, container
+    )
     dependencies = _base_dependencies(proj, where)
     name = stated_name(proj.get("name"))
     metadata = ProjectMetadata(
@@ -134,8 +137,12 @@ def metadata_from_pyproject(
         declared=optional is not None,  # a non-table is ignored: not credited
         own=extras_table("pyproject.toml"),
     )
-    if license_prov or field_declared(proj, "license"):
-        metadata.provenance["license"] = license_prov or PROJECT_LICENSE_SOURCE
+    if license_prov:
+        metadata.provenance["license"] = license_prov
+    elif field_declared(proj, "license"):
+        metadata.provenance["license"] = pyproject_licence_entry(
+            PROJECT_LICENSE_KEY, container
+        )
     _warn_dynamic_unresolved(proj, where)
     return metadata
 

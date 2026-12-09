@@ -8,13 +8,15 @@
 :class:`importlib.metadata.PackageMetadata` (an installed distribution) --
 both expose the same ``__contains__``/``__getitem__``/``get_all()``
 interface.
+
+See also: :mod:`pitloom.extract._core_metadata_license` (the licence a
+Core-Metadata file states, and its entry).
 """
 
 from __future__ import annotations
 
 import email.message
 import logging
-import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from importlib.metadata import PackageMetadata
@@ -29,9 +31,8 @@ from pitloom.core.legacy_entry import (
     claims_entry,
     legacy_claim_entry,
 )
-from pitloom.core.lfs_pointer import is_pointer_text
-from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.extract._license import classify_license, warn_unless_expression
+from pitloom.core.provenance import provenance_segment
+from pitloom.extract._license import classify_license
 from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
     AuthorSplit,
@@ -52,7 +53,7 @@ if TYPE_CHECKING:
     _MessageLike = email.message.Message[str, str] | PackageMetadata
 
 
-def _get_str(msg: _MessageLike, name: str) -> str | None:
+def header_text(msg: _MessageLike, name: str) -> str | None:
     """Return *msg*'s value for header *name*, or ``None`` when absent --
     guards with ``in`` before ``__getitem__`` since ``PackageMetadata``'s
     ``__getitem__`` is typed to return ``str`` (not ``str | None``), i.e.
@@ -76,8 +77,8 @@ def parse_core_metadata_authors(
     ``embed-wheel --project-dir``) uses its declared authors instead.
     """
     return read_author_fields(
-        _get_str(msg, "Author"),
-        _get_str(msg, "Author-email"),
+        header_text(msg, "Author"),
+        header_text(msg, "Author-email"),
         quiet=quiet,
         splits=splits,
     )
@@ -112,11 +113,11 @@ def _url_headers(
     (:func:`parse_project_urls` has the rule)."""
     urls: dict[str, tuple[str, str]] = {}
     if include_homepage:
-        homepage = _get_str(msg, "Home-page")
+        homepage = header_text(msg, "Home-page")
         if homepage:
             urls["Homepage"] = (homepage, "Home-page")
     if include_download:
-        download = _get_str(msg, "Download-URL")
+        download = header_text(msg, "Download-URL")
         if download:
             urls["Download"] = (download, "Download-URL")
     for entry in msg.get_all("Project-URL") or []:
@@ -159,30 +160,6 @@ def parse_project_urls(
 
 
 _logger = logging.getLogger(__name__)
-
-#: The fold a Core-Metadata writer puts before each continuation line of a
-#: multi-line value: 8 spaces (setuptools, hatchling), 7 spaces and ``|``
-#: (the older ``Description`` convention) or a tab (RFC 5322).
-_FOLD_RE = re.compile(r"\n(?:        |       \||\t)")
-
-
-def _unfolded(value: str | None) -> str | None:
-    """*value* with each continuation line's fold removed, so a multi-line
-    licence text reads as the bytes the project wrote."""
-    if value is None:
-        return None
-    return _FOLD_RE.sub("\n", value)
-
-
-def _license_header(msg: _MessageLike, name: str) -> str | None:
-    """Licence header *name* of *msg*, unfolded (:func:`_unfolded`), or
-    ``None`` when absent or a whole Git LFS pointer: a licence file not
-    pulled, which a build backend wrote in as its text, states no licence
-    (:func:`pitloom.extract._license.stated_license` reads a pointer hint
-    the same way)."""
-    value = _unfolded(_get_str(msg, name))
-    return None if value is not None and is_pointer_text(value) else value
-
 
 #: The one ``License ::`` classifier that is a category in the trove list,
 #: not a licence: left out even alone, as if absent.
@@ -392,7 +369,7 @@ def core_metadata_authors_entry(
     """The entry of the authors *msg* states: one claim of *source* at the
     author headers that hold a value (a list for both), ``list-split``
     when *split* (a field was split into several authors)."""
-    headers = located(h for h in AUTHOR_HEADERS if _get_str(msg, h))
+    headers = located(h for h in AUTHOR_HEADERS if header_text(msg, h))
     claim = stated_claim("authors", source.at(headers))
     if split:
         claim = split_claim(claim)
@@ -425,41 +402,6 @@ def core_metadata_urls_entry(
     )
 
 
-def licence_source_text(source: CoreMetadataSource) -> str:
-    """*source* as the plain string a licence entry starts from: the
-    licence entries are converted to claims in their own step."""
-    return provenance_source(source.legacy_label, file=source.legacy_container)
-
-
 def classifier_provenance(source: str) -> str:
     """*source* with the note that the licence came from a classifier."""
     return provenance_segment(source, "Field", "Classifier")
-
-
-def core_metadata_license_with_source(
-    msg: _MessageLike, source: str
-) -> tuple[str | None, str]:
-    """``(licence, provenance)`` for a Core-Metadata carrier read from
-    *source*: ``License-Expression``, ``License``, then its ``License ::``
-    classifiers, by :func:`license_cascade` (so a weak
-    ``License-Expression: UNKNOWN`` gives way to ``License``), each header
-    unfolded, so *msg* is parsed from the raw ``METADATA``/``PKG-INFO``
-    text (:attr:`importlib.metadata.Distribution.metadata` has removed the
-    fold already); the provenance names the classifier when one was used. When
-    none states a licence: ``None`` if neither header is present, ``""`` if
-    one is present but blank (declared "no value", not absent). A header
-    that is a whole Git LFS pointer is absent (:func:`_license_header`). A
-    ``License-Expression`` that is no SPDX expression is recorded as text
-    with a ``WARNING:`` (:func:`~pitloom.extract._license.warn_unless_expression`);
-    a ``License`` text is free text, quiet.
-    """
-    fields = [
-        _license_header(msg, "License-Expression"),
-        _license_header(msg, "License"),
-    ]
-    index, licence = license_cascade(fields, msg.get_all("Classifier") or [])
-    if index is None:
-        return ("" if any(f is not None for f in fields) else None), source
-    if index == 0:
-        warn_unless_expression(licence, "License-Expression")
-    return licence, classifier_provenance(source) if index == 2 else source

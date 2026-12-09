@@ -70,6 +70,7 @@ from pitloom.core.claim._reasons import (
     reasons_of_outcome,
 )
 from pitloom.core.claim._records import (
+    Agreeing,
     Candidate,
     ChangeSteps,
     Claim,
@@ -265,6 +266,7 @@ __all__ = [
     "AI_AGENT",
     "ALLOWED_PAIRS",
     "ASSERTERS",
+    "Agreeing",
     "Asserter",
     "BASES",
     "Basis",

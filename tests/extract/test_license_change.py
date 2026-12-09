@@ -30,7 +30,9 @@ from pitloom.extract._license_change import (
 from pitloom.extract._license_resolve import DeclaredResolution, resolve_value
 from pitloom.extract._licenseid_tool import licenseid_tool
 
-_TOOL = f"licenseid=={version('licenseid')}"
+#: The claim's ``Tool`` (space form) and the one today's entry prints.
+_TOOL = f"licenseid {version('licenseid')}"
+_PRINTED_TOOL = f"licenseid=={version('licenseid')}"
 
 
 def _read(value: str) -> DeclaredResolution:
@@ -95,9 +97,9 @@ def test_value_change(
 
 def test_the_tool_of_a_change_is_the_callers_when_given() -> None:
     resolved = _read("Apache2")
-    change = value_change("Apache2", "Apache-2.0", resolved, tool="other==1").change
+    change = value_change("Apache2", "Apache-2.0", resolved, tool="other 1").change
     assert change is not None
-    assert change.tool == "other==1"
+    assert change.tool == "other 1"
     assert licenseid_tool() == _TOOL == resolved.tool
 
 
@@ -113,16 +115,21 @@ def test_a_resolution_with_no_step_names_its_category() -> None:
     [
         (" MIT ", "MIT", True, ""),
         ("UNKNOWN", "NOASSERTION", False, " | Normalized-From: UNKNOWN"),
-        (" mit", "MIT", True, f" | Normalized-From: mit | Tool: {_TOOL}"),
+        (" mit", "MIT", True, f" | Normalized-From: mit | Tool: {_PRINTED_TOOL}"),
         (
             "GPL-2.0+",
             "GPL-2.0-or-later",
             True,
             " | Normalized-From: GPL-2.0+ | Expansion-1: plus_to_or_later"
-            f" | Tool: {_TOOL}",
+            f" | Tool: {_PRINTED_TOOL}",
         ),
         # The deprecated ids are the other printer's: never written here.
-        ("gpl-2.0", "GPL-2.0", True, f" | Normalized-From: gpl-2.0 | Tool: {_TOOL}"),
+        (
+            "gpl-2.0",
+            "GPL-2.0",
+            True,
+            f" | Normalized-From: gpl-2.0 | Tool: {_PRINTED_TOOL}",
+        ),
     ],
     ids=["as-written", "no-reading", "form", "expanded", "deprecated"],
 )
@@ -137,7 +144,7 @@ def test_normalization_notes_of_a_respelled_value() -> None:
     assert steps
     assert normalization_notes("Apache2", "Apache-2.0", resolved) == (
         " | Normalized-From: Apache2 | Method: licenseid_resolution"
-        f" | Resolution-1: Apache2 -> Apache-2.0 ({steps}) | Tool: {_TOOL}"
+        f" | Resolution-1: Apache2 -> Apache-2.0 ({steps}) | Tool: {_PRINTED_TOOL}"
     )
 
 
