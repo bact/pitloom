@@ -3,12 +3,13 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claim behind each provenance entry of the Hugging Face Hub
-route, through the real reader: the facets each site carries, and today's
-string printed from it, literal.
+"""Each provenance entry of the Hugging Face Hub route, through the real
+reader, in the claim form: the source's own label, kind and JSON Pointer,
+the repository as the container of a card or a file, who asserts it and on
+what basis, literal.
 
-See also: test_hub_claims.py (the builders and the printer),
-tests/core/test_legacy_entry.py (the legacy printer).
+See also: test_hub_claims.py (the builders), test_hub_outcomes.py (a
+source that gave nothing).
 """
 
 # pylint: disable=missing-function-docstring
@@ -20,29 +21,41 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core import legacy_entry
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.extract.remote import _hub_claims as hub_claims
+from pitloom.extract.remote._card_description import MAX_DESCRIPTION_CHARS
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,
 )
 
-_HUB = "Source: Hugging Face Hub | Field: "
 _REPO = "https://huggingface.co/acme/model"
 _DATA = "https://huggingface.co/datasets/o/d"
 _SHA = "0123456789abcdef0123456789abcdef01234567"
-_API = ("Hugging Face Hub API", "registry")
-_CARD = ("README.md", "card")
-_OWNER = " | Method: repository_owner"
-_EXTRA_DATA = "hub API / model card / tokenizer_config.json"
-_EXTRA_LISTS = "model card YAML (language / tags) / model_info tags (arxiv:*)"
+_API = "Source: Hugging Face Hub API | Kind: registry | Location: "
+_HUB_SAYS = " | Asserter: other-party | Basis: declared"
+_OWNER_SAYS = " | Asserter: originator | Basis: declared"
+_TAG = " | Asserter: other-party | Method: parsed | Technique: tag-prefix"
+_TAG_SAYS = _TAG + " | Basis: detected"
+_PARAGRAPH = " | Asserter: originator | Method: parsed | Technique: first-paragraph"
+
+
+def _card(pointer: str | None, repo: str = _REPO, says: str = _OWNER_SAYS) -> str:
+    where = "" if pointer is None else f" | Location: {pointer}"
+    return f"Source: README.md | Kind: card{where} | Container: {repo}{says}"
+
+
+def _file(name: str, pointer: str) -> str:
+    return (
+        f"Source: {name} | Kind: repository | Location: {pointer}"
+        f" | Container: {_REPO}{_OWNER_SAYS}"
+    )
+
 
 _CARD_DATA = _make_card_data(
     tags=["text-classification", "demo"],
     language=["en"],
-    datasets=["o/d", "https://huggingface.co/datasets/o/page", "A plain name"],
+    datasets=["o/d", " https://huggingface.co/datasets/o/page ", "A plain name"],
     library_name="transformers",
     model_index=[{"name": "m"}],
     base_model=["org/base", "org/other"],
@@ -64,55 +77,47 @@ _DATASETS = {
     }
 }
 
-_Facets = tuple[Any, ...]
-_Seen = dict[tuple[str, str], cm.Claim]
-
-
-def _api(pointer: str, asserter: str, **more: Any) -> _Facets:
-    return (*_API, pointer, None, asserter, more.pop("basis", "declared"), more)
-
-
-def _tag(pointer: str, **more: Any) -> _Facets:
-    return _api(pointer, "other-party", basis="detected", method="parsed", **more)
-
-
-def _card(pointer: str | None, repo: str | None = _REPO, **more: Any) -> _Facets:
-    return (*_CARD, pointer, repo, "originator", "declared", more)
-
-
-def _file(name: str, pointer: str) -> _Facets:
-    return (name, "repository", pointer, _REPO, "originator", "declared", {})
-
-
-def _facets(claim: cm.Claim) -> _Facets:
-    source = claim.source
-    assert source is not None
-    more = {"method": claim.method, "rule": claim.rule, "note": claim.note}
-    return (
-        source.label,
-        source.kind,
-        source.location,
-        source.container,
-        claim.asserter,
-        claim.basis,
-        {key: value for key, value in more.items() if value is not None},
-    )
-
-
-@pytest.fixture(name="seen")
-def _seen(monkeypatch: pytest.MonkeyPatch) -> _Seen:
-    """Every claim the Hub route prints, by its field and today's ``Field``
-    text (a dataset's ``version`` beside the model's)."""
-    seen: _Seen = {}
-    real = legacy_entry.legacy_claim_entry
-
-    def spy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
-        assert isinstance(form.field, str)
-        seen[claim.field, form.field] = claim
-        return real(claim, form)
-
-    monkeypatch.setattr(hub_claims, "legacy_claim_entry", spy)
-    return seen
+#: Every entry of the model, by field, in the order written.
+_MODEL: dict[str, str] = {
+    "name": _API + "#/id" + _HUB_SAYS,
+    "description": _card(None, says=_PARAGRAPH + " | Basis: declared"),
+    # The licence entry is not this route's to convert: today's form.
+    "license": "Source: Hugging Face Hub | Field: model card YAML (license)",
+    "type_of_model": _file("config.json", "#/model_type"),
+    "architecture": _file("config.json", "#/architectures/0"),
+    "hyperparameters.generation.temperature": _file(
+        "generation_config.json", "#/temperature"
+    ),
+    "hyperparameters.vocab_size": _file("config.json", "#/vocab_size"),
+    "domain": _card("#/pipeline_tag, #/tags") + " | Note: task names only",
+    "datasets": _card("#/datasets"),
+    "base_model": _card("#/base_model/0"),
+    "base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
+    "doi": _API + "#/tags/1" + _TAG_SAYS,
+    "extra_data.hf.model_id": _API + "#/id" + _HUB_SAYS,
+    "extra_data.hf.author": _API + "#/author" + _HUB_SAYS,
+    "extra_data.hf.sha": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
+    "extra_data.hf.created_at": _API + "#/createdAt" + _HUB_SAYS,
+    "extra_data.hf.last_modified": _API + "#/lastModified" + _HUB_SAYS,
+    "extra_data.hf.library_name": _card("#/library_name"),
+    "extra_data.hf.tokenizer_class": _file(
+        "tokenizer_config.json", "#/tokenizer_class"
+    ),
+    "extra_data.hf.tokenizer_max_length": _file(
+        "tokenizer_config.json", "#/model_max_length"
+    ),
+    "extra_data.hf.model_index": _card("#/model-index"),
+    "extra_data.hf.base_model": _card("#/base_model/0"),
+    "extra_data.hf.base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
+    "extra_data.hf.doi": _API + "#/tags/1" + _TAG_SAYS,
+    "extra_lists.hf.language": _card("#/language"),
+    "extra_lists.hf.tags": _card("#/tags") + " | Note: task names left out",
+    "extra_lists.hf.arxiv": _API + "#/tags" + _TAG_SAYS + " | Note: prefix arxiv:",
+    "originators": _API + "#/author" + _HUB_SAYS,
+    "supplier": _API + "#/author" + _HUB_SAYS,
+    "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
+    "release_time": _API + "#/lastModified" + _HUB_SAYS,
+}
 
 
 def _read(**changes: Any) -> AiModelMetadata:
@@ -128,181 +133,213 @@ def _read(**changes: Any) -> AiModelMetadata:
         return read_huggingface("acme/model")
 
 
-#: Each entry of the model: its field, today's ``Field`` text (and
-#: ``Method``), and the facets of the claim it is printed from.
-_MODEL: dict[str, tuple[str, _Facets]] = {
-    "name": ("model_id", _api("#/id", "other-party")),
-    "description": ("model card", _card(None, method="parsed")),
-    "type_of_model": ("config.json (model_type)", _file("config.json", "#/model_type")),
-    "architecture": (
-        "config.json (architectures)",
-        _file("config.json", "#/architectures/0"),
-    ),
-    "hyperparameters.vocab_size": (
-        "vocab_size",
-        _file("config.json", "#/vocab_size"),
-    ),
-    "hyperparameters.generation.temperature": (
-        "generation.temperature",
-        _file("generation_config.json", "#/temperature"),
-    ),
-    "domain": ("model card YAML (pipeline_tag)", _card("#/pipeline_tag")),
-    "datasets": ("model card YAML (datasets)", _card("#/datasets")),
-    "base_model": ("model card YAML (base_model)", _card("#/base_model/0")),
-    "base_model_relation": (
-        "model_info tags (base_model:relation)",
-        _tag("#/tags/2"),
-    ),
-    "doi": ("model_info tags (doi:*)", _tag("#/tags/1")),
-    "originators": ("model_info author" + _OWNER, _api("#/author", "other-party")),
-    "supplier": ("model_info author" + _OWNER, _api("#/author", "other-party")),
-    "version": (
-        "model_info sha",
-        _api("#/sha", "originator", rule="default-branch"),
-    ),
-    "release_time": (
-        "model_info last_modified",
-        _api("#/lastModified", "other-party"),
-    ),
-}
-#: Each part of the two tables: the facets of its claim. Every part of a
-#: table prints the table's one entry.
-_PARTS: dict[str, _Facets] = {
-    "extra_data.hf.model_id": _api("#/id", "other-party"),
-    "extra_data.hf.author": _api("#/author", "other-party"),
-    "extra_data.hf.sha": _api("#/sha", "originator", rule="default-branch"),
-    "extra_data.hf.created_at": _api("#/createdAt", "other-party"),
-    "extra_data.hf.last_modified": _api("#/lastModified", "other-party"),
-    "extra_data.hf.library_name": _card("#/library_name"),
-    "extra_data.hf.model_index": _card("#/model-index"),
-    "extra_data.hf.tokenizer_class": _file(
-        "tokenizer_config.json", "#/tokenizer_class"
-    ),
-    "extra_data.hf.tokenizer_max_length": _file(
-        "tokenizer_config.json", "#/model_max_length"
-    ),
-    "extra_data.hf.base_model": _card("#/base_model/0"),
-    "extra_data.hf.base_model_relation": _tag("#/tags/2"),
-    "extra_data.hf.doi": _tag("#/tags/1"),
-    "extra_lists.hf.language": _card("#/language"),
-    "extra_lists.hf.tags": _card("#/tags", note="task names left out"),
-    "extra_lists.hf.arxiv": _tag("#/tags", note="prefix arxiv:"),
-}
-#: Each entry of the dataset looked up.
-_DATASET: dict[str, tuple[str, _Facets]] = {
-    "version": (
-        "dataset_info sha",
-        _api("#/sha", "originator", rule="default-branch"),
-    ),
-    "creator": ("dataset_info author" + _OWNER, _api("#/author", "other-party")),
-    "description": ("dataset card", _card(None, _DATA, method="parsed")),
-    "keywords": ("dataset card tags", _card("#/tags", _DATA)),
-}
-
-
-def test_each_model_entry_is_todays_string_from_its_claim(seen: _Seen) -> None:
-    """Every entry of the model, literal, and the facets its claim carries:
-    the source's own label, kind and JSON Pointer, the repository as the
-    container of a card or a file, who asserts it and on what basis."""
+def test_each_model_entry_is_its_claim() -> None:
+    """Every entry of the model, literal and in order; each claim string
+    reads back whole and breaks no rule of the claim model."""
     provenance = _read().provenance
-    wanted = {field: _HUB + text for field, (text, _) in _MODEL.items()}
-    wanted["extra_data"] = _HUB + _EXTRA_DATA
-    wanted["extra_lists"] = _HUB + _EXTRA_LISTS
-    # The licence entry is not this route's to convert: unchanged.
-    wanted["license"] = _HUB + "model card YAML (license)"
-    assert provenance == wanted
-    assert list(provenance)[0] == "name"
-    for field, (text, facets) in _MODEL.items():
-        claim = seen[field, text.removesuffix(_OWNER)]
-        assert _facets(claim) == facets, field
-        assert not cm.claim_problems(claim)
+    assert provenance == _MODEL
+    assert list(provenance) == list(_MODEL)
+    for field, entry in provenance.items():
+        if field == "license":
+            assert not isinstance(entry, cm.ClaimText)
+            continue
+        assert isinstance(entry, cm.ClaimText), field
+        parsed = cm.parse_claim_string(entry, field=field)
+        assert not parsed.problems, field
+        assert not cm.claim_problems(parsed.claim), field
 
 
-def test_each_part_of_a_table_has_its_own_claim(seen: _Seen) -> None:
-    """The one entry of ``extra_data`` (and of ``extra_lists``) is printed
-    from a claim per part, each with its own source; ``hf.url`` (composed)
-    and the licence parts have none."""
+def test_a_composed_part_and_the_table_have_no_entry() -> None:
+    """Each part of the two tables held has its own entry, but ``hf.url``,
+    which Pitloom composes; the table itself has none."""
     meta = _read()
-    parts = {
-        field: _facets(claim)
-        for (field, text), claim in seen.items()
-        if text in (_EXTRA_DATA, _EXTRA_LISTS)
-    }
-    assert parts == _PARTS
     held = {f"extra_data.{key}" for key in meta.extra_data}
     held |= {f"extra_lists.{key}" for key in meta.extra_lists}
-    assert held - set(parts) == {"extra_data.hf.url"}
-
-
-def test_each_dataset_entry_is_todays_string_from_its_claim(seen: _Seen) -> None:
-    """A dataset looked up: the API answer and the card are its own
-    repository's; its name is the model card's."""
-    first, page, plain = (ref.metadata for ref in _read().datasets)
-    stated = _HUB + "model card YAML (datasets)"
-    assert first.provenance == {
-        "name": stated,
-        **{field: _HUB + text for field, (text, _) in _DATASET.items()},
-    }
-    assert page.provenance == {
-        "name": stated + " | Method: hub_dataset_id",
-        "download_url": stated,
-    }
-    assert plain.provenance == {"name": stated}
-    for field, (text, facets) in _DATASET.items():
-        assert _facets(seen[field, text.removesuffix(_OWNER)]) == facets, field
+    assert held - set(meta.provenance) == {"extra_data.hf.url"}
+    assert not {"extra_data", "extra_lists"} & set(meta.provenance)
 
 
 @pytest.mark.parametrize(
-    ("changes", "field", "text", "facets"),
+    "card",
     [
-        (
-            {"hub_info": {"author": "acme"}},
-            "name",
-            "model_id",
-            ("target as given", "config", None, None, "sbom-author", "declared", {}),
+        _make_card_data(license="other"),
+        _make_card_data(license_name="a-licence"),
+    ],
+    ids=["license_raw", "license_name"],
+)
+def test_a_licence_part_keeps_todays_table_entry(card: dict[str, Any]) -> None:
+    """A table that holds a part whose claim is the licence's keeps today's
+    one entry for the table (the licence entries are not converted yet),
+    before its parts'."""
+    provenance = _read(card_data=card).provenance
+    assert provenance["extra_data"] == (
+        "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
+    )
+    assert not isinstance(provenance["extra_data"], cm.ClaimText)
+    assert list(provenance).index("extra_data") < list(provenance).index(
+        "extra_data.hf.model_id"
+    )
+
+
+def test_each_dataset_entry_is_its_claim() -> None:
+    """A dataset looked up: the API answer and the card are its own
+    repository's; its name is the model card's, at its place in the list.
+    A page's id is parsed out of its URL, which is the location stated; a
+    composed location has no entry."""
+    first, page, plain = (ref.metadata for ref in _read().datasets)
+    assert first.provenance == {
+        "name": _card("#/datasets/0"),
+        "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
+        "creator": _API + "#/author" + _HUB_SAYS,
+        "description": _card(None, _DATA, _PARAGRAPH + " | Basis: declared"),
+        "keywords": _card("#/tags", _DATA),
+    }
+    assert first.download_url == _DATA
+    assert page.provenance == {
+        "name": _card(
+            "#/datasets/1",
+            says=" | Asserter: originator | Method: parsed | Technique: url-path"
+            " | Basis: declared",
         ),
-        (
-            {"hub_info": {**_INFO, "id": "other/name"}},
-            "name",
-            "model_id",
-            ("target as given", "config", None, None, "sbom-author", "declared", {}),
-        ),
+        "download_url": _card("#/datasets/1"),
+    }
+    assert plain.provenance == {"name": _card("#/datasets/2")}
+
+
+@pytest.mark.parametrize(
+    ("changes", "field", "entry"),
+    [
+        ({"hub_info": {"author": "acme"}}, "name", None),
+        ({"hub_info": {**_INFO, "id": "other/name"}}, "name", None),
+        ({"hub_info": {"author": "acme"}}, "extra_data.hf.model_id", None),
         (
             {"hub_info": {"id": "acme/model"}},
             "extra_data.hf.model_id",
-            _EXTRA_DATA,
-            _api("#/id", "other-party"),
+            _API + "#/id" + _HUB_SAYS,
         ),
         (
             {"card_data": _make_card_data(base_model="org/base")},
             "base_model",
-            "model card YAML (base_model)",
             _card("#/base_model"),
-        ),
-        (
-            {
-                "card_data": _make_card_data(),
-                "hub_info": {**_INFO, "tags": ["dataset:o/d"]},
-            },
-            "datasets",
-            "model_info tags (dataset:*)",
-            _tag("#/tags", note="prefix dataset:"),
         ),
         (
             {"hub_info": {**_INFO, "tags": ["x", "doi:10.1/a", "doi:10.2/b"]}},
             "doi",
-            "model_info tags (doi:*)",
-            _tag("#/tags/2"),
+            _API + "#/tags/2" + _TAG_SAYS,
         ),
+        (
+            {"card_data": _make_card_data(pipeline_tag="text-generation")},
+            "domain",
+            _card("#/pipeline_tag"),
+        ),
+        (
+            {"card_data": _make_card_data(pipeline_tag=None, tags=["translation"])},
+            "domain",
+            _card("#/tags") + " | Note: task names only",
+        ),
+        ({"card_data": _make_card_data(pipeline_tag=None, tags=["x"])}, "domain", None),
+        ({"card_text": None}, "description", None),
+        ({"card_text": "---\n---\n\n# Title only"}, "description", None),
+        ({"config": None, "generation_config": None}, "type_of_model", None),
+        ({"config": {}}, "architecture", None),
+        ({"config": {"architectures": []}}, "architecture", None),
     ],
-    ids=["no-answer", "moved", "hub-named", "one-base", "tag-datasets", "last-doi"],
+    ids=[
+        "no-answer",
+        "moved",
+        "part-no-answer",
+        "hub-named",
+        "one-base",
+        "last-doi",
+        "pipeline-only",
+        "task-tags-only",
+        "no-domain",
+        "no-card",
+        "no-prose",
+        "no-config",
+        "empty-config",
+        "empty-architectures",
+    ],
 )
-def test_a_claim_follows_where_the_value_came_from(
-    seen: _Seen, changes: dict[str, Any], field: str, text: str, facets: _Facets
+def test_an_entry_follows_where_the_value_came_from(
+    changes: dict[str, Any], field: str, entry: str | None
 ) -> None:
-    """The same printed entry, another claim: the id the user typed when
-    the Hub did not answer or names the model otherwise, a base model
-    stated alone, datasets from the Hub's tags, the DOI tag kept."""
-    provenance = _read(**changes).provenance
-    assert provenance[field.partition(".")[0]] == _HUB + text
-    assert _facets(seen[field, text]) == facets
+    """The id the user typed has no entry (the Hub did not answer, or names
+    the model otherwise); a base model stated alone; the DOI tag kept; a
+    domain from the pipeline tag, the task tags or both; a field its source
+    does not state has no entry."""
+    assert _read(**changes).provenance.get(field) == entry
+
+
+def test_datasets_from_the_tags_the_hub_adds() -> None:
+    """With no card list, the ``dataset:`` tags name the datasets: the
+    model's entry is the tag list's, each dataset's name its own tag's."""
+    info = {**_INFO, "tags": ["x", "dataset:o/d", "dataset:o/e", "dataset:o/d"]}
+    meta = _read(card_data=_make_card_data(), hub_info=info)
+    assert meta.provenance["datasets"] == (
+        _API + "#/tags" + _TAG_SAYS + " | Note: prefix dataset:"
+    )
+    names = {
+        ref.metadata.name: ref.metadata.provenance["name"] for ref in meta.datasets
+    }
+    assert names == {
+        "o/d": _API + "#/tags/1" + _TAG_SAYS,
+        "o/e": _API + "#/tags/2" + _TAG_SAYS,
+    }
+
+
+@pytest.mark.parametrize(
+    ("stated", "pointer"),
+    [("o/d", "#/datasets"), ([{"name": "o/d"}, 7, "o/e"], "#/datasets/2")],
+    ids=["bare-string", "after-items-left-out"],
+)
+def test_a_dataset_name_points_at_its_item(stated: object, pointer: str) -> None:
+    """A list item is addressed by its place in the list as the card holds
+    it (items left out still count); one bare string by the key itself."""
+    card = {**_make_card_data(), "datasets": stated}
+    meta = _read(card_data=card, datasets={})
+    last = meta.datasets[-1].metadata
+    assert last.provenance["name"] == _card(pointer)
+
+
+@pytest.mark.parametrize(
+    ("length", "cut"),
+    [(MAX_DESCRIPTION_CHARS, False), (MAX_DESCRIPTION_CHARS + 1, True)],
+)
+def test_a_description_cut_short_says_so(length: int, cut: bool) -> None:
+    """A paragraph over the limit is cut and its claim says ``Change:
+    cut``; one at the limit is whole and says nothing. The same for a
+    dataset's."""
+    text = "---\n---\n\n" + "a" * length
+    datasets = {"o/d": {**_DATASETS["o/d"], "card_text": text}}
+    meta = _read(card_text=text, datasets=datasets)
+    said = " | Change: cut" if cut else ""
+    assert meta.description == "a" * MAX_DESCRIPTION_CHARS
+    assert meta.provenance["description"] == _card(
+        None, says=_PARAGRAPH + " | Basis: declared" + said
+    )
+    dataset = meta.datasets[0].metadata
+    assert dataset.description == "a" * MAX_DESCRIPTION_CHARS
+    assert dataset.provenance["description"] == _card(
+        None, _DATA, _PARAGRAPH + " | Basis: declared" + said
+    )
+
+
+def test_files_read_at_the_default_branch_say_so() -> None:
+    """With no commit from the Hub, the card and the files were read at
+    the default branch: each of their claims carries the rule, and no API
+    claim does (none names the revision). A dataset's card likewise."""
+    info = {key: value for key, value in _INFO.items() if key != "sha"}
+    datasets = {"o/d": {**_DATASETS["o/d"], "info": {"author": "o"}}}
+    meta = _read(hub_info=info, datasets=datasets)
+    rule = " | Rule: default-branch"
+    for field, entry in meta.provenance.items():
+        if field != "license":
+            assert (rule in entry) == ("Kind: registry" not in entry), field
+    assert rule in meta.provenance["type_of_model"]
+    assert "version" not in meta.provenance
+    dataset = meta.datasets[0].metadata.provenance
+    assert dataset["description"].endswith(rule)
+    assert "version" not in dataset
+    # The model card's claim of the dataset's name is the model's.
+    assert dataset["name"].endswith(rule)

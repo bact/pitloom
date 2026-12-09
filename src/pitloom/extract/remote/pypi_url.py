@@ -31,7 +31,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Final
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from packaging.utils import canonicalize_name
 
@@ -61,6 +61,7 @@ __all__ = [
     "PYPI_JSON_API",
     "PYPI_PROJECT_HOSTS",
     "PypiTarget",
+    "asked_address",
     "is_pypi_url",
     "parse_pypi_url",
     "project_page_url",
@@ -198,6 +199,15 @@ def _segments(path: str) -> list[str] | None:
     if not 1 <= len(segments) <= 2 or "" in segments:
         return None
     return [unquote(segment) for segment in segments]
+
+
+def asked_address(text: str) -> str:
+    """The PyPI URL *text* (one :func:`parse_pypi_url` reads) as the run
+    record keeps the address asked for: as given, without the query and
+    fragment (which are cut before the URL is read, and may hold a
+    secret)."""
+    parts = urlsplit(text.strip())
+    return urlunsplit(parts._replace(query="", fragment=""))
 
 
 def parse_pypi_url(text: str) -> PypiTarget:

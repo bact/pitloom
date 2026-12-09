@@ -26,6 +26,7 @@ from pitloom.assemble.spdx3._run_record import (
     hash_default,
     run_statement,
 )
+from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.internal_error import InternalError
@@ -52,6 +53,8 @@ def test_the_statement_is_the_ruled_one() -> None:
         "kind": "run",
         "setting": {
             "dataset_hash_size": "4294967296 B",
+            "hub_fetch_limit": "fixed",
+            "hub_timeout": "30 s",
             "model_extract_size": "536870912 B",
             "model_reader": "all",
             "size_number_limit": "fixed",
@@ -69,8 +72,8 @@ def test_the_statement_is_the_ruled_one() -> None:
 
 
 def test_every_name_is_snake_case_and_every_word_kebab_case() -> None:
-    """O-14: a key is a property name, a value a word (a size keeps its
-    unit); O-16: ``applies_to`` is sorted, from the closed list."""
+    """O-14: a key is a property name, a value a word (a size or a time
+    keeps its unit); O-16: ``applies_to`` is sorted, from the closed list."""
     statement = run_statement(RunSettings(model_readers="safe-only"))
     settings = statement["setting"]
     assert list(settings) == list(RUN_SETTING_NAMES) == sorted(RUN_SETTING_NAMES)
@@ -78,10 +81,66 @@ def test_every_name_is_snake_case_and_every_word_kebab_case() -> None:
     for name in [*settings, *statement["default"], *default]:
         assert _SNAKE.fullmatch(name), name
     for value in settings.values():
-        assert re.fullmatch(r"[0-9]+ B", value) or cm.is_kebab_case(value)
+        assert re.fullmatch(r"[0-9]+ [Bs]", value) or cm.is_kebab_case(value)
     words = default["applies_to"]
     assert words == sorted(words) and set(words) <= set(APPLIES_TO_WORDS)
     assert all(cm.is_kebab_case(w) for w in APPLIES_TO_WORDS)
+
+
+_ASKED = {"target": "https://pypi.org/project/demo/1.0/", "version": "1.0"}
+
+
+@pytest.mark.parametrize(
+    ("asked", "held"),
+    [(_ASKED, _ASKED), (None, None), ({}, None)],
+    ids=["asked", "none", "empty"],
+)
+def test_asked_is_held_as_given_and_only_when_given(
+    asked: dict[str, str] | None, held: dict[str, str] | None
+) -> None:
+    statement = run_statement(RunSettings(), {}, asked)
+    assert statement.get("asked") == held
+    assert ("asked" in statement) == bool(asked)
+
+
+def _with_asked(asked: object) -> dict[str, Any]:
+    return {**run_statement(RunSettings(), {}), "asked": asked}
+
+
+@pytest.mark.parametrize(
+    ("asked", "valid"),
+    [
+        (_ASKED, True),
+        ({"target": "https://huggingface.co/a/b", "revision": "abc"}, True),
+        ({"target": "t"}, True),
+        (["target"], False),
+        ({**_ASKED, "extra": "x"}, False),
+        ({"version": "1.0"}, False),
+        ({"target": ""}, False),
+        ({"target": "t", "version": 1}, False),
+        ({"target": "t\nu"}, False),
+        ({"target": "t" * 2048}, True),
+        ({"target": "t" * 2049}, False),
+    ],
+    ids=[
+        "target-version",
+        "target-revision",
+        "target-only",
+        "not-a-dict",
+        "other-key",
+        "no-target",
+        "empty",
+        "non-string",
+        "newline",
+        "longest",
+        "too-long",
+    ],
+)
+def test_a_record_read_back_holds_a_valid_asked_or_none(
+    asked: object, valid: bool
+) -> None:
+    assert run_record_is_valid(run_statement(RunSettings(), {})) is True
+    assert run_record_is_valid(_with_asked(asked)) is valid
 
 
 def test_the_words_the_id_registry_shares_are_its_own() -> None:

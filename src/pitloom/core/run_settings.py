@@ -33,11 +33,14 @@ from pitloom.core.model_extract_limit import (
 
 __all__ = [
     "APPLIES_TO_WORDS",
+    "HUB_TIMEOUT_SECONDS",
     "MODEL_READERS_ALL",
     "MODEL_READERS_SAFE_ONLY",
     "RUN_SETTING_NAMES",
     "SETTING_DATASET_HASH_SIZE",
     "SETTING_FIXED",
+    "SETTING_HUB_FETCH_LIMIT",
+    "SETTING_HUB_TIMEOUT",
     "SETTING_MODEL_EXTRACT_SIZE",
     "SETTING_MODEL_READER",
     "SETTING_SIZE_NUMBER_LIMIT",
@@ -49,6 +52,16 @@ __all__ = [
 
 #: The dataset hash cap (``max-dataset-hash-bytes``).
 SETTING_DATASET_HASH_SIZE: Final = "dataset_hash_size"
+#: The fixed caps of what is fetched from the Hugging Face Hub: a file
+#: over the cap of its kind, the dataset repositories looked up for one
+#: model.
+SETTING_HUB_FETCH_LIMIT: Final = "hub_fetch_limit"
+#: The time one request to the Hugging Face Hub, or one socket operation
+#: of a file's download from it, may take.
+SETTING_HUB_TIMEOUT: Final = "hub_timeout"
+#: The seconds of :data:`SETTING_HUB_TIMEOUT` (the HTTP client's socket
+#: time limit, which a test holds equal).
+HUB_TIMEOUT_SECONDS: Final = 30
 #: The model extract cap (``max-model-extract-bytes``).
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
@@ -58,6 +71,8 @@ SETTING_SIZE_NUMBER_LIMIT: Final = "size_number_limit"
 #: Every setting of the run record, in its written (RFC 8785) order.
 RUN_SETTING_NAMES: Final[tuple[str, ...]] = (
     SETTING_DATASET_HASH_SIZE,
+    SETTING_HUB_FETCH_LIMIT,
+    SETTING_HUB_TIMEOUT,
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
     SETTING_SIZE_NUMBER_LIMIT,
@@ -85,8 +100,8 @@ def setting_reason(name: str) -> str:
     ``over-`` and *name* with ``_`` as ``-``.
 
     Raises:
-        pitloom.core.internal_error.InternalError: *name* is not a size
-            setting of the run record.
+        pitloom.core.internal_error.InternalError: *name* is not a limit
+            of the run record.
     """
     if name not in RUN_SETTING_NAMES or name == SETTING_MODEL_READER:
         raise InternalError(f"no limit of the run record is named {name!r}")
@@ -122,9 +137,12 @@ class RunSettings:
 
     def written(self) -> dict[str, str]:
         """Each setting by name, as the run record writes it: a size in
-        bytes with its unit, a word, or :data:`SETTING_FIXED`."""
+        bytes or a time in seconds with its unit, a word, or
+        :data:`SETTING_FIXED`."""
         return {
             SETTING_DATASET_HASH_SIZE: f"{self.dataset_hash_size} B",
+            SETTING_HUB_FETCH_LIMIT: SETTING_FIXED,
+            SETTING_HUB_TIMEOUT: f"{HUB_TIMEOUT_SECONDS} s",
             SETTING_MODEL_EXTRACT_SIZE: f"{self.model_extract_size} B",
             SETTING_MODEL_READER: self.model_readers,
             SETTING_SIZE_NUMBER_LIMIT: SETTING_FIXED,

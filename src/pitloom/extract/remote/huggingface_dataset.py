@@ -56,16 +56,18 @@ from pitloom.extract.dataset.licence import (
     apply_dataset_licence,
     dataset_licence,
 )
-from pitloom.extract.remote._card_description import card_description
+from pitloom.extract.remote._card_description import CardParagraph, card_paragraph
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
 from pitloom.extract.remote._hub_claims import (
+    HubRepo,
     api_claim,
     card_claim,
     hub_entry,
-    owner_entry,
+    owner_claim,
 )
 from pitloom.extract.remote._hub_files import FileKind, HubFiles
+from pitloom.extract.remote._hub_outcomes import FAILURE_KEY, limit_outcome
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages.files import (
     Cap,
@@ -100,14 +102,16 @@ HUB_DATASET_CARD = CardKind(
     use="for the Hugging Face dataset card",
 )
 #: How a Hub dataset card is downloaded: within its own cap.
-_CARD_FILE = FileKind(HUB_DATASET_CARD.cap, "dataset card not read")
+_CARD_FILE = FileKind(HUB_DATASET_CARD.cap, "dataset card not read", cm.KIND_CARD)
 
 
 def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
     """The ``author`` and ``sha`` that ``dataset_info()`` states (``None``
-    when not given); ``None``, with one ``WARNING:`` naming what is not
-    recorded, when the request fails
-    (:func:`~pitloom.extract.remote._hub_api.say_hub_failure`).
+    when not given). When the request fails, with one ``WARNING:`` naming
+    what is not recorded
+    (:func:`~pitloom.extract.remote._hub_api.say_hub_failure`): only
+    ``failure``, the source outcome of the request, when that function
+    gives one, else ``None``.
 
     Raises:
         InternalError: Raised by the request, unchanged.
@@ -120,14 +124,16 @@ def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
-        say_hub_failure(
+        failure = say_hub_failure(
             log,
             exc,
             url=repo_page_url(dataset_id, "dataset"),
             outcome=DATASET_INFO_OUTCOME,
             seconds=SOCKET_TIMEOUT_SECONDS,
         )
-        return None
+        if failure is None:
+            return None
+        return {FAILURE_KEY: failure}
     # As the Hub sent them: the readers of each check its type.
     return {"author": info.author, "sha": info.sha}
 
@@ -156,12 +162,12 @@ def _load_dataset_card(
 
 
 def _apply_card(
-    meta: DatasetMetadata, text: str | None, card: dict[str, Any], where: str
+    meta: DatasetMetadata, text: str | None, card: dict[str, Any], repo: HubRepo
 ) -> None:
     """Set on *meta* the licence, description and keywords *card* (the
     frontmatter) and *text* (the whole card) state. The card's claims have
-    the dataset's page as container."""
-    repository = HUB_DATASETS_PREFIX + meta.name
+    the dataset's page (*repo*) as container."""
+    where = f"Hugging Face dataset {meta.name}"
     licence = dataset_licence(
         card.get(LICENSE_FIELD),
         source=_SOURCE,
@@ -172,18 +178,24 @@ def _apply_card(
         lister="Hugging Face dataset card",
     )
     apply_dataset_licence(meta, licence)
-    description = card_description(text) if text else None
-    if description:
-        meta.description = description
+    found: CardParagraph | None = None
+    if text:
+        found = card_paragraph(text)
+    if found is not None and found.text:
+        meta.description = found.text
         meta.provenance["description"] = hub_entry(
-            card_claim("description", None, repository, parsed=True), "dataset card"
+            card_claim(
+                "description",
+                None,
+                repo,
+                parsed=cm.TECHNIQUE_FIRST_PARAGRAPH,
+                cut=found.cut,
+            )
         )
     keywords = card_tags(card.get("tags"), where)
     if keywords:
         meta.keywords = keywords
-        meta.provenance["keywords"] = hub_entry(
-            card_claim("keywords", "#/tags", repository), f"{_CARD_FIELD}tags"
-        )
+        meta.provenance["keywords"] = hub_entry(card_claim("keywords", "#/tags", repo))
 
 
 def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:
@@ -192,26 +204,33 @@ def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:
     if version:
         meta.version = version
         meta.provenance["version"] = hub_entry(
-            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
-            "dataset_info sha",
+            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH)
         )
     owners = originator_names(info.get("author"))
     if owners:
         meta.creator = owners[0]
-        meta.provenance["creator"] = owner_entry("creator", "dataset_info author")
+        meta.provenance["creator"] = hub_entry(owner_claim("creator"))
 
 
 def _look_up(hub: HubFiles, meta: DatasetMetadata) -> None:
-    """Fill *meta* from the Hub dataset repository its name is the id of."""
+    """Fill *meta* from the Hub dataset repository its name is the id of;
+    a request or a card's download that failed is kept as a source outcome
+    of the dataset."""
     dataset_id = meta.name
     info = _load_dataset_info(dataset_id)
     if info is None:
+        return
+    failure = info.get(FAILURE_KEY)
+    if failure is not None:
+        meta.source_outcome.append(failure)
         return
     _apply_info(meta, info)
     sha = info.get("sha")
     revision = sha if isinstance(sha, str) and sha else None
     text, card = _load_dataset_card(hub, dataset_id, revision)
-    _apply_card(meta, text, card, f"Hugging Face dataset {dataset_id}")
+    repo = HubRepo(HUB_DATASETS_PREFIX + dataset_id, unpinned=revision is None)
+    meta.source_outcome += hub.outcomes_of(dataset_id, repo.url, repo_type="dataset")
+    _apply_card(meta, text, card, repo)
 
 
 def add_hub_dataset_metadata(
@@ -236,6 +255,12 @@ def add_hub_dataset_metadata(
         outcome = f"the first {MAX_HUB_DATASET_LOOKUPS} looked up, {skipped} not"
         warn_over_cap(log, model_cap(_LOOKUP_CAP, "huggingface"), where, outcome)
     allowed = set(ids[:MAX_HUB_DATASET_LOOKUPS])
+    past = set(ids[MAX_HUB_DATASET_LOOKUPS:])
     for ref in datasets:
-        if dataset_key(ref.metadata.name) in allowed:
+        key = dataset_key(ref.metadata.name)
+        if key in allowed:
             _look_up(hub, ref.metadata)
+        elif key in past:
+            ref.metadata.source_outcome.append(
+                limit_outcome(MAX_HUB_DATASET_LOOKUPS, "dataset lookups")
+            )

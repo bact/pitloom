@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from pitloom.core.claim import SourceOutcome
+
 #: Package comment for a dataset whose source lists several licences.
 #: Argument: the source (``dataset card``, ``Croissant file``, ...).
 SEVERAL_LICENCES_COMMENT = (
@@ -131,6 +133,11 @@ class DatasetMetadata:
 
     # Provenance tracking: field name -> source description
     provenance: dict[str, str] = field(default_factory=dict)
+
+    # What happened at each source of this dataset that gave nothing (a
+    # request that failed, a lookup not made), in the order tried; written
+    # in the provenance statement's list ``source_outcome``.
+    source_outcome: list[SourceOutcome] = field(default_factory=list)
 
 
 @dataclass

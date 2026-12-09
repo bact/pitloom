@@ -302,3 +302,23 @@ def test_the_json_url_quotes_each_segment_whole(
 def test_the_json_url_follows_the_api_base(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pypi_url, "API_BASE", "http://127.0.0.1:9/pypi/")
     assert pypi_json_url("x", None) == "http://127.0.0.1:9/pypi/x/json"
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        ("https://pypi.org/project/demo/1.0/", "https://pypi.org/project/demo/1.0/"),
+        (
+            " https://pypi.org/project/demo/?token=hunter2#frag ",
+            "https://pypi.org/project/demo/",
+        ),
+        ("https://pypi.org/project/demo#only", "https://pypi.org/project/demo"),
+        ("https://pypi.org/project/demo?", "https://pypi.org/project/demo"),
+    ],
+    ids=["plain", "query-and-fragment", "fragment", "empty-query"],
+)
+def test_the_address_asked_for_keeps_no_query_and_no_fragment(
+    text: str, kept: str
+) -> None:
+    """As the run record keeps it: as given, but for what may hold a secret."""
+    assert pypi_url.asked_address(text) == kept

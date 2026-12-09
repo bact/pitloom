@@ -13,7 +13,11 @@ See also: working-docs/design/provenance-taxonomy/README.md (rule 3 of
 
 from __future__ import annotations
 
-from pitloom.assemble.spdx3._run_record_check import RUN_RECORD_KEYS, SCOPE_KEYS
+from pitloom.assemble.spdx3._run_record_check import (
+    ASKED_KEYS,
+    RUN_RECORD_KEYS,
+    SCOPE_KEYS,
+)
 from pitloom.core.claim import V2_STATEMENT_KEYS
 
 #: Every key, with the plural form it must never take.
@@ -28,10 +32,15 @@ _SINGULAR: dict[str, str] = {
     "scope": "scopes",
     "namespace": "namespaces",
     "element": "elements",
+    # A past participle, not a noun: what was asked for, in one record.
+    "asked": "askeds",
+    "target": "targets",
+    "version": "versions",
+    "revision": "revisions",
 }
 
 
 def test_every_statement_key_is_singular() -> None:
-    keys = set(V2_STATEMENT_KEYS) | RUN_RECORD_KEYS | SCOPE_KEYS
+    keys = set(V2_STATEMENT_KEYS) | RUN_RECORD_KEYS | SCOPE_KEYS | ASKED_KEYS
     assert keys <= set(_SINGULAR)
     assert not keys & set(_SINGULAR.values())

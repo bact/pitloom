@@ -3,17 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value recorded for one field of one element, with
-its facets (Source, Asserter, Basis, Method, Change), and the records
-about several claims (value strength, conflict).
-
-Each ``_`` module holds one part (vocabularies, records, techniques,
-reasons, defaults, checks and problems, the claim and outcome strings,
-the marker of a claim string, the ``fields`` statements, today's
-values); import their public names from here, never from a ``_`` module,
-outside this package. The content facts and a model file's source
-outcome are written in the claim form, the other areas in today's form;
-readers tell the two apart by :class:`ClaimText` and the comment's prefix.
+"""The claim model: one value for one field of one element, its facets
+(Source, Asserter, Basis, Method, Change), and the records about several
+claims. The ``_`` modules hold the parts; import their public names from
+here only. An area flipped writes the claim form, the others today's;
+readers tell them apart by :class:`ClaimText` and the comment's prefix.
 """
 
 from __future__ import annotations
@@ -101,12 +95,14 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_ELEMENT_COUNT,
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_FILE_STAT,
+    TECHNIQUE_FIRST_PARAGRAPH,
     TECHNIQUE_FORMAT_SIGNATURE,
     TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_TAG_PREFIX,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
     TECHNIQUE_URL_PATH,
     TECHNIQUES,
@@ -204,6 +200,7 @@ from pitloom.core.claim._vocab import (
     PROVISIONAL,
     READ,
     REASON_ACCESS_DENIED,
+    REASON_ADDRESS_REFUSED,
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
@@ -211,6 +208,8 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_HUB_FETCH_LIMIT,
+    REASON_OVER_HUB_TIMEOUT,
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
@@ -385,6 +384,7 @@ __all__ = [
     "READ",
     "REASONS",
     "REASON_ACCESS_DENIED",
+    "REASON_ADDRESS_REFUSED",
     "REASON_CLASSES",
     "REASON_DIR_UNLISTABLE",
     "REASON_DOWNLOAD_NETWORK_FAILED",
@@ -393,6 +393,8 @@ __all__ = [
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
     "REASON_OVER_DATASET_HASH_SIZE",
+    "REASON_OVER_HUB_FETCH_LIMIT",
+    "REASON_OVER_HUB_TIMEOUT",
     "REASON_OVER_MODEL_EXTRACT_SIZE",
     "REASON_OVER_SIZE_NUMBER_LIMIT",
     "REASON_READER_NOT_RUN",
@@ -445,6 +447,7 @@ __all__ = [
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_FILE_DIRECTIVE",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FIRST_PARAGRAPH",
     "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_LICENSE_NAME",
     "TECHNIQUE_LICENSE_TEXT",
@@ -453,6 +456,7 @@ __all__ = [
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TAG_PREFIX",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
     "Technique",

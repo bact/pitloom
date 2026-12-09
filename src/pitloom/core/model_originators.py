@@ -30,9 +30,6 @@ SUPPLIER_PROVENANCE_KEY = "supplier"
 #: The provenance ``Method`` of names split on commas.
 COMMA_LIST_METHOD = "comma_list"
 
-#: The provenance ``Method`` of a name that is a hub repository's owner.
-REPOSITORY_OWNER_METHOD = "repository_owner"
-
 
 #: Most non-empty parts (comma-separated pieces; a whitespace-only one counts)
 #: one call examines, so a value of millions of commas or of one repeated

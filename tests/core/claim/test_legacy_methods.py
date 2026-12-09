@@ -50,7 +50,6 @@ _MAPPED = {row.legacy for row in LEGACY_METHODS}
 #: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
 _UNSEEN = {
     "_loom_caller.py",
-    "assemble/spdx3/provenance_acquisition.py",
     "core/legacy_entry.py",
     "core/lock_origin.py",
     "extract/project/_setup_cfg_directives.py",
@@ -65,15 +64,19 @@ def _documented() -> set[str]:
     return set(_ROW.findall(section)) - {"method"}
 
 
-#: The methods the content-fact writers wrote before the claim form: their
-#: rows stay, to read the text of an earlier release; no code writes them
-#: and the docs no longer list them.
+#: The methods the content-fact writers and the remote routes (the Hub,
+#: the PyPI address route) wrote before the claim form: their rows stay,
+#: as the record of what each old word became; no code writes them and the
+#: docs no longer list them.
 _READ_ONLY = frozenset(
     {
         "array_length",
+        "latest-release",
         "lfs_pointer",
         "member_count",
         "one_weight_per_feature",
+        "repository_owner",
+        "running-environment",
         "tensor_element_sum",
     }
 )
@@ -86,11 +89,11 @@ def test_every_method_of_the_code_is_mapped() -> None:
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
-    assert len(_documented()) == 26
+    assert len(_documented()) == 23
 
 
 def test_no_method_row_is_stale() -> None:
-    """A mapped value is written by the code, still (the 26 of the docs),
+    """A mapped value is written by the code, still (the 23 of the docs),
     but the rows kept to read an earlier release's text."""
     text = "\n".join(
         p.read_text(encoding="utf-8")

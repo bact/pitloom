@@ -53,6 +53,10 @@ class Acquisition:
         requested_version: The version the URL named, as spelled there
             (*version* is the index's spelling of the same release), or
             ``None``: the URL named none and the latest release was read.
+        requested_url: The address asked for, without credentials, query
+            or fragment; ``None`` when not kept.
+        url_index: The file's place in the index's list of the release's
+            files; ``None`` when not kept.
     """
 
     index: str
@@ -69,3 +73,5 @@ class Acquisition:
     compatible_skipped: int | None = None
     chosen_by: str | None = None
     requested_version: str | None = None
+    requested_url: str | None = None
+    url_index: int | None = None

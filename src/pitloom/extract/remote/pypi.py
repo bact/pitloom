@@ -146,7 +146,8 @@ class PypiDownload:
     the environment matched and ``chosen_by`` ``"running-environment"``.
     ``requested_version`` is the version the URL named, as spelled there
     (``1.0`` for a release PyPI lists as ``1.0.0``), or ``None`` when it
-    named none and the latest release was read.
+    named none and the latest release was read. ``url_index`` is the
+    file's place in the answer's file list (``urls``).
     """
 
     path: Path
@@ -164,6 +165,7 @@ class PypiDownload:
     compatible_skipped: int = 0
     chosen_by: str | None = None
     requested_version: str | None = None
+    url_index: int | None = None
 
 
 @dataclass(frozen=True)
@@ -374,6 +376,7 @@ def _download(
         compatible_skipped=pick.candidates - 1 if wheel else 0,
         chosen_by=RUNNING_ENVIRONMENT if wheel else None,
         requested_version=target.version,
+        url_index=file.index,
     )
 
 

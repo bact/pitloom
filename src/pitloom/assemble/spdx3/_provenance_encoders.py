@@ -24,6 +24,8 @@ from pitloom.core.claim import (
     DECLARED,
     FIELDS_KIND,
     FIELDS_SCHEMA_V2,
+    KIND_CARD,
+    KIND_REPOSITORY,
     ORIGINATOR,
     SOURCE_OUTCOME_KEY,
     Claim,
@@ -57,6 +59,12 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
         "hugging face hub",
     }
 )
+
+#: The source kinds that are transparent and re-readable as the labels
+#: above are, for a claim (a label is compared only for an entry of today's
+#: form): a repository's card and its files. Not ``registry``: what a
+#: registry's API answers is kept.
+TRANSPARENT_KINDS: frozenset[str] = frozenset({KIND_CARD, KIND_REPOSITORY})
 
 #: A dependency's installed copy, read for a project SBOM: a record of the
 #: local environment, which need not be the artifact the SBOM describes.
@@ -196,8 +204,9 @@ def _claim_is_high_signal(text: ClaimText) -> bool:
     """Whether the claim string *text* carries high signal: anything but a
     plain statement of a transparent manifest, which is an ``originator``
     claim, ``declared``, with no method, technique, change or superseded
-    value, a source of :data:`TRANSPARENT_SOURCES` and not read from the
-    ``classifiers``. A string that cannot be read whole is kept."""
+    value, a source of a kind of :data:`TRANSPARENT_KINDS` or a label of
+    :data:`TRANSPARENT_SOURCES`, and not read from the ``classifiers``. A
+    string that cannot be read whole is kept."""
     parsed = parse_claim_string(text, field="")
     found = parsed.claim
     source = found.source
@@ -205,9 +214,11 @@ def _claim_is_high_signal(text: ClaimText) -> bool:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
-    return _is_classifier(
-        location_text(source.location) or ""
-    ) or not _names_transparent(_label_name(source.label))
+    if _is_classifier(location_text(source.location) or ""):
+        return True
+    if source.kind in TRANSPARENT_KINDS:
+        return False
+    return not _names_transparent(_label_name(source.label))
 
 
 def _says_how(found: Claim) -> bool:

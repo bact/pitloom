@@ -82,6 +82,10 @@ def build_main_package(
     metadata = doc.project
     creation_metadata = doc.creation_metadata
     download_location = metadata.urls.get("Source") or metadata.urls.get("Homepage")
+    if doc.acquisition is not None:
+        # A downloaded archive: the exact file fetched is what the package
+        # describes, not the project's own statement of where its source is.
+        download_location = doc.acquisition.file_url
     main_package = spdx3.software_Package(
         spdxId=resolved_id
         or generate_spdx_id("Package", doc_name=metadata.name, doc_uuid=doc_uuid),

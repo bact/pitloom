@@ -31,6 +31,7 @@ import pytest
 from huggingface_hub import constants as hf_constants
 from huggingface_hub import hf_api
 
+from pitloom.core import claim as cm
 from pitloom.extract.remote import read_huggingface
 from pitloom.extract.remote._hub_api import repo_page_url
 from pitloom.extract.remote.huggingface_dataset import (
@@ -118,6 +119,24 @@ def _no_licence_database() -> Iterator[None]:
         yield
 
 
+def _failed(reason: str) -> dict[str, cm.SourceOutcome]:
+    """The result of a loader whose request failed for *reason*."""
+    return {
+        "failure": cm.SourceOutcome(
+            source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+            outcome="failed",
+            reason=reason,
+        )
+    }
+
+
+#: The reason of the failed outcome a status gives.
+_REASONS = {
+    404: "download-network-failed",
+    401: "access-denied",
+    500: "download-network-failed",
+}
+
 #: What the server answers: status, body, headers; the entry said.
 _ANSWERS = [
     (404, b'{"error": "Repository not found"}', _JSON, DOWNLOAD_FAILED),
@@ -159,7 +178,8 @@ def test_a_hub_that_answers_wrongly_is_one_coded_warning(
     status, body, headers, entry = answer
     loader, repo, empty, outcome, page = target
     hub.answer(status, body, headers)
-    assert loader(repo) == empty
+    # An answer of the wrong shape names no reason: the empty result.
+    assert loader(repo) == (_failed(_REASONS[status]) if status in _REASONS else empty)
     assert [p for p in hub.requests if f"/{repo}" in p], "the request never arrived"
     (warning,) = _warnings(caplog)
     assert getattr(warning, CODE_ATTR) == entry.code
@@ -190,6 +210,7 @@ def test_the_reader_goes_on_without_the_hub_api(
         model = read_huggingface("o/m")
     assert hub.requests, "the request never arrived"
     assert model.name == "o/m" and model.supplier is None
+    assert model.source_outcome == [_failed("download-network-failed")["failure"]]
     assert model.type_of_model == "bert"  # read from config.json all the same
     assert [getattr(r, CODE_ATTR) for r in _warnings(caplog)] == [
         DOWNLOAD_FAILED.code,
@@ -221,7 +242,7 @@ def test_the_servers_words_reach_the_line_on_one_masked_line(
     line."""
     hub.answer(status, json.dumps({"error": _HOSTILE}).encode(), _JSON)
     configure_logging()
-    assert not _load_model_info("o/m")
+    assert _load_model_info("o/m") == _failed(_REASONS[status])
     (line,) = capsys.readouterr().err.splitlines()
     assert line.startswith("WARNING: URL=")
     assert line.endswith(f" [{DOWNLOAD_FAILED.code}]")
@@ -239,7 +260,7 @@ def test_a_long_error_body_is_cut_to_a_trusted_line(
     end."""
     hub.answer(status, json.dumps({"error": "e " * 50_000}).encode(), _JSON)
     configure_logging()
-    assert not _load_model_info("o/m")
+    assert _load_model_info("o/m") == _failed(_REASONS[status])
     (line,) = capsys.readouterr().err.splitlines()
     assert len(line) < 1_500 and "..." in line
     assert line.endswith(f" [{DOWNLOAD_FAILED.code}]")

@@ -33,6 +33,7 @@ from pitloom.core.claim._vocab import (
     OUTCOME_INCONCLUSIVE,
     OUTCOME_REFUSED,
     REASON_ACCESS_DENIED,
+    REASON_ADDRESS_REFUSED,
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
@@ -40,6 +41,8 @@ from pitloom.core.claim._vocab import (
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_HUB_FETCH_LIMIT,
+    REASON_OVER_HUB_TIMEOUT,
     REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
@@ -86,6 +89,11 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_TOOL_MISSING: "not-able",
         REASON_ACCESS_DENIED: "denied",
         REASON_TOOL_INCOMPATIBLE: "not-able",
+        REASON_OVER_HUB_TIMEOUT: "limit",
+        # Read as the classes of their nearest reasons; the owner has not
+        # ruled either (reason.md).
+        REASON_OVER_HUB_FETCH_LIMIT: "limit",
+        REASON_ADDRESS_REFUSED: "policy",
     }
 )
 

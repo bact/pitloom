@@ -71,6 +71,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -83,8 +84,9 @@ from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
-from pitloom.extract.remote._hub_claims import hub_entry, name_claim
+from pitloom.extract.remote._hub_claims import HubRepo, hub_entry
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
+from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
     is_hub_model_target,
@@ -112,6 +114,7 @@ from pitloom.extract.remote.huggingface_field import (
     _parse_config_data,
     _parse_info_tags,
     _resolve_base_model_id,
+    name_claim,
 )
 from pitloom.extract.remote.huggingface_hub_info import (
     hub_producer_and_count,
@@ -219,35 +222,43 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     repo_id = hub_named_id(model_id, hub_info)
     model_id = hub_model_name(model_id, repo_id)
     hf_url = f"{CANONICAL_PREFIX}{model_id}"
+    # The files were read at the commit the Hub states, else at the default
+    # branch (_fetch_all_hf_data).
+    repo = HubRepo(hf_url, unpinned=not hub_info.get("sha"))
+    provenance: dict[str, str] = {}
     # The name is the Hub's when its answer spells the id so; else the
-    # target as given.
-    named = name_claim("name", hub_info.get("id") == model_id)
-    provenance: dict[str, str] = {"name": hub_entry(named, "model_id")}
-    description = _extract_description(hf_data, provenance, repository=hf_url)
+    # target as given, which has no entry.
+    named = name_claim(model_id, hub_info)
+    if named is not None:
+        provenance["name"] = hub_entry(named)
+    description = _extract_description(hf_data, provenance, repo)
     license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(
-        hf_data, provenance, hf_url
+        hf_data, provenance, repo
     )
     tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])])
-    usage_domains = _extract_domains(hf_data, provenance, hf_url)
-    datasets = _extract_datasets(
-        hf_data, tag_data.info_dataset_ids, provenance, hf_url, repository=hf_url
-    )
+    usage_domains = _extract_domains(hf_data, provenance, repo)
+    datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
     base_model_id = _resolve_base_model_id(hf_data)
     extra_data = _build_extra_data(
         model_id,
-        hf_url,
+        repo,
         hf_data,
         tag_data,
         vague_raw_license,
         base_model_id,
         provenance,
     )
-    extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance, hf_url)
+    extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance, repo)
     library_name = _get_library_name(hf_data)
     producer = hub_producer_and_count(hub_info, provenance, url_text(hf_url))
     revision = hub_revision(hub_info, provenance)
+    # The sources that gave nothing, in the order tried: the API, the files.
+    outcomes: list[cm.SourceOutcome] = []
+    if FAILURE_KEY in hub_info:
+        outcomes.append(hub_info[FAILURE_KEY])
+    outcomes += hub.outcomes_of(repo_id, hf_url)
 
     meta = AiModelMetadata(
         format_info=AiModelFormatInfo(
@@ -274,6 +285,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         usage=AiModelUsage(domains=usage_domains),
         datasets=datasets,
         provenance=provenance,
+        source_outcome=outcomes,
         extra_data=extra_data,
         extra_lists=extra_lists,
     )

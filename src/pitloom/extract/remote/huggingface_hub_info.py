@@ -31,21 +31,22 @@ from pitloom.core.model_parameters import (
 )
 from pitloom.core.purl import commit_hash
 from pitloom.extract.ai_model.parameter_count import warn_parameter_count
-from pitloom.extract.remote._hub_claims import api_claim, hub_entry, owner_entry
+from pitloom.extract.remote._hub_claims import (
+    HUB_API,
+    api_claim,
+    hub_entry,
+    owner_claim,
+)
 
 _log = logging.getLogger(__name__)
 
 
-def _stated_count_claim(field: str) -> cm.Claim:
-    """The parameter count the Hub states in ``model_info`` *field*: the
+def _stated_count_claim(pointer: str) -> cm.Claim:
+    """The parameter count the Hub's API answer states at *pointer*: the
     Hub's own sum (another party's), detected there."""
     return cm.Claim(
         field=PARAMETER_COUNT_PROVENANCE_KEY,
-        source=cm.SourceRef(
-            label="Hugging Face Hub",
-            kind=cm.KIND_REGISTRY,
-            location=f"model_info {field}",
-        ),
+        source=cm.SourceRef(label=HUB_API, kind=cm.KIND_REGISTRY, location=pointer),
         asserter=cm.OTHER_PARTY,
         basis=cm.DETECTED,
     )
@@ -78,19 +79,17 @@ def hub_producer_and_count(
     supplier = originators[0] if originators else None
     if originators:
         for field in (ORIGINATORS_PROVENANCE_KEY, SUPPLIER_PROVENANCE_KEY):
-            provenance[field] = owner_entry(field, "model_info author")
-    key, field = (
-        ("safetensors_total", "safetensors.total")
-        if "safetensors_total" in hub_info
-        else ("gguf_total", "gguf.total")
-    )
+            provenance[field] = hub_entry(owner_claim(field))
+    key, pointer = "gguf_total", "#/gguf/total"
+    if "safetensors_total" in hub_info:
+        key, pointer = "safetensors_total", "#/safetensors/total"
     try:
         count = stated_parameter_count(hub_info.get(key))
     except ParameterCountRejected as exc:
         warn_parameter_count(_log, exc, where, "huggingface")
         return HubProducer(originators, supplier, None)
     if count is not None:
-        record_claim(provenance, _stated_count_claim(field))
+        record_claim(provenance, _stated_count_claim(pointer))
     return HubProducer(originators, supplier, count)
 
 
@@ -109,8 +108,7 @@ def hub_revision(hub_info: dict[str, Any], provenance: dict[str, str]) -> HubRev
     version = commit_hash(hub_info.get("sha"))
     if version:
         provenance["version"] = hub_entry(
-            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
-            "model_info sha",
+            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH)
         )
     stated = hub_info.get("last_modified")
     release_time = (
@@ -118,7 +116,6 @@ def hub_revision(hub_info: dict[str, Any], provenance: dict[str, str]) -> HubRev
     )
     if release_time:
         provenance["release_time"] = hub_entry(
-            api_claim("release_time", "#/lastModified", cm.OTHER_PARTY),
-            "model_info last_modified",
+            api_claim("release_time", "#/lastModified", cm.OTHER_PARTY)
         )
     return HubRevision(version, release_time)

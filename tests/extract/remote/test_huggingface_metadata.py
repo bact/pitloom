@@ -113,10 +113,20 @@ def test_read_huggingface_description_from_card_prose() -> None:
 def test_read_huggingface_provenance_populated() -> None:
     with _patch_hf_calls():
         meta = read_huggingface("mistralai/Mistral-7B-v0.1")
-    assert "name" in meta.provenance
-    assert "type_of_model" in meta.provenance
-    assert "architecture" in meta.provenance
-    assert "license" in meta.provenance
+    repo = "https://huggingface.co/mistralai/Mistral-7B-v0.1"
+    declared = f" | Container: {repo} | Asserter: originator | Basis: declared"
+    # The Hub's answer here states no id: the name has no entry.
+    assert "name" not in meta.provenance
+    assert meta.provenance["type_of_model"] == (
+        "Source: config.json | Kind: repository | Location: #/model_type" + declared
+    )
+    assert meta.provenance["architecture"] == (
+        "Source: config.json | Kind: repository | Location: #/architectures/0"
+        + declared
+    )
+    assert meta.provenance["license"] == (
+        "Source: Hugging Face Hub | Field: model card YAML (license)"
+    )
 
 
 def test_read_huggingface_extra_data_contains_hf_url() -> None:

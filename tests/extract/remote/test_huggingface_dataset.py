@@ -24,6 +24,7 @@ from unittest.mock import MagicMock, call, patch
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.extract.remote import huggingface_dataset as hub_dataset
@@ -125,14 +126,21 @@ def test_every_stated_field_is_read_with_its_provenance() -> None:
     )
     assert (meta.version, meta.creator) == (_SHA, "acme")
     assert (meta.description, meta.keywords) == ("A corpus of text.", ["web", "en"])
-    hub_field = "Source: Hugging Face Hub | Field: "
+    page = "https://huggingface.co/datasets/o/d"
+    card = "Source: README.md | Kind: card"
+    says = " | Asserter: originator"
+    api = "Source: Hugging Face Hub API | Kind: registry | Location: #/"
     assert meta.provenance == {
-        "name": hub_field + "model card YAML (datasets)",
-        "license": hub_field + "dataset card license",
-        "description": hub_field + "dataset card",
-        "keywords": hub_field + "dataset card tags",
-        "version": hub_field + "dataset_info sha",
-        "creator": hub_field + "dataset_info author | Method: repository_owner",
+        "name": f"{card} | Location: #/datasets/0 | Container: "
+        f"https://huggingface.co/acme/model{says} | Basis: declared",
+        # The licence entry is not converted yet.
+        "license": "Source: Hugging Face Hub | Field: dataset card license",
+        "description": f"{card} | Container: {page}{says} | Method: parsed"
+        " | Technique: first-paragraph | Basis: declared",
+        "keywords": f"{card} | Location: #/tags | Container: {page}{says}"
+        " | Basis: declared",
+        "version": f"{api}sha{says} | Basis: declared | Rule: default-branch",
+        "creator": f"{api}author | Asserter: other-party | Basis: declared",
     }
 
 
@@ -241,6 +249,14 @@ def test_a_failed_request_warns_once_and_keeps_the_dataset(
     assert getattr(record, CODE_ATTR) == DOWNLOAD_FAILED.code
     assert found[0].download_url == "https://huggingface.co/datasets/o/d"
     assert found[0].license is None
+    if failing == "info":
+        assert found[0].source_outcome == [
+            cm.SourceOutcome(
+                source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+                outcome="failed",
+                reason="download-network-failed",
+            )
+        ]
     # No card request after a failed info request; the other dataset is read.
     assert [c.args[1] for c in fetched.call_args_list] == (
         ["o/e"] if failing == "info" else ["o/d", "o/e"]
@@ -266,7 +282,7 @@ def test_the_card_is_read_through_the_capped_reader(tmp_path: Path) -> None:
         "o/d",
         "README.md",
         revision=_SHA,
-        kind=FileKind(HUB_DATASET_CARD.cap, "dataset card not read"),
+        kind=FileKind(HUB_DATASET_CARD.cap, "dataset card not read", cm.KIND_CARD),
         repo_type="dataset",
     )
 
@@ -276,7 +292,13 @@ def test_a_hub_error_is_logged_on_one_escaped_line(
 ) -> None:
     hostile = OSError("404 for o/d\n::error::forged\u202e")
     with patch("huggingface_hub.dataset_info", side_effect=hostile):
-        assert _load_dataset_info("o/d") is None
+        assert _load_dataset_info("o/d") == {
+            "failure": cm.SourceOutcome(
+                source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+                outcome="failed",
+                reason="download-network-failed",
+            )
+        }
     (message,) = _warnings(caplog)
     assert "\n" not in message and "\u202e" not in message
 
