@@ -35,6 +35,9 @@ and this project adheres to
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
+- Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
+  package's download location is the file fetched, its record two entries
+  ([#NNN])
 
 ### Fixed
 
@@ -48,6 +51,7 @@ and this project adheres to
 [#702]: https://github.com/bact/pitloom/pull/702
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03
 

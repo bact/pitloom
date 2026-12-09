@@ -162,18 +162,15 @@ value, not just where it read it from:
 | `pdm_dynamic_version` | A PDM dynamic `version`, resolved from `[tool.pdm.version]` with PDM's own resolver; the tag ends with the declared source in parentheses, e.g. `pdm_dynamic_version(file)`. |
 | `flit_dynamic_metadata` | A Flit dynamic `version` or `description`, read from the module's `__version__` and docstring with flit-core's own AST scan. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
+| `hub_dataset_id` | A GGUF or local model card training dataset's name (a Hub model card's, read from a page URL, is `Method: parsed \| Technique: url-path`): the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
-| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
-| `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
-| `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved (e.g. `project.name` from
 `pyproject.toml`). In `detail = "minimal"` (the default), these
 no-`method` entries are dropped entirely when the source is a
 well-known, re-readable manifest (`pyproject.toml`, `setup.cfg`/`setup.py`,
-wheel metadata, an sdist's `PKG-INFO`, the Hugging Face Hub API) -- they
+wheel metadata, an sdist's `PKG-INFO`, a Hugging Face Hub card or file) -- they
 add no signal beyond what's already implied by the native field. Set
 `detail = "full"` to see every field's source regardless.
 
@@ -182,8 +179,10 @@ add no signal beyond what's already implied by the native field. Set
 A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
-hash and size of a `loom` dataset, the hash of a file Git LFS stands in for,
-and the digests of a file read from a PyPI URL. Each one has a claim record
+hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
+Every entry of the Hugging Face Hub route but its licence entries, and the
+[download record](#the-download-record-a-file-read-from-a-pypi-url) of a file
+read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. Both say the same
 things, in this order of segments:
@@ -191,13 +190,15 @@ things, in this order of segments:
 | Segment | Meaning |
 | --- | --- |
 | `Source` | The file (or service) the value is from, as named when read. |
-| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub, a package index). |
-| `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`. Absent when the field says it. |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
+| `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
+| `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service). |
-| `Method`, `Technique` | What Pitloom did to get it (`derived`) and the named technique. |
+| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
 | `Basis` | How sure the fact is: see below. |
 | `Reason` | Only with `Basis: not-measured`: why. |
-| `Value` | A fact no SPDX property holds, such as a digest read from an index. |
+| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
+| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
 
 `Technique` values of the content facts:
 
@@ -209,18 +210,20 @@ things, in this order of segments:
 | `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
+| `url-path`, `tag-prefix`, `first-paragraph` | (`Method: parsed`) An id read from a URL's path; a Hub tag after its prefix (`doi:`, `dataset:`); a card's first prose paragraph. |
 | `pointer-oid` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
 
 The Hub's parameter count (`safetensors.total`, or `gguf.total` when there is
 no `safetensors` field) has no technique: the Hub computed it, and the claim
-reads `Source: Hugging Face Hub | Kind: registry | Location: model_info
-safetensors.total | Asserter: other-party | Basis: detected`.
+reads `Source: Hugging Face Hub API | Kind: registry | Location:` then
+`#/safetensors/total` (or `#/gguf/total`) and `| Asserter: other-party |
+Basis: detected`.
 
 | `Basis` | Meaning |
 | --- | --- |
 | `measured` | Pitloom measured it: from the content (`byte-count`, `content-hash`, `element-count`, `tensor-element-sum`) or from the file system (`file-stat`). |
-| `declared` | Stated by the file's own metadata and not checked (an archive header, a Git LFS pointer). |
-| `detected` | Stated by another party's service (the Hub). |
+| `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record). |
+| `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
@@ -233,6 +236,7 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
 
@@ -274,7 +278,7 @@ read in full has no entry:
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
-manifest such as `pyproject.toml`): in a claim string, an `originator` claim,
+manifest such as `pyproject.toml`, a Hub card or file): in a claim string, an `originator` claim,
 `declared`, with no method, technique, change or superseded value, not read
 from the `classifiers`; in an old-form string, one with no `Method`,
 `Evidence`, `Normalized-From`, `Deprecated-License-Id` or `classifiers`
@@ -287,8 +291,8 @@ whole. `detail = "full"` keeps every entry.
 A model file in a wheel over `max-model-extract-bytes`, and a model file
 whose reader is not run (`model_reader` `safe-only`), record why in the
 model's provenance: a string in the list `source_outcome` of its `fields/2`
-statement, and a `Source outcome/1:` line of its comment. See
-[Source outcomes](metadata-provenance-source-outcomes.md).
+statement, and a `Source outcome/1:` line of its comment; so does a
+failed Hub request. See [Source outcomes](metadata-provenance-source-outcomes.md).
 
 ## The run record
 
@@ -318,6 +322,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   },
   "setting": {
     "dataset_hash_size": "4294967296 B",
+    "hub_fetch_limit": "fixed",
+    "hub_timeout": "30 s",
     "model_extract_size": "536870912 B",
     "model_reader": "all",
     "size_number_limit": "fixed"
@@ -330,7 +336,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
-  (2^53-1, not a setting a user can change).
+  (2^53-1, not a setting a user can change). `hub_fetch_limit` (`fixed`) and
+  `hub_timeout` (`30 s`) are the Hugging Face Hub route's fixed limits.
+- `asked`: see [the download record](#the-download-record-a-file-read-from-a-pypi-url).
 - `default` says what a value has when its field has no entry of its own.
   `verified_using`: a hash with no entry was measured by Pitloom (asserter
   `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
@@ -395,32 +403,31 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 
 A wheel or sdist that Pitloom downloaded from a PyPI URL
 ([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. SPDX 3 has no
-property for it (gap FG-15), so each fact is a provenance entry; its keys are
-`project_url`, `download_location`, `sha256`, `sha256_declared`,
-`release_version`, `release_status` (only for a pre-release or a yanked
-release), `wheel_tags` and `compatible_wheels_skipped` (wheels only). They
-read, for example:
+the main package, written last so that no other id changes. It holds two
+[claims](#content-facts-the-claim-form) about two values the main package holds because the file was downloaded: its
+`software_downloadLocation`, the exact URL of the file fetched, and its
+version as PyPI lists the release. They read, for example:
 
 ```text
-sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
-sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
-release_version: Source: PyPI JSON API | Value: 1.0.0 | Normalized-From: 1.0
+download_location: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
+version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
 ```
 
-- `Value` carries a fact no SPDX property holds (a URL, a digest, a version, a
-  count); it is part of the entry's text, built through the same escaping as
-  every other segment, so text from the index cannot add a segment.
-- `sha256` and `sha256_declared` are [content facts](#content-facts-the-claim-form)
-  in the claim form (claim records under `field`): `sha256` is the digest of
-  the bytes Pitloom received (`Basis: measured`), `sha256_declared` the one
-  the PyPI JSON API gave for the file (`Basis: detected`). Pitloom compared
-  the two and refuses the download when they differ, so they are equal in
-  every SBOM. The other keys stay in `legacy`.
-- `Normalized-From` is the version as the URL spelled it, when PyPI lists the
-  release under an equal PEP 440 spelling (`1.0` for `1.0.0`).
-- No entry names a manifest as its `Source`, so `detail = "minimal"` leaves
-  every one in.
+- `Rule: running-environment`: the wheel was picked for the running
+  environment over at least one other compatible wheel; `Rule: latest`: the
+  URL named no version.
+- No entry holds a value of its own. The release page, the file's SHA-256
+  (measured, and checked against the one PyPI declares: a mismatch is
+  refused), a pre-release or yanked status, a wheel's tags and the count of
+  wheels passed over are in no element, so have no entry (gap FG-15).
+  The run's `INFO:` lines say which release was read when the URL named
+  none, that a file read is yanked, and which wheel was picked among several
+  ([Messages](pypi-urls.md#messages)); a pre-release shows in its PEP 440
+  version.
+- When the URL spelled the version differently from PyPI (`1.0` for
+  `1.0.0`), [the run record](#the-run-record) keeps what was asked for:
+  `"asked": {"target": "<the URL without query and fragment>", "version": "1.0"}`.
+- `detail = "minimal"` keeps both.
 
 ## How a dependency-version source is chosen
 

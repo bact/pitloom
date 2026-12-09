@@ -97,42 +97,38 @@ Rules to state to the user:
 
 ## What the SBOM records
 
-The SBOM is the local file's, plus one provenance annotation on the main
-package: the project page, the file's URL, the SHA-256 measured from the
-bytes (`Basis: measured`) and the one PyPI declared (`Basis:
-detected`, another party's value), the version (a pinned URL: `Source: PyPI JSON API | Value: 1.0.0`,
-plus `| Normalized-From: 1.0` if the URL spelled it differently; an unpinned
-one: `Method: latest-release`), the status when it is a pre-release or yanked,
-and for a wheel its tags and how many other compatible wheels were skipped
-(`Method: running-environment`). SPDX 3 has no property for these, so they are
-provenance text (a gap Pitloom tracks for SPDX): an `Annotation` on the main
-package (JSON, schema `https://bact.github.io/pitloom/provenance/fields/2`; the two digests are claim records under `field`, the other
-entries under `legacy`) and, with the default format, the same entries in the
-package's `comment` after `Metadata provenance:` (the two digests on a second
-line, `Metadata provenance/2:`). Read them to explain why this wheel; never edit them. The
-declared requirements (`Requires-Dist`) are listed, not a resolved environment.
+The SBOM is the local file's, except that the main package's
+`software_downloadLocation` is the exact URL of the file fetched, plus one
+provenance annotation on the main package (JSON, schema
+`https://bact.github.io/pitloom/provenance/fields/2`, claim records under
+`field`; with the default format also the package's `comment`, on a line
+`Metadata provenance/2:`). It holds two claims, both from the PyPI JSON API:
 
-How to read the record to the user:
+- `download_location` (`Location: #/urls/<n>/url`): PyPI lists the file's
+  URL. `Rule: running-environment` means at least one other compatible wheel
+  was passed over. A wheel is always picked for the Python and platform
+  Pitloom ran on, so the SBOM of one URL can differ per platform and per
+  Python, with or without the rule. Say so when the SBOM is shared or
+  compared, and do not call a different payload on another platform a bug.
+  An sdist SBOM does not depend on the platform.
+- `version` (`Location: #/info/version`): PyPI lists the release's version.
+  `Rule: latest` means the URL named no version.
 
-- `sha256` (`Basis: measured`) is the digest of the bytes Pitloom received;
-  `sha256_declared` (`Basis: detected`) is what PyPI says it is. They are equal in
-  every SBOM that exists (a mismatch is refused), so equal values are the
-  normal case, not a finding. Neither is a hash property: the archive's digest
-  is only here (the main package's `verifiedUsing` is a Merkle root over a
-  wheel's payload files, and absent on an sdist).
-- `release_version` with `Method: latest-release` means the URL named no
-  version; `Normalized-From` means the URL's spelling differed (`1.0` for
-  `1.0.0`). `release_status` `prerelease` or `yanked` is a fact about the
-  release, not a defect of the SBOM; a yanked release is the user's choice to
-  rely on.
-- `wheel_tags` and `compatible_wheels_skipped` (`Method:
-  running-environment`) explain why this wheel: the pick follows the Python
-  and platform Pitloom ran on, so the SBOM of one URL differs per platform and
-  per Python. Say so when the SBOM is shared or compared, and do not call a
-  different payload on another platform a bug. An sdist SBOM does not depend
-  on the platform.
-- `download_location` and `project_url` are provenance text, not SPDX
-  `downloadLocation`.
+Read them to explain where the file came from; never edit them. When the URL
+spelled the version differently from PyPI (`1.0` for `1.0.0`), the run record
+(the `"kind": "run"` Annotation) keeps `"asked"`: the URL without query and
+fragment, and that spelling. The declared requirements (`Requires-Dist`) are
+listed, not a resolved environment.
+
+The SBOM does not record the release page, the archive's SHA-256 (measured
+and checked against PyPI's; a mismatch is refused, so an SBOM exists only for
+a matching file), a pre-release or yanked status, the wheel's tags or how
+many wheels were passed over. The main package's `verifiedUsing` is a Merkle
+root over a wheel's payload files (absent on an sdist), not the archive's
+digest. For the rest, relay the run's `INFO:` lines (which release when the
+URL named none, a yanked file, which wheel among several); a pre-release
+shows in its PEP 440 version. If the user needs the archive's digest, it is
+on the PyPI release page: say so; do not download the file again unasked.
 
 ## Messages to relay
 
