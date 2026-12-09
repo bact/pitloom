@@ -15,8 +15,8 @@ See also: [pull-requests.md](pull-requests.md) (the plan, row 6.2),
 [questions.md](questions.md) and
 [questions-9-to-11.md](questions-9-to-11.md) (the rulings).
 
-Status: built on the branch `remote-routes-claim-form-2` (GitHub PR 715,
-draft). "Before" is `origin/main` (c25f7dd1, then c78dca4d after
+Status: merged (GitHub PR 715; built on the branch
+`remote-routes-claim-form-2`). "Before" is `origin/main` (c25f7dd1, then c78dca4d after
 the merge), read from its tests
 (`git show origin/main:tests/extract/remote/test_hub_route_claims.py`,
 `tests/assemble/test_generate_pypi_provenance.py`); "after" is the

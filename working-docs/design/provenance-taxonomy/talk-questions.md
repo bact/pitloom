@@ -60,7 +60,7 @@ case is.
    no basis. The owner ruled it the sixth facet on 2026-12-09.
 10. **What about a value the user typed?** It is a claim of the SBOM
     author: kind `config`, `Asserter: sbom-author`, `Basis: declared`
-    (backup B8). Ruled 2026-12-09; in review, PR 715.
+    (backup B8). Ruled 2026-12-09; on `main` since #715.
 11. **How do you know nothing was lost?** A sweep runs the base tree and
     the new tree over the same inputs and compares the SBOMs. Every
     difference must fall in a named class; zero may stay unexplained.

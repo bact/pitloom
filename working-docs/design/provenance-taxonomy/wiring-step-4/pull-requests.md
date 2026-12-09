@@ -124,7 +124,7 @@ list (printed as today's fixed text), `Tool`.
 
 ## PR 4.2: the output change
 
-Status (2026-12-09): built, in review (#707). The project-metadata sweep
+Status (2026-12-09): merged (#707). The project-metadata sweep
 (`scripts/content_sweep --project`,
 [project-metadata-sweep.md](../../../implementation/project-metadata-sweep.md)),
 base `4b589ae3` against the tree, offline, 89 inputs (the 73 of the

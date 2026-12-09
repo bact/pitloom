@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 9: questions 7 to 11
 
 See also: [questions.md](questions.md) (the header, Q1 to Q6),
-[questions-12-to-18.md](questions-12-to-18.md) (Q12 to Q18, what is
+[questions-12-to-18.md](questions-12-to-18.md) (Q12 to Q19, what is
 settled by a page, what was not checked),
 [final-switch.md](final-switch.md) (the plan),
 [pull-requests.md](pull-requests.md), [deferred.md](deferred.md).
