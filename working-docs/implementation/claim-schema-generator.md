@@ -79,16 +79,16 @@ four gaps and none of the rest, and would be a second copy of the keys.
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 421
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 424
   lines).
 - 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
 
 Small changes outside `scripts/`: `pitloom.core.claim.conflict` (a
 public module naming the conflict statement's writer, reader and key
-sets; `core/claim/__init__.py` is at 497 lines), three constants of
+sets; `core/claim/__init__.py` is at 500 lines), three constants of
 `assemble/spdx3/_run_record_check.py` made public (`SETTING_VALUE_SHAPES`,
-`DEFAULT_FIELDS`, `MAX_ID_CHARS`) and named, with the key sets and the
-check, by the public module `pitloom.assemble.spdx3.run_record_check`,
+`DEFAULT_FIELDS`) and named, with the key sets (`ASKED_KEYS` too) and
+the check, by the public module `pitloom.assemble.spdx3.run_record_check`,
 which the generator imports; and one `.gitattributes` line, so that the
 generated folder is checked out with LF on Windows too (the drift-guard
 test compares bytes, read with `read_bytes`).
@@ -97,7 +97,7 @@ test compares bytes, read with `read_bytes`).
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
 is the list, regenerated with the code. At this commit, of 79 problem
-codes: 62 said, 7 in part, 10 not. `change-empty` counts as said:
+codes: 61 said, 8 in part, 10 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
@@ -114,6 +114,8 @@ Not said:
 
 In part:
 
+- `technique-not-kebab`: said for a claim's `technique` (an `enum`); the
+  `technique` of an `agrees` entry is any string.
 - `bad-separator`, `empty-string`, `no-key`, `repeated-key`: said for a
   source outcome by its `pattern`; the claim string has no schema.
 - `grade-pair-invalid`: a place past the last candidate is not said.
@@ -126,16 +128,18 @@ With no code:
 - A `Location` of several keys in a source outcome has two at least.
 - The `criterion` of a unification record is any string.
 - An entry of `legacy` is any object.
+- An `asked` text of a run record is any string of its length; the
+  check also refuses one that is not printable.
 - Narrower than the reader: an empty `resolution` or `expansion` list
   is refused; `1.0` is an integer to JSON Schema.
 
 ## Terms without a definition (gate G6)
 
-136 terms in 18 vocabularies; 105 have no definition in the code. Only
-the 31 techniques (27 and 4 stand-ins) have one
+148 terms in 18 vocabularies; 110 have no definition in the code. Only
+the 38 techniques (34 and 4 stand-ins) have one
 (`Technique.definition`), copied verbatim. No
 registry holds a since-version, so no page has one. No definition was
-written here. The 105:
+written here. The 110:
 
 - `asserter` (5): `originator`, `sbom-tool`, `other-party`, `ai-agent`,
   `sbom-author`
@@ -156,13 +160,14 @@ written here. The 105:
 - `no-conclusion-reason` (6): `no-statement`, `differs`,
   `relation-unknown`, `notice-not-agreed`, `not-combined`,
   `statement-blocks`
-- `outcome` (5): `used`, `unavailable`, `refused`, `failed`,
-  `inconclusive`
-- `reason` (13): `over-dataset-hash-size`, `over-model-extract-size`,
+- `outcome` (6): `used`, `unavailable`, `refused`, `failed`,
+  `inconclusive`, `partial`
+- `reason` (17): `over-dataset-hash-size`, `over-model-extract-size`,
   `over-size-number-limit`, `download-timeout`,
   `download-network-failed`, `lfs-pointer`, `file-unreadable`,
   `dir-unlistable`, `reader-not-run`, `outside-project`, `tool-missing`,
-  `access-denied`, `tool-incompatible`
+  `access-denied`, `tool-incompatible`, `over-hub-timeout`,
+  `over-hub-fetch-limit`, `address-refused`, `entry-unusable`
 - `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
   `not-able`
 - `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,
@@ -177,9 +182,9 @@ written here. The 105:
 ## Left as found (not ruled here)
 
 - **`not-able` or `unable`**: the code's sixth reason class is
-  `not-able`; the owner's set says `unable`, a word found nowhere in the
-  repository. The page is generated from the code; `_reasons.py` is not
-  edited.
+  `not-able`; the owner ruled `unable` (step 9 Q18, 2026-12-09), not
+  yet in the code. The page is generated from the code; `_reasons.py` is
+  not edited.
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
