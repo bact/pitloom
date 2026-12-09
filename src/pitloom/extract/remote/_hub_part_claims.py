@@ -13,9 +13,8 @@ so each has its own claim and its own entry, under ``extra_data.<key>`` or
 Parts with no claim here: ``hf.url``, which Pitloom composes from the id
 (its run-record default needs a technique not registered yet), and
 ``hf.license_name`` and ``hf.license_raw``, whose claims are the licence's
-(their entries keep today's form). A table that holds one of the three
-keeps today's one entry for the table beside its parts'
-(:func:`unclaimed_parts_entry`).
+(their entries keep today's form). As every table holds ``hf.url``,
+every table keeps today's one entry beside its parts' (:func:`table_entry`).
 
 See also: :mod:`pitloom.extract.remote._hub_claims` (the claims of one
 source each) and :mod:`pitloom.extract.remote.huggingface_field` (the
@@ -43,7 +42,7 @@ __all__ = [
     "EXTRA_DATA",
     "extra_data_claims",
     "extra_lists_claims",
-    "unclaimed_parts_entry",
+    "table_entry",
 ]
 
 #: The field of the ``extra_data`` table, and the prefix of its parts'.
@@ -68,9 +67,6 @@ _TOKENIZER_PARTS: Final[Mapping[str, str]] = {
     "hf.tokenizer_class": "#/tokenizer_class",
     "hf.tokenizer_max_length": "#/model_max_length",
 }
-#: The parts with no claim of their own: the URL Pitloom composes, and the
-#: parts whose claims are the licence's, written with the licence.
-_UNCLAIMED_PARTS: Final = frozenset({"hf.url", "hf.license_name", "hf.license_raw"})
 
 #: The lists the card's front matter states: where, and what was taken.
 _CARD_LISTS: Final[Mapping[str, tuple[str, str | None]]] = {
@@ -104,11 +100,9 @@ def extra_data_claims(
     return claims
 
 
-def unclaimed_parts_entry(keys: Iterable[str]) -> str | None:
-    """Today's one entry of the ``extra_data`` table, when *keys* (its
-    parts held) name a part with no claim of its own; else ``None``."""
-    if _UNCLAIMED_PARTS.isdisjoint(keys):
-        return None
+def table_entry() -> str:
+    """Today's one entry of the ``extra_data`` table: the entry of its
+    parts with no claim of their own (``hf.url``, the licence's)."""
     return todays_entry("hub API / model card / tokenizer_config.json")
 
 

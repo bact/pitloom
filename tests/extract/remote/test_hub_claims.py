@@ -33,7 +33,7 @@ from pitloom.extract.remote._hub_claims import (
 from pitloom.extract.remote._hub_part_claims import (
     extra_data_claims,
     extra_lists_claims,
-    unclaimed_parts_entry,
+    table_entry,
 )
 
 _URL = "https://huggingface.co/o/m"
@@ -281,22 +281,9 @@ def test_each_part_of_extra_lists_has_its_sources_claim() -> None:
     assert [c.source.kind for c in claims if c.source] == ["card", "registry", "card"]
 
 
-@pytest.mark.parametrize(
-    ("keys", "kept"),
-    [
-        ([], False),
-        (["hf.sha", "hf.author"], False),
-        (["hf.url", "hf.sha"], True),
-        (["hf.license_name"], True),
-        (["hf.sha", "hf.license_raw"], True),
-    ],
-)
-def test_todays_table_entry_only_beside_an_unclaimed_part(
-    keys: list[str], kept: bool
-) -> None:
-    entry = unclaimed_parts_entry(keys)
-    text = (
+def test_todays_table_entry() -> None:
+    entry = table_entry()
+    assert entry == (
         "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
     )
-    assert entry == (text if kept else None)
     assert not isinstance(entry, cm.ClaimText)

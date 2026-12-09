@@ -46,7 +46,7 @@ from pitloom.extract.remote._hub_part_claims import (
     EXTRA_DATA,
     extra_data_claims,
     extra_lists_claims,
-    unclaimed_parts_entry,
+    table_entry,
 )
 
 # config.json keys that map directly to SPDX AI hyperparameters
@@ -400,7 +400,7 @@ def _build_extra_data(
     (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`),
     but ``hf.url``, which Pitloom composes, and the licence's parts, kept
     under today's one entry for the table
-    (:func:`~pitloom.extract.remote._hub_part_claims.unclaimed_parts_entry`)."""
+    (:func:`~pitloom.extract.remote._hub_part_claims.table_entry`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     # The parts that repeat a field of the model, each with its claim.
@@ -435,9 +435,8 @@ def _build_extra_data(
     for claim in shared.values():
         if claim.field != "name":
             provenance[claim.field] = hub_entry(claim)
-    table = unclaimed_parts_entry(extra_data)
-    if table is not None:
-        provenance[EXTRA_DATA] = table
+    # Every table holds hf.url, which has no claim of its own.
+    provenance[EXTRA_DATA] = table_entry()
     for part in extra_data_claims(extra_data, shared, repo):
         provenance[part.field] = hub_entry(part)
     return extra_data
