@@ -26,9 +26,10 @@ The full run takes minutes; pytest already runs a slice of it in CI
 (`tests/scripts/test_manual_cli_checks.py`: `M/completeness`, check 1,
 `B7` and the `M/project/debug/*` cells). No CI workflow runs the other
 checks, so a change that breaks one goes unseen until someone runs them.
-Run them with an absolute `PYTHONPATH` (`PYTHONPATH="$PWD/src"`): a
-relative one depends on the folder each process starts in, and on
-2026-12-09 a run imported another checkout's install that way. So:
+The runner makes `PYTHONPATH` absolute for its child processes
+(`_harness.child_env()`); pytest gives no such help (see
+[testing-and-review-policy.md](testing-and-review-policy.md#local-parallelism)).
+So:
 
 - Docs-, tests- or `working-docs/`-only change: skip.
 - Gate A (see
