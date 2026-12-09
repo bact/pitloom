@@ -303,7 +303,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
         "https://github.com/foo/pkg",
         "AUTHORS",
         offline=True,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator == "https://github.com/foo/pkg/blob/HEAD/AUTHORS"
     assert ctype is None
@@ -316,7 +316,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
             "https://github.com/foo/pkg-offline-fallback",
             "AUTHORS",
             offline=False,
-            content_type_method="auto",
+            content_type_detector="auto",
         )
     assert locator == "https://github.com/foo/pkg-offline-fallback/blob/HEAD/AUTHORS"
     assert ctype is None
@@ -328,7 +328,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
         "https://github.com/foo/pkg-offline-fallback",
         "AUTHORS",
         offline=False,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator2 == locator
     assert ctype2 == ctype
@@ -346,7 +346,7 @@ def test_resolve_remote_authors_file_closes_http_error() -> None:
             "https://github.com/foo/pkg-http-404",
             "AUTHORS",
             offline=False,
-            content_type_method="auto",
+            content_type_detector="auto",
         )
     deps_originator._resolve_remote_authors_file.cache_clear()
     assert locator == "https://github.com/foo/pkg-http-404/blob/HEAD/AUTHORS"
@@ -369,7 +369,7 @@ def test_resolve_remote_authors_file_success_and_branches(
         "https://github.com/foo/pkg",
         "AUTHORS",
         offline=False,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator == "https://github.com/foo/pkg/blob/HEAD/AUTHORS"
     assert content == "Author1\nAuthor2"
@@ -379,7 +379,7 @@ def test_resolve_remote_authors_file_success_and_branches(
         "https://gitlab.com/foo/pkg",
         "AUTHORS",
         offline=True,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator == "https://gitlab.com/foo/pkg/-/blob/HEAD/AUTHORS"
 
@@ -388,7 +388,7 @@ def test_resolve_remote_authors_file_success_and_branches(
         "https://example.com/foo/pkg",
         "AUTHORS",
         offline=True,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator == "https://example.com/foo/pkg"
 
@@ -397,7 +397,7 @@ def test_resolve_remote_authors_file_success_and_branches(
         "https://github.com/foo",
         "AUTHORS",
         offline=True,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert locator == "https://github.com/foo"
 

@@ -93,7 +93,7 @@ def test_numbered_entries_are_trained_on_datasets(tmp_path: Path) -> None:
         _text("general.dataset.0.repo_url", "https://example.org/ultrachat"),
         _text("general.dataset.1.organization", "Org"),  # no name, no repo_url
     )
-    assert [ref.role for ref in meta.datasets] == ["trainedOn"]
+    assert [ref.relationship_type for ref in meta.datasets] == ["trainedOn"]
     data = meta.datasets[0].metadata
     assert (data.name, data.creator, data.version, data.description) == (
         "Ultrachat_200K",

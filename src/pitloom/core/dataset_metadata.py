@@ -135,20 +135,19 @@ class DatasetMetadata:
 
 @dataclass
 class DatasetReference:
-    """A dataset linked to an AI model with a typed role.
+    """A dataset linked to an AI model by a typed relationship.
 
-    ``role`` is a provisional name, revised with the provenance taxonomy
-    (roadmap: "Provenance and enrichment vocabulary"). It maps to an SPDX 3
-    ``RelationshipType`` where supported.
-    ``"trainedOn"`` and ``"testedOn"`` map directly to the corresponding
-    SPDX 3.0.1 relationship types.  Other roles (``"finetunedOn"``,
-    ``"validatedOn"``, ``"pretrainedOn"``) fall back to
+    ``relationship_type`` is the name of an SPDX 3 ``RelationshipType``,
+    a plain string. ``"trainedOn"`` and ``"testedOn"`` map directly to the
+    corresponding SPDX 3.0.1 relationship types.  Other names
+    (``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``) fall back to
     ``RelationshipType.other`` with a comment, pending SPDX 3.1 support.
 
     Attributes:
-        role: Semantic role string.  Recognised values: ``"trainedOn"``,
-            ``"testedOn"``, ``"finetunedOn"``, ``"validatedOn"``,
-            ``"pretrainedOn"``.  Any other value falls back to ``other``.
+        relationship_type: The type of the model-to-dataset relationship.
+            Recognised values: ``"trainedOn"``, ``"testedOn"``,
+            ``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``.  Any
+            other value falls back to ``other``.
         metadata: Extracted dataset metadata.
         said_conflicts: The fields whose ``dataset-conflict`` warning the
             route that built this reference already said for its dataset
@@ -157,7 +156,7 @@ class DatasetReference:
             route that said none.
     """
 
-    role: str
+    relationship_type: str
     metadata: DatasetMetadata
     said_conflicts: frozenset[str] = frozenset()
 

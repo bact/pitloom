@@ -36,10 +36,11 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.core.provenance import ProvenanceConfig, sanitize_provenance_text
-from pitloom.extract import _license_resolve
+from pitloom.extract._license_change import normalization_notes
 from pitloom.extract._license_classify import tag_license_normalization
 from pitloom.extract._license_detect import license_candidates_from_members
-from pitloom.extract._license_resolve import DeclaredResolution, resolution_notes
+from pitloom.extract._license_entries import stated_licence_entry
+from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract.copyright_notices import copyright_from_members
 from tests.provenance_helpers import (
     assert_escaped,
@@ -291,7 +292,7 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 
     def sources(archive: str) -> list[str]:
         found = [
-            candidate.source
+            stated_licence_entry(candidate.origin)
             for candidate in license_candidates_from_members(members, archive)
         ]
         copyright_ = copyright_from_members(members, archive)
@@ -308,17 +309,15 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
 def test_hostile_licence_text_in_normalized_from(hostile: str) -> None:
     base = "Source: pyproject.toml | Field: project.license"
-    benign = tag_license_normalization(base, "mit x", "MIT")  # read by none
-    note = tag_license_normalization(base, f"mit {hostile}", "MIT")
+    benign = tag_license_normalization(base, "mit x", "MIT", None)  # read by none
+    note = tag_license_normalization(base, f"mit {hostile}", "MIT", None)
     assert keys_of([note]) == keys_of([benign])
     assert "normalized-from" in keys_of([note])[0]
     assert_escaped([note], sanitize_provenance_text(f"mit {hostile}"))
 
 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
-def test_hostile_licence_text_in_resolution_keys(
-    monkeypatch: pytest.MonkeyPatch, hostile: str
-) -> None:
+def test_hostile_licence_text_in_resolution_keys(hostile: str) -> None:
     # The resolver reads only plain spellings, so it is stood in for: the
     # keys are written whatever it answers.
     answer = DeclaredResolution(
@@ -330,13 +329,11 @@ def test_hostile_licence_text_in_resolution_keys(
         tool=f"licenseid=={hostile}",
         deprecated=(),
     )
-    monkeypatch.setattr(_license_resolve, "resolve_value", lambda _value: answer)
-    notes = resolution_notes(f"Apache2 {hostile}", "Apache-2.0")
+    notes = normalization_notes(f"Apache2 {hostile}", "Apache-2.0", answer)
     benign_answer = DeclaredResolution(
         "Apache-2.0", "separator", ("separator",), ("x",), True, "licenseid==x", ()
     )
-    monkeypatch.setattr(_license_resolve, "resolve_value", lambda _value: benign_answer)
-    benign = resolution_notes("Apache2", "Apache-2.0")
+    benign = normalization_notes("Apache2", "Apache-2.0", benign_answer)
     assert keys_of([f"Source: x{notes}"]) == keys_of([f"Source: x{benign}"])
     assert "resolution-1" in keys_of([f"Source: x{notes}"])[0]
     assert_escaped([notes], sanitize_provenance_text(f"Apache2 {hostile}"))

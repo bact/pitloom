@@ -125,7 +125,7 @@ DATASET_CONFLICT: Final = Message(
     "once per model, dataset and field; the line names the model by its "
     "file, or by its name when it has none.",
     did="Recorded the first reference's value; the other is left out. The "
-    "dataset is recorded once, with the roles of every reference.",
+    "dataset is recorded once, with the relationship type of every reference.",
     effect="weaker",
     actor="user",
     advice="Tell the user which dataset and field the references disagree "

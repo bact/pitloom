@@ -195,7 +195,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         base_model=f"org/{_LONG}",
         datasets=[
             DatasetReference(
-                role="trainedOn",
+                relationship_type="trainedOn",
                 metadata=DatasetMetadata(name=_LONG + "d", creator=_LONG + "c"),
             )
         ],

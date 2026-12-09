@@ -34,6 +34,7 @@ from pitloom.extract._license_detect import (
     collect_license_candidates,
     find_license_files,
 )
+from pitloom.extract._license_entries import file_origin, stated_licence_entry
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
     detect_license_from_text,
@@ -196,7 +197,7 @@ def test_collect_candidates_priority_order() -> None:
         (p / "codemeta.json").write_text('{"license": "Apache-2.0"}')
         (p / "LICENSE").write_text("MIT License text...")
         candidates = collect_license_candidates(p)
-        sources = [candidate.source for candidate in candidates]
+        sources = [stated_licence_entry(c.origin) for c in candidates]
         assert sources[0] == "Source: CITATION.cff | Field: license"
         assert sources[1] == "Source: codemeta.json | Field: license"
         assert any("LICENSE" in src for src in sources)
@@ -356,7 +357,7 @@ def test_detect_project_hint_text_detection_fails_returns_hint() -> None:
         assert result_id == hint
 
 
-_FILES = [LicenseCandidate("Apache-2.0", "Source: LICENSE", "LICENSE")]
+_FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
 
 
 @pytest.mark.parametrize(

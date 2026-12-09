@@ -6,7 +6,7 @@
 """A library that is installed but fails to import is said with
 ``[library-unusable]`` on every surface: a project's scan (a
 model reader's library), ``loom model`` naming a Hugging Face model,
-``loom fragment validate`` and ``--content-type-method magika`` on the
+``loom fragment validate`` and ``--content-type-detector magika`` on the
 command line's stderr, the Hatchling build hook and the library. The broken
 library is a package, on the child's import path, whose import raises.
 
@@ -91,7 +91,7 @@ def test_a_project_scan_says_the_reader_library_is_broken(tmp_path: Path) -> Non
                 "project",
                 "proj",
                 "--content-type",
-                "--content-type-method",
+                "--content-type-detector",
                 "magika",
                 "-o",
                 "o.json",

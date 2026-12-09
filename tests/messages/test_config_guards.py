@@ -259,8 +259,8 @@ def _refusal(pitloom: dict[str, Any]) -> tuple[str | None, str]:
         ),
         ({"pretty": 1}, "[tool.pitloom] pretty: must be true or false"),
         (
-            {"content-type": {"method": ["auto"]}},
-            "[tool.pitloom.content-type] method: must be one of",
+            {"content-type": {"detector": ["auto"]}},
+            "[tool.pitloom.content-type] detector: must be one of",
         ),
     ],
     ids=[

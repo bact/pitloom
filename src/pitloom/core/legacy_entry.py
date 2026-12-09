@@ -51,6 +51,7 @@ __all__ = [
     "NoField",
     "claim_entry",
     "legacy_claim_entry",
+    "legacy_claim_source",
     "place_entry",
     "record_claim",
     "record_legacy_claim",
@@ -173,6 +174,19 @@ def _checked_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
     if claim.source is None:
         raise InternalError("a legacy entry needs a claim with a source")
     return claim.source
+
+
+def legacy_claim_source(claim: cm.Claim, form: LegacyForm) -> cm.SourceRef:
+    """*claim*'s source, once the claim is checked as
+    :func:`legacy_claim_entry` checks one it prints: for a printer of
+    today's form that composes its own segments
+    (:mod:`pitloom.core.legacy_licence_entry`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`legacy_claim_entry`.
+    """
+    return _checked_source(claim, form)
 
 
 def _field_text(source: cm.SourceRef, form: LegacyForm) -> str | None:

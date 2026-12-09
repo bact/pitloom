@@ -78,10 +78,11 @@ _HUB = Candidate(
     basis="detected",
     source=SourceRef(label="Hugging Face Hub API", kind="registry"),
 )
+_FIELD = "parameter_count"
 _SUM = Candidate(
     value="8",
     status="selected",
-    slot="parameter-count",
+    slot=_FIELD,
     asserter="sbom-tool",
     basis="measured",
     method="derived",
@@ -89,9 +90,9 @@ _SUM = Candidate(
     source=_MODEL,
 )
 _COUNT = ConflictRecord(
-    field="parameter-count",
+    field=_FIELD,
     candidates=(_SUM, _HUB),
-    rules=(("parameter-count", "basis-order"),),
+    rules=((_FIELD, "basis-order"),),
 )
 
 
@@ -132,7 +133,28 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
     ),
     "two-selected": (
         dataclasses.replace(_COUNT, candidates=(_SUM, _SUM)),
-        (("selected-repeated", "candidate[1].slot"),),
+        (
+            ("selected-repeated", "candidate[1].slot"),
+            ("candidate-repeated", "candidate[1]"),
+        ),
+    ),
+    "candidate-written-alike": (
+        dataclasses.replace(
+            _COUNT,
+            candidates=(
+                _SUM,
+                dataclasses.replace(_HUB, note="a|b"),
+                dataclasses.replace(_HUB, note="a/b"),
+            ),
+        ),
+        (("candidate-repeated", "candidate[2]"),),
+    ),
+    "candidate-twice": (
+        dataclasses.replace(_COUNT, candidates=(_SUM, _HUB, _HUB, _HUB)),
+        (
+            ("candidate-repeated", "candidate[2]"),
+            ("candidate-repeated", "candidate[3]"),
+        ),
     ),
     "other-party-slot": (
         _with(_PAGE, 0, asserter="other-party"),
@@ -151,12 +173,28 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         (("licence-slot-wrong", "candidate[1].slot"),),
     ),
     "rule-list": (
-        dataclasses.replace(_COUNT, rules=(("parameter-count", "newest"),)),
+        dataclasses.replace(_COUNT, rules=((_FIELD, "newest"),)),
         (("rule-unknown", "rule[0]"),),
     ),
     "two-rules": (
-        dataclasses.replace(_COUNT, rules=(("x", "latest"), ("x", "tie-break"))),
+        dataclasses.replace(_COUNT, rules=((_FIELD, "latest"), (_FIELD, "tie-break"))),
         (("rule-repeated", "rule[1]"),),
+    ),
+    "passed-over-slot": (
+        _with(_COUNT, 1, slot=_FIELD),
+        (("passed-over-with-slot", "candidate[1].slot"),),
+    ),
+    "slot-of-another-field": (
+        _with(_COUNT, 0, slot="version"),
+        (("slot-not-of-field", "candidate[0].slot"),),
+    ),
+    "rule-slot-of-another-field": (
+        dataclasses.replace(_COUNT, rules=(("version", "basis-order"),)),
+        (("rule-slot-not-of-field", "rule[0]"),),
+    ),
+    "rule-slot-spdx-name": (
+        dataclasses.replace(_PAGE, rules=(("hasConcludedLicense", "stated-tie"),)),
+        (("rule-slot-not-of-field", "rule[0]"),),
     ),
     "grade-self": (
         _grades(Grade((0, 0), "compatible")),
@@ -180,11 +218,11 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
     ),
     "no-conclusion": (
         dataclasses.replace(_PAGE, no_conclusion="over-cap"),
-        (("no-conclusion-unknown", "no-conclusion"),),
+        (("no-conclusion-unknown", "no_conclusion"),),
     ),
     "selected-and-no-conclusion": (
         dataclasses.replace(_COUNT, no_conclusion=v.NO_CONCLUSION_RELATION_UNKNOWN),
-        (("no-conclusion-with-selected", "no-conclusion"),),
+        (("no-conclusion-with-selected", "no_conclusion"),),
     ),
     "grade-negative-second": (
         _grades(Grade((0, -1), "compatible")),
@@ -295,7 +333,11 @@ def test_no_conclusion_takes_a_no_claim_or_its_own_reason(reason: str) -> None:
 def test_licence_slot_is_checked_for_a_licence_with_a_slot_only() -> None:
     """R14 needs a licence field and a slot: each condition alone."""
     other = _with(_PAGE, 0, asserter="other-party")
-    assert not conflict_problems(dataclasses.replace(other, field="x"))
+    # Another field: R14 is silent, and the slot is then no slot of it.
+    assert found_in(conflict_problems(dataclasses.replace(other, field="x"))) == (
+        ("slot-not-of-field", "candidate[0].slot"),
+        ("slot-not-of-field", "candidate[1].slot"),
+    )
     no_slot = _with(other, 0, slot=None, status="passed-over")
     assert not conflict_problems(no_slot)
 
@@ -313,15 +355,50 @@ def test_bad_records_break_their_rule(
 def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
     """R15: a repeated ``selected`` slot or rule slot is at its second
     place; several are in the order of their slots."""
-    picked = dataclasses.replace(_SUM, slot="b")
+    picked = dataclasses.replace(_APACHE, status="selected", slot=_CONC)
+    picked = dataclasses.replace(picked, asserter="sbom-tool", basis="detected")
+    other = dataclasses.replace(_SUM, slot=_DECL)
+    rules = ((_DECL, "latest"), (_CONC, "latest"), (_CONC, "latest"), (_DECL, "latest"))
     record = dataclasses.replace(
         _COUNT,
-        candidates=(picked, _SUM, _HUB, _SUM, picked),
-        rules=(("y", "latest"), ("x", "latest"), ("x", "latest"), ("y", "latest")),
+        candidates=(other, picked, _HUB, picked, other),
+        rules=rules,
     )
-    assert found_in(conflict_problems(record)) == (
-        ("selected-repeated", "candidate[4].slot"),
+    found = found_in(conflict_problems(dataclasses.replace(record, field="license")))
+    kept = ("selected-repeated", "rule-repeated")
+    assert [item for item in found if item[0] in kept] == [
         ("selected-repeated", "candidate[3].slot"),
+        ("selected-repeated", "candidate[4].slot"),
         ("rule-repeated", "rule[2]"),
         ("rule-repeated", "rule[3]"),
+    ]
+
+
+def test_the_slot_words_are_pitloom_s_own_and_spelt_as_keys() -> None:
+    """Step 8, Q2 g: no SPDX name; a word that is a key elsewhere keeps
+    its key spelling as a value."""
+    assert (_DECL, _CONC) == ("declared_license", "concluded_license")
+
+
+def test_a_slot_is_checked_against_the_field_only_when_given() -> None:
+    """A slot of another field needs a field that is no licence and a
+    slot: each condition alone breaks nothing new."""
+    assert not conflict_problems(_COUNT)  # the slot is the field name
+    licence = _with(_PAGE, 0, slot="version")  # a licence: R14 names it
+    assert found_in(conflict_problems(licence)) == (
+        ("coexisting-wrong-slot", "candidate[0].slot"),
+        ("licence-slot-wrong", "candidate[0].slot"),
     )
+    # No slot: the slot is missing, and is not also another field's.
+    assert found_in(conflict_problems(_with(_COUNT, 0, slot=None))) == (
+        ("slot-missing", "candidate[0].slot"),
+    )
+
+
+def test_a_rule_names_a_slot_of_its_field() -> None:
+    """A licence takes a rule for each of its two slots, another field
+    one for itself."""
+    both = ((_CONC, "stated-tie"), (_DECL, "source-order"))
+    assert not conflict_problems(dataclasses.replace(_PAGE, rules=both))
+    own = dataclasses.replace(_PAGE, rules=(("license", "source-order"),))
+    assert found_in(conflict_problems(own)) == (("rule-slot-not-of-field", "rule[0]"),)

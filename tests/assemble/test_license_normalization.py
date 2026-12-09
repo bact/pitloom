@@ -25,6 +25,7 @@ from pitloom.extract._license import (
     tag_license_normalization,
 )
 from pitloom.extract._license_detect import _looks_like_spdx_license_id
+from pitloom.extract._license_resolve import resolve_value
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
     detect_license_from_text,
@@ -210,14 +211,17 @@ def test_tag_license_normalization_noop_when_unchanged() -> None:
     """No normalisation happened (raw already canonical): provenance is
     returned unchanged, nothing to flag."""
     prov = "Source: pyproject.toml | Field: project.license"
-    assert tag_license_normalization(prov, "MIT", "MIT") == prov
+    assert (
+        tag_license_normalization(prov, "MIT", "MIT", resolve_value("MIT".strip()))
+        == prov
+    )
 
 
 def test_tag_license_normalization_flags_casing_change() -> None:
     """A casing-only rewrite ("mit" -> "MIT") is flagged with the raw value
     and the LicenseID version that did the rewrite, no decision."""
     prov = "Source: pyproject.toml | Field: project.license"
-    tagged = tag_license_normalization(prov, "mit", "MIT")
+    tagged = tag_license_normalization(prov, "mit", "MIT", resolve_value("mit".strip()))
     assert tagged == f"{prov} | Normalized-From: mit | Tool: licenseid=={_VERSION}"
 
 
@@ -225,7 +229,9 @@ def test_tag_license_normalization_flags_compound_dedup() -> None:
     """A compound-expression dedup ("MIT AND MIT" -> "MIT") is flagged the
     same way as a bare casing change -- any value rewrite counts."""
     prov = "Source: LICENSE | Method: licenseid_detection"
-    tagged = tag_license_normalization(prov, "MIT AND MIT", "MIT")
+    tagged = tag_license_normalization(
+        prov, "MIT AND MIT", "MIT", resolve_value("MIT AND MIT".strip())
+    )
     assert "Normalized-From: MIT AND MIT" in tagged
 
 
@@ -234,6 +240,11 @@ def test_tag_license_normalization_strips_raw_whitespace() -> None:
     already-``.strip()``-able values (e.g. ``license_id.strip()`` at the
     deps.py call site)."""
     prov = "Source: pyproject.toml | Field: project.license"
-    assert tag_license_normalization(prov, "MIT", "MIT") == prov
-    tagged = tag_license_normalization(prov, "  mit  ", "MIT")
+    assert (
+        tag_license_normalization(prov, "MIT", "MIT", resolve_value("MIT".strip()))
+        == prov
+    )
+    tagged = tag_license_normalization(
+        prov, "  mit  ", "MIT", resolve_value("  mit  ".strip())
+    )
     assert "Normalized-From: mit" in tagged

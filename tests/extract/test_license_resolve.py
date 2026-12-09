@@ -42,6 +42,8 @@ from pitloom.extract._license import (
     tag_license_normalization,
     warn_unless_expression,
 )
+from pitloom.extract._license_change import normalization_notes
+from pitloom.extract._license_resolve import resolve_value
 from tests._license_graph import license_elements
 
 _LOGGER = "pitloom.extract._license_resolve"
@@ -116,7 +118,7 @@ def test_a_value_the_resolver_decided_is_an_expression_said_once_at_info(
     (info,) = _said(caplog, logging.INFO)
     assert info == f"LICENSE={raw!r}: read as {expression} ({steps})"
     assert len(_said(caplog, logging.DEBUG)) == 2
-    note = tag_license_normalization("P", raw, expression)
+    note = tag_license_normalization("P", raw, expression, resolve_value(raw.strip()))
     assert f"Normalized-From: {raw}" in note
     assert "Method: licenseid_resolution" in note
     assert f"Resolution-1: {raw} -> {expression} (" in note
@@ -124,7 +126,9 @@ def test_a_value_the_resolver_decided_is_an_expression_said_once_at_info(
 
 
 def test_a_plus_after_a_respelling_is_an_expansion_apart_from_it() -> None:
-    note = tag_license_normalization("P", "GPLv3+", "GPL-3.0-or-later")
+    note = tag_license_normalization(
+        "P", "GPLv3+", "GPL-3.0-or-later", resolve_value("GPLv3+")
+    )
     assert "Resolution-1: GPLv3+ -> GPL-3.0-or-later (" in note
     assert "Expansion-1: plus_to_or_later" in note
 
@@ -156,9 +160,9 @@ def test_a_change_of_form_names_licenseid_and_no_decision(
         got = classify_license(raw)
     assert got is not None and got.value == normalized
     assert not _said(caplog, logging.INFO)
-    assert tag_license_normalization("P", raw, normalized) == (
-        f"P | Normalized-From: {raw}{expansion} | Tool: {tool}"
-    )
+    assert tag_license_normalization(
+        "P", raw, normalized, resolve_value(raw.strip())
+    ) == (f"P | Normalized-From: {raw}{expansion} | Tool: {tool}")
 
 
 @pytest.mark.parametrize(
@@ -181,7 +185,7 @@ def test_a_respelling_beside_a_change_of_form_is_still_a_decision(
     (info,) = _said(caplog, logging.INFO)  # the excerpt collapses spacing
     assert f": read as {expression} (" in info
     assert f"Resolution-1: {raw} -> {expression} (" in tag_license_normalization(
-        "P", raw, expression
+        "P", raw, expression, resolve_value(raw.strip())
     )
 
 
@@ -199,7 +203,7 @@ def _answer(category: str, operand: str = "MIT") -> Any:
         "expansions": [],
         "operands": [
             {"text": operand, "expression": "MIT", "category": category,
-             "expansions": [], "candidates": []},
+             "steps": [], "expansions": [], "candidates": []},
         ],
         "resolver": {"name": "licenseid", "version": "9.9"},
     }  # fmt: skip
@@ -238,14 +242,14 @@ def test_only_a_decision_beyond_form_is_said_at_info_and_noted(
         assert resolved is not None and resolved.decided is decided
         assert resolved.steps == ("id_case",)
         _license_resolve.say_resolved("x", resolved, None)
-        note = _license_resolve.resolution_notes("x", "MIT")
+        note = normalization_notes("x", "MIT", resolved)
     assert len(_said(caplog, logging.INFO)) == int(decided)
     assert len(_said(caplog, logging.DEBUG)) == int(not decided)
     assert ("Resolution-1: x -> MIT (id_case)" in note) is decided
     assert ("Method: licenseid_resolution" in note) is decided
     assert "Expansion" not in note
     assert note.endswith(" | Tool: licenseid==9.9")
-    assert (note == " | Tool: licenseid==9.9") is not decided
+    assert (note == " | Normalized-From: x | Tool: licenseid==9.9") is not decided
 
 
 def test_the_answer_is_recorded_as_licenseid_gives_it() -> None:
@@ -358,7 +362,8 @@ def test_a_respelt_deprecated_id_is_read_as_that_id_not_narrowed(
     (info,) = _said(caplog, logging.INFO)
     assert info.startswith(f"LICENSE={raw!r}: read as {expression} (")
     note = tag_deprecated_license_ids(
-        tag_license_normalization("P", raw, expression), expression
+        tag_license_normalization("P", raw, expression, resolve_value(raw.strip())),
+        expression,
     )
     assert f"Resolution-1: {raw} -> {expression} (" in note
     assert note.endswith(
@@ -383,7 +388,7 @@ def test_resolving_is_idempotent_and_deterministic(raw: str) -> None:
     assert classify_license(raw, warn=False) == first
     again = classify_license(first.value, warn=False)
     assert again is not None and again.value == first.value
-    assert tag_license_normalization("P", first.value, again.value) == "P"
+    assert tag_license_normalization("P", first.value, again.value, None) == "P"
 
 
 def test_a_spdx_only_field_says_the_reading_and_does_not_warn(
@@ -511,7 +516,7 @@ def test_a_title_or_alias_is_a_decided_expression(
     with caplog.at_level(logging.DEBUG, logger=_LOGGER):
         got = classify_license(raw)
     assert got is not None
-    note = _license_resolve.resolution_notes(raw, expression)
+    note = normalization_notes(raw, expression, resolve_value(raw.strip()))
     assert not _license_resolve.is_licence_id(raw)
     assert (got.kind, got.value) == ("expression", expression)
     assert _said(caplog, logging.INFO) == [
@@ -636,12 +641,6 @@ def test_each_caller_gets_its_own_copy_of_an_answer() -> None:
     first["steps"].clear()
     second = resolve_declared_value("Apache2")
     assert second is not None and second["steps"]
-
-
-def test_no_notes_when_the_resolver_has_no_reading_now() -> None:
-    """The resolver names no licence (``Acme2``, even with the database):
-    no note is written."""
-    assert _license_resolve.resolution_notes("Acme2", "MIT") == ""
 
 
 @pytest.mark.parametrize("decided", [True, False], ids=["info", "debug"])

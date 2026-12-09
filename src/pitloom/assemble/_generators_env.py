@@ -43,7 +43,7 @@ def generate_env_sbom(
     id_registry: str | Path | IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool | None = None,
-    content_type_method: str | None = None,
+    content_type_detector: str | None = None,
     update_id_registry: bool | None = None,
     max_source_metadata_bytes: int | None = None,
     pitloom_config: PitloomConfig | None = None,
@@ -56,7 +56,7 @@ def generate_env_sbom(
     an explicit *pitloom_config*, then the built-in defaults, with nothing
     borrowed from the current directory.
 
-    ``content_type_method`` applies here for one of its two jobs only: it
+    ``content_type_detector`` applies here for one of its two jobs only: it
     steers whether each installed package's originator enrichment fetches a
     remote authors file. The per-file ``contentType`` half needs file
     scanning, which reading an installed environment never performs.
@@ -76,7 +76,7 @@ def generate_env_sbom(
         ConfigOverrides(
             provenance=provenance,
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             pretty=pretty,
             describe_relationship=describe_relationship,
             update_id_registry=update_id_registry,

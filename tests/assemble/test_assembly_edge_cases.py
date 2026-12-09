@@ -175,7 +175,7 @@ def test_collect_originator_agents_and_apply_originators() -> None:
         exporter,
         repo_url="https://github.com/example/mypkg",
         offline=True,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert len(agent_ids) == 1
     assert len(dep_pkg.software_attributionText) >= 1
@@ -314,7 +314,7 @@ def test_deps_originator_edge_branches() -> None:
         "https://bitbucket.org/foo/bar",
         "AUTHORS",
         offline=False,
-        content_type_method="auto",
+        content_type_detector="auto",
     )
     assert loc == "https://bitbucket.org/foo/bar"
     assert ctype is None
@@ -329,7 +329,7 @@ def test_deps_originator_edge_branches() -> None:
             "https://github.com/foo/bar",
             "AUTHORS",
             offline=False,
-            content_type_method="auto",
+            content_type_detector="auto",
         )
     assert loc2 == "https://github.com/foo/bar/blob/HEAD/AUTHORS"
     assert text2 is None
@@ -341,7 +341,7 @@ def test_deps_originator_edge_branches() -> None:
             "ssh://gitlab.com/foo/bar.git",
             "AUTHORS.md",
             offline=False,
-            content_type_method="auto",
+            content_type_detector="auto",
         )
     urlopen.assert_not_called()
     assert loc3 == "ssh://gitlab.com/foo/bar/-/blob/HEAD/AUTHORS.md"
@@ -387,7 +387,7 @@ def test_deps_originator_edge_branches() -> None:
             exporter,
             repo_url="https://github.com/foo/bar",
             offline=True,
-            content_type_method="auto",
+            content_type_detector="auto",
         )
     assert len(dep_pkg.software_attributionText) == 2
 

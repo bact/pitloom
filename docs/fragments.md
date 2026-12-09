@@ -229,10 +229,11 @@ loom fragment list --project-dir path/to/project
 ```
 
 Reads `[tool.pitloom.fragment]` from that directory's `pyproject.toml`
-(default: cwd) and prints one line per configured fragment:
+(default: cwd) and prints one line per configured fragment (`DESCRIBES` is
+the entry's `describes` label; the earlier key `role` is no longer read):
 
 ```text
-PATH=fragments/model.spdx3.json ROLE=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
+PATH=fragments/model.spdx3.json DESCRIBES=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
 ```
 
 `ELEMENTS` is the fragment's `@graph` entry count -- `0` for valid JSON

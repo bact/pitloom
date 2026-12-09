@@ -22,6 +22,7 @@ import pytest
 from pitloom import logging_config
 from pitloom.extract._license import clear_resolution_cache
 from pitloom.extract._license_text_match import _get_detector
+from pitloom.extract._licenseid_tool import clear_version_cache
 from pitloom.logging_config import _WARNED_ONCE
 from pitloom.messages import strict_surfaces
 from tests._environ import environ_restored
@@ -176,11 +177,13 @@ def _loopback_only(real_connect: Callable[..., Any]) -> Callable[..., Any]:
 
 @pytest.fixture(autouse=True)
 def _reset_license_matcher_cache() -> None:
-    """Clear the cached ``LicenseDetector`` and the declared-value answers
-    before each test, so a mock from one test can't leak into the next via
-    ``_get_detector``'s cache or the resolution cache."""
+    """Clear the cached ``LicenseDetector``, the declared-value answers and
+    LicenseID's version before each test, so a mock from one test can't
+    leak into the next via ``_get_detector``'s cache, the resolution cache
+    or the version cache."""
     _get_detector.cache_clear()
     clear_resolution_cache()
+    clear_version_cache()
 
 
 @pytest.fixture(autouse=True)

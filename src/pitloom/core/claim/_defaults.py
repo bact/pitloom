@@ -12,7 +12,7 @@ argument table as data (:data:`FIELD_DEFAULTS`, :data:`LOCK_ARTEFACT_ENTRIES`,
 :data:`CALLER_ARGUMENTS`). :func:`default_basis` gives the basis by asserter
 and method class (basis.md, rule 5). :func:`effective_method` reads a missing
 ``Method`` (method.md, "Classes"); :func:`licence_slot` gives the licence
-relationship an asserter may fill (asserter-licence.md, "Licence
+slot an asserter may fill (asserter-licence.md, "Licence
 relationships"). A default says what Pitloom writes when nothing says
 otherwise; ``None`` means "no default": the value has to be stated.
 
@@ -275,7 +275,7 @@ _ASSERTER_BASIS: Final[Mapping[str, Basis]] = MappingProxyType(
     }
 )
 
-# The licence relationship by asserter (asserter-licence.md, "Licence
+# The licence slot by asserter (asserter-licence.md, "Licence
 # relationships"); `other-party` and `ai-agent` have none.
 _LICENCE_SLOTS: Final[Mapping[str, str]] = MappingProxyType(
     {
@@ -372,11 +372,11 @@ def default_basis(
 
 
 def licence_slot(asserter: Asserter | None, kind: SourceKind | None) -> str | None:
-    """The licence relationship a claim by *asserter* from a source of
+    """The licence slot a claim by *asserter* from a source of
     *kind* may fill: ``originator`` the declared licence, ``sbom-tool`` and
     ``sbom-author`` the concluded licence, ``other-party`` and ``ai-agent``
-    none. An ``sbom-tool`` match on a ``linked-document`` makes no
-    relationship either (asserter-licence.md, the ``sbom-tool`` row)."""
+    none. An ``sbom-tool`` match on a ``linked-document`` fills no
+    slot either (asserter-licence.md, the ``sbom-tool`` row)."""
     if asserter == SBOM_TOOL and kind == KIND_LINKED_DOCUMENT:
         return None
     return None if asserter is None else _LICENCE_SLOTS.get(asserter)

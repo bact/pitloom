@@ -52,6 +52,7 @@ _UNSEEN = {
     "_loom_caller.py",
     "assemble/spdx3/provenance_acquisition.py",
     "core/legacy_entry.py",
+    "core/legacy_licence_entry.py",
     "core/lock_origin.py",
     "extract/project/_setup_cfg_directives.py",
     "extract/project/pdm.py",
@@ -168,7 +169,14 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
     [
         ("tensor_element_sum", {"file route", "Hub route"}),
         ("hub_dataset_id", {"name", "location", "GGUF name", "GGUF location"}),
-        ("licenseid_detection", {"the element's own text", "any other text"}),
+        (
+            "licenseid_detection",
+            {
+                "the element's own text",
+                "a text or file table of the manifest",
+                "any other text",
+            },
+        ),
         ("array_length", {"whole array", "header budget"}),
     ],
     ids=["tensor", "dataset", "licence", "array"],

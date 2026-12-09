@@ -103,9 +103,10 @@ _WRONG_TYPE: dict[str, tuple[_Call, str]] = {
         lambda: embed_wheel_sbom(_WHEEL, sbom_basename=_FIVE),
         "sbom_basename: must be a file name, not a path, got an integer 5",
     ),
-    "content-type-method": (
-        lambda: generate_project_sbom(".", content_type_method=_FIVE),
-        "content_type_method: must be one of auto, extension, magika, got an integer 5",
+    "content-type-detector": (
+        lambda: generate_project_sbom(".", content_type_detector=_FIVE),
+        "content_type_detector: must be one of auto, extension, magika, "
+        "got an integer 5",
     ),
     "download-cap": (
         lambda: generate_project_sbom(".", max_download_bytes=_NINE),
@@ -230,9 +231,10 @@ _WRONG_VALUE: dict[str, tuple[_Call, str]] = {
         lambda: PitloomConfig(url_credentials="x"),
         'PitloomConfig.url_credentials: must be "warn" or "refuse", got a string',
     ),
-    "content-type-method": (
-        lambda: generate_project_sbom(".", content_type_method="x"),
-        "content_type_method: must be one of auto, extension, magika, got a string 'x'",
+    "content-type-detector": (
+        lambda: generate_project_sbom(".", content_type_detector="x"),
+        "content_type_detector: must be one of auto, extension, magika, "
+        "got a string 'x'",
     ),
     "download-cap": (
         lambda: generate_project_sbom(".", max_download_bytes=0),
