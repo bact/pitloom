@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import operator
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import rfc8785
@@ -333,19 +334,13 @@ def _is_known_key(key: str) -> bool:
     return key in _KNOWN_KEYS or bool(_NUMBERED_SEGMENT_KEY.fullmatch(key.capitalize()))
 
 
-def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, str]:
-    """Parse ``"Source: X | Field: Y"`` into a structured dict.
-
-    A segment is ``Key: value`` only for a known key (:func:`_is_known_key`),
-    case-insensitive; any other segment, ``:`` or not, is a note, as is the
-    value of a ``Note:`` segment. The notes, in order, are joined by
-    ``" | "`` into ``note``. Each value and note comes back as the builders
-    were given it (:func:`unescape_provenance_value`), but for a display
-    control, which stays escaped; with *unescape* false, as written (a
-    string an earlier Pitloom wrote, which escaped no backslash)."""
-    read = unescape_provenance_value if unescape else str
-    parsed: dict[str, str] = {}
-    notes: list[str] = []
+def _segments(value: str) -> Iterator[tuple[str | None, str]]:
+    """Each segment of *value*, a provenance string, split on ``|`` first
+    and only then read: ``(key, value as written)`` for a known key
+    (lower-cased, :func:`_is_known_key`), ``(None, note as written)`` for a
+    note (any other segment, or a ``Note:`` segment's value). An escaped
+    ``|`` (``\\u007c``) is no separator, so a note may end or start with
+    one."""
     for raw in value.split("|"):
         segment = raw.strip()
         if not segment:
@@ -353,14 +348,45 @@ def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, st
         key, sep, val = segment.partition(":")
         key = key.strip().lower()
         if not sep or not _is_known_key(key):
-            notes.append(read(segment))
+            yield None, segment
         elif key == _NOTE_KEY:
-            notes.append(read(val.strip()))
+            yield None, val.strip()
         else:
-            parsed[_KEY_MAP.get(key, key)] = read(val.strip())
+            yield key, val.strip()
+
+
+def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, str]:
+    """Parse ``"Source: X | Field: Y"`` into a structured dict.
+
+    A segment is ``Key: value`` only for a known key (:func:`_is_known_key`),
+    case-insensitive; any other segment, ``:`` or not, is a note, as is the
+    value of a ``Note:`` segment. The notes, in order, are joined by
+    ``" | "`` into ``note`` (:func:`provenance_notes` gives them apart).
+    Each value and note comes back as the builders were given it
+    (:func:`unescape_provenance_value`), but for a display control, which
+    stays escaped; with *unescape* false, as written (a string an earlier
+    Pitloom wrote, which escaped no backslash). The string is split first,
+    each segment read after."""
+    read = unescape_provenance_value if unescape else str
+    parsed: dict[str, str] = {}
+    notes: list[str] = []
+    for key, val in _segments(value):
+        if key is None:
+            notes.append(read(val))
+        else:
+            parsed[_KEY_MAP.get(key, key)] = read(val)
     if notes:
         parsed[_NOTE_KEY] = " | ".join(notes)
     return parsed
+
+
+def provenance_notes(value: str, *, unescape: bool = True) -> list[str]:
+    """The notes of *value*, a provenance string, in order, each read on
+    its own (with *unescape* false, as written): a note that held a ``|``
+    of its own stays one note, which the ``note`` of
+    :func:`parse_provenance_value`, joined, cannot show."""
+    read = unescape_provenance_value if unescape else str
+    return [read(val) for key, val in _segments(value) if key is None]
 
 
 def require_provenance_choices(

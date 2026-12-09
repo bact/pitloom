@@ -21,14 +21,13 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
-from pitloom.core.provenance import parse_provenance_value, unescape_provenance_value
+from pitloom.core.provenance import provenance_note, unescape_provenance_value
+from pitloom.core.url_masking import find_url_credentials
 from pitloom.export._spdx3_credentials import (
     PROVENANCE_COMMENT_PREFIX,
-    _find,
     check_graph_credentials,
     find_graph_credentials,
 )
-from pitloom.export._spdx3_credentials._fields import NOTE_READING
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and
@@ -93,31 +92,27 @@ _ALPHABET = "ab :/@." + _BS + "u0027hpst"
 
 
 def _holds(text: str) -> bool:
-    # pylint: disable-next=protected-access
-    return _find._read_hit(text, NOTE_READING) is not None
-
-
-def _split(text: str) -> list[str]:
-    # pylint: disable-next=protected-access
-    return _find._split_notes(text)
+    """Whether *text*, read alone as a note is, holds a credential."""
+    return bool(find_url_credentials(text, scp=True, account=True))
 
 
 def _alone(notes: list[str]) -> list[str]:
-    """The specification: the findings of each note read back alone (the
-    reference), in order, once; plus one for each distinct note as written
-    that holds a credential while none of the notes it reads back as
-    does."""
-    line = " | ".join(notes)
-    found = [r for r in _split(parse_provenance_value(line)["note"]) if _holds(r)]
-    found = list(dict.fromkeys(found))
-    for written in dict.fromkeys(
-        _split(parse_provenance_value(line, unescape=False)["note"])
-    ):
-        parts = _split(unescape_provenance_value(written))
-        if parts == [written] or any(_holds(part) for part in parts):
+    """The specification, by public helpers only: the line split on its
+    separator first; each note read back (escapes undone) holds a
+    credential, else the same note as written does; the text it is in,
+    in order, once."""
+    found: list[str] = []
+    for written in " | ".join(notes).split(" | "):
+        written = written.strip()
+        written = written.removeprefix("Note: ")
+        if not written:
             continue
-        if _holds(written) and written not in found:
-            found.append(written)
+        read = unescape_provenance_value(written)
+        for text in (read, written):
+            if _holds(text):
+                if text not in found:
+                    found.append(text)
+                break
     return found
 
 
@@ -186,19 +181,29 @@ def test_accepting_one_finding_leaves_the_other_refused() -> None:
 
 
 _PIPE = " " + _BS + "u007c "  # an escaped "|" with spaces round it
+#: Notes free of credentials, with an escaped pipe, a backslash and the
+#: text of an escape inside and at either edge.
+_FREE = [
+    "a b", "c" + _PIPE + "d", "e" + _BS + "f", "us er", _BS + "u0020", "@h",
+    ":u", _BS + "u007c", _BS + "u007c a", "a " + _BS + "u007c", _BS,
+    _BS + "u007c" + _BS + "u007c", "g:h",
+]  # fmt: skip
 
 
 def _plant(rng: random.Random, n: int) -> tuple[list[str], str]:
-    """A credential planted in one of four ways: its notes and the text it
-    is found in."""
+    """A credential planted in one of six ways: its notes and the text it
+    is found in (the note read back, else as written)."""
     plain = f"p{n} @ https://u:S{n}@h/x"
     written = f"p{n} @ {_US}:S{n}@h/x"
     spaced = f"p{n} @ https://us er:S{n}@h/x"
+    pipe = _BS + "u007c"
     shapes = [
         ([plain], plain),
         ([written], written),
-        ([plain + _PIPE + "z"], plain),  # a note with an escaped pipe after
+        ([plain + _PIPE + "z"], plain + " | z"),  # an escaped pipe after
         ([spaced, written], written),  # two notes read back alike
+        (["a " + pipe, plain], plain),  # the note before ends in a pipe
+        ([plain + " " + pipe], plain + " |"),  # the note ends in a pipe
     ]
     return shapes[rng.randrange(len(shapes))]
 
@@ -210,10 +215,7 @@ def test_planted_credentials_are_each_found(seed: int) -> None:
     in the text it is in (its fingerprint); none else; as specified."""
     rng = random.Random(seed)
     for _ in range(100):
-        notes = [
-            rng.choice(["a b", "c" + _PIPE + "d", "e" + _BS + "f", "g:h"])
-            for _ in range(rng.randint(1, 6))
-        ]
+        notes = [rng.choice(_FREE) for _ in range(rng.randint(1, 6))]
         expected = []
         for n in range(rng.randint(0, 3)):
             planted, text = _plant(rng, n)
@@ -227,9 +229,6 @@ def test_planted_credentials_are_each_found(seed: int) -> None:
         assert [f.value for f in found] == _alone(notes), notes
 
 
-_FREE = ["a b", "c" + _PIPE + "d", "e" + _BS + "f", "us er", _BS + "u0020", "@h", ":u"]
-
-
 @pytest.mark.parametrize("seed", range(5))
 def test_credential_free_lines_find_only_what_is_specified(seed: int) -> None:
     """Seeded lines of pieces with escaped pipes, backslashes and the text
@@ -237,7 +236,7 @@ def test_credential_free_lines_find_only_what_is_specified(seed: int) -> None:
     rng = random.Random(seed)
     for _ in range(200):
         notes = [
-            "".join(rng.choice(_FREE) for _ in range(rng.randint(1, 4)))
+            "".join(rng.choice(_FREE) for _ in range(rng.randint(1, 4))).strip() or "x"
             for _ in range(rng.randint(1, 6))
         ]
         found = [f.value for f in find_graph_credentials(_graph(*notes))]
@@ -268,26 +267,63 @@ def test_two_notes_read_back_alike_keep_the_written_one(notes: list[str]) -> Non
 
 def test_an_escaped_pipe_after_a_credential_is_one_finding() -> None:
     """A note today's Pitloom writes, ``|`` escaped after a credential:
-    one finding, the read-back part's; accepting it accepts the line."""
-    part = "foo @ https://u:PW@h/x"
-    graph = _graph(part + _PIPE + "z")
+    one finding, of the note read back; accepting it accepts the line."""
+    note = "foo @ https://u:PW@h/x | z"
+    written = provenance_note(note).removeprefix("Note: ")
+    assert _BS + "u007c" in written  # as today's builder writes it
+    graph = _graph(written)
     found = find_graph_credentials(graph)
-    assert [(f.value, f.fingerprint) for f in found] == [(part, fingerprint(part))]
-    accepting = CredentialPolicy(refuse=True, accepted=frozenset({fingerprint(part)}))
+    assert [(f.value, f.fingerprint) for f in found] == [(note, fingerprint(note))]
+    accepting = CredentialPolicy(refuse=True, accepted=frozenset({fingerprint(note)}))
     check_graph_credentials(graph, accepting)  # no error
+
+
+_P = _BS + "u007c"
+_CRED = "foo @ https://u:PW@h/x"
+
+
+@pytest.mark.parametrize(
+    ("notes", "value"),
+    [
+        (["a " + _P, _CRED], _CRED),
+        ([_CRED + " " + _P, "next"], _CRED + " |"),
+        # A note's text after its first word is prose, a URL there too.
+        ([_P + " " + _CRED], None),
+        ([_CRED + " " + _P], _CRED + " |"),
+        ([_P, _CRED], _CRED),
+        ([_P + _P, _CRED, _P], _CRED),
+    ],
+    ids=["pipe-before", "pipe-after", "at-start", "at-end", "alone", "doubled"],
+)
+def test_an_escaped_pipe_at_a_note_edge_is_no_separator(
+    notes: list[str], value: str | None
+) -> None:
+    """An escaped ``|`` at the edge of a note stays in that note: the next
+    note is read whole; one finding, of the note it is in."""
+    found = find_graph_credentials(_graph(*notes))
+    expected = [] if value is None else [(value, fingerprint(value))]
+    assert [(f.value, f.fingerprint) for f in found] == expected
+    assert [f.value for f in found] == _alone(notes)
 
 
 #: Each long line: its notes of about *n* characters, and the short size
 #: (a run of 5 ms or more there; a note of one value is read faster than
 #: many short ones, so its short size is larger).
+def _distinct(note: str, n: int) -> str:
+    """About *n* characters of distinct notes, each *note* and a number (a
+    note given twice is read once, so a repeat would time nothing)."""
+    width = len(note) + 10
+    return " | ".join(f"{note}{i}" for i in range(max(1, n // width)))
+
+
 _LONG: dict[str, tuple[Callable[[int], str], int]] = {
-    "paired": (lambda n: ("a" + _BS + _BS + "b | ") * max(1, n // 7), 64 * 1024),
-    "unpaired": (lambda n: ("a " + _BS + "u007c b | ") * max(1, n // 12), 64 * 1024),
+    "backslash": (lambda n: _distinct("a" + _BS + _BS + "b", n), 64 * 1024),
+    "escaped-pipe": (lambda n: _distinct("a " + _BS + "u007c b", n), 64 * 1024),
     "one-note": (lambda n: "a" + _BS + "b" * n, 512 * 1024),
 }
 # "one-note" guards one long note read back and as written in linear time
-# (the display escape not read twice); the many-note faults are the other
-# two shapes'.
+# (the display escape not read twice); the other two, many notes each read
+# on its own, never joined.
 
 
 @pytest.mark.parametrize("shape", sorted(_LONG))

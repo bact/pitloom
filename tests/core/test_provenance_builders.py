@@ -25,15 +25,22 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
+from pitloom.assemble.spdx3._provenance_comment import (
+    PROVENANCE_COMMENT_PREFIX,
+    build_provenance_comment,
+)
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import (
     PROVENANCE_SEGMENT_KEYS,
     parse_provenance_value,
     provenance_json_text,
     provenance_note,
+    provenance_notes,
     provenance_segment,
     provenance_source,
     sanitize_provenance_text,
+    unescape_provenance_comment_part,
     unescape_provenance_value,
 )
 from pitloom.core.untrusted_text import escape_display_controls
@@ -298,3 +305,22 @@ def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> No
         "Apache-2.0": entry.format("\\u007cb.py", "SPDX-License-Identifier"),
         "BSD-3-Clause": entry.format("/b.py", "SPDX-License-Identifier"),
     }
+
+
+@pytest.mark.parametrize(
+    "notes",
+    [["a |", "b"], ["a", "| b"], ["|"], ["a | b"], ["a", "b"]],
+    ids=["pipe-end", "pipe-start", "pipe-alone", "pipe-inside", "plain"],
+)
+def test_notes_read_back_apart_through_the_comment(notes: list[str]) -> None:
+    """Split first, each read after: a note's own ``|`` (escaped) is no
+    separator, at its edge too; read back equal from the string, from the
+    comment line (its reader) and through the fragment merge's reader."""
+    value = " | ".join(provenance_note(note) for note in notes)
+    assert provenance_notes(value) == notes
+    comment = build_provenance_comment({"f": value})
+    assert comment is not None
+    (line,) = comment.split("\n")
+    source = line.removeprefix(PROVENANCE_COMMENT_PREFIX + "f: ")
+    assert provenance_notes(unescape_provenance_comment_part(source)) == notes
+    assert provenance_notes(unescape_comment_part(source)) == notes

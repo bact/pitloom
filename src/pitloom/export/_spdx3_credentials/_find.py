@@ -31,6 +31,7 @@ from pitloom.core.credential_policy import fingerprint
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import (
     parse_provenance_value,
+    provenance_notes,
     unescape_provenance_comment_part,
     unescape_provenance_value,
 )
@@ -90,12 +91,12 @@ class GraphFinding:
         return self.read or self.value
 
 
-#: A value of a comment entry: its key, the value and its guard: for a
-#: value as written, the values it reads back as, whose credential, when
-#: one holds one, it is not read for (``None``: read always).
-_Read = tuple[str, str, "tuple[str, ...] | None"]
-#: A value read: its pointer, the value, how it is read, its guard.
-_Value = tuple[str, str, Reading, "tuple[str, ...] | None"]
+#: A value of a comment entry: its key, the value read back and the same
+#: value as written (``None`` when the two are alike).
+_Read = tuple[str, str, "str | None"]
+#: A value read: its pointer, the value read back, how it is read, the
+#: value as written.
+_Value = tuple[str, str, Reading, "str | None"]
 
 
 def _escape(token: str) -> str:
@@ -224,8 +225,8 @@ def _keyed(
 
 
 def _entry_values(source: str, claims: bool) -> list[_Read]:
-    """The ``(key, value, guard)`` of one comment entry's *source* (its
-    escapes undone), by key: a claim string's as the annotation's record
+    """The ``(key, value, as written)`` of one comment entry's *source*
+    (its escapes undone), by key: a claim string's as the annotation's record
     holds them (:func:`pitloom.core.claim.claim_record`, a list one value
     per item, an object of ``agrees`` one per value it holds), else
     :func:`_today_values`. A claim string's backslash every version
@@ -247,40 +248,31 @@ def _entry_values(source: str, claims: bool) -> list[_Read]:
 
 
 def _today_values(text: str) -> list[_Read]:
-    """:func:`_entry_values` of an entry *text* of today's form. A line an
-    earlier Pitloom wrote escaped no backslash, so its value that holds
-    the six characters of an escape (``\\u0020``) means them. The findings
-    are those of each value read back alone (its notes split), plus one
-    for each distinct value as written that holds a credential while none
-    of the values it reads back as does: each such value comes after them
-    all, guarded by those values (:func:`find_graph_credentials`). No value
-    is read joined to another."""
+    """:func:`_entry_values` of an entry *text* of today's form: each value,
+    a note each, read back and as written, the two from one segment of the
+    string (split first, each read after:
+    :func:`~pitloom.core.provenance.provenance_notes`). A line an earlier
+    Pitloom wrote escaped no backslash, so its value that holds the six
+    characters of an escape (``\\u0020``) means them: a value as written is
+    read when the value read back holds no credential
+    (:func:`find_graph_credentials`). No value is read joined to another."""
     parsed = parse_provenance_value(text)
-    found: list[_Read] = [
-        (key, value, None)
-        for key in sorted(parsed)
-        for value in (_split_notes(parsed[key]) if key == "note" else [parsed[key]])
-    ]
-    if "\\" not in text:  # no escape: as written is as read back
-        return found
-    written = parse_provenance_value(text, unescape=False)
-    guards: dict[tuple[str, str], tuple[str, ...]] = {}
-    for key in sorted(written):
-        split = _split_notes if key == "note" else _one_value
-        for value in split(written[key]):
-            if (key, value) not in guards:
-                guards[key, value] = tuple(split(unescape_provenance_value(value)))
-    found += [
-        (key, value, parts)
-        for (key, value), parts in guards.items()
-        if parts != (value,)  # the value read back: read above
-    ]
+    plain = "\\" not in text  # no escape: as written is as read back
+    written = parsed if plain else parse_provenance_value(text, unescape=False)
+    found: list[_Read] = []
+    for key in sorted(parsed):
+        if key != "note":
+            pairs = [(parsed[key], written[key])]
+        elif plain:
+            pairs = [(w, w) for w in provenance_notes(text, unescape=False)]
+        else:
+            pairs = [
+                (unescape_provenance_value(w), w)
+                for w in provenance_notes(text, unescape=False)
+            ]
+        # A note given twice is read once: it has one place and one text.
+        found += [(key, r, None if w == r else w) for r, w in dict.fromkeys(pairs)]
     return found
-
-
-def _one_value(value: str) -> list[str]:
-    """*value*, a value of a key that holds one, as a list of it."""
-    return [value]
 
 
 def _comment_values(comment: str) -> Iterator[_Read]:
@@ -330,14 +322,14 @@ def _entry_pointers(entry: str, claims: bool) -> Iterator[_Read]:
     if not sep:
         return
     at = _escape(unescape_provenance_comment_part(name, field=True))
-    for key, value, guard in _entry_values(source, claims):
-        yield f"/{at}/{_escape(key)}" if key else f"/{at}", value, guard
+    for key, value, written in _entry_values(source, claims):
+        yield f"/{at}/{_escape(key)}" if key else f"/{at}", value, written
 
 
 def _values(element: dict[str, Any], every_string: bool) -> Iterator[_Value]:
-    """Each ``(pointer, value, reading, guard)`` of *element* read
-    (*guard*: :func:`_entry_values`; ``None`` but for a comment value of
-    today's form as written), in key order
+    """Each ``(pointer, value, reading, as written)`` of *element* read
+    (*as written*: :func:`_entry_values`; ``None`` but for a comment value
+    of today's form whose text as written differs), in key order
     (as the output writes it); with *every_string*, each other string of
     it too, as a URL field (:func:`check_graph_credentials`). Iterative: a
     merged document's nesting cannot exhaust the stack."""
@@ -413,34 +405,21 @@ def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     return weak
 
 
-def _take(
-    found: dict[str, GraphFinding],
-    holding: set[str],
-    element: dict[str, Any],
-    read_at: tuple[str, str, Reading],
-) -> None:
-    """Read the value of *read_at* (its pointer, the value, how it is read)
-    of *element*: add it to *holding* when it holds a credential, and to
-    *found* when it is new there, or strong where *found* holds it weak."""
-    pointer, value, reading = read_at
-    if value in found and not found[value].finding.weak:
-        holding.add(value)
-        return
+def _value_hit(
+    value: str, reading: Reading, written: str | None
+) -> tuple[str, str, Finding] | None:
+    """The text a credential is found in, the text read and the hit:
+    :func:`_read_hit` of *value*, read back; when it finds none, the first
+    hit in *written*, the same value as written, when given. As written
+    only: its display escapes are the read-back value's, whose unescaped
+    view :func:`_read_hit` reads."""
     hit = _read_hit(value, reading)
-    if hit is None:
-        return
-    holding.add(value)
-    if value in found and hit[1].weak:
-        return
-    read, first = hit
-    found[value] = GraphFinding(
-        element_name(element),
-        pointer,
-        fingerprint(value),
-        first,
-        value,
-        read if read != value else "",
-    )
+    if hit is not None:
+        return value, hit[0], hit[1]
+    if written is None:
+        return None
+    first = _first_hit(written, reading)
+    return None if first is None else (written, written, first)
 
 
 def find_graph_credentials(
@@ -449,13 +428,26 @@ def find_graph_credentials(
     """Each distinct value of a read field of *graph* that holds a
     credential (a weak one included), at the first place it stands, in
     graph order: a value stated in two fields is one finding. With
-    *every_string*, every string is read (:func:`check_graph_credentials`)."""
+    *every_string*, every string is read (:func:`check_graph_credentials`).
+    A finding is of the text the credential is in, as read back or as
+    written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
     for element in graph:
-        # The values of this element that hold a credential: a value as
-        # written is not read for one its read-back values hold.
-        holding: set[str] = set()
-        for pointer, value, reading, guard in _values(element, every_string):
-            if guard is None or not any(part in holding for part in guard):
-                _take(found, holding, element, (pointer, value, reading))
+        for pointer, value, reading, written in _values(element, every_string):
+            if value in found and not found[value].finding.weak:
+                continue
+            hit = _value_hit(value, reading, written)
+            if hit is None:
+                continue
+            text, read, first = hit
+            if text in found and (first.weak or not found[text].finding.weak):
+                continue
+            found[text] = GraphFinding(
+                element_name(element),
+                pointer,
+                fingerprint(text),
+                first,
+                text,
+                read if read != text else "",
+            )
     return list(found.values())
