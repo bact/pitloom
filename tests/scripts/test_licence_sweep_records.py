@@ -10,6 +10,7 @@ See also: ``test_licence_sweep.py`` (the corpus, the manifest and a real
 run), ``test_licence_sweep_trials.py`` (the trials and file counters).
 """
 
+import hashlib
 import json
 from types import ModuleType
 from typing import Any
@@ -197,6 +198,7 @@ def _target(**changes: Any) -> dict[str, Any]:
         "licence_files": [],
         "network_attempts": 0,
         "stderr": ["INFO: a", "INFO: a"],
+        "sbom_sha256": "0" * 64,
     }
     return {**record, **changes}
 
@@ -208,7 +210,9 @@ def test_file_target_and_record_moves(sweep: dict[str, ModuleType]) -> None:
     head = [
         {**meta, "pitloom_version": "2"},  # which pitloom ran is never a move
         _file(readings={"": {"notice": "MIT"}, "MIT": {"expression": "MIT"}}, chars=6),
-        _target(stderr=["INFO: a", "WARNING: b"], error="ValueError: x"),
+        _target(
+            stderr=["INFO: a", "WARNING: b"], error="ValueError: x", sbom_sha256=None
+        ),
         _element(id="t :: q"),
     ]
     moves = module.diff_records(base, head)
@@ -216,6 +220,7 @@ def test_file_target_and_record_moves(sweep: dict[str, ModuleType]) -> None:
         "record gained",
         "record lost",
         "stderr line changed",
+        "sbom bytes changed",
         "outcome changed",
         "reading changed",
         "detection changed",
@@ -226,7 +231,12 @@ def test_file_target_and_record_moves(sweep: dict[str, ModuleType]) -> None:
     assert (line["before"], line["after"]) == (["INFO: a"], ["WARNING: b"])
     text = module.render_diff(moves, meta, head[0])
     assert "     1  reading changed" in text and "     0  declared changed" in text
-    assert "     6  moves in all" in text
+    assert "     7  moves in all" in text
+    document = moves["sbom bytes changed"][0]
+    assert (document["before"], document["after"]) == ("0" * 64, None)
+    # The document alone moved: no licence fact, no line.
+    other = module.diff_records([_target()], [_target(sbom_sha256="1" * 64)])
+    assert list(other) == ["sbom bytes changed"]
     assert module.diff_records(base, base) == {}
     with pytest.raises(sweep["_sweep_corpus"].SweepError, match="share the id"):
         module.diff_records([_file(), _file()], [])
@@ -329,3 +339,17 @@ def test_element_counters(sweep: dict[str, ModuleType]) -> None:
     wheels = lists["wheel root with a licence file and no licence"]
     assert [r["id"] for r in wheels] == ["w1 :: p"]
     assert [r["id"] for r in lists["only one side has a WITH"]] == ["x :: p"]
+
+
+def test_the_digest_of_a_document_ignores_the_machine_path(
+    sweep: dict[str, ModuleType],
+) -> None:
+    """Two trees that write one document from two working folders give
+    one digest; another document, another; no document, none."""
+    digest = sweep["_sweep_run"].sbom_digest
+    base = digest('{"p": "/w/base/x"}', [("/w/base", "<work>")])
+    head = digest('{"p": "/w/head/x"}', [("/w/head", "<work>")])
+    assert base == head == hashlib.sha256(b'{"p": "<work>/x"}').hexdigest()
+    assert digest('{"p": "/w/head/y"}', [("/w/head", "<work>")]) != base
+    assert digest('{"p": "/w/base/x"}', []) != base
+    assert digest(None, [("/w/base", "<work>")]) is None
