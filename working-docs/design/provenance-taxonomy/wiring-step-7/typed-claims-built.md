@@ -14,12 +14,15 @@ See also: [licences.md](licences.md) (the plan: PR 7.0 and PR 7.1),
 [../wiring-step-4/pull-requests.md](../wiring-step-4/pull-requests.md)
 (the same kind of page for step 4).
 
-Status (2026-12-09): built in one pull request, not merged. No output
-changes: proved by run, below.
+Status (2026-12-09): built in one pull request, not merged: part of
+PR 7.0 and part of PR 7.1, listed below and in [Deferred](#deferred).
+No output changes on the surfaces compared, by run, below; one
+question is [open for the owner](#open-question-for-the-owner).
 
 ## What was built
 
-Groundwork (PR 7.0 of the plan):
+Groundwork (PR 7.0 of the plan: items 1 and 2, and of item 3 the
+statement's path only):
 
 - `core/legacy_licence_entry.py`: the printer of a licence claim.
   `LicenceForm` holds what the facets do not give back (the old
@@ -45,8 +48,9 @@ Groundwork (PR 7.0 of the plan):
 - One legacy row: `licenseid_detection` with kind `manifest`
   (originator, declared, matched), for a `text` or `file` table (Q4).
 
-The writers (PR 7.1 of the plan), each building a claim and printing
-today's string:
+The writers (PR 7.1 of the plan: 7 of this step's 15, W2, W3, W8, W9,
+W10, W11 and W20, and the copyright notices), each building a claim and
+printing today's string:
 
 | Writer | Where | Claim |
 | --- | --- | --- |
@@ -61,9 +65,27 @@ today's string:
 
 The claims and their entries are in `extract/_license_entries.py`
 (`LicenceOrigin`, `stated_claim`, `matched_claim`,
-`stated_licence_entry`, `matched_licence_entry`).
+`stated_licence_entry`, `matched_licence_entry`). The `Tool` of a
+match is in `extract/_licenseid_tool.py` (difference 6).
+`LicenseCandidate.source` is removed: after this change only tests
+read it; they call `stated_licence_entry(candidate.origin)`.
 
 ## The proof, run
+
+Which surfaces were compared with `main`, and which not:
+
+| Surface | Compared | How |
+| --- | --- | --- |
+| CLI `project` (a directory, an sdist), CLI `env` | yes, before the fix round | 258 pairs, below; not run again after the fix round |
+| library `generate_project_sbom` (a directory, an sdist) | yes, after the fix round | 84 pairs, below |
+| library `generate_wheel_sbom` | yes, after the fix round, on three wheels written by hand (no wheel was found among `tests/fixtures/projects` and `real-world-*`) | 9 pairs, below |
+| library `generate_env_sbom` | yes, after the fix round | 2 pairs, below |
+| the Hatchling hook | not by a run of both trees | its in-process tests, which this pull request does not change, pass on the tree (`test_hatch_hook_metadata.py`, `test_hatch_hook_metadata_parity.py`); no build was run |
+| CLI `wheel`, `model`, `merge`, `embed-wheel`; the GitHub Action | no | |
+| a Git URL, a PyPI URL, a Hub model, a model file or folder | no (network, or not this step's writers) | |
+| `--allow-build`, a lock-file read online | no | |
+
+### The CLI
 
 The offline CLI (`project`, and `env`) on `main` (`2180269`, from
 `git archive origin/main src`; run before on `c0b3511` too, with the
@@ -93,6 +115,41 @@ in the 249 SBOMs of each tree, the same in both: 240 entries with
 `project.license.text`, 4 at `project.classifiers`, 102 with
 `Normalized-From`, 74 with `Resolution-1`, 4 with `Expansion-1`, 7
 with `Deprecated-License-Id`, 76 with `Method: copyright_notice_lines`.
+
+### The library, after the fix round
+
+`main` at `c25f7dd` (`git archive origin/main src`) and the tree,
+`PYTHONPATH` naming each (`pitloom.__file__` of each run named its own
+tree), `SOURCE_DATE_EPOCH=1767225600`, `offline=True`, three
+configurations (`annotation` with `full`, `comment` with `full`, `both`
+with `minimal`), the same copies of the inputs for both trees, made
+outside the checkout, none built or installed:
+
+- `generate_project_sbom`: 7 fixture projects (`sampleproject-flit`,
+  `-hatchling`, `-pdm`, `-poetry`, `-poetry-src`, `-setuptools`,
+  `-setuptools-license-dotted`) and the 21 sdists of
+  `real-world-projects`: 84 pairs;
+- `generate_wheel_sbom`: three wheels written by hand as zip files
+  (a licence file alone; `License-Expression: MIT` beside it;
+  `License: Apache2` beside it): 9 pairs;
+- `generate_env_sbom` of the environment the run used, two
+  configurations: 2 pairs.
+
+Result: 95 pairs, no difference in the SBOM returned or in the lines
+logged; none raised; the inputs were unchanged after both runs. In the
+93 SBOMs of the first two rows, the same in both trees: 58 entries with
+`Method: licenseid_detection`, 2 with `Rule: stated-in-file`, 14 with
+`Normalized-From`, 10 with `Resolution-1`, 68 with
+`Method: copyright_notice_lines`.
+
+LicenseID's version made unreadable (`importlib.metadata.version`
+raising `PackageNotFoundError` for it before Pitloom is imported), by a
+script on three trees: `main` and the tree print the same entry of a
+project's licence file, of a `text` table and of the string front, with
+no `Tool`; the pull request before the fix round raised
+`PackageNotFoundError` for the first two.
+
+### The tests
 
 Writers no run reaches are held by literal strings in
 `tests/assemble/test_licence_entry_strings.py`, which uses only calls
@@ -144,9 +201,43 @@ project file does not show) 12 of them fail.
 5. W3 on the Hatchling hook: the hook gives its source as a string
    (step 4's file), so it uses `stated_license`, which prints the same
    text without a claim; a test holds the two fronts equal.
-6. `licenseid_tool()` reads the installed version where a claim is
-   built; `_with_tool_tag` (the string front) still leaves `Tool` out
-   when LicenseID's version cannot be read.
+6. The `Tool` of a match, when LicenseID's version cannot be read.
+   `main` reads the version once, when `extract/_license.py` is
+   imported, and catches `PackageNotFoundError` alone: the entry of a
+   match then has no `Tool`, and nothing is said. Here the lookup is
+   `licenseid_version` of `extract/_licenseid_tool.py`, which both
+   fronts read (the string front through `with_tool`, the claim route
+   through `licenseid_tool` and `names_version`): the same entry as
+   `main`, no `Tool`, nothing said, nothing raised. Three things
+   differ from `main`, none of them in the output of a run that reads
+   the version:
+   - the claim of such a match holds the tool's name alone
+     (`licenseid`), since a `matched` claim without a tool breaks a
+     rule of the claim; the form says not to write it
+     (`LicenceForm.tool_written`). Nothing prints that claim yet;
+   - the lookup is made at the first match, not at import, and a
+     version read is kept; a failure is not kept, so it is looked up
+     again at the next match;
+   - `KeyError`, `ValueError` and `OSError` of the lookup are taken
+     as "cannot be read" too; on `main` each of them ends the import
+     of `extract/_license.py` (read in the code, not run). A lookup
+     that gives no text (`None`) is no `Tool` in both.
+
+## Open question for the owner
+
+For the output change (PR 7.3). The legacy row of a matched text says
+"Tool is always written" (`core/claim/_legacy.py`), and
+[method.md](../method.md) that `matched` always carries `Tool`. Today,
+and after this pull request, a match made while LicenseID's version
+cannot be read is written with no `Tool`, silently. What is written
+then, once the facets are printed? The options seen, none picked:
+
+1. no `Tool`, as today: the rule of the claim then needs an exception;
+2. the tool's name with no version (`Tool: licenseid`), which is what
+   the claim holds in this pull request;
+3. no match recorded: a LicenseID whose metadata cannot be read is
+   taken as a failure of the reading, said with a message;
+4. with 1 or 2, a `WARNING:` once per run (today nothing is said).
 
 ## Shared files touched
 
@@ -158,3 +249,5 @@ project file does not show) 12 of them fail.
   list of files whose `Method` the scan cannot read; the new variant.
 - `tests/test_provenance_builders_lint.py`: `member_source` removed
   from the approved builders (the function is gone).
+- `tests/conftest.py`: the version read by `licenseid_version` is
+  forgotten before each test, beside the two caches already cleared.
