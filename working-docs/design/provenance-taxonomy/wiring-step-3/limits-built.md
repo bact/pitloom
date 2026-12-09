@@ -12,7 +12,8 @@ See also: [limits.md](limits.md) (the plan this page measures),
 [pull-requests.md](pull-requests.md) (row 3.4), [rulings.md](rulings.md),
 [questions.md](questions.md) (OP2, OP6, OP8),
 [limits-built-proof.md](limits-built-proof.md) (the sweep and the other
-proof of the pull request),
+proof of the pull request), [limits-questions.md](limits-questions.md)
+(the open questions),
 [../wiring-step-2/flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
 (row 2.4, the record this builds on), `scripts/content_sweep/_cs_outcome_cases.py`
 (the cases below, runnable).
@@ -143,7 +144,7 @@ read (ONNX, HDF5, Safetensors, NumPy) cannot be told from a broken
 file and is `source-malformed`.
 
 The first three rows after E are an application, not a ruling of their
-own (question 1 below).
+own (question 1 of [limits-questions.md](limits-questions.md)).
 
 ## Differences from what the plan assumed
 
@@ -180,89 +181,27 @@ own (question 1 below).
   keeps the reader reasons only).
 - `partial` is a whole value of the outcome list and a word of the
   no-claim reason `partial-notice` (provisional): rule 2 of the README
-  reports it, and it is let through in `SHARED_WORDS` (question 5).
+  reports it, and it is let through in `SHARED_WORDS` (question 5 of [limits-questions.md](limits-questions.md)).
 
-## Open questions (not decided here)
+## Open questions
 
-Each is built as "Pick" says, or not built, as marked; the pull request
-lists them with an example.
+Twelve, each with an example and options, on their own page:
+[limits-questions.md](limits-questions.md). None of them is ruled.
 
-| # | Question | Example | Pick | Built |
-| --- | --- | --- | --- | --- |
-| 1 | The reason of a failure that is no broken file: a missing library, a library that fails to import, an I/O error during the read | `WARNING: ... gguf is not installed [library-missing]`, stub | `tool-missing`; `tool-incompatible` with `Note: <module>`; `file-unreadable` (existing words, their ruled meanings) | yes, one table |
-| 2 | A reader's own defect (any unexpected error) is recorded as `source-malformed` | a `KeyError` inside a reader | keep: the scanner cannot tell it from a broken file, and says `failed to extract metadata` for both | yes |
-| 3 | The wheel scan's budget (`ScanBudgetExceeded`): a stub with no record | below | for the owner, below | no |
-| 4 | M3: should the record name the member over the limit | `FILE=m.keras:metadata.json` on stderr | `Location: metadata.json` | no |
-| 5 | `partial` and `partial-notice` share a word (rule 2) | `vocabulary_problems()` | rename the provisional `partial-notice` at step 7 | let through |
-| 6 | A parameter count dropped for a dimension that is no number (`parameter-count-invalid`), a fault of one field | a tensor shape `[-1]` | a `not-measured` claim with `source-malformed` | no |
-| 7 | The Hub route reaches three of the same limits and writes no record | below | for the owner, below | bare `[over-cap]` |
-| 8 | Two limits in one file: one record, both in `Note` | F1 and F10 on one GGUF file | `Note: <first>; <second>` | yes |
-| 9 | `tool-missing`: no `Note` naming the library (ruled only for `tool-incompatible`) | `Reason: tool-missing` | add `Note: <module>` | no |
-| 10 | A name a model brings in is cut when the SBOM is assembled: no record | below | for the owner, below | no (bare `[over-cap]`) |
-| 11 | A limit reached before the read failed: the line is said, the one record is the failure's | a label over 4096 bytes, then a truncated file | keep one record (`failed`); the limit is on stderr only | yes |
-
-### For the owner: questions 3, 7 and 10
-
-Each is recorded, not decided; a missing record is the build's state today.
-
-**Question 3: a spent wheel scan budget.** The per-wheel budget is four
-times `max-model-extract-bytes`. A model whose copy would pass it, and every
-model after it, is a stub with no source outcome; stderr says so once for
-the wheel. Run (2026-12-09, macOS, Python 3.10): a wheel written by hand
-holding five Safetensors files of 104 bytes,
-`loom wheel budgetdemo-0.1.0-py3-none-any.whl --max-model-extract-bytes 110`:
-
-```text
-WARNING: FILE=budgetdemo-0.1.0-py3-none-any.whl: larger than the 440-byte per-wheel model-scan budget cap; the model that would pass it and the models not yet read are listed without metadata [over-cap]
-```
-
-In the SBOM, `m0` to `m3` have their name from `#/__metadata__/name`;
-`m4` has its name from the file name stem (`file-name-stem`) and no
-`source_outcome`: no record tells it from a model whose file holds no
-name. Options: (A) `Outcome: refused`, `Reason: over-model-extract-size`
-(the budget derives from that setting; its `Note` could say "per-wheel
-budget"); (B) a reason of its own, `over-scan-budget`, with a run-record
-setting; (C) keep no record and say on the docs page that a stub in a
-wheel may have none.
-
-**Question 7: the Hugging Face route.** It reaches three of the same
-limits (the name, the parameter count, the originators) through the same
-helpers, with `fmt` `huggingface`, and keeps the bare `[over-cap]`, as
-the code says (`limits.warn_name_cut`: `of_file` false, "no outcome is
-recorded for it"). Read in the code, not run (the Hub needs the
-network): `loom model hf:<repo>` whose card names a model over 1024
-characters gives `WARNING: FORMAT=huggingface FILE=<repo>: larger than
-the 1024-character name cap; model name cut [over-cap]` and no record.
-Options: (A) keep the bare code until step 6 writes the Hub's outcomes,
-so that a variant code always means a record (O-12); (B) write a
-`partial` record for the Hub model now, with the variant code; (C) the
-variant code now, the record at step 6 (a code without its record for a
-while).
-
-**Question 10: a name cut at assembly.** A name a model brings in (a base
-model, a dataset, a dataset's creator, an originator, a supplier) is cut
-to 1024 characters when the SBOM is assembled, after the read, so the
-model's outcomes are no longer at hand. Run (2026-12-09, macOS, Python
-3.10): a GGUF file written by hand with `general.dataset.0.name` of 1100
-characters, `loom model base.gguf`:
-
-```text
-WARNING: FORMAT=gguf FILE=base.gguf: larger than the 1024-character name cap; dataset name cut [over-cap]
-```
-
-The dataset's name in the SBOM has 1024 characters; the SBOM holds no
-source outcome. Options: (A) a `partial` record on the model, once the
-assembly can reach its outcomes; (B) `Change: cut` on the dataset name's
-claim only (the claim carries it, as OP6 has it for a kept value); (C)
-both; (D) keep it as is, stderr only.
-
-### A fact, not a question
+## Facts, not questions
 
 `loom model FILE` on a file it cannot open stops before any reader runs
 (`ERROR: loom model: [Errno 13] Permission denied: ...`, exit 1, no
 SBOM; run 2026-12-09). So `file-unreadable` comes from a model found in a
 scan (a project, a wheel, a checkout) or an I/O error during a read; the
 docs page says so.
+
+A file that vanishes after it was found (read, `scanner.scan_step` and
+`_source_outcomes.failure_of`): before its header is read, `scan_step`
+treats `ENOENT` as absent (no line, no model); once the reader runs, a
+reader's `ENOENT` is `failed` / `file-unreadable` with a `WARNING:`. The
+cause walk applies this to an `ENOENT` a reader wraps in its own
+`ValueError` too; before the walk it was `source-malformed`.
 
 ## Not measured
 
@@ -271,5 +210,8 @@ docs page says so.
   line. The `OSError` row: through the real GGUF and Safetensors readers
   with their loader patched to raise `PermissionError` (unit tests), not
   on a real unreadable file in a scan.
-- Windows and macOS: nothing here was run on either (a dry-run reading
+- A 70-byte truncated PyTorch ZIP read through `read_ai_model` gave a
+  field skip and no `failed` outcome (seen once in a review, not
+  confirmed through the command line): to check before step 9.
+- Windows: nothing here was run; macOS only the runs dated so (a dry-run reading
   only: [limits-built-proof.md](limits-built-proof.md)).

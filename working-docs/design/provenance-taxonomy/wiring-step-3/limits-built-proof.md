@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 3: the proof of row 3.4, #728 (limits and failures)
 
 See also: [limits-built.md](limits-built.md) (what was measured and
-built, the open questions), [pull-requests.md](pull-requests.md) (the
+built), [limits-questions.md](limits-questions.md) (the open questions), [pull-requests.md](pull-requests.md) (the
 proof the plan asks for), `scripts/content_sweep/_cs_outcome_*.py` (the
 outcome sweep), `tests/scripts/test_content_sweep_outcome*.py` (its
 tests), [content-facts-sweep.md](../../../implementation/content-facts-sweep.md).
