@@ -156,12 +156,11 @@ value, not just where it read it from:
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `parsed_author_list` | A dependency's originators, when its author fields name more than one (several address-field entries, several mailboxes in a name field, or a name beside them). |
 | `inspect_caller` | Recorded automatically by the `pitloom.loom` tracking SDK via Python stack inspection -- identifies which script/function called the SDK. |
 | `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
-| `resolved_lockfile` | A dependency version pinned by a lock file (`pylock.toml`, `uv.lock`, `poetry.lock` and similar), not by the project's own requirement specifier. |
-| `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
+| `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
+| `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
 | `hub_dataset_id` | A Hub model card training dataset's name: the Hub id a Hub dataset page names. A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
@@ -320,8 +319,8 @@ wins), and Pitloom adds a `conflict` Annotation (`field:
 ```json
 {
   "candidates": [
-    {"role": "declared", "source": "Source: pyproject.toml | Field: project.dependencies", "value": ">=2.0"},
-    {"role": "declared", "source": "Source: requirements.txt | Method: pinned_requirements", "value": "1.5.0"}
+    {"role": "declared", "source": "Source: pyproject.toml | Kind: manifest | Location: project.dependencies | Asserter: originator | Basis: declared", "value": ">=2.0"},
+    {"role": "declared", "source": "Source: requirements.txt | Kind: pin-file | Asserter: originator | Basis: declared", "value": "1.5.0"}
   ],
   "field": "dependency_version",
   "kind": "conflict",
@@ -334,12 +333,10 @@ Note the declared candidate's `value` is a PEP 440 specifier expression
 range rather than pinned exactly -- the exact-pin case instead has a
 concrete version on both sides.
 
-A dependency's `declared_constraint` annotation holds every string declared
-for that package, extras included (see [Extras and the optional
-edge](dependency-sources.md#extras-and-the-optional-edge)), sorted and
-joined by ` | `, each one a note: one holding a `:` (a direct URL, a
-marker) is written after a `Note:` key. Every route spells a dependency
-alike: the package name is the PEP 503 name its `pkg:pypi` PURL uses
+The version claim of a dependency carries `Rule: explicit-pin` when its
+value stood over the other candidate ([dependencies](metadata-provenance-dependencies.md#fields)).
+The declared strings of a dependency get no entry (no element holds them).
+Every route spells a dependency alike: the package name is the PEP 503 name its `pkg:pypi` PURL uses
 (`Foo_Bar` is `foo-bar`), and each declared string is spelt as `packaging`
 writes it, whether the source kept the spelling (a setuptools wheel) or
 not. `loom env` names each installed distribution the same way (`PyYAML` is

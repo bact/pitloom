@@ -62,6 +62,9 @@ class LicenceOrigin(NamedTuple):
             for none.
         field: Today's ``Field`` text; ``None`` for *ref*'s location,
             :data:`pitloom.core.legacy_entry.NO_FIELD` for no segment.
+        tool: The ``Tool`` of the stated claim: the build backend whose
+            answer is the source (``hatchling 1.29.0``); ``None`` for none.
+            Today's entry does not write it.
     """
 
     ref: cm.SourceRef
@@ -69,6 +72,7 @@ class LicenceOrigin(NamedTuple):
     label: str | None = None
     file: str | None = None
     field: str | NoField | None = None
+    tool: str | None = None
 
 
 def file_origin(
@@ -86,12 +90,13 @@ def file_origin(
 
 def stated_claim(origin: LicenceOrigin) -> cm.Claim:
     """The claim that *origin* states the licence: ``originator``,
-    ``declared``, read (no method class written)."""
+    ``declared``, read (no method class written), *origin*'s tool."""
     return cm.Claim(
         field=cm.LICENSE_FIELD,
         source=origin.ref,
         package=origin.package,
         asserter=cm.ORIGINATOR,
+        tool=origin.tool,
         basis=cm.DECLARED,
     )
 
@@ -134,13 +139,15 @@ def _form(
 def stated_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
     """:func:`stated_claim` as today's entry: ``Source``, ``File``,
     ``Package``, ``Field``, then ``Rule`` (*rule*, the rule of the reading
-    that decided) when given.
+    that decided) when given; no ``Tool`` (a build backend's, which
+    today's entry leaves out).
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`.
     """
-    return legacy_licence_entry(stated_claim(origin), _form(origin, None, rule))
+    form = _form(origin, None, rule, tool_written=False)
+    return legacy_licence_entry(stated_claim(origin), form)
 
 
 def matched_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:

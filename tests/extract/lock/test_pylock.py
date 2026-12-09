@@ -460,9 +460,9 @@ def test_read_project_populates_locked_dependencies() -> None:
         metadata, _config, _path = read_project(tmp_path)
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
-        assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile"
-        )
+        held = metadata.provenance["locked_dependencies"]
+        claim = "Source: pylock.toml | Kind: lock-file | Asserter: originator"
+        assert held == f"{claim} | Basis: declared"
 
 
 def test_read_project_no_lock_file_leaves_locked_dependencies_empty() -> None:
@@ -500,8 +500,8 @@ def test_read_project_pylock_takes_priority_over_poetry_lock(
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile "
-            "| Note: supersedes poetry.lock"
+            "Source: pylock.toml | Kind: lock-file | Asserter: originator "
+            "| Basis: declared | Note: supersedes poetry.lock"
         )
         said(
             caplog, "lock-file-conflict", "kept 'pylock.toml'", "dropped 'poetry.lock'"
@@ -517,7 +517,7 @@ def test_real_world_snowflake_cli() -> None:
     assert metadata.name == "snowflake-cli"
     assert metadata.locked_dependencies
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: pylock.toml | Method: resolved_lockfile"
+        "Source: pylock.toml | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -530,5 +530,5 @@ def test_real_world_pipenv() -> None:
     assert metadata.name == "pipenv"
     assert metadata.locked_dependencies
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: pylock.toml | Method: resolved_lockfile"
+        "Source: pylock.toml | Kind: lock-file | Asserter: originator | Basis: declared"
     )

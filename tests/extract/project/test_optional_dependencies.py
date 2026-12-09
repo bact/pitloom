@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import logging
 import tarfile
+from importlib.metadata import version as dist_version
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ import hatchling.metadata.core as hatchling_metadata_core
 import pytest
 from hatchling.plugin.manager import PluginManager
 
+from pitloom.core import claim as cm
 from pitloom.core.models import compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
@@ -30,6 +32,7 @@ from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.project.setuptools import read_setuptools
 from tests._code_records import coded
+from tests._dependencies_entry import entry_keys, stated_text
 
 from ..conftest import _fake_hatch_metadata, write_pyproject
 
@@ -88,7 +91,9 @@ _PROJECT_ROWS: list[Any] = [
 
 
 def _fields(source: str | None) -> Any:
-    return _NO_TABLE if source is None else source.rpartition("Field: ")[2]
+    if source is None:
+        return _NO_TABLE
+    return entry_keys(source)
 
 
 @pytest.mark.parametrize(("lines", "expected", "fields"), _PROJECT_ROWS)
@@ -110,11 +115,12 @@ def test_directory_routes_list_extras(
     assert _fields(cli.provenance.get("dependencies")) == fields
     assert _fields(hook.provenance.get("dependencies")) == fields
     if fields is not _NO_TABLE:  # one file, named once
-        assert cli.provenance["dependencies"] == (
-            f"Source: pyproject.toml | Field: {fields}"
-        )
-        assert hook.provenance["dependencies"] == (
-            f"Source: Hatchling build backend | Field: {fields}"
+        assert cli.provenance["dependencies"] == stated_text("pyproject.toml", fields)
+        assert hook.provenance["dependencies"] == stated_text(
+            "Hatchling build backend",
+            fields,
+            cm.KIND_BUILD_BACKEND,
+            f"hatchling {dist_version('hatchling')}",
         )
 
 
@@ -150,7 +156,7 @@ def test_hatchling_fake_declared_empty_table_has_provenance() -> None:
     fake = _fake_hatch_metadata(core={"optional_dependencies": {}})
     meta = metadata_from_hatchling(fake, Path("."))
     assert meta.dependencies == []
-    assert meta.provenance["dependencies"].endswith(f"Field: {_OPT}")
+    assert entry_keys(meta.provenance["dependencies"]).endswith(_OPT)
 
 
 @pytest.mark.parametrize(
@@ -191,7 +197,7 @@ def test_hatchling_fake_declared_empty_table_has_provenance() -> None:
                 'c; (python_version > "3" and os_name == "nt") and extra == "x"',
                 'd; extra == "y"',
             ],
-            "setup(install_requires=...), setup(extras_require=...)",
+            "install_requires, extras_require",
             id="py-newline-string-marker-invalid",
         ),
         pytest.param(
@@ -207,7 +213,7 @@ def test_hatchling_fake_declared_empty_table_has_provenance() -> None:
             None,
             "extras_require={' w : ': 'f', 'v:': 'g', ' u : os_name==\"nt\"': 'h'}",
             ['h; os_name == "nt" and extra == "u"', 'g; extra == "v"'],
-            "setup(extras_require=...)",
+            "extras_require",
             id="py-key-parts",
         ),
     ],
@@ -311,9 +317,7 @@ def test_sdist_pyproject_fallback_lists_extras(
     assert meta.dependencies == expected
     assert _fields(meta.provenance.get("dependencies")) == fields
     if fields is not _NO_TABLE:  # one file, named once
-        assert meta.provenance["dependencies"] == (
-            f"Source: pyproject.toml | Field: {fields}"
-        )
+        assert meta.provenance["dependencies"] == stated_text("pyproject.toml", fields)
 
 
 def test_sdist_pyproject_fallback_drops_invalid_extra(

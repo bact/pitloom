@@ -5,11 +5,11 @@
 
 """Originator resolution for dependency enrichment.
 
-The ``originatedBy`` entry is a typed claim (:func:`dependency_author_claim`)
-written as today's string through
-:func:`~pitloom.core.legacy_entry.claim_entry`: the package's own metadata,
-relayed (``originator``, ``declared``), read, or ``parsed`` with
-``list-split`` when the fields name several people.
+The ``author`` entry of a dependency is a claim in the claim form
+(:func:`dependency_author_claim`): the package's own metadata, relayed
+(``originator``, ``declared``), read, or ``parsed`` with ``list-split``
+when the fields name several people. The ``attribution_text`` entry of a
+sentence Pitloom composes stays today's note.
 
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
 to populate a dependency package's ``originatedBy``.
@@ -42,7 +42,10 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import split_claim
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import (
+    NO_FIELD,
+    claim_entry,
+)
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, provenance_note
 from pitloom.export.spdx3_json import (
@@ -53,6 +56,7 @@ from pitloom.export.spdx3_json import (
 from pitloom.extract._core_metadata import parse_project_urls
 from pitloom.extract._extract_utils import close_http_error, pkg_meta_get
 from pitloom.extract._file_headers import guess_content_type
+from pitloom.extract._license_entries import LicenceOrigin
 from pitloom.extract.authors import is_contributor_group
 from pitloom.extract.copyright_notices import join_copyright_notices
 from pitloom.extract.dependency_authors import dependency_originator_pairs
@@ -61,38 +65,61 @@ from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
 
-#: The kind of each source a dependency's authors are read from.
-_AUTHOR_SOURCE_KINDS: Final[dict[str, cm.SourceKind]] = {
+#: The kind of each record a dependency's metadata is read from.
+_SOURCE_KINDS: Final[dict[str, cm.SourceKind]] = {
     INSTALLED_DEPENDENCY_SOURCE: cm.KIND_ENVIRONMENT,
     DEPLOYED_PACKAGE_SOURCE: cm.KIND_ENVIRONMENT,
     PYPI_JSON_API: cm.KIND_REGISTRY,
 }
-#: The form of an ``originatedBy`` entry for several people: today's
-#: ``parsed_author_list`` (one person: :data:`PLAIN_FORM`).
-_SPLIT_AUTHORS_FORM: Final = LegacyForm("parsed_author_list")
+
+
+def _dependency_source(label: str, what: str) -> cm.SourceRef:
+    """The record *label* a dependency's metadata is read from, as the
+    source of a claim: its kind is ``environment`` for installed metadata,
+    ``registry`` for the PyPI JSON API. *what* names the fact read from
+    it (``authors``, ``licence``), for the error.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *label* is no record of
+            a dependency's metadata (a constant of the caller).
+    """
+    kind = _SOURCE_KINDS.get(label)
+    if kind is None:
+        raise InternalError(f"no source of a dependency's {what}: {label}")
+    return cm.SourceRef(label=label, kind=kind)
 
 
 def dependency_author_claim(label: str, package: str) -> cm.Claim:
     """The claim that *label* states the authors of the dependency
     *package*: ``originator``, ``declared``, read, ``Package: <package>``,
-    the kind of *label* (``environment`` for installed metadata,
-    ``registry`` for the PyPI JSON API). No location: the reader does not
-    pass on which header the authors came from.
+    the kind of *label* (:func:`_dependency_source`). No location: the
+    reader does not pass on which header the authors came from.
 
     Raises:
-        pitloom.core.internal_error.InternalError: *label* is no source of a
-            dependency's authors (a constant of the caller).
+        pitloom.core.internal_error.InternalError: As
+            :func:`_dependency_source`.
     """
-    kind = _AUTHOR_SOURCE_KINDS.get(label)
-    if kind is None:
-        raise InternalError(f"no source of a dependency's authors: {label}")
     return cm.Claim(
-        field="originatedBy",
-        source=cm.SourceRef(label=label, kind=kind),
+        field="author",
+        source=_dependency_source(label, "authors"),
         package=package,
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
     )
+
+
+def dependency_licence_origin(label: str, package: str) -> LicenceOrigin:
+    """The origin of the licence the metadata record *label* states for
+    the dependency *package* (:func:`_dependency_source`); the header that
+    states it is the reader's to name, and today's entry writes no
+    ``Field`` for one.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`_dependency_source`.
+    """
+    source = _dependency_source(label, "licence")
+    return LicenceOrigin(source, package=package, field=NO_FIELD)
 
 
 def _resolve_author_or_maintainer(
@@ -345,13 +372,12 @@ def _emit_originator_provenance(
     (``None`` for none), split when *originators_count* is over one."""
     if author_claim is None:
         return
+    claim = author_claim
     if originators_count > 1:
-        entry = legacy_claim_entry(split_claim(author_claim), _SPLIT_AUTHORS_FORM)
-    else:
-        entry = legacy_claim_entry(author_claim, PLAIN_FORM)
-    prov_dict = {"originatedBy": entry}
+        claim = split_claim(author_claim)
+    prov_dict: dict[str, str] = {"author": claim_entry(claim)}
     if dep_package.software_attributionText and repo_url:
-        prov_dict["software_attributionText"] = provenance_note(
+        prov_dict["attribution_text"] = provenance_note(
             f"Fetched from AUTHORS at {repo_url}"
         )
     emit_provenance(

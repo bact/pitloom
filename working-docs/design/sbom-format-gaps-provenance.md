@@ -250,3 +250,28 @@ ledger's.
   ("Goes (question Q3)"); `docs/ai-model-formats-fields.md` (the last table)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-31 A dependency's declared requirement has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package` and the `dependsOn` or
+  `hasOptionalDependency` relationship to it (nearest: the relationship's
+  `comment`, which holds the extras only)
+- Fact to record: the requirement a project declares for a dependency, as
+  written: its version range (`requests>=2.0`), its marker
+  (`python_version < "3.11"`), a direct reference's URL
+- Pitloom today: the version chosen (an exact pin, the lock's, the
+  environment's) in `software_packageVersion` with a `version` claim; the
+  extras in the edge's comment; the requirement text itself no longer
+  written (step 5 of the claim-model wiring dropped the
+  `declared_constraint` entry: an entry is about a value the SBOM holds)
+- Why imprecise: no property for a version constraint or an environment
+  marker of a dependency relationship
+- Proposal: a constraint property on a dependency relationship (a version
+  range and a condition), to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md)
+  ("Settled by a page", `declared_constraint`);
+  [wiring-step-4/questions.md](provenance-taxonomy/wiring-step-4/questions.md)
+  (Q8, point 2, the rule for every area)
+- Status: noted
+- Date: 2026-12-09

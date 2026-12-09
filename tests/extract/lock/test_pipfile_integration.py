@@ -50,7 +50,8 @@ def test_read_project_populates_locked_dependencies_from_setup_py_only() -> None
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: Pipfile.lock | Method: resolved_lockfile"
+            "Source: Pipfile.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 
@@ -71,7 +72,8 @@ def test_read_project_pdm_lock_takes_priority_over_pipfile_lock() -> None:
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pdm.lock | Method: resolved_lockfile"
+            "Source: pdm.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 

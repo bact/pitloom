@@ -43,7 +43,7 @@ _PAGE = {
         "copyright-lines",
         "url-path",
     ],
-    "matched": ["license-text", "content-type"],
+    "matched": ["license-text", "content-type", "installed-requirement-match"],
     "derived": [
         "content-hash",
         "file-stat",
@@ -54,6 +54,7 @@ _PAGE = {
         "code-lookup",
         "caller-frame",
         "format-signature",
+        "environment-inspection",
     ],
     "synthesized": [
         "file-name-stem",
@@ -63,6 +64,9 @@ _PAGE = {
         "identifier-composition",
         "vcs-tag",
         "stand-in-root",
+        "bundled-library",
+        "library-file-suffix",
+        "template-composition",
     ],
 }
 

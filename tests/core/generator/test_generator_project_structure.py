@@ -129,12 +129,10 @@ dependencies = [
             assert ";" not in name
             assert not any(op in name for op in (">=", "<=", "==", "<", ">"))
             version = pkg.get("software_packageVersion")
-            assert version is not None
-            assert ";" not in version and "'" not in version
+            assert ";" not in (version or "") and "'" not in (version or "")
+            assert version != "unknown"
             purl = pkg["software_packageUrl"]
-            expected = f"pkg:pypi/{name}" + (
-                "" if version == "unknown" else f"@{version}"
-            )
+            expected = f"pkg:pypi/{name}" + (f"@{version}" if version else "")
             assert purl == expected
 
 

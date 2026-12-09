@@ -238,7 +238,7 @@ tool of the source it lists.
 | Option | Example (tomli) |
 | --- | --- |
 | A. the stated value stands (a value read needs no tool); the file is in `agrees`; its match is not written | `Source: sdist PKG-INFO \| ... \| Basis: declared \| Agrees: LICENSE \| Value: MIT` |
-| B. the same, and an `agrees` entry may carry `method`, `technique`, `tool` | in the record: `"agrees": [{"source": "LICENSE", "kind": "package-file", "asserter": "originator", "basis": "declared", "method": "matched", "technique": "license-text", "tool": "licenseid==0.10.1"}]` |
+| B. the same, and an `agrees` entry may carry `method`, `technique`, `tool` | in the record: `"agrees": [{"source": "LICENSE", "kind": "package-file", "asserter": "originator", "basis": "declared", "method": "matched", "technique": "license-text", "tool": "licenseid 0.10.1"}]` |
 | C. the matched file stands; the stated value is in `agrees` | `Source: LICENSE \| ... \| Method: matched \| ... \| Agrees: sdist PKG-INFO \| Value: MIT` |
 
 Recommended: B. The stated value is the originator's own words and

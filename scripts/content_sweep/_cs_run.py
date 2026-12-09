@@ -36,6 +36,8 @@ from _cs_corpus import Case
 from _cs_diff import FILES, RunFiles
 from _cs_facts import creation_times, usable_sbom
 from _cs_network import open_network
+from _cs_remote_env import Servers, loopback_env, require_loopback_only
+from _cs_remote_env import masks as remote_masks
 from _sweep_run import SweepError, Tree, child_env, mask
 
 __all__ = ["RunFiles", "Setting", "plan", "preflight", "run_tree"]
@@ -63,7 +65,9 @@ class Setting:
     (*jobs*), each run for at most *timeout* seconds. Only with *network*
     does a case flagged as network get the network; every other run keeps
     the block. *configs*: the provenance settings a configured case runs
-    under (:data:`~_cs_constants.CONFIGS`)."""
+    under (:data:`~_cs_constants.CONFIGS`). *loopback*: the servers of a
+    loopback sweep (``--remote``), whose runs may connect to ``127.0.0.1``
+    and nowhere else."""
 
     where: Path
     stage: Path
@@ -72,6 +76,7 @@ class Setting:
     timeout: float = TIMEOUT
     network: bool = False
     configs: tuple[tuple[str, str, str], ...] = k.CONFIGS
+    loopback: Servers | None = None
 
 
 def plan(
@@ -144,7 +149,7 @@ def _masks(tree: Tree, setting: Setting, work: Path) -> list[tuple[str, str]]:
         (Path(paths["platlib"]), "<site-packages>"),
         (Path.home(), "<home>"),
     ]
-    out = []
+    out = remote_masks(setting.loopback) if setting.loopback else []
     for path, word in pairs:
         out.extend([(str(path), word), (str(path.resolve()), word)])
     return out
@@ -296,7 +301,11 @@ def _run_child(
     env = child_env(tree, work / "net.log")
     if case.network and setting.network:
         env = open_network(env, tree.root / "src")
+    if setting.loopback is not None:
+        env = {**loopback_env(env, setting.loopback), **dict(case.env)}
     code, out, err, timed_out = execute(command, env, work, setting.timeout)
+    if setting.loopback is not None:
+        require_loopback_only(f"{case.id}/{config}: {tree.label}", work / "net.log")
     written = work / _SBOM
     sbom = _scrub(written.read_bytes(), masks) if written.is_file() else None
     return RunFiles(code, _scrub(out, masks), _scrub(err, masks), sbom, timed_out)

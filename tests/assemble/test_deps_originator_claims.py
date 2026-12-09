@@ -3,10 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claim behind a dependency's ``originatedBy`` entry: its facets
-through each reader route (installed metadata, deployed package metadata,
-the PyPI JSON API answer held in the prefetch cache), and today's string
-printed from it.
+"""The claim of a dependency's ``author`` entry: its facets through each
+reader route (installed metadata, deployed package metadata, the PyPI JSON
+API answer held in the prefetch cache), written in the claim form.
 
 See also: test_deps_enrichment_originator_license.py (who the authors
 are), tests/core/test_legacy_entry.py (the printer).
@@ -16,6 +15,7 @@ are), tests/core/test_legacy_entry.py (the printer).
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -25,19 +25,16 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
 from pitloom.assemble.spdx3 import deps_originator
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi
-from pitloom.assemble.spdx3.deps_installed import (
-    _enrich_from_installed,
-    package_provenance_source,
-)
+from pitloom.assemble.spdx3.deps_installed import _enrich_from_installed
 from pitloom.assemble.spdx3.provenance import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
 )
 from pitloom.core import claim as cm
+from pitloom.core.field_origin import split_claim
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
-from pitloom.core.provenance import provenance_segment
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
@@ -45,21 +42,19 @@ from .conftest import _FakeMetadata, _make_ci
 
 _ONE = "Ada Lovelace <ada@example.com>"
 _TWO = "Ada Lovelace <ada@example.com>, Bob Smith <bob@example.com>"
-_SPLIT = " | Method: parsed_author_list"
-
-_Seen = list[tuple[cm.Claim, LegacyForm, str]]
+_Seen = list[tuple[cm.Claim, str]]
 
 
 def _spy(monkeypatch: pytest.MonkeyPatch) -> _Seen:
     """Record each claim the originator writer prints, and its entry."""
     seen: _Seen = []
 
-    def spy(claim: cm.Claim, form: LegacyForm) -> str:
-        entry = legacy_claim_entry(claim, form)
-        seen.append((claim, form, entry))
+    def spy(claim: cm.Claim) -> str:
+        entry = claim_entry(claim)
+        seen.append((claim, entry))
         return entry
 
-    monkeypatch.setattr(deps_originator, "legacy_claim_entry", spy)
+    monkeypatch.setattr(deps_originator, "claim_entry", spy)
     return seen
 
 
@@ -82,9 +77,9 @@ def _package() -> tuple[
 
 def _check(seen: _Seen, label: str, kind: cm.SourceKind, split: bool) -> None:
     """One claim: *label* of *kind* states the authors of ``tomli``."""
-    (claim, form, entry), *rest = seen
+    (claim, entry), *rest = seen
     assert not rest
-    assert claim.field == "originatedBy"
+    assert claim.field == "author"
     assert claim.source == cm.SourceRef(label=label, kind=kind)
     assert (claim.package, claim.asserter, claim.basis) == (
         "tomli",
@@ -93,9 +88,11 @@ def _check(seen: _Seen, label: str, kind: cm.SourceKind, split: bool) -> None:
     )
     facets = (cm.effective_method(claim.asserter, claim.method), claim.technique)
     assert facets == ((cm.PARSED, "list-split") if split else (cm.READ, None))
-    assert form.method == ("parsed_author_list" if split else None)
-    tail = _SPLIT if split else ""
-    assert entry == f"Source: {label} | Package: tomli{tail}"
+    how = " | Method: parsed | Technique: list-split" if split else ""
+    assert entry == (
+        f"Source: {label} | Kind: {kind} | Package: tomli | Asserter: originator"
+        f"{how} | Basis: declared"
+    )
 
 
 @pytest.mark.parametrize("authors", [_ONE, _TWO], ids=["one", "split"])
@@ -139,23 +136,27 @@ def test_pypi_route_claim(monkeypatch: pytest.MonkeyPatch, authors: str) -> None
 @pytest.mark.parametrize(
     "label", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE, PYPI_JSON_API]
 )
-def test_entry_is_todays_string(label: str, count: int, name: str) -> None:
-    """The entry equals the string composed as before the claim: the
-    ``Source | Package`` text of :func:`package_provenance_source`, then
-    ``Method: parsed_author_list`` for several authors; a hostile name
-    adds no segment."""
-    old = package_provenance_source(label, name)
+def test_entry_is_the_claim_form(label: str, count: int, name: str) -> None:
+    """The ``author`` entry is the claim, split for several authors; a
+    hostile name adds no segment and no line."""
+    claim = deps_originator.dependency_author_claim(label, name)
     if count > 1:
-        old = provenance_segment(old, "Method", "parsed_author_list")
+        claim = split_claim(claim)
     package = MagicMock(spec=spdx3.software_Package)
     package.software_attributionText = None
-    claim = deps_originator.dependency_author_claim(label, name)
+    written = deps_originator.dependency_author_claim(label, name)
     with patch.object(deps_originator, "emit_provenance", autospec=True) as emit:
         deps_originator._emit_originator_provenance(
-            package, count, claim, None,
+            package, count, written, None,
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
-    assert emit.call_args.kwargs["provenance"] == {"originatedBy": old}
+    entry = emit.call_args.kwargs["provenance"]["author"]
+    assert entry == claim_entry(claim)
+    assert "\n" not in entry
+    parsed = cm.parse_claim_string(entry, field="author")
+    assert not parsed.problems
+    # A pipe in a value is written as `/` (it would start a segment).
+    assert parsed.claim == dataclasses.replace(claim, package=name.replace("|", "/"))
 
 
 def test_no_claim_writes_no_entry() -> None:

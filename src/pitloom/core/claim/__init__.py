@@ -3,11 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value for one field of one element, its facets,
-and the records about several claims. The ``_`` modules hold the parts;
-import their public names from here only (and :mod:`~.entry`,
-:mod:`~.technique_names`). See also: the provenance taxonomy pages.
-"""
+"""The claim model (one value of one field of one element) in ``_`` modules:
+import from here only (and :mod:`~.entry`, :mod:`~.technique_names`)."""
 
 from __future__ import annotations
 
@@ -70,6 +67,7 @@ from pitloom.core.claim._reasons import (
     reasons_of_outcome,
 )
 from pitloom.core.claim._records import (
+    Agreeing,
     Candidate,
     ChangeSteps,
     Claim,
@@ -192,6 +190,7 @@ from pitloom.core.claim._vocab import (
     OTHER_PARTY,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
     OUTCOME_REFUSED,
     OUTCOME_UNAVAILABLE,
     OUTCOME_USED,
@@ -204,6 +203,7 @@ from pitloom.core.claim._vocab import (
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
+    REASON_ENTRY_UNUSABLE,
     REASON_FILE_UNREADABLE,
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
@@ -265,6 +265,7 @@ __all__ = [
     "AI_AGENT",
     "ALLOWED_PAIRS",
     "ASSERTERS",
+    "Agreeing",
     "Asserter",
     "BASES",
     "Basis",
@@ -369,6 +370,7 @@ __all__ = [
     "OUTCOME_FAILED",
     "OUTCOME_INCONCLUSIVE",
     "OUTCOME_KEY_ORDER",
+    "OUTCOME_PARTIAL",
     "OUTCOME_REFUSED",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
@@ -386,6 +388,7 @@ __all__ = [
     "REASON_DIR_UNLISTABLE",
     "REASON_DOWNLOAD_NETWORK_FAILED",
     "REASON_DOWNLOAD_TIMEOUT",
+    "REASON_ENTRY_UNUSABLE",
     "REASON_FILE_UNREADABLE",
     "REASON_LFS_POINTER",
     "REASON_OUTSIDE_PROJECT",
