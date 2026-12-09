@@ -17,7 +17,7 @@ import dataclasses
 import io
 import logging
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, NamedTuple
 from zipfile import ZipFile
 
 from pitloom.core.ai_metadata import (
@@ -64,6 +64,44 @@ from pitloom.messages.model_fields import (
 )
 
 log = logging.getLogger(__name__)
+
+
+class _Read(NamedTuple):
+    """What a read of a PyTorch file gives."""
+
+    type_of_model: str | None
+    properties: dict[str, str]
+    raw: SourceMetadata
+    provenance: dict[str, str]
+    #: The pickle member read; ``None``: none, or the file is the pickle.
+    member: str | None
+
+
+#: What opens a ZIP archive: a local file header, or (an archive with no
+#: member) the end-of-central-directory record. The same signatures admit a
+#: ``.pt`` file in :mod:`pitloom.extract.ai_model.reader`.
+ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06")
+#: The pickle opcode PROTO and the protocols ``torch.save`` can write after
+#: it (a raw pickle ``.pt`` opens with both).
+PICKLE_PROTO_OPCODE = 0x80
+PICKLE_PROTOCOLS = range(2, 6)
+
+
+def opens_zip(opening: bytes) -> bool:
+    """Whether *opening*, a file's first bytes, is a ZIP signature: the
+    file is a ZIP container, whole or not (``zipfile.is_zipfile`` looks for
+    the end record instead, which a cut file lacks)."""
+    return opening[: len(ZIP_SIGNATURES[0])] in ZIP_SIGNATURES
+
+
+def opens_pickle(opening: bytes) -> bool:
+    """Whether *opening*, a file's first bytes, is a pickle's PROTO opcode
+    with a protocol from 2 to 5."""
+    return (
+        len(opening) >= 2
+        and opening[0] == PICKLE_PROTO_OPCODE
+        and opening[1] in PICKLE_PROTOCOLS
+    )
 
 
 def _dotted_name(node: Any) -> str | None:
@@ -248,10 +286,7 @@ def _record_top_class(
     record_claim(provenance, claim)
 
 
-def _read_pytorch_zip(
-    zf: ZipFile,
-    label: str,
-) -> tuple[str | None, dict[str, str], SourceMetadata, dict[str, str], str | None]:
+def _read_pytorch_zip(zf: ZipFile, label: str) -> _Read:
     """Read metadata from a classic ZIP-based PyTorch archive.
 
     Args:
@@ -259,8 +294,7 @@ def _read_pytorch_zip(
         label: The archive's file name, as read.
 
     Returns:
-        Tuple of (type_of_model, properties, raw_metadata, provenance,
-        the pickle member read or ``None``). The claim of the type is the
+        What was read (:class:`_Read`). The claim of the type is the
         caller's to record, after the read.
     """
     source = provenance_source(label)
@@ -295,12 +329,42 @@ def _read_pytorch_zip(
                 fields=_TYPE_ONLY,
             )
 
-    return (
+    return _Read(
         type_of_model,
         properties,
         source_metadata(properties, natives),
         provenance,
         pkl_entry,
+    )
+
+
+def _read_raw_pickle(fh: IO[bytes], label: str, opening: bytes) -> _Read:
+    """Read the PyTorch file *label*, open as *fh*, that is no ZIP archive:
+    an old-style raw pickle, inspected by fickling, which runs none of it.
+    ``format_detail`` is ``raw pickle`` only when *opening*, the file's
+    first bytes, is a pickle's (:func:`opens_pickle`). The claim of the type
+    is the caller's to record, after the read.
+
+    Raises:
+        OSError: The file cannot be read.
+        pitloom.extract.ai_model.limits.ModelLimitExceeded: The pickle is
+            over a bound.
+    """
+    properties: dict[str, str] = {}
+    provenance: dict[str, str] = {}
+    if opens_pickle(opening):
+        properties["format_detail"] = RAW_PICKLE
+        # Told from the file's first bytes: a pickle's PROTO opcode.
+        record_measured_claim(
+            provenance,
+            property_key("format_detail"),
+            content_source(label),
+            TECHNIQUE_FORMAT_SIGNATURE,
+        )
+    fh.seek(0)
+    type_of_model = _fickling_get_top_class(fh)
+    return _Read(
+        type_of_model, properties, source_metadata(properties), provenance, None
     )
 
 
@@ -315,8 +379,11 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
     Supported variants:
 
     - **ZIP archive** (``.pt`` / ``.pth``): Contains ``archive/data.pkl``;
-      class name extracted via fickling if available.
-    - **Raw pickle** (old format): inspected via fickling without execution.
+      class name extracted via fickling if available. Told by its first
+      bytes (:func:`opens_zip`), so a cut archive fails as a broken ZIP.
+    - **Raw pickle** (old format): inspected via fickling without execution;
+      ``format_detail`` is ``raw pickle`` only for a file opening with a
+      protocol 2..5 PROTO opcode (:func:`opens_pickle`).
 
     .. warning::
         Raw pickle files can execute arbitrary code when loaded with
@@ -330,78 +397,46 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         AiModelMetadata with available fields populated.
 
     Raises:
-        ValueError: If the file cannot be opened.
+        ValueError: If the file cannot be opened, or opens as a ZIP archive
+            that is not a readable one.
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The file is over a
-            bound.
+            bound, or its central directory is not one.
     """
     # pylint: disable-next=import-outside-toplevel
     import zipfile
 
     label = model_path.name
-    framework = "pytorch"
-    type_of_model: str | None = None
-    properties: dict[str, str] = {}
-    provenance: dict[str, str] = {}
-
+    read: _Read | None = None
     try:
-        is_zip = zipfile.is_zipfile(str(model_path))
-    except OSError:
-        is_zip = False
-
-    if not is_zip:
-        # Old-style raw pickle -- use fickling for safe, non-executing inspection.
-        properties["format_detail"] = RAW_PICKLE
-        # Told from the file's first bytes: no ZIP archive.
-        record_measured_claim(
-            provenance,
-            property_key("format_detail"),
-            content_source(label),
-            TECHNIQUE_FORMAT_SIGNATURE,
-        )
-        try:
-            with model_path.open("rb") as fh:
-                type_of_model = _fickling_get_top_class(fh)
-        except OSError as exc:
-            # The file itself couldn't be opened (not just a single field
-            # failing to extract) -- same "Raises: ValueError" contract
-            # every sibling extractor (hdf5.py, numpy.py, ...) honours.
-            raise ValueError(
-                f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"
-            ) from exc
-        # After the read: a failure to name the tool is not the file's.
-        if type_of_model:
-            _record_top_class(provenance, label, None)
-        raw = source_metadata(properties)
-        return AiModelMetadata(
-            format_info=AiModelFormatInfo(
-                file_name=model_path.name,
-                model_format=AiModelFormat.PYTORCH,
-                framework=framework,
-            ),
-            type_of_model=type_of_model,
-            properties=properties,
-            **raw,
-            provenance=provenance,
-        )
-
-    try:
-        with open_model_zip(model_path) as zf:
-            type_of_model, properties, raw, provenance, member = _read_pytorch_zip(
-                zf, model_path.name
-            )
-    except (OSError, zipfile.BadZipFile) as exc:
+        with model_path.open("rb") as fh:
+            opening = fh.read(len(ZIP_SIGNATURES[0]))
+            if not opens_zip(opening):
+                read = _read_raw_pickle(fh, label, opening)
+    except OSError as exc:
+        # The file itself couldn't be opened (not just a single field
+        # failing to extract) -- same "Raises: ValueError" contract
+        # every sibling extractor (hdf5.py, numpy.py, ...) honours.
         raise ValueError(
             f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"
         ) from exc
+
+    if read is None:
+        try:
+            with open_model_zip(model_path) as zf:
+                read = _read_pytorch_zip(zf, label)
+        except (OSError, zipfile.BadZipFile) as exc:
+            raise ValueError(
+                f"Failed to read PyTorch file {quote_source(model_path)}: {exc}"
+            ) from exc
+    type_of_model, properties, raw, provenance, member = read
     # After the read: a failure to name the tool is not the file's.
     if type_of_model:
         _record_top_class(provenance, label, member)
-
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
-            file_name=model_path.name,
+            file_name=label,
             model_format=AiModelFormat.PYTORCH,
-            framework=framework,
+            framework="pytorch",
         ),
         type_of_model=type_of_model,
         properties=properties,
