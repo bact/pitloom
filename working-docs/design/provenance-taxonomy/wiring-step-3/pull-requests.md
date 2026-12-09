@@ -23,9 +23,9 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan; PR 3.0 (in part) and PR 3.1 built and merged (699; section
-"Built", below), PR 3.0a (in part) and PR 3.2 built in pull request 706,
-not merged (the two "Built" sections). The order follows step 2: every writer first builds
+A plan; PR 3.3 built, not merged ([output-change.md](output-change.md)); PR 3.0 (in part) and PR 3.1 built and merged (699; section
+"Built", below), PR 3.0a (in part) and PR 3.2 built and merged (706;
+the two "Built" sections). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
 No release from `main` in between, as for every step.
@@ -352,6 +352,7 @@ folders were not checked for one.
 
 ## PR 3.3: the output change of the claims
 
+Built, not merged: [output-change.md](output-change.md). The plan:
 Before it: the owner's note, a search for a consumer of the dropped
 entries (skills, `--enrich`, tests, the user pages); OP1, OP5 and OP7
 answered (2026-12-09). Owed for OP5: check whether a model's name
