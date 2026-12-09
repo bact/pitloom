@@ -96,7 +96,8 @@ def test_a_crfsuite_header_field_is_at_its_bytes(
     key: str, label: str, start: int, end: int, value: bytes
 ) -> None:
     """The reader's location (taken from a fixture's claims) names the
-    bytes the layout gives the field, in a header whose fields differ."""
+    bytes the layout gives the field, in a header whose fields differ, and
+    the value the reader reports is the fixture's bytes at that range."""
     path = _CRF / "minimal.model"
     if not path.is_file():
         pytest.skip("minimal.model is not on disk")
@@ -104,6 +105,12 @@ def test_a_crfsuite_header_field_is_at_its_bytes(
     location = _location(meta.provenance[key])
     assert location == f"header/{label}[bytes {start}-{end}]"
     assert _bytes_of(_CRF_HEADER, location, "header", label) == value
+    raw = _bytes_of(path.read_bytes(), location, "header", label)
+    reported = meta.properties[key.removeprefix("property.")]
+    if label == "type":
+        assert raw.decode("ascii") == reported
+    else:
+        assert struct.unpack("<I", raw) == (int(reported),)
     assert _location(meta.provenance["property.num_features"]) == "FEAT/num"
 
 

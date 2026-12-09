@@ -22,6 +22,7 @@ from dataclasses import dataclass
 import rfc8785
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.untrusted_text import escape_display_controls, escape_lone_surrogates
 from pitloom.messages.config import (
     ConfigPlace,
@@ -63,7 +64,7 @@ _KEY_MAP = {
 PROVENANCE_PROPERTY_FIELDS = {
     "description": frozenset({"description"}),
     "ai_domain": frozenset({"domain"}),
-    "ai_informationAboutApplication": frozenset({"input", "output"}),
+    "ai_informationAboutApplication": frozenset({INPUT_KEY, OUTPUT_KEY}),
 }
 
 #: Smallest possible non-empty JCS-encoded JSON object (e.g. ``{"a":""}``),

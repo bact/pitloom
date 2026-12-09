@@ -177,9 +177,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
   FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
   (`messages.md` links the page that says what to tell the user).
-- A CRFsuite or fastText model with no `label` but a `num_labels` (or an
-  `outputs` shape) had a label over 4 KiB: then none is recorded, and a
-  CRFsuite model gets no generated description. `WARNING: FORMAT=<fmt>
+- A CRFsuite or fastText model with no `label` but a `num_labels` (or a
+  shape in the `output` of `ai_informationAboutApplication`) had a label
+  over 4 KiB: then none is recorded, and a CRFsuite model gets no
+  generated description. `WARNING: FORMAT=<fmt>
   FILE=<path>: larger than the 4096-byte label cap; no label recorded`. A
   CRFsuite description shows at most 20 labels of 64 characters each, by design.
 - `\u202e`, `\ufeff` and the like in a name, description, type,

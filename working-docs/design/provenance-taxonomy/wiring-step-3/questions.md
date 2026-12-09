@@ -321,13 +321,14 @@ route of step 6.
 
 Ruled (owner, 2026-12-09, the word "A"), to the corrected question; it
 supersedes the form below: the entry has no `Written`: `Source: <file> |
-Kind: artifact-content | Location: <the key that holds the id, e.g.
-general.dataset.0.repo_url> | Asserter: sbom-tool | Method: synthesized
+Kind: artifact-content | Location: <the key the id is taken from, e.g.
+general.dataset.0.repo_url, which holds the model-path URL> | Asserter: sbom-tool | Method: synthesized
 | Technique: identifier-composition | Basis: inferred`. The reason put to
 the owner: [../change.md](../change.md) defines `Written` as the value as
 written whenever a step other than `form` changed it; a synthesized
 value has no change step, so R13 stays and `Written` keeps one meaning;
-the location names the key, so the stored id is findable. Not chosen:
+the location names the key, so the URL the id is taken from is
+findable. Not chosen:
 relaxing R13; a `Note` carrying the id. Built in PR 3.3 (717); a stored
 value that is already the page's URL is a plain read.
 
@@ -335,7 +336,9 @@ Superseded (kept visible): ruled (owner, 2026-12-09, the words "Step 3
 Q-d: C"), to the option as
 put: a dataset download URL Pitloom builds from a Hub id the model file
 stores (GGUF `general.dataset.0.repo_url` = `squad` ->
-`https://huggingface.co/datasets/squad`) is no `respelled` change step.
+`https://huggingface.co/datasets/squad`; that example is not a case
+the code builds: llama.cpp's `repo_url` holds a model-path URL, from
+which the id is taken) is no `respelled` change step.
 Its entry: `Source: <file> | Kind: artifact-content | Location: <the
 real key> | Asserter: sbom-tool | Method: synthesized | Technique:
 identifier-composition | Basis: inferred | Written: <the id as
@@ -348,6 +351,11 @@ That form was not built: the check R13 (`written-form-only`,
 `core/claim/_check.py`, `_change`) refuses a `Written` with no change
 step other than `form` (a test pins the refusal), which led to the
 corrected question above.
+
+For step 6: the Hub and local model card route (`hub_card_dataset`,
+`locate_ids`) builds the same dataset page and writes no `download_url`
+provenance (here, not in `wiring-step-6/pr-701-follow-ups.md`, which PR
+715 changes).
 
 ## Pitloom's own key names inside a value
 
