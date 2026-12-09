@@ -24,7 +24,7 @@ from huggingface_hub import constants as hf_constants
 from huggingface_hub import hf_api
 
 from pitloom.core import claim as cm
-from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
+from pitloom.core.run_settings import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote.huggingface_dataset import _load_dataset_info
 from pitloom.extract.remote.huggingface_fetch import _load_model_info
 from pitloom.logging_config import CODE_ATTR
@@ -126,7 +126,8 @@ def test_a_hub_that_never_answers_is_one_failed_request(
     module: str,
     loader: Callable[[str], Any],
 ) -> None:
-    monkeypatch.setattr(f"pitloom.extract.remote.{module}.SOCKET_TIMEOUT_SECONDS", 0.5)
+    del module  # the one value, read when the request is made
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 0.5)
     result: list[object] = []
     assert _finishes(lambda: result.append(loader("org/x")), _BOUND_SECONDS)
     assert result == [_TIMED_OUT]

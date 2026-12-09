@@ -32,6 +32,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from pitloom.core import claim as cm
+from pitloom.core import run_settings
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_source
@@ -39,7 +40,6 @@ from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
-from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
@@ -226,7 +226,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
-        info = model_info(model_id, timeout=SOCKET_TIMEOUT_SECONDS)
+        info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
         result: dict[str, Any] = {}
         named = getattr(info, "id", None)
         if isinstance(named, str):
@@ -261,7 +261,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             exc,
             url=repo_page_url(model_id),
             outcome=MODEL_INFO_OUTCOME,
-            seconds=SOCKET_TIMEOUT_SECONDS,
+            seconds=run_settings.SOCKET_TIMEOUT_SECONDS,
         )
         if failure is None:
             return {}

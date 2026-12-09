@@ -258,3 +258,17 @@ def test_a_record_built_states_its_runs_scope() -> None:
     record = add_run_record(exporter, _DOC, info, "root", "u-1")
     scope = json.loads(str(record.statement))["scope"]
     assert scope == {"namespace": _DOC, "element": ["urn:pinned"]}
+
+
+@pytest.mark.parametrize(
+    ("seconds", "written"), [(0.5, "0.5 s"), (12.0, "12 s")], ids=["short", "whole"]
+)
+def test_the_hub_timeout_written_is_the_one_in_force(
+    monkeypatch: pytest.MonkeyPatch, seconds: float, written: str
+) -> None:
+    """The run record states the socket time limit every request reads, not
+    a copy of its default, and a merge adopts what it writes."""
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", seconds)
+    statement = run_statement(RunSettings(), {})
+    assert statement["setting"]["hub_timeout"] == written
+    assert run_record_is_valid(statement)

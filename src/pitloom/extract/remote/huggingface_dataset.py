@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core import claim as cm
+from pitloom.core import run_settings
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
@@ -57,7 +58,6 @@ from pitloom.extract.dataset.licence import (
     dataset_licence,
 )
 from pitloom.extract.remote._card_description import CardParagraph, card_paragraph
-from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
 from pitloom.extract.remote._hub_claims import (
     HubRepo,
@@ -120,7 +120,7 @@ def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import dataset_info
 
-        info = dataset_info(dataset_id, timeout=SOCKET_TIMEOUT_SECONDS)
+        info = dataset_info(dataset_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -129,7 +129,7 @@ def _load_dataset_info(dataset_id: str) -> dict[str, Any] | None:
             exc,
             url=repo_page_url(dataset_id, "dataset"),
             outcome=DATASET_INFO_OUTCOME,
-            seconds=SOCKET_TIMEOUT_SECONDS,
+            seconds=run_settings.SOCKET_TIMEOUT_SECONDS,
         )
         if failure is None:
             return None

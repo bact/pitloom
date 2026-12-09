@@ -33,7 +33,6 @@ from pitloom.core.model_extract_limit import (
 
 __all__ = [
     "APPLIES_TO_WORDS",
-    "HUB_TIMEOUT_SECONDS",
     "MODEL_READERS_ALL",
     "MODEL_READERS_SAFE_ONLY",
     "RUN_RECORD_TEXT_MAX",
@@ -45,6 +44,7 @@ __all__ = [
     "SETTING_MODEL_EXTRACT_SIZE",
     "SETTING_MODEL_READER",
     "SETTING_SIZE_NUMBER_LIMIT",
+    "SOCKET_TIMEOUT_SECONDS",
     "ModelReaders",
     "RunSettings",
     "model_readers_in_force",
@@ -81,9 +81,11 @@ SETTING_HUB_FETCH_LIMIT: Final = "hub_fetch_limit"
 #: The time one request to the Hugging Face Hub, or one socket operation
 #: of a file's download from it, may take.
 SETTING_HUB_TIMEOUT: Final = "hub_timeout"
-#: The seconds of :data:`SETTING_HUB_TIMEOUT` (the HTTP client's socket
-#: time limit, which a test holds equal).
-HUB_TIMEOUT_SECONDS: Final = 30
+#: Seconds one socket operation of a request may take, on every route:
+#: the one value in force, which each request reads when it is made and the
+#: run record writes as :data:`SETTING_HUB_TIMEOUT` (not ``Final``: a test
+#: shortens it).
+SOCKET_TIMEOUT_SECONDS: float = 30.0
 #: The model extract cap (``max-model-extract-bytes``).
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
@@ -159,12 +161,12 @@ class RunSettings:
 
     def written(self) -> dict[str, str]:
         """Each setting by name, as the run record writes it: a size in
-        bytes or a time in seconds with its unit, a word, or
-        :data:`SETTING_FIXED`."""
+        bytes or a time in seconds with its unit (the time in force when
+        the record is written), a word, or :data:`SETTING_FIXED`."""
         return {
             SETTING_DATASET_HASH_SIZE: f"{self.dataset_hash_size} B",
             SETTING_HUB_FETCH_LIMIT: SETTING_FIXED,
-            SETTING_HUB_TIMEOUT: f"{HUB_TIMEOUT_SECONDS} s",
+            SETTING_HUB_TIMEOUT: f"{SOCKET_TIMEOUT_SECONDS:g} s",
             SETTING_MODEL_EXTRACT_SIZE: f"{self.model_extract_size} B",
             SETTING_MODEL_READER: self.model_readers,
             SETTING_SIZE_NUMBER_LIMIT: SETTING_FIXED,
