@@ -289,7 +289,7 @@ English:
 | `natural language processing` | domain | every fastText model (note 3) |
 | `text classification` | domain | a `supervised` fastText model (note 3) |
 | `product quantization` | hyperparameter `quantization` | a quantised fastText model (note 4) |
-| `raw pickle` | property `format_detail` | a PyTorch classic file that is a pickle, not a ZIP archive |
+| `raw pickle` | property `format_detail` | a PyTorch classic file opening with a pickle's protocol 2-5 marker; one opening with a ZIP signature is a ZIP archive, and one cut short is read as failed, `source-malformed` |
 
 ## Where each field goes
 
