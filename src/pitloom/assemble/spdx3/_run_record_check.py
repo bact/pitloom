@@ -42,8 +42,10 @@ from pitloom.core.run_settings import (
 __all__ = [
     "ASKED_KEY",
     "ASKED_KEYS",
+    "DEFAULT_FIELDS",
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
+    "SETTING_VALUE_SHAPES",
     "run_record_is_valid",
 ]
 
@@ -57,8 +59,8 @@ SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 ASKED_KEYS: Final = frozenset({"target", "version", "revision"})
 _SIZE: Final = re.compile(r"[0-9]{1,20} B")
 _FIXED: Final = re.compile(SETTING_FIXED)
-#: The shape of each setting's value.
-_SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
+#: The shape of each setting's value, matched whole.
+SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_DATASET_HASH_SIZE: _SIZE,
     SETTING_HUB_FETCH_LIMIT: _FIXED,
     SETTING_HUB_TIMEOUT: re.compile(SECONDS_PATTERN),
@@ -67,7 +69,7 @@ _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_SIZE_NUMBER_LIMIT: _FIXED,
 }
 #: The fields a default may be written for.
-_DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
 
 
 def _settings_valid(setting: object) -> bool:
@@ -75,14 +77,14 @@ def _settings_valid(setting: object) -> bool:
         return False
     return all(
         isinstance(value, str)
-        and name in _SETTING_VALUES
-        and _SETTING_VALUES[name].fullmatch(value) is not None
+        and name in SETTING_VALUE_SHAPES
+        and SETTING_VALUE_SHAPES[name].fullmatch(value) is not None
         for name, value in setting.items()
     )
 
 
 def _default_valid(name: object, record: object) -> bool:
-    if name not in _DEFAULT_FIELDS or not isinstance(record, dict):
+    if name not in DEFAULT_FIELDS or not isinstance(record, dict):
         return False
     words = record.get("applies_to")
     if not (
