@@ -56,8 +56,9 @@ B4, ...) stay as given so a fix PR can cite them.
   meaning, with a real example and options, no pick).
 - Refutation: the refuter (R) took 15 findings and tried to disprove
   each by its own runs (its own inputs, `main` and `v0.25.2` side by
-  side). Verdicts: CONFIRMED 12 (C1 and C8 widened), NARROWED 3 (A3,
-  A6, C5; C5's merge risk refuted). It also judged whether each is
+  side). Its table lists 15 findings: CONFIRMED 12 (C1 and C8 also
+  "widened"; D3 "by ruling"), NARROWED 3 (A3, A6, C5), none refuted
+  outright; one sub-claim refuted (C5's merge risk). It also judged whether each is
   older than this day's work. Where R narrowed or refuted, the tables
   below carry R's verdict and say so.
 
@@ -139,8 +140,8 @@ Union of the five "not checked" lists and R's:
 - `loggable()` on every interpolated value of the new modules; each
   `SKILL.md` end to end; pylint, mypy, pyright, pyrefly and bandit on the
   whole tree; the `docs/` pages of the licence and enrichment areas.
-- The version stand-in and #732 (open, not merged; excluded by the
-  reviewers' rules); whether `split` was ruled as a name; ledger item 26.
+- The version stand-in and #732 (not on `main` at c6f17f99, excluded
+  by the reviewers' rules; merged since, 38bd8a32); whether `split` was ruled as a name; ledger item 26.
 - No pytest run by R.
 
 ## Where the reports disagree
@@ -202,7 +203,7 @@ plan, not a ruling. Notes (NOTE) are on the area pages and not repeated.
 | B-O2 | words with no writer published | OWNER (R: no writer confirmed) | not stated | owner-question | owner question |
 | B-O3 | permission denied: two words by route | OWNER | not stated | owner-question | owner question |
 | B-O4 | key `kind` holds two vocabularies | OWNER | not stated | owner-question | owner question |
-| C1 | untagged third-party warning lines on stderr | MUST-FIX (R: confirmed, widened) | yes | small-behaviour | own PR |
+| C1 | untagged third-party warning lines on stderr | MUST-FIX (R: confirmed, widened) | yes | small-behaviour | #734 (in review, not merged) |
 | C2 | a file's licence tag loses its provenance on a reused element | SHOULD-FIX (R: confirmed) | yes | output-change | step 7.3 |
 | C3 | `property.*` claims about values the SBOM does not hold | SHOULD-FIX (R: confirmed, 14 claims) | partly (14 new, 1 older) | docs, output-change | own PR |
 | C4 | an exact pin's version claim names both list keys | SHOULD-FIX | not stated | output-change | own PR |
@@ -228,12 +229,29 @@ plan, not a ruling. Notes (NOTE) are on the area pages and not repeated.
 | E5 | user page names the old model comment prefix | SHOULD-FIX | not stated | docs | docs PR (user docs) |
 | E6 | four ways to read a tool's version | SHOULD-FIX | not stated | small-behaviour | own PR; magika with 7.3 |
 | E8 | `SourceOutcome` built in three areas, unchecked | SHOULD-FIX | not stated | small-behaviour | own PR |
-| E12 | truncated PyTorch ZIP recorded `raw pickle`, `measured` | SHOULD-FIX (R: confirmed) | behaviour yes; `measured` no | output-change | own PR |
+| E12 | truncated PyTorch ZIP recorded `raw pickle`, `measured` | SHOULD-FIX (R: confirmed) | behaviour yes; `measured` no | output-change | #733 (in review, not merged) |
 | E17 | provenance lint blind to claim keys, `%`, `.format` | SHOULD-FIX | not stated | test-harness | test-harness PR |
 | E18 | do test imports count for the naming rule | OWNER | not stated | owner-question | owner question |
 
 The 26 ledger items, each with E's verdict, are on
 [deferred-ledger.md](deferred-ledger.md).
+
+## Left open by the PR that added this folder
+
+- SN-2 of `examples/sbom-tool.md` (a gated repository's file, HTTP 401,
+  `Reason: download-network-failed`): `reason.md` rules `denied` for
+  HTTP 401 and 403, but the code splits them off (`access-denied`) only
+  for a Hub API answer (`extract/remote/_hub_api.py`); a failed file
+  download is `download-network-failed`
+  (`extract/remote/_hub_outcomes.py`). Which applies to SN-2's case needs
+  a reading of the ruling, not a page correction.
+- `basis.md` stands at exactly 500 lines and is not split: the natural
+  cut, "Outcome of a source", is to move out of the page, but where it
+  goes (its own page or under `reason.md`) is "not decided" (item 4 of
+  [rulings-2026-12-09-late.md](../../design/provenance-taxonomy/rulings-2026-12-09-late.md)).
+- The rest of ledger item 23 (the README facet table's `Reason` row and
+  "6, closed", the two usefulness slides): not page corrections of
+  status; left to the docs PR of late ruling 4.
 
 ## The source
 

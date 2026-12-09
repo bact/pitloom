@@ -85,7 +85,8 @@ attribution-text follow-up open) and the remote routes (#715, in part;
 output, but three (#709, #719; the output change 7.2, 7.3 left); conflicts on a
 project's name and version (#725) and on a dependency's version (#731)
 are held as typed records and still written as `conflict/1`; enrichment
-is in the old form. Of step 9: three renames (#712), the old-form report
+is in the old form. Since then (38bd8a32) a project version `UNKNOWN`
+is never written (step 8 Q15, #732). Of step 9: three renames (#712), the old-form report
 (#716) and the schema and term-page generator (#723). Nothing is
 released; no release before step 9
 ([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) holds
@@ -335,7 +336,7 @@ version is an illustration too: `main` at dfa11c14 pins
 | Claim | Old | New |
 | --- | --- | --- |
 | Licence from the manifest | `Source: pyproject.toml \| Field: project.license` | `Source: pyproject.toml \| Kind: manifest \| Location: project.license \| Asserter: originator \| Basis: declared` |
-| Licence matched from `LICENSE` | `Source: LICENSE \| Method: licenseid_detection \| Tool: licenseid==0.10.0` | `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: matched \| Technique: license-text \| Tool: licenseid==0.10.0 \| Basis: declared` (form ruled 2026-11-21: [asserter-licence.md](asserter-licence.md)) |
+| Licence matched from `LICENSE` | `Source: LICENSE \| Method: licenseid_detection \| Tool: licenseid==0.10.0` | `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: matched \| Technique: license-text \| Tool: licenseid 0.10.0 \| Basis: declared` (form ruled 2026-11-21: [asserter-licence.md](asserter-licence.md)) |
 | Dependency licence from PyPI | `Source: PyPI JSON API \| Package: requests` | `Source: PyPI JSON API \| Kind: registry \| Package: requests \| Asserter: originator \| Basis: declared` |
 | Parameter count summed from tensors | `Source: model.safetensors \| Method: tensor_element_sum` | `Source: model.safetensors \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: tensor-element-sum \| Basis: measured` |
 | Hash from a Git LFS pointer | `Source: weights.bin \| Method: lfs_pointer` | `Source: weights.bin \| Kind: pointer \| Location: oid \| Asserter: originator \| Basis: declared` |

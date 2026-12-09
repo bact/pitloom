@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [final-switch.md](final-switch.md) (the plan),
 [pull-requests.md](pull-requests.md) (which PR meets which gate),
 [inventory.md](inventory.md), [questions.md](questions.md)
-(and [Q7 to Q11](questions-7-to-11.md), [Q12 to Q18](questions-12-to-18.md)),
+(and [Q7 to Q11](questions-7-to-11.md), [Q12 to Q18](questions-12-to-19.md)),
 [release-checklist.md](../../../implementation/release-checklist.md)
 (the procedure of every release; this page adds to it, it does not
 replace it),

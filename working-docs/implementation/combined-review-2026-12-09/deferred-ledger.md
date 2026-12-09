@@ -32,7 +32,7 @@ named.
 | 4 | `run_record_is_valid` accepts a run record with no `schema` key [723] | yes, READ; unreachable from the merge | `assemble/spdx3/_run_record_check.py:128-140`; the one `src` caller pre-filters by schema; public through `run_record_check.py`, used by `scripts/claim_schemas/records.py`; one line and a test | FIX NOW |
 | 5 | `refused`/`failed` accept any reason [728] | yes, READ | `core/claim/_reasons.py:153-154`; narrow the list | OWNER (which reasons each outcome may carry) |
 | 6 | `loom model FILE` on an unreadable file: exit 1, `ERROR:` with no `[code]` [728] | yes, RAN (a mode-000 GGUF: `ERROR: loom model: [Errno 13] Permission denied: ...`, exit 1; the path is the `OSError`'s `repr`, not `quote_source`) | a coded `ERROR:` through `pitloom.messages` (catalogue line, reference, skill quote) | FIX IN OWN PR (catalogue). The refuter adds: a non-model file gives `[model-wrong-format]` with the path through `repr` too |
-| 7 | a 70-byte truncated PyTorch ZIP: field skip only, no `failed` outcome (seen once) [728] | yes, confirmed, RAN; worse: `format_detail` = `raw pickle`, `Basis: measured` (E12) | ZIP magic with `is_zipfile` false gives `failed`/`source-malformed`, no `raw pickle` claim | FIX IN OWN PR. Refuter: CONFIRMED |
+| 7 | a 70-byte truncated PyTorch ZIP: field skip only, no `failed` outcome (seen once) [728] | yes, confirmed, RAN; worse: `format_detail` = `raw pickle`, `Basis: measured` (E12) | ZIP magic with `is_zipfile` false gives `failed`/`source-malformed`, no `raw pickle` claim | FIX IN OWN PR (#733, in review, not merged). Refuter: CONFIRMED |
 | 8 | the sweep CLI silently ignores `--outcome --network`, `--dependencies --network`, `--scratch-inputs` with some modes [721, 728] | yes, READ | `scripts/content_sweep/__main__.py:238-243`; 3 checks (~6 lines); the file is at exactly 500 lines: needs a split or trim | FIX NOW (scripts) |
 | 9 | `legacy_tool_text` splits at the first space [719] | yes, READ | `core/legacy_licence_entry.py:51` `tool.partition(" ")`; `rpartition`, a test | FIX NOW |
 | 10 | one `magika==` tool string outside claims [719] | yes (moved), READ | `assemble/spdx3/_document_files.py:191-196` | LEAVE to step 7.3 (as routed) |
@@ -56,10 +56,10 @@ named.
 
 | # | Item [PR] | Still true (E) | Where now; smallest fix | Verdict (E) |
 | --- | --- | --- | --- | --- |
-| 21 | stale `licenseid==` inside claims outside step 7 [719] | yes, RAN grep: taxonomy `README.md:328`, `asserter-licence.md:149,342,345`, `conflict.md:394`, `examples/originator.md:111-112`, `examples/sbom-tool.md:79` | the space form `licenseid 0.10.0` | FIX NOW |
+| 21 | stale `licenseid==` inside claims outside step 7 [719] | yes, RAN grep: taxonomy `README.md:328`, `asserter-licence.md:149,342,345`, `conflict.md:394`, `examples/originator.md:111-112`, `examples/sbom-tool.md:79` | the space form `licenseid 0.10.0` | FIX NOW. Done in the PR that added this page (claim forms only; the legacy `Method: licenseid_detection` forms keep `==`, as the legacy printer writes) |
 | 22 | `docs/metadata-provenance.md` reason table lacks `entry-unusable` [728] | yes, wider, READ: also `access-denied`, `address-refused` (E4) | table rows | FIX NOW (user docs) |
 | 23 | `talk-outline.md` and `summary.md` status stale; two usefulness slides not in the outline; the README facet table lacks a `Reason` row; Basis "6, closed"; source-outcome text out of `basis.md` | yes, wider (E3) | a status sweep | FIX NOW. The status part is done in the PR that added this page; the slides, the facet row, "6, closed" and the move of the source-outcome text are not |
-| 24 | `wiring-step-9/questions-12-to-18.md` holds Q19 [723] | yes, READ (`:266`) | rename to `questions-12-to-19.md`, fix links | FIX NOW |
+| 24 | `wiring-step-9/questions-12-to-18.md` holds Q19 [723] | yes, READ (`:266`) | rename to `questions-12-to-19.md`, fix links | FIX NOW. Done in the PR that added this page |
 | 25 | when the pages move to `docs/` (9.6) the generated README's link `../../../implementation/...` must change [723] | yes (future) | at 9.6 | LEAVE (9.6) |
 | 26 | the text of PR 715 was 781 characters (over 600) | not checkable offline; the PR is merged | - | LEAVE (nothing to fix after the merge) |
 

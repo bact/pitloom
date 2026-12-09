@@ -91,8 +91,8 @@ after   "version": {"kind": "package-file", "location": "__version__", "method":
 ## Status
 
 Nothing is released; no release before step 9. As on `main` at
-c6f17f99 (2026-12-09); #732 (a placeholder `UNKNOWN` version is no
-candidate, step 8 Q15) is open, not merged. Findings of the combined
+38bd8a32 (2026-12-09); #732 (a project version `UNKNOWN` is never
+written, step 8 Q15) merged after the review's commit c6f17f99. Findings of the combined
 review of that commit:
 [combined-review-2026-12-09](../../implementation/combined-review-2026-12-09/README.md).
 
@@ -105,7 +105,7 @@ review of that commit:
 | Dependencies (5) | typed claims (#693); output in the claim form, in part (#721) | the rest of 5.2, the attribution-text follow-up among it |
 | Remote routes (6) | typed claims (#701); the sweep's offline drivers (#724); output in the claim form, in part (#715) | 6.3 (a Git address's commit and ref) |
 | Licences (7) | typed modules (#676 to #678); the writers typed, same output, but W14, W18, W19 ([typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)) (#709, #719) | 7.2, 7.3 (the output) |
-| Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714); typed records held for a project's name and version (8.1a, #725) and a dependency's version (8.1b, #731), output-neutral | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
+| Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714); typed records held for a project's name and version (8.1a, #725) and a dependency's version (8.1b, #731), output-neutral; a project version `UNKNOWN` never written (Q15, #732) | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
 | Final switch, release 0.26.0 (9) | three renames (#712); old-form report (#716); schema and term-page generator (#723) | the rest of step 9; Q1 to Q18 ruled, Q19 open |
 
 Beside the steps: the manual check compares model facts across wheel

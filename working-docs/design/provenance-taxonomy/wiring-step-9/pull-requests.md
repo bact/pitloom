@@ -13,7 +13,7 @@ See also: [final-switch.md](final-switch.md) (the plan),
 [deferred.md](deferred.md) (D, G and P ids),
 [release-gates.md](release-gates.md) (the gates, by id),
 [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md),
-[questions-12-to-18.md](questions-12-to-18.md) (which question holds up which PR;
+[questions-12-to-19.md](questions-12-to-19.md) (which question holds up which PR;
 the owner ruled Q1 to Q16 on 2026-12-09, nothing is built),
 [pull-requests.md of step 8](../wiring-step-8/pull-requests.md) (the
 step before, and the merge points it lists).

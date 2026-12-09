@@ -208,7 +208,7 @@ written here. The 114:
   version: an older reader skips it with one `INFO:`, and the record is
   still used." A reader holding the old schema would so reject a valid
   newer statement of the same version. Not decided here: open as
-  [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
+  [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-19.md#q19-closed-lists-in-a-published-schema-against-q5).
 - **Markers with no schema**: real SBOMs carry today `conflict/1`
   (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none
   of which has a schema. Not planned for these old forms: step 8 replaces

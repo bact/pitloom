@@ -138,14 +138,14 @@ disagreements as version is; or fix the project-page sentence only.
 step 8 Q14 (a licence over another in one statement) and Q16 (an empty
 stated value as a candidate); Q15's extension to a dependency's version
 and other words (Q15 is ruled for the project's own version; its build,
-#732, is open, not merged). Q17 and Q18 are recorded open on
+#732, merged after the review's commit). Q17 and Q18 are recorded open on
 [questions-17-to-18.md](../../design/provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 
 ## Step 9: final switch and output shape
 
 **Q19 (from the ledger). Closed lists in a published schema against
 Q5.** Options on
-[questions-12-to-18.md](../../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
+[questions-12-to-19.md](../../design/provenance-taxonomy/wiring-step-9/questions-12-to-19.md#q19-closed-lists-in-a-published-schema-against-q5).
 Ledger item 3's schema half (an `agrees` entry with a wrong
 asserter-basis pair passes the schema) waits on it.
 

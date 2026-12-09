@@ -140,6 +140,6 @@ translations of `lower_bound`, `download-timeout`, `lfs-pointer`
 The `env` and `wheel` routes; the Hub and PyPI routes (network); the
 loom library; merge and fragment readers; the HDF5, Keras, PyTorch,
 Safetensors, NumPy and fastText readers' output; the version stand-in
-(the topic of the open #732); whether `split` was ruled as a name; the
+(the topic of #732, not on `main` at c6f17f99; merged since); whether `split` was ruled as a name; the
 design pages outside the ten term pages compared; `docs/` pages other
 than `metadata-provenance*` and `ai-model-formats*`; Windows.

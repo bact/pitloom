@@ -76,8 +76,8 @@ data.
 | ST-2 | a model file (constructed) | the file's bytes, by a content matcher | a media type | yes |
 
 ```text
-ST-1  Source: LICENSE | Kind: linked-document | Container: MiniMaxAI/MiniMax-H3 | Asserter: sbom-tool | Method: matched | Technique: license-text | Tool: licenseid==0.8.4 | Basis: detected
-ST-2  Source: <file> | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: content-type | Tool: magika==<version> | Basis: detected
+ST-1  Source: LICENSE | Kind: linked-document | Container: MiniMaxAI/MiniMax-H3 | Asserter: sbom-tool | Method: matched | Technique: license-text | Tool: licenseid 0.8.4 | Basis: detected
+ST-2  Source: <file> | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: content-type | Tool: magika <version> | Basis: detected
 ```
 
 Notes:

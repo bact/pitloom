@@ -68,7 +68,7 @@ review before each release tag. See
   open); step 6's output change (#715) and sweep (#724), 6.3 (a Git
   address's commit and ref) left; step 7 writers typed, same output
   (#709, #719), output change 7.2, 7.3 left; step 8 typed records 8.1a
-  (#725) and 8.1b (#731), the rest left (#732 open); step 9's schema and
+  (#725) and 8.1b (#731), Q15 for the project's version (#732), the rest left; step 9's schema and
   term-page generator (#723), the rest left. Findings of the combined
   review of that commit, with the owner questions:
   [combined-review-2026-12-09](../implementation/combined-review-2026-12-09/README.md).
