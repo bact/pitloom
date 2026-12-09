@@ -317,6 +317,27 @@ label `Pitloom generator` before PR 3.3; the `hub_dataset_id` row
 for the GGUF route; whether the claim helper is shared with the Hub
 route of step 6.
 
+## Q-d. The dataset page Pitloom builds from a Hub id
+
+Ruled (owner, 2026-12-09, the words "Step 3 Q-d: C"), to the option as
+put: a dataset download URL Pitloom builds from a Hub id the model file
+stores (GGUF `general.dataset.0.repo_url` = `squad` ->
+`https://huggingface.co/datasets/squad`) is no `respelled` change step.
+Its entry: `Source: <file> | Kind: artifact-content | Location: <the
+real key> | Asserter: sbom-tool | Method: synthesized | Technique:
+identifier-composition | Basis: inferred | Written: <the id as
+stored>`, no `Tool`; `respelled` stays for the same value in another
+spelling. `identifier-composition` ("a value built from an identifier
+by a fixed pattern") was ruled earlier the same day (step 6, Q-a).
+A stored value that is already the page's URL is a plain read.
+
+Built in PR 3.3 (717) in part: the technique is registered
+(`core/claim/_techniques.py`); the entry is not, as the check R13
+(`written-form-only`, `core/claim/_check.py`, `_change`) refuses a
+`Written` with no change step other than `form`. The entry stays in
+today's form (`Method: hub_dataset_id`) until the check or the ruling
+is adjusted: reported to the owner.
+
 ## Not checked
 
 - The 26 dropped entries: whether any consumer reads them (the owner's

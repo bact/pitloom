@@ -29,7 +29,7 @@ and PR 3.2 (all but X1 and X2) built, output-neutral, on the branch
 `model-reader-claims-rest`, not merged: the HDF5, Keras, NumPy, PyTorch,
 PT2, fastText and CRFsuite readers do the same, and the sweep has a
 reader of every entry (what was built, what was deferred and the proof:
-[pull-requests.md](pull-requests.md), the two "Built" sections); merged
+[pull-requests-built.md](pull-requests-built.md)); merged
 since as PR 706. PR 3.3, the output change, built on the branch
 `model-readers-claim-form-2`, not merged (what changed, the sweep, what
 was left: [output-change.md](output-change.md)). PR 3.4 and PR 3.5 are

@@ -160,6 +160,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
+| `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Old values that need no technique, because another facet already says it:
@@ -173,7 +174,7 @@ Old values that need no technique, because another facet already says it:
 | `repository_owner` | `read`, `Location: repository owner`, on a `registry` source |
 | `tensor_element_sum` on the Hub route | `read`: the Hub states the total (`Asserter: other-party`, `Basis: detected`) |
 | `licenseid_resolution` | `Written` and `Change` ([change.md](change.md)), with `Tool` |
-| `hub_dataset_id` for a location (on `main`) | `read`, with `Written` and `Change: respelled` ([change.md](change.md), ruled 2026-11-23) |
+| `hub_dataset_id` for a location (on `main`) | ~~`read`, with `Written` and `Change: respelled` ([change.md](change.md), ruled 2026-11-23)~~ superseded (owner, 2026-12-09, step 3 Q-d: C): `synthesized`, `identifier-composition`, `Basis: inferred`, `Written` the id as stored, no `Tool` ([wiring-step-3/questions.md](wiring-step-3/questions.md)) |
 | `latest-release`, `running-environment` | `Rule` ([conflict.md](conflict.md)) |
 
 `caller-frame` drops the embedded tool and function: `Tool: pitloom.loom`,
