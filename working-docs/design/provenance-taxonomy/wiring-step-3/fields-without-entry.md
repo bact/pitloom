@@ -35,7 +35,7 @@ were checked key by key.
 | `verifiedUsing` | 27 | 27 | computed from the bytes | the hash default `verified_using`; it names `ai-model` among its element kinds (O-13, O-16) |
 | `ai_typeOfModel` | 5 ONNX of 5 | 5 | `"neural network"` unless a node uses an ONNX-ML operator (`onnx.py:246`, `_onnx_type_of_model`) | ruled 2026-12-09: the constant goes; the type only when observed, from an `ai.onnx.ml` operator, with a claim ([claims.md](claims.md), O12) |
 
-After PR 3.5 (built, not merged) the 5 ONNX fixtures have no
+After PR 3.5 (merged, #726) the 5 ONNX fixtures have no
 `ai_typeOfModel` (none uses `ai.onnx.ml`), so the third row has no case
 left in the corpus; the new fixture `linear-classifier-ml.onnx` has the
 type with its claim. The

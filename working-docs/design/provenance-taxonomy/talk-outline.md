@@ -21,8 +21,8 @@ tag; the benchmark SBOM-MinBench has releases 0.1 (640 entries) and 0.2
 (5,773 subjects): 2a uses only 0.2, 2b only 0.1. Backups B1 to B8 are
 for questions. The talk goes from the problems Pitloom met to three
 real cases: input, decision, output, each copied from a named page or
-fixture. Status: `origin/main` at 5bbe9e59 (2026-12-09); nothing is
-released; "in review" is an open pull request. "Cut" or "wrapped" marks
+fixture. Status: `origin/main` at c6f17f99 (2026-12-09); nothing is
+released; no PR of the areas below is in review. "Cut" or "wrapped" marks
 a block cut with `...` or broken into lines; the full text is on the
 named page.
 
@@ -326,20 +326,20 @@ Time: 1 min (1.5 without slide 2b)
 2. Absent is silent; a source tried and not read leaves a record.
 3. Closed lists; a released term is never renamed or reused.
 
-- **On `main`**: content facts, model-file outcomes, project metadata
-  output; typed claims in the other areas; the typed conflict record.
-- **In review**: output of model readers, dependencies, remote routes;
-  the other licence writers.
+- **On `main`**: output of content facts, model files, project metadata,
+  dependencies, remote routes (the last two in part); typed licence
+  writers; typed conflict records, not written yet.
+- **Left**: a Git address's commit and ref; the attribution text.
 - **Ruled, not built**: licence output, conflict records in SBOMs, the
   reason class, the final switch, release 0.26.0.
 
 Notes: Three principles carry the model. One question per facet.
 Absence is silent, but a source we tried leaves a record. Closed lists:
 after the release, a term is never renamed or reused. Now the status.
-On main, three areas write the new form: content facts, the outcomes of
-model files, and project metadata. The other areas build typed claims
-but still print the old words. In review: the output of model readers,
-dependencies and remote routes, and the rest of the licence writers.
+On main, five areas write the new form: content facts, model files,
+project metadata, dependencies and remote routes, the last two in part.
+Licences and conflicts build typed claims but still print the old words.
+Left in those areas: a Git address's commit and the attribution text.
 Decided, not built: licence output, the conflict record in SBOMs, the
 reason class, and the final switch. Nothing is released yet. Thank you.
 
@@ -405,25 +405,24 @@ summary.md, "Design principles".
 
 ## Backup slide B4: Status by step
 
-| Area (step) | On `main` | In review | Ruled, not built |
-| --- | --- | --- | --- |
-| Content facts, run record (2) | claim form | - | - |
-| Source outcomes (2.4) | a refused model file | - | other areas |
-| Model readers (3) | typed claims, same output | output (#717) | 3.4, 3.5 |
-| Project metadata (4) | output in the claim form (#707) | - | - |
-| Dependencies (5) | typed claims, same output | output (#721) | the rest of 5.2 |
-| Remote routes (6) | typed claims, same output | output (#715) | 6.0, 6.3 |
-| Licences (7) | typed modules; 7 of 15 writers typed | the other writers (#719) | output (7.2, 7.3) |
-| Conflict, other records (8) | escape; `unification/2`; typed `conflict/2`, not written | - | `conflict/2` in SBOMs |
-| Final switch, release (9) | three renames; old-form report | - | the switch; 0.26.0 |
+| Area (step) | On `main` | Ruled, not built |
+| --- | --- | --- |
+| Content facts, run record (2) | claim form | - |
+| Source outcomes (2.4) | model files; a lock entry; the Hub route | other areas |
+| Model readers (3) | output (#717, #726, #728) | - |
+| Project metadata (4) | output in the claim form (#707) | - |
+| Dependencies (5) | output, in part (#721) | the rest of 5.2 |
+| Remote routes (6) | sweep drivers (#724); output, in part (#715) | 6.3 |
+| Licences (7) | typed writers, same output (#709, #719) | output (7.2, 7.3) |
+| Conflict, other records (8) | escape; `unification/2`; typed `conflict/2`, typed records (#725, #731), not written | `conflict/2` in SBOMs |
+| Final switch, release (9) | three renames; old-form report; schema generator (#723) | the switch; 0.26.0 |
 
 Notes: "Typed claims, same output" means the code builds claims in the
-new model, but the SBOM still shows the old words. The remote routes
-change waits for an offline sweep, a mutation pass and manual checks
-before it merges. Step 9 is the final switch: the old form goes, every
-version number restarts at 1, and release 0.26.0 is cut. All eighteen
-step 9 questions are answered: Q1 to Q16 on main, Q17 and Q18 recorded
-in PR 715. A report counts what still uses the old form: 680
+new model, but the SBOM still shows the old words. Licences and the
+conflict record are the areas still at that stage. Step 9 is the final
+switch: the old form goes, every version number restarts at 1, and
+release 0.26.0 is cut. Eighteen step 9 questions are answered, Q1 to
+Q18; Q19 is open. A report counts what still uses the old form: 680
 references on main at a4b5c845 (PR 716). Source: summary.md, "Status".
 
 ## Backup slide B5: Where it sits in SPDX 3
@@ -474,7 +473,7 @@ model"; basis.md, "The name"; conflict.md, "Reserved: stage".
 
 ## Backup slide B8: Example D: a value the user typed
 
-Ruled 2026-12-09; in review (PR 715), not on `main`. A Hub model with
+Ruled 2026-12-09; on `main` since #715. A Hub model with
 no API answer: its name is the id the user typed.
 
 ```text
@@ -486,7 +485,7 @@ the user typed. That is a claim too: the SBOM author's, from Pitloom's
 own configuration, kind `config`. Through the library the kind is
 `caller` and the source is the calling script. This text is from the
 tests of PR 715 (a fixture model, `acme/model`), not from a corpus run.
-Source: wiring-step-6/claim-form-report.md on the branch of PR 715.
+Source: wiring-step-6/claim-form-report.md (#715).
 
 ## Not checked
 
@@ -497,4 +496,4 @@ Source: wiring-step-6/claim-form-report.md on the branch of PR 715.
 - Backup B1: the strings of the README worked examples are illustrations.
 - Slide 5's two-file case and slide 7's case are scratch inputs, not in
   the repository; their pages give the output, not the input files.
-- Open PRs 715, 717, 719, 721: status as their branches show it.
+- Status: as `git log` on `main` at c6f17f99 shows it.

@@ -76,13 +76,21 @@ replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabul
 
 **Status:** agreed as a whole on 2026-11-23 (stage (c): the taxonomies as
 design documents; drafted from 2026-11-14). "Draft" in the status line of
-another page of this folder is from before that day. The output is in the
-claim form in two areas only, on `main` at c25f7dd1: content facts (PR 2.3b,
-#694) and the source outcomes of model files (PR 2.4, #705); every other area
-still writes the old vocabulary (project metadata, dependencies, remote
-routes, licences, conflicts, enrichment), until its wiring step
-([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) holds the
-step table; [wiring-step-2/flip.md](wiring-step-2/flip.md) the flip). Ten
+another page of this folder is from before that day. On `main` at
+c6f17f99 (2026-12-09) the output is in the claim form for content facts
+(#694) and source outcomes (#705, #728), model readers (#717, #726,
+#728), project metadata (#707), dependencies (#721, in part; the
+attribution-text follow-up open) and the remote routes (#715, in part;
+6.3, a Git address's commit and ref, left). Licence writers are typed, same
+output, but three (#709, #719; the output change 7.2, 7.3 left); conflicts on a
+project's name and version (#725) and on a dependency's version (#731)
+are held as typed records and still written as `conflict/1`; enrichment
+is in the old form. Of step 9: three renames (#712), the old-form report
+(#716) and the schema and term-page generator (#723). Nothing is
+released; no release before step 9
+([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) holds
+the step table; [wiring-step-2/flip.md](wiring-step-2/flip.md) the flip;
+[summary.md](summary.md#status) the status table). Ten
 rulings of 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).
 
@@ -225,8 +233,10 @@ mapping targets; none is written into an SBOM.
    JSON records. Python attributes are renamed only where a key is taken
    from the attribute name; config keys, CLI flags and stdout keys stay.
    Each key changes in its own area's output-change PR, so keys of areas
-   not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
-   `fields/1` keep their spelling until then. The ruling as recorded:
+   not yet flipped and of `fields/1` keep their spelling until then
+   (`properties.*`, `hyperparameters.*` and `authors` are singular in the
+   SBOM since #707, #717 and #721; the loom library's fragment writer still
+   writes `hyperparameters.`, `_loom_caller.py`, planned in step 9 PR 9.1a). The ruling as recorded:
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
    singular". A value's kebab-case is checked in the code (problem
    `vocabulary-not-kebab`). The code's two slot constants

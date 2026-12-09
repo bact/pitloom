@@ -62,28 +62,26 @@ review before each release tag. See
 
 - [ ] **Provenance taxonomy, first** (the claim model: design agreed, wired
   area by area in steps 2 to 9, no release from `main` in between). On
-  `main`: step 2 PR 2.0 to 2.4 (#679 to #683, #694: content facts in the
-  claim form, a run record in every SBOM; #705: source outcomes for model
-  files), step 4 PR 4.1 (#691) and step 5
-  PR 5.1 (#693), both with no change of output, tests for the run-record
-  paths (#697), step 3 PR 3.0 in part and 3.1 (#699), step 6 PR 6.1 (#701,
-  no change of output), the display escape
-  of a conflict record (#702), the plans and owner answers of steps 3 to
-  7 (docs PRs among #684 to #696), the plan of step 8 (#700) with its
-  answers (#708), `unification/2` (#703) and the plan of step 9 (#704)
-  with its answers (#710). Not on
-  `main`: the rest of step 3; the rest of step 6 (PR 6.0, 6.2, 6.3); any
-  PR of step 7; step 4 PR 4.2; the output change of step 5; the rest of
-  step 8; step 9. The model on one page:
+  `main` (c6f17f99, 2026-12-09): steps 2 and 4 done; step 3 done (#717
+  claim form, #726 type only when observed, #728 limits and failures);
+  step 5's output change in part (#721; the attribution-text follow-up
+  open); step 6's output change (#715) and sweep (#724), 6.3 (a Git
+  address's commit and ref) left; step 7 writers typed, same output
+  (#709, #719), output change 7.2, 7.3 left; step 8 typed records 8.1a
+  (#725) and 8.1b (#731), the rest left (#732 open); step 9's schema and
+  term-page generator (#723), the rest left. Findings of the combined
+  review of that commit, with the owner questions:
+  [combined-review-2026-12-09](../implementation/combined-review-2026-12-09/README.md).
+  The model on one page:
   [summary.md](provenance-taxonomy/summary.md). Start from
   [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
   (the step table), then
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
-- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
-- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions, all ruled 2026-12-09, none built; 56 items measured).
+- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 open; built: #712, #716, #723; 56 items measured).
   See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).

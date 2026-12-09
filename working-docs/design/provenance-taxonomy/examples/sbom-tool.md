@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -153,14 +153,17 @@ No value: not safe or not possible to read, and no party states it.
 | SN-2 | `black-forest-labs/FLUX.1-dev`, `ae.safetensors` | gated repository; the fetch is refused, HTTP 401 | parameter count, hash | no: `download-network-failed` has no writer |
 
 ```text
-SN-1  Source: model.onnx | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-cap
+SN-1  Source: model.onnx | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-model-extract-size
 SN-2  Source: ae.safetensors | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: download-network-failed
 ```
 
 Notes:
 
 - **SN-1** is the same repository as SM-3: one file measured, its sibling
-  not. The claim is per file.
+  not. The claim is per file. Its reason is read as that of the model
+  read cap, `max-model-extract-bytes` (`over-model-extract-size`); the bare
+  `over-cap` of the first draft is no registered reason, and the checker
+  refuses it (`reason-unknown`, checked 2026-12-09).
 - **SN-2**: `download-network-failed` says "the fetch was refused or
   broke". A refusal of access is neither a fault nor a cap; a reader of the SBOM
   can act on it (ask for access). A code of its own (`access-denied`)

@@ -90,19 +90,26 @@ after   "version": {"kind": "package-file", "location": "__version__", "method":
 
 ## Status
 
-Nothing is released; no release before step 9. In review: an open PR.
+Nothing is released; no release before step 9. As on `main` at
+c6f17f99 (2026-12-09); #732 (a placeholder `UNKNOWN` version is no
+candidate, step 8 Q15) is open, not merged. Findings of the combined
+review of that commit:
+[combined-review-2026-12-09](../../implementation/combined-review-2026-12-09/README.md).
 
-| Area (step) | On `main` | In review | Ruled, not built |
-| --- | --- | --- | --- |
-| Content facts, run record (2) | claim form (#679 to #683, #694) | - | - |
-| Source outcomes (2.4) | a refused model file (#705) | - | the other areas' |
-| Model readers (3) | typed claims, same output (#699, #706) | output (#717) | 3.4, 3.5 |
-| Project metadata (4) | output in the claim form (#691, #707) | - | - |
-| Dependencies (5) | typed claims, same output (#693) | output (#721) | the rest of 5.2 |
-| Remote routes (6) | typed claims, same output (#701) | output (#715) | 6.0 (the sweep), 6.3 |
-| Licences (7) | typed modules (#676 to #678); 7 of 15 writers typed, same output (#709) | the other writers, same output (#719) | 7.2, 7.3 (the output) |
-| Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714) | - | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
-| Final switch, release 0.26.0 (9) | three renames (#712); old-form report, 680 references (#716) | - | Q1 to Q16; Q17, Q18 (recorded in PR 715) |
+| Area (step) | On `main` | Ruled, not built |
+| --- | --- | --- |
+| Content facts, run record (2) | claim form (#679 to #683, #694) | - |
+| Source outcomes (2.4) | a refused model file (#705); a model's limits and failures (#728); a lock entry `partial` (#721); the Hub route (#715) | the other areas' |
+| Model readers (3) | typed claims (#699, #706); output in the claim form (#717); the type only when observed (#726); limits and failures (#728) | - |
+| Project metadata (4) | output in the claim form (#691, #707) | - |
+| Dependencies (5) | typed claims (#693); output in the claim form, in part (#721) | the rest of 5.2, the attribution-text follow-up among it |
+| Remote routes (6) | typed claims (#701); the sweep's offline drivers (#724); output in the claim form, in part (#715) | 6.3 (a Git address's commit and ref) |
+| Licences (7) | typed modules (#676 to #678); the writers typed, same output, but W14, W18, W19 ([typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)) (#709, #719) | 7.2, 7.3 (the output) |
+| Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714); typed records held for a project's name and version (8.1a, #725) and a dependency's version (8.1b, #731), output-neutral | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
+| Final switch, release 0.26.0 (9) | three renames (#712); old-form report (#716); schema and term-page generator (#723) | the rest of step 9; Q1 to Q18 ruled, Q19 open |
+
+Beside the steps: the manual check compares model facts across wheel
+routes (#729); flaky-test fixes (#727, #730).
 
 Open: the owner's pass over the "taken" names of the ledger (step 9 Q6;
 no ledger yet); the code of the tool-version warning and a check before

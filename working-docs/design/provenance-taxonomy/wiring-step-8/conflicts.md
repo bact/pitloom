@@ -30,7 +30,9 @@ The twelve are ruled (owner,
 display escape of today's record (#702), `unification/2` (#703) and
 the typed side of `conflict/2` (its printer, parser, checks and slot
 words: [pull-requests.md](pull-requests.md), row 8.0a; no writer
-calls it); every other ruling here is "ruled, not built".
+calls it), and the typed records held, output-neutral, for project
+metadata (8.1a in part, #725) and a dependency's version (8.1b, #731);
+every other ruling here is "ruled, not built".
 Written on `main` at 6aa8df83 (the runs); line numbers read again on
 c0b35115. Each statement is marked: **measured** (run here, offline,
 how is said), **read** (in the code, `file:line`
