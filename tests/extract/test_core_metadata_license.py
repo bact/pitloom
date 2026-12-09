@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for :func:`pitloom.extract._core_metadata.core_metadata_license_with_source`,
+"""Tests for
+:func:`pitloom.extract._core_metadata_license.core_metadata_license_with_source`,
 the one licence-header rule shared by the sdist, wheel, installed-project
 and installed-dependency readers.
 """
@@ -29,11 +30,12 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata import (
     archive_metadata_source,
-    core_metadata_license_with_source,
     first_license,
     folder_metadata_source,
     license_or_classifier,
 )
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
@@ -95,7 +97,9 @@ def _msg(extra: str) -> email.message.Message:
 )
 def test_core_metadata_license_is_tri_state(extra: str, expected: str | None) -> None:
     """Absent is ``None``; declared-but-empty is ``""``, not ``None``."""
-    assert core_metadata_license_with_source(_msg(extra), "s")[0] == expected
+    assert (
+        core_metadata_license_with_source(_msg(extra), file_origin("s"))[0] == expected
+    )
 
 
 @pytest.mark.parametrize(("extra", "expected"), _CASES)

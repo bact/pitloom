@@ -107,6 +107,7 @@ from pitloom.extract.project._poetry_fields import (
 from pitloom.extract.project._pyproject_fields import (
     PYPROJECT,
     pyproject_entry,
+    pyproject_licence_entry,
     pyproject_urls_entry,
 )
 from pitloom.messages import CodedValueError
@@ -367,9 +368,7 @@ def _resolve_poetry_license(
     license_name = (poetry.get("license") or "").strip() or None
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
-        resolved.provenance["license"] = (
-            "Source: pyproject.toml | Field: tool.poetry.license"
-        )
+        resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
     apply_in_package_license_files(resolved, read_license_members(project_dir))
     return resolved
 

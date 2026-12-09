@@ -162,6 +162,7 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
             {
                 "the element's own text",
                 "a text or file table of the manifest",
+                "a text or file table as a build backend resolved it",
                 "any other text",
             },
         ),

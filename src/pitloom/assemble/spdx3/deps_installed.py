@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3.deps_originator import (
     _resolve_author_or_maintainer,
     _resolve_metadata_url,
     dependency_author_claim,
+    dependency_licence_origin,
 )
 from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
@@ -51,7 +52,7 @@ from pitloom.core.provenance import (
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._core_metadata import core_metadata_license_with_source
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract.lock.common import is_same_version, single_exact_pin
 from pitloom.messages import emit
@@ -465,8 +466,8 @@ def _enrich_from_installed(
         dep_package.software_copyrightText = copyright_text
         filled.add("copyright")
 
-    source = package_provenance_source(installed_source, dep_name)
-    license_id, provenance = core_metadata_license_with_source(pkg_meta, source)
+    origin = dependency_licence_origin(installed_source, dep_name)
+    license_id, provenance = core_metadata_license_with_source(pkg_meta, origin)
     license_id, provenance, other = with_dist_license_files(
         dep_name, pkg_meta, (license_id, provenance), installed_source
     )
