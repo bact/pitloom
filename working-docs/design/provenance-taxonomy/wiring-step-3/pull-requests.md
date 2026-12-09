@@ -226,6 +226,15 @@ yet (the locations and the tool are first written at PR 3.3).
 | 3 | a PT2 member's location | the member path | with the archive's root folder (`<root>/extra/license`): the name the archive lists, not the path below the root |
 | 4 | N2's location | not ruled | `header/version[bytes 6-7]`: the bracketed part says which bytes, as the header has no named field; `header/version` alone is the other choice |
 
+Owner's rulings of 2026-12-09 (ruled, not built; they bind step 3's output change, not PR 706):
+
+| # | Ruling |
+|---|---|
+| 1 | A: the space form `<name> <version>` for every tool (`fickling 0.1.3`, later `licenseid 0.10.1`). Owner: "A for now. we may revisit this in the future, using a more standardized way to express version - for example, VERS from ECMA" (a revisit, not planned) |
+| 2 | A: the pointer is the real path in the file, `#/graph_module/signature/input_specs`; the ruled example path was an illustration, the notation is the ruling |
+| 3 | A: a PT2 member's location is the full member name as the ZIP lists it, root folder included |
+| 4 | A, with a general rule: a fixed-offset binary field is written `<part>/<label>[bytes a-b]`, bytes counted from 0, inclusive (so `header/version[bytes 6-7]`) |
+
 Deferred, with the reason:
 
 | Site | What | Why | To |
