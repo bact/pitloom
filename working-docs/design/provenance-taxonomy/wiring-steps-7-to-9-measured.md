@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -103,7 +103,9 @@ not use a row's pattern, nor the older spellings a technique lists.
 
 The classes of reasons ([reason.md](reason.md)): fault, limit, policy,
 denied, reference, not able. The page calls the class names
-provisional; a class is not written in the SBOM, only the reason.
+provisional. (Measured then: a class is not written in the SBOM, only
+the reason. Ruled 2026-12-09, step 9 Q12: the class is written; not
+built.)
 
 ## A second look at conflicts and licences
 

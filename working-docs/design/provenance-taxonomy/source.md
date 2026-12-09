@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -130,6 +130,13 @@ No kind for "Pitloom made it up": such a claim has no source. It has
    row). One thing this does not decide: whether Pitloom itself
    fetches a linked document (code stage; a URL taken from a card
    is chosen by whoever wrote the card).
+
+10. **A file's own header is `artifact-content`; a package's claim read
+   from a file is `package-file`** (ruled 2026-12-09, step 9, Q2 c). An
+   entry read from a file's header for that file's own element is
+   `artifact-content`; `package-file` holds a header tag only where a
+   package's claim is read from it. This settles the two rows of the
+   table above.
 
 ## A source that can change (rules A to D ruled 2026-11-23)
 
@@ -413,25 +420,6 @@ up.
 3. Ruling C7: the four stand-ins are ruled; to confirm by a trace
    that each reaches the SBOM ([method.md](method.md), "Stand-ins").
 
-## Mappings (loose)
+## Mappings
 
-| Part | PROV-O | PAV | Wikidata | CycloneDX |
-| --- | --- | --- | --- | --- |
-| source | `prov:wasDerivedFrom` (the entity read; not `prov:hadPrimarySource`, since a source may be a relay) | `pav:retrievedFrom` | P248 stated in | `evidence.occurrences[].location` |
-| `registry`, `environment` relaying the originator | `prov:wasQuotedFrom` | `pav:importedFrom` | P248 with P813 retrieved | - |
-| location | - | - | P958 section, verse, paragraph, or clause | `occurrences[].symbol` |
-
-PROV-O has a term for the location too: `prov:atLocation`, whose
-`prov:Location` may be "a non-geographic place such as a directory, row,
-or column". The table's first row is the short form; in full, the source
-is what Pitloom's act `prov:used`, and the recorded value is derived from
-a statement inside it ([alignment.md](alignment.md)).
-
-A quotation in PROV-O is "the repeat of (some or all of) an entity, such
-as text or image, by someone who may or may not be its original author".
-It holds twice: between the value Pitloom copied unchanged and the
-statement in the source, and, for a relay, between the registry's record
-and the originator's own metadata. The second hop is what the kinds
-`registry` and `environment` stand for; it is not recorded. SIO's `has
-source` ("another entity from which it stems") is a loose match for the
-facet, and its `quote` for a relayed value.
+Moved to [source-mappings.md](source-mappings.md) (a size split).

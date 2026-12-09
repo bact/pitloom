@@ -37,7 +37,7 @@ and this project adheres to
   run, records why as a source outcome in its provenance ([#705])
 - Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
   (`ROLE=`) to `describes` (`DESCRIBES=`); `--content-type-method` (flag, Action
-  input) to `--content-type-detector` ([#NNN])
+  input) to `--content-type-detector` ([#712])
 
 ### Fixed
 
@@ -51,6 +51,7 @@ and this project adheres to
 [#702]: https://github.com/bact/pitloom/pull/702
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
+[#712]: https://github.com/bact/pitloom/pull/712
 
 ## [0.25.2] - 2026-12-03
 
