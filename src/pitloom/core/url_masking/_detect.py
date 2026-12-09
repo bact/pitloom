@@ -67,15 +67,28 @@ def find_url_credentials(
     SBOM; else it is a credential, as in a namespace. With *embedded*, for
     an identifier Pitloom stores (an ID registry key, id or namespace),
     never prose, a URL or an access token anywhere in *text* is read too
-    (``urn:x:https://u:p@h``). The time is linear in *text*."""
+    (``urn:x:https://u:p@h``). The time is linear in *text*, but for one
+    search of *text* (in C) per distinct view found (a token, a decoded
+    value)."""
     found: dict[Finding, None] = {}
     # One view holds many hits (a URL with many secret parameters): each
-    # view is masked once.
+    # view is masked once, and the whole text at most once.
     masked: dict[str, str] = {}
+    masked_text: list[str] = []
+    # The hits of one view share its string, and another read (the embedded
+    # one) makes an equal string: a hit is passed over when one before it
+    # had its kind, weakness and the very same strings, as comparing two
+    # equal strings, as long as the text, per hit would be quadratic.
+    seen: set[tuple[str, bool, int, int]] = set()
     # A value read once normalised (a format character or an enclosing pair
     # dropped) is held as written; what is shown is masked as read.
     whole = text if normalised(text) != text.strip() else None
     for hit in iter_hits(text, scp=scp, account=account, embedded=embedded):
+        # The hits are held by the list iterated, so no id is reused.
+        same = (hit.kind, hit.weak, id(hit.view), id(hit.shown))
+        if same in seen:
+            continue
+        seen.add(same)
         shown = hit.shown
         if shown is None:
             # A view a decode or a normalisation made is masked as the
@@ -84,11 +97,20 @@ def find_url_credentials(
             # ``u:S3/CRET@h``, no user information).
             shown = masked.get(hit.view)
             if shown is None:
-                source = hit.view if hit.view in text else text
-                shown = masked[hit.view] = masked_given_path(source)
+                shown = masked[hit.view] = _masked_view(hit.view, text, masked_text)
         view = hit.view if whole is None else whole
         found.setdefault(Finding(hit.kind, view, shown, hit.weak))
     return tuple(found)
+
+
+def _masked_view(view: str, text: str, masked_text: list[str]) -> str:
+    """*view* masked alone when it is in *text*, else *text* masked, once:
+    *masked_text* holds it after the first."""
+    if view in text:
+        return masked_given_path(view)
+    if not masked_text:
+        masked_text.append(masked_given_path(text))
+    return masked_text[0]
 
 
 def holds_url_credentials(

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-24
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -302,3 +302,18 @@ that hides or causes the failure it is meant to catch.
 - **Mark only the tests that touch files `platform`, not a whole slow
   module.** Marking `test_license_detection_corpus.py` added 41 tests of about
   1 s each to every Windows and macOS PR leg; #563 narrowed it to the Hub test.
+
+## From the credential-detector timing fix (2026-12)
+
+- **A ratio check at small sizes passes a step that turns super-linear above
+  them.** `find_url_credentials(..., embedded=True)` compared, per hit, two
+  equal views as long as the text (a C `memcmp`, in a `dict` lookup and a
+  dataclass `__eq__`): `"https://h/x?" + "token=a&" * (n // 8)` took
+  0.14 / 0.85 / 6.8 s at 64 KiB / 256 KiB / 1 MiB and over 40 s at 4 MiB
+  (1.5 s at 1 MiB without `embedded`). `tests/_linear_time.py` sized the
+  short text by the clock to about 4 KiB, where that part was under a quarter
+  of the linear part, so the ratio stayed under 64. A check that must see a
+  fast quadratic part starts larger (`first=`) and, for a compare of equal
+  strings, uses four-byte characters: at 64 KiB the base gave a ratio of 131
+  or ran out of the budget. A per-hit Python call made over the whole text
+  (the masker, once per decoded value) showed at 1 KiB already (ratio 250).

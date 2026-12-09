@@ -272,6 +272,10 @@ _COVERED = _measured()
 #: A secret at each decode depth to five, then one deeper: every round of
 #: the masker shows one, so what is still encoded is hidden.
 _DECOYS = "".join(f"p{depth}={encoded('/x?token=1', depth)}&" for depth in range(1, 7))
+#: A character outside the Basic Multilingual Plane: a text holding one is
+#: stored with four bytes a character, so a compare of two equal texts in C
+#: takes four times as long (:data:`_FIRST_AT`).
+_WIDE = "\U0001f600"
 #: Each adversarial shape, at about *n* characters. Every shape that once
 #: found a quadratic scan is kept (white space for the requirement pattern,
 #: ``,a:b@cc:d`` scp runs, many ``?``, one-slash schemes, a deep PURL).
@@ -280,7 +284,7 @@ _SHAPES: dict[str, Callable[[int], str]] = {
     "late-at": lambda n: "https://u:" + "a" * n + "@",
     "wide": lambda n: "s3:/" * (n // 8) + "ab:\\" * (n // 8),
     "many-marks": lambda n: "https://h/x?q=" + "1?" * (n // 2),
-    "many-secrets": lambda n: "https://h/x?" + "token=a&" * (n // 8),
+    "many-secrets": lambda n: f"https://h/{_WIDE}?" + "token=a&" * (n // 8),
     "purl-deep": lambda n: "pkg:generic/x?u=" + "%25" * (n // 3),
     "purl-many": lambda n: "pkg:generic/x?" + "u=https%3A%2F%2F&" * (n // 17),
     "tokens": lambda n: "ghp_" * (n // 8) + "hf_" + "a" * (n // 2),
@@ -296,7 +300,7 @@ _SHAPES: dict[str, Callable[[int], str]] = {
     "format": lambda n: "\u200b" * (n // 2) + "https://u:p@h" + "\ufeff" * (n // 2),
     "enclosed": lambda n: "<" * (n // 2) + "https://h" + ">" * (n // 2),
     "semicolons": lambda n: "https://h/x?token=" + ";" * n + "&a=1",
-    "path-parameters": lambda n: "https://h/x" + ";sid=a" * (n // 6),
+    "path-parameters": lambda n: f"https://h/{_WIDE}" + ";sid=a" * (n // 6),
     "tabs": lambda n: "https://u:" + "\t" * (n // 2) + "@" + "\t@" * (n // 4),
     "openai": lambda n: "sk-proj-" + "a" * n + "T3BlbkFJ",
     "embedded": lambda n: "urn:x:" + "s3:/a" * (n // 5),
@@ -306,6 +310,11 @@ _SHAPES: dict[str, Callable[[int], str]] = {
     "fragment-deep": lambda n: "https://h/x#" + "%253F%253D" * (n // 10),
     "break-password": lambda n: "https://u:?" + "a" * n + "@h" + "?x@" * (n // 3),
     "query-relative": lambda n: "https://h/?n=" + "%2Fx%3Ftoken%3D" * (n // 15),
+    # Each value decoded is searched for in the text, a pass in C per
+    # value: 16 s at 1 MiB, under the bound at the sizes timed here.
+    "decoded-values": lambda n: (
+        "https://h/?" + "".join(f"a=%2Fx{i}%3Ftoken%3D1&" for i in range(n // 26))
+    ),
     "query-marks": lambda n: "https://h/?n=" + "%3Fq%3D1" * (n // 8),
     "deep-segments": lambda n: "https://h/?" + "a=%25252525252541&" * (n // 18),
     "decoys": lambda n: "https://h/?" + _DECOYS * (n // len(_DECOYS)),
@@ -338,6 +347,12 @@ def _views(text: str) -> None:
 #: The first size of the short text, and the most it grows to.
 _FIRST = 1 << 10
 _LAST = 1 << 20
+#: The (shape, view index) pairs whose short text starts larger: the
+#: identifier view once compared, per hit, two equal views as long as the
+#: text, in C, too small a share at a few KiB to lift the ratio over the
+#: bound (6.8 s at 1 MiB, 1.5 s without *embedded*); from 64 KiB of
+#: four-byte characters on it is not.
+_FIRST_AT = {("many-secrets", 3): 1 << 16, ("path-parameters", 3): 1 << 16}
 #: The (shape, view index) pairs whose scan is in C and stays under the
 #: floor even at 1 MiB: their check is only that the 16 MiB run takes under
 #: 320 ms; every other pair must be timed (tests/_linear_time.py).
@@ -357,10 +372,11 @@ _UNDER_THE_FLOOR = frozenset(
 def test_each_view_is_linear(name: str) -> None:
     """For each view, 16 times the text takes about 16 times as long,
     never 256 (a quadratic scan), the short text sized by the clock from
-    1 KiB up (tests/_linear_time.py)."""
+    1 KiB up, or 64 KiB (:data:`_FIRST_AT`; tests/_linear_time.py)."""
     for index, view in enumerate(_VIEWS):
         floor_ok = (name, index) in _UNDER_THE_FLOOR
-        assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST, floor_ok=floor_ok)
+        first = _FIRST_AT.get((name, index), _FIRST)
+        assert_linear_time(view, _SHAPES[name], _LAST, first=first, floor_ok=floor_ok)
 
 
 @pytest.mark.skipif(_COVERED, reason="a coverage tracer slows the scan many times")

@@ -113,6 +113,8 @@ and this project adheres to
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+- The credential check of an id, registry key, namespace or URL no longer
+  slows quadratically on a value with many secret or encoded parameters ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
