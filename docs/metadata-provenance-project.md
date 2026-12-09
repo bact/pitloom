@@ -159,17 +159,20 @@ stand-in mark is always kept.
 A conflict record on a project field names each candidate's source by its
 claim string (`Source: setup.py | Kind: manifest | Location: version | ...`).
 
-A version stated as `UNKNOWN` (exactly, in upper case) states none, in
+A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
+space is stripped) states none, in
 every format: `setup.py`, `setup.cfg`, `[tool.poetry]`, an `.egg-info` or
 `.dist-info` beside the project, an sdist's `PKG-INFO` or `[project]`
 table, a wheel's `METADATA`. Another source's version is written, with
 no conflict record and no message. With none, the main package has no
 `software_packageVersion` and no `software_packageUrl` at all (not one
-without a version part), and one `INFO:` names the first file
+without a version part), and one `INFO:` names the first file, once
+per process
 ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
 A wheel's file name and `.dist-info` folder keep the word: `embed-wheel`
 puts the SBOM in that folder, and `verify-wheel` reports the version as
-not cross-checked, as before.
+not cross-checked (`wheel-sbom-unusable`), naming the wheel's
+`UNKNOWN` as no PEP 440 version.
 
 Any other stated version is written as stated, `0.0.0` and `unknown`
 included. The PURL is not checked against PEP 440: it is left out only

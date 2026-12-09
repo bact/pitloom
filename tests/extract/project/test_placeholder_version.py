@@ -32,8 +32,10 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3._document_main_package import _say_version_placeholder
+from pitloom.assemble.spdx3 import build
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.document import DocumentModel
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import read_installed_metadata
@@ -121,20 +123,25 @@ def test_the_cli_says_once_that_no_version_is_written(
     assert captured.err.splitlines() == _info_lines(captured.err)
 
 
-def test_the_line_names_a_file_on_one_line(
+def test_the_line_names_a_file_on_one_line_once_per_process(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Two documents built in one process: one line (``log_once``), its
+    file name on one line."""
+    project = ProjectMetadata(name="p", version_placeholder_files=("a\nb/setup.py",))
+    created = CreationMetadata(creation_datetime=_CREATED)
     with caplog.at_level(logging.INFO):
         for _ in range(2):
-            _say_version_placeholder("a\nb/setup.py")
+            build(DocumentModel(project=project, creation_metadata=created))
     infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
     assert infos == [f"FILE='a\\nb/setup.py': {_INFO}"]
 
 
-def _wheel(root: Path, version: str) -> Path:
+def _wheel(root: Path, version: str, folder: str | None = None) -> Path:
     """A hand-made wheel (never built) whose ``METADATA`` states
-    *version*, its ``.dist-info`` named with the same word."""
-    stem = f"p-{version}"
+    *version*, its ``.dist-info`` and file named with *folder* (default:
+    the same word)."""
+    stem = f"p-{folder or version}"
     dist_info = f"{stem}.dist-info"
     members = {
         "p/__init__.py": b"x = 1\n",
@@ -321,3 +328,21 @@ def test_installed_dist_info_placeholder_alone_names_its_file(
     read = read_installed_metadata(marker, source)
     assert read is not None
     assert read.version_placeholder_files == (str(marker),)
+
+
+def test_embed_wheel_names_the_sbom_from_the_folder(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """As built, owner to confirm (step 8 Q15, open): a ``p-1.0.0.dist-info``
+    whose ``METADATA`` states ``UNKNOWN`` names the SBOM after the folder,
+    ``p-1.0.0.spdx3.json`` (``main``: ``p-UNKNOWN.spdx3.json``)."""
+    wheel = _wheel(tmp_path, "UNKNOWN", "1.0.0")
+    argv = ["loom", "embed-wheel", str(wheel), "--offline"]
+    monkeypatch.setattr(sys, "argv", [*argv, "--creation-datetime", _CREATED])
+    assert __main__.main() == 0
+    capsys.readouterr()
+    with zipfile.ZipFile(wheel) as zf:
+        sboms = [n for n in zf.namelist() if "/sboms/" in n]
+    assert sboms == ["p-1.0.0.dist-info/sboms/p-1.0.0.spdx3.json"]

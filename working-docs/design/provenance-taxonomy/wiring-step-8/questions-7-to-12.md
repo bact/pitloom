@@ -427,21 +427,20 @@ file, so the user knows. Result for a consumer: the SBOM has no version,
 and a minimum-elements check reports 'version missing', which is true."
 Not chosen: writing the word when nothing better follows; silence.
 
-Built with it: the SBOM has no `software_packageVersion`, no
-`software_packageUrl` and the no-version document id; one
-`INFO: FILE=<file>: version stated as the placeholder UNKNOWN; the SBOM
-states no version [project-version-missing]` (since 0.26.0) per run,
-naming the first file read (`ProjectMetadata.version_placeholder_files`;
-said in `build_main_package`). The wheel's file name and `.dist-info`
-folder keep the word: a name, not a version source; `embed-wheel` puts
-the SBOM under that folder. `verify-wheel` and `embed-wheel --sbom`
-judge such a wheel as before: the gap "not a PEP 440 version", whatever
-the SBOM states (`compare_name_version`).
-
-Found on `main` (859c922e), not built: the PURL and the document id
-treat a stated `unknown` as Pitloom's stand-in, while `UNKNOWN`, no PEP
-440 version, got a PURL; measured in
+Built: no `software_packageVersion`, no PURL, the no-version id; one
+`INFO:` `project-version-missing` (since 0.26.0) naming the first file,
+once per process (`log_once`). `verify-wheel` keeps its code and status
+(`wheel-sbom-unusable`, `STATUS=ok`); for an SBOM with no version its
+text changes: details and the `main` findings in
 [placeholder-version-as-built.md](placeholder-version-as-built.md).
+
+**Q15 c, open (no pick).** The embedded SBOM's default name when the
+`.dist-info` folder and `METADATA` disagree: `p-1.0.0.dist-info` whose
+`METADATA` states `UNKNOWN` is named `p-1.0.0.spdx3.json` (the folder;
+`main`: `p-UNKNOWN.spdx3.json`). Re-embedding a wheel `main` embedded
+keeps the old SBOM (`wheel-sbom-conflict/held`); `verify-wheel` then
+says `wheel-sbom-ambiguous`. A: as built, the folder's name; B: a name
+with no version part.
 
 Open, not asked: `setup.py` `name='UNKNOWN'` against a real
 `setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a

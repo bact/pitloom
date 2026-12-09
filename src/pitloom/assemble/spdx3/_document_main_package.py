@@ -100,7 +100,8 @@ def add_creation_bundle(
 def _say_version_placeholder(file: str) -> None:
     """The one ``INFO:`` that *file*, the first that stated the version,
     gave only the placeholder ``UNKNOWN`` and no source a version: said
-    once per file in a run."""
+    once per file in a process (``log_once``: a second build in the same
+    process prints nothing)."""
     emit(
         log,
         PROJECT_VERSION_MISSING,

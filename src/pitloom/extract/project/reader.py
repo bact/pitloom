@@ -36,7 +36,7 @@ from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project.installed import (
     _discover_candidate,
-    parse_marker,
+    parse_marker_file,
 )
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
@@ -311,7 +311,7 @@ def _apply_installed_metadata(
     if candidate is None:
         return metadata
     source = folder_metadata_source(candidate.marker_path.name, candidate.label)
-    installed = parse_marker(candidate.message, source, candidate.marker_path)
+    installed = parse_marker_file(candidate.message, source, candidate.marker_path)
     return reconcile_installed_metadata(metadata, installed, project_path, quiet=quiet)
 
 

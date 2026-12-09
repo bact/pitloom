@@ -376,10 +376,10 @@ def read_installed_metadata(
         if not quiet:
             _warn_unread(text, marker_path, marker_path.parent.parent)
         return None
-    return parse_marker(email.message_from_string(text), source, marker_path)
+    return parse_marker_file(email.message_from_string(text), source, marker_path)
 
 
-def parse_marker(
+def parse_marker_file(
     msg: email.message.Message, source: CoreMetadataSource, marker_path: Path
 ) -> ProjectMetadata:
     """:func:`_parse_installed_metadata` of *msg*, read from *marker_path*,
@@ -393,6 +393,6 @@ def parse_marker(
 
 __all__ = [
     "find_installed_metadata_candidate",
-    "parse_marker",
+    "parse_marker_file",
     "read_installed_metadata",
 ]

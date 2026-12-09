@@ -85,10 +85,31 @@ Proof of the wheel round, `main` at 2cda4bf2 against the tree, offline:
 record; `content_sweep --project` 79 inputs, 316 runs, 0 differences
 (status 2 from the same base-coverage check); `--same-tree` control 155
 runs, 0 files different. `verify-wheel` on a wheel whose `METADATA`
-states `UNKNOWN`: the same `WARNING` gap (`wheel-sbom-unusable`, "not a
-PEP 440 version") and `STATUS=ok` on `main` and the tree, whether its
-SBOM came from `main` (version `UNKNOWN`) or the tree (none); the new
-tests fail on the previous head 404c5b37 (the surface file does not
+states `UNKNOWN`: the same code (`wheel-sbom-unusable`), `WARNING`
+level, `STATUS=ok` and exit status on `main` and the tree. The text is
+the same for an SBOM stating `UNKNOWN` (made by `main`): "the wheel's
+METADATA version 'UNKNOWN' is not a PEP 440 version". For an SBOM
+stating no version (made by the tree) it differs: `main` says "the
+SBOM's subject states none", the tree "the wheel's METADATA version
+'UNKNOWN' is not a PEP 440 version" (`compare_name_version` names the
+wheel's word first). The new tests fail on the previous head 404c5b37 (the surface file does not
 import there; the gap case `sbom_version=None` fails by itself).
 Manual checks (offline) `1,2,18,S1,M/project/*`, the wheel and embed
 set: 228 pass, 16 skip (need the network).
+
+The `INFO:` line is said once per process (`log_once`): a second
+library call in the same process for the same file prints nothing.
+
+The embedded SBOM's default name (step 8 Q15 c, open):
+`_derive_wheel_sbom_filename` (`src/pitloom/_embed_wheel.py:110`) writes
+`<name>-<version>.spdx3.json` when it has a name and a version, else
+the `.dist-info` folder's name (`:116`). `loom wheel --embed` and
+`embed-wheel` pass it the identity the reader already read
+(`wheel_identity`, `src/pitloom/extract/wheel.py:188`: the version only
+when a claim was made), so the reader is not run twice and does not
+warn twice; a version of `UNKNOWN` is none there, and the folder's name
+is used. They differ only when the folder and `METADATA` disagree:
+`p-1.0.0.dist-info` with `Version: UNKNOWN` gives `p-1.0.0.spdx3.json`
+(`main`: `p-UNKNOWN.spdx3.json`). Pinned by
+`test_embed_wheel_names_the_sbom_from_the_folder` (as built, owner to
+confirm).
