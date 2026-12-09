@@ -1,0 +1,176 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 3: the limits and failures of the model readers, measured and built (PR 3.4)
+
+See also: [limits.md](limits.md) (the plan this page measures),
+[pull-requests.md](pull-requests.md) (PR 3.4), [rulings.md](rulings.md),
+[questions.md](questions.md) (OP2, OP6, OP8),
+[limits-built-proof.md](limits-built-proof.md) (the sweep and the other
+proof of the pull request),
+[../wiring-step-2/flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
+(PR 2.4, the record this builds on), `scripts/content_sweep/_cs_outcome_cases.py`
+(the cases below, runnable).
+
+Every site was run on `main` 5700b2e6 (2026-12-09, Python 3.13, Linux,
+one session, once), not only read: a limit by lowering its constant in
+process and reading a small fixture, a failure by a file written by hand
+in a temporary folder or by breaking `zipfile` in process (E5 to E9). The
+hostile fixtures folder was not opened. Each row names its case of
+`_cs_outcome_cases.py`; `python scripts/content_sweep/_cs_outcome_driver.py
+<corpus root> <case> annotation full 1767225600` runs one. The limit a
+lowered run prints is the lowered one. File names are under
+`src/pitloom/extract/ai_model/` unless they start with `core/`.
+
+## Whole model (M1 to M8)
+
+Today, each: one `WARNING: FORMAT=<fmt> FILE=<path>: larger than the
+<limit>-<unit> <purpose> cap; metadata not read [over-cap]`; the SBOM
+holds the stub (one entry, `name` from the file-name stem) and nothing
+that says why. After: the same line with the code
+`[over-cap/reader-model-limit]`, and on the stub one record:
+
+`Source: <file> | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: <purpose>, limit <limit> <unit>`
+
+| Id | Place on `main` | Case | Line's cap today (lowered) | `Note` after (at the real limit) |
+| --- | --- | --- | --- | --- |
+| M1 | `safetensors.py:102` | `M1-safetensors-header` | `10-byte Safetensors-header` | `Safetensors header, limit 16777216 B` |
+| M2 | `numpy.py:85` | `M2-npy-header` | `10-byte .npy-header` | `.npy header, limit 10000 B` |
+| M3 | `archive_member.py:144` | `M3-archive-member` | `16-byte archive-member`, `FILE=<path>:metadata.json` | `archive member, limit 8388608 B` |
+| M4 | `archive_member.py:293` | `M4-zip-directory` | `10-byte ZIP-central-directory` | `ZIP central directory, limit 25600000 B` |
+| M5 | `archive_member.py:296` | `M5-zip-entries` | `1-entry ZIP-archive` | `ZIP archive, limit 100000 entries` |
+| M6 | `pytorch.py:170` | `M6-first-pickle` (a raw pickle written by hand) | `16-byte first-pickle` | `first pickle, limit 8388608 B` |
+| M7 | `_pickle_bounds.py:68` | `M7-pickle-opcodes` | `5-opcode pickle` | `pickle, limit 250000 opcodes`; `pickle decimal, limit 4300 digits`; `pickle decimal, limit 4302 B` |
+| M8 | `fasttext.py:111` | `M8-fasttext-subword` | `1-unit fastText-subword` | `fastText subword, limit 10000000000 units` |
+
+Measured as the plan assumes: all eight. M7's two decimal limits were
+not run (no pickle with a long decimal was written); they share M7's
+raise and differ by the `Cap` only.
+
+## One field or part (F1 to F10)
+
+Today, each: one `WARNING: ... [over-cap]` (F9's second line:
+`[model-field-unreadable]`), the model kept, and no record. After: the
+code `[over-cap/reader-field-limit]`, and one record per model file:
+
+`Source: <file> | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: <purpose>, limit <limit> <unit>`
+
+| Id | Place on `main` | Case | Today, measured | After, beside the record |
+| --- | --- | --- | --- | --- |
+| F1 | `limits.py:186` | `F1-entries` (cap 3, `ggml-vocab-phi-3.gguf`) | `the first 3 kept in hyperparameters, properties, raw_metadata`; 9 entries; artifact-metadata `truncated: true` | `Change: cut` on `input`, `output`, `originator` when that list was cut (see "Differences") |
+| F2 | `limits.py:234` | `F2-name` (cap 16) | `model name cut`; the name's claim already has `"change": ["cut"]` (PR 3.3) | nothing more |
+| F3 | `limits.py:203` | `F3-label-bytes-crfsuite`, `-fasttext` | `no label recorded`; no `label` property, no entry | nothing more |
+| F4 | `crfsuite.py:142` | `F4-crfsuite-labels`, `-chunk` | as F3 | nothing more |
+| F5 | `fasttext.py:323` | `F5-fasttext-labels` | as F3 | nothing more |
+| F6 | `_onnx_properties.py:171` (the plan: `onnx.py:298`, moved since) | `F6-onnx-authors` (cap 2, a file written by hand) | `rest of model_author not read`; `originator` has `"change": ["split"]` | `"change": ["split", "cut"]` on `originator` |
+| F7 | `parameter_count.py:53` | `F7-parameter-count` (cap 10) | `parameter count not recorded`; no count, no entry | `parameter_count`: `not-measured`, `over-reader-field-limit` |
+| F8 | `core/dataset_names.py:104`, cap `_gguf_datasets.py:91` | `F8-gguf-datasets` (cap 1, by hand) | `the first 1 kept`; `dataset` claim unmarked | `Change: cut` on `dataset` |
+| F9 | `_hdf5_warnings.py:80` (`over-cap`), `:88` (`model-field-unreadable`) | `F9-raw-config-object`, `-broken` | the raw text kept, cut to 500; its claim already has `"change": ["cut"]` (PR 3.3) | nothing more; both lines give the record |
+| F10 | `gguf.py:319` | `F10-gguf-header` (120 units), `-skipped`, `-string`, `-strings` | `tensor shapes not read; parameter count not recorded` (25 entries became 24), or `fields from pair <n> on ... not read` | `parameter_count`: `not-measured`, `over-reader-field-limit` |
+
+F10's fifth bound (4 levels of nesting) was not run: it needs a file
+with nested arrays, and none was written.
+
+Several limits reached in one file give one record whose `Note` lists
+each, in the order reached, joined by `; ` (one record per source is
+ruled; the joined `Note` is the builder's reading).
+
+## A broken file or an unknown version (E1 to E11)
+
+Today, each: `WARNING: FORMAT=<fmt> FILE=<path>: <reason>; metadata not
+read [model-unreadable]` and the stub. After: the same line and code
+(ruled: the record carries the reason), and one record:
+
+`Source: <file> | Kind: artifact-content | Outcome: failed | Reason: <reason>`
+
+| Id | Place on `main` | Case | Line's reason today | `Reason` after |
+| --- | --- | --- | --- | --- |
+| E1 | `_gguf_bounds.py:126` | `E1-gguf-tensors`; also a GGUF file cut to 40 bytes (`other-gguf-truncated`) | `GGUF header declares 1099511627776 tensors` | `source-malformed` |
+| E2 | `_gguf_bounds.py:128` | `E2-gguf-pairs` | `GGUF header declares 1099511627776 key/value pairs` | `source-malformed` |
+| E3 | `_gguf_bounds.py:129` | `E3-gguf-array` | `GGUF array of 1099511627776 elements, more than the file holds` | `source-malformed` |
+| E4 | `_gguf_bounds.py:132` | `E4-gguf-version` | `GGUF version 3, not bounded` | `format-unsupported` |
+| E5 | `archive_member.py:189` | `E5-zip-end-record-raises` | `ZIP archive not checkable: zipfile internals changed` | `tool-incompatible`, `Note: zipfile` |
+| E6 | `archive_member.py:193` | `E6-zip-other-convention` | as E5 | as E5 |
+| E7 | `archive_member.py:218` | `E7-zip-no-private` | as E5 | as E5 |
+| E8 | `archive_member.py:226` | `E8-zip-end-record-raises-on-file` | as E5 | as E5 |
+| E9 | `archive_member.py:234` | `E9-zip-end-record-short` | as E5 | as E5 |
+| E10 | `archive_member.py:239` | `E10-zip-negative-start` | `malformed ZIP central directory` | `source-malformed` |
+| E11 | `archive_member.py:266` | `E11-zip-bad-header` | as E10 | `source-malformed` |
+
+E4 cannot be reached with the `gguf` package installed here (0.19: its
+`READER_SUPPORTED_VERSIONS` and the header reader's both hold 2 and 3);
+the case lowers the header reader's list to version 2 and reads a
+version 3 fixture. A real file of version 1 takes the other branch
+(`other-gguf-version-1`, below).
+
+## Every other read failure that reaches `say_unread`
+
+Sorted when built, as [limits.md](limits.md) leaves it. One function
+(`pitloom.extract._source_outcomes.failure_of`) decides, in this order:
+
+| The failure | Line today (code kept) | `Reason` | Why this reason |
+| --- | --- | --- | --- |
+| a `ModelLimitExceeded` | as E1 to E11 | the one its raise site names | each of the 11 sites passes it |
+| an `ImportError`, the library not installed | `[library-missing]` | `tool-missing` | the code maps to it already (`CATALOGUE_TO_REASON`) |
+| an `ImportError`, the library present and failing to import | `[library-unusable]` | `tool-incompatible`, `Note: <module>` | the ruled meaning of the word |
+| an `OSError` | `failed to extract metadata; ...` `[model-unreadable]` | `file-unreadable` | "a permission or I/O error" ([../reason.md](../reason.md)) |
+| any error with a `formats.UnsupportedVersion` in its causes | `[model-unreadable]` | `format-unsupported` | measured: `other-gguf-version-1` (`GGUF version 1 is not supported`) |
+| any other error | `[model-unreadable]` | `source-malformed` | measured: `other-safetensors-truncated` (`invalid header length`) |
+
+The raise sites of `UnsupportedVersion` (grep): CRFsuite (a model type
+that is not FOMC, a format version that is not 100, a labels CQDB
+flag), fastText (a file version that is not 11 or 12), GGUF (a version
+that is not 2 or 3). A library's own error for a version it does not
+read (ONNX, HDF5, Safetensors, NumPy) cannot be told from a broken
+file and is `source-malformed`.
+
+The first three rows after E are an application, not a ruling of their
+own (question 1 below).
+
+## Differences from what the plan assumed
+
+- F2 and F9: `Change: cut` is on the claim already (PR 3.3 built it);
+  only the record is new.
+- F6: the site moved to `_onnx_properties.py`.
+- F9 has a second line that is not an `over-cap` line; it gets the
+  record too and keeps its code.
+- F1 cuts three lists whose claim stays (`input`, `output`,
+  `originator`); by OP6 a field that has a claim says it on the claim,
+  so they get `Change: cut`. The plan's row names the record only.
+- E4: not reachable with the installed `gguf` (above).
+- The extract limit (`--max-model-extract-bytes`) keeps
+  `over-model-extract-size` and no `Note` (its value is in the run
+  record); a reader's limit has the `Note` because its setting says only
+  `fixed`.
+- `partial` is a whole value of the outcome list and a word of the
+  no-claim reason `partial-notice` (provisional): rule 2 of the README
+  reports it, and it is let through in `SHARED_WORDS` (question 5).
+
+## Open questions (not decided here)
+
+Each is built as "Pick" says, or not built, as marked; the pull request
+lists them with an example.
+
+| # | Question | Example | Pick | Built |
+| --- | --- | --- | --- | --- |
+| 1 | The reason of a failure that is no broken file: a missing library, a library that fails to import, an I/O error during the read | `WARNING: ... gguf is not installed [library-missing]`, stub | `tool-missing`; `tool-incompatible` with `Note: <module>`; `file-unreadable` (existing words, their ruled meanings) | yes, one table |
+| 2 | A reader's own defect (any unexpected error) is recorded as `source-malformed` | a `KeyError` inside a reader | keep: the scanner cannot tell it from a broken file, and says `failed to extract metadata` for both | yes |
+| 3 | The wheel scan's budget (`ScanBudgetExceeded`): a stub with no record, so "no record" does not mean "read in full" there | a wheel with many models, the fourth over the budget | `refused` with `over-model-extract-size` (the budget is four times that setting) | no |
+| 4 | M3: should the record name the member over the limit | `FILE=m.keras:metadata.json` on stderr | `Location: metadata.json` | no |
+| 5 | `partial` and `partial-notice` share a word (rule 2) | `vocabulary_problems()` | rename the provisional `partial-notice` at step 7 | let through |
+| 6 | A parameter count dropped for a dimension that is no number (`parameter-count-invalid`), a fault of one field | a tensor shape `[-1]` | a `not-measured` claim with `source-malformed` | no |
+| 7 | The Hub route reaches three of the same limits (name, parameter count, originators) and writes no record yet (step 6) | `loom model hf:...` with a name over 1024 characters | its lines keep the bare `[over-cap]` until step 6, so that a variant code always means a record (O-12) | yes (bare) |
+| 8 | Two limits in one file: one record, both in `Note` | F1 and F10 on one GGUF file | `Note: <first>; <second>` | yes |
+| 9 | `tool-missing`: no `Note` naming the library (ruled only for `tool-incompatible`) | `Reason: tool-missing` | add `Note: <module>` | no |
+
+## Not measured
+
+- M7's decimal limits, F10's nesting bound, the two library rows and the
+  `OSError` row: read in the code and held by unit tests, not run
+  through the command line.
+- Windows and macOS: nothing here was run on either.

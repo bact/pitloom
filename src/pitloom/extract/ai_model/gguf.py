@@ -35,6 +35,7 @@ from pitloom.extract.ai_model._content_claims import (
     keys_location,
     measured_claim,
     model_claim,
+    not_measured_count_claim,
     record_key_claims,
     record_model_claim,
 )
@@ -230,13 +231,17 @@ def _parameter_count(
 ) -> int | None:
     """The sum of the tensor elements, ``None`` for a split file (it holds
     its own shard of the tensors, so its sum would understate the model)
-    or with no tensor infos read (*shapes* ``None``)."""
+    or with no tensor infos read (*shapes* ``None``: the header read
+    stopped at a limit before them, so the count is claimed
+    ``not-measured``)."""
     split_count = fields.get(_GGUF_SPLIT_COUNT_KEY)
-    if shapes is None or (isinstance(split_count, int) and split_count > 1):
+    if isinstance(split_count, int) and split_count > 1:
         return None
-    return derived_parameter_count(
-        shapes, content_source(label, "tensor_infos"), provenance, where
-    )
+    source = content_source(label, "tensor_infos")
+    if shapes is None:
+        record_claim(provenance, not_measured_count_claim(source))
+        return None
+    return derived_parameter_count(shapes, source, provenance, where)
 
 
 def _location(key: str) -> str:

@@ -30,6 +30,7 @@ from pitloom.messages import (
 )
 from pitloom.messages.files import (
     Cap,
+    reached_cap,
     warn_over_cap,
 )
 from pitloom.messages.model_fields import (
@@ -95,6 +96,7 @@ def log_model_config_problem(
             limit=RAW_CONFIG_CHARS,
             number=len(raw),
             fields=problem.lost,
+            extra=reached_cap(RAW_CONFIG_CAP),
         )
     elif kept_raw:
         _warn(CONFIG_RAW_LINE, problem)

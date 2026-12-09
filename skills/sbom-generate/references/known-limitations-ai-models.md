@@ -34,15 +34,25 @@ Pitloom did, what to tell the user):
   --trust-model-files ...` per scan; `[reader-unsafe/remote]` for a model or
   project from a Git URL or a wheel from a PyPI URL, one per SBOM),
   `[library-missing]`,
-  `[model-unreadable]` or `[over-cap]` (`... max-model-extract-bytes cap;
-  metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
-  model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
-  are cut with one `WARNING:` ending in `[over-cap]`. A gated stub and one
-  over the ceiling also carry a source outcome in their provenance
+  `[model-unreadable]` or an `[over-cap]` variant (`... max-model-extract-bytes cap;
+  metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan,
+  `... metadata not read [over-cap/reader-model-limit]` a built-in limit of the
+  format's reader, `WARNING: ... model-scan budget cap; ...` the per-wheel
+  budget). A stub's provenance says the same in a source outcome
   (`Source outcome/1: Source: <path in the wheel> | Kind: artifact-content |
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
-  or `over-model-extract-size`; a Git URL's file: its path in the
-  repository, `Container` the repository's URL); no other stub does.
+  or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
+  a failed read: `Outcome: failed | Reason: source-malformed`,
+  `format-unsupported`, `file-unreadable`, `tool-missing` or
+  `tool-incompatible`; a Git URL's file: its path in the repository,
+  `Container` the repository's URL); a stub after the per-wheel budget has
+  none.
+- A model that was read with a part left out or cut at a built-in limit
+  (lists past 1000 entries, a long name, a GGUF header over a bound): one
+  `WARNING:` per limit ending in `[over-cap/reader-field-limit]`, and one
+  source outcome for the file (`Outcome: partial | Reason:
+  over-reader-field-limit | Note: per field, limit 1000 entries`, each limit
+  reached in the `Note`). It is no stub: its other fields are as read.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
@@ -61,7 +71,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   whose `graph.name` is a tool's default (`main_graph`, `merged`, ...) or
   its writing tool's name (`spox_graph` from `spox`).
 - A GGUF header over a bound is read in part, with one `WARNING: ... cap;
-  fields from <key> on and the tensor shapes not read [over-cap]` (`pair
+  fields from <key> on and the tensor shapes not read [over-cap/reader-field-limit]` (`pair
   <N>`, counted from 1, when the key is over a bound or empty; `pair <N>
   length as declared` for an array of an empty key): the fields before it
   are recorded, no parameter count, and the artifact-metadata annotation
@@ -149,7 +159,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   read. Stderr, one `WARNING: FORMAT=<fmt> FILE=<path>:` line each: a
   hostile or malformed shape, or a count over 10^15, gives no count
   (`... parameter count not recorded`, `[parameter-count-invalid]` or
-  `[over-cap]`); an ONNX `model_author` is cut at
+  `[over-cap/reader-field-limit]`, the count then a `Basis: not-measured |
+  Reason: over-reader-field-limit` claim); an ONNX `model_author` is cut at
   1000 distinct names (`larger than the 1000-entry per-field cap; the first
   1000 kept in originators`) and read to at most 16016 non-empty parts,
   repeats included (`larger than the 16016-part model-author cap; rest of

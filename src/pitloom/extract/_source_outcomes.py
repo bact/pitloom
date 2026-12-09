@@ -1,0 +1,149 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The source outcome of a model file whose read reached a limit or
+failed: ``refused`` (a limit on the whole model), ``partial`` (a limit on
+one field or part), ``failed`` (a broken file, an unknown version, a
+library that does not answer).
+
+See also: :mod:`pitloom.extract._format_only` (the record and the stub),
+:mod:`pitloom.extract.scanner` (the caller) and
+:mod:`pitloom.extract.ai_model.limits` (what a reader raises).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.claim import (
+    OUTCOME_FAILED,
+    REASON_FILE_UNREADABLE,
+    REASON_TOOL_INCOMPATIBLE,
+    REASON_TOOL_MISSING,
+)
+from pitloom.core.claim.outcome_names import (
+    OUTCOME_PARTIAL,
+    REASON_FORMAT_UNSUPPORTED,
+    REASON_SOURCE_MALFORMED,
+)
+from pitloom.core.optional_libraries import not_installed
+from pitloom.core.run_settings import READER_LIMIT_SETTINGS, setting_reason
+from pitloom.extract._format_only import candidate_outcome, format_only
+from pitloom.extract.ai_model.formats import UnsupportedVersion
+from pitloom.extract.ai_model.limits import ModelLimitExceeded
+from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
+from pitloom.messages import code_of
+from pitloom.messages.files import Cap
+from pitloom.messages.models import LIBRARY_MISSING
+
+if TYPE_CHECKING:
+    from pitloom.extract.scanner import ModelCandidate
+
+__all__ = [
+    "failed",
+    "failure_of",
+    "library_missing",
+    "limit_note",
+    "record_partial",
+    "refused",
+]
+
+#: A cap's unit -> how a ``Note`` writes it after the limit.
+_UNITS = {"byte": "B", "entry": "entries"}
+
+
+def limit_note(cap: Cap) -> str:
+    """The ``Note`` of a fixed limit of a reader, whose setting of the run
+    record says only ``fixed``: what the limit is on and its value, as
+    ``Safetensors header, limit 16777216 B``."""
+    unit = _UNITS.get(cap.unit, cap.unit + "s")
+    return f"{cap.purpose.replace('-', ' ')}, limit {cap.limit} {unit}"
+
+
+def refused(fmt: AiModelFormat, candidate: ModelCandidate, cap: Cap) -> AiModelMetadata:
+    """The format-only entry of a model over *cap*, a limit on the whole
+    model under a setting of the run record: ``refused``, the reason
+    ``over-`` and the setting's name; a reader's fixed limit with its
+    :func:`limit_note` (a setting that holds its value needs none)."""
+    setting = str(cap.setting)
+    note = limit_note(cap) if setting in READER_LIMIT_SETTINGS else None
+    return format_only(fmt, candidate, setting_reason(setting), note=note)
+
+
+def record_partial(
+    meta: AiModelMetadata, candidate: ModelCandidate, caps: Iterable[Cap]
+) -> None:
+    """Record on *meta*, read from *candidate*'s file, that the read left
+    out or cut what was over *caps*, the limits on one field or part
+    reached, in the order reached: one outcome ``partial`` for the file,
+    each limit once in its ``Note``; none without a limit."""
+    notes = list(dict.fromkeys(limit_note(cap) for cap in caps))
+    if not notes:
+        return
+    reason = setting_reason("reader_field_limit")
+    outcome = candidate_outcome(candidate, OUTCOME_PARTIAL, reason, "; ".join(notes))
+    meta.source_outcome.append(outcome)
+
+
+def library_missing(fmt: AiModelFormat, exc: ImportError) -> bool:
+    """Whether *exc*, raised reading a model of *fmt*, a format that needs
+    a library, says the library is not installed (else: installed and
+    failing to import): by a reader's coded error, or by the bare import
+    error itself (the NumPy reader's)."""
+    code = code_of(exc)
+    if code is None:
+        return not_installed(REQUIREMENTS[fmt], exc)
+    return code == LIBRARY_MISSING.code
+
+
+def _unsupported(exc: BaseException) -> bool:
+    """Whether *exc* or an error it was raised from is a reader's
+    :class:`~pitloom.extract.ai_model.formats.UnsupportedVersion`."""
+    seen: set[int] = set()
+    cause: BaseException | None = exc
+    while cause is not None and id(cause) not in seen:
+        if isinstance(cause, UnsupportedVersion):
+            return True
+        seen.add(id(cause))
+        cause = cause.__cause__
+    return False
+
+
+def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | None:
+    """The reason and ``Note`` of the source outcome ``failed`` for a read
+    of a model of *fmt* that raised *exc*, the first of: what the raise
+    site of a :class:`~pitloom.extract.ai_model.limits.ModelLimitExceeded`
+    names (``None``: it records no outcome); the library missing
+    (``tool-missing``) or failing to import (``tool-incompatible``, the
+    module named); an error of the operating system (``file-unreadable``;
+    one with no ``errno`` is a library's word for a damaged file); a
+    version the reader does not know (``format-unsupported``); else a
+    broken file (``source-malformed``)."""
+    if isinstance(exc, ModelLimitExceeded):
+        return None if exc.fault is None else (exc.fault, exc.tool)
+    requirement = REQUIREMENTS.get(fmt)
+    if isinstance(exc, ImportError) and requirement is not None:
+        if library_missing(fmt, exc):
+            return REASON_TOOL_MISSING, None
+        return REASON_TOOL_INCOMPATIBLE, requirement.module
+    if isinstance(exc, OSError) and exc.errno is not None:
+        return REASON_FILE_UNREADABLE, None
+    if _unsupported(exc):
+        return REASON_FORMAT_UNSUPPORTED, None
+    return REASON_SOURCE_MALFORMED, None
+
+
+def failed(
+    fmt: AiModelFormat, candidate: ModelCandidate, exc: Exception
+) -> AiModelMetadata:
+    """The format-only entry of a model whose read raised *exc*, with its
+    source outcome ``failed`` (:func:`failure_of`)."""
+    failure = failure_of(exc, fmt)
+    if failure is None:
+        return format_only(fmt, candidate)
+    reason, note = failure
+    return format_only(fmt, candidate, reason, outcome=OUTCOME_FAILED, note=note)

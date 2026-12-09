@@ -18,7 +18,7 @@ import typing
 import pytest
 
 import pitloom.core.claim as claim_pkg
-from pitloom.core.claim import _vocab
+from pitloom.core.claim import _vocab, outcome_names
 from pitloom.extract._license_conclude import (
     CONCLUSION_RULES as EXTRACT_CONCLUSION_RULES,
 )
@@ -177,6 +177,11 @@ def test_package_reexports_every_vocab_name() -> None:
     assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
     imported = {"Final", "Literal", "Mapping", "MappingProxyType"}
     public = {n for n in dir(_vocab) if n[0].isupper()} - imported
-    assert public <= set(claim_pkg.__all__)
+    # The package's own list is at the file size limit: the names of PR 3.4
+    # are public through ``outcome_names``, and through one place only.
+    assert not set(outcome_names.__all__) & set(claim_pkg.__all__)
+    assert public <= set(claim_pkg.__all__) | set(outcome_names.__all__)
+    for name in outcome_names.__all__:
+        assert getattr(outcome_names, name) is getattr(_vocab, name)
     for name in claim_pkg.__all__:
         assert hasattr(claim_pkg, name)

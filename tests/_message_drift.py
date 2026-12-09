@@ -148,6 +148,7 @@ SAMPLES: dict[str, object] = {
     "project_value": "other",
     "purpose": "per-wheel model-scan budget",
     "cap_name": "max-model-extract-bytes",
+    "reader_cap": "GGUF-header",
     "python": "3.10",
     "reason": "GGUF header declares 1000000 tensors",
     "ref": "v1.0",

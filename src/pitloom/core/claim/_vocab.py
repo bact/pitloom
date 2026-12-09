@@ -251,8 +251,9 @@ CONCLUSION_RULES: Final[tuple[str, ...]] = (
 )
 
 # Outcome of a source (basis.md, "Outcome of a source"); the provisional
-# fifth, a source read that gave no claim (reason.md, 2026-12-08), last.
-Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive"]
+# fifth, a source read that gave no claim (reason.md, 2026-12-08), then
+# the sixth, a source a limit stopped the reading of (ruled 2026-12-08).
+Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive", "partial"]
 OUTCOME_USED: Final = "used"
 #: Never recorded.
 OUTCOME_UNAVAILABLE: Final = "unavailable"
@@ -260,12 +261,15 @@ OUTCOME_REFUSED: Final = "refused"
 OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
+#: The source gave claims and a limit stopped the reading of something.
+OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
     OUTCOME_UNAVAILABLE,
     OUTCOME_REFUSED,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
 )
 
 # Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
@@ -294,6 +298,15 @@ REASON_ACCESS_DENIED: Final = "access-denied"
 #: A library Pitloom needs is present and does not behave as Pitloom
 #: requires (ruled 2026-12-09); ``Note`` names the library.
 REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
+#: A fixed limit of a model reader on one field or part; the model is kept.
+REASON_OVER_READER_FIELD_LIMIT: Final = "over-reader-field-limit"
+#: A fixed limit of a model reader on the whole model.
+REASON_OVER_READER_MODEL_LIMIT: Final = "over-reader-model-limit"
+#: The content was read and is not what its format requires.
+REASON_SOURCE_MALFORMED: Final = "source-malformed"
+#: The content may be sound; Pitloom cannot read this version or feature
+#: of the format.
+REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -308,6 +321,10 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_TOOL_MISSING,
     REASON_ACCESS_DENIED,
     REASON_TOOL_INCOMPATIBLE,
+    REASON_OVER_READER_FIELD_LIMIT,
+    REASON_OVER_READER_MODEL_LIMIT,
+    REASON_SOURCE_MALFORMED,
+    REASON_FORMAT_UNSUPPORTED,
 )
 
 # Reasons of the fifth outcome, a source read that gave no claim

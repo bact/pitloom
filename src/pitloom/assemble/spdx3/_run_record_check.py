@@ -31,6 +31,8 @@ from pitloom.core.run_settings import (
     SETTING_FIXED,
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
+    SETTING_READER_FIELD_LIMIT,
+    SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
 )
 
@@ -40,12 +42,15 @@ __all__ = ["RUN_RECORD_KEYS", "SCOPE_KEYS", "run_record_is_valid"]
 RUN_RECORD_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
 SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 _SIZE: Final = re.compile(r"[0-9]{1,20} B")
+_FIXED: Final = re.compile(SETTING_FIXED)
 #: The shape of each setting's value.
 _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_DATASET_HASH_SIZE: _SIZE,
     SETTING_MODEL_EXTRACT_SIZE: _SIZE,
     SETTING_MODEL_READER: re.compile(f"{MODEL_READERS_ALL}|{MODEL_READERS_SAFE_ONLY}"),
-    SETTING_SIZE_NUMBER_LIMIT: re.compile(SETTING_FIXED),
+    SETTING_READER_FIELD_LIMIT: _FIXED,
+    SETTING_READER_MODEL_LIMIT: _FIXED,
+    SETTING_SIZE_NUMBER_LIMIT: _FIXED,
 }
 #: The fields a default may be written for.
 _DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})

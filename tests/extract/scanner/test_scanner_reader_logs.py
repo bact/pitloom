@@ -54,7 +54,7 @@ from tests.extract.ai_model.gguf_builders import (
 from tests.warning_helpers import logged_warnings
 
 _READ = "pitloom.extract.scanner.read_ai_model"
-_RELAY = "pitloom.extract.scanner.relay"
+_RELAY = "pitloom.extract._scanner_messages.relay"
 _PT = b"\x80\x02N."  # a raw-pickle body: the extension alone decides the format
 _TMP_WIN = PureWindowsPath("C:/Users/x/AppData/Local/Temp/pitloom-model-scan-ab/0.pt")
 

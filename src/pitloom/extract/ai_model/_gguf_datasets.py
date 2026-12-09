@@ -47,7 +47,6 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import model_cap
 from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -68,6 +67,7 @@ from pitloom.core.legacy_entry import (
 )
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.ai_model._content_claims import (
+    cut_claim,
     keys_location,
     model_claim,
     reader_entry,
@@ -376,20 +376,23 @@ def read_gguf_datasets(
                 named[text] = (meta.name, version)
                 keep(meta, version, [DATASETS_KEY])
             yield named.get(text, (text, None))
+        whole.append(True)
 
-    cap = model_cap(GGUF_DATASETS_CAP, "gguf")
-    kept = [
-        dataset_identity(*entry) for entry in distinct_datasets(entries(), cap, where)
-    ]
+    whole: list[bool] = []  # set once every entry was offered: none cut
+    # On this reader's logger, the model not named: a scan names it.
+    distinct = distinct_datasets(entries(), GGUF_DATASETS_CAP, where, log)
+    kept = [dataset_identity(*entry) for entry in distinct]
     if not kept:
         return [], None
     datasets = [_trained_on(found[i], warned.get(i[0])) for i in kept]
     read = list(dict.fromkeys(k for i in kept for k in keys[i]))
-    return datasets, _datasets_entry(file_name, read)
+    return datasets, _datasets_entry(file_name, read, cut=not whole)
 
 
-def _datasets_entry(label: str, read: list[str]) -> str:
+def _datasets_entry(label: str, read: list[str], *, cut: bool) -> str:
     """The entry of the model's ``datasets``, read at the keys *read* of
     the file *label* (one claim; several keys a list,
-    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
-    return reader_entry(model_claim(DATASET_KEY, label, keys_location(read)))
+    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`);
+    *cut*: only the first datasets are kept (``Change: cut``)."""
+    claim = model_claim(DATASET_KEY, label, keys_location(read))
+    return reader_entry(cut_claim(claim) if cut else claim)

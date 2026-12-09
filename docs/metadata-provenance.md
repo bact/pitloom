@@ -236,6 +236,9 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
+| `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
@@ -243,7 +246,9 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 A reason over a setting's limit is `over-` and the setting's name, and the
 `WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
 and `[over-cap/size-number-limit]` (a wheel's model over
-`max-model-extract-bytes` is `[over-cap/model-extract-size]`).
+`max-model-extract-bytes` is `[over-cap/model-extract-size]`; a model
+reader's built-in limit, `[over-cap/reader-model-limit]` or
+`[over-cap/reader-field-limit]`).
 
 For a dataset in `loom` (a file or a directory; the
 [Python API](python-api-tracking.md)), a fact is written as follows; a hash
@@ -286,10 +291,11 @@ location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. `detail = "full"` keeps every entry.
 
-## A model file not read: its source outcome
+## A model file not read, or not in full: its source outcome
 
-A model file in a wheel over `max-model-extract-bytes`, and a model file
-whose reader is not run (`model_reader` `safe-only`), record why in the
+A model file in a wheel over `max-model-extract-bytes`, a model file whose
+reader is not run (`model_reader` `safe-only`), a model file over a
+built-in limit of its reader, and one whose read failed record why in the
 model's provenance: a string in the list `source_outcome` of its `fields/2`
 statement, and a `Source outcome/1:` line of its comment. See
 [Source outcomes](metadata-provenance-source-outcomes.md).

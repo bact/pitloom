@@ -14,9 +14,9 @@ provenance annotations and the claim form,
 [AI model scan limits, size and count caps](ai-model-scan-limits-caps.md).
 
 
-Two kinds of AI model file are listed by their file, format and hashes only,
-their metadata not read; the model's provenance says why, in a source
-outcome:
+An AI model file that Pitloom did not read, or did not read in full, says
+why in the model's provenance, in a source outcome. Two kinds are listed by
+their file, format and hashes only, by a choice of the run:
 
 - a model file in a wheel larger than `max-model-extract-bytes`
   (`--max-model-extract-bytes`; the run record's setting
@@ -33,6 +33,37 @@ outcome:
 A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
 `[over-cap/model-extract-size]` line is printed.
+
+Three more come from the model's reader
+([its limits](ai-model-scan-limits-caps.md)):
+
+- a model file over a built-in limit on the whole file (a Safetensors
+  header over 16 MiB), listed by file, format and hashes only, on stderr
+  `WARNING: ... metadata not read [over-cap/reader-model-limit]`: `Outcome:
+  refused`, reason `over-reader-model-limit`, and a `Note` naming the limit
+  (the run record's setting `reader_model_limit` says only `fixed`);
+- a model file read, with a value left out or cut at a built-in limit on
+  one field or part, on stderr `WARNING: ... [over-cap/reader-field-limit]`:
+  `Outcome: partial`, reason `over-reader-field-limit`. One record per
+  file: its `Note` names each limit reached, `; ` between them. A kept
+  value that was cut short has `cut` in its claim's `Change`; a parameter
+  count not summed is a `not-measured` claim with the same reason;
+- a model file whose read failed, listed by file, format and hashes only,
+  on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
+  `[library-unusable]`): `Outcome: failed`, reason `source-malformed` (a
+  broken file), `format-unsupported` (a version the reader does not know),
+  `file-unreadable` (the system refused the read), `tool-missing` (the
+  format's library is not installed) or `tool-incompatible` (a library
+  that does not answer as expected, named in the `Note`).
+
+Real output for a Safetensors file with a header one byte over the limit,
+one with 1001 `__metadata__` keys, and one cut two bytes short:
+
+```text
+Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, limit 16777216 B
+Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, limit 1000 entries
+Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
+```
 
 A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
@@ -92,12 +123,14 @@ files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
 was read still name it by its file name alone; they take the path and
 `Container` in a later release.
 
-`Outcome` is `refused`: Pitloom chose not to read the file. A source outcome
+`Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
+read the file and left out or cut a part) or `failed` (it tried and could
+not). A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's
 `source_outcome` that is not a list of distinct, valid outcome strings, keeps
 the rest of the statement and says so once per fragment
 (`WARNING: ... [fragment-invalid/provenance]`). Nothing else writes one yet:
-a model over a reader's own fixed limit, a model whose read failed, and any
-other source record none, and a missing source outcome does not mean a
+a model after a wheel's budget is spent, a Hugging Face model, a dataset and
+any other source record none, and a missing source outcome does not mean a
 source was read in full.

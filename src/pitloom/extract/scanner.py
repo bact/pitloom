@@ -21,10 +21,12 @@ scan); it is never dropped, so the entry set does not depend on the order of
 the files, the budget or the installed libraries. A file that is not a
 confirmed model gives no entry (:class:`~pitloom.extract.ai_model.NotAModel`).
 
-A gated format, and a file over a cap a run-record setting sets (the
-variant of its ``over-cap`` line), also record a source outcome ``refused``
-(:func:`~pitloom.extract._format_only.refused_source`): ``reader-not-run``, or
-``over-`` and the setting's name. Other caps and failures record none yet.
+The file's source outcome says the same in the SBOM: ``refused`` for a
+gated format (``reader-not-run``) and a model over a limit on the whole of
+it (``over-`` and the name of its run-record setting, the variant of its
+``over-cap`` line), ``partial`` for a limit on one field or part,
+``failed`` for a read that raised
+(:mod:`pitloom.extract._source_outcomes`). A spent scan budget records none.
 
 See also: :mod:`pitloom.extract.scanner_project`,
 :mod:`pitloom.extract.scanner_wheel` and :mod:`pitloom.extract._scanner_messages`.
@@ -53,16 +55,14 @@ from pitloom.core.legacy_entry import place_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.core.provenance import provenance_source
-from pitloom.core.run_settings import setting_reason
 from pitloom.extract._format_only import format_only, set_paths
 from pitloom.extract._reader_log import capture_reader_logs
-from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._scanner_messages import (
+    relog_reader_records,
     say_not_a_model,
     say_unread,
-    scrub,
 )
+from pitloom.extract._source_outcomes import failed, record_partial, refused
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
@@ -82,14 +82,13 @@ from pitloom.extract.ai_model.limits import (
 from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.logging_config import loggable
 from pitloom.messages import (
-    RELAY_FRAME,
     Message,
     emit,
     say_summary,
 )
 from pitloom.messages.files import (
+    METADATA_NOT_READ,
     Cap,
-    over_cap_of,
     warn_file_unreadable,
     warn_over_cap,
 )
@@ -109,7 +108,6 @@ _T = TypeVar("_T")
 _ALLOWED_EXTS: frozenset[str] = model_file_suffixes() | {".zip"}
 
 # The outcome of a model kept as a format-only entry over a bound.
-_METADATA_NOT_READ = "metadata not read"
 
 # A usage source larger than this is skipped, not read whole.
 _USAGE_SCAN_MAX_BYTES = 1024 * 1024
@@ -258,46 +256,22 @@ def _restore_source_name(
             provenance[key] = place_entry(value, path.name, dist_name, inside)
 
 
-def _relog_reader_records(
-    records: Iterable[logging.LogRecord],
-    fmt: AiModelFormat,
-    candidate: ModelCandidate,
-    path: Path,
-) -> None:
-    """Log what a reader logged, as the scanner's own messages: the stable
-    ``FORMAT=``/``FILE=`` prefix on a warning (the catalogue's
-    :data:`~pitloom.messages.RELAY_FRAME`), the text escaped, the path and
-    name of the file the reader was handed replaced by the model's (a
-    ``FILE=``/``SOURCE=`` value by its physical path,
-    :func:`~pitloom.extract._reader_relay.named_stably`). An over-cap
-    warning is said again through the shared helper, naming the model. A
-    record's catalogued code is kept, unframed when the frame does not
-    allow it (:func:`~pitloom.extract._reader_relay.relay`)."""
-    dist_name = PurePosixPath(candidate.distribution_path).name
-    copied = provenance_source(path.name)
-    prefix = RELAY_FRAME.render({"format": fmt, "file": candidate.physical_path})
-    for record in records:
-        over = over_cap_of(record)
-        if over is not None:  # a reader warns over a cap once per read
-            cap, outcome = over
-            warn_over_cap(log, model_cap(cap, fmt), candidate.physical_path, outcome)
-            continue
-        text = named_stably(record.getMessage(), path.name, candidate.physical_path)
-        if path.name != dist_name:
-            text = text.replace(copied, provenance_source(dist_name))
-        relay(log, record, scrub(text, path, candidate.physical_path), prefix)
-
-
 def _read_materialized(
     candidate: ModelCandidate, fmt: AiModelFormat, path: Path
 ) -> AiModelMetadata:
-    """Read the file at *path*, relaying the reader's log records."""
+    """Read the file at *path*, relaying the reader's log records; then
+    the cut every surface shares, and the file's outcome ``partial`` when
+    a limit on one field or part was reached."""
+    reached: list[Cap] = []
     with capture_reader_logs() as records:
         try:
             meta = read_ai_model(path, model_format=fmt)
         finally:
-            _relog_reader_records(records, fmt, candidate, path)
+            reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
+    set_paths(meta.format_info, candidate)
+    reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+    record_partial(meta, candidate, reached)
     return meta
 
 
@@ -345,8 +319,6 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         require_library(fmt)
         with candidate.materialize() as path:
             meta = _read_materialized(candidate, fmt, path)
-        set_paths(meta.format_info, candidate)
-        cap_and_warn(meta, fmt, where)
         log.debug(
             "Discovered AI model: %s (format: %s)",
             loggable(candidate.distribution_path),
@@ -357,9 +329,8 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         path_in = candidate.physical_path
         if e.member is not None:
             path_in += f":{e.member}"
-        warn_over_cap(log, model_cap(e.cap, fmt), path_in, _METADATA_NOT_READ)
-        if e.cap.setting is not None:
-            return format_only(fmt, candidate, setting_reason(e.cap.setting))
+        warn_over_cap(log, model_cap(e.cap, fmt), path_in, METADATA_NOT_READ)
+        return refused(fmt, candidate, e.cap)
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
     except InternalError:
@@ -367,6 +338,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
+        return failed(fmt, candidate, e)
     return format_only(fmt, candidate)
 
 

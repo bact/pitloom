@@ -31,18 +31,23 @@ from pitloom.core.claim._vocab import (
     NO_CLAIM_REASONS,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
     OUTCOME_REFUSED,
     REASON_ACCESS_DENIED,
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
     REASON_FILE_UNREADABLE,
+    REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
+    REASON_OVER_READER_FIELD_LIMIT,
+    REASON_OVER_READER_MODEL_LIMIT,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
+    REASON_SOURCE_MALFORMED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
     REASONS,
@@ -86,6 +91,10 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_TOOL_MISSING: "not-able",
         REASON_ACCESS_DENIED: "denied",
         REASON_TOOL_INCOMPATIBLE: "not-able",
+        REASON_OVER_READER_FIELD_LIMIT: "limit",
+        REASON_OVER_READER_MODEL_LIMIT: "limit",
+        REASON_SOURCE_MALFORMED: "fault",
+        REASON_FORMAT_UNSUPPORTED: "not-able",
     }
 )
 
@@ -99,6 +108,8 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
     {
         "over-cap/dataset-hash-size": REASON_OVER_DATASET_HASH_SIZE,
         "over-cap/model-extract-size": REASON_OVER_MODEL_EXTRACT_SIZE,
+        "over-cap/reader-field-limit": REASON_OVER_READER_FIELD_LIMIT,
+        "over-cap/reader-model-limit": REASON_OVER_READER_MODEL_LIMIT,
         "over-cap/size-number-limit": REASON_OVER_SIZE_NUMBER_LIMIT,
         "download-timeout": REASON_DOWNLOAD_TIMEOUT,
         "download-network-failed": REASON_DOWNLOAD_NETWORK_FAILED,
@@ -125,10 +136,13 @@ def reasons_of_class(class_name: str) -> tuple[str, ...]:
 
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
-    reasons of a source that gave nothing, ``inconclusive`` those of a
-    source read that gave no claim, any other outcome none."""
+    reasons of a source that gave nothing, ``partial`` those of a limit
+    (the class ``limit``), ``inconclusive`` those of a source read that
+    gave no claim, any other outcome none."""
     if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
         return REASONS
+    if outcome == OUTCOME_PARTIAL:
+        return reasons_of_class("limit")
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     return ()

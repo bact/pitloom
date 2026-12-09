@@ -692,11 +692,24 @@ def test_over_the_cap_keeps_the_first_and_warns_once(
     with caplog.at_level(logging.WARNING):
         meta = _read(tmp_path, _listed("a", "a", "b", "c", "d"))
     assert _names(meta) == ["a", "b"]
-    assert meta.provenance["dataset"] == _LISTED
-    warnings = logged_warnings(caplog)
-    assert len(warnings) == 1
-    assert "FORMAT=gguf" in warnings[0]
-    assert "2-dataset GGUF-datasets cap" in warnings[0]
+    assert meta.provenance["dataset"] == _LISTED + " | Change: cut"
+    (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert record.name == _gguf_datasets.log.name  # a scan relays it
+    assert record.getMessage().startswith("FILE=")  # and names the model
+    assert "2-dataset GGUF-datasets cap; the first 2 kept" in record.getMessage()
+
+
+@pytest.mark.parametrize(("listed", "cut"), [(2, False), (3, True)])
+def test_the_dataset_claim_is_cut_only_past_the_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, listed: int, cut: bool
+) -> None:
+    """At the cap the claim is as read; one more: ``Change: cut``."""
+    monkeypatch.setattr(
+        _gguf_datasets, "GGUF_DATASETS_CAP", Cap(2, "dataset", "GGUF-datasets")
+    )
+    meta = _read(tmp_path, _listed(*"abc"[:listed]))
+    assert len(meta.datasets) == 2
+    assert meta.provenance["dataset"] == _LISTED + (" | Change: cut" if cut else "")
 
 
 def test_a_listed_name_past_the_cap_is_not_in_the_provenance(
@@ -712,7 +725,8 @@ def test_a_listed_name_past_the_cap_is_not_in_the_provenance(
         _listed("x"),
     )
     assert _names(meta) == ["a"]
-    assert meta.provenance["dataset"] == stated(_F, "general.dataset.0.name")
+    kept = stated(_F, "general.dataset.0.name") + " | Change: cut"
+    assert meta.provenance["dataset"] == kept
 
 
 def test_the_sbom_links_each_dataset_with_trained_on(tmp_path: Path) -> None:

@@ -24,7 +24,9 @@ import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_OVER_READER_FIELD_LIMIT
 from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
+from pitloom.core.claim.text_edit import cut_claim_text
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.legacy_entry import (
     PLAIN_FORM,
@@ -47,8 +49,10 @@ __all__ = [
     "inferred_claim",
     "json_pointer",
     "keys_location",
+    "mark_cut",
     "measured_claim",
     "model_claim",
+    "not_measured_count_claim",
     "pointer_location",
     "reader_entry",
     "record_format_implied",
@@ -281,6 +285,27 @@ def cut_claim(claim: cm.Claim) -> cm.Claim:
     """*claim* for a value of which only the start is kept (``Change:
     cut``)."""
     return dataclasses.replace(claim, change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+
+
+def mark_cut(provenance: dict[str, str], key: str) -> None:
+    """Say on the claim *provenance* holds for *key*, if any, that only
+    the start of its value is kept (``cut`` as the last step of its
+    ``Change``,
+    :func:`~pitloom.core.claim.text_edit.cut_claim_text`)."""
+    entry = provenance.get(key)
+    if isinstance(entry, cm.ClaimText):
+        provenance[key] = cut_claim_text(entry)
+
+
+def not_measured_count_claim(source: cm.SourceRef) -> cm.Claim:
+    """The parameter count Pitloom did not sum from the tensor shapes at
+    *source*, which a limit of the reader on one part of the file left
+    unread or uncounted: ``not-measured``, ``over-reader-field-limit``."""
+    return dataclasses.replace(
+        tensor_sum_claim(source),
+        basis=cm.NOT_MEASURED,
+        reason=REASON_OVER_READER_FIELD_LIMIT,
+    )
 
 
 def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:

@@ -74,7 +74,8 @@ class Cap:
             raise InternalError(f"not a cap: {exc}") from None
         if self.model_format is not None and self.subject != "FILE":
             raise InternalError(f"a model's cap names its FILE, not {self.subject}")
-        if self.setting is not None and self.setting not in _VARIANT_PURPOSES:
+        named = self.setting in _VARIANT_PURPOSES or self.setting in READER_SETTINGS
+        if self.setting is not None and not named:
             raise InternalError(f"no over-cap variant for setting {self.setting!r}")
 
     @classmethod
@@ -103,6 +104,11 @@ _VARIANT_PURPOSES: Final[dict[str, str]] = {
     "model_extract_size": "max-model-extract-bytes",
     "size_number_limit": "canonical-JSON-integer",
 }
+
+#: The two settings of the run record that stand for the fixed limits of
+#: the model readers (one field or part, the whole model): each cap keeps
+#: its own name and unit in its line, which names the model.
+READER_SETTINGS: Final[tuple[str, ...]] = ("reader_field_limit", "reader_model_limit")
 
 #: A cap's warning, the input named by its key (``FILE=``, ``FIELD=``...).
 KEY_LINE: Final = Line(
@@ -252,6 +258,33 @@ def _variant(
     )
 
 
+#: What the line of a model over a reader's limit on the whole of it says
+#: was done: nothing of its metadata is read.
+METADATA_NOT_READ: Final = "metadata not read"
+
+
+def _reader_variant(setting: str, summary: str, did: str, advice: str) -> Message:
+    """The ``over-cap`` variant of a model reader's *setting*:
+    :data:`MODEL_LINE` with the cap's own name and unit (``reader_cap``,
+    so no two entries share a line), and, for the whole model, what was
+    done written out."""
+    template = MODEL_LINE.template.replace("%(purpose)s", "%(reader_cap)s")
+    if setting == "reader_model_limit":
+        template = template.replace("%(outcome)s", METADATA_NOT_READ)
+    return Message(
+        code="over-cap/" + setting.replace("_", "-"),
+        condition="over-cap",
+        lines=(Line(level="WARNING", template=template, since=_VARIANTS_SINCE),),
+        summary=summary,
+        did=did,
+        effect="thinner",
+        actor="user",
+        advice=f"{advice} The limit is fixed. Do not look for a flag or generate "
+        f"again for it; {ASK_FIRST}",
+        since=_VARIANTS_SINCE,
+    )
+
+
 #: Each setting of the run record that sets a cap, with its variant.
 SETTING_VARIANTS: Final[dict[str, Message]] = {
     "dataset_hash_size": _variant(
@@ -280,6 +313,20 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
         "trust they can raise the cap (--max-model-extract-bytes or its "
         "[tool.pitloom] key) and generate again.",
     ),
+    "reader_field_limit": _reader_variant(
+        "reader_field_limit",
+        "One field or part of a model file is over a fixed limit of its reader.",
+        "Kept the model; the line says what was left out or cut. The SBOM "
+        "records it: Outcome partial, Reason over-reader-field-limit.",
+        "Tell the user what the line says is missing.",
+    ),
+    "reader_model_limit": _reader_variant(
+        "reader_model_limit",
+        "A model file is over a fixed limit of its reader on the whole of it.",
+        "Kept the model with what its name gives. The SBOM records it: "
+        "Outcome refused, Reason over-reader-model-limit.",
+        "Tell the user which model has no metadata.",
+    ),
     "size_number_limit": _variant(
         "size_number_limit",
         KEY_LINE,
@@ -295,11 +342,15 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
 
 OVER_CAP_DATASET_HASH_SIZE: Final = SETTING_VARIANTS["dataset_hash_size"]
 OVER_CAP_MODEL_EXTRACT_SIZE: Final = SETTING_VARIANTS["model_extract_size"]
+OVER_CAP_READER_FIELD_LIMIT: Final = SETTING_VARIANTS["reader_field_limit"]
+OVER_CAP_READER_MODEL_LIMIT: Final = SETTING_VARIANTS["reader_model_limit"]
 OVER_CAP_SIZE_NUMBER_LIMIT: Final = SETTING_VARIANTS["size_number_limit"]
 
 ENTRIES: Final = (
     OVER_CAP,
     OVER_CAP_DATASET_HASH_SIZE,
     OVER_CAP_MODEL_EXTRACT_SIZE,
+    OVER_CAP_READER_FIELD_LIMIT,
+    OVER_CAP_READER_MODEL_LIMIT,
     OVER_CAP_SIZE_NUMBER_LIMIT,
 )

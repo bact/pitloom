@@ -43,6 +43,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "dataset_hash_size": "4294967296 B",
     "model_extract_size": "536870912 B",
     "model_reader": "all",
+    "reader_field_limit": "fixed",
+    "reader_model_limit": "fixed",
     "size_number_limit": "fixed"
   }
 }
@@ -53,7 +55,12 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
-  (2^53-1, not a setting a user can change).
+  (2^53-1, not a setting a user can change). `reader_field_limit` and
+  `reader_model_limit` are `fixed` too: each stands for the model readers'
+  built-in limits on one field or part of a model file, and on a whole
+  model file ([the caps](ai-model-scan-limits-caps.md)); a
+  [source outcome](metadata-provenance-source-outcomes.md) that gives one
+  as its reason names the limit reached in its `Note`.
 - `default` says what a value has when its field has no entry of its own.
   `verified_using`: a hash with no entry was measured by Pitloom (asserter
   `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).

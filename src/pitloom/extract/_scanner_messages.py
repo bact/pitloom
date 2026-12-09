@@ -5,7 +5,8 @@
 
 """The messages the AI model scanner logs, on the scanner's logger: why a
 confirmed model was not read (:func:`say_unread`), why a file is not one
-(:func:`say_not_a_model`), and the text helpers they use.
+(:func:`say_not_a_model`), what a reader logged, said again
+(:func:`relog_reader_records`), and the text helpers they use.
 
 See also: :mod:`pitloom.extract.scanner`.
 """
@@ -15,20 +16,26 @@ from __future__ import annotations
 import logging
 import os
 import re
-from pathlib import Path
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat
-from pitloom.core.optional_libraries import not_installed
+from pitloom.core.provenance import provenance_source
+from pitloom.core.run_settings import SETTING_READER_FIELD_LIMIT
+from pitloom.extract._reader_relay import named_stably, relay
+from pitloom.extract._source_outcomes import library_missing
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel
-from pitloom.extract.ai_model.limits import ModelLimitExceeded
+from pitloom.extract.ai_model.limits import ModelLimitExceeded, field_cap
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
 from pitloom.logging_config import escape_controls, loggable, one_line
 from pitloom.messages import (
     FIELDS,
+    RELAY_FRAME,
     code_of,
     emit,
 )
+from pitloom.messages.files import Cap, over_cap_of, reached_cap_of, warn_over_cap
 from pitloom.messages.models import (
     LFS_POINTER_MALFORMED,
     LIBRARY_MISSING,
@@ -125,17 +132,13 @@ def _say_library(
     installed, else ``library-unusable`` naming what its import
     reported: the cause of a reader's coded *exc*, or *exc* itself, raised
     by a bare import (the NumPy reader's)."""
-    requirement = REQUIREMENTS[fmt]
-    where, spec = candidate.physical_path, requirement.spec
-    code = code_of(exc)
-    cause: BaseException
-    if code is None:
-        missing, cause = not_installed(requirement, exc), exc
-    else:
-        missing, cause = code == LIBRARY_MISSING.code, exc.__cause__ or exc
-    if missing:
+    where, spec = candidate.physical_path, REQUIREMENTS[fmt].spec
+    if library_missing(fmt, exc):
         emit(log, LIBRARY_MISSING, _WARNING, format=fmt, file=where, requirement=spec)
         return
+    cause: BaseException = exc
+    if code_of(exc) is not None:
+        cause = exc.__cause__ or exc
     error = detail(cause, path, where)
     emit(
         log,
@@ -175,3 +178,42 @@ def say_not_a_model(
     else:
         emit(log, LFS_POINTER_MALFORMED, _WARNING, format=fmt, file=where)
     return False
+
+
+def relog_reader_records(
+    log: logging.Logger,
+    records: Iterable[logging.LogRecord],
+    fmt: AiModelFormat,
+    candidate: ModelCandidate,
+    path: Path,
+) -> list[Cap]:
+    """Log on *log*, the scanner's, what a reader logged, as its own
+    messages: the stable
+    ``FORMAT=``/``FILE=`` prefix on a warning (the catalogue's
+    :data:`~pitloom.messages.RELAY_FRAME`), the text escaped, the path and
+    name of the file the reader was handed replaced by the model's (a
+    ``FILE=``/``SOURCE=`` value by its physical path,
+    :func:`~pitloom.extract._reader_relay.named_stably`). An over-cap
+    warning is said again through the shared helper, naming the model. A
+    record's catalogued code is kept, unframed when the frame does not
+    allow it (:func:`~pitloom.extract._reader_relay.relay`). Returns the
+    limits on one field or part the records say were reached."""
+    reached: list[Cap] = []
+    dist_name = PurePosixPath(candidate.distribution_path).name
+    copied = provenance_source(path.name)
+    prefix = RELAY_FRAME.render({"format": fmt, "file": candidate.physical_path})
+    for record in records:
+        over = over_cap_of(record)
+        if over is not None:  # a reader warns over a cap once per read
+            cap = field_cap(over[0], fmt)
+            warn_over_cap(log, cap, candidate.physical_path, over[1])
+            reached.append(cap)
+            continue
+        cut_at = reached_cap_of(record)
+        if cut_at is not None:
+            reached.append(cut_at)
+        text = named_stably(record.getMessage(), path.name, candidate.physical_path)
+        if path.name != dist_name:
+            text = text.replace(copied, provenance_source(dist_name))
+        relay(log, record, scrub(text, path, candidate.physical_path), prefix)
+    return [cap for cap in reached if cap.setting in (None, SETTING_READER_FIELD_LIMIT)]

@@ -129,7 +129,11 @@ def test_a_count_over_the_cap_is_one_warning(
     path.write_bytes(gguf_with_tensors([huge]))
     meta = read_gguf(path)
     assert meta.parameter_count is None
-    assert PARAMETER_COUNT_PROVENANCE_KEY not in meta.provenance
+    assert meta.provenance[PARAMETER_COUNT_PROVENANCE_KEY] == (
+        "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+        "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+        "Basis: not-measured | Reason: over-reader-field-limit"
+    )
     (warning,) = logged_warnings(caplog)
     assert "parameter-count cap" in warning
     assert "parameter count not recorded" in warning

@@ -49,6 +49,11 @@ of scratch projects and wheels::
     python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
         --scratch-inputs SCRATCH
 
+``--outcome`` runs the outcome sweep instead: one case per fixed limit
+and read failure of the model readers, the run record, the source
+outcomes and stderr by code, every difference classified
+(``_cs_outcome_main.py``).
+
 ``--network`` adds two cases that reach a real Hugging Face Hub model and a
 real PyPI wheel (writers W5 and W9; every other run keeps the network
 blocked). A fetch that failed is exit 2, to run again.
@@ -86,6 +91,7 @@ from _cs_network import (  # noqa: E402
     failed_runs,
     fetched_objects,
 )
+from _cs_outcome_main import sweep as outcome_sweep  # noqa: E402
 from _cs_project_main import sweep as project_sweep  # noqa: E402
 from _cs_report import (  # noqa: E402
     Summary,
@@ -182,6 +188,11 @@ def _parser() -> argparse.ArgumentParser:
         "--project",
         action="store_true",
         help="the project-metadata sweep (main package provenance) instead",
+    )
+    parser.add_argument(
+        "--outcome",
+        action="store_true",
+        help="the outcome sweep (the model readers' limits and failures) instead",
     )
     parser.add_argument(
         "--scratch-inputs",
@@ -335,6 +346,8 @@ def _summary(
 def _sweep(args: argparse.Namespace) -> int:
     if args.project:
         return project_sweep(args, _run_trees)
+    if args.outcome:
+        return outcome_sweep(args)
     corpus_root = args.corpus_root.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out.resolve()
