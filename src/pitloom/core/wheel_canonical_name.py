@@ -169,11 +169,12 @@ def same_sdist_name(given: str, canonical: str) -> bool:
 
 def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
     """The name (PEP 503) and version (PEP 440) of the sdist file name
-    *file_name*, or ``None`` where it is not one or not ASCII."""
+    *file_name*, or ``None`` where it is not one or not ASCII; the suffix
+    in any case, as :func:`pitloom.core.project.is_sdist_archive` reads it."""
     if not file_name.isascii():
         return None
     for suffix in SDIST_EXTENSIONS:
-        if file_name.endswith(suffix):
+        if file_name.lower().endswith(suffix):
             name, _, version = file_name[: -len(suffix)].rpartition("-")
             parsed = parse_version(version)
             if _NAME.fullmatch(name) is None or parsed is None:

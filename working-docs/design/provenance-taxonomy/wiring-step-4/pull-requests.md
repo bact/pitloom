@@ -159,6 +159,17 @@ Pitloom no longer writes (`readme`, `keywords`, `requires_python`), from
 either line of either form; no backward compatibility. Built in the fix
 round of this PR (one constant, `RETIRED_FIELDS`).
 
+This plan's note (not ruled): one `author` claim covers both headers
+(`Author`, `Author-email`; a list location), so `list-split` is per
+record, not per header: the claim is `list-split` when either header was
+cut by a warned split into more than one author (`split_into_several`),
+and read when not, also for a name field read as one author though it
+holds `,`, `;` or `and` (said by its `INFO:` line). A two-address
+`Author-email` is an RFC 5322 address list, read as two authors by the
+address rule, and is not a split (measured:
+`read_core_metadata_authors` gives two authors and no split for
+`Ann <a@x.org>, Bob <b@x.org>` in `Author-email`, a split in `Author`).
+
 Ruled (owner, 2026-12-09): the `Container` of a wheel or an sdist is its
 canonical name rebuilt from its own metadata (PEP 427, PEP 625), never the
 file name as given. Built on the shared helper of PR #705

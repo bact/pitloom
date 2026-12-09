@@ -470,7 +470,7 @@ declined or fixed entry with its outcome.
 - Status: noted
 - Date: 2026-12-09
 
-### FG-21 to FG-27
+### FG-21 to FG-29
 
 New in this change, recorded in
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
