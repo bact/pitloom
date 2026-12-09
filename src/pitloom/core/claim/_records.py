@@ -6,9 +6,10 @@
 """The records of the claim model, typed by its vocabularies.
 
 :class:`Claim` is one value recorded for one field of one element, with
-its facets (the "Keys" of the design's README); :class:`SourceRef` and
-:class:`ChangeSteps` are parts of it. :class:`StandIn` is a value Pitloom
-makes where a format requires one and no source gives it: no claim.
+its facets (the "Keys" of the design's README); :class:`SourceRef`,
+:class:`ChangeSteps` and :class:`Agreeing` are parts of it.
+:class:`StandIn` is a value Pitloom makes where a format requires one and
+no source gives it: no claim.
 :class:`SourceOutcome` is what happened when Pitloom went to one source.
 :class:`ConflictRecord`, with :class:`Candidate` and :class:`Grade`, is
 the record of several claims for one field.
@@ -49,6 +50,7 @@ from pitloom.core.claim._vocab import (
 from pitloom.core.internal_error import InternalError
 
 __all__ = [
+    "Agreeing",
     "Candidate",
     "ChangeSteps",
     "Claim",
@@ -104,6 +106,23 @@ class ChangeSteps:
 
 
 @dataclass(frozen=True, kw_only=True)
+class Agreeing:
+    """One source that gave the same value as the claim that stands, with
+    the key names of a claim record: *source* (its label), *kind*,
+    *asserter* and *basis*, and where the source's value was matched
+    *method*, *technique* and *tool*. The claim string writes the label
+    alone (``Agrees``); the record holds every facet set."""
+
+    source: str
+    kind: SourceKind | None = None
+    asserter: Asserter | None = None
+    basis: Basis | None = None
+    method: MethodClass | None = None
+    technique: str | None = None
+    tool: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
 # pylint: disable-next=too-many-instance-attributes
 class Claim:
     """One value recorded for one *field* of one *element*.
@@ -113,13 +132,14 @@ class Claim:
     The other fields are its keys: *source* (``Source``, ``Kind``,
     ``Location``, ``Container``; ``None`` for a claim with no source),
     *package* (``Package``), *asserter*, *method* (the class), *technique*,
-    *tool*, *basis*, *reason* (a reason value, checked against the
-    registry), *budget*, *count*, *change* (``Written``, ``Change`` and
-    the step's ``Tool``), *superseded* (``Superseded``), *rule* (a
-    selection or conclusion rule, checked against the registry), *value*,
-    *note*; for a licence only, *resolutions* and *expansions*, the values
-    of ``Resolution-<n>`` and ``Expansion-<n>`` in the order of *n* from
-    1."""
+    *tool*, *basis*, *agrees* (``Agrees``: each source that gave the same
+    value, none for a claim nothing agreed with), *reason* (a reason
+    value, checked against the registry), *budget*, *count*, *change*
+    (``Written``, ``Change`` and the step's ``Tool``), *superseded*
+    (``Superseded``), *rule* (a selection or conclusion rule, checked
+    against the registry), *value*, *note*; for a licence only,
+    *resolutions* and *expansions*, the values of ``Resolution-<n>`` and
+    ``Expansion-<n>`` in the order of *n* from 1."""
 
     field: str
     element: str | None = None
@@ -140,6 +160,7 @@ class Claim:
     note: str | None = None
     resolutions: tuple[str, ...] = ()
     expansions: tuple[str, ...] = ()
+    agrees: tuple[Agreeing, ...] = ()
 
     @property
     def kind(self) -> SourceKind | None:
