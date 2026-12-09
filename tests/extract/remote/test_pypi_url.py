@@ -17,7 +17,7 @@ import re
 
 import pytest
 
-from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX, run_record_text
 from pitloom.extract.remote import pypi_url
 from pitloom.extract.remote.git_url import is_git_url
 from pitloom.extract.remote.pypi_url import (
@@ -38,6 +38,8 @@ from pitloom.messages.pypi import (
     PYPI_URL_CREDENTIALS_LINE,
     PYPI_URL_FORM_LINE,
     PYPI_URL_INVALID,
+    PYPI_URL_INVISIBLE_LINE,
+    PYPI_URL_LONG_LINE,
     PYPI_URL_SCHEME_LINE,
     PYPI_VERSION_INVALID_LINE,
 )
@@ -138,7 +140,11 @@ def test_the_name_is_kept_as_given() -> None:
         ("https://pypi.org/project/x/1.0%20/", PYPI_VERSION_INVALID_LINE),
         ("https://pypi.org/project/x/..%2F1/", PYPI_VERSION_INVALID_LINE),
         ("https://pypi.org/project/x/1." + "9" * 5000 + "/", PYPI_VERSION_INVALID_LINE),
-        ("https://pypi.org/project/" + "a" * 2023 + "/", PYPI_URL_FORM_LINE),
+        ("https://pypi.org/project/" + "a" * 2023 + "/", PYPI_URL_LONG_LINE),
+        ("https://py\u00adpi.org/project/Demo/", PYPI_URL_INVISIBLE_LINE),
+        ("https://pypi.org/pro\u200bject/x/", PYPI_URL_INVISIBLE_LINE),
+        ("https://pypi.org/project/x/1.0\u200e/", PYPI_URL_INVISIBLE_LINE),
+        ("https://pypi.org/project/x/\n1.0/", PYPI_URL_INVISIBLE_LINE),
         ("https://pypi.org/project/\u212aeras/", PYPI_NAME_INVALID_LINE),
         ("https://pypi.org/project/%E2%84%AAeras/", PYPI_NAME_INVALID_LINE),
         ("https://pypi.org/project/\u017fix/", PYPI_NAME_INVALID_LINE),
@@ -178,6 +184,10 @@ def test_the_name_is_kept_as_given() -> None:
         "traversal-version",
         "overlong-version",
         "overlong-address",
+        "soft-hyphen-host",
+        "zero-width-path",
+        "bidi-version",
+        "newline",
         "kelvin",
         "kelvin-percent",
         "long-s",
@@ -333,3 +343,11 @@ def test_an_address_at_the_run_records_bound_is_read() -> None:
     url = "https://pypi.org/project/" + "a" * 2022 + "/"
     assert len(url) == RUN_RECORD_TEXT_MAX
     assert parse_pypi_url(url + "?" + "q" * 5000).canonical == "a" * 2022
+
+
+def test_a_printable_unicode_host_is_read_as_typed() -> None:
+    """A full-width host is printable, so a run record can hold it: it is
+    read (IDNA maps it to pypi.org) and kept as typed where it is kept."""
+    url = "https://\uff50\uff59\uff50\uff49.org/project/Demo/"
+    assert parse_pypi_url(url).canonical == "demo"
+    assert run_record_text(pypi_url.asked_address(url))

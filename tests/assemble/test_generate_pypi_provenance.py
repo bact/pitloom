@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_pypi_sbom
+from pitloom.assemble.spdx3._run_record_check import _asked_valid
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.remote.pypi import SDIST
 from tests._fake_pypi_server import Dist, FakePypi
@@ -156,6 +157,7 @@ def test_a_name_typed_otherwise_keeps_the_address_asked_for(
     sbom = generate_pypi_sbom(typed, creation_metadata=CREATION)
     assert _main_package(sbom)["software_packageVersion"] == VERSION
     assert _asked(sbom) == {"target": typed, **asked}
+    assert _asked_valid(_asked(sbom))  # a merge adopts the record
 
 
 def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:

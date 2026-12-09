@@ -227,11 +227,27 @@ def test_what_the_run_record_keeps_of_the_address(
     assert asked_of(_acquisition(**values)) == asked
 
 
-def test_an_address_over_the_run_records_bound_is_a_programming_error() -> None:
-    """The parser refuses such an address; the writer holds the same bound."""
-    long_url = "https://pypi.org/project/" + "d" * RUN_RECORD_TEXT_MAX
-    record = _acquisition(requested_url=long_url, **_named("D"))
+@pytest.mark.parametrize(
+    "bad",
+    ["d" * RUN_RECORD_TEXT_MAX, "d\u00adx", "d\u200bx", "d\nx"],
+    ids=["long", "soft-hyphen", "zero-width", "newline"],
+)
+def test_text_the_run_record_cannot_hold_is_a_programming_error(bad: str) -> None:
+    """The parser refuses such an address; the writer holds the merge
+    check's own rule (run_record_text)."""
+    record = _acquisition(
+        requested_url="https://pypi.org/project/" + bad, **_named("D")
+    )
     with pytest.raises(InternalError):
         asked_of(record)
-    fits = _acquisition(requested_url=long_url[:RUN_RECORD_TEXT_MAX], **_named("D"))
-    assert asked_of(fits) == {"target": long_url[:RUN_RECORD_TEXT_MAX]}
+    version = _acquisition(requested_url=_ASKED, requested_version="1." + bad)
+    with pytest.raises(InternalError):
+        asked_of(version)
+
+
+def test_an_address_at_the_run_records_bound_is_kept() -> None:
+    """The bound itself fits."""
+    url = ("https://pypi.org/project/" + "d" * RUN_RECORD_TEXT_MAX)[
+        :RUN_RECORD_TEXT_MAX
+    ]
+    assert asked_of(_acquisition(requested_url=url, **_named("D"))) == {"target": url}

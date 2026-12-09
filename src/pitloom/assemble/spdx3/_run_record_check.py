@@ -28,7 +28,6 @@ from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
     MODEL_READERS_SAFE_ONLY,
-    RUN_RECORD_TEXT_MAX,
     SETTING_DATASET_HASH_SIZE,
     SETTING_FIXED,
     SETTING_HUB_FETCH_LIMIT,
@@ -36,6 +35,7 @@ from pitloom.core.run_settings import (
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
     SETTING_SIZE_NUMBER_LIMIT,
+    run_record_text,
 )
 
 __all__ = [
@@ -97,12 +97,7 @@ def _default_valid(name: object, record: object) -> bool:
 
 
 def _one_id(value: object) -> bool:
-    return (
-        isinstance(value, str)
-        and 0 < len(value) <= RUN_RECORD_TEXT_MAX
-        and value.isprintable()
-        and value.isascii()
-    )
+    return run_record_text(value) and isinstance(value, str) and value.isascii()
 
 
 def _scope_valid(scope: object) -> bool:
@@ -120,12 +115,7 @@ def _asked_valid(asked: object) -> bool:
     bounded length."""
     if not isinstance(asked, dict) or set(asked) - ASKED_KEYS:
         return False
-    return "target" in asked and all(
-        isinstance(value, str)
-        and 0 < len(value) <= RUN_RECORD_TEXT_MAX
-        and value.isprintable()
-        for value in asked.values()
-    )
+    return "target" in asked and all(run_record_text(v) for v in asked.values())
 
 
 def run_record_is_valid(statement: Mapping[str, Any]) -> bool:

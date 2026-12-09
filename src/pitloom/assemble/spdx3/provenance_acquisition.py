@@ -33,7 +33,7 @@ from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
-from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
+from pitloom.core.run_settings import run_record_text
 
 __all__ = [
     "DOWNLOAD_LOCATION_FIELD",
@@ -113,8 +113,9 @@ def asked_of(acquisition: Acquisition) -> dict[str, str] | None:
     ``None`` when nothing differs, or the record keeps no address.
 
     Raises:
-        pitloom.core.internal_error.InternalError: The address is over
-            :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX`, which
+        pitloom.core.internal_error.InternalError: A value is not one the
+            run record may hold
+            (:func:`~pitloom.core.run_settings.run_record_text`), which
             :func:`~pitloom.extract.remote.pypi_url.parse_pypi_url` refuses.
     """
     target = acquisition.requested_url
@@ -131,6 +132,6 @@ def asked_of(acquisition: Acquisition) -> dict[str, str] | None:
         asked["version"] = requested
     if not asked:
         return None
-    if len(target) > RUN_RECORD_TEXT_MAX:
-        raise InternalError("an address asked for over the run record's bound")
+    if not all(run_record_text(value) for value in asked.values()):
+        raise InternalError("an address asked for the run record cannot hold")
     return asked

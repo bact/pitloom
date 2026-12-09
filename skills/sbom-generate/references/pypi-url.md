@@ -62,7 +62,9 @@ Rules to state to the user:
   `files.pythonhosted.org` for files. Every redirect hop is checked.
   `http://`, a URL with a user name or password, another page of `pypi.org`,
   `pypi.python.org` and another index (`test.pypi.org`, any `*.pypi.org`) are
-  `[pypi-url-invalid]` with their own lines, never cloned as Git; a redirect
+  `[pypi-url-invalid]` with their own lines, never cloned as Git (so are a
+  URL holding an invisible or control character and one over 2,048
+  characters before its query); a redirect
   or file URL on another host is `[url-unsafe]`. A direct link to a file on
   `files.pythonhosted.org` is refused too (`URL=<url>: a file link is not
   read yet; give the project or release page

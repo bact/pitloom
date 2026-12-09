@@ -303,6 +303,8 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: holds user information; a PyPI URL is read without credentials` | a user name or password in the URL ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `URL=<url>: <name> is not a valid project name` | a bad name ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `URL=<url>: <version> is not a PEP 440 version` | a bad version ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
+| `ERROR:` | `URL=<url>: holds an invisible or control character; type the address without it` | a line break, a soft hyphen, a zero-width space or a bidi mark in the URL ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
+| `ERROR:` | `URL=<url>: longer than <limit> characters, its query and fragment aside; give https://pypi.org/project/<name>/` | an address over 2,048 characters, the most the run record keeps ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `PYPI=<name>: no such project on PyPI` | PyPI answers 404 ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name> VERSION=<version>: no such release on PyPI` | the version does not exist ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name>: no release has a wheel or sdist with a SHA-256 digest` | nothing to read ([`release-not-found`](message-codes-pypi.md#release-not-found)) |

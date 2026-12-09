@@ -48,6 +48,7 @@ __all__ = [
     "ModelReaders",
     "RunSettings",
     "model_readers_in_force",
+    "run_record_text",
     "setting_reason",
 ]
 
@@ -55,6 +56,22 @@ __all__ = [
 #: address asked for, in characters: its writers keep to it and a merge
 #: refuses a record over it.
 RUN_RECORD_TEXT_MAX: Final = 2048
+
+
+def run_record_text(value: object) -> bool:
+    """Whether *value* is a text the run record may hold as an id, a
+    namespace or what was asked for: not empty, at most
+    :data:`RUN_RECORD_TEXT_MAX` characters, every one printable (no control
+    or format character: a line break, a soft hyphen, a zero-width space, a
+    bidi mark). Its writers keep to it; a merge refuses a record that does
+    not."""
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= RUN_RECORD_TEXT_MAX
+        and value.isprintable()
+    )
+
+
 #: The dataset hash cap (``max-dataset-hash-bytes``).
 SETTING_DATASET_HASH_SIZE: Final = "dataset_hash_size"
 #: The fixed caps of what is fetched from the Hugging Face Hub: a file

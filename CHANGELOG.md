@@ -52,8 +52,8 @@ and this project adheres to
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
-  package's download location is the file fetched, its record two entries
-  ([#715])
+  package's download location is the file fetched; a PyPI URL over 2,048
+  characters or with an invisible character is refused ([#715])
 
 ### Fixed
 
