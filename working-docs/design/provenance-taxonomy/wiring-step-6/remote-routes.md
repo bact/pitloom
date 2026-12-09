@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 6: the Hub, Git and PyPI address routes (plan; PR 6.1 built)
+# Wiring step 6: the Hub, Git and PyPI address routes (plan; PR 6.1 built, 6.2 on a branch)
 
 See also: [inventory.md](inventory.md) (every writing site, the runs),
 [claims.md](claims.md) (the claim each site becomes, the legacy lookup,
