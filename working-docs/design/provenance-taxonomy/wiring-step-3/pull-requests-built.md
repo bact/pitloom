@@ -217,7 +217,7 @@ and the like) prepare or shape data: preparation nodes. Tests hold the
 table and the 12 to `onnx.defs`, and the test's table to the reader's.
 
 Proof. The sweep (155 runs, network blocked; rerun 2026-12-09 on the
-merge with `main` 51f218ee, after OP10): 40
+merge with `main` 6e81ce3d, after OP10): 40
 files differ, the 5 ONNX, 4 NumPy and the new fixture in four
 configurations each. `scripts/content_sweep/_cs_type_classes.py`:
 `type-not-observed` 36 runs (9 fixtures), `type-from-operator` 4 runs
@@ -226,9 +226,9 @@ NumPy `type_of_model`, in `legacy` and the comment line), 0 changed, 6
 added (the new fixture's claim, in `field` and the `/2` comment line).
 Values with no entry: 42 on the base, 22 on the head; the 20 fewer are
 the 5 ONNX types in four configurations (`main`'s `loom-posix` case
-adds two `name` values with no entry, the same on both sides). G7 expected table: 7 cells from present to missing
-(ONNX MDL-009.1, MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011,
-MDL-011.1).
+adds two `name` values with no entry, the same on both sides). G7
+expected table: 7 cells from present to missing (ONNX MDL-009.1,
+MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011, MDL-011.1).
 
 The owner's answers to the open table of this PR: the table and its
 words, ruled ("Table ok"; spaces kept, "A"); "the first matching node"

@@ -409,24 +409,43 @@ owed. Built in PR 3.3 (717): one constant each
     in `com.example`) is other; `model.functions` is not read;
   - an `ai.onnx.ml` operator no release defines, a blank `op_type`, or
     a name in another letter case (`linearclassifier`, `identity`,
-    domain `AI.ONNX`) is other: compared whole and as written.
+    domain `AI.ONNX`) is other: compared whole and as written;
+  - a node of `ai.onnx.ml` counts though the file's `opset_import` does
+    not import that domain (a `LinearClassifier` node in a model whose
+    only opset is the default one gives `linear model`): the node's own
+    domain is read, the import list is not;
+  - an unused local function is ignored: a `model.functions` entry
+    holding `MatMul` and `Relu` that no node calls leaves a lone
+    `LinearClassifier` typed `linear model`; a node calling it (its
+    custom domain) is other and stops the type;
+  - model operators of one kind chained together are typed: a
+    `LinearClassifier` with `post_transform` `LOGISTIC` feeding a
+    `LinearRegressor`, or with a `Binarizer` between them, is in effect a
+    small multi-layer network, yet gives `linear model`. Options, no
+    pick: A. as built; B. a type only when exactly one model node
+    exists; C. a type only when no model node feeds another.
 - **The operator table.** Ruled (owner, 2026-12-09, "Table ok"): the 7
   rows as built: `LinearClassifier`, `LinearRegressor` -> `linear
   model`; `SVMClassifier`, `SVMRegressor` -> `support vector
   machine`; `TreeEnsemble`, `TreeEnsembleClassifier`,
   `TreeEnsembleRegressor` -> `tree ensemble`.
-- **The form of a coined type word.** Ruled (owner, 2026-12-09, "A"):
+- **The form of a coined fact word.** Ruled (owner, 2026-12-09, "A"):
   the words keep their spaces (`linear model`, `tree ensemble`,
   `support vector machine`, CRFsuite's `conditional random field`).
   The rule is on the taxonomy page
-  ([../README.md](../README.md), "One casing"). The one table of the
-  coined words is on the user page of the model fields
-  (`docs/ai-model-formats-fields.md`, "Type words Pitloom writes");
-  `extract/ai_model/type_words.py` holds them, and
-  `tests/extract/ai_model/test_type_words.py` holds the page's table
-  to that constant and each word to lower-case words and single spaces.
-  Not listed (not type words): fastText's fixed domain words
-  (`natural language processing`, `text classification`).
+  ([../README.md](../README.md), "One casing"). The one table of every
+  coined fact word is the section "Words Pitloom writes" of the user
+  page "AI model formats, fields read" (`docs/ai-model-formats-fields.md`):
+  the four type words, fastText's domains `natural language processing`
+  and `text classification`, its quantisation `product quantization`,
+  and PyTorch's property `format_detail` `raw pickle` (a label Pitloom
+  coins for the file's layout). `extract/ai_model/coined_words.py`
+  holds them, one name per word and a tuple per field; every reader
+  takes them from there. `tests/extract/ai_model/test_coined_words.py`
+  holds the page's table to that module, each word to lower-case words
+  and single spaces, and the readers' source to no literal in a coined
+  field (`type_of_model`, `domain`, `quantization`,
+  `properties["format_detail"]`).
 
 ## Still open
 
@@ -445,6 +464,14 @@ owed. Built in PR 3.3 (717): one constant each
   (`src/demo/tiny.safetensors` for a `src/` layout). Check 3 and
   `tests/assemble/test_model_route_provenance.py` pin A today; a ruling
   for B or C changes both.
+
+- **OP11. fastText's type of model** (raised 2026-12-09, PR 3.5). The
+  file stores `args.model` as an integer; `type_of_model` is the
+  fastText binding's enum name for it (`supervised`, `cbow`,
+  `skipgram`), read through the binding: neither text the file holds
+  nor a word Pitloom coins. Edge for the owner, no pick: is the
+  binding's name for a stored integer "what the file stores"
+  ([../../../implementation/model-format-mapping-parity.md](../../../implementation/model-format-mapping-parity.md))?
 
 ## Not checked
 

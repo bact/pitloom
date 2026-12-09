@@ -18,7 +18,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom.extract.ai_model._content_claims import record_looked_up
-from pitloom.extract.ai_model.type_words import (
+from pitloom.extract.ai_model.coined_words import (
     LINEAR_MODEL,
     SUPPORT_VECTOR_MACHINE,
     TREE_ENSEMBLE,

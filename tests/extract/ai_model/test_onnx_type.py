@@ -166,7 +166,7 @@ def test_one_kind_with_preparation_gives_the_type(
         (("Identity", ""), ("Reshape", "")),
         # a model node beside a node of any other operator (ruled B)
         (("Relu", ""), ("LinearRegressor", _ML)),
-        (("Relu", ""), ("Identity", _ML), ("Relu", ""), ("LinearRegressor", _ML)),
+        (("Relu", ""), ("Identity", ""), ("Relu", ""), ("LinearRegressor", _ML)),
         (("LinearRegressor", _ML), ("MatMul", "")),
         # two kinds of model, in either order
         (("TreeEnsembleClassifier", _ML), ("LinearClassifier", _ML)),

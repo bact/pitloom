@@ -39,12 +39,12 @@ from pitloom.extract.ai_model._content_claims import (
     record_looked_up,
     record_model_claim,
 )
+from pitloom.extract.ai_model.coined_words import CONDITIONAL_RANDOM_FIELD
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.crfsuite import (
     read_crfsuite as read_crfsuite_header,
 )
 from pitloom.extract.ai_model.limits import NO_LABEL, recordable_labels
-from pitloom.extract.ai_model.type_words import CONDITIONAL_RANDOM_FIELD
 from pitloom.messages.files import (
     Cap,
     warn_over_cap,

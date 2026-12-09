@@ -269,18 +269,27 @@ is `input-not-found` there. A Space or kernel is given by its full URL,
 page's name (`models/x.gguf`) is most often a mistyped path, and its line
 says only to check the path.
 
-## Type words Pitloom writes
+## Words Pitloom writes
 
-A type of model read from the file as text (a Keras class name, a GGUF
-architecture) keeps the file's form. Where the file holds no such text,
-Pitloom writes one of these words, in plain lower-case English:
+A value read from the file as text (a Keras class name, a GGUF
+architecture) keeps the file's form, and so does a name the format's own
+library gives a code the file stores (a fastText model kind, `supervised`,
+`cbow` or `skipgram`, is the fastText binding's name for a stored integer;
+a GGUF quantisation is llama.cpp's name for `general.file_type`, its
+`MOSTLY_` prefix dropped). Every
+other word Pitloom writes for a fact is one of these, in plain lower-case
+English:
 
-| Type word | Written for |
-| :-------- | :---------- |
-| `conditional random field` | every CRFsuite model (the only model type of the format) |
-| `linear model` | ONNX: `LinearClassifier`, `LinearRegressor` (note 17) |
-| `support vector machine` | ONNX: `SVMClassifier`, `SVMRegressor` (note 17) |
-| `tree ensemble` | ONNX: `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` (note 17) |
+| Word | Field | Written for |
+| :--- | :---- | :---------- |
+| `conditional random field` | type of model | every CRFsuite model (the only model type of the format) |
+| `linear model` | type of model | ONNX: `LinearClassifier`, `LinearRegressor` (note 17) |
+| `support vector machine` | type of model | ONNX: `SVMClassifier`, `SVMRegressor` (note 17) |
+| `tree ensemble` | type of model | ONNX: `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` (note 17) |
+| `natural language processing` | domain | every fastText model (note 3) |
+| `text classification` | domain | a `supervised` fastText model (note 3) |
+| `product quantization` | hyperparameter `quantization` | a quantised fastText model (note 4) |
+| `raw pickle` | property `format_detail` | a PyTorch classic file that is a pickle, not a ZIP archive |
 
 ## Where each field goes
 
