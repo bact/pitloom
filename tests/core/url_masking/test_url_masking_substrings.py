@@ -62,3 +62,39 @@ def test_found_in_edges(text: str, needles: list[str]) -> None:
     needle longer than the text is not."""
     assert len(needles) > FEW_NEEDLES
     assert found_in(text, needles) == _expected(text, needles)
+
+
+def _related(rng: random.Random, alphabet: str, count: int) -> list[str]:
+    """*count* needles over *alphabet*, many a prefix, a suffix or an inner
+    part of another, overlapping, some repeated."""
+    needles: list[str] = []
+    while len(needles) < count:
+        if needles and rng.random() < 0.6:
+            other = rng.choice(needles)
+            start = rng.randint(0, len(other))
+            cut = other[start : rng.randint(start, len(other))]
+            tail = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 2)))
+            needles.append(rng.choice([cut, cut + tail, tail + cut, other]))
+        else:
+            size = rng.randint(1, 12)
+            needles.append("".join(rng.choice(alphabet) for _ in range(size)))
+    return needles
+
+
+@pytest.mark.parametrize("count", [16, 17, 18, 33, 100, 1_000, 50_000])
+@pytest.mark.parametrize(
+    "alphabet",
+    ["ab", "abc/:%", "a\U0001f600\U00010000b", "a\ud800b\udfff"],
+    ids=["two", "url", "astral", "surrogates"],
+)
+def test_found_in_on_related_needles(count: int, alphabet: str) -> None:
+    """Needles that are prefixes, suffixes or inner parts of one another,
+    overlapping in the text, repeated, of astral characters or lone
+    surrogates, at each count around :data:`FEW_NEEDLES` and up to 50,000:
+    the answer is ``in``'s."""
+    rng = random.Random(count)
+    for _ in range(3):
+        needles = _related(rng, alphabet, count)
+        text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 600)))
+        text += rng.choice(needles)
+        assert found_in(text, needles) == _expected(text, needles)

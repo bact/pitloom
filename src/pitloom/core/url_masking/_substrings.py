@@ -4,102 +4,110 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Which of many strings occur in a text, in time linear in the text and
-the strings: the detector asks it of each view it masks
-(:func:`pitloom.core.url_masking.find_url_credentials`), and one search of
-the text per view would be quadratic on a text holding many distinct
-tokens or decoded values.
+the strings and memory of a few bytes per character of the strings: the
+detector asks it of each view a decode or a normalisation made
+(:func:`pitloom.core.url_masking.find_url_credentials`), where one search
+of the text per view would be quadratic.
 
 See also: :mod:`pitloom.core.url_masking._detect` (its caller). Standard
 library only.
 
 Up to :data:`FEW_NEEDLES` strings are each searched for with ``in``; more
 are found in one pass of the text by an Aho-Corasick automaton, which
-answers exactly as ``in`` does.
+answers exactly as ``in`` does. Its trie is held in flat arrays: the
+states numbered breadth first, so the children of a state are a run,
+sorted by code point, found by bisection.
 """
 
 from __future__ import annotations
 
+from array import array
+from bisect import bisect_left
 from collections.abc import Collection
 
 __all__ = ["FEW_NEEDLES", "found_in"]
 
 #: The most strings searched for one by one (a pass of the text each).
 FEW_NEEDLES = 16
-#: Every code point fits in this many bits: a transition's key is its
-#: state shifted by it, or-ed with the code point.
-_CODE_BITS = 21
 
 
 def found_in(text: str, needles: Collection[str]) -> set[str]:
     """Each of *needles* that occurs in *text* (``needle in text``)."""
     if len(needles) <= FEW_NEEDLES:
         return {needle for needle in needles if needle in text}
-    return _automaton_found(text, needles)
+    return _Trie(sorted(set(needles))).found(text)
 
 
-def _automaton_found(text: str, needles: Collection[str]) -> set[str]:
-    """:func:`found_in` by one pass of *text*: a trie of *needles* with a
-    failure link per state; a state reached is marked, then each mark is
-    passed down its failure links, so a needle whose last state is marked
-    ends somewhere in *text*."""
-    goto, parent, ends = _trie(needles)
-    order = _breadth_first(parent)
-    fail = [0] * len(parent)
-    for state in order:
-        up, key = parent[state]
-        if up == 0:
-            continue
-        link = fail[up]
-        while link and (link << _CODE_BITS | key) not in goto:
-            link = fail[link]
-        fail[state] = goto.get(link << _CODE_BITS | key, 0)
-    reached = bytearray(len(parent))
-    reached[0] = 1
-    state = 0
-    for char in text:
-        key = ord(char)
-        child = goto.get(state << _CODE_BITS | key)
-        while child is None and state:
-            state = fail[state]
-            child = goto.get(state << _CODE_BITS | key)
-        state = 0 if child is None else child
-        reached[state] = 1
-    for state in reversed(order):
-        if reached[state]:
-            reached[fail[state]] = 1
-    return {needle for state, needle in ends if reached[state]}
+class _Trie:
+    """The trie of sorted distinct *words* with a failure link per state:
+    state 0 is the root; the children of state ``s`` are the states from
+    ``first[s]`` to ``first[s + 1]``, their code points in ``codes``."""
 
-
-def _trie(
-    needles: Collection[str],
-) -> tuple[dict[int, int], list[tuple[int, int]], list[tuple[int, str]]]:
-    """The trie of *needles*: its transitions (state and code point to
-    state), each state's parent and code point (the root's are 0), and the
-    last state of each needle."""
-    goto: dict[int, int] = {}
-    parent = [(0, 0)]
-    ends: list[tuple[int, str]] = []
-    for needle in needles:
+    def __init__(self, words: list[str]) -> None:
+        self.first = array("i")
+        self.codes = array("i", [0])
+        self.fail = array("i", [0])
+        #: The last state of each word.
+        self.ends: list[tuple[int, str]] = []
+        # The words below each state (a run of *words*) and its depth, while
+        # it is built.
+        low, high, depths = array("i", [0]), array("i", [len(words)]), array("i", [0])
         state = 0
-        for char in needle:
-            key = state << _CODE_BITS | ord(char)
-            child = goto.get(key)
-            if child is None:
-                child = goto[key] = len(parent)
-                parent.append((state, ord(char)))
-            state = child
-        ends.append((state, needle))
-    return goto, parent, ends
+        while state < len(low):
+            self.first.append(len(low))
+            i, end, depth = low[state], high[state], depths[state]
+            while i < end and len(words[i]) == depth:
+                self.ends.append((state, words[i]))
+                i += 1
+            while i < end:
+                char = words[i][depth]
+                j = i + 1
+                while j < end and words[j][depth] == char:
+                    j += 1
+                low.append(i)
+                high.append(j)
+                depths.append(depth + 1)
+                self.codes.append(ord(char))
+                self.fail.append(self._link(state, ord(char)))
+                i = j
+            state += 1
+        self.first.append(len(low))
 
+    def child(self, state: int, code: int) -> int:
+        """The child of *state* by *code*, else -1."""
+        low, high = self.first[state], self.first[state + 1]
+        found = bisect_left(self.codes, code, low, high)
+        return found if found < high and self.codes[found] == code else -1
 
-def _breadth_first(parent: list[tuple[int, int]]) -> list[int]:
-    """Each state but the root, shallower first: a state is made after its
-    parent, so its depth is its parent's plus one."""
-    depth = [0] * len(parent)
-    levels: list[list[int]] = []
-    for state in range(1, len(parent)):
-        depth[state] = depth[parent[state][0]] + 1
-        if depth[state] > len(levels):
-            levels.append([])
-        levels[depth[state] - 1].append(state)
-    return [state for level in levels for state in level]
+    def found(self, text: str) -> set[str]:
+        """The words in *text*, by one pass of it: a state reached is
+        marked, then each mark is passed down its failure links (deeper
+        states first), so a word whose last state is marked ends somewhere
+        in *text*."""
+        reached = bytearray(len(self.fail))
+        reached[0] = 1
+        state = 0
+        for char in text:
+            code = ord(char)
+            found = self.child(state, code)
+            while found < 0 and state:
+                state = self.fail[state]
+                found = self.child(state, code)
+            state = max(found, 0)
+            reached[state] = 1
+        for state in range(len(reached) - 1, 0, -1):
+            if reached[state]:
+                reached[self.fail[state]] = 1
+        return {word for state, word in self.ends if reached[state]}
+
+    def _link(self, parent: int, code: int) -> int:
+        """The failure link of the child of *parent* by *code*: every state
+        shallower than it already has its children."""
+        if parent == 0:
+            return 0
+        link = self.fail[parent]
+        while True:
+            found = self.child(link, code)
+            if found >= 0 or link == 0:
+                return max(found, 0)
+            link = self.fail[link]

@@ -313,6 +313,9 @@ _SHAPES: dict[str, Callable[[int], str]] = {
     "decoded-values": lambda n: (
         "https://h/?" + "".join(f"a=%2Fx{i}%3Ftoken%3D1&" for i in range(n // 26))
     ),
+    "userinfo-urls": lambda n: (
+        "urn:x:" + "".join(f"https://u{i}:p@h/{'b' * 200}:" for i in range(n // 215))
+    ),
     "query-marks": lambda n: "https://h/?n=" + "%3Fq%3D1" * (n // 8),
     "deep-segments": lambda n: "https://h/?" + "a=%25252525252541&" * (n // 18),
     "decoys": lambda n: "https://h/?" + _DECOYS * (n // len(_DECOYS)),
@@ -349,8 +352,10 @@ _LAST = 1 << 20
 #: step in C once quadratic was too small a share at a few KiB to lift the
 #: ratio over the bound: the identifier view compared, per hit, two equal
 #: views as long as the text (6.8 s at 1 MiB, 1.5 s without *embedded*;
-#: seen from 64 KiB of four-byte characters on); the detector searched the
-#: text once per decoded value (14 s at 1 MiB; seen from 64 KiB on).
+#: seen from 64 KiB of four-byte characters on). On many decoded values
+#: the detector masked the whole text once per value (9.2 s at 16 KiB,
+#: 149 s at 64 KiB), then, that fixed, searched the text once per value
+#: (13.9 to 14.8 s at 1 MiB; seen from 64 KiB on).
 _FIRST_AT = {
     ("many-secrets", 3): 1 << 16,
     ("path-parameters", 3): 1 << 16,

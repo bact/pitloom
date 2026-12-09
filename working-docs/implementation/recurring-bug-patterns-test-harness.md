@@ -315,8 +315,17 @@ that hides or causes the failure it is meant to catch.
   of the linear part, so the ratio stayed under 64. A check that must see a
   fast quadratic part starts larger (`first=`) and, for a compare of equal
   strings, uses four-byte characters: at 64 KiB the base gave a ratio of 131
-  or ran out of the budget. A per-hit Python call made over the whole text
-  (the masker, once per decoded value) showed at 1 KiB already (ratio 250).
-  A search of the text per distinct decoded value or token (`in`, C: 14 s
-  and 1.8 s at 1 MiB) passed at a few KiB too; it showed from 64 KiB, and
-  is now one Aho-Corasick pass of the text.
+  or ran out of the budget. A Python call over the whole text per decoded
+  value (the masker: 9.2 s at 16 KiB, 149 s at 64 KiB) showed at 1 KiB
+  already (ratio 250). With that fixed, a search of the text per distinct
+  decoded value or token (`in`, C: 13.9 to 14.8 s and 1.8 s at 1 MiB)
+  passed at a few KiB too and showed from 64 KiB.
+- **A fix for time can trade it for memory on the same input.** One
+  Aho-Corasick pass over a trie of every view (a `dict` entry per
+  character) took about 210 traced bytes per view character: 225 MB at
+  1 MiB and 903 MB at 4 MiB on `"urn:x:" + "https://u<i>:p@h/<200 b>:"
+  * k`, against 7.5 MB and 30 MB before. A view sliced from the text is in
+  it by construction, so the hit now says so and only the views a decode
+  or a dropped character made are searched, in a trie of flat arrays:
+  7.6 MB and 30.4 MB; the same time as before at 64 KiB (0.03 s). A
+  `tracemalloc` peak per character of the text guards it.

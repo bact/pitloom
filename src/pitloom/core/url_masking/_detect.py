@@ -70,7 +70,7 @@ def find_url_credentials(
     never prose, a URL or an access token anywhere in *text* is read too
     (``urn:x:https://u:p@h``). The time is linear in *text*."""
     hits = _distinct_hits(iter_hits(text, scp=scp, account=account, embedded=embedded))
-    masked = _masked_views(text, [hit.view for hit in hits if hit.shown is None])
+    masked = _masked_views(text, [hit for hit in hits if hit.shown is None])
     # A value read once normalised (a format character or an enclosing pair
     # dropped) is held as written; what is shown is masked as read.
     whole = text if normalised(text) != text.strip() else None
@@ -98,16 +98,18 @@ def _distinct_hits(hits: list[Hit]) -> list[Hit]:
     return kept
 
 
-def _masked_views(text: str, views: list[str]) -> dict[str, str]:
-    """Each of *views* masked: alone when it is in *text*, else as the whole
-    *text*, masked once. A view a decode or a normalisation made is masked
+def _masked_views(text: str, hits: list[Hit]) -> dict[str, str]:
+    """The view of each of *hits* masked: alone when it is in *text*, else
+    as the whole *text*, masked once. A view a decode or a normalisation made is masked
     as the whole text: masked alone, a deeper depth can show what a
     shallower one hides (``u:S3%252FCRET@h`` decodes to ``u:S3/CRET@h``,
     no user information). One view holds many hits (a URL with many secret
-    parameters): each is masked once, and all are looked for in *text* in
-    one pass (:func:`~pitloom.core.url_masking._substrings.found_in`)."""
-    distinct = dict.fromkeys(views)
-    inside = found_in(text, distinct)
+    parameters): each is masked once. A view sliced from *text* is in it;
+    the others are looked for together
+    (:func:`~pitloom.core.url_masking._substrings.found_in`)."""
+    distinct = dict.fromkeys(hit.view for hit in hits)
+    inside = {hit.view for hit in hits if hit.sliced}
+    inside |= found_in(text, [view for view in distinct if view not in inside])
     whole: list[str] = []
     masked: dict[str, str] = {}
     for view in distinct:
