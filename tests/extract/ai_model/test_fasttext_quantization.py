@@ -20,6 +20,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from pitloom.extract.ai_model.fasttext import read_fasttext
+from tests.extract.ai_model.entry_text import made
 
 # Real binary fixtures, loaded through the native binding.
 pytestmark = pytest.mark.platform
@@ -35,7 +36,7 @@ def test_a_quantised_model_records_product_quantization(name: str) -> None:
     meta = read_fasttext(_FT / name)
     assert meta.quantization == "product quantization"
     assert meta.hyperparameters["qout"] is False
-    assert meta.provenance["quantization"] == f"Source: {name} | Field: quant_input"
+    assert meta.provenance["quantization"] == made(name, "quant_input", "code-lookup")
 
 
 def _wrapped_model(is_quant: Any, qout: bool) -> MagicMock:
@@ -74,7 +75,7 @@ def test_the_flag_decides_quantization_and_qout(
     target = "pitloom.extract.ai_model.fasttext._load_fasttext_model"
     with patch(target, return_value=(model, 12)):
         meta = read_fasttext(_SENTIMENT)
-    assert meta.hyperparameters["dim"] == 21 and meta.properties["labels"]
+    assert meta.hyperparameters["dim"] == 21 and meta.properties["label"]
     warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     if is_quant is True:
         assert meta.quantization == "product quantization"

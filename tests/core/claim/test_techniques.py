@@ -61,6 +61,7 @@ _PAGE = {
         "file-extension",
         "format-implied",
         "label-summary",
+        "identifier-composition",
         "vcs-tag",
         "stand-in-root",
         "bundled-library",

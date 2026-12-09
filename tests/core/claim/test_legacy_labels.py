@@ -54,9 +54,15 @@ _FIXED = {row.legacy for row in LEGACY_LABELS if not row.pattern}
 _UNMAPPED = {row.legacy for row in UNMAPPED_LABELS}
 #: Labels an AI agent writes by the skills' instructions, not the code.
 _FROM_SKILLS = {"SBOM author", "AI agent", "<agent> (<vendor>)"}
-#: Labels an earlier release wrote and no code writes since: their rows
-#: stay, to read that release's text.
-_READ_ONLY = {"pipdeptree (deployed environment)"}
+#: Labels an earlier release wrote and no code writes now (a model's
+#: name from its file's name is a claim of that file; pipdeptree's
+#: package and a bundled library are claims): the rows stay, to read
+#: that release's text.
+_READ_ONLY = {
+    "Pitloom generator",
+    "pipdeptree (deployed environment)",
+    "Phantom dependency bundled in distribution artifact",
+}
 
 
 def _sources() -> list[Path]:

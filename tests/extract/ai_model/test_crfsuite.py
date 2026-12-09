@@ -21,15 +21,12 @@ from unittest import mock
 
 import pytest
 
-from pitloom.core.ai_metadata import (
-    FILE_NAME_STEM_PROVENANCE,
-    AiModelFormat,
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import REGISTRY, crfsuite, read_ai_model
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.formats.crfsuite import CrfsuiteModel, read_crfsuite
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES
+from tests.extract.ai_model.entry_text import implied, made, stated, stem_name
 from tests.warning_helpers import logged_warnings
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "crfsuite"
@@ -67,14 +64,14 @@ def test_complete_fixture_is_read_through_read_ai_model(
     assert complete.format_info.file_name == "complete.crfsuite"
     assert complete.type_of_model == "conditional random field"
     assert complete.properties == {
-        "labels": '["บุคคล","O","B-LOC","I PER/x","E-X:1"]',
+        "label": '["บุคคล","O","B-LOC","I PER/x","E-X:1"]',
         "model_type": "FOMC",
         "num_attributes": "14",
         "num_features": "24",
         "num_labels": "5",
     }
     assert complete.raw_metadata == {
-        "labels": _COMPLETE_LABELS,
+        "label": _COMPLETE_LABELS,
         "model_type": "FOMC",
         "num_attributes": "14",
         "num_features": "24",
@@ -92,7 +89,7 @@ def test_complete_fixture_is_read_through_read_ai_model(
 def test_minimal_model_suffix_is_read_by_its_magic() -> None:
     meta = read_ai_model(_MINIMAL)
     assert meta.format_info.model_format is AiModelFormat.CRFSUITE
-    assert meta.raw_metadata["labels"] == ["I", "E"]
+    assert meta.raw_metadata["label"] == ["I", "E"]
     assert meta.properties["num_features"] == "4"
     # one weight per feature (crf1d_model.c): the count of parameters
     assert meta.parameter_count == 4
@@ -102,35 +99,30 @@ def test_minimal_model_suffix_is_read_by_its_magic() -> None:
 def test_labels_property_is_a_json_array_of_str_values(
     complete: AiModelMetadata,
 ) -> None:
-    assert json.loads(complete.properties["labels"]) == _COMPLETE_LABELS
-    assert "บุคคล" in complete.properties["labels"]  # not \u-escaped
+    assert json.loads(complete.properties["label"]) == _COMPLETE_LABELS
+    assert "บุคคล" in complete.properties["label"]  # not \u-escaped
     assert all(isinstance(v, str) for v in complete.properties.values())
 
 
 def test_provenance_cites_where_each_value_came_from(
     complete: AiModelMetadata,
 ) -> None:
-    src = "Source: complete.crfsuite"
+    """Every entry, whole. The magic and the format version have none:
+    the SBOM holds neither a framework nor a format version."""
+    name = "complete.crfsuite"
+    assert complete.format_info.framework == "crfsuite"
+    assert complete.format_info.format_version
     assert complete.provenance == {
-        "framework": f"{src} | Field: magic",
-        "format_version": f"{src} | Field: version",
-        "type_of_model": f"{src} | Field: header.type | Method: crfsuite_model_type",
-        "description": f"{src} | Field: labels CQDB | Method: generated_from_labels",
-        "outputs": (
-            f"{src} | Field: header.type (one label per item)"
-            " | Method: derived_from_format"
-        ),
-        "properties.labels": f"{src} | Field: labels CQDB",
-        "properties.model_type": f"{src} | Field: header.type",
-        "properties.num_attributes": f"{src} | Field: header.num_attrs",
+        "type_of_model": made(name, "header/type[bytes 8-11]", "code-lookup"),
+        "description": implied(name, "labels", "label-summary"),
+        "output": implied(name, "header/type[bytes 8-11]", "format-implied"),
+        "property.label": stated(name, "labels"),
+        "property.model_type": stated(name, "header/type[bytes 8-11]"),
+        "property.num_attributes": stated(name, "header/num_attrs[bytes 24-27]"),
         # the header's own num_features is always 0
-        "properties.num_features": f"{src} | Field: FEAT.num",
-        "properties.num_labels": f"{src} | Field: header.num_labels",
-        "parameter_count": (
-            f"{src} | Kind: artifact-content | Location: FEAT.num | "
-            "Asserter: sbom-tool | Method: derived | Technique: element-count | "
-            "Basis: measured"
-        ),
+        "property.num_features": stated(name, "FEAT/num"),
+        "property.num_labels": stated(name, "header/num_labels[bytes 20-23]"),
+        "parameter_count": made(name, "FEAT.num", "element-count"),
     }
 
 
@@ -165,8 +157,8 @@ def test_description_names_at_most_twenty_labels(
     fake.assert_called_once()
     assert meta.description == expected
     # only the description is cut
-    assert meta.raw_metadata["labels"] == list(labels)
-    assert json.loads(meta.properties["labels"]) == list(labels)
+    assert meta.raw_metadata["label"] == list(labels)
+    assert json.loads(meta.properties["label"]) == list(labels)
     assert meta.outputs == _OUTPUTS
 
 
@@ -180,8 +172,8 @@ def test_no_labels_means_no_description_and_no_outputs(
     assert meta.description is None
     assert not meta.outputs
     assert "description" not in meta.provenance
-    assert "outputs" not in meta.provenance
-    assert meta.properties["labels"] == "[]"
+    assert "output" not in meta.provenance
+    assert meta.properties["label"] == "[]"
     assert meta.properties["num_labels"] == "0"
     assert meta.type_of_model == "conditional random field"
 
@@ -194,9 +186,9 @@ def test_awkward_labels_survive_the_json_array(
     path = tmp_path / "m.crfsuite"
     path.write_bytes(b"lCRF")
     meta = crfsuite.read_crfsuite(path)
-    assert json.loads(meta.properties["labels"]) == list(labels)
-    assert meta.raw_metadata["labels"] == list(labels)
-    assert "\n" not in meta.properties["labels"]  # escaped by JSON
+    assert json.loads(meta.properties["label"]) == list(labels)
+    assert meta.raw_metadata["label"] == list(labels)
+    assert "\n" not in meta.properties["label"]  # escaped by JSON
 
 
 def test_blank_name_falls_back_to_the_file_stem() -> None:
@@ -204,7 +196,7 @@ def test_blank_name_falls_back_to_the_file_stem() -> None:
     assert meta.name is None
     name, provenance = meta.resolve_name()
     assert name == "complete"
-    assert provenance["name"] == FILE_NAME_STEM_PROVENANCE
+    assert provenance["name"] == stem_name("complete.crfsuite")
     assert "name" not in meta.provenance  # resolve_name copies, never mutates
 
 
@@ -214,8 +206,8 @@ def test_blank_name_falls_back_to_the_file_stem() -> None:
 def test_a_provenance_source_name_is_sanitised(tmp_path: Path) -> None:
     path = tmp_path / "a|b.crfsuite"
     path.write_bytes(_COMPLETE.read_bytes())
-    source = read_ai_model(path).provenance["framework"].split(" | ")[0]
-    assert source.count("|") == 0
+    source = read_ai_model(path).provenance["type_of_model"].split(" | ")[0]
+    assert source == "Source: a/b.crfsuite"
 
 
 def _truncated(tmp: Path) -> Path:
@@ -289,11 +281,11 @@ def test_a_labels_bound_keeps_the_counts_and_records_no_label(
         "num_features": "24",
         "num_labels": "5",
     }
-    assert "labels" not in meta.raw_metadata
+    assert "label" not in meta.raw_metadata
     assert meta.description is None
     assert meta.outputs == _OUTPUTS
     assert meta.type_of_model == "conditional random field"
-    assert not {"description", "properties.labels"} & set(meta.provenance)
+    assert not {"description", "property.label"} & set(meta.provenance)
 
 
 def test_the_label_cap_is_the_model_entry_cap(
@@ -329,7 +321,7 @@ def test_description_cuts_each_label(
     meta = read_ai_model(_COMPLETE)
     assert meta.description == f"CRFsuite model with 2 labels: O, {shown}"
     # the labels themselves are kept whole in the properties
-    assert json.loads(meta.properties["labels"]) == ["O", label]
+    assert json.loads(meta.properties["label"]) == ["O", label]
 
 
 def test_a_label_over_the_cap_keeps_the_counts_and_drops_the_labels(
@@ -341,14 +333,14 @@ def test_a_label_over_the_cap_keeps_the_counts_and_drops_the_labels(
     meta = read_ai_model(_COMPLETE)
     (message,) = logged_warnings(caplog)
     assert message.endswith(": larger than the 4096-byte label cap; no label recorded")
-    assert "labels" not in meta.properties
-    assert "labels" not in meta.raw_metadata
+    assert "label" not in meta.properties
+    assert "label" not in meta.raw_metadata
     assert meta.description is None
     assert meta.properties["num_labels"] == "2"
     assert meta.outputs == _OUTPUTS
-    assert "properties.labels" not in meta.provenance
+    assert "property.label" not in meta.provenance
     assert "description" not in meta.provenance
-    assert "outputs" in meta.provenance
+    assert "output" in meta.provenance
 
 
 @pytest.mark.parametrize(("features", "count"), [(0, None), (3, 3)])

@@ -113,13 +113,14 @@ includes `"comment"`, the default `"both"` does):
 }
 ```
 
-A content fact is written in the comment on a second line,
+A claim is written in the comment on a second line,
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
-(the real line of the GGUF fixture `stories260K.gguf`, in the order the
-reader records them):
+(the content facts of the real line of the GGUF fixture `stories260K.gguf`,
+in the order the reader records them; the line holds the model's other
+claims too):
 
 ```text
-Metadata provenance/2: properties.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+Metadata provenance/2: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
 ```
 
 That line holds only the claims `detail = "minimal"` keeps, at every
@@ -158,19 +159,13 @@ value, not just where it read it from:
 | `inspect_caller` | Recorded automatically by the `pitloom.loom` tracking SDK via Python stack inspection -- identifies which script/function called the SDK. |
 | `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
 | `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
-| `file_name_stem` | An AI model's name is its file name without the last extension: the file names no model (or only a tool's default graph name). |
-| `semver_bit_packed` | An ONNX integer `model_version` decoded as bit-packed SemVer (`MAJOR.MINOR.PATCH`). |
-| `crfsuite_model_type` | A CRFsuite model's type of model, `conditional random field`, derived from the header's model type (`FOMC`, a first-order Markov CRF, the only type CRFsuite writes). |
-| `generated_from_labels` | A CRFsuite model's description, written by Pitloom from the model's labels (the file has no description): the label count and the first 20 labels, each cut to 64 characters. |
-| `derived_from_format` | A value the file does not state but its format fixes: a fastText model's domain (from `args.model`) and output (`label_probabilities`, supervised models), and a CRFsuite model's output (`label_sequence`, one label per input item). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
-| `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
+| `hub_dataset_id` | A Hub model card training dataset's name: the Hub id a Hub dataset page names. A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
-| `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
+| `repository_owner` | A Hugging Face model's originator and supplier (`originator`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`
@@ -191,8 +186,10 @@ length, a ZIP model archive's member count, the Hub's parameter count, the
 hash and size of a `loom` dataset, the hash of a file Git LFS stands in for,
 and the digests of a file read from a PyPI URL. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
-string in the `Metadata provenance/2` line of the comment. Both say the same
-things, in this order of segments:
+string in the `Metadata provenance/2` line of the comment. An AI model
+reader writes every value it records in this form, not only its content
+facts ([what a model reader records](metadata-provenance-model-claims.md)).
+Both say the same things, in this order of segments:
 
 | Segment | Meaning |
 | --- | --- |

@@ -13,7 +13,10 @@ from pitloom.core.installed_tool import installed_tool
 
 
 def test_an_installed_library_is_named_with_its_version() -> None:
-    assert installed_tool("pytest") == f"pytest=={version('pytest')}"
+    """The space form, ``<name> <version>`` (owner's ruling 1 of
+    2026-12-09: ``fickling 0.1.3``), never ``name==version``."""
+    assert installed_tool("pytest") == f"pytest {version('pytest')}"
+    assert "==" not in installed_tool("pytest")
 
 
 def test_a_library_with_no_distribution_metadata_is_named_alone(

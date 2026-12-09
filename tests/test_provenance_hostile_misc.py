@@ -30,6 +30,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom import loom
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_originator
+from pitloom.core.claim import ClaimText, parse_claim_string
 from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
@@ -50,6 +51,11 @@ _BIDI = "\u202e"
 
 
 def _keys(value: str) -> frozenset[str]:
+    """The segment keys of *value*: a claim string's as its parser reads
+    it whole, an entry of today's form's as its own parser reads it."""
+    if isinstance(value, ClaimText):
+        assert not parse_claim_string(value, field="").problems, value
+        return frozenset(part.partition(": ")[0] for part in value.split(" | "))
     return frozenset(parse_provenance_value(value))
 
 
@@ -169,7 +175,8 @@ def test_pt2_root_prefix_forges_no_segment(tmp_path: Path, root: str) -> None:
     benign = _key_sets(_pt2_provenance(tmp_path / "b", "mdl"))
     provenance = _pt2_provenance(tmp_path / "h", root)
 
-    assert "format_version" in benign
+    # The root is part of the member's location in the name's claim.
+    assert benign["name"] >= {"Location", "Source"}
     assert _key_sets(provenance) == benign
     assert all(_BIDI not in value for value in provenance.values())
 

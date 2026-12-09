@@ -134,6 +134,13 @@ TECHNIQUE_LIBRARY_FILE_SUFFIX: Final = "library-file-suffix"
 #: The ``synthesized`` technique of text built from values by a fixed
 #: template (ruled 2026-12-09).
 TECHNIQUE_TEMPLATE_COMPOSITION: Final = "template-composition"
+#: The ``synthesized`` technique of a value a file's format implies.
+TECHNIQUE_FORMAT_IMPLIED: Final = "format-implied"
+#: The ``synthesized`` technique of a description written from labels.
+TECHNIQUE_LABEL_SUMMARY: Final = "label-summary"
+#: The ``synthesized`` technique of a value built from an identifier by a
+#: fixed pattern (a Hub dataset's page from its id).
+TECHNIQUE_IDENTIFIER_COMPOSITION: Final = "identifier-composition"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -320,16 +327,21 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "extension_guess",
     ),
     _t(
-        "format-implied",
+        TECHNIQUE_FORMAT_IMPLIED,
         SYNTHESIZED,
         "a value the format implies and the file does not state",
         "derived_from_format",
     ),
     _t(
-        "label-summary",
+        TECHNIQUE_LABEL_SUMMARY,
         SYNTHESIZED,
         "a description written from a label list",
         "generated_from_labels",
+    ),
+    _t(
+        TECHNIQUE_IDENTIFIER_COMPOSITION,
+        SYNTHESIZED,
+        "a value built from an identifier by a fixed pattern",
     ),
     _t(
         STAND_IN_ROOT,

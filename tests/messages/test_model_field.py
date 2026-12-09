@@ -195,7 +195,7 @@ _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
     "pt2-tags": (lambda p: _pt2(p, {"mdl/extra/tags": b"not json"}), "u"),
     "pt2-graph": (lambda p: _pt2(p, {"v": b"", "models/model.json": b"{"}), "u"),
     "pt2-version": (
-        lambda _: pt2._read_pt2_format_version(_zip({}), "", ["archive_version"], ""),
+        lambda _: pt2._read_pt2_format_version(_zip({}), "", ["archive_version"]),
         "u",
     ),
     "attribute": (

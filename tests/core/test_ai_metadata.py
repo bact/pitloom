@@ -23,8 +23,8 @@ from pathlib import Path
 import pytest
 
 import pitloom
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import (
-    FILE_NAME_STEM_PROVENANCE,
     SOURCE_METADATA_MAX_DEPTH,
     AiModelFormat,
     AiModelFormatInfo,
@@ -37,6 +37,15 @@ from pitloom.core.model_name_cap import (
     MODEL_NAME_CUT_NOTE,
     cap_model_name,
 )
+
+
+def _stem_entry(label: str, container: str | None = None) -> str:
+    """The claim string of a name made from the stem of the file *label*."""
+    held = "" if container is None else f" | Container: {container}"
+    return (
+        f"Source: {label} | Kind: artifact-name{held} | Asserter: sbom-tool"
+        " | Method: synthesized | Technique: file-name-stem | Basis: inferred"
+    )
 
 
 @pytest.mark.parametrize(
@@ -69,7 +78,8 @@ def test_resolve_name_cascade(
     assert resolved == expected
     assert model.name == name  # the read value stays as read
     if from_stem:
-        assert provenance["name"] == FILE_NAME_STEM_PROVENANCE
+        assert provenance["name"] == _stem_entry(str(file_name))
+        assert isinstance(provenance["name"], cm.ClaimText)
     else:
         assert "name" not in provenance
     assert provenance["version"] == before["version"]
@@ -91,22 +101,70 @@ def test_format_fallback_drops_a_blank_names_provenance() -> None:
     assert "name" in model.provenance  # the model's own map is unchanged
 
 
-@pytest.mark.parametrize("own", [True, False], ids=["own-name", "stem"])
+_READ_NAME = cm.claim_text(
+    cm.Claim(
+        field="name",
+        source=cm.SourceRef(
+            label="m.onnx", kind=cm.KIND_ARTIFACT_CONTENT, location="/graph/name"
+        ),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("label", "container", "expected"),
+    [
+        ("pkg/m.onnx", "w-1-py3-none-any.whl", ("pkg/m.onnx", "w-1-py3-none-any.whl")),
+        ("pkg/m.onnx", None, ("pkg/m.onnx", None)),
+        (None, None, ("m.onnx", None)),
+    ],
+    ids=["in-a-wheel", "label-only", "file-name"],
+)
+def test_a_stem_name_cites_the_file_as_its_claims_name_it(
+    label: str | None, container: str | None, expected: tuple[str, str | None]
+) -> None:
+    """A file read inside an archive is named by its path there, with the
+    archive as ``Container``, as its other claims are."""
+    model = AiModelMetadata(
+        format_info=AiModelFormatInfo(
+            file_name="m.onnx",
+            source_label=label,
+            container=container,
+            model_format=AiModelFormat.ONNX,
+        )
+    )
+    assert model.resolve_name()[1]["name"] == _stem_entry(*expected)
+
+
+@pytest.mark.parametrize(
+    ("own", "source", "cut_mark"),
+    [
+        (True, "Source: m.onnx | Field: graph.name", f" | Note: {MODEL_NAME_CUT_NOTE}"),
+        (True, _READ_NAME, " | Change: cut"),
+        (False, None, " | Change: cut"),
+    ],
+    ids=["own-name-today-s-form", "own-name-claim", "stem"],
+)
 @pytest.mark.parametrize("extra", [-1, 0, 1, 2**20], ids=["1023", "1024", "1025", "1M"])
-def test_resolve_name_caps_a_long_name(own: bool, extra: int) -> None:
+def test_resolve_name_caps_a_long_name(
+    own: bool, source: str | None, cut_mark: str, extra: int
+) -> None:
     """A name or stem over the cap is cut to its start, ``...``, ``~`` and 8
     hex digits of the SHA-256 of the whole name, that many code points in
-    all, and its provenance says so; ``name`` stays as read.
-    The registry candidates and the label see the same cut name."""
+    all, and its provenance says so (a claim by ``Change: cut``, an entry
+    of today's form, as the Hub route still writes, by a ``Note``);
+    ``name`` stays as read. The registry candidates and the label see the
+    same cut name."""
     long = "\u0e01" * (MAX_MODEL_NAME_CHARS + extra)  # one code point, 3 bytes
-    source = "Source: m.onnx | Field: graph.name"
     model = AiModelMetadata(
         name=f" {long} " if own else None,
         format_info=AiModelFormatInfo(
             file_name="m.onnx" if own else f"{long}.onnx",
             model_format=AiModelFormat.ONNX,
         ),
-        provenance={"name": source} if own else {},
+        provenance={"name": source} if source is not None else {},
     )
     resolved, provenance = model.resolve_name()
     cut = extra > 0
@@ -116,9 +174,10 @@ def test_resolve_name_caps_a_long_name(own: bool, extra: int) -> None:
     assert resolved == expected
     assert (model.own_name if own else model.file_name_stem) == resolved
     assert model.name_cut_length() == (len(long) if cut else None)
-    base = source if own else FILE_NAME_STEM_PROVENANCE
-    assert provenance["name"] == base + (
-        f" | Note: {MODEL_NAME_CUT_NOTE}" if cut else ""
+    base = source if source is not None else _stem_entry(f"{long}.onnx")
+    assert provenance["name"] == base + (cut_mark if cut else "")
+    assert isinstance(provenance["name"], cm.ClaimText) == (
+        cut_mark != f" | Note: {MODEL_NAME_CUT_NOTE}"
     )
     assert model.name == (f" {long} " if own else None)
     assert model.provenance == ({"name": source} if own else {})

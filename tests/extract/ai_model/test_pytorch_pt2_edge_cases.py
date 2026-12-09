@@ -30,6 +30,7 @@ from pitloom.extract.ai_model.pytorch_pt2 import (
 )
 from pitloom.extract.scanner import read_model_candidate
 from pitloom.extract.scanner_project import local_model_candidate
+from tests.extract.ai_model.entry_text import stated
 
 from .test_pytorch_pt2 import _make_pt2_zip
 
@@ -44,8 +45,8 @@ def _graph_io(
     """Read a ``model.json`` whose graph lists every placeholder."""
     module: dict[str, object] = {
         "graph": {
-            "inputs": [{"as_tensor": {"name": n}} for n in ("p_w", "b_m", "x")],
-            "outputs": [{"as_tensor": {"name": "y"}}],
+            "input": [{"as_tensor": {"name": n}} for n in ("p_w", "b_m", "x")],
+            "output": [{"as_tensor": {"name": "y"}}],
         }
     }
     if signature:
@@ -80,8 +81,8 @@ def test_only_the_signature_s_user_inputs_and_outputs_count() -> None:
         ],
     )
     assert (inputs, outputs) == ([{"name": "x"}], [{"name": "y"}])
-    assert "user_input" in provenance["inputs"]
-    assert "user_output" in provenance["outputs"]
+    assert "user_input" in provenance["input"]
+    assert "user_output" in provenance["output"]
 
 
 def test_a_graph_without_a_signature_gives_no_inputs_or_outputs() -> None:
@@ -119,8 +120,8 @@ def test_inputs_and_outputs_are_independent() -> None:
         [{"user_input": _tensor("x")}], [{"parameter": _tensor("p_w")}]
     )
     assert (inputs, outputs) == ([{"name": "x"}], [])
-    assert "inputs" in provenance
-    assert "outputs" not in provenance
+    assert "input" in provenance
+    assert "output" not in provenance
 
 
 def test_read_pt2_format_version_whitespace_only_returns_none() -> None:
@@ -129,11 +130,7 @@ def test_read_pt2_format_version_whitespace_only_returns_none() -> None:
     mock_zf = MagicMock()
     mock_zf.open.return_value.__enter__.return_value.read.return_value = b"   \n"
 
-    version, prov = _read_pt2_format_version(
-        mock_zf, "", ["archive_version"], "Source: model.pt2"
-    )
-    assert version is None
-    assert prov is None
+    assert _read_pt2_format_version(mock_zf, "", ["archive_version"]) is None
 
 
 def test_read_pt2_zip_whitespace_only_version_file_skips_provenance() -> None:
@@ -178,7 +175,7 @@ def test_a_model_json_of_the_wrong_shape_warns_and_gives_nothing(
     with caplog.at_level(logging.WARNING):
         meta = read_pytorch_pt2(model_file)
     assert (meta.name, meta.inputs, meta.outputs) == ("m", [], [])
-    assert meta.provenance["name"] == "Source: model.pt2 | Field: extra/name"
+    assert meta.provenance["name"] == stated("model.pt2", "rm/extra/name")
     (message,) = [r.getMessage() for r in caplog.records]
     assert f"{what} is not a JSON object" in message
     assert "inputs, outputs" in message
@@ -205,12 +202,12 @@ def test_an_absent_model_json_part_is_quiet(
 
 
 @pytest.mark.parametrize(
-    ("files", "format_version", "provenance_field"),
+    ("files", "format_version"),
     [
-        ({"version": b"7.3\n"}, "7.3", "version file"),
-        ({"version": b"7.3", "archive_version": b"0"}, "0", "archive_version"),
-        ({"version": b" \n", "archive_version": b"0"}, "0", "archive_version"),
-        ({"version": b" \n"}, None, None),
+        ({"version": b"7.3\n"}, "7.3"),
+        ({"version": b"7.3", "archive_version": b"0"}, "0"),
+        ({"version": b" \n", "archive_version": b"0"}, "0"),
+        ({"version": b" \n"}, None),
     ],
     ids=["schema-only", "archive-wins", "blank-schema", "blank-only"],
 )
@@ -218,20 +215,17 @@ def test_root_version_file_is_the_schema_version_not_the_model_s(
     tmp_path: Path,
     files: dict[str, bytes],
     format_version: str | None,
-    provenance_field: str | None,
 ) -> None:
     """The root ``version`` file is a ``format_version`` fallback, never
-    ``version``; ``archive_version`` is preferred when present."""
+    ``version``; ``archive_version`` is preferred when present. Neither has
+    an entry: the SBOM holds no format version."""
     model_file = tmp_path / "model.pt2"
     model_file.write_bytes(_make_pt2_zip(files))
     meta = read_pytorch_pt2(model_file)
     assert meta.version is None
     assert "version" not in meta.provenance
     assert meta.format_info.format_version == format_version
-    if provenance_field is None:
-        assert "format_version" not in meta.provenance
-    else:
-        assert meta.provenance["format_version"].endswith(f"Field: {provenance_field}")
+    assert "format_version" not in meta.provenance
 
 
 def test_extra_model_version_is_the_version_beside_a_root_schema_file(
@@ -300,5 +294,5 @@ def test_tags_lone_surrogate_is_written_as_text_with_one_warning(
     messages = [r.getMessage() for r in caplog.records]
     assert not [m for m in messages if "failed to extract" in m]
     assert meta.properties["tags"] == text
-    assert "archive_contents" in meta.properties
+    assert "archive_content" in meta.properties
     assert len([m for m in messages if "lone surrogates" in m]) == int(lone)

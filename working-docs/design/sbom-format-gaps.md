@@ -480,6 +480,5 @@ FG-23 (a download location that names a repository or a home page) and
 FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
-no property holds) and FG-31 (a dependency's declared requirement; FG-30 is
-the model readers') are
-there too.
+no property holds) are there too, and FG-30 (a model file's format
+version and framework) and FG-31 (a dependency's declared requirement).

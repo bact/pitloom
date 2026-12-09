@@ -196,6 +196,11 @@ UNMAPPED_LABELS: Final[tuple[LegacyUnmapped, ...]] = (
         "Version resolved: Project lock file",
         "free text with no key: a Rule or a Note of the claim, not a source",
     ),
+    _unmapped(
+        "cross-cutting",
+        "Phantom dependency bundled in distribution artifact",
+        "free text with no key: a Rule or a Note of the claim, not a source",
+    ),
 )
 
 
