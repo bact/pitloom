@@ -23,7 +23,7 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan; PR 3.0 (in part) and PR 3.1 built, not merged (section
+A plan; PR 3.0 (in part) and PR 3.1 built and merged (699; section
 "Built", below). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
@@ -31,10 +31,10 @@ No release from `main` in between, as for every step.
 
 ## The state of step 2 (2026-12-09)
 
-PR 2.3b (the `fields/2` writer, the run record, snake_case JSON keys)
-and PR 2.4 (the source outcomes `refused` on the model stub, the
-`Outcome` writer) are being built and are not on `main`. Checked once
-on `main` 5b267982, on 2026-12-09, by one sub-agent (grep) and the
+PR 2.3b (the `fields/2` writer, the run record, snake_case JSON keys;
+694) and PR 2.4 (the source outcomes `refused` on the model stub, the
+`Outcome` writer; 705) are merged since. Checked once, when neither was
+on `main`, on `main` 5b267982, on 2026-12-09, by one sub-agent (grep) and the
 writer of this page (`_records.py`): `FIELDS_SCHEMA_V2` is defined
 (`core/claim/_fields.py:67`) and read by `parse_fields_statement_v2`,
 but the only writers use `FIELDS_SCHEMA_V1`
@@ -113,8 +113,7 @@ string forms of a list location and of each new word;
 
 ## Built: PR 3.0 (in part) and PR 3.1 (2026-12-09)
 
-On the branch `model-reader-typed-claims`, from `main` 4b589ae3, not
-merged. Built before PR 2.3b, as `main` has the shared printer since
+Merged as 699 (branch `model-reader-typed-claims`, from `main` 4b589ae3). Built before PR 2.3b, as `main` has the shared printer since
 PR 694: `legacy_claim_entry(claim, LegacyForm)` prints today's string
 (the section "Why 3.1 and 3.2 need 2.3b's final shape" above predates
 it).
