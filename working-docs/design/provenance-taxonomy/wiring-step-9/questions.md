@@ -16,13 +16,14 @@ facts, by id), [release-gates.md](release-gates.md),
 [default-lookup.md](../default-lookup.md),
 [questions.md of step 8](../wiring-step-8/questions.md).
 
-Eighteen questions. Ruled (owner, 2026-12-09): Q1 to Q16
+Nineteen questions. Ruled (owner, 2026-12-09): Q1 to Q16
 (Q1 and Q16 first, Q2 to Q15 later the same day; Q12 by an option the
 owner opened beyond the page's two). Not answered: Q17 and
-Q18, which were added the same day by the ruling on Q12.
+Q18, which were added the same day by the ruling on Q12, and Q19,
+added by the review of the schema generator (9.0c).
 Nothing ruled here is built. The questions of this page are split over
 three files: Q1 to Q6 here, [Q7 to Q11](questions-7-to-11.md), and
-[Q12 to Q18](questions-12-to-18.md) with what was not checked.
+[Q12 to Q19](questions-12-to-18.md) with what was not checked.
 Rulings of 2026-12-09 on step 8
 that this page cites were relayed by the coordinator; they are
 recorded since in

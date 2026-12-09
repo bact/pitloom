@@ -75,27 +75,34 @@ four gaps and none of the rest, and would be a second copy of the keys.
   (`tests/scripts/test_claim_schemas_rules.py`): schema and check agree
   on every claim, candidate and outcome of the grid.
 - A key the generator does not know, or a problem code it has not
-  classed, stops it (exit 2): a new key or code cannot pass unseen.
+  classed, stops it (exit 2): a new key or code cannot pass unseen. A
+  claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
+  string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
   at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 421
   lines).
 - 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
 
-Two small changes outside `scripts/`: `pitloom.core.claim.conflict` (a
+Small changes outside `scripts/`: `pitloom.core.claim.conflict` (a
 public module naming the conflict statement's writer, reader and key
-sets; `core/claim/__init__.py` is at 497 lines), and three constants of
+sets; `core/claim/__init__.py` is at 497 lines), three constants of
 `assemble/spdx3/_run_record_check.py` made public (`SETTING_VALUE_SHAPES`,
-`DEFAULT_FIELDS`, `MAX_ID_CHARS`).
+`DEFAULT_FIELDS`, `MAX_ID_CHARS`) and named, with the key sets and the
+check, by the public module `pitloom.assemble.spdx3.run_record_check`,
+which the generator imports; and one `.gitattributes` line, so that the
+generated folder is checked out with LF on Windows too (the drift-guard
+test compares bytes, read with `read_bytes`).
 
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
 is the list, regenerated with the code. At this commit, of 79 problem
-codes: 61 said, 7 in part, 11 not.
+codes: 62 said, 7 in part, 10 not. `change-empty` counts as said:
+`minItems` 1 refuses `change: []`, the one way a record holds an empty
+change (the reader's code for it is `value-not-in-list`).
 
 Not said:
 
-- `change-empty`: a record writes no key for an empty change.
 - `grade-pair-repeated`: compares the pairs of two grades.
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.
@@ -124,8 +131,9 @@ With no code:
 
 ## Terms without a definition (gate G6)
 
-135 terms in 18 vocabularies; 105 have no definition in the code. Only
-the 30 techniques have one (`Technique.definition`), copied verbatim. No
+136 terms in 18 vocabularies; 105 have no definition in the code. Only
+the 31 techniques (27 and 4 stand-ins) have one
+(`Technique.definition`), copied verbatim. No
 registry holds a since-version, so no page has one. No definition was
 written here. The 105:
 
@@ -175,11 +183,23 @@ written here. The 105:
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
-- **Closed schemas and later words** (Q5, ruled C: a new word keeps the
-  version): a published closed schema refuses a later word. How a schema
-  admits one is not ruled; the schemas are closed, as the checks are.
-- **`conflict-2` describes a statement no SBOM holds yet**: Pitloom
-  writes `conflict/1` (plural `candidates`) today, which has no schema.
+- **Closed schemas and later words**: every closed list is an `enum`,
+  and the `setting` map of `run/1` is closed, so a published schema
+  refuses a word or a setting added later. Step 9 Q5 is ruled: "After
+  the release a new setting or closed-list word keeps the schema
+  version: an older reader skips it with one `INFO:`, and the record is
+  still used." A reader holding the old schema would so reject a valid
+  newer statement of the same version. Not decided here: open as
+  [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
+- **Markers with no schema**: real SBOMs carry today `conflict/1`
+  (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none
+  of which has a schema. Not planned for these old forms: step 8 replaces
+  them before the release (`conflict/2` in 8.2a to 8.2c,
+  `artifact-metadata/3` in 8.3b, `enrichment/2` in 8.3c). `conflict-2`
+  describes a statement no SBOM holds yet. A schema of
+  `artifact-metadata/3` and of `enrichment/2`: no PR row adds one,
+  although final-switch.md asks a published schema for each marker of
+  the release: not planned, owner to say.
 - **The run record and the unification record live outside
   `core/claim`** (`assemble/spdx3`, `core/run_settings`); the generator
   reads them there. The unification record has no key registry: its
@@ -190,6 +210,15 @@ written here. The 105:
   (Q16), and the files are regenerated then.
 - **Generated pages carry no `Created` or `Last-Modified`**: a date
   would make the output depend on the day.
+
+## Moves at 9.6
+
+When the pages move under `docs/` (9.6):
+
+- The generated `README.md` links the generator's page as
+  `../../../implementation/claim-schema-generator.md`; the user-facing
+  site never links into `working-docs/`, so that link changes (to a PR
+  or issue number) in `scripts/claim_schemas/pages.py`.
 
 ## The validator of the tests
 
