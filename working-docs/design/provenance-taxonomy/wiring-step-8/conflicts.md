@@ -21,10 +21,15 @@ each with the owner's ruling, and what was not checked),
 and the rule of the steps), [licences.md](../wiring-step-7/licences.md)
 (step 7, which leaves the licence record to this step).
 
-Status (2026-12-09): a plan. All twelve questions are ruled (owner,
+Status (2026-12-09): a plan. Twelve questions are ruled; one more,
+[step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-open),
+was opened 2026-12-09 by PR 714 and is open (it blocks 8.2c only).
+The twelve are ruled (owner,
 2026-12-09) and the rulings are carried into this page. Built: the
-display escape of today's record (#702) and `unification/2` (#703);
-nothing else, so every other ruling here is "ruled, not built".
+display escape of today's record (#702), `unification/2` (#703) and
+the typed side of `conflict/2` (its printer, parser, checks and slot
+words: [pull-requests.md](pull-requests.md), row 8.0a; no writer
+calls it); every other ruling here is "ruled, not built".
 Written on `main` at 6aa8df83 (the runs); line numbers read again on
 c0b35115. Each statement is marked: **measured** (run here, offline,
 how is said), **read** (in the code, `file:line`
@@ -129,7 +134,9 @@ registry keys (ruled out of the conflict rules:
 
 Every key singular snake_case (ruled: step 5, "Names are singular").
 The words are ruled (owner, 2026-12-09: [questions.md](questions.md),
-Q2, with the naming convention restated there); none is built.
+Q2, with the naming convention restated there); built in the typed
+record's printer and parser (`core/claim/_conflict_json.py`), written
+by no writer yet.
 
 | Key | Holds | Ruled or proposed |
 | --- | --- | --- |
@@ -145,9 +152,10 @@ property or relationship name of SPDX (ruled, Q2 g): the field name
 for a field with one slot (`version`), `declared_license` and
 `concluded_license` for a licence. The mapping to SPDX
 (`software_packageVersion`, `hasDeclaredLicense`,
-`hasConcludedLicense`) belongs to the mapping pages. Ruled, not built:
-`DECLARED_LICENSE_SLOT` and `CONCLUDED_LICENSE_SLOT` hold the SPDX
-names (`core/claim/_vocab.py:388-390`, read).
+`hasConcludedLicense`) belongs to the mapping pages. Built
+(2026-12-09): `DECLARED_LICENSE_SLOT` and `CONCLUDED_LICENSE_SLOT`
+hold `declared_license` and `concluded_license`
+(`core/claim/_vocab.py`); no writer printed the old values.
 
 A candidate is written **flat, with the key names of a claim record**
 (`source`, `kind`, `location`, `container`, `asserter`, `method`,
@@ -156,11 +164,17 @@ A candidate is written **flat, with the key names of a claim record**
 `reason` when it was passed over before any selection (ruled:
 conflict.md, "Candidate status", never both). The flat form is ruled
 (Q2 a), as step 7's Q7 ruled it for an `agrees` entry; so are
-`value_type: specifier` on a range candidate (Q2 e; the docstring at
-`core/claim/_records.py:170` still says key `value-type`, read) and
+`value_type: specifier` on a range candidate (Q2 e; the docstring of
+`Candidate` says so since 2026-12-09) and
 that a candidate passed over has no `slot` key (Q2 f). A candidate of
 a record the merge makes also names its fragment, under `fragment`
 (ruled: [questions-7-to-12.md](questions-7-to-12.md), Q9 b).
+
+As built (2026-12-09): the candidate printer makes the `Claim` a
+candidate is (its field the record's) and calls `claim_record` on it,
+then adds the candidate's own keys, so `_string.py` is unchanged and
+there is one printer of the facets. What follows is the reading before
+that.
 
 The printer is **not** `claim_record` as it stands (read):
 `claim_record` (`core/claim/_string.py:278`) takes a `Claim`, and the
@@ -255,7 +269,9 @@ Measured: two runs of one project give byte-identical SBOMs today.
 RFC 8785 does not order arrays (read: the comment at
 `assemble/spdx3/provenance.py:135`). Proposed: candidates sorted by
 status (`selected`, `coexisting`, `passed-over`), then slot, value and
-source label. The sort belongs in the typed builder, not the printer:
+source label (built as proposed, 2026-12-09: `ordered_conflict`,
+`core/claim/_conflict_json.py`, which moves the `grade` pairs with
+the candidates; no builder calls it yet). The sort belongs in the typed builder, not the printer:
 the `grade` pairs name places in the list, and they are computed where
 the record is built (read: `_license_claims.py`, `_conflict` and
 `_grades`), so the printer only writes the order it is given. The
