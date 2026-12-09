@@ -50,7 +50,7 @@ def _graph(
     model = AiModelMetadata(
         name="m",
         license=model_license,
-        datasets=[DatasetReference(role="trainedOn", metadata=dataset)],
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=dataset)],
     )
     graph: Graph = json.loads(build_model(model, CREATED).to_json())["@graph"]
     return graph
@@ -135,7 +135,7 @@ def test_the_sbom_with_dataset_licences_is_valid(tmp_path: Path) -> None:
     model = AiModelMetadata(
         name="m",
         license="Apache-2.0",
-        datasets=[DatasetReference(role="trainedOn", metadata=dataset)],
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=dataset)],
     )
     path = tmp_path / "sbom.json"
     path.write_text(build_model(model, CREATED).to_json(), encoding="utf-8")
@@ -168,7 +168,8 @@ def test_several_licences_sbom_is_valid_and_identical(tmp_path: Path) -> None:
         name="corpus", license="CC-BY-SA-3.0", further_licenses=_FURTHER
     )
     model = AiModelMetadata(
-        name="m", datasets=[DatasetReference(role="trainedOn", metadata=dataset)]
+        name="m",
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=dataset)],
     )
     outputs = [build_model(model, CREATED).to_json() for _ in range(2)]
     assert outputs[0] == outputs[1]

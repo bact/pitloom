@@ -45,7 +45,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from pitloom.core._config_types import _require_valid_content_type_method
+from pitloom.core._config_types import _require_valid_content_type_detector
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.bool_arguments import check_bool_fields
 from pitloom.core.build_options import BuildOptions
@@ -150,7 +150,7 @@ class ConfigOverrides:
     extract_file_header: bool | None = None
     scan_model_usage: bool | None = None
     content_type: bool | None = None
-    content_type_method: str | None = None
+    content_type_detector: str | None = None
     offline: bool | None = None
     pretty: bool | None = None
     describe_relationship: bool | None = None
@@ -269,7 +269,7 @@ _PLAIN_OVERRIDES = {
     "extract_file_header": "extract_file_header",
     "scan_model_usage": "scan_model_usage",
     "content_type": "content_type_enabled",
-    "content_type_method": "content_type_method",
+    "content_type_detector": "content_type_detector",
     "offline": "offline",
     "pretty": "pretty",
     "describe_relationship": "describe_relationship",
@@ -286,11 +286,11 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
     ``[]``/``{}`` rule).
 
     Raises:
-        ValueError: if the *resulting* content-type method is not one of
-            :data:`~pitloom.core.config.VALID_CONTENT_TYPE_METHODS`. The
+        ValueError: if the *resulting* content-type detector is not one of
+            :data:`~pitloom.core.config.VALID_CONTENT_TYPE_DETECTORS`. The
             effective value is what gets checked, not just the override, so
             a hand-built :class:`~pitloom.core.config.PitloomConfig` cannot
-            smuggle an invalid method past a caller that overrode nothing.
+            smuggle an invalid detector past a caller that overrode nothing.
     """
     changes: dict[str, Any] = {}
     if overrides.provenance is not None:
@@ -321,7 +321,7 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
     if overrides.credentials is not None:
         changes.update(_united_credentials(cfg, overrides.credentials))
     merged = dataclasses.replace(cfg, **changes)
-    _require_valid_content_type_method(merged.content_type_method)
+    _require_valid_content_type_detector(merged.content_type_detector)
     return merged
 
 

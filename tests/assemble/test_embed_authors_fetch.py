@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""``content_type_method`` decides whether the remote authors file is fetched.
+"""``content_type_detector`` decides whether the remote authors file is fetched.
 
 A dependency whose author is "and others (see AUTHORS.txt)" has its authors
-file fetched from the repository host, unless ``content_type_method`` is
+file fetched from the repository host, unless ``content_type_detector`` is
 ``extension`` (stdlib-only, no detector needing the content) or the run is
 offline. The method
 reaches that decision only through the assembler, so a surface that drops it
@@ -103,7 +103,7 @@ _CASES = [
 
 @pytest.mark.parametrize("surface", sorted(RUNNERS))
 @pytest.mark.parametrize("case", _CASES)
-def test_authors_file_fetch_follows_content_type_method(
+def test_authors_file_fetch_follows_content_type_detector(
     surface: str,
     case: tuple[str | None, str | None, int],
     tmp_path: Path,

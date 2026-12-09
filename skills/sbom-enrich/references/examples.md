@@ -316,7 +316,7 @@ files = [
 (`ERROR: <number> required SBOM fragment(s) not merged: <files>; fix each as
 its WARNING says [fragment-missing]`) instead of being skipped with a
 `WARNING:` that ends `; not merged`. Check the registration from the
-project directory: `loom fragment list` prints one `PATH=... ROLE=...
+project directory: `loom fragment list` prints one `PATH=... DESCRIBES=...
 REQUIRED=... EXISTS=... ELEMENTS=... SHA256=... MODIFIED=... SAME_DOCUMENT=...`
 line per registered fragment
 (`EXISTS=false` is a wrong path; none registered is `INFO: fragment list: no

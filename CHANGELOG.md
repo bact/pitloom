@@ -44,6 +44,13 @@ and this project adheres to
   `pyproject.toml`; a version so found changes the PURL and every id ([#707])
 - `minimal` provenance keeps an sdist's and a wheel's Core Metadata claims;
   an archive is named by the file name its metadata gives ([#707])
+- Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
+  (`ROLE=`) to `describes` (`DESCRIBES=`) ([#712])
+- Renamed to `detector`: `--content-type-method` (flag, Action input), config
+  key `[tool.pitloom.content-type] method`, argument `content_type_method`
+  ([#712])
+- A renamed config key (`method`, a fragment entry's `role`) is not read: its
+  unknown-key warning names the key to use ([#712])
 
 ### Fixed
 
@@ -58,6 +65,7 @@ and this project adheres to
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
+[#712]: https://github.com/bact/pitloom/pull/712
 
 ## [0.25.2] - 2026-12-03
 

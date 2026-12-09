@@ -263,7 +263,7 @@ class FileScanConfig(NamedTuple):
     parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
     detect_content: Callable[[bytes, str, str], tuple[str | None, str | None]] | None
     content_type_overrides: tuple[ContentTypeOverride, ...]
-    content_type_method: str
+    content_type_detector: str
     bytes_as_is: bool = False
 
 

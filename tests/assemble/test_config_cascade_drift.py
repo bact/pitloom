@@ -90,8 +90,8 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
         "a standalone model file has no dependency graph to enrich, so nothing "
         "here ever reaches the network"
     ),
-    ("build_model", "content_type_method"): _MODEL_REASON,
-    ("generate_model_sbom", "content_type_method"): _MODEL_REASON,
+    ("build_model", "content_type_detector"): _MODEL_REASON,
+    ("generate_model_sbom", "content_type_detector"): _MODEL_REASON,
     **{(name, "run_settings"): _RUN_REASON for name in _GENERATORS},
 }
 

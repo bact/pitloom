@@ -29,11 +29,12 @@ from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
 
-# Mapping from DatasetReference.role strings to SPDX 3.0.1 RelationshipType.
+# Mapping from DatasetReference.relationship_type strings to SPDX 3.0.1
+# RelationshipType.
 # finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
-# they fall back to RelationshipType.other with a comment (see _role_to_rel).
+# they fall back to RelationshipType.other with a comment (see _name_to_rel).
 # RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
-_ROLE_TO_RELATIONSHIP: dict[str, str] = {
+_NAME_TO_RELATIONSHIP: dict[str, str] = {
     "trainedOn": spdx3.RelationshipType.trainedOn,
     "testedOn": spdx3.RelationshipType.testedOn,
 }
@@ -47,20 +48,22 @@ _PRESENCE_MAP: dict[str, str] = {
 }
 
 
-def _role_to_rel(role: str) -> tuple[str, str | None]:
-    """Return the SPDX RelationshipType and optional fallback comment for *role*.
+def _name_to_rel(relationship_type: str) -> tuple[str, str | None]:
+    """Return the SPDX RelationshipType and optional fallback comment for
+    *relationship_type*.
 
     Returns:
         A 2-tuple of ``(RelationshipType, comment_or_None)``.  ``comment``
-        is non-``None`` only when *role* has no direct SPDX 3.0.1 equivalent
+        is non-``None`` only when the name has no direct SPDX 3.0.1 equivalent
         and ``RelationshipType.other`` is used as a stand-in.
     """
-    rel_type = _ROLE_TO_RELATIONSHIP.get(role)
+    rel_type = _NAME_TO_RELATIONSHIP.get(relationship_type)
     if rel_type is not None:
         return rel_type, None
     return (
         spdx3.RelationshipType.other,
-        f"Intended relationship role '{role}' is not available in SPDX 3.0.1; "
+        f"Intended relationship role '{relationship_type}' is not available "
+        f"in SPDX 3.0.1; "
         f"upgrade to SPDX 3.1 for native support.",
     )
 
@@ -243,18 +246,22 @@ def add_dataset_license(
 def _add_dataset_relationships(
     ai_package_spdx_id: str,
     dataset_pkg: spdx3.dataset_DatasetPackage,
-    roles: list[str],
+    relationship_types: list[str],
     creation_info: spdx3.CreationInfo,
     doc: tuple[str, str, Spdx3JsonExporter],
 ) -> list[tuple[str, spdx3.Element]]:
     """Add the relationship from the model to *dataset_pkg* for each of
-    *roles* to the exporter of *doc* (with the document name and uuid);
+    *relationship_types* to the exporter of *doc* (with the document name and uuid);
     return them, labelled for the display-text warning."""
     doc_name, doc_uuid, exporter = doc
     added: list[tuple[str, spdx3.Element]] = []
-    for role in roles:
+    for relationship_type in relationship_types:
         rel = _dataset_relationship(
-            ai_package_spdx_id, dataset_pkg, role, creation_info, (doc_name, doc_uuid)
+            ai_package_spdx_id,
+            dataset_pkg,
+            relationship_type,
+            creation_info,
+            (doc_name, doc_uuid),
         )
         if rel:
             exporter.add_relationship(rel)
@@ -265,13 +272,14 @@ def _add_dataset_relationships(
 def _dataset_relationship(
     ai_package_spdx_id: str,
     dataset_pkg: spdx3.dataset_DatasetPackage,
-    role: str,
+    relationship_type: str,
     creation_info: spdx3.CreationInfo,
     doc: tuple[str, str],
 ) -> spdx3.Relationship | None:
-    """The relationship from the model to *dataset_pkg* for *role*; *doc* is
+    """The relationship from the model to *dataset_pkg* for
+    *relationship_type*; *doc* is
     the document name and uuid."""
-    rel_type, fallback_comment = _role_to_rel(role)
+    rel_type, fallback_comment = _name_to_rel(relationship_type)
     rel = build_relationship(
         from_id=ai_package_spdx_id,
         to_ids=[require_spdx_id(dataset_pkg)],
@@ -301,7 +309,7 @@ def add_datasets_for_model(
     escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build a ``dataset_DatasetPackage`` for each dataset and one
-    relationship per role the model has to it; return the elements holding
+    relationship per relationship type the model has to it; return the elements holding
     display text, labelled for
     :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package`.
 
@@ -374,7 +382,7 @@ def add_datasets_for_model(
         created += _add_dataset_relationships(
             ai_package_spdx_id,
             dataset_pkg,
-            dataset.roles,
+            dataset.relationship_types,
             element_creation_info,
             (doc_name, doc_uuid, exporter),
         )

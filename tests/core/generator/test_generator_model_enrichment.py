@@ -192,7 +192,7 @@ def test_build_model_with_dataset_creator() -> None:
     (dataset creator attribution).
     """
     ds_meta = DatasetMetadata(name="squad", creator="Stanford NLP")
-    ds_ref = DatasetReference(role="trainedOn", metadata=ds_meta)
+    ds_ref = DatasetReference(relationship_type="trainedOn", metadata=ds_meta)
     model = AiModelMetadata(
         format_info=AiModelFormatInfo(model_format=AiModelFormat.SAFETENSORS),
         name="test-ds-creator",

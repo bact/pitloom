@@ -62,7 +62,7 @@ def test_fragment_list_plain_string_entry(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A plain-string files entry (no role/sha256/etc.) shows ROLE=- and
+    """A plain-string files entry (no describes/sha256/etc.) shows DESCRIBES=- and
     SHA256=- -- the "backward-compatible" shorthand form."""
     (tmp_path / "a.spdx3.json").write_text('{"@graph": [{"x": 1}]}')
     _write_pyproject(tmp_path, '\n[tool.pitloom.fragment]\nfiles = ["a.spdx3.json"]\n')
@@ -72,9 +72,8 @@ def test_fragment_list_plain_string_entry(
     result = __main__.main()
     assert result == 0
     out = capsys.readouterr().out
-    assert (
-        "PATH=a.spdx3.json ROLE=- REQUIRED=false EXISTS=true ELEMENTS=1 SHA256=-" in out
-    )
+    assert out.startswith("PATH=a.spdx3.json DESCRIBES=- REQUIRED=false ")
+    assert " DESCRIBES=- REQUIRED=false EXISTS=true ELEMENTS=1 SHA256=-" in out
 
 
 def test_fragment_list_table_entry_sha256_match(
@@ -82,7 +81,7 @@ def test_fragment_list_table_entry_sha256_match(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A full table entry with role and a correct sha256 shows ROLE=ai_model
+    """A full table entry with describes and a correct sha256 shows DESCRIBES=ai_model
     and SHA256=match."""
     content = '{"@graph": [{"x": 1}, {"y": 2}]}'
     (tmp_path / "model.spdx3.json").write_text(content)
@@ -90,7 +89,7 @@ def test_fragment_list_table_entry_sha256_match(
     _write_pyproject(
         tmp_path,
         "\n[tool.pitloom.fragment]\nfiles = ["
-        f'{{ path = "model.spdx3.json", role = "ai_model", sha256 = "{digest}" }}'
+        f'{{ path = "model.spdx3.json", describes = "ai_model", sha256 = "{digest}" }}'
         "]\n",
     )
     monkeypatch.setattr(
@@ -99,7 +98,7 @@ def test_fragment_list_table_entry_sha256_match(
     result = __main__.main()
     assert result == 0
     out = capsys.readouterr().out
-    assert "ROLE=ai_model" in out
+    assert "DESCRIBES=ai_model" in out
     assert "SHA256=match" in out
     assert "ELEMENTS=2" in out
 
@@ -335,17 +334,17 @@ def test_report_fragment_stat_failure(
     assert "MODIFIED=-" in out
 
 
-def test_fragment_list_role_empty_string_distinct_from_unset(
+def test_fragment_list_describes_empty_string_distinct_from_unset(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """An explicitly-configured role = "" must print differently from a
-    fragment with no role key at all -- both aren't the placeholder '-'."""
+    """An explicitly-configured describes = "" must print differently from a
+    fragment with no describes key at all -- both aren't the placeholder '-'."""
     _write_pyproject(
         tmp_path,
         "\n[tool.pitloom.fragment]\nfiles = ["
-        '{ path = "a.spdx3.json", role = "" }, '
+        '{ path = "a.spdx3.json", describes = "" }, '
         '"b.spdx3.json",'
         "]\n",
     )
@@ -354,8 +353,8 @@ def test_fragment_list_role_empty_string_distinct_from_unset(
     )
     __main__.main()
     lines = capsys.readouterr().out.splitlines()
-    assert "PATH=a.spdx3.json ROLE= " in lines[0]
-    assert "PATH=b.spdx3.json ROLE=-" in lines[1]
+    assert "PATH=a.spdx3.json DESCRIBES= " in lines[0]
+    assert "PATH=b.spdx3.json DESCRIBES=-" in lines[1]
 
 
 def test_fragment_read_status_os_error_on_read(

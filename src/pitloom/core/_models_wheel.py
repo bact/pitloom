@@ -95,7 +95,7 @@ def _resolve_file_header_extras(
             resolved_method = "config_override"
         elif not lfs_pointer:
             content_type, resolved_method = scan_config.detect_content(
-                raw_bytes, posixpath.basename(file), scan_config.content_type_method
+                raw_bytes, posixpath.basename(file), scan_config.content_type_detector
             )
     return FileHeaderExtras(
         copyright_text=header.copyright_text if header else None,
@@ -254,7 +254,7 @@ def get_wheel_files(
     *,
     scan_file_headers: bool = False,
     detect_content_type: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     content_type_overrides: tuple[ContentTypeOverride, ...] = (),
     assume_backend: str | None = None,
     skip_merkle_root: bool = False,
@@ -373,7 +373,7 @@ def get_wheel_files(
             require_magika_available,
         )
 
-        if content_type_method == "magika":
+        if content_type_detector == "magika":
             require_magika_available()
         detect_content = guess_content_type
 
@@ -381,7 +381,7 @@ def get_wheel_files(
         parse_header=parse_header,
         detect_content=detect_content,
         content_type_overrides=content_type_overrides,
-        content_type_method=content_type_method,
+        content_type_detector=content_type_detector,
         bytes_as_is=bytes_as_is,
     )
 

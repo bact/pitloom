@@ -275,7 +275,7 @@ def test_single_and_batch_embed_scan_the_project_identically(
     overrides = ConfigOverrides(
         extract_file_header=True,
         content_type=True,
-        content_type_method="extension",
+        content_type_detector="extension",
         build_options=BuildOptions(allow=True, timeout=321),
     )
 
@@ -299,7 +299,7 @@ def test_single_and_batch_embed_scan_the_project_identically(
     # Non-vacuous: the overrides really reached the scan.
     assert single.kwargs["scan_file_headers"] is True
     assert single.kwargs["detect_content_type"] is True
-    assert single.kwargs["content_type_method"] == "extension"
+    assert single.kwargs["content_type_detector"] == "extension"
     assert single.kwargs["content_type_overrides"] == (
         ContentTypeOverride(pattern="*.dat", content_type="application/x-demo"),
     )

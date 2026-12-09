@@ -26,6 +26,7 @@ from pitloom.core.path_confine import open_inside
 from pitloom.extract import _license_detect
 from pitloom.extract._license_detect import (
     LICENSE_FILE_MAX_BYTES,
+    LicenseCandidate,
     collect_license_candidates,
     find_license_files,
     license_candidates_from_members,
@@ -33,8 +34,14 @@ from pitloom.extract._license_detect import (
     read_license_file,
     read_license_members,
 )
+from pitloom.extract._license_entries import stated_licence_entry
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests._unreadable import deny
+
+
+def _rows(candidates: list[LicenseCandidate]) -> list[tuple[str, str, str]]:
+    """Each candidate as its value, its source entry and its file."""
+    return [(c.value, stated_licence_entry(c.origin), c.file) for c in candidates]
 
 
 @pytest.mark.parametrize(
@@ -102,7 +109,7 @@ def test_directory_adapter_matches_the_bytes_core(tmp_path: Path) -> None:
     from_dir = collect_license_candidates(tmp_path)
 
     assert from_dir == license_candidates_from_members(files)
-    assert from_dir == [
+    assert _rows(from_dir) == [
         ("MIT", "Source: CITATION.cff | Field: license", "CITATION.cff"),
         ("Apache-2.0", "Source: codemeta.json | Field: license", "codemeta.json"),
         ("MIT License\nCopyright \ufffd 2026\nline\n", "Source: LICENSE", "LICENSE"),
@@ -127,8 +134,8 @@ def test_a_codemeta_json_that_is_not_an_object_states_nothing(
     for name, raw in files.items():
         (tmp_path / name).write_bytes(raw)
     expected = [("MIT\n", "Source: LICENSE", "LICENSE")]
-    assert collect_license_candidates(tmp_path) == expected
-    assert license_candidates_from_members(files) == expected
+    assert _rows(collect_license_candidates(tmp_path)) == expected
+    assert _rows(license_candidates_from_members(files)) == expected
 
 
 _OUTSIDE = "could not read for license files; outside the project directory"
@@ -299,7 +306,9 @@ def test_detection_input_over_cap_is_skipped_with_one_warning(
 
     assert sizes and all(0 <= size <= LICENSE_FILE_MAX_BYTES + 1 for size in sizes)
     kept = candidate or (raw.decode(), f"Source: {name}", name)
-    assert found == ([] if over else [kept]) + [("GPL", "Source: COPYING", "COPYING")]
+    assert _rows(found) == ([] if over else [kept]) + [
+        ("GPL", "Source: COPYING", "COPYING")
+    ]
     warnings = [r.getMessage() for r in caplog.records]
     if not over:
         assert not warnings

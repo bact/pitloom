@@ -27,6 +27,7 @@ from pitloom.extract._license_detect import (
     _looks_like_spdx_license_expression,
     _looks_like_spdx_license_id,
 )
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_text_match import read_license_text
 from pitloom.extract.copyright_notices import find_copyright_notices
 from tests.licence_sweep_shared import dist as _dist
@@ -326,7 +327,9 @@ def test_the_search_ends_where_pitlooms_does(
         else t
         for t in texts
     ]
-    candidates = [LicenseCandidate(text, "s", f"f{n}") for n, text in enumerate(read)]
+    candidates = [
+        LicenseCandidate(text, file_origin("s"), f"f{n}") for n, text in enumerate(read)
+    ]
     theirs = license_from_candidates(candidates)
     records = [record_of(sweep, f"f{n}", text) for n, text in enumerate(read)]
     ours, _ = search.today([search.outcome(record) for record in records])

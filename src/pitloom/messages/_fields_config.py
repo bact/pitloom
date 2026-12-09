@@ -69,7 +69,7 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "(`[tool.pitloom]`, `[tool:pitloom]` in setup.cfg, "
             "`[[tool.pitloom.creator]]`), then its key, the entry of an array "
             "counted from 0 and the entry's key, each when there is one "
-            "(`[tool.pitloom.fragment] files entry 2 role`)",
+            "(`[tool.pitloom.fragment] files entry 2 describes`)",
         ),
         "destination": Field(
             one_of(DESTINATIONS),

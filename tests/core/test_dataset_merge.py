@@ -56,13 +56,13 @@ def test_spellings_of_one_dataset_merge(names: list[str], datasets: int) -> None
     assert len(merged) == datasets
     assert merged[0].metadata.name == names[0]
     if datasets == 1:
-        assert merged[0].roles == ["trainedOn", "testedOn"]
+        assert merged[0].relationship_types == ["trainedOn", "testedOn"]
         assert merged[0].names == names
 
 
 def test_roles_are_distinct_and_in_order() -> None:
     merged = _merge([_ref("testedOn"), _ref("trainedOn"), _ref("testedOn")])
-    assert [m.roles for m in merged] == [["testedOn", "trainedOn"]]
+    assert [m.relationship_types for m in merged] == [["testedOn", "trainedOn"]]
 
 
 def test_order_of_first_appearance_is_kept() -> None:

@@ -127,7 +127,7 @@ def _build_deployed_package(
     prov_cfg: ProvenanceConfig,
     encoder: ProvenanceEncoder,
     offline: bool,
-    content_type_method: str,
+    content_type_detector: str,
 ) -> str:
     """Create, enrich, and register a software_Package element for a deployed dep.
 
@@ -164,7 +164,7 @@ def _build_deployed_package(
         release_info_cache=release_info_cache,
         provenance_config=prov_cfg,
         encoder=encoder,
-        content_type_method=content_type_method,
+        content_type_detector=content_type_detector,
         installed_source=DEPLOYED_PACKAGE_SOURCE,
     )
 
@@ -297,13 +297,13 @@ def build_deployed(
     registry: IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements for a deployed environment, with the run
     record of *run_settings* last.
 
-    *content_type_method* reaches each installed package's originator
+    *content_type_detector* reaches each installed package's originator
     enrichment, which may fetch a remote authors file -- the same
     decision it drives on every other surface.
     """
@@ -369,7 +369,7 @@ def build_deployed(
                 prov_cfg,
                 encoder,
                 offline,
-                content_type_method,
+                content_type_detector,
             )
             package_spdx_ids[lookup_key] = spdx_id
 
