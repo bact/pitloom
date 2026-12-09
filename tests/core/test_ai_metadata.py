@@ -164,7 +164,7 @@ def test_resolve_name_caps_a_long_name(
             file_name="m.onnx" if own else f"{long}.onnx",
             model_format=AiModelFormat.ONNX,
         ),
-        provenance={"name": source} if own else {},
+        provenance={"name": source} if source is not None else {},
     )
     resolved, provenance = model.resolve_name()
     cut = extra > 0

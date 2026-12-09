@@ -187,8 +187,8 @@ def test_the_raw_config_facets(
     the 500 characters kept."""
     seen = spy_claims(monkeypatch)
     _hdf5(tmp_path, model_config=raw)
-    read = ("originator", None, None, "declared", kinds)
-    assert written(seen, _RAW_FIELD) == [row(_RAW_FIELD, _H, "/@model_config", *read)]
+    facets = ("originator", None, None, "declared", kinds)
+    assert written(seen, _RAW_FIELD) == [row(_RAW_FIELD, _H, "/@model_config", *facets)]
 
 
 _KERAS_CONFIG = {**_MODEL, "compile_config": {"optimizer": "adam", "loss": "mse"}}

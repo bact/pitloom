@@ -42,10 +42,18 @@ holding `tests/fixtures/aimodels/safetensors/phi-tiny-random.safetensors` as
 
 ```json
 {
-  "kind": "fields",
-  "legacy": {
-    "name": {"method": "file_name_stem", "source": "Pitloom generator"}
+  "field": {
+    "name": {
+      "asserter": "sbom-tool",
+      "basis": "inferred",
+      "container": "sweepdemo-0.1.0-py3-none-any.whl",
+      "kind": "artifact-name",
+      "method": "synthesized",
+      "source": "sweepdemo/model.safetensors",
+      "technique": "file-name-stem"
+    }
   },
+  "kind": "fields",
   "schema": "https://bact.github.io/pitloom/provenance/fields/2",
   "source_outcome": [
     "Source: sweepdemo/model.safetensors | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: over-model-extract-size"
@@ -60,7 +68,7 @@ string; no provenance line holds one. Real output of the same wheel shape holdin
 generated without `--trust-model-files`:
 
 ```text
-Metadata provenance: name: Source: Pitloom generator | Method: file_name_stem
+Metadata provenance/2: name: Source: sweepdemo/model.pth | Kind: artifact-name | Container: sweepdemo-0.1.0-py3-none-any.whl | Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | Basis: inferred
 Source outcome/1: Source: sweepdemo/model.pth | Kind: artifact-content | Container: sweepdemo-0.1.0-py3-none-any.whl | Outcome: refused | Reason: reader-not-run
 ```
 

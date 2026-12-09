@@ -106,7 +106,6 @@ def _statement(sbom: str) -> dict[str, Any]:
     return statement
 
 
-_WHEEL = "demo-1.0.0-py3-none-any.whl"
 #: The claim of a name made from the stem of the file's name, which the
 #: wheel holds: its record and its string.
 _STEM_RECORD = {

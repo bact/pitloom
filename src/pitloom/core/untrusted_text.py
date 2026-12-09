@@ -292,10 +292,13 @@ def escape_lone_surrogates_in(value: Any) -> tuple[Any, bool]:
     """*value* with :func:`escape_lone_surrogates` applied to every string
     it holds: inside a list, a tuple, a dict (keys too) or a dataclass,
     whose fields are set in place. Returns the value, the same object when
-    nothing changed, and whether anything did."""
+    nothing changed (a ``str`` subclass, such as a claim string's marker,
+    kept), and whether anything did."""
     if isinstance(value, str):
         shown = escape_lone_surrogates(value)
-        return shown, shown != value
+        if shown == value:
+            return value, False
+        return shown, True
     if isinstance(value, (list, tuple)):
         return _escape_lone_surrogates_in_sequence(value)
     if isinstance(value, dict):

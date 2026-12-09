@@ -12,6 +12,8 @@ See also: tests/extract/ai_model/claim_spy.py (the claims themselves).
 
 from __future__ import annotations
 
+from typing import cast
+
 
 def _source(label: str, location: str | None, kind: str = "artifact-content") -> str:
     text = f"Source: {label} | Kind: {kind}"
@@ -78,5 +80,6 @@ def of_facets(label: str, location: str | None, rest: tuple[object, ...] = ()) -
         parts.append(f"Technique: {technique}")
     parts.append(f"Basis: {basis}")
     if kinds:
-        parts.append("Change: " + ", ".join(str(kind) for kind in kinds))
+        listed = cast("tuple[object, ...]", kinds)
+        parts.append("Change: " + ", ".join(str(kind) for kind in listed))
     return " | ".join(parts)

@@ -47,13 +47,15 @@ _READ = "Source: m.crfsuite | Field: doc_string"
 
 #: Technique -> the method class and the basis of its claim; any other
 #: technique is one of a value Pitloom composed.
-_FACETS = {"packed-version": (cm.DERIVED, cm.MEASURED)}
+_FACETS: dict[str, tuple[cm.MethodClass, cm.Basis]] = {
+    "packed-version": (cm.DERIVED, cm.MEASURED)
+}
 
 
 def _claim(name: str, technique: str) -> cm.Claim:
     """The claim that Pitloom made the field *name* by *technique*."""
     method, basis = _FACETS.get(technique, (cm.SYNTHESIZED, cm.INFERRED))
-    kind = cm.KIND_ARTIFACT_CONTENT
+    kind: cm.SourceKind = cm.KIND_ARTIFACT_CONTENT
     if technique == "file-name-stem":
         kind = cm.KIND_ARTIFACT_NAME
     return cm.Claim(
