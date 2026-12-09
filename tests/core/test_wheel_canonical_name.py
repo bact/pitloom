@@ -18,7 +18,9 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from packaging.version import Version
 
+from pitloom.core import wheel_canonical_name as canonical_module
 from pitloom.core import wheel_dist_info
 from pitloom.core.wheel_canonical_name import (
     canonical_wheel_name,
@@ -39,6 +41,9 @@ _ANY = ("py3-none-any",)
         ("My.Pkg--x", "1.0.0", _ANY, None, "my_pkg_x-1.0.0-py3-none-any.whl"),
         ("demo", "1.0-rc1", _ANY, None, "demo-1.0rc1-py3-none-any.whl"),
         ("demo", "1.0", _ANY, "1abc", "demo-1.0-1abc-py3-none-any.whl"),
+        ("demo", "1.0", ("PY3-None-ANY",), None, "demo-1.0-py3-none-any.whl"),
+        ("demo", "1.0", ("py3-none-\u212any",), None, None),
+        ("demo", "1.0+\u017f", _ANY, None, None),
         (
             "demo",
             "1.0",
@@ -73,6 +78,9 @@ _ANY = ("py3-none-any",)
         "name",
         "version",
         "build",
+        "tag-case",
+        "kelvin-sign-tag",
+        "long-s-version",
         "two-pythons",
         "two-platforms",
         "not-a-product",
@@ -216,3 +224,56 @@ _REBUILT = "numpy-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.w
 )
 def test_a_given_name_is_compared_as_the_ecosystem_does(given: str, same: bool) -> None:
     assert same_wheel_name(given, _REBUILT) is same
+
+
+_DEMO = "demo-1.0-py3-none-any.whl"
+_BUILT = "demo-1.0-7-py3-none-any.whl"
+
+
+@pytest.mark.parametrize(
+    ("given", "canonical", "same"),
+    [
+        (_BUILT, _BUILT, True),
+        ("demo-1.0-07-py3-none-any.whl", _BUILT, True),
+        ("demo-1.0-7a-py3-none-any.whl", _BUILT, False),
+        ("demo-1.0-8-py3-none-any.whl", _BUILT, False),
+        ("demo-1.0-x7-py3-none-any.whl", _BUILT, False),
+        ("demo-1.0-PY3-None-Any.whl", _DEMO, True),
+        ("demo-1.0-py3-none-\u212any.whl", "demo-1.0-py3-none-kny.whl", False),
+        ("demo-1.0 -py3-none-any.whl", _DEMO, True),
+        ("demo-v1.0-py3-none-any.whl", _DEMO, True),
+    ],
+    ids=[
+        "build-both",
+        "build-leading-zero",
+        "build-rest",
+        "build-number",
+        "not-a-build",
+        "tag-case",
+        "kelvin-sign",
+        "version-space",
+        "version-v",
+    ],
+)
+def test_build_tags_case_and_version_spellings(
+    given: str, canonical: str, same: bool
+) -> None:
+    """As ``packaging`` reads a wheel file name: a build tag is its number
+    then the rest (PEP 427 sorts ``07`` as ``7``), a tag lower-case, a
+    version parsed (PEP 440: a trailing space and a ``v`` prefix are the
+    same version); a name that is not ASCII is not a wheel name."""
+    assert same_wheel_name(given, canonical) is same
+
+
+class _OldVersion(Version):
+    """A version as ``packaging`` before 26 can give it: its regular
+    expression, compiled ``IGNORECASE``, lets U+017F through a local
+    label."""
+
+    def __str__(self) -> str:
+        return "1.0+\u017f"
+
+
+def test_a_version_not_ascii_gives_no_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(canonical_module, "parse_version", lambda _: _OldVersion("1"))
+    assert canonical_wheel_name("demo", "1.0+s", _ANY) is None

@@ -9,7 +9,9 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 8: the inventory of conflict records and other statement kinds
 
 See also: [conflicts.md](conflicts.md) (the step plan),
-[pull-requests.md](pull-requests.md), [questions.md](questions.md),
+[pull-requests.md](pull-requests.md), [questions.md](questions.md)
+and [questions-7-to-12.md](questions-7-to-12.md) (the rulings of
+2026-12-09: this page stays the measurement of the forms before them),
 [wiring-steps-7-to-9-measured.md](../wiring-steps-7-to-9-measured.md)
 (the first measurement, 2026-12-08: 61 SBOMs),
 [writers.md](../wiring-step-7/writers.md#the-conflict-writers) (C1 to C3).
@@ -46,6 +48,10 @@ project run with `--offline`, nothing built or installed, no network.
   over `src/pitloom` and `scripts/`, and over `docs/` and `skills/` for
   the markers; then read.
 
+Merged since: #702 (the display escape of a conflict record) and #703
+(`unification/2`). The line numbers and the hostile case below are of
+the tree before them and were not read again.
+
 ## The statement kinds
 
 Counted over the 79 SBOMs of the corpus (measured):
@@ -57,7 +63,7 @@ Counted over the 79 SBOMs of the corpus (measured):
 | `conflict/1` | 23 | 17 |
 | `artifact-metadata/2` | 8 | 8 (every model run) |
 | `enrichment/1` | 0 | 0 |
-| `unification/1` | 0 | 0 |
+| `unification/1` (`unification/2` since #703) | 0 | 0 |
 
 The earlier page counted 21 `conflict/1` in 16 of 61 SBOMs; the corpus
 differs (it had 61 SBOMs; the models there ran with `--enrich`).
@@ -155,6 +161,10 @@ cachetools and numpydoc):
 {"criterion": "license", "fragments": ["b.json", "c.json"], "kind": "unification", "schema": "https://bact.github.io/pitloom/provenance/unification/1", "unified": [".../cachetools-...#License-1", ".../numpydoc-...#License-4"]}
 ```
 
+That is the form as measured, before #703: the record is now
+`unification/2` and its key `fragments` is `fragment` (not measured
+again on these inputs).
+
 The hostile case (scratch: the conflict fixture with `license =
 "Apache-2.0"` in `pyproject.toml` and `License: MIT` + U+202E + BEL +
 `evil` in `PKG-INFO`): a third record on `license` (site C2-installed), its value written
@@ -174,9 +184,9 @@ identical (measured).
 | --- | --- | --- |
 | `export/_spdx3_credentials/_find.py:127-150` | every string of any statement under `SCHEMA_BASE`; splits notes only of `fields/1` and `fields/2` `legacy` (`_fields.py`, `NOTE_MAPS`) | nothing for `conflict/2` (flat strings); a test names the `/1` marker |
 | `assemble/spdx3/_fragments_flip.py`, `_fragments_evidence.py`, `_run_record_merge.py`, `_run_record_write_out.py` | `fields` and `run` statements only | none |
-| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot`, the facets |
+| `scripts/licence_sweep/_sweep_sbom.py:96-135` | `conflict` on `license`: `role`, `value`, `source` of each candidate | 8.2: the list key becomes `candidate`; `status`, `slot` (ruled words: `declared_license`, `concluded_license`), the facets |
 | `scripts/manual_cli_checks/_checks_setuptools.py:60-68` | `conflict` records whose candidate `source` names `setup.py` | 8.2: the list key becomes `candidate` (else it counts 0, silently); the `source` key now holds the label |
-| the `sbom-enrich` skill (`SKILL.md` step 6 and step e, about lines 180-186 and 276-278; `references/provenance-roles.md` step 6) | no conflict record. Step 6 overrides a deterministic value only with `Overrides: <value> \| Reason: <why>` in the entry's provenance comment; step e, non-interactive, keeps the base value and records the candidate in the provenance comment | Q11 |
+| the `sbom-enrich` skill (`SKILL.md` step 6 and step e, about lines 180-186 and 276-278; `references/provenance-roles.md` step 6) | no conflict record. Step 6 overrides a deterministic value only with `Overrides: <value> \| Reason: <why>` in the entry's provenance comment; step e, non-interactive, keeps the base value and records the candidate in the provenance comment | 8.2 (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one |
 | `scripts/content_sweep` | no statement other than `fields` and `run` (read: no marker of the four kinds in it) | 8.0 adds them |
 
 No code in `src` reads a conflict, enrichment or unification record
@@ -195,7 +205,7 @@ Found by `grep` over `tests/*.py` and the named subfolders
 | the candidate lists (`field_conflicts`, `ConflictCandidate`, `build_dependency_version_conflict`, `merge_conflict_candidates`) | `assemble/test_deps_version_conflict.py`, `core/test_project_metadata.py`, `core/test_config_key_probe.py`, `extract/project/test_field_agreement.py`, `test_installed_integration.py`, `test_setuptools_merge.py`, `test_setuptools_merge_license.py`, `test_setuptools_license_classifiers.py`, `test_installed_reconcile.py`, `test_installed_reconcile_license.py` (all under `extract/project/` but the first three) |
 | the typed record | `core/claim/test_check_conflict.py`, `core/claim/test_records.py`, `core/claim/test_problems.py`, `extract/test_license_claims_seam.py`, `extract/test_license_claims_conflict.py` |
 | `enrichment/1` | `test_schema_markers.py`, `assemble/test_annotation_provenance_annotations.py`, `assemble/test_annotation_statement_display.py`, `assemble/test_provenance_integration.py`, `assemble/test_scan_model_usage_wheel.py`, `core/test_loom_content_entries.py`, `core/generator/test_generator_model_enrichment.py`, `test_generator_model_fragments.py`, `test_generator_misc.py`, `export/test_spdx3_credentials_statements.py` (`core/claim/test_check.py` matched `changes` as a parameter of `BAD_CLAIMS`: not a reader) |
-| `unification/1` | `test_schema_markers.py`, `assemble/test_annotation_provenance_annotations.py`, `core/test_fragments_merge.py`, `core/test_fragments_merge_licenses.py` (reads `criterion` and `unified`, not `fragments`), `export/test_spdx3_credentials_statements.py` |
+| `unification/1` (`unification/2` since #703) | `assemble/test_annotation_provenance_annotations.py`, `core/test_fragments_merge.py`, `export/test_spdx3_credentials_statements.py` (its own sample statement; it passes with either key). Listed here before and found not to pin the form in #703: `test_schema_markers.py` (it names the constant, not its value) and `core/test_fragments_merge_licenses.py` (reads `criterion` and `unified`). Since #703 also `core/test_fragments_unification_record.py` |
 | `artifact-metadata/2` | `test_schema_markers.py`, `assemble/test_annotation_metadata_truncation.py`, `assemble/test_annotation_provenance_annotations.py`, `assemble/test_budget_and_model_lines.py`, `core/generator/test_generator_model_metadata_cap.py`, `export/test_spdx3_credentials_statements.py` |
 
 Which assertion in each file holds which key was not read.
@@ -207,6 +217,6 @@ Found by `grep` over `docs/` and `skills/` (not edited):
 | Form | `docs/` | `skills/` |
 | --- | --- | --- |
 | `conflict/1`, `"role"`, `candidates` | `metadata-provenance.md` (about line 432), `metadata-provenance-licences.md` (about 46 to 86, 274), `dependency-sources.md` (about 215 to 232), `message-codes-metadata.md` (`metadata-conflict`) | none names the record; `sbom-enrich/SKILL.md` step e ("record the candidate in the provenance comment") is about the skill's own fragment |
-| `unification` | `fragments.md:45` | `sbom-enrich/references/examples.md:169` |
+| `unification` | `fragments.md:45` (names `unification/2` and its keys since #703) | `sbom-enrich/references/examples.md:169` (names no key or version: not changed) |
 | `artifact-metadata/2` and its keys | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md:278`, and the pages on limits and caps that name the marker | `sbom-generate/references/known-limitations-ai-models.md`, `cli-flags.md`, the two `messages-files.md`, `messages-text.md` |
 | `enrichment/1` | none shows the record (read: the grep found no `"kind": "enrichment"`) | none |

@@ -65,7 +65,8 @@ wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
 never by the file name it was given, so a renamed archive gives the same
 SBOM; one `INFO:` line (`wheel-name-conflict`,
 `wheel-name-conflict/sdist`) says so when the two differ. Metadata that
-gives no such name gives the word `wheel` or `sdist`.
+gives no such name gives the word `wheel` or `sdist`, and so does a name
+longer than 255 characters, with one `WARNING:` line (`over-cap`).
 
 A claim names its `Source` (a file, by its name), `Kind`, `Location` (the
 key, field or header read), `Container` (the archive or folder holding the

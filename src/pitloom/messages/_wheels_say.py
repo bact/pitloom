@@ -148,27 +148,6 @@ def refuse_signed(archive: Archive, member: str) -> WheelRefused:
     )
 
 
-#: The one logger of :func:`say_archive_name`: its once key is per logger,
-#: and two readers of one archive (the metadata reader, the model scan)
-#: must share it.
-_ARCHIVE_NAME_LOG: Final = logging.getLogger("pitloom.extract.archive_name")
-
-
-def say_archive_name(message: Message, archive: str, name: str) -> None:
-    """One ``INFO:`` (*message*: ``wheel-name-conflict`` or its ``sdist``
-    variant) that the archive given as *archive* is named *name* in the
-    SBOM, the name its metadata gives: once per archive, name and process,
-    whichever reader of the archive says it first."""
-    emit(
-        _ARCHIVE_NAME_LOG,
-        message,
-        logging.INFO,
-        once=f"{archive}:{name}",
-        archive=archive,
-        name=name,
-    )
-
-
 def say_signature_removed(log: logging.Logger, archive: Archive, member: str) -> None:
     """The one ``INFO:`` on *log*: ``--allow-signed-wheel`` removed the
     signature *member* from *archive* (``wheel-unusable/signed``)."""

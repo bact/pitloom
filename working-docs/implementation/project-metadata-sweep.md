@@ -103,6 +103,11 @@ the allow-listed failures), 1250 differences, none unexplained:
 `conflict-source-claim-form` 16, `filled-from-manifest` 0. Every
 `spdxId` but the renumbered Annotations identical.
 
+2026-12-09, the same, base `main` 88edb031 (PR #705 merged) against the
+tree after its merge: 1258 differences, none unexplained; the classes as
+above, and `archive-container-canonical` 8 (the hand-made wheel with no
+`WHEEL` member: its `File:` is the kind word `wheel`, in both formats).
+
 Self-checks: base against base, 356 runs, no difference. Seeded, on 18
 inputs (72 runs): `unheld-empty` 54 unexplained (`readme`, `keywords`,
 `requires_python` written again); `drop-name` 36 unexplained (`name`

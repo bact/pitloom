@@ -12,11 +12,12 @@ PEP 427 file name its ``METADATA`` (``Name``, ``Version``) and ``WHEEL``
 wheel gives the same SBOM. ``{distribution}-{version}(-{build})?-{python}-
 {abi}-{platform}.whl``: the name canonical (PEP 503) with ``-`` as ``_``,
 the version normalised (PEP 440, :func:`pitloom.core.pep440.parse_version`,
-as the wheel route compares versions), the ``Tag`` lines as one compressed
-tag set (each part's values sorted and joined by ``.``). Metadata that
-cannot give one (missing, malformed, tags that are no compressed set, a
-value that would make a path or a second line) gives ``None``; the caller
-writes :data:`WHEEL_KIND` instead.
+as the wheel route compares versions; ASCII only, which ``packaging``
+before 26 does not ensure), the ``Tag`` lines as one compressed tag set
+(lower-case, as ``packaging`` reads a tag; each part's values sorted and
+joined by ``.``). Metadata that cannot give one (missing, malformed, tags
+that are no compressed set, a value that would make a path or a second
+line) gives ``None``; the caller writes :data:`WHEEL_KIND` instead.
 
 An sdist is named alike by the PEP 625 file name its own metadata gives
 (:func:`canonical_sdist_name`, ``{distribution}-{version}.tar.gz``), else
@@ -69,8 +70,9 @@ MAX_WHEEL_NAME_CHARS: Final = 255
 
 #: A project name (PEP 508), checked before it is canonicalised.
 _NAME: Final = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,198}[A-Za-z0-9])?")
-#: One part of a tag (``cp313``, ``abi3``, ``manylinux_2_17_x86_64``).
-_TAG_PART: Final = re.compile(r"[a-z0-9_]{1,100}")
+#: One part of a tag (``cp313``, ``abi3``, ``manylinux_2_17_x86_64``), in
+#: either case (ASCII only: ``str.lower`` maps the Kelvin sign to ``k``).
+_TAG_PART: Final = re.compile(r"[A-Za-z0-9_]{1,100}")
 #: A build tag: a digit, then word characters.
 _BUILD: Final = re.compile(r"[0-9][A-Za-z0-9_]{0,40}")
 #: The most ``Tag`` lines read: more names no compressed set worth writing.
@@ -88,7 +90,7 @@ def _compressed(tags: Sequence[str]) -> str | None:
         split = tag.strip().split("-")
         if len(split) != 3 or not all(_TAG_PART.fullmatch(p) for p in split):
             return None
-        parts.append((split[0], split[1], split[2]))
+        parts.append((split[0].lower(), split[1].lower(), split[2].lower()))
     columns = [sorted({p[i] for p in parts}) for i in range(3)]
     # The parts are the product of the columns exactly when there are as
     # many distinct parts as the product has: decided by counting, never
@@ -103,24 +105,35 @@ class _NameParts(NamedTuple):
 
     name: str  # canonical (PEP 503)
     version: Version  # compared as PEP 440 compares versions
-    build: str | None
-    tags: frozenset[tuple[str, ...]]
+    build: tuple[int, str] | None  # as PEP 427 sorts it: ``01`` is ``1``
+    tags: frozenset[tuple[str, ...]]  # lower-case, as packaging reads a tag
+
+
+def _build_key(build: str) -> tuple[int, str] | None:
+    """The build tag *build* as PEP 427 sorts it, its leading number and
+    the rest, or ``None`` when it is not one."""
+    if _BUILD.fullmatch(build) is None:
+        return None
+    digits = len(build) - len(build.lstrip("0123456789"))
+    return int(build[:digits]), build[digits:]
 
 
 def _name_parts(file_name: str) -> _NameParts | None:
     """The parts of the PEP 427 file name *file_name*, or ``None`` where it
-    is not one (or its compressed tag set names more than
-    :data:`_MAX_TAGS` tags)."""
-    if not file_name.endswith(".whl"):
+    is not one, not ASCII (``str.lower`` maps the Kelvin sign to ``k``) or
+    its compressed tag set names more than :data:`_MAX_TAGS` tags."""
+    if not file_name.endswith(".whl") or not file_name.isascii():
         return None
     parts = file_name[: -len(".whl")].split("-")
-    build: str | None = None
+    build: tuple[int, str] | None = None
     if len(parts) == 6:
-        build = parts.pop(2)
+        build = _build_key(parts.pop(2))
+        if build is None:
+            return None
     if len(parts) != 5 or _NAME.fullmatch(parts[0]) is None:
         return None
     version = parse_version(parts[1])
-    columns = [part.split(".") for part in parts[2:]]
+    columns = [part.lower().split(".") for part in parts[2:]]
     if (
         version is None
         or len(columns[0]) * len(columns[1]) * len(columns[2]) > _MAX_TAGS
@@ -133,7 +146,8 @@ def _name_parts(file_name: str) -> _NameParts | None:
 def same_wheel_name(given: str, canonical: str) -> bool:
     """Whether the file name *given* names the wheel *canonical* names, as
     the ecosystem compares them: the same PEP 503 name, PEP 440 version,
-    build tag and set of tags (``a.b`` and ``b.a`` compress one set)."""
+    build tag (PEP 427: number, then the rest) and set of tags, compared
+    lower-case (``a.b`` and ``b.a`` compress one set)."""
     found = _name_parts(given)
     if found is None:
         return False
@@ -153,7 +167,9 @@ def same_sdist_name(given: str, canonical: str) -> bool:
 
 def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
     """The name (PEP 503) and version (PEP 440) of the sdist file name
-    *file_name*, or ``None`` where it is not one."""
+    *file_name*, or ``None`` where it is not one or not ASCII."""
+    if not file_name.isascii():
+        return None
     for suffix in (".tar.gz", ".zip"):
         if file_name.endswith(suffix):
             name, _, version = file_name[: -len(suffix)].rpartition("-")
@@ -162,6 +178,19 @@ def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
                 return None
             return canonicalize_name(name), parsed
     return None
+
+
+def _ascii_version(version: str) -> str | None:
+    """The normalised PEP 440 *version*, or ``None`` when it does not
+    parse or its normal form is not ASCII (``1.0+\u017f``, which a
+    ``packaging`` release before 26 accepts)."""
+    parsed = parse_version(version.strip())
+    if parsed is None:
+        return None
+    text = str(parsed)
+    if not text.isascii():
+        return None
+    return text
 
 
 def canonical_wheel_name(
@@ -187,14 +216,15 @@ def canonical_wheel_name(
 
 def _stem(name: str | None, version: str | None) -> list[str] | None:
     """The distribution and version parts of a canonical file name: the
-    name canonical (PEP 503) with ``-`` as ``_``, the version normalised;
-    ``None`` when either is missing or no such value."""
+    name canonical (PEP 503) with ``-`` as ``_``, the version normalised
+    (:func:`_ascii_version`); ``None`` when either is missing or no such
+    value."""
     if name is None or version is None or _NAME.fullmatch(name.strip()) is None:
         return None
-    parsed = parse_version(version.strip())
+    parsed = _ascii_version(version)
     if parsed is None:
         return None
-    return [canonicalize_name(name.strip()).replace("-", "_"), str(parsed)]
+    return [canonicalize_name(name.strip()).replace("-", "_"), parsed]
 
 
 def canonical_sdist_name(name: str | None, version: str | None) -> str | None:

@@ -62,13 +62,26 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   archive) -> str | None` (and `canonical_wheel_name(name, version, tags,
   build) -> str | None` from values), shared with step 4's PR 4.2.
   Proposed with the question, not ruled in words: when the file name as
-  given names another wheel, compared as the ecosystem does (PEP 503 name,
-  PEP 440 version, build tag and the SET of tags), one `INFO: ...
-  [wheel-name-conflict]` per scan (only where a model has an outcome);
-  metadata that gives no name (no or several top-level `.dist-info`, no
-  `WHEEL`, a value that would make a path, a second line or a control
-  character) gives the kind word `wheel`, and so does a name over
-  `MAX_WHEEL_NAME_CHARS` (255), said by one `WARNING: ... [over-cap]`.
+  given names another wheel, compared as `packaging` reads a wheel file
+  name (PEP 503 name, PEP 440 version, build tag as PEP 427 sorts it,
+  `07` as `7`, and the SET of tags, lower-case; a name not ASCII is no
+  wheel name), one `INFO: ... [wheel-name-conflict]` per scan (only where
+  a model has an outcome); metadata that gives no name (no or several
+  top-level `.dist-info`, no `WHEEL`, a value that would make a path, a
+  second line or a control character, a version whose normal form is not
+  ASCII, which `packaging` before 26 accepts: `1.0+\u017f`) gives the kind
+  word `wheel`, and so does a name over `MAX_WHEEL_NAME_CHARS` (255): then,
+  only where a model has an outcome, one `WARNING: WHEEL=<canonical name>:
+  ... [over-cap]` and the record's `Note: wheel name, limit 255
+  characters` (the limit in the `Note`, only when reached, as step 3
+  rules: [../wiring-step-3/limits.md](../wiring-step-3/limits.md)). The
+  `Note` wording is the builder's choice, from the `Cap`
+  (`extract/_wheel_container.py`). The own `.dist-info` the scan skips and
+  the one `read_wheel` reads are chosen by one function
+  (`resolve_own_dist_info`) from the same members and the same name (the
+  file's own, `Path.name`; a download's published name is used for
+  messages only): they cannot disagree; with several, the file name
+  decides for both and the canonical name is none.
   The compressed tags are sorted, so the `Container` can differ in the
   ORDER of its tags from the file name an index publishes (PyPI publishes
   auditwheel's order: `...-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`,
@@ -114,8 +127,9 @@ Built 2026-12-09 (real records in [flip-example.md](flip-example.md),
   (`tests/assemble/test_fragments_outcomes.py` pins it). Checking the
   outcome entries alone would treat the line's two kinds of entry apart;
   the check of the comment form belongs with the claim entries'.
-- `Note`: in the grammar (written and read, `SourceOutcome.note`), written
-  by no case of PR 2.4; step 3's PR 3.4 needs it for the limit of a reader
+- `Note`: in the grammar (written and read, `SourceOutcome.note`),
+  written by one case of PR 2.4 (the wheel name over its cap, above);
+  step 3's PR 3.4 needs it for the limit of a reader
   ([../wiring-step-3/limits.md](../wiring-step-3/limits.md)).
 - The scanner tells the extract cap from a reader's own cap by the `Cap`
   the `ModelOverCap` carries: an outcome only for a cap with a run-record

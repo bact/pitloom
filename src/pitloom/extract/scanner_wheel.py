@@ -46,7 +46,11 @@ from pitloom.core.wheel_dist_info import (
     resolve_own_dist_info,
     wheel_members,
 )
-from pitloom.extract._archive_names import say_renamed_wheel, wheel_container
+from pitloom.extract._wheel_container import (
+    WheelContainer,
+    say_container,
+    wheel_container,
+)
 from pitloom.extract.ai_model import SNIFF_BYTES
 from pitloom.extract.ai_model.limits import (
     ModelOverCap,
@@ -315,11 +319,12 @@ def _wheel_candidates(
     members: list[_Member],
     scratch: _Scratch,
     gate: ReaderGate | None,
-    container: str,
+    container: WheelContainer,
 ) -> Iterator[ModelCandidate]:
     """One :class:`ModelCandidate` per member; no member is read here. A
     source outcome names the member by its install-location name inside
-    the wheel, the wheel by *container* (:func:`_container`), never by the
+    the wheel, the wheel by *container*
+    (:func:`~pitloom.extract._wheel_container.wheel_container`), never by the
     file name as given or a local path."""
     for index, member in enumerate(members):
         name, info = member
@@ -331,16 +336,9 @@ def _wheel_candidates(
             gate=gate,
             pointer=_pointer_reader(zf, info),
             source_label=name,
-            container=container,
+            container=container.name,
+            container_note=container.note,
         )
-
-
-def _say_container(models: list[AiModelMetadata], given: str, container: str) -> None:
-    """One ``INFO:`` when a model of the wheel has a source outcome and
-    the wheel's file name *given* names another wheel than *container*
-    (:func:`~pitloom.extract._archive_names.say_renamed_wheel`)."""
-    if any(model.source_outcome for model in models):
-        say_renamed_wheel(given, container)
 
 
 def _own_dist_info(archive: str, members: list[_Member]) -> tuple[str, ...]:
@@ -385,8 +383,10 @@ def scan_wheel_for_ai_models(
 
     Members are the wheel's install-location names as
     :func:`pitloom.extract.wheel.read_wheel` records them, minus the
-    wheel's own ``.dist-info`` directory (the one its file name names, where
-    exactly one does; every member otherwise). A
+    wheel's own ``.dist-info`` directory, chosen as that function chooses
+    it (:func:`~pitloom.core.wheel_dist_info.resolve_own_dist_info`: the
+    one top-level ``.dist-info``, whatever the file name; of several, the
+    one the file name names; with none, every member is scanned). A
     model's ``distribution_path`` is that name and its ``physical_path`` the
     raw archive name.
 
@@ -439,5 +439,5 @@ def scan_wheel_for_ai_models(
         # SBOM is written, and the line would describe one that is not.
         if gate is not None:
             gate.report()
-        _say_container(models, wheel_name, container)
+        say_container(models, wheel_name, container)
         return models

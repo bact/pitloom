@@ -9,8 +9,10 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 8: the pull requests, their order and their proof
 
 See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
-(the sites), [questions.md](questions.md) (Q1 decides the cut of the
-output change), [content-facts.md](../wiring-step-2/content-facts.md)
+(the sites), [questions.md](questions.md) and
+[questions-7-to-12.md](questions-7-to-12.md) (the twelve questions,
+all ruled; Q1 cuts the output change into three),
+[content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
 waits for: [step 3](../wiring-step-3/pull-requests.md),
 [step 4](../wiring-step-4/pull-requests.md),
@@ -21,7 +23,13 @@ waits for: [step 3](../wiring-step-3/pull-requests.md),
 Every PR number below is a proposal. "Merged" is as read in `git log`
 on `main` at c0b35115: PR 2.3b (#694), 3.0 in part and 3.1 (#699), 4.1
 (#691) and 5.1 (#693) are merged; 2.4, the rest of 3.0, 3.2 to 3.5,
-4.2, 5.2, 6.x and 7.x are not.
+4.2, 5.2, 6.x and 7.x are not. Merged since, of this step: 8.0b
+(#702) and 8.3a (#703), on `main` at 2ddbabf4.
+
+The twelve questions are ruled (owner, 2026-12-09); "ruled" below
+names the question. Apart from #702 and #703 nothing of this page is
+built. The file names and line numbers of the tables were read before
+those two merges and not read again.
 
 ## Can step 8 be built now, apart from steps 3 to 7?
 
@@ -40,29 +48,31 @@ enrichment record needs step 3's claim form of the card's entries
 
 A single output PR for all conflict records would wait for the last of
 4.2, 5.2 and 7.3; step 7 has not started (read: its plan is merged,
-#684, nothing built). Cut by area group (Q1, recommended), the first
+#684, nothing built). Cut by area group (ruled: Q1, B), the first
 output change can follow 4.2.
 
 ## The order
 
 | PR | What | Output | Needs | Can start now? (files it touches) |
 | --- | --- | --- | --- | --- |
-| 8.0a | printer and parser of `conflict/2` (`conflict_statement`, `parse_conflict_statement`), the candidate order, the record-level checks; the content sweep reads the four statement kinds; two new fixture projects (a `setup.py` against a `setup.cfg`; a pin and a range against a lock) | none | Q2, Q3 for the words and what a value keeps (a printer can be written with them as constants and renamed later) | **partly**: new `core/claim/_conflict_json.py`, new `scripts/content_sweep/_cs_statements.py`, new `tests/fixtures/projects/setuptools-conflict/` and `dependency-pin-conflict/` are free; shared: `core/claim/_string.py` (a candidate printer sharing the facet part of `claim_record`, which takes a `Claim`, not a `Candidate`; in progress on two branches), `core/claim/_vocab.py` (the rest of 3.0), `core/claim/__init__.py` (exports; the rest of 3.0, 7.0), `core/claim/_records.py` (the `value-type` docstring; 7.0 adds `agrees` to `Claim`), `core/claim/_check_conflict.py` (place names `no-conclusion`), `scripts/content_sweep/_cs_corpus.py`, `_cs_facts.py`, `_cs_writers.py`, `_cs_constants.py`, `_cs_synthetic.py` (3.0a, 4.0, 5.0, 6.0 each extend the sweep), `tests/fixtures/README.md` |
-| 8.0b | today's `conflict/1` through the display escape, with a regression test (the hostile case of [inventory.md](inventory.md); confirmed on `main` by a probe); built on another branch, in review, not merged; it also fixes a lone-surrogate crash in `display_statement`. Open in it: a project run has no `StatementEscapes` collector, so which warning says the escape; a fragment's `conflict/1` still passes a merge unescaped | only for a value with a control or bidi character | nothing | **yes**: `assemble/spdx3/provenance.py` (`build_conflict_annotation`), `_provenance_encoders.py` (`display_statement`'s docstring excludes a statement naming elements by spdxId, and C1 has `ref`), `_display_text.py`, `scripts/licence_sweep/_sweep_sbom.py` (it compares raw values), a new test file under `tests/assemble/` |
+| 8.0a | printer and parser of `conflict/2` (`conflict_statement`, `parse_conflict_statement`), the candidate order, the record-level checks; the content sweep reads the four statement kinds; two new fixture projects (a `setup.py` against a `setup.cfg`; a pin and a range against a lock) | none | Q2, Q3 (ruled: the words, the slot words `version`, `declared_license`, `concluded_license`, and a value sanitised as a claim's) | **partly**: new `core/claim/_conflict_json.py`, new `scripts/content_sweep/_cs_statements.py`, new `tests/fixtures/projects/setuptools-conflict/` and `dependency-pin-conflict/` are free; shared: `core/claim/_string.py` (a candidate printer sharing the facet part of `claim_record`, which takes a `Claim`, not a `Candidate`; in progress on two branches), `core/claim/_vocab.py` (the rest of 3.0), `core/claim/__init__.py` (exports; the rest of 3.0, 7.0), `core/claim/_records.py` (the `value-type` docstring; 7.0 adds `agrees` to `Claim`), `core/claim/_check_conflict.py` (place names `no-conclusion`), `scripts/content_sweep/_cs_corpus.py`, `_cs_facts.py`, `_cs_writers.py`, `_cs_constants.py`, `_cs_synthetic.py` (3.0a, 4.0, 5.0, 6.0 each extend the sweep), `tests/fixtures/README.md` |
+| 8.0b | today's `conflict/1` through the display escape, with a regression test (the hostile case of [inventory.md](inventory.md); confirmed on `main` by a probe); **merged** as #702 (2026-12-09); it also fixed a lone-surrogate crash in `display_statement`. This row listed two points as open in it (a project run has no `StatementEscapes` collector, so which warning says the escape; a fragment's `conflict/1` still passes a merge unescaped): not read again against the merged PR | only for a value with a control or bidi character | nothing | **merged** (#702): `assemble/spdx3/provenance.py` (`build_conflict_annotation`), `_provenance_encoders.py` (`display_statement`'s docstring excludes a statement naming elements by spdxId, and C1 has `ref`), `_display_text.py`, `scripts/licence_sweep/_sweep_sbom.py` (it compares raw values), a new test file under `tests/assemble/` |
 | 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged | **no**: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`, `provenance.py` (step 4's files) |
 | 8.1b | dependency version: typed records at C3; the several versions of one locked package built as a typed record, not written | none, proved | PR 5.2 merged | **no**: `assemble/spdx3/deps_installed.py`, `deps.py`, `_dep_groups.py`, `extract/lock/_pins.py`, `_document_locked_deps.py` (step 5's files) |
 | 8.1c | licences: C1 writes from step 7's typed `ConflictRecord` | none, proved | PR 7.2 merged (it carries the statements to `build_license_elements`; [agreement-conflict.md](../wiring-step-7/agreement-conflict.md#what-each-site-lacks-for-the-ruled-forms)) | **no**: `assemble/spdx3/deps_license.py`, `_deps_license_files.py`, `src/pitloom/_embed_overlay.py` (step 7's files) |
-| 8.2a | `conflict/2` for project metadata (C2); docs page section; CHANGELOG | changes | 8.0a, 8.1a; Q1, Q2 | **no** (as 8.1a) |
-| 8.2b | `conflict/2` for a dependency's version (C3) and the record on `locked_dependency` (ruled: step 5, Q7) | changes | 8.1b; Q1, Q2 | **no** (as 8.1b) |
-| 8.2c | `conflict/2` for licences: candidates passed over, `grade`, `no_conclusion`, and a `WARNING:` (conflict.md, item 6); each licence candidate inherits 7.3's per-operand change steps (`Resolution-<n>`, `Expansion-<n>`, as `resolution` and `expansion` lists in its record; licences.md, "Licence steps per operand") | changes | 8.1c and PR 7.3 merged; Q1, Q2 | **no** (as 8.1c, and `messages/`) |
-| 8.3a | `unification/2`: `fragments` becomes `fragment` | changes (merges only) | nothing | **yes, no overlap**: `assemble/spdx3/provenance.py` (`build_unification_annotation`), `fragments.py` (one call), `docs/fragments.md`, the tests of [inventory.md](inventory.md#tests-that-pin-todays-forms) |
-| 8.3b | `artifact-metadata/3`: snake_case singular keys; `maxEntries` goes (the run record's `reader_field_limit`, ruled for step 3); `maxMetadataBytes` becomes a run-record setting | changes (model SBOMs) | Q8; PR 3.4 merged (it writes `reader_field_limit`) | **partly**: `assemble/spdx3/_provenance_artifact_metadata.py` and its docs and tests are free; the setting touches `_run_record.py` (PR 2.4, 3.4) |
-| 8.3c | enrichment in the new form (Q7) | changes | PR 3.3 merged (the claim form of W17's entries); Q7 | **no**: `provenance.py`, `creation_info.py`, `enrich/base.py`, `enrich/readme.py` (W17, step 3), `ai.py`, `_document_model.py` |
-| 8.4 | a record at the selections with none (conflict.md's 7, the measured page's 6, the measured value against a stated one) | changes, values may be lost (a `no-rule` move) | Q5 (the 7 rows only), Q9 for the merge's own; 8.2a; each site's area merged (3.3 for ONNX, 4.2, 5.2, 7.3, 6.2 for a Hub card against its files) | **no**, but `fragment-conflict` (`assemble/spdx3/_fragments_props.py`) touches no area's files and can go first after 8.2a |
-| 8.5 | the run-record points (Q6; proposed for this step, no page assigns them): one scope per element, the write-out, a line | changes (merges only) | Q6; PR 2.4 and 3.4 merged | **no**: `assemble/spdx3/_run_record_merge.py`, `_run_record_check.py`, `_run_record_write_out.py` |
+| 8.2a | `conflict/2` for project metadata (C2), its records under `Annotation-conflict-<n>` (ruled: Q4; so in 8.2b and 8.2c for theirs); docs page section; CHANGELOG. Ruled for 8.2, placed in the first of the three by this plan: a merge-made candidate's key `fragment` (Q9 b), the `sbom-enrich` `SKILL.md` change (Q11). No `WARNING:` for a fragment's old `conflict/1`: that half of Q9 a is superseded (step 9, Q1) | changes | 8.0a, 8.1a; Q1, Q2 (ruled) | **no** (as 8.1a) |
+| 8.2b | `conflict/2` for a dependency's version (C3) and the record on `locked_dependency` (ruled: step 5, Q7) | changes | 8.1b; Q1, Q2 (ruled) | **no** (as 8.1b) |
+| 8.2c | `conflict/2` for licences: candidates passed over, `grade`, `no_conclusion`, and a `WARNING:` (conflict.md, item 6); each licence candidate inherits 7.3's per-operand change steps (`Resolution-<n>`, `Expansion-<n>`, as `resolution` and `expansion` lists in its record; licences.md, "Licence steps per operand") | changes | 8.1c and PR 7.3 merged; Q1, Q2 (ruled) | **no** (as 8.1c, and `messages/`) |
+| 8.3a | `unification/2`: `fragments` becomes `fragment` | changes (merges only) | nothing | **built** in #703 (2026-12-09): `assemble/spdx3/provenance.py` (`build_unification_annotation`: the marker and the JSON key), `docs/fragments.md`, three of the tests of [inventory.md](inventory.md#tests-that-pin-todays-forms) and a new `tests/core/test_fragments_unification_record.py`. This row said "`fragments.py` (one call)": wrong, the builder's parameter keeps the name `fragments`, so the call is as it was |
+| 8.3b | `artifact-metadata/3`: the keys `value_type`, `truncated`, `truncated_key_count`, `truncated_key`; `maxEntries` goes (the run record's `reader_field_limit`, ruled for step 3); `maxMetadataBytes` becomes a run-record setting `<what>_<dimension>` (name proposed: `source_metadata_size`); the builder checks whether `truncated` and `truncated_key_count` are derivable from `truncated_key` and drops them if that list is never cut (the check agreed, its outcome not ruled) | changes (model SBOMs) | Q8 (ruled: B); PR 3.4 merged (it writes `reader_field_limit`) | **partly**: `assemble/spdx3/_provenance_artifact_metadata.py` and its docs and tests are free; the setting touches `_run_record.py` (PR 2.4, 3.4) |
+| 8.3c | `enrichment/2` in the shape of a `fields` statement: `field`, a map from field name to claim record; no `before`, `role` or `change` list (ruled: Q7) | changes | PR 3.3 merged (the claim form of W17's entries); Q7 (ruled) | **no**: `provenance.py`, `creation_info.py`, `enrich/base.py`, `enrich/readme.py` (W17, step 3), `ai.py`, `_document_model.py` |
+| 8.4 | a record at the selections with none (conflict.md's 7, the measured page's 6, the measured value against a stated one) | changes; at the 7 rows no value written today is lost (ruled: Q5, A: `tie-break`, and `source-order` for ONNX's repeated key and configured fragments) | Q5, Q9 (ruled); 8.2a; each site's area merged (3.3 for ONNX, 4.2, 5.2, 7.3, 6.2 for a Hub card against its files) | **no**, but `fragment-conflict` (`assemble/spdx3/_fragments_props.py`) touches no area's files and can go first after 8.2a |
+| 8.5 | the run-record points (ruled: Q6, A): an element in at most one scope; in two that differ it leaves both, its entries are written out, with an `INFO:` line | changes (merges only) | Q6 (ruled); PR 2.4 and 3.4 merged | **no**: `assemble/spdx3/_run_record_merge.py`, `_run_record_check.py`, `_run_record_write_out.py` |
 
-With Q1 answered A (one output PR), 8.2a, 8.2b and 8.2c are one PR
-after 8.1c and 7.3.
+Q1 is ruled B: 8.2a, 8.2b and 8.2c are three PRs, by area. Not a
+PR of this step (ruled: Q4): the ids of the other record kinds
+(`fields`, `run`, `enrichment`, `artifact-metadata`) move to
+`Annotation-<kind>-<n>` together, in one step 9 PR.
 
 ### Merge points with work in progress
 
@@ -101,9 +111,9 @@ read on Windows), message checks where a line changes.
 | content sweep, `main` against the tree | byte-identical, all cases with the new ones | byte-identical; the hostile case differs only by the escape | byte-identical, SBOM, stdout, stderr, exit status | `--expect-diff`: each base `conflict/1` has one `conflict/2` on the head with the same subject, field and candidate values (as a multiset, `requires_python` excepted in 8.2a if 4.2 has not dropped it); the selected candidate equals the element's own claim, printed alike (Q3); 0 lost | the record's own keys only; values and ids unchanged | every value moved or lost listed per input, those that lost every record first (a reversed reading) | the merges of two records in reach of one element, before and after |
 | new tests | round trip printer and parser; the order; checks; the parser refuses a record with problems | the escape and the note | per site the winner and the rule (pin, range, `setup.py` wins, `setup.cfg` wins, static wins, a licence both declared) | the `Rule` of the element's entry equals the record's `rule` for that slot; a field with a record keeps its entry at `minimal`; the record in all four formats and both levels | per kind, one case each | per site; for `A and B` rules, one case where only A fails and one where only B fails | each fold case |
 | schema and SHACL (`loom fragment validate`) | - | the hostile SBOM | - | the changed SBOMs, one merge | the changed SBOMs | the changed SBOMs | the merged SBOMs |
-| ids | - | unchanged | unchanged | by Q4 (with its pick A, today's records and every `Annotation-n` minted after them move once; the sweep lists each move) | unchanged | by Q4 (with A, no `Annotation-n` moves) | unchanged |
+| ids | - | unchanged | unchanged | ruled (Q4): the area's records move to `Annotation-conflict-<n>` and every `Annotation-n` minted after them moves, once per area PR; the sweep lists each move | unchanged | ruled (Q4): a new record is `Annotation-conflict-<n>`, no `Annotation-n` moves | unchanged |
 | determinism | - | - | two runs, two listing orders | two runs, two orders, two fragment orders of a merge | the same | the same | the same |
-| merge across | - | - | - | a `conflict/1` fragment into a `conflict/2` base and the reverse: both pass | an old `unification/1` passes | - | - |
+| merge across | - | - | - | a `conflict/1` fragment into a `conflict/2` base and the reverse: both pass, with no line about the old form (Q9 a as superseded) | an old `unification/1` passes (8.3a: tested, #703) | - | - |
 | `scripts/manual_cli_checks` | - | - | `--only` the area's set | `--only` provenance, setuptools, dependencies, licences | `--only` merge, models | full (`-j 8`) | `--only` merge |
 
 The sweep reads the records as data: one record per (input, subject,
@@ -118,18 +128,25 @@ the reader joins was not decided (8.0a).
 | 8.0a | none (a working doc for the sweep, as `content-facts-sweep.md`) | none | none (tests and a script) |
 | 8.0b | none | none | one bullet: a control or bidi character in a conflict value is escaped |
 | 8.1a-c | none | none | none |
-| 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | none name the record (read); `sbom-enrich` step e read again against the new record | one bullet for the record, merged across 8.2a-c |
+| 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | `sbom-enrich/SKILL.md` changes (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one, and says so in its report | one bullet for the record, merged across 8.2a-c |
 | 8.3a | `fragments.md` | `sbom-enrich/references/examples.md` read again | one bullet |
 | 8.3b | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md` | `sbom-generate/references/known-limitations-ai-models.md` and the pages of [inventory.md](inventory.md#docs-and-skills-that-show-the-old-forms) | one bullet |
-| 8.3c | the enrichment section of `metadata-provenance.md` (to write: none shows the record today) | none | one bullet |
+| 8.3c | the enrichment section of `metadata-provenance.md` (to write: none shows the record today) | the grep and the fresh read (below); no skill quotes a key of `enrichment/1` (measured 2026-12-09) | one bullet |
 | 8.4 | each site's page (`fragments.md`, `dependency-sources.md`, the model pages) | each message the skills quote, if a line changes | one bullet per area |
 | 8.5 | `metadata-provenance.md`, "The run record" | none | one bullet |
+
+Ruled with Q7 for every PR that changes a record's shape (8.2a-c,
+8.3b, 8.3c, the step 9 id PR): a `grep` of `skills/` and a fresh full
+read of `skills/sbom-enrich/SKILL.md` and its references, in the same
+PR.
 
 Catalogue (proposed): the licence conflict of 8.2c reuses
 `metadata-conflict` with a new line before a new code ("reuse an
 existing code first", AGENTS.md); `fragment-conflict`,
 `dependency-pin-conflict`, `lock-entry-conflict` and
-`metadata-conflict` keep their lines; a line for 8.5's fold, `INFO:`.
+`metadata-conflict` keep their lines; a line for 8.5's fold, `INFO:`
+(ruled: Q6). No line for a fragment's old `conflict/1` (the
+`WARNING:` of Q9 a is superseded: [step 9, Q1](../wiring-step-9/questions.md)).
 The message reference is regenerated with each change. A gap of the
 format (SPDX 3 has no property for a rival value) is checked against
 `working-docs/design/sbom-format-gaps.md` in 8.2a; whether an entry

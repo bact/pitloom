@@ -163,10 +163,13 @@ Ruled (owner, 2026-12-09): the `Container` of a wheel or an sdist is its
 canonical name rebuilt from its own metadata (PEP 427, PEP 625), never the
 file name as given. Built on the shared helper of PR #705
 (`pitloom.core.wheel_canonical_name`, this branch stacked on it):
-`pitloom.extract.wheel.wheel_container` for a wheel, and the sdist
-counterpart added beside the helper (`canonical_sdist_name`, `SDIST_KIND`;
-`pitloom.extract.project._sdist_container.sdist_container` reads `PKG-INFO`,
-then the archived `pyproject.toml`), with the `INFO:` codes
+`pitloom.extract._wheel_container` for a wheel (the metadata reader and
+the model scan share it; its line said once per wheel and process), and
+the sdist counterpart under the same rules (`canonical_sdist_name`,
+`same_sdist_name`, `SDIST_KIND` beside the helper;
+`pitloom.extract._sdist_container.sdist_container` reads `PKG-INFO`, then
+the archived `pyproject.toml`; the 255-character cap, its `WARNING:` with
+the name cut, key `SDIST`), with the `INFO:` codes
 `wheel-name-conflict` and `wheel-name-conflict/sdist` (the second taken
 here, as a variant of the first). The licence entries of an archive name
 it so too (`File:`), so a renamed wheel or sdist gives the same SBOM,

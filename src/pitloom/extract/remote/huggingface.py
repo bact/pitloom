@@ -69,6 +69,7 @@ and resolving the licence lives in
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from pitloom.core.ai_metadata import (
     AiModelFormat,
@@ -82,6 +83,7 @@ from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
+from pitloom.extract.remote._hub_claims import hub_entry, name_claim
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
@@ -212,22 +214,25 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     on whether the Hub answered, nor do its name and URL but for an
     ``owner/name`` id's letter case; its document id, spdxIds and PURL
     ``@<commit>`` follow the commit the Hub answers with."""
-    provenance: dict[str, str] = {"name": "Source: Hugging Face Hub | Field: model_id"}
-
     hf_data = _fetch_all_hf_data(hub, model_id, as_id=as_id)
-    repo_id = hub_named_id(model_id, hf_data.get("hub_info") or {})
+    hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
+    repo_id = hub_named_id(model_id, hub_info)
     model_id = hub_model_name(model_id, repo_id)
     hf_url = f"{CANONICAL_PREFIX}{model_id}"
-    description = _extract_description(hf_data, provenance)
+    # The name is the Hub's when its answer spells the id so; else the
+    # target as given.
+    named = name_claim("name", hub_info.get("id") == model_id)
+    provenance: dict[str, str] = {"name": hub_entry(named, "model_id")}
+    description = _extract_description(hf_data, provenance, repository=hf_url)
     license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(
-        hf_data, provenance
+        hf_data, provenance, hf_url
     )
-    tag_data = _parse_info_tags(
-        [str(t) for t in (hf_data.get("hub_info") or {}).get("tags", [])]
+    tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])])
+    usage_domains = _extract_domains(hf_data, provenance, hf_url)
+    datasets = _extract_datasets(
+        hf_data, tag_data.info_dataset_ids, provenance, hf_url, repository=hf_url
     )
-    usage_domains = _extract_domains(hf_data, provenance)
-    datasets = _extract_datasets(hf_data, tag_data.info_dataset_ids, provenance, hf_url)
     add_hub_dataset_metadata(datasets, hf_url, hub)
     base_model_id = _resolve_base_model_id(hf_data)
     extra_data = _build_extra_data(
@@ -239,12 +244,10 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         base_model_id,
         provenance,
     )
-    extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance)
+    extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance, hf_url)
     library_name = _get_library_name(hf_data)
-    producer = hub_producer_and_count(
-        hf_data.get("hub_info") or {}, provenance, url_text(hf_url)
-    )
-    revision = hub_revision(hf_data.get("hub_info") or {}, provenance)
+    producer = hub_producer_and_count(hub_info, provenance, url_text(hf_url))
+    revision = hub_revision(hub_info, provenance)
 
     meta = AiModelMetadata(
         format_info=AiModelFormatInfo(

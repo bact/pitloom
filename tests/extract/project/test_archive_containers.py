@@ -7,7 +7,9 @@ canonical name its own metadata gives (PEP 427 for a wheel, PEP 625 for
 an sdist), else the kind word, never the file name as given; a renamed
 archive gives the same SBOM, byte for byte, with one ``INFO:`` line.
 
-See also: tests/core/test_wheel_canonical_name.py (the wheel's name).
+See also: tests/core/test_wheel_canonical_name.py (the wheel's name),
+tests/extract/scanner/test_scanner_source_outcome.py (a model's source
+outcome).
 """
 
 from __future__ import annotations
@@ -28,9 +30,10 @@ from pitloom.core.wheel_canonical_name import (
     canonical_sdist_name,
     same_sdist_name,
 )
-from pitloom.extract._archive_names import (
-    say_renamed_wheel,
-    sdist_container,
+from pitloom.extract._sdist_container import sdist_container
+from pitloom.extract._wheel_container import (
+    WheelContainer,
+    say_name,
     wheel_container,
 )
 
@@ -48,6 +51,7 @@ _FULL = ProvenanceConfig(format="both", detail="full")
         ("pkg", None, None),
         ("bad name", "1.0", None),
         ("pkg", "not a version", None),
+        ("pkg", "1.0+\u017f", None),
     ],
     ids=[
         "normalised",
@@ -56,6 +60,7 @@ _FULL = ProvenanceConfig(format="both", detail="full")
         "no-version",
         "bad-name",
         "bad-version",
+        "version-not-ascii",
     ],
 )
 def test_canonical_sdist_name(
@@ -129,7 +134,7 @@ def test_wheel_container(tmp_path: Path, tag: str, expected: str) -> None:
     path = _wheel(tmp_path / expected, tag)
     with zipfile.ZipFile(path) as zf:
         members = [(i.filename, i) for i in zf.infolist()]
-        assert wheel_container(zf, members, path.name) == expected
+        assert wheel_container(zf, members, path.name).name == expected
 
 
 def test_a_renamed_wheel_gives_the_same_sbom(
@@ -189,6 +194,7 @@ def test_a_renamed_sdist_gives_the_same_sbom(
         ("demo.tar.gz", False),
         ("demo-x.tar.gz", False),
         ("demo-1.0.whl", False),
+        ("d\u0435mo-1.0.tar.gz", False),
     ],
     ids=[
         "equal",
@@ -199,6 +205,7 @@ def test_a_renamed_sdist_gives_the_same_sbom(
         "no-version",
         "bad-version",
         "no-suffix",
+        "not-ascii",
     ],
 )
 def test_same_sdist_name(given: str, same: bool) -> None:
@@ -217,18 +224,27 @@ def test_an_sdist_name_spelt_otherwise_is_not_said(
     assert not _info(caplog)
 
 
-def test_an_sdist_name_over_the_cap_is_the_kind_word(
+def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+
+
+def test_an_sdist_name_over_the_cap_is_the_kind_word_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    version = "1" + ".0" * 30  # with a 200-character name: over 255
+    # Over the cap, and over the 500 characters a line names in full.
+    version = "1" + ".0" * 160
     raw = f"Metadata-Version: 2.1\nName: {'a' * 200}\nVersion: {version}\n".encode()
     with caplog.at_level(logging.INFO):
-        assert sdist_container(raw, None, "x.tar.gz") == SDIST_KIND
-    assert "255-character sdist-name cap" in caplog.text
+        for _ in range(2):
+            assert sdist_container(raw, None, "x.tar.gz") == SDIST_KIND
+    (line,) = _warnings(caplog)
+    assert line.startswith("SDIST=aaa")
+    assert "255-character sdist-name cap; the SBOM names it sdist" in line
+    assert version not in line  # the name is cut
     assert not _info(caplog)
 
 
-def test_a_wheel_name_over_the_cap_is_the_kind_word(
+def test_a_wheel_name_over_the_cap_is_the_kind_word_said_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     path = tmp_path / "long.whl"
@@ -236,10 +252,30 @@ def test_a_wheel_name_over_the_cap_is_the_kind_word(
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(f"{name}-1.0.dist-info/METADATA", f"Name: {name}\nVersion: 1.0\n")
         zf.writestr(f"{name}-1.0.dist-info/WHEEL", f"Tag: py3-none-{'x' * 100}\n")
-    with zipfile.ZipFile(path) as zf, caplog.at_level(logging.INFO):
+    with zipfile.ZipFile(path) as zf:
         members = [(i.filename, i) for i in zf.infolist()]
-        assert wheel_container(zf, members, path.name) == "wheel"
-    assert "255-character wheel-name cap" in caplog.text
+        container = wheel_container(zf, members, path.name)
+    assert container.name == "wheel"
+    assert container.over_cap is not None
+    with caplog.at_level(logging.INFO):
+        say_name(path.name, container, "the SBOM names it")
+        say_name(path.name, container, "the source outcome names it")
+    (line,) = _warnings(caplog)
+    assert "255-character wheel-name cap; the SBOM names it wheel" in line
+    assert not _info(caplog)
+
+
+def test_a_renamed_wheel_is_said_once_by_both_readers(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    container = WheelContainer("demo-1.0-py3-none-any.whl")
+    with caplog.at_level(logging.INFO):
+        say_name("x.whl", container, "the SBOM names it")
+        say_name("x.whl", container, "the source outcome names it")
+    assert _info(caplog) == [
+        "ARCHIVE='x.whl': not the file name its metadata gives; the SBOM names "
+        "the wheel demo-1.0-py3-none-any.whl"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -254,5 +290,5 @@ def test_a_wheel_name_that_is_the_same_is_not_said(
     given: str, container: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.INFO):
-        say_renamed_wheel(given, container)
+        say_name(given, WheelContainer(container), "the SBOM names it")
     assert not _info(caplog)

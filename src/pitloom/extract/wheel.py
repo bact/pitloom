@@ -33,7 +33,6 @@ from pitloom.core.wheel_dist_info import (
     resolve_own_dist_info,
     wheel_members,
 )
-from pitloom.extract._archive_names import say_renamed_wheel, wheel_container
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -50,6 +49,7 @@ from pitloom.extract._license_detect import (
     LICENSE_FILE_MAX_BYTES,
     pick_license_names,
 )
+from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages.files import warn_archive_member_over_cap
@@ -280,8 +280,9 @@ def read_wheel(
 
     with open_wheel_zip(wheel_path_obj) as zf:
         members = wheel_members(zf, archive, log)
-        container = wheel_container(zf, members, archive)
-        say_renamed_wheel(archive, container)
+        named = wheel_container(zf, members, archive)
+        say_name(archive, named, "the SBOM names it")
+        container = named.name
         choice = resolve_own_dist_info(archive, [name for name, _ in members])
         if choice.problem:
             warn_dist_info(log, archive, choice.problem, chosen=choice.prefix)

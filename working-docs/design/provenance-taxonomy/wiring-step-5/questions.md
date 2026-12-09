@@ -440,7 +440,12 @@ Shown to the owner as proposals and not ruled one by one (proposed):
   as read and Pitloom-made sub-keys singular (`archive_content`,
   `label`, `tag`);
 - the camelCase keys of the artifact-metadata record become
-  `value_type`, `truncated_key`, `entry_limit`.
+  `value_type`, `truncated_key`, `entry_limit`. Since ruled (owner,
+  2026-12-09; [step 8, Q8](../wiring-step-8/questions-7-to-12.md)):
+  `value_type`, `truncated`, `truncated_key_count`, `truncated_key`
+  (the middle two unless the builder's check finds them derivable;
+  outcome not ruled); no `entry_limit`, as the limits leave the record
+  for the run record.
 
 Schema marker names such as `fields/2` were not discussed and do not
 change.

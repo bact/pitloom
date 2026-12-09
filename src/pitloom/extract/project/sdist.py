@@ -35,7 +35,6 @@ from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._archive_names import sdist_container
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -48,6 +47,7 @@ from pitloom.extract._core_metadata import (
     read_core_metadata_authors,
 )
 from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._sdist_container import sdist_container
 from pitloom.extract.authors import collapse_whitespace
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,

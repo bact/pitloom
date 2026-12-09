@@ -36,16 +36,16 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
     DatasetReference,
 )
 from pitloom.core.dataset_names import dataset_key
-from pitloom.core.hub_dataset_id import is_hub_dataset_id
+from pitloom.core.hub_dataset_id import HUB_DATASETS_PREFIX, is_hub_dataset_id
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_originators import REPOSITORY_OWNER_METHOD, originator_names
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.model_originators import originator_names
 from pitloom.core.purl import commit_hash
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES, CardKind, read_card
 from pitloom.extract.dataset.card import card_tags
@@ -55,11 +55,16 @@ from pitloom.extract.dataset.licence import (
     LICENSE_NAME_FIELD,
     apply_dataset_licence,
     dataset_licence,
-    field_provenance,
 )
 from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import repo_page_url, say_hub_failure
+from pitloom.extract.remote._hub_claims import (
+    api_claim,
+    card_claim,
+    hub_entry,
+    owner_entry,
+)
 from pitloom.extract.remote._hub_files import FileKind, HubFiles
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages.files import (
@@ -154,7 +159,9 @@ def _apply_card(
     meta: DatasetMetadata, text: str | None, card: dict[str, Any], where: str
 ) -> None:
     """Set on *meta* the licence, description and keywords *card* (the
-    frontmatter) and *text* (the whole card) state."""
+    frontmatter) and *text* (the whole card) state. The card's claims have
+    the dataset's page as container."""
+    repository = HUB_DATASETS_PREFIX + meta.name
     licence = dataset_licence(
         card.get(LICENSE_FIELD),
         source=_SOURCE,
@@ -168,11 +175,15 @@ def _apply_card(
     description = card_description(text) if text else None
     if description:
         meta.description = description
-        meta.provenance["description"] = field_provenance(_SOURCE, "dataset card")
+        meta.provenance["description"] = hub_entry(
+            card_claim("description", None, repository, parsed=True), "dataset card"
+        )
     keywords = card_tags(card.get("tags"), where)
     if keywords:
         meta.keywords = keywords
-        meta.provenance["keywords"] = field_provenance(_SOURCE, f"{_CARD_FIELD}tags")
+        meta.provenance["keywords"] = hub_entry(
+            card_claim("keywords", "#/tags", repository), f"{_CARD_FIELD}tags"
+        )
 
 
 def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:
@@ -180,15 +191,14 @@ def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:
     version = commit_hash(info.get("sha"))
     if version:
         meta.version = version
-        meta.provenance["version"] = field_provenance(_SOURCE, "dataset_info sha")
+        meta.provenance["version"] = hub_entry(
+            api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
+            "dataset_info sha",
+        )
     owners = originator_names(info.get("author"))
     if owners:
         meta.creator = owners[0]
-        meta.provenance["creator"] = provenance_segment(
-            field_provenance(_SOURCE, "dataset_info author"),
-            "Method",
-            REPOSITORY_OWNER_METHOD,
-        )
+        meta.provenance["creator"] = owner_entry("creator", "dataset_info author")
 
 
 def _look_up(hub: HubFiles, meta: DatasetMetadata) -> None:

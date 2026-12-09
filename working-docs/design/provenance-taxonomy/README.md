@@ -173,6 +173,15 @@ mapping targets; none is written into an SBOM.
    (`hasDeclaredLicense`, `trainedOn`). In Python the member name is the
    value with `-` as `_`.
 
+   **A word that names a field, a slot or a setting keeps its key
+   spelling also where it is written as a value** (restated by the
+   owner, 2026-12-09, with: a key name is snake_case and singular, a
+   vocabulary value kebab-case): `"field": "verified_using"`,
+   `"slot": "declared_license"`, because it is a key elsewhere (the
+   `field`, `rule` and `setting` maps). A slot word is Pitloom's own,
+   never a name of SPDX
+   ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
+
    **Property names are snake_case** (ruled 2026-12-08; it replaces "a
    key of a JSON record is kebab-case too", `value-type`): every key of
    a JSON record (`value_type`, `applies_to`), every field name
@@ -202,7 +211,28 @@ mapping targets; none is written into an SBOM.
    not yet flipped (`properties.*`, `hyperparameters.*`, `authors`) and of
    `fields/1` keep their spelling until then. The ruling as recorded:
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
-   singular".
+   singular". A value's kebab-case is checked in the code (problem
+   `vocabulary-not-kebab`). The code's two slot constants
+   (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
+   still hold the SPDX names (`hasDeclaredLicense`, `hasConcludedLicense`)
+   until step 8 renames them.
+
+   The keys written today (read in the code on 2026-12-09, held to it by
+   `tests/core/claim/test_key_names.py`):
+
+   | Statement | Key | Holds |
+   | --- | --- | --- |
+   | `fields/2` | `field` | a map: field to claim record |
+   | `fields/2` | `legacy` | a map: field to today's entry |
+   | `fields/2` | `source_outcome` | a list: outcome strings |
+   | claim record | `change` | a list: step kinds |
+   | run record | `setting` | a map: setting to value |
+   | run record | `default` | a map: field to default record |
+   | run record | `scope.element` | a list: element ids |
+
+   `fields` is the statement kind (`"kind": "fields"`), not a key; a
+   `fields/1` statement of an earlier release keeps its plural map
+   `fields`.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.
@@ -261,46 +291,6 @@ any such field, 2026-12-09)
 [wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 An entry not written, and a run-record default: the two layers and how
 a reader looks a field up are in [default-lookup.md](default-lookup.md).
-
-## Key names of a statement
-
-The convention (owner, 2026-12-09):
-
-- A key name is snake_case and singular, also when the key holds a list
-  or a map, as SPDX 3 names its multi-valued properties (`element`,
-  `verifiedUsing`, `externalIdentifier`).
-- A vocabulary value is kebab-case (`passed-over`, `explicit-pin`,
-  `artifact-metadata`); the code checks it (problem
-  `vocabulary-not-kebab`).
-- A word that names a field, a slot or a setting keeps its key spelling
-  also where it is written as a value (`"field": "verified_using"`,
-  `"slot": "declared_license"`): the same word is a key elsewhere (the
-  `field` map, the `rule` map, the `setting` map).
-- Slot words are Pitloom's own and format-neutral (`version`,
-  `declared_license`, `concluded_license`), never an SPDX property or
-  relationship name. The code's two slot constants
-  (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT` in
-  `core/claim/_vocab.py`) still hold the SPDX names
-  (`hasDeclaredLicense`, `hasConcludedLicense`); they are renamed in
-  step 8, not before.
-
-The keys written today (read in the code on 2026-12-09):
-
-| Statement | Key | Holds |
-| --- | --- | --- |
-| `fields/2` | `field` | a map: field to claim record |
-| `fields/2` | `legacy` | a map: field to today's entry |
-| `fields/2` | `source_outcome` | a list: outcome strings |
-| claim record | `change` | a list: step kinds |
-| run record | `setting` | a map: setting to value |
-| run record | `default` | a map: field to default record |
-| run record | `scope.element` | a list: element ids |
-
-`fields` is the statement kind (`"kind": "fields"`), not a key; a
-`fields/1` statement of an earlier release keeps its plural map `fields`.
-The scope and history of the singular rule: rule 3 above, "A name is
-singular". `tests/core/claim/test_key_names.py` holds the keys of the
-table to the code.
 
 ## Worked examples
 

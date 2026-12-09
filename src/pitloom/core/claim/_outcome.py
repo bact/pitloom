@@ -10,8 +10,10 @@ grammar of a claim string (:mod:`pitloom.core.claim._string`), with the
 key ``Outcome`` and only the keys an outcome has, in the one order of
 :data:`OUTCOME_KEY_ORDER`:
 ``Source: big.gguf | Kind: artifact-content | Outcome: refused | Reason:
-over-model-extract-size``. ``Note`` is part of the grammar (step 3 of the
-plan writes the limit there); no writer sets it yet.
+over-model-extract-size``. ``Note`` holds a limit that was reached, only
+then: today a wheel's name over its cap (``Note: wheel name, limit 255
+characters``, :mod:`pitloom.extract._wheel_container`); step 3 of the
+plan adds a reader's limit.
 
 A ``fields/2`` statement holds an element's outcomes as a list of these
 strings under ``source_outcome`` (the name ruled by the owner, 2026-12-09), in the

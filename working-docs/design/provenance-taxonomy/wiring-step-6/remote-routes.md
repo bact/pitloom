@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 6: the Hub, Git and PyPI address routes (plan; nothing built)
+# Wiring step 6: the Hub, Git and PyPI address routes (plan; PR 6.1 built)
 
 See also: [inventory.md](inventory.md) (every writing site, the runs),
 [claims.md](claims.md) (the claim each site becomes, the legacy lookup,
@@ -29,10 +29,15 @@ the naming ruling
 ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-Status (2026-12-09): a plan. No file under `src/`, `tests/`, `docs/`,
-`skills/` or `scripts/` was changed. Read and run at `main` 5b267982
-(the merge of PR 687). Line numbers and counts are of that commit;
-check them again before use.
+Status (2026-12-09): PR 6.1, the conversion that changes no output, is
+built and not merged: every writing site of the Hub route and of the
+acquisition record builds a typed claim and prints today's string
+([pull-requests.md](pull-requests.md#built-in-pr-61): what each claim
+carries, what is deferred, the proof). Not built: PR 6.0 (the sweep's
+offline drivers), PR 6.2 and PR 6.3. The plan below was read and run at
+`main` 5b267982 (the merge of PR 687), before any file under `src/`,
+`tests/`, `docs/`, `skills/` or `scripts/` was changed. Line numbers and
+counts are of that commit; check them again before use.
 
 ## Scope
 
