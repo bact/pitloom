@@ -224,8 +224,9 @@ def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
     """The ``(key, value)`` of one comment entry's *source* (its escapes
     undone), by key: a claim string's as the annotation's record holds
     them (:func:`pitloom.core.claim.claim_record`, a list one value per
-    item), else as :func:`~pitloom.core.provenance.parse_provenance_value`
-    reads it (its notes split)."""
+    item, an object of ``agrees`` one per value it holds), else as
+    :func:`~pitloom.core.provenance.parse_provenance_value` reads it (its
+    notes split)."""
     text = _unescape(source, SOURCE_UNESCAPES)
     if claims:
         record = claim_record(parse_claim_string(text, field="").claim)
@@ -233,7 +234,11 @@ def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
         for key in sorted(record):
             value = record[key]
             items = value if isinstance(value, list) else [value]
-            found += [(key, item) for item in items]
+            for item in items:
+                if isinstance(item, str):
+                    found.append((key, item))
+                    continue
+                found += [(key, part) for part in item.values()]
         return found
     parsed = parse_provenance_value(text)
     return [

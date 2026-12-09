@@ -39,6 +39,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_values
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reasons_of_outcome
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from pitloom.core.claim._records import (
+        Agreeing,
         Candidate,
         ChangeSteps,
         Claim,
@@ -323,6 +325,23 @@ def _change(
     return problems
 
 
+def _agrees(agrees: tuple[Agreeing, ...]) -> list[ClaimProblem]:
+    """The rules the entries of ``agrees`` break, each at
+    ``agrees[<i>].<key>``: R1 (closed lists, a kebab-case technique) and
+    R10 (an entry names its source)."""
+    problems: list[ClaimProblem] = []
+    for index, entry in enumerate(agrees):
+        place = f"{AGREES_KEY}[{index}]"
+        values = entry_values(entry)
+        if not entry.source:
+            problems.append(problem("source-missing", f"{place}.source"))
+        for key, vocabulary in AGREES_VOCABULARIES.items():
+            problems += member_problems(f"{place}.{key}", values[key], vocabulary)
+        if entry.technique is not None and not is_kebab_case(entry.technique):
+            problems.append(problem("technique-not-kebab", f"{place}.technique"))
+    return problems
+
+
 def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     """The rules *claim* breaks, in a fixed order: R1 (closed lists,
     kebab-case), R16 (always written), R4 and R3 (Asserter-Basis pairs), R7
@@ -331,7 +350,8 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     ``Kind``), R11 and R12 (budget, value and reason by basis), R1 for
     ``Rule``, then for the change R1 (closed list, each kind once), R9 (a
     ``respelled`` or ``expanded`` step carries ``Tool``) and R13
-    (``Written``; an empty change is not written), and the
+    (``Written``; an empty change is not written), R1 and R10 for each
+    entry of ``agrees`` (which claim may stand is not checked), and the
     one-``Tool`` rule (:attr:`Claim.tool` and the change's tool, when both
     are set, are equal)."""
     change_tool = None if claim.change is None else claim.change.tool
@@ -342,6 +362,7 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
         *_bounds(claim),
         *rule_problems(claim.rule),
         *_change(claim.change, method, tool),
+        *_agrees(claim.agrees),
     ]
     if claim.tool is not None and change_tool not in (None, claim.tool):
         problems.append(problem("tool-differs", "tool"))

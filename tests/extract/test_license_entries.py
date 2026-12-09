@@ -15,7 +15,6 @@ See also: ``tests/core/test_legacy_licence_entry.py`` (the printer),
 from __future__ import annotations
 
 import tempfile
-from collections.abc import Iterator
 from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,9 +26,7 @@ from pyproject_metadata import License
 
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import NO_FIELD, legacy_claim_entry
-from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract import _license_entries as entries_mod
 from pitloom.extract import copyright_notices
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -49,8 +46,10 @@ from pitloom.extract.project._pyproject_license import (
     _resolve_license_hint,
     stated_pyproject_license,
 )
-from pitloom.extract.project.hatchling import _licence_provenance
+from pitloom.extract.project.hatchling import _licence_origin
 from tests._licenseid_version import UNREADABLE, licenseid_version_as
+
+from .conftest import Printed
 
 # Licence texts are read from files, and a licence file from a directory.
 pytestmark = pytest.mark.platform
@@ -58,26 +57,11 @@ pytestmark = pytest.mark.platform
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _INSTALLED = version("licenseid")
-_TOOL = f"licenseid=={_INSTALLED}"
-_DETECTED = f"Method: licenseid_detection | Rule: single-text | Tool: {_TOOL}"
+#: The claim's ``Tool`` (space form) and the one today's entry prints.
+_TOOL = f"licenseid {_INSTALLED}"
+_PRINTED_TOOL = f"licenseid=={_INSTALLED}"
+_DETECTED = f"Method: licenseid_detection | Rule: single-text | Tool: {_PRINTED_TOOL}"
 _CFF = b"cff-version: 1.2.0\nlicense: Apache-2.0\n"
-
-Printed = list[tuple[cm.Claim, LicenceForm]]
-
-
-@pytest.fixture(name="printed")
-def _printed() -> Iterator[Printed]:
-    """Each claim and form a licence writer hands to the printer."""
-    seen: Printed = []
-
-    def spy(claim: cm.Claim, form: LicenceForm) -> str:
-        seen.append((claim, form))
-        return legacy_licence_entry(claim, form)
-
-    with mock.patch.object(
-        entries_mod, "legacy_licence_entry", autospec=True, side_effect=spy
-    ):
-        yield seen
 
 
 def _facets(claim: cm.Claim) -> tuple[Any, ...]:
@@ -189,7 +173,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
             License(text=_MIT, file=None),
             "MIT",
             "Source: pyproject.toml | Field: project.license.text"
-            f" | Method: licenseid_detection | Tool: {_TOOL}",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.text",
         ),
@@ -199,7 +183,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
             License(text=_MIT, file=Path("LICENCE.md")),
             "MIT",
             "Source: pyproject.toml | Field: project.license"
-            f" | Method: licenseid_detection | Tool: {_TOOL}",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.file",
         ),
@@ -207,7 +191,7 @@ def _table(tmp_path: Path, text: str) -> tuple[Any, Path]:
         (
             "file-table",
             "MIT",
-            f"Source: LICENCE.md | Method: licenseid_detection | Tool: {_TOOL}",
+            f"Source: LICENCE.md | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
             _MATCHED,
             "project.license.file",
         ),
@@ -263,24 +247,16 @@ def test_an_empty_table_is_no_entry_and_no_claim(printed: Printed) -> None:
     assert not printed
 
 
-def _hook_origin(key: str) -> LicenceOrigin:
-    """The claim route's origin for the text the hook writes of
-    ``project.<key>``. The kind is the manifest's: the hook's own claim
-    comes with its step, and the kind is not printed."""
-    return LicenceOrigin(
-        cm.SourceRef(
-            label="Hatchling build backend",
-            kind=cm.KIND_MANIFEST,
-            location=f"project.{key}",
-        )
-    )
-
-
 @pytest.mark.parametrize("key", ["license", "license.text"])
 @pytest.mark.parametrize(
     ("hint", "found", "licence", "tail"),
     [
-        (_MIT, _INSTALLED, "MIT", f" | Method: licenseid_detection | Tool: {_TOOL}"),
+        (
+            _MIT,
+            _INSTALLED,
+            "MIT",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
+        ),
         (_MIT, UNREADABLE["not-installed"], "MIT", " | Method: licenseid_detection"),
         (_MIT, UNREADABLE["none"], "MIT", " | Method: licenseid_detection"),
         ("  ", _INSTALLED, None, None),
@@ -301,21 +277,24 @@ def _hook_origin(key: str) -> LicenceOrigin:
 def test_the_string_front_prints_the_same_entry(
     key: str, hint: str, found: object, licence: str | None, tail: str | None
 ) -> None:
-    """The Hatchling hook holds its source as a string, the field string
-    its reader makes: the same licence and text as the claim's entry, with
-    a version read or not; one writer drifting from the other shows here."""
-    field = _licence_provenance(key)
+    """The string front, for a caller that holds its source as a string,
+    and the claim route the Hatchling hook takes: the same licence and
+    text, with a version read or not; one writer drifting from the other
+    shows here."""
+    origin = _licence_origin(key)
+    assert origin.ref.kind == cm.KIND_BUILD_BACKEND
+    field = stated_licence_entry(origin)
     assert field == f"Source: Hatchling build backend | Field: project.{key}"
     expected = (licence, None if tail is None else field + tail)
     with licenseid_version_as(found):
         assert stated_license(hint, field) == expected
-        assert stated_license_entry(hint, _hook_origin(key)) == expected
+        assert stated_license_entry(hint, origin) == expected
 
 
 @pytest.mark.parametrize(
     ("found", "entry"),
     [
-        (_INSTALLED, f"Method: licenseid_detection | Tool: {_TOOL}"),
+        (_INSTALLED, f"Method: licenseid_detection | Tool: {_PRINTED_TOOL}"),
         (UNREADABLE["not-installed"], "Method: licenseid_detection"),
     ],
     ids=["version", "no-version"],

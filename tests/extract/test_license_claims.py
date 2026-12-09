@@ -66,7 +66,7 @@ from tests.extract.license_statement_rows import (
     stated,
 )
 
-TOOL = "licenseid==test"
+TOOL = "licenseid test"
 MANIFEST_SOURCE = SourceRef(
     label="pyproject.toml", kind=KIND_MANIFEST, location="project.license"
 )
@@ -112,7 +112,7 @@ def test_a_whole_notice_that_declares_is_a_claim(
 
 def test_the_tool_defaults_to_the_installed_licenseid() -> None:
     found = statement_claims(made(typed.ID, expression="MIT"))
-    assert licenseid_tool().startswith("licenseid==")
+    assert licenseid_tool().startswith("licenseid ")
     assert found.claims[0].tool == licenseid_tool()
 
 
@@ -195,7 +195,7 @@ def test_respelled_and_expanded_in_one_value_keep_their_order() -> None:
     assert claim.change is not None
     assert claim.change.kinds == (CHANGE_RESPELLED, CHANGE_EXPANDED)
     assert claim.value == "GPL-2.0-or-later"
-    assert str(claim.change.tool).startswith("licenseid==")
+    assert str(claim.change.tool).startswith("licenseid ")
     assert claim.change.tool != TOOL
 
 

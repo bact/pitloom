@@ -34,6 +34,7 @@ from dataclasses import dataclass
 
 from licenseid import DatabaseNotReadyError, Operand, Resolution, Step, resolve
 
+from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say
 from pitloom.logging_config import loggable
@@ -114,7 +115,7 @@ class DeclaredResolution:
     """What LicenseID read in a declared value: the *expression* to record,
     its *category*, the *steps* it took (``separator``, ``version_spelling``,
     ...), the qualifier steps (*expansions*) apart, whether it *decided*
-    something beyond form, the *tool* that read it (``licenseid==0.10.1``),
+    something beyond form, the *tool* that read it (``licenseid 0.10.1``),
     each *deprecated* id whose successors are ambiguous, as
     ``ID (ID-only or ID-or-later)``, and its *operands* in the order
     written, so that a writer renders each from the answer that made the
@@ -221,7 +222,7 @@ def resolve_value(value: str) -> DeclaredResolution | None:
         _kinds(found["steps"]),
         _kinds(found["expansions"]),
         _decided(found),
-        f"{resolver['name']}=={resolver['version']}",
+        versioned_tool(resolver["name"], resolver["version"]),
         _ambiguous(found["operands"]),
         _operands(found["operands"]),
     )

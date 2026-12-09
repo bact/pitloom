@@ -33,11 +33,13 @@ from pitloom.extract._core_metadata import (
     archive_metadata_source,
     core_metadata_authors_entry,
     core_metadata_entry,
-    core_metadata_license_with_source,
     core_metadata_urls_entry,
-    licence_source_text,
     parse_project_urls,
     read_core_metadata_authors,
+)
+from pitloom.extract._core_metadata_license import (
+    core_metadata_licence_origin,
+    core_metadata_license_with_source,
 )
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
@@ -149,7 +151,7 @@ def _populate_metadata_from_email(
         metadata.requires_python = msg["Requires-Python"]
 
     license_name, license_source = core_metadata_license_with_source(
-        msg, licence_source_text(source)
+        msg, core_metadata_licence_origin(source)
     )
     if license_name:
         metadata.license_name = license_name

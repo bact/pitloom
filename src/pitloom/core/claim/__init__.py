@@ -3,10 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value for one field of one element, its facets,
-and the records about several claims. The ``_`` modules hold the parts;
-import their public names from here only (and :mod:`~.entry`,
-:mod:`~.technique_names`). See also: the provenance taxonomy pages."""
+"""The claim model (one value of one field of one element) in ``_`` modules:
+import from here only (and :mod:`~.entry`, :mod:`~.technique_names`)."""
 
 from __future__ import annotations
 
@@ -69,6 +67,7 @@ from pitloom.core.claim._reasons import (
     reasons_of_outcome,
 )
 from pitloom.core.claim._records import (
+    Agreeing,
     Candidate,
     ChangeSteps,
     Claim,
@@ -266,6 +265,7 @@ __all__ = [
     "AI_AGENT",
     "ALLOWED_PAIRS",
     "ASSERTERS",
+    "Agreeing",
     "Asserter",
     "BASES",
     "Basis",
