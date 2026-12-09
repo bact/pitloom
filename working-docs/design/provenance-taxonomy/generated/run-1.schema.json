@@ -167,7 +167,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary"],
+                "enum": ["vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
                 "type": "string"
               }
             }
@@ -298,7 +298,7 @@
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary"],
+          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
           "type": "string"
         },
         "tool": {"type": "string"},
