@@ -14,12 +14,19 @@ test_config_unknown_keys.py (the unknown-key warning).
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.core._config_keys import KNOWN_ENTRY_KEYS
 from pitloom.core.config import FragmentConfig, parse_pitloom_config
+from pitloom.core.creation import CreationMetadata
+
+pytestmark = pytest.mark.platform
+
+_WHEN = "2026-01-01T00:00:00Z"
 
 
 def _fragments(entry: dict[str, Any]) -> list[FragmentConfig]:
@@ -42,8 +49,42 @@ def test_role_key_is_unknown_and_not_read(caplog: pytest.LogCaptureFixture) -> N
     assert fragments == [FragmentConfig(path="a.json")]
     assert fragments[0].describes is None
     assert _warnings(caplog) == [
-        "[tool.pitloom.fragment] files entry 0: unknown key role"
+        "[tool.pitloom.fragment] files entry 0: unknown key role; "
+        "renamed to describes, use that key"
     ]
+
+
+def test_an_unknown_entry_key_gets_no_rename_hint(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _fragments({"path": "a.json", "rolle": "x", "zzz": 1})
+    assert _warnings(caplog) == [
+        "[tool.pitloom.fragment] files entry 0: unknown key rolle",
+        "[tool.pitloom.fragment] files entry 0: unknown key zzz",
+    ]
+
+
+def test_library_names_the_new_key_for_role(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "__init__.py").write_bytes(b"")
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.0.0"\n'
+        '[tool.pitloom.fragment]\nfiles = [{ path = "a.json", role = "x" }]\n',
+        encoding="utf-8",
+    )
+    with caplog.at_level(logging.WARNING):
+        generate_project_sbom(
+            tmp_path,
+            creation_metadata=CreationMetadata(creation_datetime=_WHEN),
+            offline=True,
+        )
+    (said,) = [m for m in _warnings(caplog) if "unknown key" in m]
+    assert said.endswith(
+        "pyproject.toml: [tool.pitloom.fragment] files entry 0: "
+        "unknown key role; renamed to describes, use that key"
+    )
 
 
 def test_role_is_no_entry_key_and_no_attribute() -> None:

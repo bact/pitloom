@@ -41,6 +41,8 @@ from pitloom.messages._config import (
     UNKNOWN_ELSEWHERE_LINE,
     UNKNOWN_FILE_LINE,
     UNKNOWN_LINE,
+    UNKNOWN_RENAMED_FILE_LINE,
+    UNKNOWN_RENAMED_LINE,
 )
 from pitloom.messages._config_found import MISSING, SHOWN_CHARS, found_text, kind_text
 from pitloom.messages._config_place import (
@@ -101,6 +103,8 @@ __all__ = [
     "UNKNOWN_CLOSE_LINE",
     "UNKNOWN_ELSEWHERE_FILE_LINE",
     "UNKNOWN_ELSEWHERE_LINE",
+    "UNKNOWN_RENAMED_FILE_LINE",
+    "UNKNOWN_RENAMED_LINE",
     "UNKNOWN_FILE_LINE",
     "UNKNOWN_LINE",
     "ConfigError",

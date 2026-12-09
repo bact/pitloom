@@ -67,4 +67,7 @@ def test_role_key_is_unknown_and_not_read(
     )
     assert out.startswith("PATH=a.spdx3.json DESCRIBES=- REQUIRED=false ")
     assert "ai_model" not in out
-    assert "[tool.pitloom.fragment] files entry 0: unknown key role" in err
+    assert (
+        "[tool.pitloom.fragment] files entry 0: unknown key role; "
+        "renamed to describes, use that key [config-unknown-key]"
+    ) in err

@@ -43,8 +43,9 @@ _PINNED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 _HEAD = '[project]\nname = "demo"\nversion = "1.0.0"\n'
 _CFG_HEAD = "[metadata]\nname = demo\nversion = 1.0\n"
 _OFFLINE = ["--offline", "--creation-datetime", "2026-01-01T00:00:00Z"]
-_UNKNOWN = "[tool.pitloom.content-type]: unknown key method"
-_UNKNOWN_CFG = "[tool:pitloom:content-type]: unknown key method"
+_HINT = "unknown key method; renamed to detector, use that key"
+_UNKNOWN = f"[tool.pitloom.content-type]: {_HINT}"
+_UNKNOWN_CFG = f"[tool:pitloom:content-type]: {_HINT}"
 _REFUSED = "detector: must be one of auto, extension, magika, got a string 'bogus'"
 
 

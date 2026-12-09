@@ -59,8 +59,10 @@ it, with no alias and no old spelling kept.
 | `VALID_CONTENT_TYPE_METHODS` | `VALID_CONTENT_TYPE_DETECTORS` |
 | Action input `content-type-method` | `content-type-detector` |
 
-The old key `method` gets the unknown-key warning (`config-unknown-key`)
-and is not read: the detector stays `auto`. Not renamed, for the owner
+The old key `method` gets the unknown-key warning (`config-unknown-key`),
+which names the key to use (`; renamed to detector, use that key`; the
+same for a fragment entry's `role`, from one table, `RENAMED_KEYS` of
+`core/_config_keys.py`), and is not read: the detector stays `auto`. Not renamed, for the owner
 to rule: `ProjectFile.content_type_method`, a file record's result
 (`magika`, `extension_guess`, `config_override`: which detector
 resolved the content type), another concept; and the provenance word

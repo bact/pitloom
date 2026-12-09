@@ -40,6 +40,8 @@ and this project adheres to
 - Renamed to `detector`: `--content-type-method` (flag, Action input), config
   key `[tool.pitloom.content-type] method`, argument `content_type_method`
   ([#712])
+- A renamed config key (`method`, a fragment entry's `role`) is not read: its
+  unknown-key warning names the key to use ([#712])
 
 ### Fixed
 

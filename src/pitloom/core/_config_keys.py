@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import difflib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Final, NamedTuple
 
 from pitloom.messages.config import ConfigPlace, warn_config_unknown_key
 
@@ -110,6 +111,34 @@ KNOWN_ENTRY_KEYS: dict[tuple[str, str], frozenset[str]] = {
     ),
 }
 
+#: A key that was renamed, by its table, the array of entries it is a key
+#: of (``""``: a key of the table itself) and its old name: the key to
+#: use. Not an alias: the old key is unknown and is not read; its warning
+#: names the new one. A later rename is one row.
+RENAMED_KEYS: Final[Mapping[tuple[str, str, str], str]] = MappingProxyType(
+    {
+        ("content-type", "", "method"): "detector",
+        ("fragment", "files", "role"): "describes",
+    }
+)
+
+
+class _Keys(NamedTuple):
+    """The keys of one table or of the entries of one array."""
+
+    #: The keys a reader looks at.
+    known: frozenset[str]
+    #: A key that was renamed here, to the key to use.
+    renamed: Mapping[str, str]
+
+
+def _keys(known: frozenset[str], name: str, array: str) -> _Keys:
+    """*known* with the renamed keys of the table *name*, or of the entries
+    of its *array* (``""``: of the table itself)."""
+    here = (name, array)
+    renamed = {k[2]: new for k, new in RENAMED_KEYS.items() if k[:2] == here}
+    return _Keys(known, renamed)
+
 
 def _table_place(name: str) -> ConfigPlace:
     """The table *name* of :data:`KNOWN_KEYS` (``""`` for ``[tool.pitloom]``)."""
@@ -144,24 +173,29 @@ def _hint(
 def _warn_unknown(
     table: dict[str, Any],
     place: ConfigPlace,
-    known: frozenset[str],
+    keys: _Keys,
     *,
     source: str | None,
     owners: Callable[[str], tuple[ConfigPlace, ...]] | None = None,
     once_label: str | None = None,
 ) -> None:
-    """One ``WARNING:`` per key of *table* that is not in *known*, in sorted
+    """One ``WARNING:`` per key of *table* that *keys* does not know, in sorted
     order, once per *source* however often it is parsed. *place* is the
     table (or the array entry) as its source spells it. *owners* maps a key
     to the other tables that know it (for a table, not an array entry).
     *once_label* names the table or array in the said-once key (*place* by
-    default): an entry's index is no part of it."""
+    default): an entry's index is no part of it. A key that was renamed gets
+    one hint, the key to use."""
     # one file, however spelt (relative or absolute), warns once
     scope = f"{Path(source).absolute()} " if source else ""
     label = place.text if once_label is None else once_label
+    known = keys.known
     for key in sorted(k for k in table if k not in known):
-        setting, tables = _hint(
-            key, known, owners(key) if owners else (), owners is not None
+        renamed_to = keys.renamed.get(key)
+        setting, tables = (
+            _hint(key, known, owners(key) if owners else (), owners is not None)
+            if renamed_to is None
+            else (None, ())
         )
         warn_config_unknown_key(
             log,
@@ -170,6 +204,7 @@ def _warn_unknown(
             file=source or None,
             setting=setting,
             tables=tables,
+            renamed_to=renamed_to,
             once=f"{scope}{label} {key!r}",
         )
 
@@ -214,7 +249,13 @@ def warn_unknown_keys(
         if isinstance(table, dict):
             owners = partial(_owners, current=name, is_setup_cfg=is_setup_cfg)
             place = _table_place(name).spelt(is_setup_cfg)
-            _warn_unknown(table, place, known, source=source, owners=owners)
+            _warn_unknown(
+                table,
+                place,
+                _keys(known, name, ""),
+                source=source,
+                owners=owners,
+            )
     for (name, key), known in KNOWN_ENTRY_KEYS.items():
         holder = pitloom_data.get(name) if name else pitloom_data
         entries = holder.get(key) if isinstance(holder, dict) else None
@@ -224,7 +265,7 @@ def warn_unknown_keys(
                 _warn_unknown(
                     entry,
                     array.entry_at(index),
-                    known,
+                    _keys(known, name, key),
                     source=source,
                     once_label=once_label,
                 )
