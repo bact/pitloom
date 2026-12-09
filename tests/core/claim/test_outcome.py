@@ -167,3 +167,33 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
     used = text.replace("refused", "used")
     assert _codes(outcome_text_problems(used)) == [("reason-not-allowed", "reason")]
     assert _codes(outcome_text_problems("Source: m")) == [("outcome-missing", "")]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Source: uv.lock | Kind: lock-file | Outcome: partial | "
+            "Reason: entry-unusable | Note: click",
+            [],
+        ),
+        (
+            "Source: m.safetensors | Kind: artifact-content | Outcome: partial | "
+            "Reason: over-reader-field-limit | Note: entries per field, limit 1000",
+            [],
+        ),
+        (
+            "Source: m.gguf | Kind: artifact-content | Outcome: partial | "
+            "Reason: source-malformed",
+            [("reason-not-of-outcome", "reason")],
+        ),
+    ],
+    ids=["dependency", "model", "failure-reason"],
+)
+def test_partial_takes_a_limit_or_an_unusable_entry(
+    text: str, expected: list[tuple[str, str]]
+) -> None:
+    """One ``partial`` serves both writers: a lock entry that could not be
+    used and a model reader's field limit pass R12; a failure's reason
+    does not."""
+    assert _codes(outcome_text_problems(text)) == expected

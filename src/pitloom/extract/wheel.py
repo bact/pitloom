@@ -19,13 +19,8 @@ from pitloom.core.document import (
     name_known,
     stated_name,
 )
-from pitloom.core.file_hash import DigestHasher
-from pitloom.core.project import (
-    FilesOrigin,
-    ProjectFile,
-    ProjectMetadata,
-    digest_fields,
-)
+from pitloom.core.file_hash import DigestHasher, digest_fields
+from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     read_metadata_headers,

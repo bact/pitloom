@@ -326,3 +326,17 @@ def test_the_main_entry_has_the_mode(
     ]
     assert main.main(argv) == 0
     assert seen and seen[0].outcome
+
+
+@pytest.mark.parametrize("flag", ["--project", "--dependencies", "--remote"])
+def test_the_outcome_mode_goes_with_no_other_mode(
+    content_sweep: dict[str, ModuleType],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+) -> None:
+    out = tmp_path / "out"
+    argv = ["--outcome", flag, "--base", str(_REPO), "--same-tree"]
+    assert content_sweep["main"].main([*argv, "--out", str(out)]) == 2
+    assert "--outcome goes with no other sweep mode" in capsys.readouterr().err
+    assert not out.exists()

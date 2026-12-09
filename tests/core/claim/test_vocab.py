@@ -177,7 +177,7 @@ def test_package_reexports_every_vocab_name() -> None:
     assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
     imported = {"Final", "Literal", "Mapping", "MappingProxyType"}
     public = {n for n in dir(_vocab) if n[0].isupper()} - imported
-    # The package's own list is at the file size limit: the names of PR 3.4
+    # The package's own list is at the file size limit: the reader outcome names
     # are public through ``outcome_names``, and through one place only.
     assert not set(outcome_names.__all__) & set(claim_pkg.__all__)
     assert public <= set(claim_pkg.__all__) | set(outcome_names.__all__)

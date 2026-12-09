@@ -12,7 +12,7 @@ See also: :mod:`tests.core.test_model_parameters` (the sibling for the count).
 
 from __future__ import annotations
 
-import time
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -25,6 +25,7 @@ from pitloom.core.model_originators import (
     originator_names,
     originator_names_cut,
 )
+from tests._linear_time import assert_linear_time
 
 
 @pytest.mark.parametrize(
@@ -98,19 +99,26 @@ def test_a_string_of_millions_of_commas_is_not_listed() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "names"),
+    ("make", "names"),
     [
-        ("," * 10**7, []),
-        ("a," * 10**7, ["a"]),  # repeats never reach the distinct-name stop
-        (" ," * 10**7, []),
-        (" " * 10**7 + ",x", ["x"]),  # a long blank run is not re-scanned
+        (lambda n: "," * n, []),
+        (lambda n: "a," * (n // 2), ["a"]),  # never reaches the distinct-name stop
+        (lambda n: " ," * (n // 2), []),
+        (lambda n: " " * n + ",x", ["x"]),  # a long blank run is not re-scanned
     ],
     ids=["commas", "repeats", "blank-parts", "blank-run"],
 )
-def test_hostile_comma_lists_are_read_quickly(text: str, names: list[str]) -> None:
-    start = time.monotonic()
-    assert originator_names(text, comma_list=True) == names
-    assert time.monotonic() - start < 5  # generous: about 0.1 s
+def test_hostile_comma_lists_are_read_quickly(
+    make: Callable[[int], str], names: list[str]
+) -> None:
+    """Five times the text (a million characters) takes at most about five
+    times as long (a quadratic read: twenty-five): the ratio, not a
+    wall-clock bound (tests/_linear_time.py)."""
+
+    def read(text: str) -> None:
+        assert originator_names(text, comma_list=True) == names
+
+    assert_linear_time(read, make, 200_000)
 
 
 @pytest.mark.parametrize(

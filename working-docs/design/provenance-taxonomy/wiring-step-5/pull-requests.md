@@ -44,7 +44,7 @@ environment changes; plus the sweep's own unit tests for each new reader.
 
 ## PR 5.1: the conversion that changes no output
 
-Status (2026-12-09): built, not merged. `LegacyForm` gained `note`;
+Status (2026-12-09): built, merged (#693). `LegacyForm` gained `note`;
 `claim_entry` prints `Package` (the claim's, after `File`) and `Note`
 (the form's, after `Value`). Sites converted, in the order below: D1
 (`lock_claim` in `core/lock_origin.py`; `lock_provenance` prints it, so
@@ -55,8 +55,10 @@ every D3 copy of D1 follows), D7 (`dependency_author_claim` in
 `split_claim` moved to `core/field_origin.py`, shared with
 `_setuptools_claims.py`. Left as planned: D2 to D6, D8, D10, every
 licence entry; H1 to H4 not built (row 5 left to 5.2). No technique
-registered: `installed-version` and `dependency-tree` are still
-proposed, so the claims carry none (as step 4 did for `call-keyword`).
+registered: ~~`installed-version` and `dependency-tree` are still
+proposed, so the claims carry none~~ (superseded 2026-12-09: 5.2
+writes `environment-inspection` and `installed-requirement-match`;
+`dependency-tree` is not registered).
 The proof, run: the offline CLI on the 73 inputs, scratch `s1`, `s1b`,
 `s2`, the wheel `s4` and `loom env`, both formats, `detail = "full"`,
 `SOURCE_DATE_EPOCH=1767225600`, on `main` (`de82e29d`) and this tree:
@@ -74,9 +76,9 @@ Facets deferred to 5.2, each needing an output change or a model change:
 | D1 | the note on the claim | printed from the form, as row 1 says; the claim holds it when the claim form is printed |
 | D7 | the header as location (`Author-email`, ...) | the reader returns pairs, not headers, and one pair can come from two headers (a location list: model change, as step 4's P9) |
 | D7, PyPI with no version | `Package: <name>==<release>`, `Rule: latest` | needs `info.version` read (left out of step 5) and prints new text |
-| D9 | label `pipdeptree`; `Package: <name>`; `Tool: pipdeptree <version>`; two claims (name; version `sbom-tool`, `measured`, `derived`, `installed-version`) | each prints a changed or new segment; pipdeptree's version is not read; one entry today; the technique is not registered. The 5.1 claim has the name's facets |
-| D9, R2, R3, the tree | the edge claim on each package, field `dependencies` (Q1, ruled A): `pipdeptree`, `environment`, `sbom-tool`, `measured`, `derived`, `dependency-tree` ([claims.md](claims.md), the D9 tree row) | no entry today on a package for the tree (a new entry is an output change); the technique is not registered |
-| D11 | technique `dependency-tree`; `Tool`; the claim's place | not registered; `Tool` is not printed and the version not read; by Q1 (ruled A) the tree claim sits on each dependency package, so the root's one entry moves at 5.2. In 5.1 `tree_claim` is printed on the root as today |
+| D9 | label `pipdeptree`; `Package: <name>`; `Tool: pipdeptree <version>`; two claims (name; version `sbom-tool`, `measured`, `derived`, ~~`installed-version`~~ `environment-inspection`) | each prints a changed or new segment; pipdeptree's version is not read; one entry today; the technique is not registered. The 5.1 claim has the name's facets |
+| D9, R2, R3, the tree | the edge claim on each package, field ~~`dependencies`~~ `dependency` (Q1, ruled A; singular by the naming ruling): `pipdeptree`, `environment`, `sbom-tool`, `Tool: pipdeptree <version>`; R2, a package another requires: ~~`measured`, `derived`, `dependency-tree`~~ `matched`, `installed-requirement-match`, `detected`; R3, a package under the root: plain `derived`, `measured`, no technique (R-b, 2026-12-09; a word OPEN for step 9) ([claims.md](claims.md), the D9 tree row) | built in 5.2 |
+| D11 | technique ~~`dependency-tree`~~ none (R-b: plain `derived`, OPEN for step 9); `Tool`; the claim's place | built in 5.2: the root's `dependency` is a claim (`sbom-tool`, `derived`, `measured`, `Tool: pipdeptree <version>`), the same as a package under the root. In 5.1 `tree_claim` was printed on the root in today's form |
 
 `claim_entry` prints `Package` after `File` and before `Field`
 (`tests/core/test_legacy_entry.py` pins it); no entry of today has both,
@@ -118,6 +120,43 @@ of a conflict candidate, every licence entry.
 
 ## PR 5.2: the output change
 
+Status (2026-12-09): the first part built, not merged; the rest waits
+(below). Built: the claim form of the main package's dependency list,
+key `dependency` (every project reader; a file's keys one location, another file or
+another way of reading a claim of its own) and of its lock, under the
+singular key `locked_dependency` (Q7 names it), `Note: supersedes` kept;
+each dependency's `dependency` claim (Q1, A: a lock-only package's with
+`Package`); its `version` claim from an exact pin (`parsed`), the lock
+(`Location: version`; a pin file names no key), the environment
+(`environment-inspection`), and `Rule: explicit-pin` where the string
+that gave the version passed over a candidate it disagreed with (Q2, A);
+the packages of `loom env` as `name` and `version` claims; a bundled
+library in a vendoring tool's directory as `name` and `dependency`
+claims; `author` (Q8) in the
+claim form; `software_attributionText` renamed `attribution_text`, today's
+note kept; no `declared_constraint` (ruled 2026-12-08, FG-31); no version
+`unknown` on a dependency, a bundled library or a package of an
+environment; a lock entry that cannot be used as `Outcome: partial`,
+`Reason: entry-unusable` on the main package (Q7, A; `partial` and the
+reason added to the vocabulary; the reason's class taken as `not-able`,
+the code's spelling of `unable`, the class the owner ruled). Rulings and
+the site-by-site measurement of the technique words:
+[output-change-rulings.md](output-change-rulings.md). The proof:
+[../../../implementation/dependencies-sweep.md](../../../implementation/dependencies-sweep.md)
+(0 unexplained over 81 inputs, every `spdxId` unchanged); real examples:
+[output-change-examples.md](output-change-examples.md).
+
+Waits for a later row, each with its reason:
+
+| Part | Why not here |
+| --- | --- |
+| the tree (D11, R2, R3), a library found by its suffix alone (D10's fallback), the attribution sentence (D8) | measured not to fit a ruled word, or no source to print ([output-change-rulings.md](output-change-rulings.md)): today's form kept, owner questions |
+| the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis |
+| `network_access`, `lock_file_size`, `pypi_answer_size`, `authors_file_size` | settings go with the outcomes whose reasons point at them (RR-2); none of those outcomes is written yet |
+| `failed` lookups, `Package: <name>==<release>`, `Rule: latest` | online only; a 404 is not told apart (finding 2) |
+| the several-versions conflict record on `locked_dependency` | step 8's form |
+| the run-record defaults `package_url`, `primary_purpose` | names proposed; no second default-lookup source is added here, so step 9's P5 to P8 do not bite yet |
+
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
 rulings and the proposals of [claims.md](claims.md) (no builder exists),
@@ -154,7 +193,7 @@ after   "version": {"source": "uv.lock", "kind": "lock-file", "package": "jinja2
 
 No `rule`: nothing else was read (Q2, ruled A).
 
-**(d) A version from the environment** (scratch `s1b`, `idna`):
+**(d) A version from the environment** (scratch `s1b`, `idna`; superseded 2026-12-09: the technique is `environment-inspection`, [output-change-examples.md](output-change-examples.md)):
 
 ```text
 before  "version": {"note": "Version resolved: Build-time environment (importlib.metadata)"}
@@ -203,14 +242,14 @@ after   "author": {"source": "deployed package metadata", "kind": "environment",
 The header that gave the authors is not in today's output; the reader
 knows it (`dependency_originator_pairs`) and has to pass it on.
 
-**(j) The attribution sentence, offline** (`real-world-extras/flit/etils-1.14.0`, `numpy`):
+**(j) The attribution sentence, offline** (`real-world-extras/flit/etils-1.14.0`, `numpy`; superseded 2026-12-09: R-c ruled C, a run-record default with `template-composition`, follow-up PR; today's form kept in 5.2):
 
 ```text
 before  "software_attributionText": {"note": "Fetched from AUTHORS at https://github.com/numpy/numpy"}
 after   "attribution_text": {"asserter": "sbom-tool", "method": "synthesized", "technique": "reference-sentence", "basis": "inferred"}   (Q8, ruled)
 ```
 
-**(k) A package of an environment** (`loom env`, `pipdeptree`):
+**(k) A package of an environment** (`loom env`, `pipdeptree`; superseded 2026-12-09: the technique is `environment-inspection`, plus a `dependency` claim (R-b), [output-change-examples.md](output-change-examples.md)):
 
 ```text
 before  "package": {"source": "pipdeptree (deployed environment)"}

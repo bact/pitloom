@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
@@ -49,6 +50,7 @@ from pitloom.extract.project._requirements_files import (
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     merge_setup_options,
+    option_located,
     option_origin,
     read_listed_requirements,
     split_extras,
@@ -73,6 +75,8 @@ _PYPROJECT_NAME = "pyproject.toml"
 _PYPROJECT = f"Source: {_PYPROJECT_NAME}"
 
 _FIELDS = ("dependencies", "optional-dependencies")
+#: The provenance field an option's claim is of.
+_FIELD = "dependencies"
 #: The setuptools option a dynamic field keeps when the table has no key.
 _SETUP_OPTION = {
     "dependencies": "install_requires",
@@ -87,7 +91,10 @@ class SetuptoolsDynamic:
     ``None``: the field is not read (not listed in ``dynamic``, no usable
     key). A list or mapping, even empty: it is declared, so provenance
     names it: *dependencies_source* and *optional_source* (the file and
-    field). *files*: the requirements files read, as listed.
+    field), and, when ``setup.py`` or ``setup.cfg`` gave the field, its
+    option's claim (*dependencies_claim*, *optional_claim*: a ``setup.py``
+    keyword is ``parsed``). *files*: the requirements files read, as
+    listed.
     """
 
     dependencies: list[str] | None = None
@@ -99,6 +106,8 @@ class SetuptoolsDynamic:
     optional_source: FieldOrigin = FieldOrigin(
         _PYPROJECT_NAME, f"{DYNAMIC_TABLE}.optional-dependencies"
     )
+    dependencies_claim: cm.Claim | None = None
+    optional_claim: cm.Claim | None = None
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
         """Append the base requirements to *metadata*, crediting their
@@ -109,7 +118,10 @@ class SetuptoolsDynamic:
         metadata.dependencies += [
             normalize_dependency_specifier(d) for d in self.dependencies
         ]
-        metadata.record_dependencies_origin(self.dependencies_source)
+        claims: tuple[cm.Claim, ...] = ()
+        if self.dependencies_claim is not None:
+            claims = (self.dependencies_claim,)
+        metadata.record_dependencies_origin(self.dependencies_source, claims=claims)
 
     def add_extras(
         self,
@@ -122,6 +134,9 @@ class SetuptoolsDynamic:
         """:func:`add_optional_dependencies` with the extras read here, else
         with *static* (``[project.optional-dependencies]``, *declared*)."""
         dynamic = self.optional is not None
+        claim = None
+        if dynamic:
+            claim = self.optional_claim
         own, field = (
             self.optional_source
             if dynamic
@@ -132,6 +147,7 @@ class SetuptoolsDynamic:
             self.optional if dynamic else static,
             declared=dynamic or declared,
             own=extras_table(own, field),
+            claim=claim,
             quiet=quiet,
         )
 
@@ -286,20 +302,25 @@ def _from_setup_files(
     )
     deps, deps_source = found.dependencies, found.dependencies_source
     optional, optional_source = found.optional, found.optional_source
+    deps_claim, optional_claim = found.dependencies_claim, found.optional_claim
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
         optional_source = option_origin(merged["extras_require"])
+        optional_claim = option_located(merged["extras_require"]).claim_of(_FIELD)
         if unconditional and deps is None:
-            deps_source = optional_source
+            deps_source, deps_claim = optional_source, optional_claim
         if unconditional:
             deps = (deps or []) + unconditional
     if "install_requires" in merged:
         deps = list(merged["install_requires"].value) + (deps or [])
         deps_source = option_origin(merged["install_requires"])
+        deps_claim = option_located(merged["install_requires"]).claim_of(_FIELD)
     return SetuptoolsDynamic(
         deps,
         optional,
         tuple(dict.fromkeys(found.files + tuple(files))),
         deps_source,
         optional_source,
+        deps_claim,
+        optional_claim,
     )

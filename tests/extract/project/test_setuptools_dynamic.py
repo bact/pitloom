@@ -76,8 +76,8 @@ def _project(
 
 _D = '"dependencies"'
 _O = '"optional-dependencies"'
-_DEPS = f"Field: {_DYN}.dependencies"
-_OPTS = f"Field: {_DYN}.optional-dependencies"
+_DEPS = f"Location: {_DYN}.dependencies"
+_OPTS = f"Location: {_DYN}.optional-dependencies"
 _SIX = {"a.txt": b"six\n"}
 _POSIX = sys.platform != "win32"
 _INVALID = {"a.txt": b"!!\n\xef\xbb\xbfsix\nc\n"}

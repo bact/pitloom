@@ -12,14 +12,23 @@ hand-rolling a similarly-worded message per format -- see AGENTS.md's
 avoiding. Each one says a catalogued line of
 :mod:`pitloom.messages.lock_files`, the lock named by its file name. Every
 name here is re-exported from :mod:`pitloom.extract.lock.common`.
+
+An entry skipped because it cannot be used (a source no registry pin
+states, a version per marker, a version that is not one exact version) is
+also noted, by its package, in the list :func:`unusable_entries` opens
+around one read of a lock (the cascade's): the lock's ``partial`` outcomes.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Literal
+
+from packaging.utils import canonicalize_name
 
 from pitloom.messages.lock_files import (
     FORMAT_MARKER_LINE,
@@ -38,6 +47,9 @@ from pitloom.messages.lock_files import (
 log = logging.getLogger(__name__)
 
 __all__ = [
+    "note_unusable_entry",
+    "unusable_entries",
+    "unusable_names",
     "warn_conflicting_versions",
     "warn_malformed_entry_not_table",
     "warn_missing_name",
@@ -46,6 +58,41 @@ __all__ = [
     "warn_not_genuine_lock_file",
     "warn_top_level_key_wrong_type",
 ]
+
+#: The packages of the entries a read could not use, while
+#: :func:`unusable_entries` is open; ``None`` outside one.
+_UNUSABLE: ContextVar[list[str] | None] = ContextVar("unusable_lock", default=None)
+
+
+@contextmanager
+def unusable_entries() -> Generator[list[str], None, None]:
+    """A list that collects, in the order said, the package of each lock
+    entry skipped as unusable (:func:`note_unusable_entry`) while it is
+    open, in this thread; a new list each time, so a read interrupted
+    before leaves nothing in the next."""
+    found: list[str] = []
+    token = _UNUSABLE.set(found)
+    try:
+        yield found
+    finally:
+        _UNUSABLE.reset(token)
+
+
+def unusable_names(found: Iterable[str]) -> tuple[str, ...]:
+    """The packages of *found* (:func:`unusable_entries`), each once by its
+    PEP 503 name (the first spelling met), sorted by that name."""
+    first: dict[str, str] = {}
+    for name in found:
+        first.setdefault(canonicalize_name(name), name)
+    return tuple(first[key] for key in sorted(first))
+
+
+def note_unusable_entry(name: str) -> None:
+    """Note the package *name* of a lock entry skipped as unusable in the
+    list :func:`unusable_entries` opened; nothing when none is open."""
+    found = _UNUSABLE.get()
+    if found is not None:
+        found.append(name)
 
 
 def warn_conflicting_versions(
@@ -85,8 +132,10 @@ def warn_non_registry_source(
     *name* (the package), and *source_key* (which non-registry marker
     was found). Shared by every extractor that has a non-registry-source
     concept (`poetry.py`, `pylock.py`, `uv.py`, `pdm.py`, `pipfile.py`)
-    so the wording stays identical across formats.
+    so the wording stays identical across formats. The entry is noted as
+    unusable (:func:`note_unusable_entry`).
     """
+    note_unusable_entry(name)
     say_lock_entry(
         log,
         SOURCE_LINE,

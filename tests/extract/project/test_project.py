@@ -191,7 +191,7 @@ def test_read_project_fallback_still_applies_lock_cascade(tmp_path: Path) -> Non
     assert metadata.name == "real-pkg"
     assert metadata.locked_dependencies == ["requests==2.31.0"]
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: pylock.toml | Method: resolved_lockfile"
+        "Source: pylock.toml | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -226,7 +226,7 @@ def test_read_project_fallback_preserves_already_resolved_poetry_lock(
     assert metadata.name == "real-pkg"
     assert metadata.locked_dependencies == ["requests==2.31.0"]
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 

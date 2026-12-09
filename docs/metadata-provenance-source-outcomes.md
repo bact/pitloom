@@ -124,13 +124,25 @@ was read still name it by its file name alone; they take the path and
 `Container` in a later release.
 
 `Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
-read the file and left out or cut a part) or `failed` (it tried and could
-not). A source outcome
+read the source and left out or cut a part, or could not use an entry) or
+`failed` (it tried and could not). A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's
 `source_outcome` that is not a list of distinct, valid outcome strings, keeps
 the rest of the statement and says so once per fragment
-(`WARNING: ... [fragment-invalid/provenance]`). Nothing else writes one yet:
-a model after a wheel's budget is spent, a Hugging Face model, a dataset and
-any other source record none, and a missing source outcome does not mean a
-source was read in full.
+(`WARNING: ... [fragment-invalid/provenance]`).
+
+A lock or pin file whose entries were read while some could not be used (a
+directory, path, VCS or URL source, a version per marker, a `Pipfile.lock`
+version that is no exact pin; each said by `WARNING: ...
+[lock-entry-unusable]`) records one outcome per package on the main
+package, `Outcome: partial`, `Reason: entry-unusable`, the package in
+`Note` (see [dependencies](metadata-provenance-dependencies.md)):
+
+```text
+Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
+```
+
+Nothing else writes one yet: a model after a wheel's budget is spent, a
+Hugging Face model, a dataset and any other source record none, and a
+missing source outcome does not mean a source was read in full.

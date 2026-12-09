@@ -21,12 +21,12 @@ from typing import TYPE_CHECKING
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.claim import (
     OUTCOME_FAILED,
+    OUTCOME_PARTIAL,
     REASON_FILE_UNREADABLE,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
 )
 from pitloom.core.claim.outcome_names import (
-    OUTCOME_PARTIAL,
     REASON_FORMAT_UNSUPPORTED,
     REASON_SOURCE_MALFORMED,
 )

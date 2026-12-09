@@ -92,7 +92,7 @@ def test_resolve_version_invalid_requirement_fallbacks() -> None:
         ):
             ver1, src1 = _resolve_version("mypkg", "mypkg == 2.3.4")
             assert ver1 == "2.3.4"
-            assert src1 is None
+            assert src1 == "pin"
 
             ver2, src2 = _resolve_version("mypkg", "mypkg >= 1.0")
             assert ver2 == "unknown"

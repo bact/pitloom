@@ -50,7 +50,8 @@ def test_read_project_populates_locked_dependencies() -> None:
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pdm.lock | Method: resolved_lockfile"
+            "Source: pdm.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 
@@ -80,7 +81,8 @@ def test_read_project_pdm_lock_never_overrides_poetry_lock(
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: poetry.lock | Method: resolved_lockfile"
+            "Source: poetry.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
         assert "supersedes" not in caplog.text
 
@@ -104,7 +106,8 @@ def test_read_project_pdm_lock_used_when_no_poetry_lock_present() -> None:
 
         assert metadata.locked_dependencies == ["httpx==0.28.1"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pdm.lock | Method: resolved_lockfile"
+            "Source: pdm.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 
@@ -134,7 +137,7 @@ def test_read_project_uv_lock_still_overrides_pdm_lock() -> None:
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: uv.lock | Method: resolved_lockfile"
+            "Source: uv.lock | Kind: lock-file | Asserter: originator | Basis: declared"
         )
 
 
@@ -150,7 +153,7 @@ def test_real_world_pdm() -> None:
     assert "httpx" in names
     assert "coverage" not in names  # test-group only
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: pdm.lock | Method: resolved_lockfile"
+        "Source: pdm.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 

@@ -29,7 +29,7 @@ from pitloom.messages import MESSAGES
 
 
 def test_every_reason_has_one_class_and_every_class_is_used() -> None:
-    assert set(REASON_TO_CLASS) == set(_vocab.REASONS)
+    assert set(REASON_TO_CLASS) == {*_vocab.REASONS, _vocab.REASON_ENTRY_UNUSABLE}
     assert set(REASON_TO_CLASS.values()) == set(REASON_CLASSES)
     assert len(REASON_CLASSES) == 6
 
@@ -100,8 +100,19 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
     [
         ("refused", _vocab.REASONS),
         ("failed", _vocab.REASONS),
-        ("partial", reasons_of_class("limit")),
         ("inconclusive", _vocab.NO_CLAIM_REASONS),
+        (
+            "partial",
+            (
+                "over-dataset-hash-size",
+                "over-model-extract-size",
+                "over-size-number-limit",
+                "download-timeout",
+                "over-reader-field-limit",
+                "over-reader-model-limit",
+                "entry-unusable",
+            ),
+        ),
         ("used", ()),
         ("unavailable", ()),
         ("other", ()),

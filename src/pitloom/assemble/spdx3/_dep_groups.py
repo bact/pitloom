@@ -28,6 +28,10 @@ from packaging.utils import canonicalize_name
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
+    VERSION_FROM_ENVIRONMENT,
+    VERSION_FROM_LOCK,
+    VERSION_FROM_PIN,
+    VersionFrom,
     _resolve_dependency_with_conflict,
 )
 from pitloom.assemble.spdx3.provenance import ConflictCandidate
@@ -46,15 +50,23 @@ __all__ = [
 ]
 
 
+#: The ways a version comes from, the first standing over the others.
+_VERSION_FROM_ORDER: tuple[VersionFrom, ...] = (
+    VERSION_FROM_PIN,
+    VERSION_FROM_LOCK,
+    VERSION_FROM_ENVIRONMENT,
+)
+
+
 @dataclass(frozen=True)
 class Declared:
-    """One declared dependency string, resolved: its name, its version, the
-    note on where the version came from and its G2 conflict candidates."""
+    """One declared dependency string, resolved: its name, its version,
+    where the version came from and its G2 conflict candidates."""
 
     dep: str
     name: str
     version: str
-    note: str | None
+    version_from: VersionFrom | None
     conflict: list[ConflictCandidate] | None
 
 
@@ -71,6 +83,17 @@ class DependencyGroup:
     def name(self) -> str:
         """The name the package shows: its first string's."""
         return self.declared[0].name
+
+    @property
+    def standing(self) -> Declared | None:
+        """The string whose version the package takes: the first with a
+        pin, else the first resolved by the lock, else by the environment;
+        ``None`` when none gives a version."""
+        for way in _VERSION_FROM_ORDER:
+            for declared in self.declared:
+                if declared.version_from == way:
+                    return declared
+        return None
 
     @property
     def on_pypi(self) -> bool:

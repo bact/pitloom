@@ -23,6 +23,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import (
     LockOrigin,
     lock_claim,
+    lock_outcomes,
     lock_provenance,
     lock_seed_text,
 )
@@ -121,9 +122,52 @@ def _write(root: Path, files: dict[str, str]) -> Path:
 )
 def test_lock_seed_text_is_frozen(origin: LockOrigin, text: str) -> None:
     """The seed text, as literals: an id input, changed only as a deliberate
-    id break. The provenance string has the same text today."""
+    id break. The provenance entry is the claim form, so it differs."""
     assert lock_seed_text(origin) == text
+    assert lock_provenance(origin) != text
+
+
+@pytest.mark.parametrize(
+    ("origin", "text"),
+    [
+        (
+            LockOrigin("pylock.toml", "resolved_lockfile"),
+            "Source: pylock.toml | Kind: lock-file | Asserter: originator"
+            " | Basis: declared",
+        ),
+        (
+            LockOrigin("requirements.txt", "pinned_requirements"),
+            "Source: requirements.txt | Kind: pin-file | Asserter: originator"
+            " | Basis: declared",
+        ),
+        (
+            LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock", ("x",)),
+            "Source: uv.lock | Kind: lock-file | Asserter: originator"
+            " | Basis: declared | Note: supersedes poetry.lock",
+        ),
+    ],
+)
+def test_lock_provenance_is_the_claim_form(origin: LockOrigin, text: str) -> None:
     assert lock_provenance(origin) == text
+
+
+def test_the_unusable_entries_are_partial_outcomes_and_no_id_input() -> None:
+    """Each entry the lock could not use is one ``partial`` outcome, in
+    order; none for none. They seed no id."""
+    origin = LockOrigin("uv.lock", "resolved_lockfile", None, ("a", "b"))
+    outcomes = lock_outcomes(origin)
+    assert [cm.outcome_string(o) for o in outcomes] == [
+        f"Source: uv.lock | Kind: lock-file | Outcome: partial"
+        f" | Reason: entry-unusable | Note: {name}"
+        for name in ("a", "b")
+    ]
+    assert not lock_outcomes(origin._replace(unusable=()))
+    assert lock_seed_text(origin) == lock_seed_text(origin._replace(unusable=()))
+    metadata = ProjectMetadata(name="demo")
+    metadata.record_lock_origin(origin)
+    assert metadata.lock_source_outcomes() == outcomes
+    metadata.provenance["locked_dependencies"] = "Source: my lock"
+    assert not metadata.lock_source_outcomes()
 
 
 @pytest.mark.parametrize(("files", "origin", "expected"), _ROUTE_PARAMS)
@@ -215,7 +259,8 @@ def test_each_lock_reader_gives_the_claims_facets(
 ) -> None:
     """The claim behind ``locked_dependencies``, through each real reader:
     the project's own statement (``originator``, ``declared``), read, no
-    technique, rule or note; ``pin-file`` for ``requirements.txt``."""
+    technique or rule; ``pin-file`` for ``requirements.txt``; the note of
+    a lock that replaced another."""
     del expected
     metadata, _config, _path = read_project(_write(tmp_path / "proj", files))
     recorded = metadata.locked_dependencies_origin
@@ -228,6 +273,7 @@ def test_each_lock_reader_gives_the_claims_facets(
         source=cm.SourceRef(label=origin.source, kind=kind),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
+        note=None if origin.supersedes is None else "supersedes poetry.lock",
     )
     assert cm.effective_method(claim.asserter, claim.method) == cm.READ
 

@@ -35,7 +35,9 @@ pytestmark = pytest.mark.platform
 
 _CLEAN_DEP = "foo @ https://h.example/x.whl"
 _CLEAN_HOME = "https://e.example/h"
-#: Each value alone holding the secret: (Homepage, dependency).
+#: Each value alone holding the secret: (Homepage, dependency). A direct
+#: reference's URL is not in the SBOM (no element holds a requirement's
+#: text): it is neither warned of nor refused.
 _VALUES = {
     "homepage": ("!https://u:S3CRET@e.example/h", _CLEAN_DEP),
     "dependency": (_CLEAN_HOME, "foo @ !https://a:S3CRET@h.example/x.whl"),
@@ -106,8 +108,9 @@ def test_a_credential_behind_a_leading_character_is_warned_or_refused(
 ) -> None:
     value, refusing = case
     monkeypatch.chdir(tmp_path)
+    held = value == "homepage"
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        if refusing:
+        if refusing and held:
             with pytest.raises(ValueError):
                 _SURFACES[surface](tmp_path, monkeypatch, value, True)
         else:
@@ -115,7 +118,10 @@ def test_a_credential_behind_a_leading_character_is_warned_or_refused(
     _, err = capsys.readouterr()
     assert "S3CRET" not in err + caplog.text
     codes = [getattr(r, CODE_ATTR, "") for r in caplog.records]
-    if refusing:
+    if not held:
+        assert not [c for c in codes if c.startswith("credentials-unsafe")]
+        assert "S3CRET" not in (tmp_path / "o.json").read_text(encoding="utf-8")
+    elif refusing:
         assert "credentials-unsafe/refused" in codes
         assert not (tmp_path / "o.json").exists()
     else:
