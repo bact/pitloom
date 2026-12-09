@@ -12,6 +12,11 @@ the scanner, with real files).
 
 from __future__ import annotations
 
+import errno
+import json
+import struct
+import zipfile
+from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -24,10 +29,11 @@ from pitloom.extract._source_outcomes import (
     failed,
     failure_of,
     library_missing,
-    limit_note,
     record_partial,
     refused,
 )
+from pitloom.extract.ai_model import gguf as gguf_reader
+from pitloom.extract.ai_model import safetensors as safetensors_reader
 from pitloom.extract.ai_model.formats import UnsupportedVersion
 from pitloom.extract.ai_model.limits import (
     ModelLimitExceeded,
@@ -62,15 +68,21 @@ def _record(outcome: Outcome, reason: str, note: str | None) -> list[SourceOutco
 @pytest.mark.parametrize(
     ("cap", "note"),
     [
-        (Cap(16, "byte", "Safetensors-header"), "Safetensors header, limit 16 B"),
-        (Cap(1000, "entry", "per-field"), "per field, limit 1000 entries"),
-        (Cap(256, "character", "name"), "name, limit 256 characters"),
-        (Cap(1, "element", "parameter-count"), "parameter count, limit 1 elements"),
+        (Cap(16, "byte", "Safetensors-header"), "Safetensors header, byte limit 16"),
+        (Cap(1000, "entry", "per-field"), "per field, entry limit 1000"),
+        (Cap(256, "character", "name"), "name, character limit 256"),
+        (Cap(1, "element", "parameter-count"), "parameter count, element limit 1"),
+        (Cap(1, "dataset", "GGUF-datasets"), "GGUF datasets, dataset limit 1"),
+        (Cap(120, "unit", "GGUF-header"), "GGUF header, unit limit 120"),
     ],
-    ids=["byte", "entry", "character", "other"],
+    ids=["byte", "entry", "character", "one", "one-dataset", "unit"],
 )
-def test_a_limit_s_note_says_what_it_is_on_and_its_value(cap: Cap, note: str) -> None:
-    assert limit_note(cap) == note
+def test_a_limit_s_note_says_what_it_is_on_its_unit_and_value(
+    cap: Cap, note: str
+) -> None:
+    """What the limit is on, its unit singular (no plural to agree with the
+    value, 1 or more), then the value."""
+    assert cap.note == note
 
 
 def test_a_refusal_joins_the_container_s_note_and_the_limit_s() -> None:
@@ -81,7 +93,9 @@ def test_a_refusal_joins_the_container_s_note_and_the_limit_s() -> None:
     extract = Cap(9, "byte", "max-model-extract-bytes", setting="model_extract_size")
     assert reader.setting == "reader_model_limit"
     assert refused(_GGUF, candidate, reader).source_outcome == _record(
-        "refused", "over-reader-model-limit", "wheel name cut; GGUF header, limit 9 B"
+        "refused",
+        "over-reader-model-limit",
+        "wheel name cut; GGUF header, byte limit 9",
     )
     assert refused(_GGUF, candidate, extract).source_outcome == _record(
         "refused", "over-model-extract-size", "wheel name cut"
@@ -95,7 +109,7 @@ def test_partial_is_recorded_once_and_only_with_a_limit() -> None:
     caps = [Cap(8, "byte", "label"), Cap(3, "item", "x"), Cap(8, "byte", "label")]
     record_partial(meta, _candidate(), caps)
     assert meta.source_outcome == _record(
-        "partial", "over-reader-field-limit", "label, limit 8 B; x, limit 3 items"
+        "partial", "over-reader-field-limit", "label, byte limit 8; x, item limit 3"
     )
 
 
@@ -111,6 +125,21 @@ def _cycle() -> Exception:
     first, second = ValueError("a"), ValueError("b")
     first.__cause__, second.__cause__ = second, first
     return first
+
+
+def _wrapped(cause: Exception, *, chained: bool = True) -> ValueError:
+    """*cause* re-raised as a reader does: ``raise ValueError(...) from``
+    it, or (``chained=False``) only while handling it."""
+    try:
+        try:
+            raise cause
+        # pylint: disable-next=broad-exception-caught
+        except Exception as exc:
+            if chained:
+                raise ValueError(f"Failed to read: {exc}") from exc
+            raise ValueError(f"Failed to read: {exc}")  # noqa: B904
+    except ValueError as wrapper:
+        return wrapper
 
 
 _NOT_THERE = ModuleNotFoundError("No module named 'gguf'", name="gguf")
@@ -133,6 +162,17 @@ _BROKEN = ModuleNotFoundError("No module named 'numpy'", name="numpy")
         (ImportError("DLL load failed"), ("tool-incompatible", "gguf")),
         (PermissionError(13, "denied"), ("file-unreadable", None)),
         (OSError("bad object header"), ("source-malformed", None)),
+        (_wrapped(PermissionError(errno.EACCES, "denied")), ("file-unreadable", None)),
+        (_wrapped(_wrapped(OSError(errno.EIO, "I/O"))), ("file-unreadable", None)),
+        (_wrapped(OSError("truncated file")), ("source-malformed", None)),
+        (_wrapped(EOFError("short read")), ("source-malformed", None)),
+        (_wrapped(struct.error("unpack")), ("source-malformed", None)),
+        (_wrapped(zipfile.BadZipFile("bad")), ("source-malformed", None)),
+        (_wrapped(json.JSONDecodeError("x", "{", 0)), ("source-malformed", None)),
+        (
+            _wrapped(PermissionError(errno.EACCES, "denied"), chained=False),
+            ("source-malformed", None),
+        ),
         (UnsupportedVersion("v9"), ("format-unsupported", None)),
         (_cycle(), ("source-malformed", None)),
         (KeyError("k"), ("source-malformed", None)),
@@ -148,6 +188,14 @@ _BROKEN = ModuleNotFoundError("No module named 'numpy'", name="numpy")
         "bare-import",
         "os-error",
         "os-error-no-errno",
+        "wrapped-permission",
+        "wrapped-twice-io",
+        "wrapped-no-errno",
+        "wrapped-eof",
+        "wrapped-struct",
+        "wrapped-bad-zip",
+        "wrapped-json",
+        "context-only",
         "version",
         "cause-cycle",
         "other",
@@ -182,3 +230,53 @@ def test_a_failure_with_no_reason_ruled_records_none() -> None:
     )
     unusable = failed(_GGUF, _candidate("n"), ImportError("x")).source_outcome
     assert unusable == _record("failed", "tool-incompatible", "n; gguf")
+
+
+def _gguf(path: Path, error: OSError, monkeypatch: pytest.MonkeyPatch) -> None:
+    def load(*_args: object) -> None:
+        raise error
+
+    monkeypatch.setattr(gguf_reader, "load_gguf_header", load)
+    gguf_reader.read_gguf(path)
+
+
+def _safetensors(path: Path, error: OSError, monkeypatch: pytest.MonkeyPatch) -> None:
+    def check(_path: Path) -> None:
+        raise error
+
+    monkeypatch.setattr(safetensors_reader, "_check_header_length", check)
+    safetensors_reader.read_safetensors(path)
+
+
+@pytest.mark.parametrize(
+    ("fmt", "read"),
+    [(AiModelFormat.GGUF, _gguf), (AiModelFormat.SAFETENSORS, _safetensors)],
+    ids=["gguf", "safetensors"],
+)
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (PermissionError(errno.EACCES, "Permission denied"), "file-unreadable"),
+        (OSError("unable to open file (bad signature)"), "source-malformed"),
+    ],
+    ids=["permission", "no-errno"],
+)
+def test_a_reader_s_wrapped_system_error_is_an_unreadable_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fmt: AiModelFormat,
+    read: Callable[[Path, OSError, pytest.MonkeyPatch], None],
+    error: OSError,
+    reason: str,
+) -> None:
+    """The reader re-raises an error of its read as a ``ValueError`` from
+    it: one with an ``errno`` is the system's (``file-unreadable``), one
+    without a library's word for content it cannot read."""
+    path = tmp_path / "m.bin"
+    path.write_bytes(b"\x00" * 32)
+    with pytest.raises(ValueError, match="Failed to read") as raised:
+        read(path, error, monkeypatch)
+    assert raised.value.__cause__ is error
+    assert failure_of(raised.value, fmt) == (reason, None)
+    record = failed(fmt, _candidate(), raised.value).source_outcome
+    assert record == _record("failed", reason, None)

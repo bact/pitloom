@@ -287,7 +287,7 @@ def test_a_container_longer_than_its_cap_is_the_kind_word(
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)
     if capped:
-        note = f"wheel name, limit {limit} characters"
+        note = f"wheel name, character limit {limit}"
         expected = _refused(_MEMBER, "reader-not-run", "wheel", note)
         assert outcome_string(model.source_outcome[0]).endswith(f" | Note: {note}")
     else:
@@ -383,7 +383,7 @@ def test_a_name_far_over_the_cap_is_cut_in_its_line(
     wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=tags)
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)
-    note = "wheel name, limit 255 characters"
+    note = "wheel name, character limit 255"
     assert model.source_outcome == _refused(_MEMBER, "reader-not-run", "wheel", note)
     (line,) = _said(caplog, "over-cap")
     assert len(".".join(tags)) > 5000

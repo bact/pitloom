@@ -52,16 +52,20 @@ Three more come from the model's reader
   on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
   `[library-unusable]`): `Outcome: failed`, reason `source-malformed` (a
   broken file), `format-unsupported` (a version the reader does not know),
-  `file-unreadable` (the system refused the read), `tool-missing` (the
-  format's library is not installed) or `tool-incompatible` (a library
-  that does not answer as expected, named in the `Note`).
+  `file-unreadable` (the system refused the read, or an I/O error stopped
+  it, once the reader ran), `tool-missing` (the format's library is not
+  installed) or `tool-incompatible` (a library that does not answer as
+  expected, named in the `Note`). `loom model FILE` on a file it cannot
+  open stops before any reader runs (`ERROR:`, exit 1, no SBOM), so
+  `file-unreadable` comes from a model found in a scan (a project, a
+  wheel, a checkout) or from an I/O error during the read.
 
 Real output for a Safetensors file with a header one byte over the limit,
 one with 1001 `__metadata__` keys, and one cut two bytes short:
 
 ```text
-Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, limit 16777216 B
-Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, limit 1000 entries
+Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, byte limit 16777216
+Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, entry limit 1000
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
 ```
 
@@ -115,7 +119,7 @@ order or case than the file name an index publishes (the same wheel: no
 line; nor for build tags of the same number, `01` and `1`). A wheel whose
 metadata gives no such name is named `wheel`; so is one whose name is longer
 than 255 characters, said in a `WARNING: WHEEL=... [over-cap]` line and in
-the record's `Note: wheel name, limit 255 characters`. For a file of a Git
+the record's `Note: wheel name, character limit 255`. For a file of a Git
 URL's repository, its path in the
 repository, and `Container` the repository's URL as cloned, without its
 user information or a secret parameter's value. So two

@@ -28,11 +28,11 @@ _REPO = Path(__file__).resolve().parents[2]
 _HEAD = "Source: m.gguf | Kind: artifact-content"
 _REFUSED = (
     f"{_HEAD} | Outcome: refused | Reason: over-reader-model-limit | "
-    "Note: GGUF header, limit 5 B"
+    "Note: GGUF header, byte limit 5"
 )
 _PARTIAL = (
     f"{_HEAD} | Outcome: partial | Reason: over-reader-field-limit | "
-    "Note: name, limit 16 characters; per field, limit 3 entries"
+    "Note: name, character limit 16; per field, entry limit 3"
 )
 _FAILED = f"{_HEAD} | Outcome: failed | Reason: source-malformed"
 _OUTCOME = "outcome/statement/ai_AIPackage/m.gguf"

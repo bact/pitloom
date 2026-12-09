@@ -24,11 +24,11 @@ pytestmark = pytest.mark.platform  # runs a child process, writes files
 _HEAD = "Source: m.gguf | Kind: artifact-content"
 _REFUSED = (
     f"{_HEAD} | Outcome: refused | Reason: over-reader-model-limit | "
-    "Note: GGUF header, limit 5 B"
+    "Note: GGUF header, byte limit 5"
 )
 _PARTIAL = (
     f"{_HEAD} | Outcome: partial | Reason: over-reader-field-limit | "
-    "Note: name, limit 16 characters; per field, limit 3 entries"
+    "Note: name, character limit 16; per field, entry limit 3"
 )
 _FAILED = f"{_HEAD} | Outcome: failed | Reason: source-malformed"
 _ZIPFILE = f"{_HEAD} | Outcome: failed | Reason: tool-incompatible | Note: zipfile"
@@ -277,4 +277,4 @@ def test_every_class_has_a_case_and_a_counter_example(mods: SimpleNamespace) -> 
     met = {row[5] for row in _CLASSIFIED}
     assert met == set(mods.classes.CLASSES)
     assert set(mods.classes.RULINGS) | {"unexplained"} == met
-    assert all("PR 3.4 item" in ruling for ruling in mods.classes.RULINGS.values())
+    assert all("row 3.4 item" in ruling for ruling in mods.classes.RULINGS.values())

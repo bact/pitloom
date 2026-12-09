@@ -15,7 +15,7 @@ See also: :mod:`pitloom.extract._format_only` (the record and the stub),
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
@@ -47,30 +47,20 @@ __all__ = [
     "failed",
     "failure_of",
     "library_missing",
-    "limit_note",
     "record_partial",
     "refused",
 ]
-
-#: A cap's unit -> how a ``Note`` writes it after the limit.
-_UNITS = {"byte": "B", "entry": "entries"}
-
-
-def limit_note(cap: Cap) -> str:
-    """The ``Note`` of a fixed limit of a reader, whose setting of the run
-    record says only ``fixed``: what the limit is on and its value, as
-    ``Safetensors header, limit 16777216 B``."""
-    unit = _UNITS.get(cap.unit, cap.unit + "s")
-    return f"{cap.purpose.replace('-', ' ')}, limit {cap.limit} {unit}"
 
 
 def refused(fmt: AiModelFormat, candidate: ModelCandidate, cap: Cap) -> AiModelMetadata:
     """The format-only entry of a model over *cap*, a limit on the whole
     model under a setting of the run record: ``refused``, the reason
-    ``over-`` and the setting's name; a reader's fixed limit with its
-    :func:`limit_note` (a setting that holds its value needs none)."""
+    ``over-`` and the setting's name; a reader's fixed limit, whose setting
+    of the run record says only ``fixed``, with the cap's
+    :attr:`~pitloom.messages.files.Cap.note` (a setting that holds its
+    value needs none)."""
     setting = str(cap.setting)
-    note = limit_note(cap) if setting in READER_LIMIT_SETTINGS else None
+    note = cap.note if setting in READER_LIMIT_SETTINGS else None
     return format_only(fmt, candidate, setting_reason(setting), note=note)
 
 
@@ -81,7 +71,7 @@ def record_partial(
     out or cut what was over *caps*, the limits on one field or part
     reached, in the order reached: one outcome ``partial`` for the file,
     each limit once in its ``Note``; none without a limit."""
-    notes = list(dict.fromkeys(limit_note(cap) for cap in caps))
+    notes = list(dict.fromkeys(cap.note for cap in caps))
     if not notes:
         return
     reason = setting_reason("reader_field_limit")
@@ -100,17 +90,35 @@ def library_missing(fmt: AiModelFormat, exc: ImportError) -> bool:
     return code == LIBRARY_MISSING.code
 
 
-def _unsupported(exc: BaseException) -> bool:
-    """Whether *exc* or an error it was raised from is a reader's
-    :class:`~pitloom.extract.ai_model.formats.UnsupportedVersion`."""
+def _causes(exc: BaseException) -> Iterator[BaseException]:
+    """*exc*, then each error it was raised ``from`` (``__cause__``), each
+    once: a cycle ends the walk."""
     seen: set[int] = set()
     cause: BaseException | None = exc
     while cause is not None and id(cause) not in seen:
-        if isinstance(cause, UnsupportedVersion):
-            return True
+        yield cause
         seen.add(id(cause))
         cause = cause.__cause__
-    return False
+
+
+def _system_error(exc: BaseException) -> bool:
+    """Whether *exc* or an error it was raised from is an error of the
+    operating system: an :class:`OSError` with an ``errno`` (a permission
+    or I/O error). A reader re-raises one as a ``ValueError`` from it. An
+    ``OSError`` with no ``errno`` is a library's word for content it cannot
+    read (``h5py`` raises one for a truncated file or a bad signature, and
+    a ``PermissionError`` with ``errno`` 13 for a file it may not open), so
+    it is no system error; nor is an ``EOFError``, a ``struct.error``, a
+    ``zipfile.BadZipFile`` or a ``json.JSONDecodeError`` (no ``OSError``)."""
+    return any(
+        isinstance(cause, OSError) and cause.errno is not None for cause in _causes(exc)
+    )
+
+
+def _unsupported(exc: BaseException) -> bool:
+    """Whether *exc* or an error it was raised from is a reader's
+    :class:`~pitloom.extract.ai_model.formats.UnsupportedVersion`."""
+    return any(isinstance(cause, UnsupportedVersion) for cause in _causes(exc))
 
 
 def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | None:
@@ -119,8 +127,8 @@ def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | N
     site of a :class:`~pitloom.extract.ai_model.limits.ModelLimitExceeded`
     names (``None``: it records no outcome); the library missing
     (``tool-missing``) or failing to import (``tool-incompatible``, the
-    module named); an error of the operating system (``file-unreadable``;
-    one with no ``errno`` is a library's word for a damaged file); a
+    module named); an error of the operating system in *exc* or the errors
+    it was raised from (``file-unreadable``, :func:`_system_error`); a
     version the reader does not know (``format-unsupported``); else a
     broken file (``source-malformed``)."""
     if isinstance(exc, ModelLimitExceeded):
@@ -130,7 +138,7 @@ def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | N
         if library_missing(fmt, exc):
             return REASON_TOOL_MISSING, None
         return REASON_TOOL_INCOMPATIBLE, requirement.module
-    if isinstance(exc, OSError) and exc.errno is not None:
+    if _system_error(exc):
         return REASON_FILE_UNREADABLE, None
     if _unsupported(exc):
         return REASON_FORMAT_UNSUPPORTED, None

@@ -96,6 +96,14 @@ class Cap:
         in an error's text."""
         return render(REASON, self.reason_values())
 
+    @property
+    def note(self) -> str:
+        """The ``Note`` of a source outcome that names this cap: what it is
+        on, then its *unit*, singular, and its value, as ``Safetensors
+        header, byte limit 16777216``, ``per field, entry limit 1000`` or
+        ``GGUF datasets, dataset limit 1`` (no plural to agree at 1)."""
+        return f"{self.purpose.replace('-', ' ')}, {self.unit} limit {self.limit}"
+
 
 #: The settings of the run record that set a cap, each with the purpose
 #: its lines name it by (the flag's name for a flag the user gives).

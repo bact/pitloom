@@ -58,8 +58,8 @@ _WHEEL = "demo-1.0.0-py3-none-any.whl"
 _MEMBER = "demo/sub/m.safetensors"
 _FIELD = "over-reader-field-limit"
 _MODEL = "over-reader-model-limit"
-_NAME_NOTE = f"name, limit {MAX_MODEL_NAME_CHARS} characters"
-_ENTRIES_NOTE = f"per field, limit {MAX_MODEL_ENTRIES} entries"
+_NAME_NOTE = f"name, character limit {MAX_MODEL_NAME_CHARS}"
+_ENTRIES_NOTE = f"per field, entry limit {MAX_MODEL_ENTRIES}"
 _READER_LOG = logging.getLogger("pitloom.extract.ai_model.safetensors")
 
 
@@ -127,7 +127,7 @@ def _reading(
             _outcome(
                 "refused",
                 _MODEL,
-                f"Safetensors header, limit {MAX_SAFETENSORS_HEADER_BYTES} B",
+                f"Safetensors header, byte limit {MAX_SAFETENSORS_HEADER_BYTES}",
             ),
             ["over-cap/reader-model-limit"],
         ),
@@ -166,7 +166,7 @@ def test_the_extract_limit_and_a_reader_s_limit_are_told_apart(
             found += read_model_file(path, shown=_NAME).source_outcome
     assert found == [
         *_outcome("refused", "over-model-extract-size"),
-        *_outcome("refused", _MODEL, "max model extract bytes, limit 10 B"),
+        *_outcome("refused", _MODEL, "max model extract bytes, byte limit 10"),
     ]
     assert _codes(caplog) == ["over-cap/model-extract-size", "over-cap/" + _MODEL[5:]]
     # The member is named after the file (a shown name: no drive colon).
@@ -185,7 +185,7 @@ def test_a_refusal_in_a_wheel_names_the_member_and_the_wheel(tmp_path: Path) -> 
     assert [outcome_string(found) for found in model.source_outcome] == [
         f"Source: {_MEMBER} | Kind: artifact-content | Container: {_WHEEL} | "
         f"Outcome: refused | Reason: {_MODEL} | Note: Safetensors header, "
-        f"limit {MAX_SAFETENSORS_HEADER_BYTES} B"
+        f"byte limit {MAX_SAFETENSORS_HEADER_BYTES}"
     ]
 
 
@@ -258,7 +258,7 @@ def test_several_limits_in_one_file_make_one_record(
         )
     assert len(models) == 1
     model = models[0]
-    note = f"label, limit 8 B; GGUF string, limit 3 items; {_NAME_NOTE}"
+    note = f"label, byte limit 8; GGUF string, item limit 3; {_NAME_NOTE}"
     assert model.source_outcome == _outcome("partial", _FIELD, note, _MEMBER, _WHEEL)
     assert _codes(caplog) == ["over-cap/reader-field-limit"] * 4
 
@@ -313,7 +313,7 @@ def test_a_line_of_another_family_that_cut_a_value_counts(
     monkeypatch.setattr(scanner, "read_ai_model", reader)
     with caplog.at_level(logging.WARNING):
         model = read_model_file(_model_file(tmp_path))
-    note = f"raw model config, limit {RAW_CONFIG_CHARS} characters"
+    note = f"raw model config, character limit {RAW_CONFIG_CHARS}"
     assert model.source_outcome == _outcome("partial", _FIELD, note)
     assert _codes(caplog) == ["model-field-unreadable"]
 

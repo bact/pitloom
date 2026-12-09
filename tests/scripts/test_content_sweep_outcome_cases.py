@@ -7,7 +7,7 @@
 source outcome each leaves, written out, and the code of its one warning.
 One case per fixed limit of the model readers (M: the whole model, F: one
 field or part) and per read failure (E), so this is also the literal
-record of PR 3.4 for each of them.
+record of row 3.4 (#728) for each of them.
 
 No case opens the hostile fixtures folder; a limit is lowered through
 pytest's ``MonkeyPatch``, which undoes it.
@@ -68,73 +68,76 @@ _ZIPFILE = "tool-incompatible | Note: zipfile"
 _TABLE: dict[str, tuple[str | None, str | None]] = {
     "M1-safetensors-header": (
         _MODEL,
-        _refused(_SAFE, "Safetensors header, limit 10 B"),
+        _refused(_SAFE, "Safetensors header, byte limit 10"),
     ),
     "M2-npy-header": (
         _MODEL,
-        _refused("example-model-v1.npy", ".npy header, limit 10 B"),
+        _refused("example-model-v1.npy", ".npy header, byte limit 10"),
     ),
-    "M3-archive-member": (_MODEL, _refused(_KERAS, "archive member, limit 16 B")),
-    "M4-zip-directory": (_MODEL, _refused(_KERAS, "ZIP central directory, limit 10 B")),
-    "M5-zip-entries": (_MODEL, _refused(_KERAS, "ZIP archive, limit 1 entries")),
-    "M6-first-pickle": (_MODEL, _refused("raw.pt", "first pickle, limit 16 B")),
+    "M3-archive-member": (_MODEL, _refused(_KERAS, "archive member, byte limit 16")),
+    "M4-zip-directory": (
+        _MODEL,
+        _refused(_KERAS, "ZIP central directory, byte limit 10"),
+    ),
+    "M5-zip-entries": (_MODEL, _refused(_KERAS, "ZIP archive, entry limit 1")),
+    "M6-first-pickle": (_MODEL, _refused("raw.pt", "first pickle, byte limit 16")),
     "M7-pickle-opcodes": (
         _MODEL,
-        _refused("example-model.pt", "pickle, limit 5 opcodes"),
+        _refused("example-model.pt", "pickle, opcode limit 5"),
     ),
     "M8-fasttext-subword": (
         _MODEL,
-        _refused("lid.176.ftz", "fastText subword, limit 1 units"),
+        _refused("lid.176.ftz", "fastText subword, unit limit 1"),
     ),
     "F1-entries": (
         _FIELD,
-        _partial("ggml-vocab-phi-3.gguf", "per field, limit 3 entries"),
+        _partial("ggml-vocab-phi-3.gguf", "per field, entry limit 3"),
     ),
-    "F2-name": (_FIELD, _partial("named.gguf", "name, limit 16 characters")),
+    "F2-name": (_FIELD, _partial("named.gguf", "name, character limit 16")),
     "F3-label-bytes-crfsuite": (
         _FIELD,
-        _partial("complete.crfsuite", "label, limit 1 B"),
+        _partial("complete.crfsuite", "label, byte limit 1"),
     ),
-    "F3-label-bytes-fasttext": (_FIELD, _partial("lid.176.ftz", "label, limit 1 B")),
+    "F3-label-bytes-fasttext": (_FIELD, _partial("lid.176.ftz", "label, byte limit 1")),
     "F4-crfsuite-labels": (
         _FIELD,
-        _partial("complete.crfsuite", "label count, limit 1 labels"),
+        _partial("complete.crfsuite", "label count, label limit 1"),
     ),
     "F4-crfsuite-labels-chunk": (
         _FIELD,
-        _partial("complete.crfsuite", "labels chunk, limit 1 B"),
+        _partial("complete.crfsuite", "labels chunk, byte limit 1"),
     ),
     "F5-fasttext-labels": (
         _FIELD,
-        _partial("lid.176.ftz", "label count, limit 1 labels"),
+        _partial("lid.176.ftz", "label count, label limit 1"),
     ),
     "F6-onnx-authors": (
         _FIELD,
-        _partial("authors.onnx", "model author, limit 2 parts"),
+        _partial("authors.onnx", "model author, part limit 2"),
     ),
     "F7-parameter-count": (
         _FIELD,
-        _partial(_SAFE, "parameter count, limit 10 elements"),
+        _partial(_SAFE, "parameter count, element limit 10"),
     ),
     "F8-gguf-datasets": (
         _FIELD,
-        _partial("sets.gguf", "GGUF datasets, limit 1 datasets"),
+        _partial("sets.gguf", "GGUF datasets, dataset limit 1"),
     ),
     "F9-raw-config-object": (
         _FIELD,
-        _partial("object.h5", "raw model config, limit 500 characters"),
+        _partial("object.h5", "raw model config, character limit 500"),
     ),
     "F9-raw-config-broken": (
         "model-field-unreadable",
-        _partial("broken.h5", "raw model config, limit 500 characters"),
+        _partial("broken.h5", "raw model config, character limit 500"),
     ),
-    "F10-gguf-header": (_FIELD, _partial(_STORIES, "GGUF header, limit 120 units")),
+    "F10-gguf-header": (_FIELD, _partial(_STORIES, "GGUF header, unit limit 120")),
     "F10-gguf-skipped": (
         _FIELD,
-        _partial(_STORIES, "GGUF skipped element, limit 100 elements"),
+        _partial(_STORIES, "GGUF skipped element, element limit 100"),
     ),
-    "F10-gguf-string": (_FIELD, _partial(_STORIES, "GGUF string, limit 20 B")),
-    "F10-gguf-strings": (_FIELD, _partial(_STORIES, "GGUF strings, limit 200 B")),
+    "F10-gguf-string": (_FIELD, _partial(_STORIES, "GGUF string, byte limit 20")),
+    "F10-gguf-strings": (_FIELD, _partial(_STORIES, "GGUF strings, byte limit 200")),
     "E1-gguf-tensors": (_UNREAD, _failed("tensors.gguf", "source-malformed")),
     "E2-gguf-pairs": (_UNREAD, _failed("pairs.gguf", "source-malformed")),
     "E3-gguf-array": (_UNREAD, _failed("array.gguf", "source-malformed")),

@@ -51,7 +51,7 @@ Pitloom did, what to tell the user):
   (lists past 1000 entries, a long name, a GGUF header over a bound): one
   `WARNING:` per limit ending in `[over-cap/reader-field-limit]`, and one
   source outcome for the file (`Outcome: partial | Reason:
-  over-reader-field-limit | Note: per field, limit 1000 entries`, each limit
+  over-reader-field-limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,

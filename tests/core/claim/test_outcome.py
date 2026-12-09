@@ -179,7 +179,7 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
         ),
         (
             "Source: m.safetensors | Kind: artifact-content | Outcome: partial | "
-            "Reason: over-reader-field-limit | Note: entries per field, limit 1000",
+            "Reason: over-reader-field-limit | Note: per field, entry limit 1000",
             [],
         ),
         (

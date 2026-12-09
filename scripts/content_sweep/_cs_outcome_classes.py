@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What a difference between two trees is, for the outcome cases of the
-content sweep: one of the classes PR 3.4 is ruled to make, on a case of
+content sweep: one of the classes row 3.4 is ruled to make, on a case of
 the group the ruling names, else ``unexplained``.
 
 Each class cites its ruling (:data:`RULINGS`: a row of
@@ -27,23 +27,23 @@ __all__ = ["CLASSES", "RULINGS", "UNEXPLAINED", "classify"]
 UNEXPLAINED = "unexplained"
 #: Class -> the ruling it is built on.
 RULINGS: dict[str, str] = {
-    "setting-added": "PR 3.4 item 1: the run record lists reader_field_limit "
+    "setting-added": "row 3.4 item 1: the run record lists reader_field_limit "
     "and reader_model_limit, value fixed",
-    "outcome-refused": "PR 3.4 item 2 (M1 to M8): Outcome refused, Reason "
+    "outcome-refused": "row 3.4 item 2 (M1 to M8): Outcome refused, Reason "
     "over-reader-model-limit, Note with the limit",
-    "outcome-partial": "PR 3.4 item 3 (F1 to F10): Outcome partial, Reason "
+    "outcome-partial": "row 3.4 item 3 (F1 to F10): Outcome partial, Reason "
     "over-reader-field-limit, one record per model file",
-    "outcome-failed": "PR 3.4 item 4 (E1 to E11 and every other read "
+    "outcome-failed": "row 3.4 item 4 (E1 to E11 and every other read "
     "failure): Outcome failed, source-malformed or format-unsupported; "
     "E5 to E9 tool-incompatible, Note names the library",
-    "code-variant": "PR 3.4 item 5: the message code takes the setting as its variant",
-    "change-cut": "PR 3.4 item 3: Change cut on a kept value cut short",
-    "count-not-measured": "PR 3.4 item 3 (F7, F10): the parameter count a "
+    "code-variant": "row 3.4 item 5: the message code takes the setting as its variant",
+    "change-cut": "row 3.4 item 3: Change cut on a kept value cut short",
+    "count-not-measured": "row 3.4 item 3 (F7, F10): the parameter count a "
     "not-measured claim with the same reason",
 }
 CLASSES = (*RULINGS, UNEXPLAINED)
 
-_NOTE = r" \| Note: [^|]+, limit [0-9]+ [A-Za-z]+(; [^|]+, limit [0-9]+ [A-Za-z]+)*"
+_NOTE = r" \| Note: [^|]+, [A-Za-z]+ limit [0-9]+(; [^|]+, [A-Za-z]+ limit [0-9]+)*"
 _HEAD = r"Source: [^|]+ \| Kind: artifact-content"
 _REFUSED = re.compile(
     _HEAD + r" \| Outcome: refused \| Reason: over-reader-model-limit" + _NOTE
