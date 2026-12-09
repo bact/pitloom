@@ -22,6 +22,7 @@ from dataclasses import dataclass
 import rfc8785
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.untrusted_text import escape_display_controls, escape_lone_surrogates
 from pitloom.messages.config import (
     ConfigPlace,
@@ -57,18 +58,13 @@ _KEY_MAP = {
     "reason": "reason",
 }
 
-#: Provenance ``Method`` values of a field Pitloom made from a file's own format
-#: (the labels of a model, the kind of a model) rather than read from it. A
-#: fragment's value for the same property replaces it.
-GENERATED_METHODS = frozenset({"generated_from_labels", "derived_from_format"})
-
 #: SPDX property of an ``ai_AIPackage`` -> the provenance fields that write it,
 #: as ``pitloom.assemble.spdx3._ai_package`` assigns them. A property is
 #: generated when every one of these fields present is.
 PROVENANCE_PROPERTY_FIELDS = {
     "description": frozenset({"description"}),
     "ai_domain": frozenset({"domain"}),
-    "ai_informationAboutApplication": frozenset({"inputs", "outputs"}),
+    "ai_informationAboutApplication": frozenset({INPUT_KEY, OUTPUT_KEY}),
 }
 
 #: Smallest possible non-empty JCS-encoded JSON object (e.g. ``{"a":""}``),

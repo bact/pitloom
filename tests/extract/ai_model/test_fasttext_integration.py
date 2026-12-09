@@ -23,6 +23,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import detect_ai_model_format
 from pitloom.extract.ai_model.fasttext import read_fasttext
+from tests.extract.ai_model.entry_text import implied, made
 
 # ---------------------------------------------------------------------------
 # Integration tests -- real fastText file (fasttext/sentimentdemo.bin)
@@ -50,7 +51,9 @@ def test_sentiment_demo_format(sentiment_demo_metadata: AiModelMetadata) -> None
 
 def test_sentiment_demo_type_of_model(sentiment_demo_metadata: AiModelMetadata) -> None:
     assert sentiment_demo_metadata.type_of_model == "supervised"
-    assert "args.model" in sentiment_demo_metadata.provenance["type_of_model"]
+    assert sentiment_demo_metadata.provenance["type_of_model"] == made(
+        "sentimentdemo.bin", "args/model", "code-lookup"
+    )
 
 
 def test_sentiment_demo_hyperparameters(
@@ -69,7 +72,7 @@ def test_sentiment_demo_hyperparameters(
     assert hp["bucket"] == 33502
     assert hp["ws"] == 5
     assert any(
-        k.startswith("hyperparameters.") for k in sentiment_demo_metadata.provenance
+        k.startswith("hyperparameter.") for k in sentiment_demo_metadata.provenance
     )
 
 
@@ -78,7 +81,7 @@ def test_sentiment_demo_loss(sentiment_demo_metadata: AiModelMetadata) -> None:
 
 
 def test_sentiment_demo_labels(sentiment_demo_metadata: AiModelMetadata) -> None:
-    assert sentiment_demo_metadata.properties["labels"] == (  # RFC 8785, file order
+    assert sentiment_demo_metadata.properties["label"] == (  # RFC 8785, file order
         '["__label__q","__label__pos","__label__neu","__label__neg"]'
     )
 
@@ -87,7 +90,7 @@ def test_sentiment_demo_outputs(sentiment_demo_metadata: AiModelMetadata) -> Non
     # Supervised model with 4 labels -> outputs[0].shape == [4]
     assert len(sentiment_demo_metadata.outputs) == 1
     assert sentiment_demo_metadata.outputs[0]["shape"] == [4]
-    assert "outputs" in sentiment_demo_metadata.provenance
+    assert "output" in sentiment_demo_metadata.provenance
 
 
 def test_sentiment_demo_no_name_description_version(
@@ -143,7 +146,7 @@ def test_lid_176_hyperparameters(lid_176_metadata: AiModelMetadata) -> None:
     assert hp["neg"] == 5
     assert hp["bucket"] == 2000000
     assert hp["ws"] == 5
-    assert any(k.startswith("hyperparameters.") for k in lid_176_metadata.provenance)
+    assert any(k.startswith("hyperparameter.") for k in lid_176_metadata.provenance)
 
 
 def test_lid_176_loss(lid_176_metadata: AiModelMetadata) -> None:
@@ -151,7 +154,7 @@ def test_lid_176_loss(lid_176_metadata: AiModelMetadata) -> None:
 
 
 def test_lid_176_labels(lid_176_metadata: AiModelMetadata) -> None:
-    labels = json.loads(lid_176_metadata.properties["labels"])
+    labels = json.loads(lid_176_metadata.properties["label"])
     assert len(labels) == 176
     assert "__label__en" in labels
     assert "__label__de" in labels
@@ -186,8 +189,8 @@ def test_sentiment_demo_domain_says_it_is_derived(
         "text classification",
         "natural language processing",
     ]
-    assert sentiment_demo_metadata.provenance["domain"].endswith(
-        "| Field: args.model | Method: derived_from_format"
+    assert sentiment_demo_metadata.provenance["domain"] == implied(
+        "sentimentdemo.bin", "args/model", "format-implied"
     )
 
 
@@ -196,6 +199,6 @@ def test_output_name_is_the_formats_and_says_so(
 ) -> None:
     """The class count is read; the output's name is Pitloom's, from the format."""
     assert sentiment_demo_metadata.outputs[0]["name"] == "label_probabilities"
-    assert sentiment_demo_metadata.provenance["outputs"].endswith(
-        "| Method: derived_from_format"
+    assert sentiment_demo_metadata.provenance["output"] == implied(
+        "sentimentdemo.bin", "dictionary", "format-implied"
     )

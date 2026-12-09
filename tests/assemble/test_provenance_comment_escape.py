@@ -92,14 +92,14 @@ def _lines(sbom: str) -> list[str]:
 
 
 def _comment(sbom: str) -> str:
-    """The one line of the model's old-form provenance entries; every other
-    line is the claim strings' (:data:`CLAIM_COMMENT_PREFIX`)."""
+    """The one line of the model's provenance entries, every one a claim
+    string (:data:`CLAIM_COMMENT_PREFIX`): no old-form line."""
     lines = _lines(sbom)
-    (old,) = [ln for ln in lines if ln.startswith(PROVENANCE_COMMENT_PREFIX)]
+    (line,) = [ln for ln in lines if ln.startswith(CLAIM_COMMENT_PREFIX)]
     # A hostile text never adds a line of its own.
-    assert all(ln == old or ln.startswith(CLAIM_COMMENT_PREFIX) for ln in lines)
-    assert len(lines) <= 2
-    return old
+    assert lines == [line]
+    assert not line.startswith(PROVENANCE_COMMENT_PREFIX + ": ")
+    return line
 
 
 @pytest.mark.parametrize("fmt", _BUILDERS)

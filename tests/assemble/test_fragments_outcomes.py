@@ -37,7 +37,7 @@ _GATED = (
     "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
     "Reason: reader-not-run"
 )
-_NAME = {"name": {"method": "file_name_stem", "source": "Pitloom generator"}}
+_NAME_TECHNIQUE = "file-name-stem"
 _CODE = "fragment-invalid/provenance"
 
 
@@ -141,7 +141,7 @@ def test_a_malformed_list_is_dropped_once_per_fragment(
     graph = json.loads(merged)["@graph"]
     statement = _model_statement(graph)
     assert "source_outcome" not in statement
-    assert statement["legacy"] == _NAME
+    assert statement["field"]["name"]["technique"] == _NAME_TECHNIQUE
     (line,) = lines
     assert line.startswith("Merge: FILE=f.json ELEMENT=https://spdx.org/spdxdocs/")
     assert line.endswith(

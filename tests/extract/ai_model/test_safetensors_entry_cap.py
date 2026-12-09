@@ -25,6 +25,7 @@ import pytest
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests._wheel_models import safetensors_bytes
+from tests.extract.ai_model.entry_text import stated
 
 _KEPT_KEYS = """
 import json, sys
@@ -109,4 +110,6 @@ def test_well_known_keys_sorting_after_the_cap_are_still_read(tmp_path: Path) ->
     keys = [k for k in well_known if k.startswith("modelspec.")]
     fields = ("name", "description", "version", "architecture", "quantization")
     for field, key in zip(fields, keys, strict=True):
-        assert meta.provenance[field].endswith(f"Field: __metadata__.{key}")
+        assert meta.provenance[field] == stated(
+            "m.safetensors", f"#/__metadata__/{key}"
+        )

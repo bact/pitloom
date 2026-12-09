@@ -22,15 +22,15 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_legacy_claim
+from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     json_pointer,
-    model_claim,
     record_key_claims,
+    record_licence_claim,
+    record_model_claim,
 )
 from pitloom.extract.ai_model._stated_text import first_stated_text
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
@@ -164,16 +164,10 @@ def _location(key: str) -> str:
     return "#" + json_pointer(_METADATA, key)
 
 
-def _text(key: str) -> str:
-    """The ``Field`` text of today's entry for *key*."""
-    return f"{_METADATA}.{key}"
-
-
 def _record_key(provenance: dict[str, str], field: str, label: str, key: str) -> None:
     """Record that *field* is read at the ``__metadata__`` key *key* of the
     file *label*."""
-    claim, form = model_claim(field, label, _location(key), _text(key))
-    record_legacy_claim(provenance, claim, form)
+    record_model_claim(provenance, field, label, _location(key))
 
 
 def _originators(
@@ -198,7 +192,8 @@ def _license(
     found = first_stated_text(metadata, _LICENSE_KEYS)
     if found is None:
         return None
-    _record_key(provenance, "license", label, found[0])
+    key = found[0]
+    record_licence_claim(provenance, label, _location(key), f"{_METADATA}.{key}")
     return found[1]
 
 
@@ -218,19 +213,13 @@ def _stated_field(
     return found[1]
 
 
-def _framework(
-    metadata: dict[str, str], label: str, provenance: dict[str, str]
-) -> str | None:
+def _framework(metadata: dict[str, str]) -> str | None:
     """The framework of the first of :data:`_FRAMEWORK_KEYS` that is not
-    blank, a ``format`` token as sibling readers spell it. Its entry stays
-    a string with no claim: the SBOM holds no framework, and the entry goes
-    with the output change of wiring step 3."""
+    blank, a ``format`` token as sibling readers spell it. No entry: the
+    SBOM holds no framework."""
     found = first_stated_text(metadata, _FRAMEWORK_KEYS)
     if found is None:
         return None
-    provenance["framework"] = provenance_segment(
-        provenance_source(label), "Field", _text(found[0])
-    )
     if found[0] == "format":
         return _FORMAT_FRAMEWORKS.get(found[1], found[1])
     return found[1]
@@ -288,7 +277,7 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
 
     # Some Safetensors files record the originating framework under "format"
     # (e.g. "pt" for PyTorch) or "modelspec.implementation".
-    framework = _framework(metadata, label, provenance)
+    framework = _framework(metadata)
 
     # Well-known keys of __metadata__; a blank value reads as absent and
     # gives way to the next key.
@@ -303,7 +292,7 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
     raw = source_metadata(_stable_metadata(metadata))
     properties = dict(raw["raw_metadata"])  # every value is text
     record_key_claims(
-        provenance, "properties", properties, label, location=_location, text=_text
+        provenance, PROPERTY_PREFIX, properties, label, location=_location
     )
 
     # No inputs or outputs: a Safetensors file holds weights, not a model

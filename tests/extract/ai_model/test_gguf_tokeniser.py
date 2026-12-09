@@ -56,7 +56,7 @@ def test_a_gemma_4_sized_tokeniser_is_read_whole(
         ("merges", _MERGES, "STRING"),
     ]:
         assert meta.properties[f"tokenizer.ggml.{key}.length"] == str(length)
-        provenance = meta.provenance[f"properties.tokenizer.ggml.{key}.length"]
+        provenance = meta.provenance[f"property.tokenizer.ggml.{key}.length"]
         assert "Evidence" not in provenance  # walked to its end: measured
         assert meta.raw_metadata[f"tokenizer.ggml.{key}"] == {
             "length": str(length),

@@ -4,16 +4,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A fragment's value for a property Pitloom generated from the model file
-(``Method: generated_from_labels``, ``Method: derived_from_format``) replaces
+(a claim of the technique ``label-summary`` or ``format-implied``) replaces
 it, with one ``INFO:`` and the property's provenance dropped; a value read from
 the file, and every other conflict, keeps the base's with plain field merge's
-``fragment-conflict`` warning.
+``fragment-conflict`` warning. An entry of today's form marks no value as
+generated, whatever its ``Method`` word.
 
 See also: tests/assemble/test_fragments_model_names.py (the same for a name)
 tests/assemble/test_fragments_generated_provenance.py (what the readers
 write, equivalent values, odd provenance shapes) and
 tests/assemble/test_fragments_generated_v2.py (what happens to the base's and
-the fragments' provenance Annotations, read through both statement versions).
+the fragments' provenance Annotations).
 """
 
 # pylint: disable=missing-function-docstring
@@ -31,9 +32,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_generated import _agreed
 from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core import claim as cm
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.config import FragmentConfig
-from pitloom.core.provenance import GENERATED_METHODS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
 from tests.provenance_helpers import statement_entries
@@ -43,31 +45,59 @@ _MODEL = f"{_NS}#M"
 _READ = "Source: m.crfsuite | Field: doc_string"
 
 
-#: The version of the ``fields`` statements the tests write by hand
-#: (set per test by :func:`_statement_version`): version 1 holds the old
-#: entries under ``fields``, version 2 under ``legacy``.
-_FORM = {"version": 2}
+#: Technique -> the method class and the basis of its claim; any other
+#: technique is one of a value Pitloom composed.
+_FACETS: dict[str, tuple[cm.MethodClass, cm.Basis]] = {
+    "packed-version": (cm.DERIVED, cm.MEASURED)
+}
 
 
-@pytest.fixture(autouse=True, params=[1, 2], ids=["fields-1", "fields-2"])
-def _statement_version(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Run each test with the base's and the fragments' provenance
-    Annotations in both versions of the ``fields`` statement."""
-    monkeypatch.setitem(_FORM, "version", request.param)
+def _claim(name: str, technique: str) -> cm.Claim:
+    """The claim that Pitloom made the field *name* by *technique*."""
+    method, basis = _FACETS.get(technique, (cm.SYNTHESIZED, cm.INFERRED))
+    kind: cm.SourceKind = cm.KIND_ARTIFACT_CONTENT
+    if technique == "file-name-stem":
+        kind = cm.KIND_ARTIFACT_NAME
+    return cm.Claim(
+        field=name,
+        source=cm.SourceRef(label="m", kind=kind),
+        asserter=cm.SBOM_TOOL,
+        method=method,
+        technique=technique,
+        basis=basis,
+    )
 
 
 def _statement(fields: dict[str, str | None]) -> str:
-    entries = {
-        name: ({"method": method} if method else {"source": "m"})
-        for name, method in fields.items()
+    """A ``fields`` statement: a claim for each field given a technique, an
+    entry of today's form (a plain read) for each given ``None``."""
+    body: dict[str, Any] = {"kind": "fields", "schema": FIELDS_SCHEMA_V2}
+    claims = {
+        name: cm.claim_record(_claim(name, technique))
+        for name, technique in fields.items()
+        if technique
     }
-    if _FORM["version"] == 1:
-        return json.dumps(
-            {"fields": entries, "kind": "fields", "schema": FIELDS_SCHEMA_V1}
-        )
-    return json.dumps({"legacy": entries, "kind": "fields", "schema": FIELDS_SCHEMA_V2})
+    read = {
+        name: {"source": "m"} for name, technique in fields.items() if not technique
+    }
+    if claims:
+        body["field"] = claims
+    if read:
+        body["legacy"] = read
+    return json.dumps(body)
+
+
+def _comment(fields: dict[str, str | None]) -> str:
+    """The provenance lines of the same entries: today's form on the first
+    line, the claims on the ``/2`` line."""
+    read = [f"{n}: Source: m | Field: {n}" for n, t in fields.items() if not t]
+    claims = [f"{n}: {cm.claim_string(_claim(n, t))}" for n, t in fields.items() if t]
+    lines = []
+    if read:
+        lines.append("Metadata provenance: " + "; ".join(read))
+    if claims:
+        lines.append("Metadata provenance/2: " + "; ".join(claims))
+    return "\n".join(lines)
 
 
 def _creation_info() -> spdx3.CreationInfo:
@@ -87,8 +117,9 @@ def _base(
     name: str | None = "m",
 ) -> Spdx3JsonExporter:
     """A base document with model ``M``: *description*, domain ``d0``, an
-    ``outputs`` text, and provenance of the fields in *methods* in its comment
-    and in one Annotation (each when asked for)."""
+    ``outputs`` text, and provenance of the fields in *methods* (field ->
+    the technique of its claim, ``None``: a plain read in today's form) in
+    its comment and in one Annotation (each when asked for)."""
     ci = _creation_info()
     exporter = Spdx3JsonExporter()
     exporter.add_document(spdx3.SpdxDocument(spdxId=_NS, creationInfo=ci))
@@ -102,11 +133,8 @@ def _base(
     )
     if name is not None:
         model.name = name
-    if comment:
-        parts = [
-            f"{name}: {_provenance(name, method)}" for name, method in methods.items()
-        ]
-        model.comment = "Metadata provenance: " + "; ".join(parts)
+    if comment and methods:
+        model.comment = _comment(methods)
     exporter.add_package(model)
     if annotation:
         exporter.add_annotation(
@@ -120,10 +148,6 @@ def _base(
             )
         )
     return exporter
-
-
-def _provenance(name: str, method: str | None) -> str:
-    return f"Source: m | Method: {method}" if method else f"Source: m | Field: {name}"
 
 
 def _merge(
@@ -174,13 +198,11 @@ def _provenance_fields(
 ) -> set[str]:
     """The fields the model's comment and ``fields`` Annotations give
     provenance for."""
-    comment = model.get("comment", "")
-    found = {
-        part.split(": ", 1)[0]
-        for line in comment.split("\n")
-        for part in line.removeprefix("Metadata provenance: ").split("; ")
-        if ": " in part
-    }
+    found: set[str] = set()
+    for line in model.get("comment", "").split("\n"):
+        if line.startswith("Metadata provenance"):
+            parts = line.split(": ", 1)[1].split("; ")
+            found |= {part.split(": ", 1)[0] for part in parts if ": " in part}
     for annotation in annotations:
         found |= set(statement_entries(json.loads(annotation["statement"])))
     return found
@@ -195,7 +217,7 @@ def test_either_provenance_form_says_the_value_is_generated(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, form: str
 ) -> None:
     base = _base(
-        {"description": "generated_from_labels"},
+        {"description": "label-summary"},
         comment=form == "comment",
         annotation=form == "annotation",
     )
@@ -208,14 +230,14 @@ def test_either_provenance_form_says_the_value_is_generated(
     [
         # Read from the file, not generated: the base's value stays.
         ({"description": None}, "curated", [logging.WARNING], "generated"),
-        ({"description": "semver_bit_packed"}, "c", [logging.WARNING], "generated"),
+        ({"description": "packed-version"}, "c", [logging.WARNING], "generated"),
         # A generated value the fragment does not state, or states alike.
-        ({"description": "generated_from_labels"}, None, [], "generated"),
-        ({"description": "generated_from_labels"}, "generated", [], "generated"),
+        ({"description": "label-summary"}, None, [], "generated"),
+        ({"description": "label-summary"}, "generated", [], "generated"),
         # No provenance for it at all.
         ({"framework": None}, "curated", [logging.WARNING], "generated"),
         # The one case that replaces it.
-        ({"description": "generated_from_labels"}, "c", [logging.INFO], "c"),
+        ({"description": "label-summary"}, "c", [logging.INFO], "c"),
     ],
     ids=["read", "other-method", "silent", "equal", "no-provenance", "replaced"],
 )
@@ -260,7 +282,7 @@ def test_an_annotation_that_is_no_provenance_is_ignored(
 ) -> None:
     """Another Annotation of the model, or a damaged one, neither stops nor
     fakes the generated mark the comment gives."""
-    base = _base({"description": "generated_from_labels"})
+    base = _base({"description": "label-summary"})
     base.add_annotation(
         spdx3.Annotation(
             spdxId=f"{_NS}#Annotation-1",
@@ -287,6 +309,7 @@ def test_a_stray_part_and_another_models_annotation_are_ignored(
     model.comment = (
         "Metadata provenance: stray; " + str(model.comment).split(": ", 1)[1]
     )
+    assert "\n" not in model.comment  # one line, of today's form
     base.add_annotation(
         spdx3.Annotation(
             spdxId=f"{_NS}#Annotation-9",
@@ -294,7 +317,7 @@ def test_a_stray_part_and_another_models_annotation_are_ignored(
             annotationType=spdx3.AnnotationType.other,
             contentType="application/json",
             subject=f"{_NS}#A",
-            statement=_statement({"description": "generated_from_labels"}),
+            statement=_statement({"description": "label-summary"}),
         )
     )
     model_json, records, _ = _merge(tmp_path, caplog, base, [{"description": "x"}])
@@ -311,7 +334,7 @@ def test_a_renamed_model_loses_its_generated_provenance_too(
     """A fragment that renames the model and gives a description: the rename
     rebuilds the model's comment, and must not bring the dropped entry back."""
     base = _base(
-        {"description": "generated_from_labels", "name": "file_name_stem"},
+        {"description": "label-summary", "name": "file-name-stem"},
         comment=form != "annotation",
         annotation=form != "comment",
     )
@@ -336,7 +359,7 @@ def test_the_same_value_in_another_spelling_replaces_nothing(
     caplog: pytest.LogCaptureFixture,
     fields: dict[str, Any],
 ) -> None:
-    base = _base({"domain": "derived_from_format", "outputs": "derived_from_format"})
+    base = _base({"domain": "format-implied", "output": "format-implied"})
     model = next(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
@@ -347,7 +370,7 @@ def test_the_same_value_in_another_spelling_replaces_nothing(
     assert logging.INFO not in _levels(records)
     assert merged["ai_domain"] == ["a", "b"]
     assert merged["ai_informationAboutApplication"] == '{"outputs":["x"],"inputs":[1]}'
-    assert _provenance_fields(merged, annotations) >= {"domain", "outputs"}
+    assert _provenance_fields(merged, annotations) >= {"domain", "output"}
 
 
 def test_an_empty_generated_value_is_filled_without_a_replacement_notice(
@@ -355,7 +378,7 @@ def test_an_empty_generated_value_is_filled_without_a_replacement_notice(
 ) -> None:
     """Nothing was generated for an empty value: the fragment's is taken like
     any fragment value for an empty field, and the mark of it goes."""
-    base = _base({"description": "generated_from_labels"}, description="")
+    base = _base({"description": "label-summary"}, description="")
     model, records, annotations = _merge(
         tmp_path, caplog, base, [{"description": "curated"}]
     )
@@ -369,7 +392,7 @@ def test_a_base_model_with_no_name_loses_its_generated_provenance_too(
 ) -> None:
     """The name is no condition: the fragment's name fills the empty one, as
     before, and the generated value is replaced like any other."""
-    base = _base({"description": "generated_from_labels"}, name=None)
+    base = _base({"description": "label-summary"}, name=None)
     model, records, annotations = _merge(
         tmp_path,
         caplog,
@@ -385,11 +408,11 @@ def test_a_base_model_with_no_name_loses_its_generated_provenance_too(
 @pytest.mark.parametrize(
     ("sources", "agreed"),
     [
-        ([{"a": "generated_from_labels"}, {"a": "derived_from_format"}], True),
-        ([{"a": "generated_from_labels"}, {"a": None}], False),
-        ([{"a": None}, {"a": "generated_from_labels"}], False),
-        ([{"a": "generated_from_labels"}, {"b": None}], True),
-        ([{"a": "other"}, {"a": "generated_from_labels"}], False),
+        ([{"a": "label-summary"}, {"a": "format-implied"}], True),
+        ([{"a": "label-summary"}, {"a": None}], False),
+        ([{"a": None}, {"a": "label-summary"}], False),
+        ([{"a": "label-summary"}, {"b": None}], True),
+        ([{"a": "other"}, {"a": "label-summary"}], False),
     ],
     ids=["both-generated", "read-after", "read-before", "other-field", "other-method"],
 )
@@ -399,7 +422,7 @@ def test_sources_that_disagree_read_a_field_as_not_generated_in_any_order(
     """The Annotations come from a set: a field they disagree on must not
     depend on which is read last."""
     for order in (sources, sources[::-1]):
-        assert (_agreed(order).get("a") in GENERATED_METHODS) is agreed
+        assert (_agreed(order).get("a") in GENERATED_TECHNIQUES) is agreed
 
 
 def test_two_annotations_that_disagree_give_the_same_result_every_time(
@@ -407,7 +430,7 @@ def test_two_annotations_that_disagree_give_the_same_result_every_time(
 ) -> None:
     results = set()
     for n in range(12):
-        base = _base({"description": "generated_from_labels"})
+        base = _base({"description": "label-summary"})
         base.add_annotation(
             spdx3.Annotation(
                 spdxId=f"{_NS}#Annotation-x{n}",
@@ -429,7 +452,7 @@ def test_a_second_fragment_conflicts_with_the_first(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Once a fragment's value stands, the base's value is no longer generated."""
-    base = _base({"description": "generated_from_labels"})
+    base = _base({"description": "label-summary"})
     model, records, _ = _merge(
         tmp_path, caplog, base, [{"description": "one"}, {"description": "two"}]
     )
@@ -441,7 +464,7 @@ def test_a_second_fragment_conflicts_with_the_first(
 def test_a_generated_domain_is_replaced_not_unioned(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    base = _base({"domain": "derived_from_format", "framework": None})
+    base = _base({"domain": "format-implied", "framework": None})
     model, records, annotations = _merge(
         tmp_path, caplog, base, [{"ai_domain": ["curated"]}]
     )
@@ -462,10 +485,10 @@ def test_a_read_domain_is_unioned_as_before(
 @pytest.mark.parametrize(
     ("methods", "replaced"),
     [
-        ({"outputs": "derived_from_format"}, True),
-        ({"outputs": "derived_from_format", "inputs": "derived_from_format"}, True),
-        ({"outputs": "derived_from_format", "inputs": None}, False),
-        ({"outputs": None, "inputs": "derived_from_format"}, False),
+        ({"output": "format-implied"}, True),
+        ({"output": "format-implied", "input": "format-implied"}, True),
+        ({"output": "format-implied", "input": None}, False),
+        ({"output": None, "input": "format-implied"}, False),
     ],
     ids=["outputs-generated", "both-generated", "inputs-read", "outputs-read"],
 )
@@ -506,9 +529,7 @@ def test_an_empty_fragment_value_replaces_nothing(
     fields: dict[str, Any],
     levels: list[int],
 ) -> None:
-    base = _base(
-        {"description": "generated_from_labels", "domain": "derived_from_format"}
-    )
+    base = _base({"description": "label-summary", "domain": "format-implied"})
     model, records, _ = _merge(tmp_path, caplog, base, [fields])
     assert model["description"] == "generated"
     assert model["ai_domain"] == (["curated"] if levels else ["d0"])
@@ -518,9 +539,7 @@ def test_an_empty_fragment_value_replaces_nothing(
 def test_two_properties_in_one_fold_give_one_info_each_in_a_fixed_order(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    base = _base(
-        {"description": "generated_from_labels", "domain": "derived_from_format"}
-    )
+    base = _base({"description": "label-summary", "domain": "format-implied"})
     model, records, annotations = _merge(
         tmp_path, caplog, base, [{"description": "c", "ai_domain": ["c"]}]
     )
@@ -529,3 +548,35 @@ def test_two_properties_in_one_fold_give_one_info_each_in_a_fixed_order(
     assert ": ai_domain generated from the model" in records[0][1]
     assert ": description generated from the model" in records[1][1]
     assert not _provenance_fields(model, annotations) & {"description", "domain"}
+
+
+@pytest.mark.parametrize("schema", [FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2])
+def test_an_entry_of_todays_form_marks_no_value_as_generated(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, schema: str
+) -> None:
+    """The word a release before the claim form wrote for a generated value
+    is not read: the base's value stays, as any value read from the file."""
+    entries = {"description": {"method": "generated_from_labels", "source": "m"}}
+    key = "fields" if schema == FIELDS_SCHEMA_V1 else "legacy"
+    base = _base({}, comment=False, annotation=False)
+    model = next(
+        o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
+    )
+    model.comment = (
+        "Metadata provenance: description: Source: m | Method: generated_from_labels"
+    )
+    base.add_annotation(
+        spdx3.Annotation(
+            spdxId=f"{_NS}#Annotation-0",
+            creationInfo=_creation_info(),
+            annotationType=spdx3.AnnotationType.other,
+            contentType="application/json",
+            subject=_MODEL,
+            statement=json.dumps({key: entries, "kind": "fields", "schema": schema}),
+        )
+    )
+    merged, records, _ = _merge(tmp_path, caplog, base, [{"description": "curated"}])
+    assert (merged["description"], _levels(records)) == (
+        "generated",
+        [logging.WARNING],
+    )

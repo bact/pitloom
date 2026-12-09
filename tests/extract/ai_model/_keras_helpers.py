@@ -22,9 +22,15 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.keras import read_keras
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.zip_builders import dated_zip
 
-SOURCE = "Source: m.keras | Field: "
+
+def at(location: str | None) -> str:
+    """The entry of a value ``m.keras`` states at *location*."""
+    return stated("m.keras", location)
+
+
 META = {"keras_version": "3.5.0", "date_saved": "2026-01-01@00:00:00"}
 MODEL = {"class_name": "Sequential", "config": {"name": "m", "units": 2}}
 ADAM = {

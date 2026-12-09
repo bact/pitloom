@@ -14,7 +14,9 @@ See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-
 `scripts/content_sweep/` (the tool),
 `tests/scripts/test_content_sweep*.py`,
 [content-facts-sweep-flip.md](content-facts-sweep-flip.md) (the reading of
-the claim form, and the run of PR 2.3b).
+the claim form, and the run of PR 2.3b),
+[project-metadata-sweep.md](project-metadata-sweep.md) (`--project`),
+[remote-routes-sweep.md](remote-routes-sweep.md) (`--remote`).
 
 **Status:** built (pull request 2.1 of the plan; `--network`, which reaches
 W5 and W9, added after). It changes no behaviour of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,
@@ -26,6 +28,11 @@ each form apart (`fields`, `field`, `legacy`, `comment`, `comment/2`);
 a repeated key by its `INDEX`;
 stdout `CHANGE=entry-lost|entry-changed|entry-added ...`, exit 0, 1 or 2
 (wiring step 3; tests: `tests/scripts/test_content_sweep_entries.py`).
+`scripts/content_sweep/_cs_entry_classes.py OUT` puts those moves of one
+key together and names each by a class of the model readers' output
+change (`claim-form`, `claim-form-contained`, `claim-form-stem-name`,
+`container-named`, `dropped-ruled`), else `unexplained` (exit 1); its run:
+[output-change.md](../design/provenance-taxonomy/wiring-step-3/output-change.md).
 
 ## What it is for
 

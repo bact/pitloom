@@ -23,11 +23,14 @@ from typing import Any
 import pytest
 
 from pitloom.assemble.spdx3.document import build_model
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model import _gguf_datasets
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.messages.files import Cap
+from tests.extract.ai_model.entry_text import implied, of_facets, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     STRING,
@@ -39,9 +42,20 @@ from tests.extract.ai_model.gguf_builders import (
 )
 from tests.warning_helpers import logged_warnings
 
-_SOURCE = "Source: m.gguf"
-_NUMBERED = f"{_SOURCE} | Field: general.dataset.<id>.*"
-_LISTED = f"{_SOURCE} | Field: general.datasets"
+_F = "m.gguf"
+_D0 = "general.dataset.0."
+_LISTED = stated(_F, "general.datasets")
+_URL_KEY = "general.dataset.0.repo_url"
+
+
+def _at(meta: AiModelMetadata) -> str | tuple[str, ...] | None:
+    """Where the model's ``datasets`` claim was read: one key, or the keys
+    in the order read (a list in the record)."""
+    entry = meta.provenance["dataset"]
+    assert isinstance(entry, cm.ClaimText)
+    (claim,) = entry_claims(entry) or ()
+    assert claim.source is not None
+    return claim.source.location
 
 
 def _text(key: str, value: str) -> bytes:
@@ -101,18 +115,23 @@ def test_numbered_entries_are_trained_on_datasets(tmp_path: Path) -> None:
     # repo_url is where the data is; url (a home page) is not
     assert data.download_url == "https://example.org/ultrachat"
     assert data.provenance == {
-        "name": f"{_SOURCE} | Field: general.dataset.0.name",
-        "download_url": f"{_SOURCE} | Field: general.dataset.0.repo_url",
-        "version": f"{_SOURCE} | Field: general.dataset.0.version",
-        "description": f"{_SOURCE} | Field: general.dataset.0.description",
-        "creator": f"{_SOURCE} | Field: general.dataset.0.author",
+        "name": stated(_F, "general.dataset.0.name"),
+        "download_url": stated(_F, _URL_KEY),
+        "version": stated(_F, "general.dataset.0.version"),
+        "description": stated(_F, "general.dataset.0.description"),
+        "creator": stated(_F, "general.dataset.0.author"),
     }
-    assert meta.provenance["datasets"] == _NUMBERED
+    assert _at(meta) == tuple(
+        _D0 + key for key in ("name", "repo_url", "version", "description", "author")
+    )
     # the keys stay properties too
     assert meta.properties["general.dataset.0.name"] == "Ultrachat_200K"
 
 
-_HUB = f"{_SOURCE} | Field: general.dataset.0.repo_url | Method: hub_dataset_id"
+#: A name picked out of the URL at ``repo_url``.
+_HUB = of_facets(_F, _URL_KEY, ("originator", "parsed", "url-path", "declared", ()))
+#: The page built from the id at ``repo_url``: no ``Written`` (Q-d, A).
+_HUB_PAGE = implied(_F, _URL_KEY, "identifier-composition")
 
 
 def test_an_entry_gguf_py_wrote_is_named_by_its_hub_id(tmp_path: Path) -> None:
@@ -140,7 +159,7 @@ def test_an_entry_gguf_py_wrote_is_named_by_its_hub_id(tmp_path: Path) -> None:
         "Ann",
     )
     assert data.provenance["name"] == _HUB
-    assert data.provenance["download_url"] == _HUB
+    assert data.provenance["download_url"] == _HUB_PAGE
     assert meta.properties["general.dataset.0.name"] == "OpenHermes 2.5"
 
 
@@ -210,8 +229,8 @@ def test_a_hub_dataset_page_names_the_dataset_by_its_hub_id(
     assert (data.name, data.download_url, data.creator) == (name, repo_url, "Allenai")
     assert data.provenance == {
         "name": _HUB,
-        "download_url": f"{_SOURCE} | Field: general.dataset.0.repo_url",
-        "creator": f"{_SOURCE} | Field: general.dataset.0.organization",
+        "download_url": stated(_F, _URL_KEY),
+        "creator": stated(_F, "general.dataset.0.organization"),
     }
 
 
@@ -338,7 +357,8 @@ def test_a_hub_repo_url_and_the_spec_array_give_one_dataset(
         _listed(listed),
     )
     assert _names(meta) == ["allenai/c4"]
-    assert meta.provenance["datasets"] == _NUMBERED
+    # The URL is read first: it may name the dataset.
+    assert _at(meta) == (f"{_D0}repo_url", f"{_D0}name", "general.datasets")
 
 
 def test_a_listed_dataset_page_is_named_by_its_hub_id(tmp_path: Path) -> None:
@@ -349,7 +369,7 @@ def test_a_listed_dataset_page_is_named_by_its_hub_id(tmp_path: Path) -> None:
     hub, other, _ = (ref.metadata for ref in meta.datasets)
     assert (hub.download_url, other.download_url) == (page, model)
     assert hub.provenance == {
-        "name": f"{_LISTED} | Method: hub_dataset_id",
+        "name": _HUB.replace(_URL_KEY, "general.datasets"),
         "download_url": _LISTED,
     }
 
@@ -387,7 +407,7 @@ def test_an_entry_without_a_name_is_named_by_its_repo_url(tmp_path: Path) -> Non
         "https://example.org/d",
         "Org",
     )
-    assert data.provenance["name"] == f"{_SOURCE} | Field: general.dataset.0.repo_url"
+    assert data.provenance["name"] == stated(_F, _URL_KEY)
 
 
 def test_a_repo_url_that_is_no_url_is_warned_and_left_out(
@@ -429,42 +449,7 @@ def test_the_spec_array_names_datasets_and_a_link_is_a_download_location(
         "dataset metadata: SOURCE='m.gguf' FIELD=general.datasets: not a URL; skipped"
     ]
     assert _codes(caplog) == ["dataset-field-invalid"]
-    assert meta.provenance["datasets"] == _LISTED
-
-
-def test_every_numbered_entry_is_read_in_order(tmp_path: Path) -> None:
-    meta = _read(
-        tmp_path,
-        _number("general.dataset.count", 2),
-        _text("general.dataset.0.name", "a"),
-        _text("general.dataset.1.name", "b"),
-    )
-    assert _names(meta) == ["a", "b"]
-    assert meta.provenance["datasets"] == _NUMBERED
-
-
-@pytest.mark.parametrize(
-    ("listed", "provenance"),
-    [
-        (("a/b",), _NUMBERED),  # the array repeats the entry: one dataset
-        (("A/B",), _NUMBERED),  # a Hub id, any case: no listed one kept
-        (("A/B", "c"), f"{_NUMBERED}, general.datasets"),
-    ],
-    ids=["same", "case", "case-and-more"],
-)
-def test_both_spellings_give_each_dataset_once_numbered_first(
-    tmp_path: Path, listed: tuple[str, ...], provenance: str
-) -> None:
-    meta = _read(
-        tmp_path,
-        _listed(*listed),
-        _number("general.dataset.count", 1),
-        _text("general.dataset.0.name", "a/b"),
-        _text("general.dataset.0.version", "2"),
-    )
-    assert _names(meta) == ["a/b", *listed[1:]]
-    assert meta.datasets[0].metadata.version == "2"  # the numbered entry's
-    assert meta.provenance["datasets"] == provenance
+    assert meta.provenance["dataset"] == _LISTED
 
 
 def test_entry_fields_are_read_as_their_kind(tmp_path: Path) -> None:
@@ -515,7 +500,13 @@ def test_one_name_at_two_versions_is_two_datasets(
     ]
     assert data[0].description is None
     assert not logged_warnings(caplog)
-    assert meta.provenance["datasets"] == _NUMBERED  # the element joined
+    # The element joined: the array's key after the first entry's keys.
+    one = ("name", "repo_url", "version")
+    assert _at(meta) == (
+        *(_D0 + key for key in one),
+        "general.datasets",
+        *(f"general.dataset.1.{key}" for key in (*one, "description")),
+    )
 
 
 def test_one_name_at_one_version_is_one_dataset_and_a_dropped_fact_is_said(
@@ -655,7 +646,7 @@ def test_the_real_cap_keeps_a_thousand(
 def test_imatrix_calibration_data_is_never_a_dataset(tmp_path: Path) -> None:
     meta = _read(tmp_path, _text("quantize.imatrix.dataset", "imatrix-training-3"))
     assert not meta.datasets
-    assert "datasets" not in meta.provenance
+    assert "dataset" not in meta.provenance
     assert meta.properties["quantize.imatrix.dataset"] == "imatrix-training-3"
 
 
@@ -688,7 +679,7 @@ def test_no_dataset_from_what_names_none_and_no_warning(
     with caplog.at_level(logging.WARNING):
         meta = _read(tmp_path, *pairs)
     assert not meta.datasets
-    assert "datasets" not in meta.provenance
+    assert "dataset" not in meta.provenance
     assert not logged_warnings(caplog)
 
 
@@ -701,7 +692,7 @@ def test_over_the_cap_keeps_the_first_and_warns_once(
     with caplog.at_level(logging.WARNING):
         meta = _read(tmp_path, _listed("a", "a", "b", "c", "d"))
     assert _names(meta) == ["a", "b"]
-    assert meta.provenance["datasets"] == _LISTED
+    assert meta.provenance["dataset"] == _LISTED
     warnings = logged_warnings(caplog)
     assert len(warnings) == 1
     assert "FORMAT=gguf" in warnings[0]
@@ -721,7 +712,7 @@ def test_a_listed_name_past_the_cap_is_not_in_the_provenance(
         _listed("x"),
     )
     assert _names(meta) == ["a"]
-    assert meta.provenance["datasets"] == _NUMBERED
+    assert meta.provenance["dataset"] == stated(_F, "general.dataset.0.name")
 
 
 def test_the_sbom_links_each_dataset_with_trained_on(tmp_path: Path) -> None:

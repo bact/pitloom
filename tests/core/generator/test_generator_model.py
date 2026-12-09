@@ -42,7 +42,7 @@ def test_assembler_ai_model_with_inputs_outputs() -> None:
         inputs=[{"name": "x"}],
         outputs=[{"name": "linear"}],
         hyperparameters={"trainable": True},
-        provenance={"inputs": "Source: model.pt2 | Field: models/model.json"},
+        provenance={"input": "Source: model.pt2 | Field: models/model.json"},
     )
     doc = DocumentModel(
         project=project, creation_metadata=CreationMetadata(), ai_models=[ai_model]
@@ -60,7 +60,7 @@ def test_assembler_ai_model_with_inputs_outputs() -> None:
     assert pkg["ai_typeOfModel"] == ["linear regression"]
 
     assert pkg["ai_informationAboutApplication"] == (  # RFC 8785
-        '{"inputs":[{"name":"x"}],"outputs":[{"name":"linear"}]}'
+        '{"input":[{"name":"x"}],"output":[{"name":"linear"}]}'
     )
 
     hp = pkg["ai_hyperparameter"]
