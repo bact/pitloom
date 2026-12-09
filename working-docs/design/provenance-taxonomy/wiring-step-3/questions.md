@@ -407,6 +407,24 @@ consumer parsing that property breaks; no backward compatibility is
 owed. Built in PR 3.3 (717): one constant each
 (`core/model_keys.py`) serves the record and the provenance key.
 
+## Still open
+
+- **OP9. Where in the project a model file sits** (raised 2026-12-09,
+  found by manual check 3). A model found inside an archive is named by
+  its path inside it, with the archive as `Container` (PR 717): `Source:
+  demo/tiny.safetensors | Kind: artifact-content | ... | Container:
+  demo-0.1-py2.py3-none-any.whl`. The same model found in the project
+  directory (`embed-wheel --project-dir`) is named by its
+  file name alone, with no `Container`: `Source: tiny.safetensors |
+  Kind: artifact-content | ...`. So its provenance does not say where in
+  the project the file sits; this was so before PR 717 too. Options, no
+  pick: A. keep the bare file name; B. the project-relative
+  `distribution_path` (`demo/tiny.safetensors`, the name inside the
+  built package); C. the `physical_path` relative to the project
+  (`src/demo/tiny.safetensors` for a `src/` layout). Check 3 and
+  `tests/assemble/test_model_route_provenance.py` pin A today; a ruling
+  for B or C changes both.
+
 ## Not checked
 
 - The 26 dropped entries: whether any consumer reads them (the owner's

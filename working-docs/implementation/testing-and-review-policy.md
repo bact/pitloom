@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-11-16
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -166,6 +166,12 @@ tests (the 20 s build-timeout tests, the subprocess ones) then fail from
 load, not from the change. [ci-test-speed.md](ci-test-speed.md) measured
 4 workers at 63-72 s for the suite and 10 workers at 46.5 s: more
 workers buy little.
+
+In a worktree, run pytest with an absolute `PYTHONPATH`
+(`PYTHONPATH="$PWD/src"`). A test that starts `python -m pitloom` in a
+child process from another folder resolves a relative one there and can
+import another checkout's install: on 2026-12-09 six such tests passed
+locally that way and failed on CI.
 
 ## Pre-release review
 
