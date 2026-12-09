@@ -130,6 +130,17 @@ With no code:
 - An entry of `legacy` is any object.
 - An `asked` text of a run record is any string of its length; the
   check also refuses one that is not printable.
+- A `pattern` ends in `$`: Python's `jsonschema` (4.26.0, measured) lets
+  `$` match before a final line feed, so a source outcome string ending
+  in LF passes it where the code's `fullmatch` refuses it; an ECMA-262
+  validator refuses it, as JSON Schema asks.
+- Stricter than the merge: `run_record_is_valid` accepts a run record
+  with no `schema` key (measured); the schema refuses it.
+- Neither the model's check nor the schema refuses an `agrees` entry
+  whose asserter and basis are no allowed pair (measured: an `ai-agent`
+  entry with basis `measured`): a finding for the claim model, listed
+  as P13 in
+  [deferred.md](../design/provenance-taxonomy/wiring-step-9/deferred.md).
 - Narrower than the reader: an empty `resolution` or `expansion` list
   is refused; `1.0` is an integer to JSON Schema.
 
