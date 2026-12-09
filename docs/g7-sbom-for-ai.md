@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -118,7 +118,7 @@ The three build backends give the same result for the same project.
 - **A model's inputs and outputs are only what its format states or implies.**
   ONNX, Keras, HDF5 and PT2 state a signature. A fastText or CRFsuite model has a
   fixed kind of output (label probabilities, a label sequence), which Pitloom
-  names itself; its provenance says `derived_from_format`. Safetensors and NumPy
+  names itself; its provenance says `format-implied`. Safetensors and NumPy
   hold weights and arrays, which are not inputs, so none is written.
 - **A producer is a generic agent**, not a person or an organisation, because a
   name does not say which. A Hugging Face owner is the repository owner, recorded

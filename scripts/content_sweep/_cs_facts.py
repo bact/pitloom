@@ -172,6 +172,7 @@ def element_values(
 def _targets(key: str, values: dict[str, tuple[str, str]]) -> list[tuple[str, str]]:
     """The ``(field, kind)`` pairs a provenance entry named *key* is about
     (none: it is not a content fact)."""
+    key = k.fact_field(key)
     if key == k.PROV_DIGEST_KEY:
         names = [n for n, (kind, _) in values.items() if kind == k.DIGEST]
         return [(n, k.DIGEST) for n in names] or [(k.DIGEST_PROPERTY, k.DIGEST)]

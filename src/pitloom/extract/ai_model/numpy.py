@@ -28,7 +28,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm
+from pitloom.core.model_keys import property_key
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
@@ -113,8 +113,8 @@ def _read_npy_version(model_path: Path) -> tuple[int, int]:
 def _read_npy_metadata(
     model_path: Path,
 ) -> tuple[str, dict[str, str], dict[str, str]]:
-    """Helper to read .npy format metadata. The ``format_version`` entry
-    is a string with no claim: the SBOM holds no format version."""
+    """Helper to read .npy format metadata. The format version has no
+    entry: the SBOM holds no format version."""
     # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
@@ -126,20 +126,10 @@ def _read_npy_metadata(
     encoding = _NPY_HEADER_ENCODING.get(major, "utf-8")
     properties = {"header_encoding": encoding}
     label = model_path.name
-    provenance = {
-        "format_version": provenance_segment(
-            provenance_source(label),
-            "Field",
-            ".npy format header version (bytes 6-7)",
-        )
-    }
+    provenance: dict[str, str] = {}
     # The encoding is not stored: the format version's major number implies it.
     record_looked_up(
-        provenance,
-        "properties.header_encoding",
-        label,
-        "header/version[bytes 6-7]",
-        LegacyForm(field=".npy header encoding (from format version)"),
+        provenance, property_key("header_encoding"), label, "header/version[bytes 6-7]"
     )
     # mmap_mode='r' reads shape/dtype from header without loading full tensor
     arr = np.load(str(model_path), mmap_mode="r", allow_pickle=False)
@@ -147,9 +137,7 @@ def _read_npy_metadata(
     properties["array_shape"] = "x".join(map(str, arr.shape)) or "scalar"
     properties["array_dtype"] = str(arr.dtype)
     for key, location in _NPY_HEADER_KEYS.items():
-        record_model_claim(
-            provenance, f"properties.{key}", label, location, ".npy header"
-        )
+        record_model_claim(provenance, property_key(key), label, location)
     # np.memmap has no close() of its own -- drop the only reference now
     # that shape/dtype are copied out, so the mapped file handle is
     # released deterministically here rather than implicitly whenever the
@@ -224,10 +212,9 @@ def _read_npz_metadata(
     # Counted by Pitloom; no location: what is counted is told by the field.
     record_measured_claim(
         provenance,
-        "properties.array_count",
+        property_key("array_count"),
         content_source(model_path.name),
         TECHNIQUE_ELEMENT_COUNT,
-        LegacyForm(field=".npz archive members"),
     )
 
     return properties, provenance
@@ -322,8 +309,8 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             f"Failed to read NumPy file {quote_source(model_path)}: {exc}"
         ) from exc
 
-    # No claim: the type is a constant of the format, not a value observed
-    # in the file.
+    # An entry of today's form, no claim: the type is a constant of the
+    # format, not a value observed in the file.
     provenance["type_of_model"] = provenance_segment(
         provenance_source(model_path.name), "Field", "format type"
     )

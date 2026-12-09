@@ -48,9 +48,10 @@ entries does not depend on the order of the files, the budget or the
 installed libraries.
 
 The format-only entry has exactly this: an `ai_AIPackage` whose
-`name` is the model file's stem (`comment` entry `name: Source: Pitloom
-generator | Method: file_name_stem`), no `ai_*` property and no `comment`
-entry `Source: <model file> | Field: ...` (a read model has such entries),
+`name` is the model file's stem (its claim `name: Source: <model file> |
+Kind: artifact-name | ... | Technique: file-name-stem | ...`), no `ai_*`
+property and no claim `Source: <model file> | Kind: artifact-content |
+...` (a read model has such claims; a source outcome is no claim),
 a `contains` relationship to the model's `software_File`, and that file's
 SHA-256 and SHA-512 hashes. The hash comes from the file list and does not depend on the
 model being read. With `--enrich` (project scans) a stub can also carry a

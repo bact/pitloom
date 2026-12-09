@@ -40,6 +40,7 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,
@@ -282,12 +283,14 @@ def _populate_ai_pkg_domains_and_safety(
 def _populate_ai_pkg_io_application(
     ai_pkg: spdx3.ai_AIPackage, ai_model: AiModelMetadata
 ) -> None:
-    """Populate informationAboutApplication JSON structure on ai_AIPackage."""
+    """Populate informationAboutApplication JSON structure on ai_AIPackage:
+    its keys singular, as every key Pitloom writes (``input``, ``output``,
+    the provenance keys of the same values; owner, 2026-12-09)."""
     io_parts: dict[str, Any] = {}
     if ai_model.inputs:
-        io_parts["inputs"] = ai_model.inputs
+        io_parts[INPUT_KEY] = ai_model.inputs
     if ai_model.outputs:
-        io_parts["outputs"] = ai_model.outputs
+        io_parts[OUTPUT_KEY] = ai_model.outputs
     if ai_model.usage.intended_use:
         io_parts["intended_use"] = ai_model.usage.intended_use
     if ai_model.usage.unintended_use:

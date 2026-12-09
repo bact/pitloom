@@ -26,6 +26,7 @@ from pitloom.core.model_originators import (
 )
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.extract.ai_model.onnx import read_onnx
+from tests.extract.ai_model.entry_text import stated
 from tests.warning_helpers import logged_warnings
 
 onnx: Any = pytest.importorskip("onnx")
@@ -101,8 +102,8 @@ def test_provenance_keys_are_field_names(tmp_path: Path) -> None:
     model provenance key is (literal: the constants must not drift)."""
     path = _write(tmp_path, _graph([_tensor("w", 2, 3)]), ((_KEY, "Alice"),))
     provenance = read_onnx(path).provenance
-    assert {"originators", "parameter_count"} <= provenance.keys()
-    assert not {"originatedBy", "hyperparameters.parameters"} & provenance.keys()
+    assert {"originator", "parameter_count"} <= provenance.keys()
+    assert not {"originatedBy", "hyperparameter.parameters"} & provenance.keys()
 
 
 def _sparse_graph() -> Any:
@@ -223,7 +224,14 @@ def test_no_elements_is_silent(
     assert logged_warnings(caplog) == []
 
 
-_SOURCE = "Source: m.onnx | Field: " + _AUTHOR
+#: The one ``model_author`` entry, read as written.
+_SOURCE = stated("m.onnx", "/metadata_props/0/value")
+#: The same, its text split at the commas.
+_SPLIT = (
+    "Source: m.onnx | Kind: artifact-content | Location: /metadata_props/0/value"
+    " | Asserter: originator | Method: parsed | Technique: list-split"
+    " | Basis: declared | Change: split"
+)
 
 
 @pytest.mark.parametrize(
@@ -237,15 +245,15 @@ _SOURCE = "Source: m.onnx | Field: " + _AUTHOR
         (
             ((_KEY, "Alice, Bob,,Alice"),),
             ["Alice", "Bob"],
-            _SOURCE + " | Method: comma_list",
+            _SPLIT,
         ),
         # Known caveat: a name with a comma is split ("Doe, Jane", "Foo, Inc.")
-        (((_KEY, "Doe, Jane"),), ["Doe", "Jane"], _SOURCE + " | Method: comma_list"),
+        (((_KEY, "Doe, Jane"),), ["Doe", "Jane"], _SPLIT),
         # Repeated key: the last value wins, as for every metadata_props key
         (
             ((_KEY, "Alice"), (_KEY, "Bob")),
             ["Bob"],
-            _SOURCE,
+            _SOURCE.replace("/0/", "/1/"),  # the entry kept
         ),
     ],
     ids=[
@@ -278,9 +286,7 @@ def test_model_author_unusual_characters(tmp_path: Path) -> None:
     name = "Zo\N{LATIN SMALL LETTER E WITH DIAERESIS} \N{RIGHT-TO-LEFT OVERRIDE}x\x07"
     meta = read_onnx(_write(tmp_path, _graph(), ((_KEY, f"{name}, Bob"),)))
     assert meta.originators == [name, "Bob"]
-    assert (
-        meta.provenance[ORIGINATORS_PROVENANCE_KEY] == _SOURCE + " | Method: comma_list"
-    )
+    assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == _SPLIT
     assert meta.provenance[ORIGINATORS_PROVENANCE_KEY].isascii()
 
 

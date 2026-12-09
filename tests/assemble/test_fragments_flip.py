@@ -25,7 +25,12 @@ from pitloom.assemble.spdx3._fragments_flip import (
     newer_fields_statement,
     one_comment_form,
 )
-from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, parse_claim_string
+from pitloom.core.claim import (
+    FIELDS_SCHEMA_V1,
+    FIELDS_SCHEMA_V2,
+    claim_record,
+    parse_claim_string,
+)
 
 _GGUF = Path(__file__).resolve().parents[1] / "fixtures" / "aimodels" / "gguf"
 _V1 = {
@@ -41,7 +46,8 @@ _CLAIM = {
     "technique": "tensor-element-sum",
 }
 #: The old ``Method`` word of each content-fact technique the GGUF reader
-#: writes (``array_length`` for an array's length, both bases).
+#: writes (``array_length`` for an array's length, both bases); a value it
+#: reads had a ``Field`` and no ``Method``.
 _OLD_WORDS = {
     "tensor-element-sum": "tensor_element_sum",
     "element-count": "array_length",
@@ -140,8 +146,7 @@ def _old_release(graph: list[dict[str, Any]]) -> list[dict[str, Any]]:
             found = json.loads(statement)
             legacy = found.get("legacy", {})
             for name, record in found.get("field", {}).items():
-                old_word = _OLD_WORDS[record["technique"]]
-                legacy[name] = {"source": record["source"], "method": old_word}
+                legacy[name] = _old_record(record)
             element["statement"] = _v1(legacy)
         comment = element.get("comment")
         if isinstance(comment, str) and "Metadata provenance/2: " in comment:
@@ -185,10 +190,9 @@ def test_a_merge_across_the_flip_keeps_one_form(
     fields = [s for s in statements if s.get("kind") == "fields"]
     assert [s["schema"] for s in fields] == [FIELDS_SCHEMA_V2]
     lines = [ln for ln in model["comment"].split("\n") if ln.startswith("Metadata ")]
-    assert [ln.split(":")[0] for ln in lines] == [
-        "Metadata provenance",
-        "Metadata provenance/2",
-    ]
+    # Every entry of the model is a claim: the old line's entries, each of
+    # a field the claims name, all go.
+    assert [ln.split(":")[0] for ln in lines] == ["Metadata provenance/2"]
     names = [
         p.partition(": ")[0] for ln in lines for p in ln.split(": ", 1)[1].split("; ")
     ]
@@ -196,13 +200,28 @@ def test_a_merge_across_the_flip_keeps_one_form(
     assert "Method: tensor_element_sum" not in model["comment"]
 
 
+def _old_record(record: dict[str, Any]) -> dict[str, str]:
+    """A claim *record* as today's form wrote that fact: a content fact by
+    its old ``Method`` word, a value read by the key read (``Field``)."""
+    old: dict[str, str] = {"source": record["source"]}
+    word = _OLD_WORDS.get(record.get("technique", ""))
+    if word is not None:
+        old["method"] = word
+    elif "location" in record:
+        old["location"] = record["location"]
+    return old
+
+
 def _old_entry(part: str) -> str:
     """A ``/2`` line's entry *part* as today's form wrote that fact."""
     name, _, text = part.partition(": ")
     claim = parse_claim_string(text, field=name).claim
-    assert claim.source is not None and claim.technique is not None
-    word = _OLD_WORDS[claim.technique]
-    return f"{name}: Source: {claim.source.label} | Method: {word}"
+    assert claim.source is not None
+    old = _old_record(claim_record(claim))
+    entry = f"{name}: Source: {old['source']}"
+    if "method" in old:
+        return f"{entry} | Method: {old['method']}"
+    return f"{entry} | Field: {old['location']}" if "location" in old else entry
 
 
 def test_an_old_entry_of_another_fact_stays_beside_the_claim() -> None:

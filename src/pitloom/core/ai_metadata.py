@@ -22,18 +22,11 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_name_cap import (
-    MAX_MODEL_NAME_CHARS,
-    MODEL_NAME_CUT_NOTE,
-    cap_model_name,
-)
+from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.model_name_entry import cut_name_entry, stem_name_entry
 from pitloom.core.model_usage import ModelUsage
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
 from pitloom.messages.files import Cap
-
-# Provenance of a name derived from the model's file name
-FILE_NAME_STEM_PROVENANCE = "Source: Pitloom generator | Method: file_name_stem"
 
 
 class AiModelFormat(str, Enum):
@@ -241,6 +234,12 @@ class AiModelFormatInfo:
     stored on disk, rather than what the model does."""
 
     file_name: str | None = None  # physical file's basename, no directory
+
+    # How the claims of a file read inside an archive or a repository name
+    # it and what holds it (its path there; the wheel's canonical name, the
+    # repository's URL). None: the file's name, and no container.
+    source_label: str | None = None
+    container: str | None = None
 
     # Canonical distribution path of the file inside the project
     file_path_relative: str | None = None
@@ -491,17 +490,18 @@ class AiModelMetadata:
         always a new dict, a copy of :attr:`provenance`, with a ``name``
         entry set for a stem fallback and dropped for the format fallback
         (a reader's entry for a blank name cites nothing shown); a cut name
-        adds :data:`MODEL_NAME_CUT_NOTE` to its entry.
+        says so in its entry
+        (:func:`~pitloom.core.model_name_entry.cut_name_entry`).
         """
         provenance = dict(self.provenance)
         name = self.own_name or self.file_name_stem
         if not name:
             provenance.pop("name", None)
             return str(self.format_info.model_format), provenance
+        info = self.format_info
         if not self.own_name:
-            provenance["name"] = FILE_NAME_STEM_PROVENANCE
+            label = info.source_label or info.file_name or ""
+            provenance["name"] = stem_name_entry(label, info.container)
         if self.name_cut_length() is not None and "name" in provenance:
-            provenance["name"] = provenance_segment(
-                provenance["name"], "Note", MODEL_NAME_CUT_NOTE
-            )
+            provenance["name"] = cut_name_entry(provenance["name"])
         return name, provenance

@@ -3,15 +3,15 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claims of the GGUF reader and the archive listing (wiring
-step 3, PR 3.1): each site carries the facets of ``claims.md`` while its
-entry stays today's string.
+"""The claims of the GGUF reader and the archive listing (wiring step
+3): each site carries the facets of ``claims.md`` and writes them in the
+claim form.
 
-The ``*_entries`` tests pin today's strings and read no claim, so they
-pass on the tree before the conversion as well; the ``*_facets`` tests
-read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`),
-so a wiring slip that keeps the string (a technique or a location
-dropped) fails them.
+The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
+read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`).
+Three kinds of entry keep today's form: a licence's (wiring step 7), one
+read at several keys (a claim string holds no list) and a dataset page
+composed from a Hub id (no ruling names its tool).
 
 See also: tests/extract/ai_model/test_model_reader_claims_onnx.py (ONNX,
 Safetensors).
@@ -28,6 +28,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.archive_member import record_archive_contents
 from pitloom.extract.ai_model.gguf import read_gguf
 from tests.extract.ai_model.claim_spy import spy_claims, written
+from tests.extract.ai_model.entry_text import implied, legacy, made, stated
 from tests.extract.ai_model.gguf_builders import (
     STRING,
     UINT32,
@@ -87,53 +88,77 @@ def _read(tmp_path: Path, *pairs: bytes) -> AiModelMetadata:
     return read_gguf(path)
 
 
-def _field(key: str, method: str = "") -> str:
-    entry = f"{_S} | Field: {key}"
-    return f"{entry} | Method: {method}" if method else entry
+def _at(key: str) -> str:
+    return stated(_F, key)
+
+
+def _hub_name(key: str) -> str:
+    """The entry of a dataset's name picked out of the URL at *key*."""
+    return (
+        f"{_S} | Kind: {_AC} | Location: {key} | Asserter: originator"
+        " | Method: parsed | Technique: url-path | Basis: declared"
+    )
+
+
+#: The keys the datasets of :data:`_FULL` are read from, in order.
+_KEYS_READ = (
+    "general.dataset.0.repo_url",
+    "general.dataset.1.repo_url",
+    "general.dataset.1.name",
+    "general.dataset.2.name",
+    "general.dataset.2.version",
+    "general.dataset.2.author",
+    "general.datasets",
+)
 
 
 def test_the_gguf_model_entries(tmp_path: Path) -> None:
-    """Today's strings of G1 to G4, G6, G7, G9 and L1."""
+    """The entries of G1 to G4, G6, G7, G9 and L1. A header count is at
+    ``header/<field>``; the format version has no entry (the SBOM holds
+    none); the licence keeps today's form; a field read at several keys
+    is one claim at those keys (joined on this line, a list in the
+    record)."""
     provenance = _read(tmp_path, *_FULL).provenance
     expected = {
-        "name": _field("general.name"),
-        "description": _field("general.description"),
-        "architecture": _field("general.architecture"),
-        "version": _field("general.version"),
-        "quantization": _field("general.file_type"),
-        "originators": _field("general.author, general.organization"),
-        "license": _field("general.license"),
-        "hyperparameters.llama.context_length": _field("llama.context_length"),
-        "properties.general.name": _field("general.name"),
-        "properties.GGUF.version": _field("GGUF.version"),
-        "properties.GGUF.tensor_count": _field("GGUF.tensor_count"),
-        "properties.GGUF.kv_count": _field("GGUF.kv_count"),
-        "datasets": _field("general.dataset.<id>.*, general.datasets"),
-        "format_version": _field("GGUF.version"),
+        "name": _at("general.name"),
+        "description": _at("general.description"),
+        "architecture": _at("general.architecture"),
+        "version": _at("general.version"),
+        "quantization": made(_F, "general.file_type", "code-lookup"),
+        "originator": _at("general.author, general.organization"),
+        "license": legacy(_F, "general.license"),
+        "hyperparameter.llama.context_length": _at("llama.context_length"),
+        "property.general.name": _at("general.name"),
+        "property.GGUF.version": _at("header/version[bytes 4-7]"),
+        "property.GGUF.tensor_count": _at("header/tensor_count[bytes 8-15]"),
+        "property.GGUF.kv_count": _at("header/kv_count[bytes 16-23]"),
+        "dataset": _at(", ".join(_KEYS_READ)),
     }
     assert {k: provenance[k] for k in expected} == expected
+    assert "format_version" not in provenance
 
 
 def test_the_gguf_dataset_entries(tmp_path: Path) -> None:
-    """Today's strings of D1 to D4: a Hub page and a ``gguf-py`` id (the
-    name ``hub_dataset_id``), a numbered entry, three listed elements."""
+    """The entries of D1 to D4: a Hub page and a ``gguf-py`` id (the name
+    picked out of the URL), a numbered entry, three listed elements. The
+    page composed from an id keeps today's form."""
     meta = _read(tmp_path, *_FULL)
     url0, url1 = "general.dataset.0.repo_url", "general.dataset.1.repo_url"
     listed = "general.datasets"
     assert [d.metadata.provenance for d in meta.datasets] == [
-        {"name": _field(url0, "hub_dataset_id"), "download_url": _field(url0)},
+        {"name": _hub_name(url0), "download_url": _at(url0)},
         {
-            "name": _field(url1, "hub_dataset_id"),
-            "download_url": _field(url1, "hub_dataset_id"),
+            "name": _hub_name(url1),
+            "download_url": implied(_F, url1, "identifier-composition"),
         },
         {
-            "name": _field("general.dataset.2.name"),
-            "version": _field("general.dataset.2.version"),
-            "creator": _field("general.dataset.2.author"),
+            "name": _at("general.dataset.2.name"),
+            "version": _at("general.dataset.2.version"),
+            "creator": _at("general.dataset.2.author"),
         },
-        {"name": _field(listed, "hub_dataset_id"), "download_url": _field(listed)},
-        {"name": _field(listed)},
-        {"name": _field(listed), "download_url": _field(listed)},
+        {"name": _hub_name(listed), "download_url": _at(listed)},
+        {"name": _at(listed)},
+        {"name": _at(listed), "download_url": _at(listed)},
     ]
 
 
@@ -142,23 +167,15 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     _read(tmp_path, *_FULL)
     read = ("originator", None, None, "declared", ())
     measured = ("sbom-tool", "derived", "code-lookup", "measured", ())
-    keys_read = (
-        "general.dataset.0.repo_url",
-        "general.dataset.1.repo_url",
-        "general.dataset.1.name",
-        "general.dataset.2.name",
-        "general.dataset.2.version",
-        "general.dataset.2.author",
-        "general.datasets",
-    )
+    keys_read = _KEYS_READ
     model = {
         "description": [("description", _F, _AC, "general.description", *read)],
         "architecture": [("architecture", _F, _AC, "general.architecture", *read)],
         "version": [("version", _F, _AC, "general.version", *read)],
         "quantization": [("quantization", _F, _AC, "general.file_type", *measured)],
-        "originators": [
+        "originator": [
             (
-                "originators",
+                "originator",
                 _F,
                 _AC,
                 ("general.author", "general.organization"),
@@ -166,20 +183,20 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
             )
         ],
         "license": [("license", _F, _AC, "general.license", *read)],
-        "hyperparameters.llama.context_length": [
-            ("hyperparameters.llama.context_length", _F, _AC, "llama.context_length")
+        "hyperparameter.llama.context_length": [
+            ("hyperparameter.llama.context_length", _F, _AC, "llama.context_length")
             + read
         ],
-        "properties.GGUF.kv_count": [
-            ("properties.GGUF.kv_count", _F, _AC, "header/kv_count", *read)
+        "property.GGUF.kv_count": [
+            ("property.GGUF.kv_count", _F, _AC, "header/kv_count[bytes 16-23]", *read)
         ],
-        "properties.GGUF.version": [
-            ("properties.GGUF.version", _F, _AC, "header/version", *read)
+        "property.GGUF.version": [
+            ("property.GGUF.version", _F, _AC, "header/version[bytes 4-7]", *read)
         ],
-        "properties.general.name": [
-            ("properties.general.name", _F, _AC, "general.name", *read)
+        "property.general.name": [
+            ("property.general.name", _F, _AC, "general.name", *read)
         ],
-        "datasets": [("datasets", _F, _AC, keys_read, *read)],
+        "dataset": [("dataset", _F, _AC, keys_read, *read)],
     }
     # The datasets are read first: the model's own claim of a field is the
     # last.
@@ -205,12 +222,15 @@ def test_the_gguf_dataset_facets(
         ("name", _F, _AC, listed, *_ORIGINATOR),
         ("name", _F, _AC, listed, *_ORIGINATOR),
     ]
-    # url1's download_url is a URL composed from the id: read at repo_url is
-    # an interim facet (the "Deferred" table of
-    # wiring-step-3/pull-requests.md: Written and Change: respelled, PR 3.3).
+    # url1's download_url is the page built from the Hub id at repo_url
+    # (synthesized, identifier-composition, no Written); url0's is that
+    # page stated: a plain read.
+    composed = ("sbom-tool", "synthesized", "identifier-composition", "inferred", ())
     assert written(seen, "download_url") == [
-        ("download_url", _F, _AC, location, *_ORIGINATOR)
-        for location in (url0, url1, listed, listed)
+        ("download_url", _F, _AC, url0, *_ORIGINATOR),
+        ("download_url", _F, _AC, url1, *composed),
+        ("download_url", _F, _AC, listed, *_ORIGINATOR),
+        ("download_url", _F, _AC, listed, *_ORIGINATOR),
     ]
     assert written(seen, "creator") == [
         ("creator", _F, _AC, "general.dataset.2.author", *_ORIGINATOR)
@@ -225,9 +245,9 @@ def test_the_gguf_dataset_facets(
             "license",
             "general.license.name",
         ),
-        ((_text("general.author", "A"),), "originators", "general.author"),
+        ((_text("general.author", "A"),), "originator", "general.author"),
         ((_number("general.file_type", 9999),), "quantization", "general.file_type"),
-        ((_listed("only"),), "datasets", "general.datasets"),
+        ((_listed("only"),), "dataset", "general.datasets"),
     ],
     ids=["licence-name", "one-author", "unknown-file-type", "one-key"],
 )
@@ -238,11 +258,13 @@ def test_a_gguf_claim_of_one_key(
     field: str,
     location: str,
 ) -> None:
-    """L2; one author or one dataset key is a string location, not a list;
-    a file type the enum does not know is its code, read, not looked up."""
+    """L2 (today's form); one author or one dataset key is a string
+    location, not a list, so a claim; a file type the enum does not know is
+    its code, read, not looked up."""
     seen = spy_claims(monkeypatch)
     meta = _read(tmp_path, *pairs)
-    assert meta.provenance[field] == _field(location)
+    entry = legacy if field == "license" else stated
+    assert meta.provenance[field] == entry(_F, location)
     assert written(seen, field) == [(field, _F, _AC, location, *_ORIGINATOR)]
 
 
@@ -258,17 +280,17 @@ def test_the_archive_listing(
     monkeypatch: pytest.MonkeyPatch, count: int, text: str, kinds: tuple[str, ...]
 ) -> None:
     """A1: read from the listing, no location, ``Change: cut`` over 20
-    names; today's ``Field: ZIP archive structure``."""
+    names."""
     seen = spy_claims(monkeypatch)
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
     record_archive_contents(
         [f"m{i}" for i in range(count)], "a.pt", properties, provenance
     )
-    assert properties["archive_contents"] == text
-    expected = "Source: a.pt | Field: ZIP archive structure"
-    assert provenance["properties.archive_contents"] == expected
-    assert written(seen, "properties.archive_contents") == [
-        ("properties.archive_contents", "a.pt", _AC, None, "originator", None, None)
+    assert properties["archive_content"] == text
+    expected = stated("a.pt", more=" | Change: cut" if kinds else "")
+    assert provenance["property.archive_content"] == expected
+    assert written(seen, "property.archive_content") == [
+        ("property.archive_content", "a.pt", _AC, None, "originator", None, None)
         + ("declared", kinds)
     ]

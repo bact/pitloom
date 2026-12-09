@@ -248,8 +248,8 @@ def test_a_header_over_a_bound_keeps_what_was_read(
     assert meta.properties["s.length"] == "2"  # declared: its end not reached
     assert "later" not in meta.properties
     assert meta.parameter_count is None
-    assert "Basis: declared" not in meta.provenance["properties.a.length"]
-    assert meta.provenance["properties.s.length"] == (
+    assert "Basis: declared" not in meta.provenance["property.a.length"]
+    assert meta.provenance["property.s.length"] == (
         "Source: m.gguf | Kind: artifact-content | Location: s | "
         "Asserter: originator | Technique: stated-length | Basis: declared"
     )
@@ -290,7 +290,7 @@ def test_an_array_with_an_empty_key_keeps_its_empty_field(
     """A key of length 0 is a key read: its ``Location`` segment is written,
     empty, never dropped."""
     meta = read_gguf(_write(tmp_path, _partial(b"", n_strings)))
-    assert meta.provenance["properties..length"] == (
+    assert meta.provenance["property..length"] == (
         f"Source: m.gguf | Kind: artifact-content | Location:  | {rest}"
     )
 

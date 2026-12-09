@@ -104,18 +104,20 @@ def test_a_claim_string_that_does_not_read_is_a_programming_error() -> None:
 
 @pytest.mark.parametrize("version", [_v1, _v2], ids=["v1", "v2"])
 def test_both_versions_read_alike(version: Any) -> None:
-    """The drift guard: one map, two versions, the same fields, the same
-    generated method; the claim of v2 parsed, its basis read."""
+    """The drift guard: one map, two versions, the same fields; an entry of
+    today's form names no technique in either; the claim of v2 parsed, its
+    basis and technique read."""
     found = fields_annotation(version())
     assert found is not None
     entries = found.entries()
     assert sorted(entries) == ["description", "name", "parameter_count"]
-    assert found.methods()["description"] == "file_name_stem"
+    assert found.methods()["description"] is None
     count = entries["parameter_count"]
     if isinstance(count, cm.ParsedClaim):
         assert count.claim.basis == cm.MEASURED and found.version == 2
-        assert found.methods()["parameter_count"] is None
+        assert found.methods()["parameter_count"] == cm.TECHNIQUE_TENSOR_ELEMENT_SUM
     else:
+        assert found.methods()["parameter_count"] is None
         assert count["method"] == "tensor_element_sum" and found.version == 1
 
 

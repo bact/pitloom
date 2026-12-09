@@ -21,8 +21,8 @@ from typing import NamedTuple
 from zipfile import ZipFile
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_legacy_claim
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     model_claim,
@@ -167,22 +167,16 @@ def read_pt2_graph(
     inputs = _spec_tensor_names(signature.get("input_specs"), "user_input")
     outputs = _spec_tensor_names(signature.get("output_specs"), "user_output")
     for field, names, specs, kind in (
-        ("inputs", inputs, "input_specs", "user_input"),
-        ("outputs", outputs, "output_specs", "user_output"),
+        (INPUT_KEY, inputs, "input_specs", "user_input"),
+        (OUTPUT_KEY, outputs, "output_specs", "user_output"),
     ):
         if names:
-            claim, form = model_claim(
+            claim = model_claim(
                 field,
                 label,
                 pointer_location(model_json_path, "graph_module", "signature", specs),
-                f"{MODEL_JSON} signature.{specs} {kind}",
             )
-            claim = dataclasses.replace(claim, note=f"kind {kind}")
-            record_legacy_claim(provenance, claim, form)
-    if torch_version:
-        provenance["framework_version"] = provenance_segment(
-            provenance_source(label), "Field", f"{MODEL_JSON} torch_version"
-        )
+            record_claim(provenance, dataclasses.replace(claim, note=f"kind {kind}"))
     return Pt2Graph(inputs, outputs, torch_version)
 
 

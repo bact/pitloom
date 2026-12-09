@@ -18,6 +18,7 @@ import pytest
 
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
+from tests.extract.ai_model.entry_text import stated
 
 from .test_pytorch_pt2 import _make_pt2_zip
 
@@ -54,10 +55,11 @@ def test_originators_from_extra_author(
     if expected:
         assert (
             meta.provenance[ORIGINATORS_PROVENANCE_KEY]
-            == (meta.provenance["properties.author"])
+            == (meta.provenance["property.author"])
         )
-        assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == (
-            "Source: model.pt2 | Field: extra/author"
+        # the member as the archive lists it, its root folder included
+        assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == stated(
+            "model.pt2", "mdl/extra/author"
         )
         assert meta.properties["author"] == expected[0]
     else:
@@ -69,6 +71,6 @@ def test_originators_from_example_fixture() -> None:
     meta = read_pytorch_pt2(FIXTURE)
     assert meta.originators == ["Pitloom"]
     assert meta.properties["author"] == "Pitloom"
-    assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == (
-        "Source: example-model.pt2 | Field: extra/author"
+    assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == stated(
+        "example-model.pt2", "rich_model/extra/author"
     )

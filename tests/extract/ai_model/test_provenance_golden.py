@@ -7,9 +7,9 @@
 pinned, whole, in ``tests/fixtures/aimodels/provenance-golden.json``.
 
 The readers' own tests assert a few provenance strings each; this one holds
-all of them, so a change to any segment (``Source``, ``Field``, ``Method``,
-``Note``) of any fixture's record shows as a diff of that file. An intended
-change is recorded by writing the file again::
+all of them, so a change to any segment (``Source``, ``Location``,
+``Technique``, ``Note``) of any fixture's record shows as a diff of that
+file. An intended change is recorded by writing the file again::
 
     python tests/extract/ai_model/test_provenance_golden.py
 
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,8 @@ _GOLDEN = _ROOT / "provenance-golden.json"
 #: Not model fixtures: files made to break a reader, notes on the fixtures.
 _SKIPPED_DIRS = {"hostile", "details"}
 _SKIPPED_NAMES = {".gitkeep", "generate_fixtures.py"}
+#: How the file writes the tool that parsed a pickle, whatever its version.
+_TOOL = "Tool: fickling <version>"
 #: A library whose absence is no error but changes what a reader can state.
 _OPTIONAL = {AiModelFormat.PYTORCH: "fickling"}
 
@@ -62,8 +65,24 @@ def _library(path: Path) -> str:
     return _OPTIONAL.get(fmt, "")
 
 
+def _written_tool() -> str | None:
+    """The ``Tool`` text of the fickling installed; ``None`` without it."""
+    try:
+        return f"Tool: fickling {version('fickling')}"
+    except PackageNotFoundError:
+        return None
+
+
 def _provenance(rel: str) -> dict[str, str]:
-    return dict(sorted(read_ai_model(_ROOT / rel).provenance.items()))
+    """The entries the reader writes for *rel*, sorted. The version of the
+    tool that parsed a pickle is written ``<version>``, so the file holds
+    for any fickling installed (the exact text is pinned in
+    test_model_reader_claims_formats.py)."""
+    entries = dict(sorted(read_ai_model(_ROOT / rel).provenance.items()))
+    tool = _written_tool()
+    if tool is None:
+        return entries
+    return {field: entry.replace(tool, _TOOL) for field, entry in entries.items()}
 
 
 def _golden() -> dict[str, dict[str, str]]:

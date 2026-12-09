@@ -129,6 +129,17 @@ def test_a_model_file_url_gives_the_local_files_sbom(
     assert "SECRET" not in runs[0]
 
 
+def _read_trusted(fmt: AiModelFormat, tmp_path: Path) -> str:
+    """The SBOM of *fmt*'s fixture read with every reader, at the same path
+    of a local clone of the same repository: its claims name the file by
+    that path and the repository as their ``Container``, as a fetch's do."""
+    local = _copy(fmt, tmp_path / "local" / "models")
+    with reading_remote_clone(
+        str(tmp_path / "local"), trust_model_files=True, url=_URL
+    ):
+        return generate_model_sbom(local, creation_metadata=_FIXED)
+
+
 @pytest.mark.parametrize("fmt", FORMATS, ids=[f.value for f in FORMATS])
 def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     fmt: AiModelFormat,
@@ -138,11 +149,10 @@ def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The gated formats' reader is never called: the format-only entry and
-    one ``reader-unsafe/remote`` ``INFO:``; every other format is read as a
-    local file outside a clone is. A spy on the reader decides, not the
+    one ``reader-unsafe/remote`` ``INFO:``; every other format is read as
+    the same file in a trusted local clone is. A spy on the reader decides, not the
     SBOM: without its optional library a local read is a stub too."""
-    local = _copy(fmt, tmp_path / "local")
-    outside = generate_model_sbom(local, creation_metadata=_FIXED)
+    outside = _read_trusted(fmt, tmp_path)
     model = _copy(fmt, tmp_path / "clone" / "models")
     fetched.update(folder=model.parent, file="")
     read = spy_readers(monkeypatch, (fmt,))
@@ -190,9 +200,7 @@ def test_trust_model_files_runs_a_gated_reader_on_a_downloaded_file(
     """The caller vouches for the repository: the gated reader runs, as on a
     local file, and nothing says ``reader-unsafe/remote``. The same SBOM
     without the option is the format-only entry (the test above)."""
-    outside = generate_model_sbom(
-        _copy(fmt, tmp_path / "local"), creation_metadata=_FIXED
-    )
+    outside = _read_trusted(fmt, tmp_path)
     model = _copy(fmt, tmp_path / "clone" / "models")
     fetched.update(folder=model.parent, file="")
     read = spy_readers(monkeypatch, (fmt,))

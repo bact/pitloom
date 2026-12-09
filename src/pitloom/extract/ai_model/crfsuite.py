@@ -27,11 +27,11 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.legacy_entry import LegacyForm, record_claim, record_legacy_claim
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import LABEL_PROPERTY, OUTPUT_KEY, property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
-    TECHNIQUE_LABEL_SUMMARY,
     content_source,
     feature_count_claim,
     inferred_claim,
@@ -59,16 +59,20 @@ _DESCRIPTION_LABELS = 20
 #: Characters of one label shown in the description (a label can be 4 KiB).
 _SHOWN_LABEL_CHARS = 64
 
+#: The model type in the header (version 100, the one read: the type is
+#: bytes 8-11 after the magic and the file size, crf1d_model.c header_t).
+_TYPE_AT = "header/type[bytes 8-11]"
 # Where each property comes from in the file: its claim's location (a
-# field of the file header, a chunk's field, the labels chunk) and the
-# ``Field`` text of today's entry. Written by hand: the generic helper
-# would cite ``Field: num_features``, the header field that is always 0.
+# header field at fixed bytes, a chunk's field, the labels chunk; a chunk
+# lies at an offset the header states, so its field has no fixed bytes).
+# Written by hand: the generic helper would cite ``num_features``, the
+# header field that is always 0.
 _PROPERTY_FIELDS = {
-    "labels": ("labels", "labels CQDB"),
-    "model_type": ("header/type", "header.type"),
-    "num_attributes": ("header/num_attrs", "header.num_attrs"),
-    "num_features": ("FEAT/num", "FEAT.num"),
-    "num_labels": ("header/num_labels", "header.num_labels"),
+    LABEL_PROPERTY: "labels",
+    "model_type": _TYPE_AT,
+    "num_attributes": "header/num_attrs[bytes 24-27]",
+    "num_features": "FEAT/num",
+    "num_labels": "header/num_labels[bytes 20-23]",
 }
 
 
@@ -141,8 +145,8 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     properties: dict[str, str] = {}
     natives: dict[str, Any] = {}
     if model.labels is not None and len(labels) == count:  # none skipped
-        properties["labels"] = canonical_json(list(labels))
-        natives["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(list(labels))
+        natives[LABEL_PROPERTY] = labels
     properties["model_type"] = model.model_type
     for key, value in (
         ("num_attributes", model.num_attributes),
@@ -150,21 +154,11 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
         ("num_labels", count),
     ):
         record_scalar_property(properties, natives, key, value)
-    # No claim for the two: the SBOM holds neither value.
-    provenance = {
-        key: provenance_segment(provenance_source(label), "Field", text)
-        for key, text in (("framework", "magic"), ("format_version", "version"))
-    }
-    record_looked_up(
-        provenance,
-        "type_of_model",
-        label,
-        "header/type",
-        LegacyForm(field="header.type", method="crfsuite_model_type"),
-    )
+    provenance: dict[str, str] = {}
+    record_looked_up(provenance, "type_of_model", label, _TYPE_AT)
     for key, where in _PROPERTY_FIELDS.items():
         if key in properties:
-            record_model_claim(provenance, f"properties.{key}", label, *where)
+            record_model_claim(provenance, property_key(key), label, where)
 
     # Each feature the FEAT chunk lists carries one weight (crf1d_model.c
     # crf1dmw_put_feature); a trained model keeps only the non-zero ones.
@@ -177,23 +171,16 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
 
     outputs: list[dict[str, Any]] = []
     if labels:
-        record_legacy_claim(
+        record_claim(
             provenance,
             inferred_claim(
                 "description", content_source(label, "labels"), TECHNIQUE_LABEL_SUMMARY
             ),
-            LegacyForm(field="labels CQDB", method="generated_from_labels"),
         )
     if count:
         # One label per input item: the length is the input's, not the
         # label count (that is properties.num_labels).
-        record_format_implied(
-            provenance,
-            "outputs",
-            label,
-            "header/type",
-            "header.type (one label per item)",
-        )
+        record_format_implied(provenance, OUTPUT_KEY, label, _TYPE_AT)
         outputs = [{"name": "label_sequence", "shape": ["sequence_length"]}]
 
     return AiModelMetadata(

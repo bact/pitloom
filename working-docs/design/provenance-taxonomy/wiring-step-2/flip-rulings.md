@@ -344,6 +344,13 @@ a Python attribute is renamed only where a key is taken from the attribute
 name; config keys, CLI flags and stdout keys stay. Each key changes in its own
 area's output-change PR
 ([README.md](../README.md#rules-for-every-vocabulary), rule on singular names).
+Since (ruled by the owner, 2026-12-09, the words "for inputs/outputs inside the AI property value; labels, archive_contents --> A rename"): also
+outside provenance entries, Pitloom's own key names in a value it writes:
+the JSON keys of `ai_informationAboutApplication` are `input` and
+`output`; the property names `labels` and `archive_contents` are `label`
+and `archive_content`, in the artifact-metadata record and the matching
+provenance sub-keys together. `num_labels` and the PT2 `tags` stay as
+the file's own names. Built in step 3's output change (717).
 
 - Renamed in PR 2.3b (the new records only): in a `fields/2` statement the map
   `fields` is `field`; in the run record `settings` is `setting`, `defaults`

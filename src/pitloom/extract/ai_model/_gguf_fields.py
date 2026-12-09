@@ -37,14 +37,17 @@ ARRAY_LENGTH_SUFFIX = ".length"
 FORMAT_VERSION_KEY = "GGUF.version"
 _TENSOR_COUNT_KEY = "GGUF.tensor_count"
 _KV_COUNT_KEY = "GGUF.kv_count"
-#: Where each of the header's counts is in the file: a field of the fixed
-#: header (``header/<field>``, proposed in the plan's ``locations.md``, not
-#: ruled), not a key; a pair's key is its own location.
+#: Where each of the header's counts is in the file: a field at fixed
+#: bytes of the header, ``header/<field>[bytes a-b]`` from 0, both ends
+#: included (owner, 2026-12-09), not a key; a pair's key is its own
+#: location. The versions read (2 and 3) put a uint32 version after the
+#: 4-byte magic, then two uint64 counts (GGUF specification, "File
+#: Structure").
 HEADER_LOCATIONS: Final[Mapping[str, str]] = MappingProxyType(
     {
-        FORMAT_VERSION_KEY: "header/version",
-        _TENSOR_COUNT_KEY: "header/tensor_count",
-        _KV_COUNT_KEY: "header/kv_count",
+        FORMAT_VERSION_KEY: "header/version[bytes 4-7]",
+        _TENSOR_COUNT_KEY: "header/tensor_count[bytes 8-15]",
+        _KV_COUNT_KEY: "header/kv_count[bytes 16-23]",
     }
 )
 _FLOAT32 = 6
