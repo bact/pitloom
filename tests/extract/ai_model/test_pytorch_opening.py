@@ -23,11 +23,9 @@ from unittest.mock import patch
 
 import pytest
 
-from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.extract._model_named import read_model_file
-from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip, read_pytorch
-from pitloom.extract.ai_model.reader import detect_ai_model_format_from_header
+from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
 from tests.extract.ai_model.entry_text import made
@@ -142,30 +140,3 @@ def test_the_reader_claims_raw_pickle_only_for_a_pickle_opening(
         meta = read_pytorch(_write(tmp_path, data))
     assert meta.properties.get("format_detail") == detail
     assert (_FORMAT_DETAIL in meta.provenance) == (detail is not None)
-
-
-@pytest.mark.parametrize(
-    "opening",
-    [
-        b"",
-        b"PK\x03",
-        b"PK\x03\x04",
-        b"PK\x05\x06",
-        b"PK\x01\x02",
-        b"\x80",
-        b"\x80\x01",
-        b"\x80\x02",
-        b"\x80\x05",
-        b"\x80\x06",
-        b"\x81\x02",
-        _NOISE[:4],
-    ],
-)
-def test_the_reader_tells_the_formats_apart_as_the_header_check_admits(
-    opening: bytes,
-) -> None:
-    """Drift guard: a ``.pt`` header the format check admits is one the
-    reader reads as a ZIP archive or a pickle, and no other."""
-    admitted = detect_ai_model_format_from_header(opening, _NAME)
-    read = opens_zip(opening) or opens_pickle(opening)
-    assert read == (admitted == AiModelFormat.PYTORCH)

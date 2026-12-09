@@ -87,7 +87,7 @@ and this project adheres to
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
 - A PyTorch `.pt` ZIP archive cut short is recorded as failed,
-  `source-malformed`, no longer as a measured `raw pickle` ([#NNN])
+  `source-malformed`, no longer as a measured `raw pickle` ([#733])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -101,6 +101,7 @@ and this project adheres to
 [#721]: https://github.com/bact/pitloom/pull/721
 [#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
+[#733]: https://github.com/bact/pitloom/pull/733
 
 ## [0.25.2] - 2026-12-03
 

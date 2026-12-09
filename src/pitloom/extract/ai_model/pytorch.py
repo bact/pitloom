@@ -78,8 +78,9 @@ class _Read(NamedTuple):
 
 
 #: What opens a ZIP archive: a local file header, or (an archive with no
-#: member) the end-of-central-directory record. The same signatures admit a
-#: ``.pt`` file in :mod:`pitloom.extract.ai_model.reader`.
+#: member, as an empty ``np.savez`` writes) the end-of-central-directory
+#: record. The header check of :mod:`pitloom.extract.ai_model.reader` admits
+#: every ZIP format's suffix by them too.
 ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06")
 #: The pickle opcode PROTO and the protocols ``torch.save`` can write after
 #: it (a raw pickle ``.pt`` opens with both).
