@@ -32,7 +32,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
 | GGUF | Yes | Yes | Yes | Yes [5] | Yes | Part [6] | -- | Kept [7] | Part [29] | Kept |
 | HDF5, Keras v1-v2 | Yes | -- | -- | -- | Yes [8] | Part [9] | Part [10] | -- | Kept [11] | Kept |
 | Keras v3 | Yes | -- | -- | -- | Yes [8] | Part [9] | Part [10] | -- | Part [12] | Kept [27] |
-| NumPy | -- | -- | -- | -- | Fixed | -- | No [13] | -- | -- | Kept [13] |
+| NumPy | -- | -- | -- | -- | -- [13] | -- | No [13] | -- | -- | Kept [13] |
 | ONNX | Part [14] | Yes | Yes [15] | Yes [16] | Part [17] | -- | Yes [17] | -- | -- | Kept [18] |
 | PyTorch classic | -- | -- | -- | -- | Part [19] | No | No | -- | No | Kept [20] |
 | PT2 (`torch.export`) | Yes | Yes | Yes | Yes | -- | -- | Part [21] | -- | -- | Kept [20] |
@@ -110,10 +110,11 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     `null` or `{}` is a model not compiled: no warning. Any other value that
     is not an object (`[]` included) is one `WARNING:`, as for an HDF5
     `training_config`.
-13. An array is data, not a model input, so there are no inputs. An `.npy`
-    file's shape and dtype are kept as `properties` `array_shape` (`2x2`,
-    `scalar` for none) and `array_dtype`; an `.npz` archive's array count as
-    `array_count`.
+13. An array is data, not a model input, so there are no inputs, and the
+    file states no type of model, so none is written (a type is written only
+    when it is observed in the file). An `.npy` file's shape and dtype are
+    kept as `properties` `array_shape` (`2x2`, `scalar` for none) and
+    `array_dtype`; an `.npz` archive's array count as `array_count`.
 14. `graph.name`, unless blank, a tool's default (`torch_jit`,
     `main_graph`, `tf2onnx`, `merged`, `spox_graph`,
     `mxnet_converted_model`, ...) or the writing tool's own name
@@ -123,9 +124,31 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     ([ONNX versioning](https://onnx.ai/onnx/repo-docs/Versioning.html)).
 16. The standard `model_license` metadata property
     ([ONNX IR optional metadata](https://onnx.ai/onnx/repo-docs/IR.html#optional-metadata)).
-17. Type of model `neural network`, unset when a node uses an ONNX-ML
-    operator (`ai.onnx.ml`: trees, linear models, SVMs); the opset import
-    alone does not count (tf2onnx adds it to plain networks). Each input
+17. ONNX has no type-of-model field. A type is written only when the graph
+    is one ONNX-ML model and nothing else: at least one node uses a model
+    operator of domain `ai.onnx.ml`, all of them give the same word, and
+    every other node only prepares data:
+
+    | `op_type` in `ai.onnx.ml` | Type of model |
+    | :------------------------ | :------------ |
+    | `LinearClassifier`, `LinearRegressor` | `linear model` |
+    | `SVMClassifier`, `SVMRegressor` | `support vector machine` |
+    | `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` | `tree ensemble` |
+
+    A node that prepares data is one of the other `ai.onnx.ml` operators
+    (`Scaler`, `Normalizer`, `LabelEncoder`, `ZipMap`, ...) or, in the
+    default domain, one that only moves values: `Identity`, `Cast`,
+    `Reshape`, `Flatten`, `Squeeze`, `Unsqueeze`, `Concat`, `ArgMax`. So
+    `Scaler` then `SVMClassifier` is a `support vector machine`, while a
+    neural network ending in `LinearRegressor` (a `Relu` beside it), or a
+    graph with both a tree ensemble and a linear model, has no type. The
+    provenance names the first model node
+    (`Location: /graph/node/<i>/op_type`, `Technique: code-lookup`). Any
+    other graph has no type of model: no architecture is guessed from its
+    operators, and the opset import alone does not count (tf2onnx adds it
+    to plain networks). A node holding a subgraph (`If`, `Loop`) or of a
+    custom domain (a local function) stops the type; subgraphs and
+    functions are not read. Each input
     and output has its name, shape (`dim_param` names kept as text) and
     dtype by its NumPy name (`float32`, `int64`), or ONNX's own, lowercased,
     for a type NumPy lacks (`bfloat16`, `string`); no shape for an unknown
@@ -246,6 +269,28 @@ is `input-not-found` there. A Space or kernel is given by its full URL,
 page's name (`models/x.gguf`) is most often a mistyped path, and its line
 says only to check the path.
 
+## Words Pitloom writes
+
+A value read from the file as text (a Keras class name, a GGUF
+architecture) keeps the file's form, and so does a name the format's own
+library gives a code the file stores (a fastText model kind, `supervised`,
+`cbow` or `skipgram`, is the fastText binding's name for a stored integer;
+a GGUF quantisation is llama.cpp's name for `general.file_type`, its
+`MOSTLY_` prefix dropped). Every
+other word Pitloom writes for a fact is one of these, in plain lower-case
+English:
+
+| Word | Field | Written for |
+| :--- | :---- | :---------- |
+| `conditional random field` | type of model | every CRFsuite model (the only model type of the format) |
+| `linear model` | type of model | ONNX: `LinearClassifier`, `LinearRegressor` (note 17) |
+| `support vector machine` | type of model | ONNX: `SVMClassifier`, `SVMRegressor` (note 17) |
+| `tree ensemble` | type of model | ONNX: `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` (note 17) |
+| `natural language processing` | domain | every fastText model (note 3) |
+| `text classification` | domain | a `supervised` fastText model (note 3) |
+| `product quantization` | hyperparameter `quantization` | a quantised fastText model (note 4) |
+| `raw pickle` | property `format_detail` | a PyTorch classic file that is a pickle, not a ZIP archive |
+
 ## Where each field goes
 
 One row per field of `AiModelMetadata` (`pitloom.core.ai_metadata`), one
@@ -261,7 +306,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `license` | GGUF, ONNX, PT2, Safetensors, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement) or `hasConcludedLicense` (a licence with no source named); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `originators` | GGUF, ONNX, PT2, Safetensors, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
-| `type_of_model` | CRFsuite, fastText, HDF5, Keras, NumPy, ONNX, PyTorch, HF | `ai_typeOfModel`, first entry |
+| `type_of_model` | CRFsuite, fastText, HDF5, Keras, ONNX (ONNX-ML operators only, note 17), PyTorch, HF | `ai_typeOfModel`, first entry |
 | `architecture` | GGUF, Safetensors, HF | `ai_typeOfModel`, after `type_of_model`; one `INFO:` line per model says it has no property of its own |
 | `quantization` | GGUF, Safetensors, fastText | `ai_hyperparameter`, key `quantization`, first |
 | `parameter_count` | GGUF, ONNX, PT2, Safetensors, CRFsuite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |

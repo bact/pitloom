@@ -174,7 +174,7 @@ def test_onnx_basic_extraction(tmp_path: Path) -> None:
     assert meta.provenance["description"] == stated("model.onnx", "/doc_string")
     assert meta.version == "2"
     # domain is the owner's namespace, not a model type
-    assert meta.type_of_model == "neural network"
+    assert meta.type_of_model is None
     assert meta.properties["metadata_props.author"] == "test"
     assert meta.properties["metadata_props.task"] == "classification"
     assert meta.properties["domain"] == "org.example"

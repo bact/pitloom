@@ -28,6 +28,7 @@ from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import LockOrigin
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -37,6 +38,8 @@ from pitloom.extract._license import (
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.lock.common import (
     POETRY_LOCK_SOURCE_NAME,
+    several_versions_entries,
+    several_versions_names,
     unusable_entries,
     unusable_names,
 )
@@ -338,8 +341,9 @@ def _try_read_poetry(
         return None
     locked_dependencies: list[str] | None = None
     skipped: list[str] = []
+    several: list[SeveralVersions] = []
     if include_locked_dependencies:
-        with unusable_entries() as skipped:
+        with unusable_entries() as skipped, several_versions_entries() as several:
             locked_dependencies = extract_poetry_lock_dependencies(project_dir)
     if not read_fields:
         if locked_dependencies is None:
@@ -368,6 +372,7 @@ def _try_read_poetry(
                 POETRY_LOCK_SOURCE_NAME,
                 "resolved_lockfile",
                 unusable=unusable_names(skipped),
+                several_versions=several_versions_names(several),
             )
         )
         hashes = extract_poetry_lock_hashes(project_dir, locked_dependencies)

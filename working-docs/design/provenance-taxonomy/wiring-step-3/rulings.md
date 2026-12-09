@@ -246,3 +246,21 @@ rule 4; [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#
 **OP8. The variant codes of the reader limits.** Settled by an existing
 ruling, applied: it follows from O-9 and O-12 of
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) as written.
+
+## PR 3.5 (726), ruled 2026-12-09
+
+**OP10. A graph of mixed operators.** Ruled (owner, 2026-12-09, "ONNX
+B"): a type from an `ai.onnx.ml` operator is written only when the
+graph's model nodes are all of one ML kind; a mixed graph gets no type.
+Not chosen: A (the first model operator types the model), C (a claim
+about the node, `inferred`), D (no type from operators). The rule as
+built and its edges, each to confirm:
+[questions.md](questions.md#ruled-for-pr-35-726).
+
+**The operator table.** Ruled (owner, 2026-12-09, "Table ok"): the 7
+rows as built.
+
+**The form of a coined type word.** Ruled (owner, 2026-12-09, "A"):
+kebab-case is for provenance vocabulary. A fact value keeps the form of
+its source; a word Pitloom coins for a fact is plain lower-case English,
+listed in one table. The type words keep their spaces.

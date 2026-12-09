@@ -9,7 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 8: questions 7 to 16 for the owner
 
 The file keeps its name, `questions-7-to-12.md`, though it holds
-questions 13 to 16 since 2026-12-09 (other pages link to it).
+questions 13 to 16 since 2026-12-09 (other pages link to it). Questions
+17 and 18 are in [questions-17-to-18.md](questions-17-to-18.md).
 
 See also: [questions.md](questions.md) (questions 1 to 6, the naming
 convention, how each question was searched for first, what a page
@@ -398,6 +399,14 @@ Options:
 
 Pick: to be given with the question to the owner.
 
+Met again by 8.1b (measured, hand-made project, `loom project
+--offline`): a declared `six===UNKNOWN` against a lock's `1.16.0`. The
+pin stands (`explicit-pin`, as `_resolve_version` keeps it): the typed
+record holds the pin `selected` and `1.16.0` `passed-over`; written as
+today. Pinned by
+`tests/assemble/test_dep_version_conflict.py`
+(`test_held_open_step_8_q15_...`).
+
 ## Step 8 Q16. An empty stated value as a candidate (open)
 
 Question: is a value a source states as empty a candidate of a
@@ -428,3 +437,13 @@ Options:
 - B. an empty value is treated as absent for conflicts (no candidate).
 
 Pick: to be given with the question to the owner.
+
+Met again by 8.1b (measured, a test project): a `uv.lock` whose package
+`dup` has one entry with no `version` and one with `2`. The package is
+left out with the `lock-entry-conflict` line, which lists
+`'no version'`, as today; no record of several versions is built (an
+absent version would be a candidate, or not, by this question). Pinned
+by `tests/extract/lock/test_several_versions.py`
+(`test_held_open_step_8_q16_...`). A version stated empty cannot reach
+a dependency's version conflict: a lock reader refuses it and a pin
+`six==` does not parse (read).

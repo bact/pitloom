@@ -46,6 +46,7 @@ from pitloom.extract.ai_model.archive_member import (
     open_model_zip,
     record_archive_contents,
 )
+from pitloom.extract.ai_model.coined_words import RAW_PICKLE
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.stderr_capture import capture_stderr
 from pitloom.logging_config import one_line
@@ -349,7 +350,7 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
 
     if not is_zip:
         # Old-style raw pickle -- use fickling for safe, non-executing inspection.
-        properties["format_detail"] = "raw pickle"
+        properties["format_detail"] = RAW_PICKLE
         # Told from the file's first bytes: no ZIP archive.
         record_measured_claim(
             provenance,

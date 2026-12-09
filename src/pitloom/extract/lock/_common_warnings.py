@@ -17,6 +17,9 @@ An entry skipped because it cannot be used (a source no registry pin
 states, a version per marker, a version that is not one exact version) is
 also noted, by its package, in the list :func:`unusable_entries` opens
 around one read of a lock (the cascade's): the lock's ``partial`` outcomes.
+A package pinned at several versions is noted, with its pins, in the list
+:func:`several_versions_entries` opens the same way: the lock's held
+conflict records (:func:`pitloom.core.lock_origin.lock_conflicts`).
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from typing import Literal
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.messages.lock_files import (
     FORMAT_MARKER_LINE,
     NAME_LINE,
@@ -47,7 +51,10 @@ from pitloom.messages.lock_files import (
 log = logging.getLogger(__name__)
 
 __all__ = [
+    "note_several_versions",
     "note_unusable_entry",
+    "several_versions_entries",
+    "several_versions_names",
     "unusable_entries",
     "unusable_names",
     "warn_conflicting_versions",
@@ -93,6 +100,46 @@ def note_unusable_entry(name: str) -> None:
     found = _UNUSABLE.get()
     if found is not None:
         found.append(name)
+
+
+#: The packages pinned at several versions a read met, while
+#: :func:`several_versions_entries` is open; ``None`` outside one.
+_SEVERAL: ContextVar[list[SeveralVersions] | None] = ContextVar(
+    "several_versions_lock", default=None
+)
+
+
+@contextmanager
+def several_versions_entries() -> Generator[list[SeveralVersions], None, None]:
+    """A list that collects, in the order noted, each package a lock pins
+    at several versions (:func:`note_several_versions`) while it is open,
+    in this thread; a new list each time, as :func:`unusable_entries`."""
+    found: list[SeveralVersions] = []
+    token = _SEVERAL.set(found)
+    try:
+        yield found
+    finally:
+        _SEVERAL.reset(token)
+
+
+def several_versions_names(
+    found: Iterable[SeveralVersions],
+) -> tuple[SeveralVersions, ...]:
+    """*found* (:func:`several_versions_entries`), each package once by its
+    PEP 503 name (the first noted), sorted by that name."""
+    first: dict[str, SeveralVersions] = {}
+    for several in found:
+        first.setdefault(canonicalize_name(several.package), several)
+    return tuple(first[key] for key in sorted(first))
+
+
+def note_several_versions(package: str, pins: tuple[str, ...]) -> None:
+    """Note that the lock pins *package* at the releases *pins* (one pin
+    each, :func:`pitloom.extract.lock.common.distinct_pins`) in the list
+    :func:`several_versions_entries` opened; nothing when none is open."""
+    found = _SEVERAL.get()
+    if found is not None:
+        found.append(SeveralVersions(package, pins))
 
 
 def warn_conflicting_versions(

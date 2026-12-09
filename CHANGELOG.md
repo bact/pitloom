@@ -69,6 +69,8 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A model's `ai_typeOfModel` is written only when observed: none for NumPy;
+  for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A model file over a reader's limit, or whose read failed, records a source
   outcome in its provenance: `refused`, `partial` or `failed` ([#728])
 - A limit note has one form, `<what>, <unit> limit <n>`, the Hub's and a
@@ -95,6 +97,7 @@ and this project adheres to
 [#715]: https://github.com/bact/pitloom/pull/715
 [#717]: https://github.com/bact/pitloom/pull/717
 [#721]: https://github.com/bact/pitloom/pull/721
+[#726]: https://github.com/bact/pitloom/pull/726
 [#728]: https://github.com/bact/pitloom/pull/728
 
 ## [0.25.2] - 2026-12-03

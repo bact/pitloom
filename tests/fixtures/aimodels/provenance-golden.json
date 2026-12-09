@@ -193,26 +193,22 @@
   "type_of_model": "Source: example-model.keras | Kind: artifact-content | Location: config.json#/class_name | Asserter: originator | Basis: declared"
  },
  "numpy/example-model-bundle.npz": {
-  "property.array_count": "Source: example-model-bundle.npz | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
-  "type_of_model": "Source: example-model-bundle.npz | Field: format type"
+  "property.array_count": "Source: example-model-bundle.npz | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured"
  },
  "numpy/example-model-v1.npy": {
   "property.array_dtype": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
-  "property.header_encoding": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured",
-  "type_of_model": "Source: example-model-v1.npy | Field: format type"
+  "property.header_encoding": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured"
  },
  "numpy/example-model-v2.npy": {
   "property.array_dtype": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
-  "property.header_encoding": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured",
-  "type_of_model": "Source: example-model-v2.npy | Field: format type"
+  "property.header_encoding": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured"
  },
  "numpy/example-model-v3.npy": {
   "property.array_dtype": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
-  "property.header_encoding": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured",
-  "type_of_model": "Source: example-model-v3.npy | Field: format type"
+  "property.header_encoding": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured"
  },
  "onnx/encoder-model-q4f16.onnx": {
   "input": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
@@ -243,6 +239,17 @@
   "property.opset.ai.onnx": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /opset_import/0/version | Asserter: originator | Basis: declared",
   "property.producer_name": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /producer_name | Asserter: originator | Basis: declared",
   "writing_tool": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /producer_name | Asserter: originator | Basis: declared"
+ },
+ "onnx/linear-classifier-ml.onnx": {
+  "input": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
+  "name": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/name | Asserter: originator | Basis: declared",
+  "output": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
+  "property.opset.ai.onnx.ml": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /opset_import/0/version | Asserter: originator | Basis: declared",
+  "property.producer_name": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /producer_name | Asserter: originator | Basis: declared",
+  "property.producer_version": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared",
+  "type_of_model": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/node/1/op_type | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: measured",
+  "writing_tool": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /producer_name | Asserter: originator | Basis: declared",
+  "writing_tool_version": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared"
  },
  "onnx/resnet-tiny-beans.onnx": {
   "input": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",

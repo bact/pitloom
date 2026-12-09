@@ -414,7 +414,8 @@ _AI_MODEL_FIXTURES: list[Path] = [
     p
     for d in _AI_MODEL_DIRS
     for p in sorted((_AI_MODEL_ROOT / d).glob("*"))
-    if p.is_file() and p.suffix != ""
+    # A generator script beside the fixtures is no model file.
+    if p.is_file() and p.suffix not in ("", ".py")
 ]
 
 
