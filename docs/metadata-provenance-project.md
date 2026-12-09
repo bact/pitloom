@@ -163,4 +163,11 @@ A version stated as `UNKNOWN` (exactly, in upper case) states none: in
 `setup.py`, `setup.cfg`, an `.egg-info` or `.dist-info` beside the project,
 an sdist's `PKG-INFO` or `[project]` table, or `[tool.poetry]`. Another
 source's version is written, with no conflict record and no `WARNING:`;
-with none, the SBOM has no version. `0.0.0` and `unknown` are versions.
+with none, the main package has no `software_packageVersion` and no
+`software_packageUrl` at all (not one without a version part).
+
+Any other stated version is written as stated, `0.0.0` and `unknown`
+included. The PURL is not checked against PEP 440: it is left out only
+for a version spelt exactly `unknown`, the word Pitloom itself writes
+for a missing version, and such a version gives the same document id as
+no version.

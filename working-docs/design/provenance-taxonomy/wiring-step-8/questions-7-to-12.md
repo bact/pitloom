@@ -416,10 +416,9 @@ space stripped: what setuptools writes and reads back as none, read in
 sdist's `PKG-INFO` and archived `[project]` table, `[tool.poetry]`. So
 the other source's version is written, no record is held (typed or
 `conflict/1`) and no `WARNING:` is given; with three sources the record
-holds the real two. Alone, the word gives no version, as a name stated
-`UNKNOWN` gives none, and it is set aside silently: both as built, open
-for the owner (Q15 a and b, below). `[project].version` and the Hatchling hook refuse the word (not
-PEP 440), so they cannot meet it. The before and after table is in
+holds the real two. Alone it gives no version and it is set aside
+silently: as built, open (Q15 a, b). `[project].version` and the
+Hatchling hook refuse the word (not PEP 440). Before and after:
 [pull-requests.md](pull-requests.md#q15-c-as-built).
 
 Built but not ruled, OPEN for the owner (as built, owner to confirm;
@@ -433,9 +432,13 @@ value, not with nothing better:
   other: CLAUDE.md's "keep it weak in a cascade (emit it only if
   nothing better)" and the name's path (`stated_name`), which drops it.
   - A. As built: dropped. The consumer sees no
-    `software_packageVersion`, no `software_packageUrl`, no version
-    claim; a minimum-elements check that needs a component version
-    (NTIA, CISA 2026, BSI TR-03183-2 COMP-003, G7) reports it missing.
+    `software_packageVersion`, no `software_packageUrl` at all (not a
+    versionless `pkg:pypi/p`), no version claim, and the document id of
+    no version (stable, not `1.0.0`'s, shared with `version='unknown'`);
+    `--debug` adds nothing; `loom fragment validate` passes offline
+    (measured in review of PR 732). A minimum-elements check that needs
+    a component version (NTIA, CISA 2026, BSI TR-03183-2 COMP-003, G7)
+    reports it missing.
   - B. Written as on `main` when nothing better: the consumer sees
     `software_packageVersion` `UNKNOWN`, the PURL `pkg:pypi/p@UNKNOWN`
     (no valid PEP 440 version) and the claim; such a check finds a
@@ -443,26 +446,25 @@ value, not with nothing better:
 - **Q15 b. Silence.** A stated value is set aside with no message.
   - A. As built: silent, as the name's and the author's `UNKNOWN` are
     today.
-  - B. One `INFO:` line through the catalogue (a code to be chosen,
-    reusing one first), naming the source and the word, for example
-    `INFO: DIR=<dir>: version: setup.py states the placeholder
-    'UNKNOWN'; not used`.
+  - B. One coded `INFO:` line naming the source and the word (an
+    existing code first).
 
-Found, not built (not asked): a `setup.py` `name='UNKNOWN'` against a
-real `setup.cfg` name is still a typed conflict with `UNKNOWN`
-`selected` (the setuptools route does not classify a name); the
-ruling's logic would apply to it.
+Cross-format, open (no pick): an sdist's `PKG-INFO` `Version: UNKNOWN`
+gives no version, a wheel's `METADATA` keeps it (its reader does not
+classify). A: the wheel reader drops it too; B: a built wheel keeps it.
 
-Open, not ruled (the owner was not asked):
+Found on `main` (859c922e), not built: the PURL and the document id
+treat a stated `unknown` as Pitloom's stand-in, while `UNKNOWN`, no PEP
+440 version, got a PURL; measured in
+[pull-requests.md](pull-requests.md#q15-c-as-built).
 
-- a dependency's version: an installed distribution's `Version:
-  UNKNOWN` (a legacy `.egg-info` in the environment, `loom env` and the
-  installed dependency route) and a lock entry's version are read as
-  stated;
-- a wheel's own `METADATA` `Version: UNKNOWN` (`loom wheel`, the
-  PEP 770 cross-check): read as stated;
-- other words (`N/A`, `none`, any case of `unknown`) and an empty value
-  (Q16).
+Found, not built (not asked): `setup.py` `name='UNKNOWN'` against a
+real `setup.cfg` name is still a conflict, `UNKNOWN` `selected`.
+
+Open, not asked: a dependency's version (an installed distribution's
+`Version: UNKNOWN`, a lock entry's version: read as stated);
+other words (`N/A`, `none`, any case of `unknown`); an empty value
+(Q16).
 
 ## Step 8 Q16. An empty stated value as a candidate (open)
 

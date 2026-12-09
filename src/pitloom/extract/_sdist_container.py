@@ -65,7 +65,7 @@ def _stated(raw_pkg_info: object, pyproject: Any) -> tuple[str | None, str | Non
     if isinstance(project, dict):
         if name is None:
             name = stated_name(project.get("name"))
-        stated = project.get("version")
+        stated = stated_version(project.get("version"))
         if version is None and isinstance(stated, str):
             version = stated
     return name, version

@@ -224,6 +224,23 @@ was added: the word is set aside silently, as a name's or an author's
 `UNKNOWN` is. The rows "alone" and "both" (no version) and the silence
 are as built, owner to confirm (Q15 a and b, open).
 
+Found on `main` (859c922e), not built (step 8 Q15's page): the PURL and the document id
+compare a version with Pitloom's own stand-in spelling `unknown`
+exactly (`assemble/spdx3/_document_main_package.py:166`,
+`core/models.py:74`; the id: `core/document.py:170`, `version or
+"unknown"`), not with PEP 440. Measured (`setup.py` alone):
+
+| `version=` | `software_packageVersion` | PURL | document id |
+| --- | --- | --- | --- |
+| `'0.0.0'` | `0.0.0` | `pkg:pypi/p@0.0.0` | its own |
+| `'unknown'` | `unknown` | none | the no-version id |
+| `'UNKNOWN'` | `UNKNOWN` | `pkg:pypi/p@UNKNOWN` | its own |
+| none | none | none | the no-version id |
+
+So on `main` a source's `unknown` is half read as Pitloom's stand-in,
+and `UNKNOWN`, no PEP 440 version, gets a PURL. With Q15 C `UNKNOWN`
+now gives the last row; `unknown` is unchanged.
+
 Proof, `main` at 51f218ee against the tree, offline: `content_sweep`
 151 runs, no difference, no input lost a record;
 `content_sweep --project` 78 inputs, 312 runs (8 the two allow-listed
