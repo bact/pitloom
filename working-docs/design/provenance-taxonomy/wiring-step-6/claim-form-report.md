@@ -110,7 +110,9 @@ the URL of the file fetched (Q6 C).
   address was refused (`refused`, `address-refused`) or that is over the
   fixed cap of its kind (`refused`, `over-hub-fetch-limit`, `Note: limit
   <n> bytes`); a dataset past the twenty looked up (`refused`,
-  `over-hub-fetch-limit`, `Note: limit 20 dataset lookups`).
+  `over-hub-fetch-limit`, `Note: limit 20 dataset lookups`). Both notes
+  changed form in #728 (`<what>, <unit> limit <n>`; see
+  [rulings-after-build.md](rulings-after-build.md)).
 - The run record: settings `hub_fetch_limit` (`fixed`) and `hub_timeout`
   (`30 s`) in every SBOM; the key `asked` when a PyPI URL names the
   project otherwise than PyPI was asked (letter case, `_` for `-`:

@@ -58,7 +58,7 @@ the table of prefixes.
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 7 codes
-- [Files and size caps](messages-files.md): 13 codes
+- [Files and size caps](messages-files.md): 15 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -214,6 +214,8 @@ the table of prefixes.
 | [`over-cap`](messages-files.md#over-cap) | ERROR, WARNING | 0.22.0 |
 | [`over-cap/dataset-hash-size`](messages-files.md#over-capdataset-hash-size) | WARNING | 0.26.0 |
 | [`over-cap/model-extract-size`](messages-files.md#over-capmodel-extract-size) | WARNING | 0.26.0 |
+| [`over-cap/reader-field-limit`](messages-files.md#over-capreader-field-limit) | WARNING | 0.26.0 |
+| [`over-cap/reader-model-limit`](messages-files.md#over-capreader-model-limit) | WARNING | 0.26.0 |
 | [`over-cap/size-number-limit`](messages-files.md#over-capsize-number-limit) | WARNING | 0.26.0 |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | WARNING | 0.22.0 |
 | [`project-name-missing`](messages-metadata.md#project-name-missing) | ERROR, WARNING | 0.25.0 |

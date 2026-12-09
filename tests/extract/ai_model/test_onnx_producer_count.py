@@ -190,21 +190,31 @@ def test_counted_initializers(
 
 
 @pytest.mark.parametrize(
-    ("dims", "needle"),
+    ("dims", "needle", "claimed"),
     [
-        ([-1, 4], "not a non-negative integer"),
-        ([10**8, 10**8], "parameter-count cap"),
+        ([-1, 4], "not a non-negative integer", False),
+        ([10**8, 10**8], "parameter-count cap", True),
     ],
     ids=["negative", "cap"],
 )
 def test_rejected_dims_warn_once(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, dims: list[int], needle: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    dims: list[int],
+    needle: str,
+    claimed: bool,
 ) -> None:
+    """A sum over the cap is claimed ``not-measured``; a dimension that is
+    no count leaves no claim."""
     graph = _graph([_tensor("ok", 3), _tensor("bad", *dims)])
     with caplog.at_level(logging.WARNING):
         meta = read_onnx(_write(tmp_path, graph))
     assert meta.parameter_count is None  # never the partial sum 3
-    assert PARAMETER_COUNT_PROVENANCE_KEY not in meta.provenance
+    entry = meta.provenance.get(PARAMETER_COUNT_PROVENANCE_KEY, "")
+    assert entry.endswith("Basis: not-measured | Reason: over-reader-field-limit") == (
+        claimed
+    )
+    assert bool(entry) == claimed
     [message] = logged_warnings(caplog)
     assert needle in message
 

@@ -11,8 +11,7 @@ moved to are one difference. A class checks where a value is said to come
 from and which key says it, never the facets of a claim (asserter, basis,
 method, technique): those are proved by the literal tests of the routes.
 
-See also: ``_cs_remote_rules.py`` (the classes and their rulings),
-``_cs_remote_main.py`` (the mode).
+See also: ``_cs_remote_rules.py`` (the classes), ``_cs_remote_main.py``.
 """
 
 from __future__ import annotations
@@ -379,8 +378,19 @@ class _Run:
         else:
             self.add(UNEXPLAINED, key, "line or item")
 
+    def note_form(self, key: Key) -> None:
+        """A base outcome whose head twin differs only in its note's form."""
+        for other in self.diff:
+            fresh = other not in self.base and other not in self.matched
+            if other[:2] == key[:2] and fresh and r.note_form_changed(key[2], other[2]):
+                self.add(r.NOTE_FORM, key, "limit note form", other)
+                self.matched.update((key, other))
+                return
+
     def run_record(self, key: Key) -> None:
         if key[1] == r.RUN_SETTING_MAP and key not in self.base:
+            if r.reader_settings_new(self.base, self.head, key):
+                return self.add(r.READER_SETTINGS, key, "reader setting, fixed")
             if key[2] in r.HUB_SETTING_NAMES and self._hub_settings(key[0]):
                 self.add(r.HUB_SETTINGS, key, "Hub setting of a Hub run, in force")
                 return
@@ -467,6 +477,8 @@ def classify_run(
     for key in compare.diff:
         if key[1] in LEGACY:
             compare.legacy(key)
+        elif _is_outcome_key(key) and key not in compare.head:
+            compare.note_form(key)
     later = []
     for key in compare.diff:
         if key[1] in LEGACY or key in compare.matched:

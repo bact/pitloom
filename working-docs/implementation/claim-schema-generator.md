@@ -146,11 +146,11 @@ With no code:
 
 ## Terms without a definition (gate G6)
 
-148 terms in 18 vocabularies; 110 have no definition in the code. Only
+152 terms in 18 vocabularies; 114 have no definition in the code. Only
 the 38 techniques (34 and 4 stand-ins) have one
 (`Technique.definition`), copied verbatim. No
 registry holds a since-version, so no page has one. No definition was
-written here. The 110:
+written here. The 114:
 
 - `asserter` (5): `originator`, `sbom-tool`, `other-party`, `ai-agent`,
   `sbom-author`
@@ -173,12 +173,14 @@ written here. The 110:
   `statement-blocks`
 - `outcome` (6): `used`, `unavailable`, `refused`, `failed`,
   `inconclusive`, `partial`
-- `reason` (17): `over-dataset-hash-size`, `over-model-extract-size`,
+- `reason` (21): `over-dataset-hash-size`, `over-model-extract-size`,
   `over-size-number-limit`, `download-timeout`,
   `download-network-failed`, `lfs-pointer`, `file-unreadable`,
   `dir-unlistable`, `reader-not-run`, `outside-project`, `tool-missing`,
   `access-denied`, `tool-incompatible`, `over-hub-timeout`,
-  `over-hub-fetch-limit`, `address-refused`, `entry-unusable`
+  `over-hub-fetch-limit`, `address-refused`, `over-reader-field-limit`,
+  `over-reader-model-limit`, `source-malformed`, `format-unsupported`,
+  `entry-unusable` (the four reader reasons since #728)
 - `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
   `not-able`
 - `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The claim model and its records: import public names from here only (and
-:mod:`~.entry`, :mod:`~.technique_names`)."""
+:mod:`~.entry` and the ``*_names`` modules)."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,

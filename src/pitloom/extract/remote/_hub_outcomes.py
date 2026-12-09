@@ -57,15 +57,15 @@ def api_outcome(reason: str) -> cm.SourceOutcome:
     )
 
 
-def limit_outcome(limit: int, what: str) -> cm.SourceOutcome:
+def limit_outcome(cap: Cap) -> cm.SourceOutcome:
     """The outcome of a request to the Hub's API that a fixed limit of the
-    route stopped before it was made: *limit* of *what* (``dataset
-    lookups``)."""
+    route, *cap*, stopped before it was made (the dataset lookups), the
+    cap named by its :attr:`~pitloom.messages.files.Cap.note`."""
     return cm.SourceOutcome(
         source=_API_SOURCE,
         outcome=cm.OUTCOME_REFUSED,
         reason=cm.REASON_OVER_HUB_FETCH_LIMIT,
-        note=f"limit {limit} {what}",
+        note=cap.note,
     )
 
 
@@ -83,7 +83,7 @@ def file_outcome(
             source=source,
             outcome=cm.OUTCOME_REFUSED,
             reason=cm.REASON_OVER_HUB_FETCH_LIMIT,
-            note=f"limit {fixed_cap.limit} {fixed_cap.unit}s",
+            note=fixed_cap.note,
         )
     found = _FILE_FAILURES.get(part)
     if found is None:

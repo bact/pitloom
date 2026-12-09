@@ -127,6 +127,7 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<provenance-field>` | the field a provenance entry is about, as Pitloom's provenance names it (`byte_size`, `verified_using`) |
 | `<cap>` | the cap's name; a setting's name when a setting sets it (`max-model-extract-bytes`) |
 | `<x.y>` | the Python version Pitloom runs on, as `3.10`: the grammar a file was read as |
+| `<cap>` | the name of a fixed cap of a model reader (`GGUF-header`); the code's variant names the run record's setting that stands for it |
 | `<reason>` | what the bound check found: a count the file cannot hold, a malformed ZIP central directory, or a GGUF version or ZIP archive it cannot check |
 | `<ref>` | a branch, tag or commit as the URL names it; escaped when it holds a control character |
 | `<ref-kind>` | what the URL names: `branch`, `tag`, `commit` |

@@ -349,12 +349,17 @@ def test_every_bound_check_raises_a_reason_of_the_table() -> None:
     closed field, so a reader raises only the table's texts (``%`` one
     number): an off-table text would be refused at run time."""
     calls = _limit_calls()
-    assert len(calls) >= 11  # the scan finds them
+    assert len(calls) >= 6  # the scan finds them
+    said = set()
     for where, call in calls:
         (arg,) = call.args
         head = arg.left if isinstance(arg, ast.BinOp) else arg
         assert isinstance(head, ast.Name) and head.id in _TABLE_NAMES, where
         assert not isinstance(arg, ast.BinOp) or isinstance(arg.op, ast.Mod), where
+        said.add(head.id)
+        # Each names the reason of the file's source outcome ``failed``.
+        assert "fault" in {keyword.arg for keyword in call.keywords}, where
+    assert said == _TABLE_NAMES
     assert len(_TABLE_NAMES) == len(MODEL_LIMIT_REASONS)
 
 

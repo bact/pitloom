@@ -163,7 +163,14 @@ def test_a_rejection_is_one_warning_and_no_count(
         derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
         is None
     )
-    assert not provenance
+    # Over the cap: the count is claimed not measured, with the reason of
+    # the limit; a dimension that is no count leaves no claim.
+    claims = {
+        PARAMETER_COUNT_PROVENANCE_KEY: "Source: m | Kind: artifact-content | "
+        "Location: f | Asserter: sbom-tool | Method: derived | Technique: "
+        "tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit"
+    }
+    assert provenance == (claims if "cap;" in message else {})
     assert logged_warnings(caplog) == [message]
     (record,) = caplog.records
     assert getattr(record, CODE_ATTR) == (_CAPPED if "cap;" in message else _INVALID)

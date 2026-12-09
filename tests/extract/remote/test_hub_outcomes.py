@@ -66,7 +66,11 @@ def _error(part: str) -> RemoteSourceError:
         ("download-failed", _CAP, ("failed", "download-network-failed", None)),
         ("download-failed", None, ("failed", "download-network-failed", None)),
         ("url-refused", None, ("refused", "address-refused", None)),
-        ("too-large", _CAP, ("refused", "over-hub-fetch-limit", "limit 5 bytes")),
+        (
+            "too-large",
+            _CAP,
+            ("refused", "over-hub-fetch-limit", "model card, byte limit 5"),
+        ),
         ("too-large", None, None),
         ("download-timeout", _CAP, None),
         ("too-many-redirects", _CAP, None),
@@ -95,12 +99,12 @@ def test_the_api_and_the_limit_outcomes() -> None:
     assert api_outcome("access-denied") == cm.SourceOutcome(
         source=_API, outcome="failed", reason="access-denied"
     )
-    limit = limit_outcome(20, "dataset lookups")
+    limit = limit_outcome(Cap(20, "dataset", "Hub-dataset-lookup"))
     assert limit == cm.SourceOutcome(
         source=_API,
         outcome="refused",
         reason="over-hub-fetch-limit",
-        note="limit 20 dataset lookups",
+        note="Hub dataset lookup, dataset limit 20",
     )
     assert not cm.outcome_problems(limit)
 
@@ -158,7 +162,7 @@ def test_a_hub_keeps_each_failed_file_of_a_kind_that_is_a_source(
 @pytest.mark.parametrize(
     ("max_bytes", "note"),
     [
-        (MODEL_CARD_CAP.limit + 1, f"limit {MODEL_CARD_CAP.limit} bytes"),
+        (MODEL_CARD_CAP.limit + 1, MODEL_CARD_CAP.note),
         (MODEL_CARD_CAP.limit, None),
         (MODEL_CARD_CAP.limit - 1, None),
     ],
@@ -264,11 +268,11 @@ def test_a_dataset_past_the_lookup_limit_is_refused_by_it() -> None:
     with _patch_hf_calls(card_data=_datasets_card(ids), datasets={}):
         model = read_huggingface("o/m")
         sbom = generate_model_sbom("o/m")
-    limit = limit_outcome(MAX_HUB_DATASET_LOOKUPS, "dataset lookups")
+    limit = limit_outcome(Cap(MAX_HUB_DATASET_LOOKUPS, "dataset", "Hub-dataset-lookup"))
     said = [ref.metadata.source_outcome for ref in model.datasets]
     assert said == [[]] * MAX_HUB_DATASET_LOOKUPS + [[limit]] * 2
     assert "source_outcome" not in _statement(sbom, ids[MAX_HUB_DATASET_LOOKUPS - 1])
     assert _statement(sbom, ids[-1])["source_outcome"] == [
         "Source: Hugging Face Hub API | Kind: registry | Outcome: refused"
-        " | Reason: over-hub-fetch-limit | Note: limit 20 dataset lookups"
+        " | Reason: over-hub-fetch-limit | Note: Hub dataset lookup, dataset limit 20"
     ]

@@ -10,7 +10,9 @@ point at it, every one of them, in the alphabetical order of RFC 8785,
 also when it cannot act on the route (then with what was in force). A
 setting is named for what it limits, ``<what>_<dimension>`` in snake_case
 (a property name); a size is written exactly, in bytes, with its unit
-(``4294967296 B``); a value is kebab-case. The reason a limit leaves is
+(``4294967296 B``); a limit no flag changes is ``fixed`` (the many limits
+of the model readers are two such settings, by what a limit stops: one
+field, or the whole model); a value is kebab-case. The reason a limit leaves is
 ``over-`` and the setting's name with ``_`` as ``-``
 (:func:`setting_reason`).
 
@@ -37,6 +39,7 @@ __all__ = [
     "APPLIES_TO_WORDS",
     "MODEL_READERS_ALL",
     "MODEL_READERS_SAFE_ONLY",
+    "READER_LIMIT_SETTINGS",
     "RUN_RECORD_TEXT_MAX",
     "RUN_SETTING_NAMES",
     "SETTING_DATASET_HASH_SIZE",
@@ -45,6 +48,8 @@ __all__ = [
     "SETTING_HUB_TIMEOUT",
     "SETTING_MODEL_EXTRACT_SIZE",
     "SETTING_MODEL_READER",
+    "SETTING_READER_FIELD_LIMIT",
+    "SETTING_READER_MODEL_LIMIT",
     "SETTING_SIZE_NUMBER_LIMIT",
     "SECONDS_PATTERN",
     "SOCKET_TIMEOUT_SECONDS",
@@ -119,6 +124,12 @@ def seconds_text(seconds: float) -> str:
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
 SETTING_MODEL_READER: Final = "model_reader"
+#: The fixed limits of a model reader on one field or part of a model
+#: file; the model is kept (a source outcome ``partial``).
+SETTING_READER_FIELD_LIMIT: Final = "reader_field_limit"
+#: The fixed limits of a model reader on a whole model file; its metadata
+#: is not read (a source outcome ``refused``).
+SETTING_READER_MODEL_LIMIT: Final = "reader_model_limit"
 #: The largest size or count the SBOM writes, 2**53-1 (canonical JSON).
 SETTING_SIZE_NUMBER_LIMIT: Final = "size_number_limit"
 #: Every setting of the run record, in its written (RFC 8785) order.
@@ -128,7 +139,15 @@ RUN_SETTING_NAMES: Final[tuple[str, ...]] = (
     SETTING_HUB_TIMEOUT,
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
+    SETTING_READER_FIELD_LIMIT,
+    SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
+)
+#: The two settings of the model readers' fixed limits: each stands for
+#: several limits, so a source outcome for one names the limit reached in
+#: its ``Note``.
+READER_LIMIT_SETTINGS: Final[frozenset[str]] = frozenset(
+    {SETTING_READER_FIELD_LIMIT, SETTING_READER_MODEL_LIMIT}
 )
 
 ModelReaders = Literal["all", "safe-only"]
@@ -207,6 +226,8 @@ class RunSettings:
             SETTING_DATASET_HASH_SIZE: f"{self.dataset_hash_size} B",
             SETTING_MODEL_EXTRACT_SIZE: f"{self.model_extract_size} B",
             SETTING_MODEL_READER: self.model_readers,
+            SETTING_READER_FIELD_LIMIT: SETTING_FIXED,
+            SETTING_READER_MODEL_LIMIT: SETTING_FIXED,
             SETTING_SIZE_NUMBER_LIMIT: SETTING_FIXED,
         }
         if self.asks_hub:

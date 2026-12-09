@@ -76,12 +76,17 @@ def log_one_dataset(kept: str, spelling: str) -> None:
 
 
 def distinct_datasets(
-    entries: Iterable[tuple[str, str | None]], cap: Cap, where: str
+    entries: Iterable[tuple[str, str | None]],
+    cap: Cap,
+    where: str,
+    say_on: logging.Logger | None = None,
 ) -> list[tuple[str, str | None]]:
     """Each dataset of the (name, version) *entries* once
     (:func:`dataset_identity`), by its first spelling, in order (names
     stripped, a blank one none), the first ``cap.limit`` of them; one
-    ``WARNING:`` naming *where* when more were listed."""
+    ``WARNING:`` naming *where* when more were listed, on *say_on* (a
+    model reader's logger, so that a model scan relays it and records the
+    limit) or this module's."""
     seen: dict[DatasetIdentity, tuple[str, str | None]] = {}
     said: set[tuple[str, str]] = set()
     cut = False
@@ -101,7 +106,7 @@ def distinct_datasets(
             break
         seen[identity] = (name, version)
     if cut:
-        warn_over_cap(log, cap, where, f"the first {cap.limit} kept")
+        warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
     return list(seen.values())
 
 

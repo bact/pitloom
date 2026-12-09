@@ -49,7 +49,7 @@ def keys_text(value: object) -> str:
     return ", ".join(free_text(key) for key in sorted(map(plain_text, value)))
 
 
-#: The configuration lines' fields.
+#: The configuration lines' fields, and the name of a cap a setting sets.
 CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
         "cap_name": Field(
@@ -60,6 +60,13 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "(`max-model-extract-bytes`), or a fixed cap's "
             "(`canonical-JSON-integer`); the code's variant names the "
             "run record's setting (`model-extract-size`)",
+        ),
+        "reader_cap": Field(
+            rf"{CAP_WORD}(?: {CAP_WORD}){{0,2}}",
+            plain_text,
+            "<cap>",
+            "the name of a fixed cap of a model reader (`GGUF-header`); the "
+            "code's variant names the run record's setting that stands for it",
         ),
         "config_key": Field(
             PLACE_PATTERN,

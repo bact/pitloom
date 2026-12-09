@@ -3,14 +3,15 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Which format-only entries record a source outcome: a gated format
-(``reader-not-run``) and a file over the cap the run record's setting
-``model_extract_size`` sets (``over-model-extract-size``); a cap of a
-reader's own, the scan budget and a failed read record none (left to the
-model readers' step).
+"""Which format-only entries record a source outcome ``refused`` with no
+``Note`` of a limit: a gated format (``reader-not-run``) and a file over
+the cap the run record's setting ``model_extract_size`` sets
+(``over-model-extract-size``); the scan budget records none.
 
 See also: tests/assemble/test_model_source_outcome.py (the SBOM),
-tests/extract/scanner/test_scanner_wheel_gate_formats.py (the gate).
+tests/extract/scanner/test_scanner_wheel_gate_formats.py (the gate),
+tests/extract/scanner/test_scanner_limit_outcomes.py (a reader's limit, a
+failed read).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract import _wheel_container, scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
-from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
+from pitloom.extract.ai_model.limits import ScanBudgetExceeded
 from pitloom.extract.scanner_project import path_inside
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
@@ -181,21 +182,13 @@ def test_a_model_read_records_none(tmp_path: Path) -> None:
     assert _scan(wheel, trust=False).source_outcome == []
 
 
-@pytest.mark.parametrize(
-    "error",
-    [
-        ModelOverCap(Cap(10, "byte", "Safetensors-header")),
-        ScanBudgetExceeded(),
-        ValueError("broken"),
-    ],
-    ids=["reader-cap", "budget", "failed"],
-)
-def test_another_stub_records_none(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
+def test_a_spent_budget_records_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A cap no setting of the run record sets (a reader's own), the budget
-    and a failed read leave the format-only entry without an outcome: no
-    reason of theirs is written yet."""
+    """The scan budget leaves the format-only entry without an outcome: no
+    reason of its own is ruled."""
+    error = ScanBudgetExceeded()
+    assert error.fault is None
     reader = mock.create_autospec(read_ai_model, side_effect=error)
     monkeypatch.setattr(scanner, "read_ai_model", reader)
     wheel = write_model_wheel(tmp_path, {"demo/m.safetensors": safetensors_bytes()})
@@ -294,7 +287,7 @@ def test_a_container_longer_than_its_cap_is_the_kind_word(
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)
     if capped:
-        note = f"wheel name, limit {limit} characters"
+        note = f"wheel name, character limit {limit}"
         expected = _refused(_MEMBER, "reader-not-run", "wheel", note)
         assert outcome_string(model.source_outcome[0]).endswith(f" | Note: {note}")
     else:
@@ -390,7 +383,7 @@ def test_a_name_far_over_the_cap_is_cut_in_its_line(
     wheel = write_model_wheel(tmp_path / "w", {_MEMBER: data}, tags=tags)
     caplog.set_level(logging.INFO)
     model = _scan(wheel, trust=False)
-    note = "wheel name, limit 255 characters"
+    note = "wheel name, character limit 255"
     assert model.source_outcome == _refused(_MEMBER, "reader-not-run", "wheel", note)
     (line,) = _said(caplog, "over-cap")
     assert len(".".join(tags)) > 5000

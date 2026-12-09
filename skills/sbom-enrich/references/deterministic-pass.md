@@ -35,7 +35,7 @@ too (native readers included, so a format a wheel scan's gate leaves unread is
 read here) and the README or model card next to it. It writes the fragment and
 exits 0 with the one `WARNING:` the scan gave, ending in its code
 (`[model-unreadable]`, `[library-missing]`, `[library-unusable]`
-or `[over-cap]`; its `FILE=` is the path as given, not the scan's
+or `[over-cap/reader-model-limit]`; its `FILE=` is the path as given, not the scan's
 project-relative one), and the model stays a stub: `messages.md` links the page that says
 what to tell the user. A model read without some fields (`[model-field-unreadable]`)
 is no stub: the line names the fields. (A wheel's gate, ceiling and

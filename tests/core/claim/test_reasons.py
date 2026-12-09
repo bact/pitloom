@@ -85,12 +85,16 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "download-timeout",
         "over-hub-timeout",
         "over-hub-fetch-limit",
+        "over-reader-field-limit",
+        "over-reader-model-limit",
     )
     assert reasons_of_class("policy") == (
         "reader-not-run",
         "outside-project",
         "address-refused",
     )
+    assert reasons_of_class("fault")[-1] == "source-malformed"
+    assert reasons_of_class("not-able")[-1] == "format-unsupported"
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
@@ -119,6 +123,8 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
                 "download-timeout",
                 "over-hub-timeout",
                 "over-hub-fetch-limit",
+                "over-reader-field-limit",
+                "over-reader-model-limit",
                 "entry-unusable",
             ),
         ),

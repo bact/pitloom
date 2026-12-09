@@ -41,23 +41,16 @@ exactly when it is 0: the corpus lists the failures that are the output),
 on either side. With ``--only`` or a smaller corpus, name what is expected
 (``--expect-writers ""`` for none).
 
-``--project`` runs the project-metadata sweep instead: the main package's
-provenance of the project corpus under four settings, every difference
-classified (``_cs_project_main.py``); ``--scratch-inputs`` adds a folder
-of scratch projects and wheels::
-
-    python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
-        --scratch-inputs SCRATCH
-
-``--dependencies`` runs the dependency sweep instead: every package's
-provenance of the same corpus (and the dependency scratch inputs) under
-the four settings, every difference classified (``_cs_deps_main.py``).
-
-``--remote`` runs the remote-route sweep instead: the Hugging Face Hub,
-PyPI address and Git URL routes against servers of this machine
-(``127.0.0.1``), every difference classified (``_cs_remote_main.py``)::
-
-    python scripts/content_sweep --remote --base MAIN --head TREE --out OUT
+Other sweeps, each instead of this one, every difference classified:
+``--project``, the main package's provenance of the project corpus under
+four settings (``_cs_project_main.py``; ``--scratch-inputs`` adds a
+folder of scratch projects and wheels); ``--dependencies``, every
+package's provenance of the same corpus and the dependency scratch inputs
+under the four settings (``_cs_deps_main.py``); ``--outcome``, one case
+per fixed limit and read failure of the model readers: the run record,
+the source outcomes and stderr by code (``_cs_outcome_main.py``);
+``--remote``, the Hugging Face Hub, PyPI address and Git URL routes
+against servers of this machine (``127.0.0.1``, ``_cs_remote_main.py``).
 
 ``--network`` adds two cases that reach a real Hugging Face Hub model and a
 real PyPI wheel (writers W5 and W9; every other run keeps the network
@@ -97,6 +90,7 @@ from _cs_network import (  # noqa: E402
     failed_runs,
     fetched_objects,
 )
+from _cs_outcome_main import sweep as outcome_sweep  # noqa: E402
 from _cs_project_main import sweep as project_sweep  # noqa: E402
 from _cs_report import (  # noqa: E402
     Summary,
@@ -200,6 +194,11 @@ def _parser() -> argparse.ArgumentParser:
         help="the dependency sweep (every package's provenance) instead",
     )
     parser.add_argument(
+        "--outcome",
+        action="store_true",
+        help="the outcome sweep (the model readers' limits and failures) instead",
+    )
+    parser.add_argument(
         "--scratch-inputs",
         type=Path,
         default=None,
@@ -238,6 +237,8 @@ def _check_args(args: argparse.Namespace) -> list[str]:
         problems.append("--remote goes with neither --project nor --network")
     if args.dependencies and (args.remote or args.project):
         problems.append("--dependencies goes with neither --remote nor --project")
+    if args.outcome and any((args.remote, args.project, args.dependencies)):
+        problems.append("--outcome goes with no other sweep mode")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
     for flag, known, names in (
@@ -362,6 +363,8 @@ def _sweep(args: argparse.Namespace) -> int:
         return project_sweep(args, _run_trees)
     if args.dependencies:
         return deps_sweep(args, _run_trees)
+    if args.outcome:
+        return outcome_sweep(args)
     if args.remote:
         # Imported here: its servers are the test suite's helpers.
         # pylint: disable-next=import-outside-toplevel

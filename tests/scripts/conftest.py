@@ -13,7 +13,7 @@ import importlib.util
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -155,6 +155,16 @@ def content_sweep_fixture(scripts_dir: Path) -> Iterator[dict[str, ModuleType]]:
         for name in [n for n in sys.modules if n.startswith(("_cs_", "_sweep_"))]:
             del sys.modules[name]
         sys.modules.pop("content_sweep_main", None)
+
+
+@pytest.fixture(name="mods")
+def outcome_mods_fixture(content_sweep: dict[str, ModuleType]) -> SimpleNamespace:
+    """The outcome modules, loaded as their siblings are."""
+    assert "_cs_facts" in content_sweep
+    names = ("cases", "classes", "driver", "inputs", "main", "read")
+    return SimpleNamespace(
+        **{name: importlib.import_module(f"_cs_outcome_{name}") for name in names}
+    )
 
 
 _REMOTE_MODULES = (

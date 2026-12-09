@@ -21,7 +21,10 @@ from pitloom.core.model_parameters import (
     ParameterCountRejected,
     tensor_element_sum,
 )
-from pitloom.extract.ai_model._content_claims import tensor_sum_claim
+from pitloom.extract.ai_model._content_claims import (
+    not_measured_count_claim,
+    tensor_sum_claim,
+)
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_fields import (
@@ -66,7 +69,8 @@ def derived_parameter_count(
     """The sum of the elements of *shapes*, with its provenance set; ``None``
     (and no provenance) when there is no element, or, with one
     :func:`warn_parameter_count` ``WARNING:`` (no *fmt*: the scanner names
-    the model when relaying it), when a shape is rejected.
+    the model when relaying it), when a shape is rejected: a sum over the
+    cap is claimed ``not-measured``, ``over-reader-field-limit``.
 
     Args:
         shapes: One shape per tensor; may be a generator.
@@ -79,6 +83,8 @@ def derived_parameter_count(
         count = tensor_element_sum(shapes)
     except ParameterCountRejected as exc:
         warn_parameter_count(_log, exc, where)
+        if exc.over_cap:
+            record_claim(provenance, not_measured_count_claim(source))
         return None
     if count is not None:
         record_claim(provenance, tensor_sum_claim(source))

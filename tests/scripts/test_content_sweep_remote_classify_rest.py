@@ -240,3 +240,94 @@ def test_entry_count_counts_both_forms(remote_sweep: dict[str, ModuleType]) -> N
         ("run", "run.setting", "c"): "x",
     }
     assert remote_sweep["_cs_remote_classify"].entry_count(records) == 2
+
+
+_LIMIT = "Source: README.md | Kind: card | Outcome: refused | Reason: {reason}"
+Notes = dict[tuple[str, str, str], str]
+
+
+def _notes(
+    old: str, new: str, reason: str = "over-hub-fetch-limit"
+) -> tuple[Notes, Notes]:
+    """The same outcome in both formats, its note *old*, then *new*."""
+
+    def one(note: str) -> Notes:
+        text = f"{_LIMIT.format(reason=reason)} | Note: {note}"
+        return {
+            (MODEL, "statement.source_outcome", text): "present",
+            (MODEL, "comment.line", f"Source outcome/1: {text}"): "present",
+        }
+
+    return one(old), one(new)
+
+
+def test_a_limit_note_in_its_new_form(remote_sweep: dict[str, ModuleType]) -> None:
+    """The same limit outcome, the same number, the note in the one form:
+    one difference per format."""
+    base, head = _notes("limit 5 bytes", "model card, byte limit 5")
+    assert classes(remote_sweep, base, head) == [
+        ("limit-note-form", "comment.line"),
+        ("limit-note-form", "statement.source_outcome"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "reason"),
+    [
+        ("limit 5 bytes", "model card, byte limit 6", "over-hub-fetch-limit"),
+        ("limit 5 bytes", "model card, byte limit 5", "address-refused"),
+        ("limit 5 bytes", "model card limit 5", "over-hub-fetch-limit"),
+        ("cut at 5", "model card, byte limit 5", "over-hub-fetch-limit"),
+        ("limit 5 bytes", "model card, dataset limit 5", "over-hub-fetch-limit"),
+        ("limit 20 datasets", "Hub lookup, byte limit 20", "over-hub-fetch-limit"),
+    ],
+    ids=[
+        "number-changed",
+        "not-a-limit",
+        "new-form-wrong",
+        "old-form-wrong",
+        "unit-changed",
+        "unit-changed-back",
+    ],
+)
+def test_a_note_change_that_is_not_the_form_is_unexplained(
+    remote_sweep: dict[str, ModuleType], old: str, new: str, reason: str
+) -> None:
+    base, head = _notes(old, new, reason)
+    found = classes(remote_sweep, base, head)
+    assert ("limit-note-form", "statement.source_outcome") not in found
+    assert ("UNEXPLAINED", "statement.source_outcome") in found
+
+
+def test_another_segment_changed_is_unexplained(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    base, head = _notes("limit 5 bytes", "model card, byte limit 5")
+    moved = {(k[0], k[1], k[2].replace("README", "OTHER")): v for k, v in head.items()}
+    found = {cls for cls, _ in classes(remote_sweep, base, moved)}
+    assert "UNEXPLAINED" in found
+    assert "limit-note-form" not in found
+
+
+def test_the_reader_settings_are_fixed(remote_sweep: dict[str, ModuleType]) -> None:
+    head = {
+        ("run", "run.setting", "reader_field_limit"): "fixed",
+        ("run", "run.setting", "reader_model_limit"): "fixed",
+    }
+    assert classes(remote_sweep, {}, head) == [
+        ("reader-settings", "reader_field_limit"),
+        ("reader-settings", "reader_model_limit"),
+    ]
+    wrong = {**head, ("run", "run.setting", "reader_field_limit"): "1000 B"}
+    assert {cls for cls, _ in classes(remote_sweep, {}, wrong)} == {"UNEXPLAINED"}
+    assert {cls for cls, _ in classes(remote_sweep, head, {})} == {"UNEXPLAINED"}
+
+
+@pytest.mark.parametrize("name", ["reader_field_limit", "reader_model_limit"])
+def test_one_reader_setting_alone_is_unexplained(
+    remote_sweep: dict[str, ModuleType], name: str
+) -> None:
+    """Both are written in every run: one new without the other is not
+    the ruled change."""
+    one = {("run", "run.setting", name): "fixed"}
+    assert classes(remote_sweep, {}, one) == [("UNEXPLAINED", name)]

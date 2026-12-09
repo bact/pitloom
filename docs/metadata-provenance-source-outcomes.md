@@ -14,9 +14,9 @@ provenance annotations and the claim form,
 [AI model scan limits, size and count caps](ai-model-scan-limits-caps.md).
 
 
-Two kinds of AI model file are listed by their file, format and hashes only,
-their metadata not read; the model's provenance says why, in a source
-outcome:
+An AI model file that Pitloom did not read, or did not read in full, says
+why in the model's provenance, in a source outcome. Two kinds are listed by
+their file, format and hashes only, by a choice of the run:
 
 - a model file in a wheel larger than `max-model-extract-bytes`
   (`--max-model-extract-bytes`; the run record's setting
@@ -33,6 +33,41 @@ outcome:
 A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
 `[over-cap/model-extract-size]` line is printed.
+
+Three more come from the model's reader
+([its limits](ai-model-scan-limits-caps.md)):
+
+- a model file over a built-in limit on the whole file (a Safetensors
+  header over 16 MiB), listed by file, format and hashes only, on stderr
+  `WARNING: ... metadata not read [over-cap/reader-model-limit]`: `Outcome:
+  refused`, reason `over-reader-model-limit`, and a `Note` naming the limit
+  (the run record's setting `reader_model_limit` says only `fixed`);
+- a model file read, with a value left out or cut at a built-in limit on
+  one field or part, on stderr `WARNING: ... [over-cap/reader-field-limit]`:
+  `Outcome: partial`, reason `over-reader-field-limit`. One record per
+  file: its `Note` names each limit reached, `; ` between them. A kept
+  value that was cut short has `cut` in its claim's `Change`; a parameter
+  count not summed is a `not-measured` claim with the same reason;
+- a model file whose read failed, listed by file, format and hashes only,
+  on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
+  `[library-unusable]`): `Outcome: failed`, reason `source-malformed` (a
+  broken file), `format-unsupported` (a version the reader does not know),
+  `file-unreadable` (the system refused the read, or an I/O error stopped
+  it, once the reader ran), `tool-missing` (the format's library is not
+  installed) or `tool-incompatible` (a library that does not answer as
+  expected, named in the `Note`). `loom model FILE` on a file it cannot
+  open stops before any reader runs (`ERROR:`, exit 1, no SBOM), so
+  `file-unreadable` comes from a model found in a scan (a project, a
+  wheel, a checkout) or from an I/O error during the read.
+
+Real output for a Safetensors file with a header one byte over the limit,
+one with 1001 `__metadata__` keys, and one cut two bytes short:
+
+```text
+Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, byte limit 16777216
+Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, entry limit 1000
+Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
+```
 
 A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
@@ -84,7 +119,7 @@ order or case than the file name an index publishes (the same wheel: no
 line; nor for build tags of the same number, `01` and `1`). A wheel whose
 metadata gives no such name is named `wheel`; so is one whose name is longer
 than 255 characters, said in a `WARNING: WHEEL=... [over-cap]` line and in
-the record's `Note: wheel name, limit 255 characters`. For a file of a Git
+the record's `Note: wheel name, character limit 255`. For a file of a Git
 URL's repository, its path in the
 repository, and `Container` the repository's URL as cloned, without its
 user information or a secret parameter's value. So two
@@ -92,8 +127,9 @@ files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
 was read still name it by its file name alone; they take the path and
 `Container` in a later release.
 
-`Outcome` is `refused`: Pitloom chose not to read the file; `failed`: it
-tried, and the read failed.
+`Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
+read the source and left out or cut a part, or could not use an entry) or
+`failed` (it tried and could not).
 
 The Hugging Face Hub route records a source that gave nothing the same way,
 on the model or the dataset it was read for, beside the `WARNING:` that
@@ -103,12 +139,12 @@ says it. A request to the Hub's API that failed names the source
 record's `hub_timeout`, 30 s),
 `access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
-`over-hub-fetch-limit` and `Note: limit 20 dataset lookups`. A file of the
-repository (a card, `config.json`) whose download failed is `failed` with
-`download-network-failed`; one whose address was refused, `refused` with
-`address-refused`; one over the fixed cap of its kind, `refused` with
-`over-hub-fetch-limit` and a note naming the limit (the run record's
-`hub_fetch_limit`). A file past a time limit, or over
+`over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`.
+A file of the repository (a card, `config.json`) whose download failed
+is `failed` with `download-network-failed`; one whose address was
+refused, `refused` with `address-refused`; one over the fixed cap of its
+kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
+(the run record's `hub_fetch_limit`). A file past a time limit, or over
 `max-download-bytes`, records none.
 
 A source outcome
@@ -129,6 +165,8 @@ package, `Outcome: partial`, `Reason: entry-unusable`, the package in
 Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
 ```
 
-Nothing else writes one yet: a model over a reader's own fixed limit, a
-model whose read failed, and any other source record none, and a missing
-source outcome does not mean a source was read in full.
+Nothing else writes one yet: a model after a wheel's scan budget is
+spent, a Hugging Face model whose name was cut at its limit or whose
+stated parameter count was over it (its `[over-cap]` line only), a name a model brings in cut when the SBOM is
+assembled, and any other source record none. A missing source outcome
+does not mean a source was read in full.
