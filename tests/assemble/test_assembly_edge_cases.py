@@ -24,6 +24,11 @@ import pytest
 from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._deps_authors_file import (
+    Attribution,
+    AuthorsFile,
+    resolve_remote_authors_file,
+)
 from pitloom.assemble.spdx3._provenance_encoders import ProvenanceEncoder
 from pitloom.assemble.spdx3.ai import _add_ai_model_file_relationships
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi
@@ -37,7 +42,6 @@ from pitloom.assemble.spdx3.deps_originator import (
     _collect_originator_agents,
     _find_license_copyright,
     _parse_project_urls,
-    _resolve_remote_authors_file,
     get_or_create_originator_agent,
 )
 from pitloom.assemble.spdx3.deps_pypi import _fetch_pypi_release_info
@@ -166,7 +170,7 @@ def test_collect_originator_agents_and_apply_originators() -> None:
     )
 
     # Valid originators appending to attribution
-    agent_ids = _collect_originator_agents(
+    agent_ids, _ = _collect_originator_agents(
         [("Alice", "alice@example.com")],
         dep_pkg,
         creation_info,
@@ -310,7 +314,7 @@ def test_deps_originator_edge_branches() -> None:
 
     # _resolve_remote_authors_file with an unrecognised host: no known
     # blob/raw URL scheme, so it returns the bare repo URL with no fetch.
-    loc, ctype, text = _resolve_remote_authors_file(
+    loc, ctype, text, *_ = resolve_remote_authors_file(
         "https://bitbucket.org/foo/bar",
         "AUTHORS",
         offline=False,
@@ -325,7 +329,7 @@ def test_deps_originator_edge_branches() -> None:
     with patch(
         "urllib.request.urlopen", side_effect=URLError("simulated network failure")
     ):
-        loc2, _, text2 = _resolve_remote_authors_file(
+        loc2, _, text2, *_ = resolve_remote_authors_file(
             "https://github.com/foo/bar",
             "AUTHORS",
             offline=False,
@@ -337,7 +341,7 @@ def test_deps_originator_edge_branches() -> None:
     # A GitLab repository of another scheme (ssh://) has a locator but its
     # raw URL is not http(s): not fetched, no error raised to be swallowed.
     with patch("urllib.request.urlopen") as urlopen:
-        loc3, ctype3, text3 = _resolve_remote_authors_file(
+        loc3, ctype3, text3, *_ = resolve_remote_authors_file(
             "ssh://gitlab.com/foo/bar.git",
             "AUTHORS.md",
             offline=False,
@@ -352,8 +356,8 @@ def test_deps_originator_edge_branches() -> None:
     exporter = Spdx3JsonExporter()
     creation_info = _make_ci()
     with patch(
-        "pitloom.assemble.spdx3.deps_originator._resolve_remote_authors_file",
-        return_value=("https://raw.../AUTHORS", "text/plain", "Author text"),
+        "pitloom.assemble.spdx3.deps_originator.resolve_remote_authors_file",
+        return_value=AuthorsFile("https://raw.../AUTHORS", "text/plain", "Author text"),
     ):
         aid, attr_text = get_or_create_originator_agent(
             "and others (see AUTHORS.txt)",
@@ -365,7 +369,8 @@ def test_deps_originator_edge_branches() -> None:
             repo_url="https://github.com/foo/bar",
         )
         assert aid
-        assert attr_text == "Author text"
+        assert attr_text is not None
+        assert attr_text.text == "Author text"
 
     # _collect_originator_agents appends to existing attributionText
     dep_pkg = spdx3.software_Package(
@@ -376,7 +381,10 @@ def test_deps_originator_edge_branches() -> None:
     dep_pkg.software_attributionText = ["Initial attribution"]
     with patch(
         "pitloom.assemble.spdx3.deps_originator.get_or_create_originator_agent",
-        return_value=("http://spdx.org/spdxdocs/aid", "Second attribution"),
+        return_value=(
+            "http://spdx.org/spdxdocs/aid",
+            Attribution("Second attribution"),
+        ),
     ):
         _collect_originator_agents(
             [("Alice", "a@a.com")],

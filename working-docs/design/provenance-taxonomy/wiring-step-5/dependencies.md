@@ -29,14 +29,104 @@ the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
 
 Status (2026-12-09): PR 5.1 merged; PR 5.2, the output change, merged
-in part (#721); the parts it left wait for later rows, among them the
-attribution-text follow-up (ruled C)
-([pull-requests.md](pull-requests.md#pr-52-the-output-change)). PR 5.1: (D1, D7, D9, D11 build
+in part (#721); the parts it left wait for later rows
+([pull-requests.md](pull-requests.md#pr-52-the-output-change)). The
+attribution-text follow-up (ruled C) is built in part: see
+[The attribution-text follow-up](#the-attribution-text-follow-up). PR 5.1: (D1, D7, D9, D11 build
 typed claims and print today's strings; no output change; what it
 deferred: [pull-requests.md](pull-requests.md#pr-51-the-conversion-that-changes-no-output)).
 PR 5.0 not started as its own PR: PR 5.2 built its sweep. The plan below was read and run at commit
 `5b267982` of `main`. Line numbers and counts are of that day; check them again
 before use.
+
+## The attribution-text follow-up
+
+Ruled R-c ([output-change-rulings.md](output-change-rulings.md), item 3).
+Built (branch `attribution-note-true-of-the-run`): the note "Fetched
+from AUTHORS" goes; a fetched text is a `read` claim of the file
+(`Kind: repository`, `Container:` the repository URL, `Rule:
+default-branch`, `Change: cut` past 64 KiB, a character the cut splits
+dropped whole); a failed fetch is a `failed` outcome (`access-denied`
+for HTTP 401 or 403, as the Hub route records it, `download-timeout`,
+else `download-network-failed`, also for an answer shorter than the
+length it declared); an HTTP 404 writes no record (as built, owner to
+confirm: question (a) below); a composed sentence has no entry. The
+repository URL is written with its credentials masked and display
+controls escaped in the sentence, the claim and the outcome, and a line
+break, TAB or lone surrogate in the sentence as `\uXXXX`.
+
+**OPEN (owner), the fetch's edge cases.** Each is as built, owner to
+confirm (marked so in `tests/assemble/test_deps_attribution_text.py`).
+
+- (a) **An HTTP 404.** As built: no record, the composed sentence.
+  The `unavailable` row of [../basis.md](../basis.md) ("Outcome of a
+  source") was cited for it, but that row is about a field a source
+  lacks, not a source that does not answer; and a private repository
+  answers 404 too (the same page records that for the Hub), so "no such
+  file" and "not shown" look the same. Example: `numpy` online, no
+  `AUTHORS` at `HEAD`. Options: stay silent; `failed` with a network
+  reason; a new reason word for "not found".
+- (b) **A 200 answer that is an HTML page**, or a redirect to a login
+  page: as built, a `read` claim with the page as the attribution text
+  (`main` kept the page as text too). Example: a host that redirects
+  `raw/HEAD/AUTHORS` to `/users/sign_in`. Options: refuse a redirect
+  that leaves the file's path; refuse an `html` content type; keep.
+- (c) **A 200 with an empty body**: as built, the composed sentence and
+  no record. Options: keep; `inconclusive` with a reason; a `read`
+  claim of an empty text.
+- (d) **A failed fetch says no line on stderr.** The Hub route says
+  `WARNING: ... [download-network-failed]` or `[download-timeout]` for
+  the same failure (`main` was silent here too). Those catalogue
+  entries list their routes and what Pitloom did on each; this route is
+  none of them. Options: a new line in the `download-*` family; add
+  this route to the existing entries; stay silent.
+- (e) A fact: `access-denied` is marked provisional in
+  `core/claim/_vocab.py`, and this is the second route that writes it
+  (after the Hub route).
+
+**Not built, OPEN (owner): the run-record default `attribution_text`**
+(`sbom-tool`, `synthesized`, `template-composition`, `inferred`). The
+word `package` is in the closed `applies_to` list (O-16), but
+[../default-lookup.md](../default-lookup.md), "Open", says the merge is
+not ready for a default of a second kind: `_reach` takes the union of
+every default's kinds (item 2), so with `package` added a merge that
+folds two packages of differing hashes would write out a
+`content-hash` `measured` entry for hashes Pitloom never measured (a
+package's hashes come from a lock or the index); the merge's check
+accepts `verified_using` only (item 4), so every fragment record
+carrying the new default would be refused; and whether an element's own
+entry answers per field or per value is not ruled (item 9), while a
+package with two contributor groups, one fetched and one not, holds a
+read entry and a composed sentence in one field. Example: `pkg` with
+the author fields `A et al.` and `B (see THANKS)`, `AUTHORS` fetched and
+`THANKS` not: `attribution_text` holds the file's text and the
+sentence, with one claim (the `AUTHORS` file). Options: (A) build the
+default with `applies_to` `["package"]` after making the merge's reach,
+check and write-out per default, and rule item 9 per value; (B) as A,
+but item 9 per field, with an entry for the composed value too
+(needs a claim with no source on the element); (C) no default: a
+composed sentence keeps no entry, and the user page says so (as built).
+An independent review of #739 confirmed the three blockers: items 2
+and 4 are mechanical changes to the shared run-record merge code (the
+union of kinds, `_run_record.py:207` `default_kinds` and its use at
+`_run_record_merge.py:134`; the accepted fields,
+`_run_record_check.py:76` `DEFAULT_FIELDS`); item 9 (per field or per
+value, a package with two contributor groups) needs the owner.
+
+**OPEN (owner): the reason of a cut authors file.** A `partial`
+outcome needs a `limit` reason. `over-hub-fetch-limit` is the Hub
+route's fixed cap (setting `hub_fetch_limit`); `over-reader-field-limit`
+is a model reader's limit on one field; neither names a fetched file
+outside the Hub, and no run-record setting names this cap (O-14:
+`over-` plus a setting). The message family already names this limit:
+the cut says `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the
+65536-byte authors-file cap; the first 65536 bytes kept [over-cap]`, the
+plain `over-cap` code with no variant (no setting sets the cap), purpose
+`authors-file`. Example: an `AUTHORS` of 70,000 bytes keeps 65,536,
+with `Change: cut`, that line, and no outcome. Options: (A) a new reason
+and fixed setting for this cap; (B) widen `over-hub-fetch-limit` to
+any fixed cap of a fetched file; (C) widen `over-reader-field-limit`;
+(D) `Change: cut` alone, no outcome (as built).
 
 ## Scope
 

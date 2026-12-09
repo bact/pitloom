@@ -32,6 +32,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
 from pitloom.assemble.spdx3 import deps_originator, deps_pypi
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_pypi import (
     _extract_release_hash,
@@ -299,7 +300,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
     real network call.
     """
     # Test offline returns immediately without trying to fetch
-    locator, ctype, content = deps_originator._resolve_remote_authors_file(
+    locator, ctype, content, *_ = resolve_remote_authors_file(
         "https://github.com/foo/pkg",
         "AUTHORS",
         offline=True,
@@ -312,7 +313,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
     # Test the URLError/OSError fallback path returns a locator-only result,
     # without making a real network call.
     with patch("urllib.request.urlopen", side_effect=URLError("simulated failure")):
-        locator, ctype, content = deps_originator._resolve_remote_authors_file(
+        locator, ctype, content, *_ = resolve_remote_authors_file(
             "https://github.com/foo/pkg-offline-fallback",
             "AUTHORS",
             offline=False,
@@ -324,7 +325,7 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
 
     # Test lru_cache behaviour (call twice, check it returns identical)
     # without hitting the network again on the second call.
-    locator2, ctype2, content2 = deps_originator._resolve_remote_authors_file(
+    locator2, ctype2, content2, *_ = resolve_remote_authors_file(
         "https://github.com/foo/pkg-offline-fallback",
         "AUTHORS",
         offline=False,
@@ -340,15 +341,15 @@ def test_resolve_remote_authors_file_closes_http_error() -> None:
     ``HTTPError``, which otherwise warns at garbage collection on 3.14."""
     exc = HTTPError("https://example.com/x", 404, "Not Found", Message(), io.BytesIO())
     assert not exc.fp.closed
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
     with patch("urllib.request.urlopen", side_effect=exc):
-        locator, _ctype, content = deps_originator._resolve_remote_authors_file(
+        locator, _ctype, content, *_ = resolve_remote_authors_file(
             "https://github.com/foo/pkg-http-404",
             "AUTHORS",
             offline=False,
             content_type_detector="auto",
         )
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
     assert locator == "https://github.com/foo/pkg-http-404/blob/HEAD/AUTHORS"
     assert content is None
     assert exc.fp.closed
@@ -365,7 +366,7 @@ def test_resolve_remote_authors_file_success_and_branches(
     mock_urlopen.return_value.__enter__.return_value = mock_response
 
     # Test github.com with successful fetch
-    locator, _ctype, content = deps_originator._resolve_remote_authors_file(
+    locator, _ctype, content, *_ = resolve_remote_authors_file(
         "https://github.com/foo/pkg",
         "AUTHORS",
         offline=False,
@@ -375,7 +376,7 @@ def test_resolve_remote_authors_file_success_and_branches(
     assert content == "Author1\nAuthor2"
 
     # Test gitlab.com
-    locator, _ctype, content = deps_originator._resolve_remote_authors_file(
+    locator, _ctype, content, *_ = resolve_remote_authors_file(
         "https://gitlab.com/foo/pkg",
         "AUTHORS",
         offline=True,
@@ -384,7 +385,7 @@ def test_resolve_remote_authors_file_success_and_branches(
     assert locator == "https://gitlab.com/foo/pkg/-/blob/HEAD/AUTHORS"
 
     # Test unknown host
-    locator, _ctype, content = deps_originator._resolve_remote_authors_file(
+    locator, _ctype, content, *_ = resolve_remote_authors_file(
         "https://example.com/foo/pkg",
         "AUTHORS",
         offline=True,
@@ -393,7 +394,7 @@ def test_resolve_remote_authors_file_success_and_branches(
     assert locator == "https://example.com/foo/pkg"
 
     # Test short path
-    locator, _ctype, content = deps_originator._resolve_remote_authors_file(
+    locator, _ctype, content, *_ = resolve_remote_authors_file(
         "https://github.com/foo",
         "AUTHORS",
         offline=True,

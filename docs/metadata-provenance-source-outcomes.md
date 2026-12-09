@@ -153,6 +153,13 @@ kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
 (the run record's `hub_fetch_limit`). A file past a time limit, or over
 `max-download-bytes`, records none.
 
+A dependency's authors file fetched for its attribution text (see
+[dependencies](metadata-provenance-dependencies.md)) whose fetch failed is
+`failed` on the dependency package, the file as its source (kind
+`repository`, the repository URL as `Container`), with reason
+`access-denied` (HTTP 401 or 403), `download-timeout` or
+`download-network-failed`; no line says it.
+
 A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's

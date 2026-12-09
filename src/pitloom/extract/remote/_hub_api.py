@@ -30,6 +30,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from pitloom.core import claim as cm
+from pitloom.core.http_status import DENIED_STATUSES
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
@@ -158,10 +159,6 @@ def _client_errors(name: str) -> tuple[type[BaseException], ...]:
     return tuple(found)
 
 
-#: The HTTP statuses of a request the Hub denies.
-_DENIED_STATUSES: Final = frozenset({401, 403})
-
-
 def _status(exc: Exception) -> object:
     """The HTTP status of the response *exc* holds, or ``None``."""
     return getattr(getattr(exc, "response", None), "status_code", None)
@@ -220,7 +217,7 @@ def say_hub_failure(
         ),
     ):
         emit(log, DOWNLOAD_FAILED, level, url=url, failure=exc, outcome=outcome)
-        if _status(exc) in _DENIED_STATUSES:
+        if _status(exc) in DENIED_STATUSES:
             return api_outcome(cm.REASON_ACCESS_DENIED)
         return api_outcome(cm.REASON_DOWNLOAD_NETWORK_FAILED)
     emit(log, HUB_RESPONSE_INVALID, level, url=url, failure=exc, outcome=outcome)

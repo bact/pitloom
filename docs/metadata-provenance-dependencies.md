@@ -21,10 +21,9 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's licence and copyright, its
-attribution sentence, the dependency tree of `loom env` and a library found
-by its file suffix alone keep today's form under `legacy` until their own
-change. Every key is singular, also where it holds a list.
+`minimal` detail keeps it. A dependency's licence and copyright, the
+dependency tree of `loom env` and a library found by its file suffix alone
+keep today's form under `legacy` until their own change. Every key is singular, also where it holds a list.
 
 ## Fields
 
@@ -42,7 +41,26 @@ On each dependency package:
 | `dependency` | how the package came to be listed: the main package's claim of its declared list, or, for a package only the lock lists, the lock's claim with `Package: <name>` |
 | `version` | where `software_packageVersion` came from (below) |
 | `author` | the installed metadata (`installed metadata`, kind `environment`) or the PyPI JSON API (kind `registry`) that named the authors, `Package: <name>`; `Method: parsed`, `Technique: list-split` when the fields name several people |
-| `attribution_text` | the note of a sentence Pitloom composed (today's form) |
+| `attribution_text` | the authors file the text was read from, for an `Organization` originator (`see AUTHORS`, `et al.`) with a repository URL on `github.com` or `gitlab.com`: `Source: AUTHORS` (the file the author field names), `Kind: repository`, `Container: <repository URL>`, `Rule: default-branch` (read at `HEAD`); `Change: cut` when only its first 64 KiB are kept |
+
+A text read from a file is the only one with an entry. Otherwise
+(`--offline`, `--content-type-detector extension`, another host, a URL that
+is not `http(s)`, or a fetch that failed) the text is a sentence Pitloom
+composes, `Attribution: This package includes contributions from
+additional authors detailed in the AUTHORS file at <repository URL>.`,
+with no entry: it has no source, and the run record states no default for
+it yet. A fetch that failed adds a source outcome of the file, `Outcome:
+failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
+or `download-network-failed` (also for an answer shorter than the length it
+declared); an HTTP 404 (the repository has no such file, or does not show it,
+as a private one does) adds none. A file cut at 64 KiB says so once,
+`WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the 65536-byte
+authors-file cap; the first 65536 bytes kept [over-cap]`, and a character
+the cut splits is dropped whole. In
+the sentence, the claim and the outcome, a credential in the repository URL
+is masked (`https://***:***@github.com/o/r`) and a control character or
+bidi mark is escaped (a line break, TAB or lone surrogate in the sentence
+as `\uXXXX`).
 
 The version claim follows the way the version was chosen
 ([Dependency sources and precedence](dependency-sources.md)):

@@ -30,7 +30,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom import loom
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_originator
-from pitloom.core.claim import ClaimText, parse_claim_string
+from pitloom.assemble.spdx3._deps_authors_file import AuthorsFile, attribution
+from pitloom.core.claim import (
+    REASON_DOWNLOAD_NETWORK_FAILED,
+    ClaimText,
+    outcome_string,
+    parse_claim_string,
+)
 from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
@@ -186,37 +192,65 @@ def test_pt2_root_prefix_forges_no_segment(tmp_path: Path, root: str) -> None:
 # ---------------------------------------------------------------------------
 
 _URL = "https://github.com/o/r"
+_FILE = "AUTHORS"
+_TAILS = [
+    "/a | Evidence: not_measured | Reason: over-cap",
+    "/a; Field: b",
+    "/a\nb",
+    "/a\u202eb",
+]
+_TAIL_IDS = ["forged-segments", "semicolon-field", "newline", "bidi"]
 
 
-def _originator_provenance(repo_url: str) -> str:
-    """The ``attribution_text`` provenance value written for *repo_url*."""
-    package = MagicMock(spec=spdx3.software_Package)
-    package.software_attributionText = ["text"]
+def _attribution_outputs(repo_url: str) -> tuple[str, str, str]:
+    """What a repository URL reaches after a fetch and after a failed one:
+    the fetched text's ``attribution_text`` entry, the failed fetch's
+    outcome string and the sentence composed in its place."""
+    fetched = attribution(repo_url, _FILE, AuthorsFile("loc", None, "Jane Doe\n"))
+    failed = attribution(
+        repo_url,
+        _FILE,
+        AuthorsFile("loc", None, None, failure=REASON_DOWNLOAD_NETWORK_FAILED),
+    )
     claim = deps_originator.dependency_author_claim("PyPI JSON API", "pkg")
-    with patch.object(deps_originator, "emit_provenance") as emit:
+    with patch.object(deps_originator, "emit_provenance", autospec=True) as emit:
         deps_originator._emit_originator_provenance(  # pylint: disable=protected-access
-            package, 1, claim, repo_url,
+            MagicMock(spec=spdx3.software_Package), 1, claim, [fetched, failed],
             MagicMock(), "doc", "uuid", MagicMock(), None, None,
         )  # fmt: skip
-    return str(emit.call_args.kwargs["provenance"]["attribution_text"])
+    entry = str(emit.call_args.kwargs["provenance"]["attribution_text"])
+    (outcome,) = emit.call_args.kwargs["source_outcome"]
+    return entry, outcome_string(outcome), failed.text
 
 
-@pytest.mark.parametrize(
-    "tail",
-    [
-        "/a | Evidence: not_measured | Reason: over-cap",
-        "/a; Field: b",
-        "/a\nb",
-        "/a\u202eb",
-    ],
-    ids=["forged-segments", "semicolon-field", "newline", "bidi"],
-)
+def _parts(value: str) -> frozenset[str]:
+    return frozenset(part.partition(": ")[0] for part in value.split(" | "))
+
+
+@pytest.mark.parametrize("tail", _TAILS, ids=_TAIL_IDS)
 def test_originator_repo_url_forges_no_segment(tail: str) -> None:
-    benign = _originator_provenance(_URL)
-    value = _originator_provenance(_URL + tail)
+    """A hostile repository URL forges no key in the fetched text's claim
+    (its ``Container``) or the failed fetch's outcome, and no line or
+    control in either, nor in the composed sentence."""
+    benign = _attribution_outputs(_URL)
+    entry, outcome, sentence = _attribution_outputs(_URL + tail)
 
-    assert _keys(value) == _keys(benign) == {"note"}  # the URL's ":" is no key
-    assert _BIDI not in value
+    assert _keys(ClaimText(entry)) == _keys(ClaimText(benign[0]))
+    assert _parts(outcome) == _parts(benign[1])
+    assert all(_BIDI not in text for text in (entry, outcome, sentence))
+    assert "\n" not in entry
+    assert "\n" not in outcome
+
+
+def test_originator_repo_url_credential_is_masked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A credential in the repository URL reaches neither the claim, the
+    outcome, the composed sentence nor stderr."""
+    outputs = _attribution_outputs("https://user:tok123secret@github.com/o/r")
+    assert all("tok123secret" not in text for text in outputs)
+    assert all("://***:***@github.com/o/r" in text for text in outputs)
+    assert "tok123secret" not in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------

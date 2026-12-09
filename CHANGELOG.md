@@ -108,6 +108,11 @@ and this project adheres to
   `source-malformed`, no longer as a measured `raw pickle` ([#733])
 - Any pyproject-metadata warning (a multi-line description, ...) is a coded
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
+- A dependency's attribution text no longer says "Fetched from AUTHORS" unless
+  fetched: a fetched file is a claim, a failed fetch an outcome ([#739])
+- A credential in a dependency's repository URL is masked in its composed
+  attribution text and its provenance ([#739])
+- A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -126,6 +131,7 @@ and this project adheres to
 [#732]: https://github.com/bact/pitloom/pull/732
 [#733]: https://github.com/bact/pitloom/pull/733
 [#734]: https://github.com/bact/pitloom/pull/734
+[#739]: https://github.com/bact/pitloom/pull/739
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
