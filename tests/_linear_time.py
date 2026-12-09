@@ -7,8 +7,9 @@
 ratio of the time on a text five times as long, not a wall-clock bound, so
 a slow or loaded runner, or coverage tracing, cancels out.
 
-See also: tests/core/url_masking/test_url_masking_linear_time.py and
-tests/test_log_text.py, which use it.
+See also: tests/core/url_masking/test_url_masking_linear_time.py,
+tests/test_log_text.py and tests/export/test_spdx3_credentials_linear_time.py,
+which use it.
 """
 
 from __future__ import annotations
@@ -21,6 +22,10 @@ from collections.abc import Callable
 #: linear part as large at 100k characters 15.3). Counting the characters
 #: the masker's patterns scan would be deterministic (roadmap follow-up).
 RATIO_BOUND = 15
+
+#: Seconds a whole measurement may take: a hang guard only (a linear call's
+#: takes under a second); the ratio carries the meaning.
+HANG_SECONDS = 60
 
 #: The shortest time a measurement counts as, so a run too fast to time does
 #: not make the ratio noise.
@@ -62,3 +67,23 @@ def linear_ratio(
         return best_time(run, make(5 * short)) / first
 
     return settled_ratio(measure)
+
+
+def assert_linear_time(
+    run: Callable[[str], object],
+    make: Callable[[int], str],
+    short: int = 100_000,
+) -> None:
+    """Fail unless :func:`linear_ratio` of *run* is under :data:`RATIO_BOUND`
+    (a quadratic call: about 25) and the measurement ended within
+    :data:`HANG_SECONDS`. Measured at a twentieth of *short* first, so a
+    grossly quadratic call fails in seconds, not after minutes on the long
+    text. Choose *short* so that one run takes 5 ms or more where the call
+    allows: a faster run counts as 5 ms, which hides a growth the longer
+    text does not make slow."""
+    started = time.monotonic()
+    for size in (short // 20, short):
+        ratio = linear_ratio(run, make, size)
+        assert ratio < RATIO_BOUND, f"ratio {ratio:.1f} at {size} characters"
+    took = time.monotonic() - started
+    assert took < HANG_SECONDS, f"measured for {took:.0f} s"
