@@ -350,8 +350,10 @@ separator. The text is in Unicode normalisation form C (NFC) on every
 operating system, as an ID registry key is, so a name one file system
 stores decomposed (`e` and a combining accent) and another composed is
 one `Source`; two files of one Linux directory whose names differ only in
-that form share a `Source`. The escaping of a provenance string applies
-after the path is made.
+that form share a `Source`. A name's exact form on disk is not recorded
+in this version; on a volume that stores names decomposed, such as older
+macOS volumes, the listed form can differ from what the author typed. The
+escaping of a provenance string applies after the path is made.
 
 A file inside a wheel or an sdist is named as Pitloom's archive reader
 lists the member, not by this rule: with `/` between the parts, a member

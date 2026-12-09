@@ -159,7 +159,7 @@ Tests of today's behaviour say "as built, owner to confirm".
   not depend on where the process runs. `loom model <file>` and
   `generate(<file>)` already write the file name only.
 - **Q2. Unicode form of the text: RULED 2026-12-10, "2A"**, see "Ruled:
-  the text is NFC" below. Open beside it: keeping the original form.
+  the text is NFC" below. Ruled beside it, not built: the original form as `Listed`.
 - **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
   member is its `physical_path`, the raw stored name
   (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
@@ -196,12 +196,52 @@ name gives one `Source` for two files.
 Not moved by this: `cwd_relative_label` (the `loom` labels) and
 `project_relative_or_fallback` callers write the text they are given.
 
-**Open item: the original on-disk form.** The owner also asked to keep
-it, for traceability: "the normalized form is used for search, the
-original form is used in case we need to find exact file in disk". Its
-shape is NOT ruled (a second key of the claim, a segment, only when it
-differs from the NFC text, which statements): not built. Today the
-on-disk form is not recorded where it differs from NFC.
+## Ruled: the listed form is kept as `Listed`, only when it differs (2026-12-10)
+
+**Status: ruled, not built: own PR after #736 and #740** (it changes
+`core/claim` files that #736 edits). Today the on-disk form is not
+recorded where it differs from the NFC text.
+
+The owner asked to keep the original form for traceability: "the
+normalized form is used for search, the original form is used in case we
+need to find exact file in disk". Ruled 2026-12-10:
+
+- It is kept beside the NFC `Source` ONLY WHEN IT DIFFERS (owner: "agree
+  with only when it differs").
+- It is a new source part named `Listed` (owner answered "A" to:
+  "`Listed`: says what it is: the name as the directory lists it; also
+  true on old macOS volumes, where it may not be what the author typed").
+- Shape, as proposed to the owner: `SourceRef.listed`; text key
+  `Listed:`; JSON `"listed"` beside `"label"`.
+- Checker rules: a `Listed` without a `Source` is dropped, as the other
+  source parts are; a `Listed` equal to its `Source` is a problem; the NFC
+  of `Listed` must equal `Source`.
+- Disk names only: an archive member's name stays as the archive reader
+  yields it and gets no `Listed`.
+- It is NOT the existing `Written` key: that is the claim's VALUE as
+  written, not the source's name.
+
+Worked example: `src/pk/caf<e-acute>.py`, stored decomposed (`e` then
+U+0301). `Source` is NFC (`\u00e9`); `Listed` is the name as the directory
+lists it (`e\u0301`):
+
+```text
+Source: src/pk/caf\u00e9.py | Listed: src/pk/cafe\u0301.py | Kind: artifact-content | ...
+```
+
+```json
+{"label": "src/pk/caf\u00e9.py", "listed": "src/pk/cafe\u0301.py", "kind": "artifact-content"}
+```
+
+(The escapes stand for the characters, to show the difference on this
+page; the output writes the characters. The same file stored composed has
+no `Listed`.)
+
+**Accepted limitation, ruled 2026-12-10: old macOS volumes.** An HFS+
+volume reports every name decomposed (NFD), whatever the author typed, so
+there `Listed` is the directory's form and may not be the author's
+(owner: "we have to accept the old macos volume as limitation,
+documented"). `Listed` says what the directory lists, no more.
 
 ## Not built (later steps)
 
