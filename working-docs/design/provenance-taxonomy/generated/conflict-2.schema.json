@@ -194,6 +194,7 @@
           "dependentRequired": {
             "container": ["source"],
             "kind": ["source"],
+            "listed": ["source"],
             "location": ["source"],
             "source": ["kind"]
           }
@@ -254,6 +255,7 @@
           "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
           "type": "string"
         },
+        "listed": {"type": "string"},
         "location": {
           "anyOf": [
             {"type": "string"},
