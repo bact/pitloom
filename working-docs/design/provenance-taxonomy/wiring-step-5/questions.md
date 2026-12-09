@@ -449,3 +449,20 @@ Shown to the owner as proposals and not ruled one by one (proposed):
 
 Schema marker names such as `fields/2` were not discussed and do not
 change.
+
+## Rulings at the output change (2026-12-09)
+
+Recorded in full, with the measurement each rests on, in
+[output-change-rulings.md](output-change-rulings.md):
+
+- the technique words (owner, word "A"): `environment-inspection`
+  (~~`installed-version`~~, superseded), `dependency-tree`,
+  `bundled-library`, `template-composition` (~~`reference-sentence`~~,
+  superseded); each applied only where the code is measured to fit its
+  definition (owner, "will measurement help");
+- Q-e, a credential in a dependency's direct URL (owner, "A accept and
+  document"): written nowhere, so no `credentials-unsafe` line, no
+  input-side message;
+- the class of `entry-unusable`: `unable` (`not-able` in the code until
+  step 9 renames it);
+- the key `dependencies` written `dependency` by the naming ruling above.

@@ -156,6 +156,10 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `code-lookup` | a header code mapped to its documented meaning | `crfsuite_model_type` |
 | `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
+| `derived` | `environment-inspection` | a value read from an installed environment (ruled 2026-12-09, step 5; in place of the proposed `installed-version`; class from the step 5 claims page) | the note `Version resolved: Build-time environment (importlib.metadata)` |
+| `derived` | `dependency-tree` | edges taken from a resolver's tree output (ruled 2026-12-09, step 5; class from the step 5 claims page) | (none) |
+| `synthesized` | `bundled-library` | a library found vendored inside another package (ruled 2026-12-09, step 5; class from the step 5 claims page) | the note `Phantom dependency bundled in distribution artifact` |
+| `synthesized` | `template-composition` | text built from values by a fixed template (ruled 2026-12-09, step 5; in place of the proposed `reference-sentence`; class from the step 5 claims page) | the note `Fetched from AUTHORS at <url>` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |

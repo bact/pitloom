@@ -59,7 +59,10 @@ RunTrees = Callable[
 #: The scratch inputs of this mode (``s1`` .. ``s4`` of the step 5 plan):
 #: projects through ``project``, wheels through ``wheel``.
 SCRATCH_PROJECTS = ("s1", "s1b", "s2")
-SCRATCH_WHEELS = ("s4demo-1.0.0-py3-none-any.whl",)
+SCRATCH_WHEELS = (
+    "s4demo-1.0.0-py3-none-any.whl",
+    "s5demo-1.0.0-py3-none-any.whl",
+)
 _REFERENCE = "annotation-full"
 
 
@@ -91,7 +94,12 @@ def _dependency_entries(view: SbomView) -> int:
     for package in view.packages.values():
         fields = {f for _, f in package.statement} | {f for _, f in package.comment}
         if package.main:
-            fields &= {"dependencies", "locked_dependencies", "locked_dependency"}
+            fields &= {
+                "dependencies",
+                "dependency",
+                "locked_dependencies",
+                "locked_dependency",
+            }
         count += len(fields)
     return count
 

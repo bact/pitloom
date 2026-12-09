@@ -34,7 +34,9 @@ pins), `s1b` (the same with no pin file), `s2`
 (`real-world-locks/poetry/pastel-0.2.1` with the `pylock.default.toml` of
 `flask-3.1.3-uv-export` beside it as `pylock.toml`), and the hand-made wheel
 `s4demo-1.0.0-py3-none-any.whl` (two `Requires-Dist`, a bundled
-`s4demo.libs/libfoo-1a2b3c.so`). Every run offline, under the four
+`s4demo.libs/libfoo-1a2b3c.so`, in a vendoring tool's directory) and
+`s5demo-1.0.0-py3-none-any.whl` (the same with `s5demo/libbar.so`, found
+by its suffix alone). Every run offline, under the four
 provenance settings, `SOURCE_DATE_EPOCH` pinned.
 
 Output: `OUT/summary.md`, `OUT/findings.jsonl`, the saved files of each
@@ -56,15 +58,29 @@ document id that changed) or a changed relationship is unexplained.
 
 | Class | A difference that is |
 | --- | --- |
-| `claim-form` | today's entry, and a head claim of the field (renamed: `originatedBy` -> `author`, `locked_dependencies` -> `locked_dependency`) that states its fact: the same source (an archive's or a folder's Core Metadata by its file), the facets its `Method` stands for (`resolved_lockfile`: `lock-file`; `pinned_requirements`: `pin-file`; `parsed_author_list`: `parsed`, `list-split`), the same `Package` and note; a lock's version note against the lock's claim of the package's record |
+| `claim-form` | today's entry, and a head claim of the field (renamed: `originatedBy` -> `author`) that states its fact: the same source (an archive's or a folder's Core Metadata by its file), the facets its `Method` stands for (`resolved_lockfile`: `lock-file`; `pinned_requirements`: `pin-file`; `parsed_author_list`: `parsed`, `list-split`), the same `Package` and note; a lock's version note against the lock's claim of the package's record; the environment's version note against the `environment-inspection` claim of `installed metadata` |
+| `renamed-singular` | as `claim-form` or `renamed-kept-form`, the key only made singular (`dependencies` -> `dependency`, `locked_dependencies` -> `locked_dependency`; the detail says which form) |
+| `package-split` | today's `package` entry, and the head claims that stand for it: pipdeptree's `name` and `version` (`environment-inspection`), of the package; a vendored library's `name` (`file-name-stem`) and `dependency` (`bundled-library`) |
 | `dropped-by-ruling` | a `declared_constraint` entry the head does not write (ruled 2026-12-08: an entry is about a value the SBOM holds) |
 | `renamed-kept-form` | a `software_attributionText` note written as `attribution_text`, the same text |
 | `version-unknown-gone` | `software_packageVersion: "unknown"` absent on the head |
-| `version-claim-added` | a head `version` claim where the base had no entry: an exact pin, a version of a lock-only package |
+| `version-claim-added` | a head `version` claim where the base had no entry: an exact pin, a version of a lock-only package; classed by its kind only |
 | `entry-added` | another head entry the base has none of (at `minimal`, a Core Metadata `dependencies` claim) |
 | `outcome-added` | a head `partial` source outcome, reason `entry-unusable` |
 | `comment-short-form` | a base comment entry whose head claims (in the head's `annotation-full` run) are all transparent, so not on the comment line |
 | `conflict-source-claim-form` | conflict candidates that differ only in `source`, the head's a claim string |
+
+## What the sweep proves, and what it does not
+
+It proves that no entry of the base is lost but by a ruling, that every
+entry in the claim form states the base entry's source and the facets its
+`Method` word stood for, and that every other element (every package's
+properties but the version `unknown`, every relationship, every id) is
+unchanged, compared as full JSON. It does not prove the facets of a new
+entry (`version-claim-added`, `entry-added`, `outcome-added` are classed by
+kind or field): those are held by literal tests
+(`tests/assemble/test_deps_claim_form.py`, `tests/assemble/test_dep_claims.py`,
+`tests/assemble/test_bundled_and_deployed_entries.py`).
 
 ## Self-checks
 
@@ -91,3 +107,19 @@ identical. Inputs that lost every record: 5 runs, all by rulings only
 `projects-sampleproject-poetry-src` at `comment-full`): their only
 dependency entries were `declared_constraint` notes, or manifest copies
 the comment line leaves out.
+
+2026-12-09, the same, base `origin/main` 3fcefee9 against the tree after
+the review round (singular `dependency`, the four technique words where
+measured to fit, the rule of the standing string): 81 inputs, 324 runs
+per tree, 11666 differences, none unexplained: `claim-form` 2292
+(`author` 1388, `version` 904), `renamed-singular` 2179 (`dependency`
+2103: 2099 claim form, 4 kept form (the environment root);
+`locked_dependency` 76), `package-split` 700 (pipdeptree's `name` and
+`version` 696; a vendored library's `name` and `dependency` 4),
+`dropped-by-ruling` 3308, `version-claim-added` 1776 (`lock-file` 1436,
+`manifest` 324, `core-metadata` 12, `pin-file` 4), `version-unknown-gone`
+636, `comment-short-form` 383, `entry-added` 280 (`dependency` at
+`minimal` 276; the `name` of a library found by its suffix 4),
+`renamed-kept-form` 88, `outcome-added` 16, `conflict-source-claim-form`
+8. Every `spdxId` and relationship identical; the same 5 runs lost every
+record, by rulings only.

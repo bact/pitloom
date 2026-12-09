@@ -27,12 +27,9 @@ before  declared_constraint: {"note": "click>=8.1.3"}
         originatedBy: {"package": "click", "source": "installed metadata"}
         version: {"note": "Version resolved: Build-time environment (importlib.metadata)"}
 after   author: {"asserter": "originator", "basis": "declared", "kind": "environment", "package": "click", "source": "installed metadata"}
-        dependencies: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"}
-        version: {"note": "Version resolved: Build-time environment (importlib.metadata)"}
+        dependency: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"}
+        version: {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "package": "click", "source": "installed metadata", "technique": "environment-inspection"}
 ```
-
-The environment's version keeps today's note: its technique
-(`installed-version`) is proposed, not registered (an owner question).
 
 **`uv.lock`** (`flask-3.1.3`): the main package and the dependency
 `jinja2`, declared `jinja2>=3.1.2`:
@@ -57,7 +54,7 @@ after   locked_dependency: {"asserter": "originator", "basis": "declared", "kind
 ```text
 before  dependencies: {"location": "project.dependencies, project.optional-dependencies", "source": "pyproject.toml"}
         locked_dependencies: {"method": "resolved_lockfile", "source": "pdm.lock"}
-after   dependencies: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"}
+after   dependency: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"}
         locked_dependency: {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "pdm.lock"}
 ```
 
@@ -67,7 +64,7 @@ package; the lock lists the project itself by path):
 ```text
 before  dependencies: {"location": "setup(extras_require=...)", "source": "setup.py"}
         locked_dependencies: {"method": "resolved_lockfile", "source": "Pipfile.lock"}
-after   dependencies: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": "extras_require", "method": "parsed", "source": "setup.py", "technique": "call-keyword"}
+after   dependency: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": "extras_require", "method": "parsed", "source": "setup.py", "technique": "call-keyword"}
         locked_dependency: {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "Pipfile.lock"}
         source_outcome: ["Source: Pipfile.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: responder"]
 ```
@@ -80,7 +77,7 @@ before  declared_constraint: {"note": "colorama==0.4.6"}
         dependencies: {"method": "resolved_lockfile", "note": "supersedes poetry.lock", "source": "pylock.toml"}
         originatedBy: {"package": "colorama", "source": "installed metadata"}
 after   author: {"asserter": "originator", "basis": "declared", "kind": "environment", "package": "colorama", "source": "installed metadata"}
-        dependencies: {"asserter": "originator", "basis": "declared", "kind": "lock-file", "note": "supersedes poetry.lock", "package": "colorama", "source": "pylock.toml"}
+        dependency: {"asserter": "originator", "basis": "declared", "kind": "lock-file", "note": "supersedes poetry.lock", "package": "colorama", "source": "pylock.toml"}
         version: {"asserter": "originator", "basis": "declared", "kind": "lock-file", "location": "version", "package": "colorama", "source": "pylock.toml"}
 ```
 
@@ -94,7 +91,7 @@ after   idna     version: {"asserter": "originator", "basis": "declared", "kind"
 before  six      (no version entry)
 after   six      version: {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": "project.dependencies", "method": "parsed", "rule": "explicit-pin", "source": "pyproject.toml"}
 before  urllib3  dependencies: {"method": "pinned_requirements", "source": "requirements.txt"}
-after   urllib3  dependencies: {"asserter": "originator", "basis": "declared", "kind": "pin-file", "package": "urllib3", "source": "requirements.txt"}
+after   urllib3  dependency: {"asserter": "originator", "basis": "declared", "kind": "pin-file", "package": "urllib3", "source": "requirements.txt"}
                  version: {"asserter": "originator", "basis": "declared", "kind": "pin-file", "package": "urllib3", "source": "requirements.txt"}
 ```
 
@@ -104,12 +101,13 @@ after   urllib3  dependencies: {"asserter": "originator", "basis": "declared", "
 before  originatedBy: {"method": "parsed_author_list", "package": "pipdeptree", "source": "deployed package metadata"}
         package: {"source": "pipdeptree (deployed environment)"}
 after   author: {"asserter": "originator", "basis": "declared", "kind": "environment", "method": "parsed", "package": "pipdeptree", "source": "deployed package metadata", "technique": "list-split"}
-        package: {"source": "pipdeptree (deployed environment)"}
+        name: {"asserter": "originator", "basis": "declared", "kind": "environment", "package": "pipdeptree", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}
+        version: {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "package": "pipdeptree", "source": "pipdeptree", "technique": "environment-inspection", "tool": "pipdeptree 4.2.5"}
 ```
 
-`package` and the root's `dependencies` keep today's form: their
-techniques (`installed-version`, `dependency-tree`) are proposed, not
-registered.
+The root's `dependency` (`dependencies` before) keeps today's form: the
+tree does not fit `dependency-tree` as measured
+([output-change-rulings.md](output-change-rulings.md)).
 
 **Archive metadata**: an sdist (`real-world-projects/flit/flit-4.0.2`,
 `requests`) and a wheel (scratch `s4demo`, `six`, `Requires-Dist:
@@ -117,13 +115,21 @@ six==1.16.0`):
 
 ```text
 before  requests  dependencies: {"file": "flit-4.0.2.tar.gz", "source": "sdist PKG-INFO"}
-after   requests  dependencies: {"asserter": "originator", "basis": "declared", "container": "flit-4.0.2.tar.gz", "kind": "core-metadata", "location": "Requires-Dist", "source": "PKG-INFO"}
+after   requests  dependency: {"asserter": "originator", "basis": "declared", "container": "flit-4.0.2.tar.gz", "kind": "core-metadata", "location": "Requires-Dist", "source": "PKG-INFO"}
 before  six       dependencies: {"file": "s4demo-1.0.0-py3-none-any.whl", "source": "wheel METADATA"}
                   declared_constraint: {"note": "six==1.16.0"}
-after   six       dependencies: {"asserter": "originator", "basis": "declared", "container": "s4demo-1.0.0-py3-none-any.whl", "kind": "core-metadata", "location": "Requires-Dist", "source": "METADATA"}
+after   six       dependency: {"asserter": "originator", "basis": "declared", "container": "s4demo-1.0.0-py3-none-any.whl", "kind": "core-metadata", "location": "Requires-Dist", "source": "METADATA"}
                   version: {"asserter": "originator", "basis": "declared", "container": "s4demo-1.0.0-py3-none-any.whl", "kind": "core-metadata", "location": "Requires-Dist", "method": "parsed", "source": "METADATA"}
 ```
 
-**A bundled library** (scratch `s4demo`, `libfoo-1a2b3c`): version
-`unknown` before, none after; its `package` note unchanged (its edge's
-technique, `bundled-library`, is proposed).
+**A bundled library** in a vendoring tool's directory (scratch `s4demo`,
+`libfoo-1a2b3c`); version `unknown` before, none after:
+
+```text
+before  package: {"note": "Phantom dependency bundled in distribution artifact"}
+after   name: {"asserter": "sbom-tool", "basis": "inferred", "kind": "artifact-name", "method": "synthesized", "source": "s4demo.libs/libfoo-1a2b3c.so", "technique": "file-name-stem"}
+        dependency: {"asserter": "sbom-tool", "basis": "inferred", "kind": "artifact-name", "method": "synthesized", "source": "s4demo.libs/libfoo-1a2b3c.so", "technique": "bundled-library"}
+```
+
+One found by its suffix alone (scratch `s5demo`, `s5demo/libbar.so`) gets
+the `name` claim and keeps its `package` note.

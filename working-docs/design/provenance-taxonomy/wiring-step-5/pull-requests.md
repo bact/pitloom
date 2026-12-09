@@ -119,38 +119,41 @@ of a conflict candidate, every licence entry.
 ## PR 5.2: the output change
 
 Status (2026-12-09): the first part built, not merged; the rest waits
-(below). Built: the claim form of the main package's `dependencies`
-(every project reader; a file's keys one location, another file or
+(below). Built: the claim form of the main package's dependency list,
+key `dependency` (every project reader; a file's keys one location, another file or
 another way of reading a claim of its own) and of its lock, under the
 singular key `locked_dependency` (Q7 names it), `Note: supersedes` kept;
-each dependency's `dependencies` claim (Q1, A: a lock-only package's with
+each dependency's `dependency` claim (Q1, A: a lock-only package's with
 `Package`); its `version` claim from an exact pin (`parsed`), the lock
-(`Location: version`; a pin file names no key) and `Rule: explicit-pin`
-where a candidate in hand was passed over (Q2, A); `author` (Q8) in the
+(`Location: version`; a pin file names no key), the environment
+(`environment-inspection`), and `Rule: explicit-pin` where the string
+that gave the version passed over a candidate it disagreed with (Q2, A);
+the packages of `loom env` as `name` and `version` claims; a bundled
+library in a vendoring tool's directory as `name` and `dependency`
+claims; `author` (Q8) in the
 claim form; `software_attributionText` renamed `attribution_text`, today's
-note kept; no `declared_constraint` (ruled 2026-12-08, FG-30); no version
+note kept; no `declared_constraint` (ruled 2026-12-08, FG-31); no version
 `unknown` on a dependency, a bundled library or a package of an
 environment; a lock entry that cannot be used as `Outcome: partial`,
 `Reason: entry-unusable` on the main package (Q7, A; `partial` and the
 reason added to the vocabulary; the reason's class taken as `not-able`,
-the code's spelling of `unable`). The proof:
+the code's spelling of `unable`, the class the owner ruled). Rulings and
+the site-by-site measurement of the technique words:
+[output-change-rulings.md](output-change-rulings.md). The proof:
 [../../../implementation/dependencies-sweep.md](../../../implementation/dependencies-sweep.md)
-(0 unexplained over 80 inputs, every `spdxId` unchanged); real examples:
+(0 unexplained over 81 inputs, every `spdxId` unchanged); real examples:
 [output-change-examples.md](output-change-examples.md).
 
 Waits for a later row, each with its reason:
 
 | Part | Why not here |
 | --- | --- |
-| a version from the environment (D5), pipdeptree's `package` split into `name` and `version` (D9), the tree (D11, R2, R3), the bundled library's name and edge (D10), the attribution sentence (D8) | each needs a technique that is proposed, not registered (`installed-version`, `dependency-tree`, `bundled-library`, `reference-sentence`): today's form kept, an owner question |
+| the tree (D11, R2, R3), a library found by its suffix alone (D10's fallback), the attribution sentence (D8) | measured not to fit a ruled word, or no source to print ([output-change-rulings.md](output-change-rulings.md)): today's form kept, owner questions |
 | the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis |
 | `network_access`, `lock_file_size`, `pypi_answer_size`, `authors_file_size` | settings go with the outcomes whose reasons point at them (RR-2); none of those outcomes is written yet |
 | `failed` lookups, `Package: <name>==<release>`, `Rule: latest` | online only; a 404 is not told apart (finding 2) |
 | the several-versions conflict record on `locked_dependency` | step 8's form |
 | the run-record defaults `package_url`, `primary_purpose` | names proposed; no second default-lookup source is added here, so step 9's P5 to P8 do not bite yet |
-
-The main package's `dependencies` key stays plural: the naming ruling
-names no singular for it (an owner question).
 
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the

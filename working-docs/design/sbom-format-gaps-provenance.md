@@ -225,7 +225,7 @@ ledger's.
 - Status: noted
 - Date: 2026-12-09
 
-### FG-30 A dependency's declared requirement has no property
+### FG-31 A dependency's declared requirement has no property
 
 - Format and version: SPDX 3.0.1, Software profile
 - Element or property: `software_Package` and the `dependsOn` or

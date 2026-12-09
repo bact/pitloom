@@ -30,14 +30,18 @@ from _cs_deps_rules import (
     DROPPED,
     DROPPED_FIELDS,
     OUTCOME,
+    PACKAGE_SPLIT,
     RENAMED,
+    RENAMED_SINGULAR,
     SHORT_FORM,
+    SINGULAR,
     UNEXPLAINED,
     VERSION_ADDED,
     VERSION_GONE,
     Finding,
     entry_claims,
     is_claim,
+    package_split,
     renamed,
     same_fact,
     source_only,
@@ -50,6 +54,8 @@ _LEGACY = "legacy"
 _CLAIMS = "field"
 _OUTCOME_LINE = "Source outcome/1: "
 _UNKNOWN = '"unknown"'
+#: The claim fields that may stand for today's ``package`` entry.
+_PACKAGE_FIELDS = ("name", "version", "dependency")
 
 
 class _Recorder:  # pylint: disable=too-few-public-methods
@@ -85,13 +91,27 @@ def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-argum
         return
     key = renamed(field)
     base = entry_claims(value)[0]
+    singular = field in SINGULAR
     if (_LEGACY, key) in head and head[(_LEGACY, key)] == value and key != field:
-        add(RENAMED, key, f"{field} -> {key}", value, head[(_LEGACY, key)])
+        cls = RENAMED_SINGULAR if singular else RENAMED
+        add(cls, key, f"{field} -> {key}, kept form", value, head[(_LEGACY, key)])
+        return
+    if field == "package":
+        parts = {
+            name: entry_claims(head[(_CLAIMS, name)])
+            for name in _PACKAGE_FIELDS
+            if (_CLAIMS, name) in head
+        }
+        cls = PACKAGE_SPLIT if package_split(base, parts, package) else UNEXPLAINED
+        add(cls, field, "package -> " + ", ".join(sorted(parts)), value)
         return
     if (_CLAIMS, key) in head:
         claims = entry_claims(head[(_CLAIMS, key)])
         if same_fact(base, claims, package):
-            add(CLAIM_FORM, key, "", value, head[(_CLAIMS, key)])
+            cls, detail = CLAIM_FORM, ""
+            if singular:
+                cls, detail = RENAMED_SINGULAR, f"{field} -> {key}, claim form"
+            add(cls, key, detail, value, head[(_CLAIMS, key)])
             return
         add(UNEXPLAINED, key, "claim states another fact", value, head[(_CLAIMS, key)])
         return
@@ -158,6 +178,8 @@ def _entries(
             continue
         key = renamed(field)
         matched |= {(_LEGACY, field), (_LEGACY, key), (_CLAIMS, key)}
+        if field == "package" and (_LEGACY, field) not in head:
+            matched |= {(_CLAIMS, name) for name in _PACKAGE_FIELDS}
         _base_entry(
             add, field, value, head, package, _transparent_field(reference, key)
         )

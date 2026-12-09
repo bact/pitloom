@@ -22,6 +22,7 @@ __all__ = [
     "UNEXPLAINED",
     "Finding",
     "entry_claims",
+    "package_split",
     "renamed",
     "same_fact",
     "transparent",
@@ -30,6 +31,8 @@ __all__ = [
 CLAIM_FORM = "claim-form"
 DROPPED = "dropped-by-ruling"
 RENAMED = "renamed-kept-form"
+RENAMED_SINGULAR = "renamed-singular"
+PACKAGE_SPLIT = "package-split"
 VERSION_GONE = "version-unknown-gone"
 VERSION_ADDED = "version-claim-added"
 ADDED = "entry-added"
@@ -42,6 +45,8 @@ CLASSES = (
     CLAIM_FORM,
     DROPPED,
     RENAMED,
+    RENAMED_SINGULAR,
+    PACKAGE_SPLIT,
     VERSION_GONE,
     VERSION_ADDED,
     ADDED,
@@ -57,7 +62,26 @@ RENAMES = {
     "originatedBy": "author",
     "software_attributionText": "attribution_text",
     "locked_dependencies": "locked_dependency",
+    "dependencies": "dependency",
 }
+#: The renames that only make a key singular (ruled 2026-12-09).
+SINGULAR = frozenset({"locked_dependencies", "dependencies"})
+#: Today's ``package`` entry -> the claim fields that stand for it, by its
+#: text: pipdeptree's package (its name and version), a bundled library
+#: found in a vendoring tool's directory (its name and edge).
+PACKAGE_PARTS = {
+    "pipdeptree (deployed environment)": {
+        "name": ("pipdeptree", None),
+        "version": ("pipdeptree", "environment-inspection"),
+    },
+    "Phantom dependency bundled in distribution artifact": {
+        "name": (None, "file-name-stem"),
+        "dependency": (None, "bundled-library"),
+    },
+}
+ENVIRONMENT_VERSION_NOTE = (
+    "Version resolved: Build-time environment (importlib.metadata)"
+)
 #: Today's ``Method`` word -> what the claim says instead.
 METHOD_FACETS: dict[str, dict[str, str]] = {
     "resolved_lockfile": {"kind": "lock-file"},
@@ -132,7 +156,14 @@ def _label_ok(base: dict[str, Any], claim: dict[str, Any]) -> bool:
 
 def _version_ok(base: dict[str, Any], claim: dict[str, Any], package: str) -> bool:
     """A version note of a lock against the lock's claim of the record: a
-    lock file's at its ``version`` key, a pin file's at none."""
+    lock file's at its ``version`` key, a pin file's at none; the
+    environment's note against the claim of its inspection."""
+    if base.get("note") == ENVIRONMENT_VERSION_NOTE:
+        return (
+            claim.get("source") == "installed metadata"
+            and claim.get("technique") == "environment-inspection"
+            and claim.get("package") == package
+        )
     where = {"lock-file": "version", "pin-file": None}
     kind = claim.get("kind")
     return (
@@ -163,6 +194,29 @@ def same_fact(base: dict[str, Any], claims: list[dict[str, Any]], package: str) 
         if "package" in base and claim.get("package") != base["package"]:
             return False
         if "note" in base and claim.get("note") != base["note"]:
+            return False
+    return True
+
+
+def package_split(
+    base: dict[str, Any], head: dict[str, list[dict[str, Any]]], package: str
+) -> bool:
+    """Whether the claims *head* (by field) stand for today's ``package``
+    entry *base*: each field its text names, of the label (``None``: the
+    package's file) and technique it names, of the package."""
+    parts = PACKAGE_PARTS.get(str(base.get("source") or base.get("note")))
+    if parts is None:
+        return False
+    for field, (label, technique) in parts.items():
+        claims = head.get(field) or []
+        if len(claims) != 1 or not is_claim(claims[0]):
+            return False
+        claim = claims[0]
+        if label is not None and claim.get("source") != label:
+            return False
+        if claim.get("technique") != technique:
+            return False
+        if label is not None and claim.get("package") != package:
             return False
     return True
 
