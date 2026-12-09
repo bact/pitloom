@@ -28,7 +28,6 @@ import pytest
 from pitloom.core.credential_policy import fingerprint
 from pitloom.logging_config import CODE_ATTR
 from tests.test_credential_surfaces import (
-    DEP,
     HOME,
     SURFACES,
     embedded,
@@ -100,20 +99,25 @@ def test_one_fingerprint_short_of_the_set_still_refuses(
 def test_every_provenance_statement_stays_json(
     credentialed: bool, tmp_path: Path
 ) -> None:
-    """The strip once read ``"}}`` of a statement's JSON as part of a direct
-    reference's URL and cut it: the check never rewrites a value. Every
-    statement still parses; the URL itself is written nowhere now (PR
-    #721, Q-e: no entry holds a dependency's requirement text)."""
-    dep = DEP if credentialed else "foo @ https://h.example/x.whl"
+    """The strip once read ``"}}`` of a statement's JSON as part of a URL
+    and cut it: the check never rewrites a value. A URL still reaches a
+    JSON statement as a conflict candidate (``setup.py`` and ``setup.cfg``
+    disagree on the licence; read without running ``setup.py``): the
+    statement parses and holds it uncut."""
+    url = f"https://{'b:T0KEN@' if credentialed else ''}py.example/LICENSE"
     proj = tmp_path / "p"
     proj.mkdir()
-    (proj / "pyproject.toml").write_text(
-        f"[project]\nname = 'p'\nversion = '1'\ndependencies = ['{dep}']\n",
+    (proj / "setup.cfg").write_text(
+        "[metadata]\nname = p\nversion = 1\nlicense = MIT\n", encoding="utf-8"
+    )
+    (proj / "setup.py").write_text(
+        "from setuptools import setup\n"
+        f"setup(name='p', version='1', license='{url}')\n",
         encoding="utf-8",
     )
     out = tmp_path / "o.json"
-    flags = ["--accept-url-credential", fingerprint(DEP)] if credentialed else []
-    done = run(tmp_path, "generate", str(proj), "-o", str(out), *flags)
+    flags = ["--accept-url-credential", fingerprint(url)] if credentialed else []
+    done = run(tmp_path, "generate", str(proj), "-o", str(out), "--offline", *flags)
     assert done.returncode == 0, done.stderr.decode()
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     notes = [
@@ -121,8 +125,10 @@ def test_every_provenance_statement_stays_json(
         for e in graph
         if e.get("contentType") == "application/json"
     ]
-    assert notes
-    assert "h.example" not in out.read_text(encoding="utf-8")
+    held = [n for n in notes if "py.example" in json.dumps(n)]
+    assert held, "no statement holds the planted host"
+    values = [c["value"] for n in held for c in n.get("candidates", [])]
+    assert url in values
 
 
 def test_embed_wheel_sbom_embeds_an_accepted_file_unchanged(
