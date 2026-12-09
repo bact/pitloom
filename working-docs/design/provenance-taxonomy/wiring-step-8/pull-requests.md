@@ -10,8 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 (the sites), [questions.md](questions.md) and
-[questions-7-to-12.md](questions-7-to-12.md) (the twelve questions,
-all ruled; Q1 cuts the output change into three),
+[questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
+cutting the output change into three; Q14 to Q16 open),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
 waits for: [step 3](../wiring-step-3/pull-requests.md),
@@ -36,8 +36,9 @@ names the question. Apart from #702, #703, the typed side of 8.0a (its
 row) and 8.1a for `name` and `version`
 ([as built](#81a-as-built-the-project-metadata-sites)) nothing of this
 page is built. The file names and line
-numbers of the tables were read before those two merges and not read
-again.
+numbers of the tables were read before #702 and #703 merged and not
+read again, except in the rows of 8.0a (#714) and 8.1a (PR 725), which
+were written as those were built.
 
 ## Can step 8 be built now, apart from steps 3 to 7?
 
@@ -152,22 +153,25 @@ its own `rule` or `value`: step 8 Q13 b, not built); a record that
 `conflict_problems` reports. None was met in the sweep's corpus for
 `name` or `version`.
 
-**Not ruled, so not built: the status of a licence that stands over
-another inside one statement.** The rule is ruled (`source-order`,
-"one declared licence": asserter-licence-points.md). The check refuses
-`selected` in `declared_license` (`selected-in-declared-slot`), and
-`coexisting` is defined as "no rule chose between them". Options:
-A. the one kept `coexisting` in `declared_license`, the other
-`passed-over`, `rule: {"declared_license": "source-order"}` (passes the
-checks as they are; `coexisting` then also means "stands in the declared
-slot", whatever chose it); B. `selected` in `declared_license` (the
-check changes); C. no record of a difference inside one statement
-(against "a difference inside one statement is still recorded"). The
-builder's pick, named as the builder's: A.
+Not ruled, so not built: the status of a licence that stands over
+another inside one statement, now
+[step 8 Q14](questions-7-to-12.md#step-8-q14-a-licence-over-another-in-one-statement-open).
+
+Model, from the review of PR 725: a candidate is PR 714's flat shape
+(`claim_candidate` copies seven facets onto it); step 8 Q13 b (a
+candidate holds its `Claim`; `eligibility_rule`) is not applied, and
+its places are the one `Candidate` construction
+(`core/field_conflict.py:91`, `claim_candidate`) and the one `Claim`
+rebuild (`:109`, `_source_text`). A record that fails its checks falls
+back to the untyped form with no log (`:197-200`); harmless today, as
+the output is the same either way.
 
 Also as today, not decided here: a version stated and empty is a
-candidate with the value `""`; `UNKNOWN` as a version is a candidate
-(value-strength.md reads no placeholder word of a version); `role` is
+candidate with the value `""` (now
+[step 8 Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open));
+`UNKNOWN` as a version is a candidate
+(value-strength.md reads no placeholder word of a version; now
+[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-open)); `role` is
 written `declared` for every candidate; the `WARNING:` line is not
 written from the record; a record keeps the order met (the winner
 first), not `ordered_conflict`'s; it sets no `element`.
