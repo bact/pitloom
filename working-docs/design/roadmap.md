@@ -62,15 +62,19 @@ review before each release tag. See
 
 - [ ] **Provenance taxonomy, first** (the claim model: design agreed, wired
   area by area in steps 2 to 9, no release from `main` in between). On
-  `main`: step 2 PR 2.0 to 2.3b (#679 to #683, #694: content facts in the
-  claim form, a run record in every SBOM), step 4 PR 4.1 (#691) and step 5
+  `main`: step 2 PR 2.0 to 2.4 (#679 to #683, #694: content facts in the
+  claim form, a run record in every SBOM; #705: source outcomes for model
+  files), step 4 PR 4.1 (#691) and step 5
   PR 5.1 (#693), both with no change of output, tests for the run-record
-  paths (#697), step 3 PR 3.0 in part and 3.1 (#699), the display escape
+  paths (#697), step 3 PR 3.0 in part and 3.1 (#699), step 6 PR 6.1 (#701,
+  no change of output), the display escape
   of a conflict record (#702), the plans and owner answers of steps 3 to
-  7 (docs PRs among #684 to #696) and the plan of step 8 (#700). Not on
-  `main`: step 2 PR 2.4; the rest of step 3; any PR of steps 6 and 7;
-  step 4 PR 4.2; the output change of step 5; the rest of step 8; the
-  plan of step 9 (#704, open). The model on one page:
+  7 (docs PRs among #684 to #696), the plan of step 8 (#700) with its
+  answers (#708), `unification/2` (#703) and the plan of step 9 (#704)
+  with its answers (#710). Not on
+  `main`: the rest of step 3; the rest of step 6 (PR 6.0, 6.2, 6.3); any
+  PR of step 7; step 4 PR 4.2; the output change of step 5; the rest of
+  step 8; step 9. The model on one page:
   [summary.md](provenance-taxonomy/summary.md). Start from
   [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
   (the step table), then
