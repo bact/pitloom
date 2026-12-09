@@ -31,9 +31,12 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 No release from `main` in between, as for every step.
 
 The before and after proof of PR 6.2 is the fixture comparison of
-[claim-form-report.md](claim-form-report.md) only, until the sweep
-drivers of PR 6.0 exist (another session builds them); a mutation pass
-runs after the build.
+[claim-form-report.md](claim-form-report.md) and the offline remote
+sweep of GitHub PR 724 (PR 6.0's drivers, built by another session, not
+merged when this was written), which its session ran on PR 715: 36
+inputs, 2,306 differences, 0 unexplained, 0 inputs lost. A mutation pass
+of the claim builders killed 57 mutants of 57
+([pr-701-follow-ups.md](pr-701-follow-ups.md), C1).
 
 Built so far: PR 6.1 (merged, GitHub PR 701) and, on the branch
 `remote-routes-claim-form-2` (not pushed), most of PR 6.2: what it

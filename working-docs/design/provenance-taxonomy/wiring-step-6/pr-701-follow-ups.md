@@ -83,16 +83,16 @@ is in [deferred-state.md](deferred-state.md).
 | R5 | ruled (owner, 2026-12-09, "Step 6 Q-a A": the word `identifier-composition`, one run-record default for the composed Hub URL); not built: the second default-lookup source, with the checks P5 to P8, in a follow-up pull request |
 | ~~R6~~ | settled by ruling "D": the name is the id typed, a claim of the invocation |
 | ~~R7~~ | moot on the Hub route: the claim form is written and no legacy row is looked up; the two-step read of a tag holding a page URL (`tag-prefix`, then `url-path`) has no home yet |
-| W1 | not this pull request's: another session builds the sweep drivers; until then the proof is the fixture comparison |
+| W1 | built in GitHub PR 724 (the offline remote sweep, not merged when this line was written); its run on PR 715 at f1d33922 against `main` 9a8b4e9d, as its session reported (not run here): 36 inputs, 144 runs per tree, 2,306 differences, 0 unexplained, 0 inputs lost; control 0 differences. Its limits: `working-docs/implementation/remote-routes-sweep.md` on that branch. To strike once PR 724 merges |
 | ~~W2~~ | built: `Rule: default-branch` on each card and file claim when the Hub stated no `sha` (`HubRepo.unpinned`): `test_files_read_at_the_default_branch_say_so` |
 | W3 | built on the Hub route: `#/datasets/<index>` per dataset (`test_each_dataset_entry_is_its_claim`, `test_a_dataset_name_points_at_its_item`) through an optional `claims` hook added to `core/hub_dataset_id.py` (`CardDatasetSource.claims`, default `None`: the local card and GGUF keep today's strings); that shared module is PR 717's to convert for its readers |
 | ~~W4~~ | built: `card_paragraph` says whether it cut; `Change: cut`: `test_a_description_cut_short_says_so` |
 | W5 | PyPI: built (a version or a project name spelled otherwise, `test_a_url_spelling_of_the_release_is_kept_in_the_run_record`, `test_a_name_typed_otherwise_keeps_the_address_asked_for`). A Hub revision: PR 6.3. A moved Hub repository: not built; the run record holds no `asked` then, the SBOM names the id typed (`name`, `hf.url`) and the files are read from the id the Hub answers with, which is written nowhere. Pick: no `asked` (nothing written differs from what was asked); whether the id read is recorded is for PR 6.3 with the revision |
-| C1 | not this pull request's: a mutation pass runs after it |
+| ~~C1~~ | run on PR 715 (2026-12-09, by hand, a scratch copy of `src`): 57 mutants of the facet literals and branch conditions of `core/invocation.py` (7), `_hub_claims.py` (14), `_hub_part_claims.py` (9), `huggingface_field.py` (9), `core/run_settings.py` (5), `provenance_acquisition.py` (10), `_hub_outcomes.py` (3); 57 killed, 0 survived, 0 equivalent. The Git route builds no claim of its own |
 | C2 | open for this pull request too: an independent review of PR 715 is the coordinator's |
-| C3 | covered by PR 715's fixture comparison only (`claim-form-report.md`), until W1 |
+| C3 | covered by PR 715's fixture comparison and by the sweep of PR 724 (W1) |
 | C4 | open: a network run before release |
-| C5 | not run (the brief forbids building fixture projects) |
+| C5 | run on PR 715 without the network: `--only 'M/*/target/*,8'`, 8 passed, 0 failed, 7 skipped (need `--network`: `M/project/target/git-url`, `M/wheel/target/pypi-url`, `M/project/target/pypi-url`, `M/wheel/target/pypi-url-over-cap`, `M/project/target/git-url-over-cap`, `M/model/target/hf`, `M/model/target/hf-over-cap`). Not run: 11, 15, 17, 19, 22, 23, whose code builds a wheel or reads model fixtures this session may not open |
 | ~~C6~~ | settled: the plan names `tests/assemble/test_provenance_minimal_claims.py` (with `test_annotation_provenance_emit.py`) |
 
 ## Order proposed
