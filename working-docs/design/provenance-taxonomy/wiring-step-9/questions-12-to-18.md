@@ -139,6 +139,14 @@ reasons put to the owner: option B kept a false source on today's lines
 missed on read-back (a real `loom merge` run on `main` warned of the
 `\` case only). Built in #736.
 
+**Ruled (owner, 2026-12-10): "1A"**, to: "A. Store notes as a JSON list:
+`"note": ["x |", "foo @ ..."]`. Exact, nothing to split or escape. The
+shape of `note` in the old-style record changes from string to list."
+The witness: notes `["x |", "foo @ https://u:<pw>@h/x"]` joined into one
+string read back as `x`, `| foo @ ...`, and the credential went unflagged
+in an annotation-only SBOM. Built in #736 (`provenance_record`); an older
+fragment's string is still read, split as its writer joined it.
+
 **Found, not ruled: two field NAMES that read alike on the comment
 line.** The comment writer escapes `;`, CR, LF and `:` in a field name
 but not a backslash, so the field names `a;b` and the six characters

@@ -110,6 +110,8 @@ and this project adheres to
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
 - A `|` in a provenance file or key name stays apart from `/`: one-line
   form `\u007c`, `\` as `\\`, end spaces as `\uXXXX`; JSON keeps the name ([#736])
+- The notes of a `legacy` provenance entry are a JSON list of exact strings, no longer
+  one string joined by ` | ` ([#736])
 - A credential in a requirement whose password holds `|` or `\` is found and
   masked in provenance ([#736])
 - A dependency's attribution text no longer says "Fetched from AUTHORS" unless

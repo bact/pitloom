@@ -56,6 +56,7 @@ from pitloom.core.claim import (
 )
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import (
+    joined_notes,
     parse_provenance_value,
     unescape_provenance_comment_part,
 )
@@ -115,7 +116,7 @@ def newer_fields_statement(first: str, second: str) -> str | None:
         return None
     _, _, old_entries, _ = old
     _, records, legacy, marks = new
-    if any(old_entries.get(name) != entry for name, entry in legacy.items()):
+    if any(old_entries.get(name) != _as_v1(entry) for name, entry in legacy.items()):
         return None
     claims = {name: _claims(record, name) for name, record in records.items()}
     for name, entry in old_entries.items():
@@ -126,6 +127,16 @@ def newer_fields_statement(first: str, second: str) -> str | None:
         ):
             return None
     return new_text
+
+
+def _as_v1(entry: object) -> object:
+    """*entry*, a ``legacy`` entry of a version 2 statement, as version 1
+    held it: its ``note`` list (each note exact) joined as the old writer
+    joined it (:func:`~pitloom.core.provenance.joined_notes`); any other
+    entry as given."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("note"), list):
+        return entry
+    return {**entry, "note": joined_notes(entry["note"])}
 
 
 def _strings(entry: dict[str, Any]) -> dict[str, str]:

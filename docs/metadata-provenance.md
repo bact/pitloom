@@ -126,7 +126,9 @@ of a value as its `\uXXXX`. So no value adds a segment, the text is
 one line, and two names never read alike: the files `src/a|b.py` and
 `src/a/b.py` are written `Source: src/a\u007cb.py` and
 `Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
-a conflict candidate) holds each value as named (`src/a|b.py`). A
+a conflict candidate) holds each value as named (`src/a|b.py`); the
+notes of an entry are a list there, each note exact
+(`"note": ["a |", "b"]`). A
 control character stays escaped in both forms
 ([reading back](metadata-reading-back.md)).
 

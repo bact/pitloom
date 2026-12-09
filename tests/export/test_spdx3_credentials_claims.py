@@ -13,6 +13,7 @@ See also: tests/export/test_spdx3_credentials_comment.py (today's line).
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -87,12 +88,34 @@ def test_both_forms_of_a_claim_state_one_fingerprint() -> None:
     assert [f.fingerprint for f in record] == [f.fingerprint for f in line]
 
 
-def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_split() -> None:
+def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_a_list() -> None:
     dep = f"foo @ {_URL}"
     provenance = {"declared_constraint": " | ".join([provenance_note(dep)] * 2)}
     found = find_graph_credentials([_annotation(provenance)])
-    assert {f.pointer for f in found} == {"/statement/legacy/declared_constraint/note"}
+    assert {f.pointer for f in found} == {
+        "/statement/legacy/declared_constraint/note/0"
+    }
     assert {f.value for f in found} == {dep}
+
+
+def test_an_old_record_holding_its_notes_joined_is_split() -> None:
+    """A ``note`` string (an earlier Pitloom joined the notes): split on
+    ``" | "`` as that writer meant, each note read."""
+    dep = f"foo @ {_URL}"
+    statement = {
+        "schema": cm.FIELDS_SCHEMA_V2,
+        "kind": "fields",
+        "legacy": {"declared_constraint": {"note": f"a | {dep} | b"}},
+    }
+    element = {
+        "spdxId": "urn:a",
+        "contentType": "application/json",
+        "statement": json.dumps(statement),
+    }
+    found = find_graph_credentials([element])
+    assert [(f.pointer, f.value) for f in found] == [
+        ("/statement/legacy/declared_constraint/note", dep)
+    ]
 
 
 def test_an_agreeing_source_is_read_in_either_form() -> None:

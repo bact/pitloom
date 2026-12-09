@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import operator
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 import rfc8785
@@ -376,8 +376,15 @@ def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, st
         else:
             parsed[_KEY_MAP.get(key, key)] = read(val)
     if notes:
-        parsed[_NOTE_KEY] = " | ".join(notes)
+        parsed[_NOTE_KEY] = joined_notes(notes)
     return parsed
+
+
+def joined_notes(notes: Iterable[object]) -> str:
+    """*notes* joined by ``" | "``, the ``note`` of
+    :func:`parse_provenance_value` and of a record an earlier Pitloom
+    wrote (a list now: :func:`provenance_record`)."""
+    return " | ".join(str(note) for note in notes)
 
 
 def provenance_notes(value: str, *, unescape: bool = True) -> list[str]:
@@ -387,6 +394,18 @@ def provenance_notes(value: str, *, unescape: bool = True) -> list[str]:
     :func:`parse_provenance_value`, joined, cannot show."""
     read = unescape_provenance_value if unescape else str
     return [read(val) for key, val in _segments(value) if key is None]
+
+
+def provenance_record(value: str) -> dict[str, str | list[str]]:
+    """*value*, a provenance string, as the record of a ``fields``
+    statement's ``legacy`` map holds it: each key's value as
+    :func:`parse_provenance_value` reads it, but ``note`` a list of the
+    notes, each exact (:func:`provenance_notes`), absent when there is
+    none. A list, not the notes joined: a note may hold ``" | "``."""
+    record: dict[str, str | list[str]] = dict(parse_provenance_value(value))
+    if _NOTE_KEY in record:
+        record[_NOTE_KEY] = provenance_notes(value)
+    return record
 
 
 def require_provenance_choices(
