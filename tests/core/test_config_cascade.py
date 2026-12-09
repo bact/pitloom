@@ -70,7 +70,7 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
             enrich=True,
             extract_file_header=False,
             content_type=True,
-            content_type_method="extension",
+            content_type_detector="extension",
             offline=True,
         ),
     )
@@ -81,13 +81,13 @@ def test_apply_overrides_full(monkeypatch: pytest.MonkeyPatch) -> None:
     assert overridden.enrich_local is True
     assert overridden.extract_file_header is False
     assert overridden.content_type.enabled is True
-    assert overridden.content_type.method == "extension"
+    assert overridden.content_type.detector == "extension"
     assert overridden.offline is True
 
-    with pytest.raises(ValueError, match="^content_type_method: must be one of"):
+    with pytest.raises(ValueError, match="^content_type_detector: must be one of"):
         apply_overrides(
             cfg,
-            ConfigOverrides(content_type_method="invalid_method"),
+            ConfigOverrides(content_type_detector="invalid_method"),
         )
 
 
@@ -110,7 +110,7 @@ def test_every_config_overrides_field_is_accounted_for() -> None:
     both-ways test below), rather than silently going uncovered."""
     non_bool = {
         "provenance",
-        "content_type_method",
+        "content_type_detector",
         "max_source_metadata_bytes",
         "max_model_extract_bytes",
         "max_download_bytes",
@@ -151,8 +151,8 @@ def test_invalid_method_from_the_config_alone_is_rejected() -> None:
     overrode nothing. Only the public library API can reach this: the TOML
     reader and the CLI's ``choices=`` both reject it earlier: a library
     caller's value, so ``option-invalid``."""
-    with pytest.raises(ValueError, match="^content_type_method: must be one of") as e:
-        apply_overrides(PitloomConfig(content_type_method="bogus"), ConfigOverrides())
+    with pytest.raises(ValueError, match="^content_type_detector: must be one of") as e:
+        apply_overrides(PitloomConfig(content_type_detector="bogus"), ConfigOverrides())
     assert code_of(e.value) == "option-invalid"
 
 

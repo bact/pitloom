@@ -289,7 +289,9 @@ def _add_card_datasets(
                 source=source,
             )
         )
-        model.datasets.append(DatasetReference(role="trainedOn", metadata=meta))
+        model.datasets.append(
+            DatasetReference(relationship_type="trainedOn", metadata=meta)
+        )
     return changed, filled
 
 

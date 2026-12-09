@@ -5,7 +5,7 @@
 
 """Config values reach the SBOM assembler identically on every surface.
 
-``content_type_method`` and ``provenance.max_source_metadata_bytes`` are
+``content_type_detector`` and ``provenance.max_source_metadata_bytes`` are
 resolved from the CLI flag / library override / ``[tool.pitloom]`` cascade
 by each surface, then handed to ``build()`` or ``build_deployed()``. Each
 surface reaches that hand-off by its own route, so one can drop a value the
@@ -66,7 +66,7 @@ class _Recorded:
         # A call site that omits the keyword leaves it to the leaf's own
         # "auto" default -- the silent drop under test -- so read it as
         # absent rather than letting it read back as a deliberate "auto".
-        methods = {c.get("content_type_method", "<not passed>") for c in self.calls}
+        methods = {c.get("content_type_detector", "<not passed>") for c in self.calls}
         assert len(methods) == 1, methods
         return str(methods.pop())
 
@@ -117,7 +117,7 @@ _METHOD_CASES = [
 
 @pytest.mark.parametrize("surface", sorted(RUNNERS))
 @pytest.mark.parametrize("case", _METHOD_CASES)
-def test_content_type_method_reaches_assembler(
+def test_content_type_detector_reaches_assembler(
     surface: str,
     case: tuple[str | None, str | None, str],
     tmp_path: Path,
@@ -202,11 +202,11 @@ def test_embed_rejects_invalid_method_before_assembling(
 ) -> None:
     project = demo_project(tmp_path)
     wheel = _make_dummy_wheel(tmp_path / "dist", "demo", "1.0.0")
-    with pytest.raises(ValueError, match="^content_type_method: must be one of"):
+    with pytest.raises(ValueError, match="^content_type_detector: must be one of"):
         embed_wheel_sbom(
             wheel,
             project_dir=project,
-            overrides=ConfigOverrides(content_type_method=method),
+            overrides=ConfigOverrides(content_type_detector=method),
         )
     assert not calls.calls
 
@@ -229,7 +229,7 @@ def test_embed_sbom_bytes_are_deterministic_with_method(
             overrides=ConfigOverrides(offline=True),
         )
         outputs.append(sbom_json)
-    assert {c["content_type_method"] for c in calls.calls} == {"extension"}
+    assert {c["content_type_detector"] for c in calls.calls} == {"extension"}
     assert outputs[0] == outputs[1]
 
 
@@ -276,13 +276,13 @@ def test_assemble_options_mirror_the_config() -> None:
         provenance_detail="full",
         provenance_max_source_metadata_bytes=999,
         offline=True,
-        content_type_method="extension",
+        content_type_detector="extension",
     )
     options = cfg.assemble_options
     assert options["provenance"] == cfg.provenance
     assert options["provenance"] != ProvenanceConfig()
     assert options["offline"] is True
-    assert options["content_type_method"] == "extension"
+    assert options["content_type_detector"] == "extension"
 
 
 # build() parameters a caller supplies per call, not from [tool.pitloom].

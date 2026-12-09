@@ -9,6 +9,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
+
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 
@@ -84,16 +88,18 @@ def test_dataset_metadata_mutable_lists_are_independent() -> None:
 
 def test_dataset_reference_construction() -> None:
     meta = DatasetMetadata(name="Train Set")
-    ref = DatasetReference(role="trainedOn", metadata=meta)
-    assert ref.role == "trainedOn"
+    ref = DatasetReference(relationship_type="trainedOn", metadata=meta)
+    assert ref.relationship_type == "trainedOn"
     assert ref.metadata.name == "Train Set"
 
 
 def test_dataset_reference_roles() -> None:
     roles = ["trainedOn", "testedOn", "finetunedOn", "validatedOn", "pretrainedOn"]
     for role in roles:
-        ref = DatasetReference(role=role, metadata=DatasetMetadata(name="d"))
-        assert ref.role == role
+        ref = DatasetReference(
+            relationship_type=role, metadata=DatasetMetadata(name="d")
+        )
+        assert ref.relationship_type == role
 
 
 # ---------------------------------------------------------------------------
@@ -105,8 +111,24 @@ def test_ai_model_metadata_datasets_field() -> None:
     model = AiModelMetadata(name="MyModel")
     assert not model.datasets
 
-    ref = DatasetReference(role="trainedOn", metadata=DatasetMetadata(name="Wiki"))
+    ref = DatasetReference(
+        relationship_type="trainedOn", metadata=DatasetMetadata(name="Wiki")
+    )
     model.datasets.append(ref)
     assert len(model.datasets) == 1
-    assert model.datasets[0].role == "trainedOn"
+    assert model.datasets[0].relationship_type == "trainedOn"
     assert model.datasets[0].metadata.name == "Wiki"
+
+
+def test_dataset_reference_relationship_type_is_the_only_name() -> None:
+    """The attribute is ``relationship_type``; ``role`` is neither a
+    keyword nor an attribute."""
+    ref = DatasetReference(
+        relationship_type="testedOn", metadata=DatasetMetadata(name="d")
+    )
+    assert ref.relationship_type == "testedOn"
+    assert not hasattr(ref, "role")
+    old: dict[str, Any] = {"role": "testedOn", "metadata": ref.metadata}
+    with pytest.raises(TypeError, match="role"):
+        # pylint: disable-next=unexpected-keyword-arg
+        DatasetReference(**old)

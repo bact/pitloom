@@ -84,7 +84,7 @@ def test_pointer_text_is_not_scanned_as_content(
             tree,
             scan_file_headers=True,
             detect_content_type=True,
-            content_type_method="extension",
+            content_type_detector="extension",
             content_type_overrides=(override,),
             skip_merkle_root=skip_merkle_root,
         )

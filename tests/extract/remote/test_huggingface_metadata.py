@@ -75,7 +75,7 @@ def test_read_huggingface_dataset_role_is_trained_on() -> None:
     card_data = _make_card_data(datasets=["openwebtext"])
     with _patch_hf_calls(card_data=card_data):
         meta = read_huggingface("mistralai/Mistral-7B-v0.1")
-    assert meta.datasets[0].role == "trainedOn"
+    assert meta.datasets[0].relationship_type == "trainedOn"
 
 
 def test_read_huggingface_dataset_download_url() -> None:

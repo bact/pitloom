@@ -312,7 +312,7 @@ def _extract_datasets(
     provenance["datasets"] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
-        DatasetReference(role="trainedOn", metadata=meta)
+        DatasetReference(relationship_type="trainedOn", metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 

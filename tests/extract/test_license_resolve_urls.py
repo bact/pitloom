@@ -23,6 +23,7 @@ from pitloom.extract._license import (
     tag_deprecated_license_ids,
     tag_license_normalization,
 )
+from pitloom.extract._license_resolve import resolve_value
 
 _LOGGER = "pitloom.extract._license_resolve"
 
@@ -42,7 +43,7 @@ def test_a_licence_url_is_read_as_its_id(caplog: pytest.LogCaptureFixture) -> No
     assert got is not None and (got.kind, got.value) == ("expression", "Apache-2.0")
     assert _info(caplog) == [f"LICENSE={raw!r}: read as Apache-2.0 (license_url)"]
     assert not _license_resolve.is_licence_id(raw)
-    note = tag_license_normalization("P", raw, "Apache-2.0")
+    note = tag_license_normalization("P", raw, "Apache-2.0", resolve_value(raw.strip()))
     assert f"Resolution-1: {raw} -> Apache-2.0 (license_url)" in note
     assert "Method: licenseid_resolution" in note
 
@@ -56,7 +57,8 @@ def test_a_url_of_a_deprecated_id_is_decided_and_noted(
     assert got is not None and (got.kind, got.value) == ("expression", "GPL-3.0")
     assert _info(caplog) == [f"LICENSE={raw!r}: read as GPL-3.0 (license_url)"]
     note = tag_deprecated_license_ids(
-        tag_license_normalization("P", raw, "GPL-3.0"), "GPL-3.0"
+        tag_license_normalization("P", raw, "GPL-3.0", resolve_value(raw.strip())),
+        "GPL-3.0",
     )
     assert f"Resolution-1: {raw} -> GPL-3.0 (license_url)" in note
     assert note.endswith(
@@ -78,6 +80,6 @@ def test_a_control_or_format_character_at_an_end_is_dropped(
         got = classify_license(raw)
     assert got is not None and (got.kind, got.value) == ("expression", "MIT")
     assert _info(caplog) == ([f"LICENSE={raw!r}: read as MIT (trim)"] if said else [])
-    note = tag_license_normalization("P", raw, "MIT")
+    note = tag_license_normalization("P", raw, "MIT", resolve_value(raw.strip()))
     assert (" -> MIT (trim)" in note) is said
     assert "Normalized-From: " in note  # the value as written, escaped

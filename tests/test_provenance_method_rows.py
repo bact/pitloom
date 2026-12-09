@@ -41,6 +41,7 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 _UNSEEN_FILES = {
     "_loom_caller.py",  # "inspect_caller (...)": seen as a literal
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
+    "core/legacy_licence_entry.py",  # LicenceForm.method: the same
     "core/lock_origin.py",  # the lock cascade's method
     "extract/project/_setup_cfg_directives.py",  # the caller's method
     "extract/project/pdm.py",  # text built at run time

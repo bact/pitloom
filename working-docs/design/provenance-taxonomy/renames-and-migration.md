@@ -48,6 +48,26 @@ Ruled 2026-11-23: the three words stand. Each is in the library API, the
 configuration or the CLI, so the change is seen by a user; the project
 keeps no backward compatibility yet.
 
+Ruled 2026-12-09 (owner: "config key rename to detector as you pick"),
+built with the three in #712: the names that pair with the flag follow
+it, with no alias and no old spelling kept.
+
+| Before | After |
+| --- | --- |
+| config key `[tool.pitloom.content-type] method` | `detector` |
+| library and setting name `content_type_method` (arguments, `PitloomConfig`, `ConfigOverrides`), `ContentTypeConfig.method` | `content_type_detector`, `ContentTypeConfig.detector` |
+| `VALID_CONTENT_TYPE_METHODS` | `VALID_CONTENT_TYPE_DETECTORS` |
+| Action input `content-type-method` | `content-type-detector` |
+
+The old key `method` gets the unknown-key warning (`config-unknown-key`),
+which names the key to use (`; renamed to detector, use that key`; the
+same for a fragment entry's `role`, from one table, `RENAMED_KEYS` of
+`core/_config_keys.py`), and is not read: the detector stays `auto`. Not renamed, for the owner
+to rule: `ProjectFile.content_type_method`, a file record's result
+(`magika`, `extension_guess`, `config_override`: which detector
+resolved the content type), another concept; and the provenance word
+`Method`.
+
 ## Role splits into Asserter and Basis
 
 The key `Role` (JSON `role`) is retired. Each old value becomes a pair.

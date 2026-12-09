@@ -284,7 +284,9 @@ def _trained_on(meta: DatasetMetadata, said: set[str] | None) -> DatasetReferenc
     conflict the reader *said* (``None``: none), so the assembler does not
     say them again."""
     return DatasetReference(
-        role="trainedOn", metadata=meta, said_conflicts=frozenset(said or ())
+        relationship_type="trainedOn",
+        metadata=meta,
+        said_conflicts=frozenset(said or ()),
     )
 
 

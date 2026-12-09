@@ -25,6 +25,7 @@ from unittest.mock import patch
 import pytest
 from pyproject_metadata import ConfigurationError, License, StandardMetadata
 
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.project._pyproject_license import (
     _resolve_license_hint,
     license_from_project_table,
@@ -36,6 +37,8 @@ from pitloom.extract.project._pyproject_parse import (
 )
 from pitloom.extract.project.pyproject import read_pyproject
 from tests._code_records import coded
+
+_PROJECT_LICENSE = "Source: pyproject.toml | Field: project.license"
 
 # ---------------------------------------------------------------------------
 # read_pyproject -- PEP 639 SPDX-license/classifier transitional conflict
@@ -232,20 +235,10 @@ def test_only_a_text_table_is_project_license_text(stated: Any, field: str) -> N
         if isinstance(stated, dict)
         else _resolve_license_hint(stated, Path("."))
     )
-    assert got[1] == f"Source: pyproject.toml | Field: {field}"
-
-
-def test_resolve_license_hint_file_object_reads_content() -> None:
-    """A License object exposing ``.file`` reads the referenced file's
-    content as the detection hint."""
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE.txt").write_text("MIT License text", encoding="utf-8")
-        license_obj = SimpleNamespace(file="LICENSE.txt")
-        hint, base_prov, fallback = _resolve_license_hint(license_obj, tmp_path)
-    assert hint == "MIT License text"
-    assert base_prov == "Source: LICENSE.txt"
-    assert fallback == (None, None)
+    entry = got[1]
+    if isinstance(entry, LicenceOrigin):
+        entry = stated_licence_entry(entry)
+    assert entry == f"Source: pyproject.toml | Field: {field}"
 
 
 def test_resolve_license_hint_file_object_missing_file() -> None:
@@ -253,10 +246,10 @@ def test_resolve_license_hint_file_object_missing_file() -> None:
     is caught, ``hint`` is ``None``, and the filename is no fallback."""
     license_obj = SimpleNamespace(file="does-not-exist.txt")
     with tempfile.TemporaryDirectory() as d:
-        hint, base_prov, fallback = _resolve_license_hint(license_obj, Path(d))
+        hint, origin, fallback = _resolve_license_hint(license_obj, Path(d))
     assert hint is None
-    assert base_prov == "Source: pyproject.toml | Field: project.license"
-    assert fallback == (None, None)
+    assert stated_licence_entry(origin) == _PROJECT_LICENSE
+    assert fallback is None
 
 
 def test_resolve_license_hint_unrecognised_object() -> None:
@@ -264,10 +257,10 @@ def test_resolve_license_hint_unrecognised_object() -> None:
     the catch-all branch, stringifying the object as the fallback id."""
     license_obj = object()
     with tempfile.TemporaryDirectory() as d:
-        hint, base_prov, fallback = _resolve_license_hint(license_obj, Path(d))
+        hint, origin, fallback = _resolve_license_hint(license_obj, Path(d))
     assert hint is None
-    assert base_prov == "Source: pyproject.toml | Field: project.license"
-    assert fallback == (str(license_obj), None)
+    assert stated_licence_entry(origin) == _PROJECT_LICENSE
+    assert fallback == str(license_obj)
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +269,7 @@ def test_resolve_license_hint_unrecognised_object() -> None:
 # ---------------------------------------------------------------------------
 
 
-_DETECT = "pitloom.extract.project._pyproject_license.stated_license"
+_DETECT = "pitloom.extract.project._pyproject_license.stated_license_entry"
 
 
 def _stated(
@@ -336,7 +329,8 @@ def test_stated_pyproject_license_tags_a_method_only_for_a_detection(
             got = _stated(license_obj, Path(d))
     assert got == expected
     # The hint's own source is passed on, for a detection to name it.
-    assert detect.call_args.args[1].startswith("Source: pyproject.toml")
+    origin = detect.call_args.args[1]
+    assert stated_licence_entry(origin).startswith("Source: pyproject.toml")
 
 
 _MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
@@ -456,10 +450,9 @@ def test_a_license_file_provenance_is_the_same_in_every_checkout(
 
 @pytest.mark.parametrize(
     ("file", "project_dir", "expected"),
-    [("p/docs/L", "p", ("Terms", "Source: docs/L", (None, None))),
-     ("{tmp}/p/docs/L", "{tmp}/p", ("Terms", "Source: docs/L", (None, None))),
-     ("{tmp}/elsewhere/L", "{tmp}/p", (None, "Source: pyproject.toml | Field:"
-                                       " project.license", (None, None)))],
+    [("p/docs/L", "p", ("Terms", "Source: docs/L")),
+     ("{tmp}/p/docs/L", "{tmp}/p", ("Terms", "Source: docs/L")),
+     ("{tmp}/elsewhere/L", "{tmp}/p", (None, _PROJECT_LICENSE))],
     ids=["relative-dir", "absolute-below", "absolute-not-below"],
 )  # fmt: skip
 def test_resolve_license_hint_names_the_file_project_relative(
@@ -467,7 +460,7 @@ def test_resolve_license_hint_names_the_file_project_relative(
     monkeypatch: pytest.MonkeyPatch,
     file: str,
     project_dir: str,
-    expected: tuple[str | None, str, tuple[None, None]],
+    expected: tuple[str | None, str],
 ) -> None:
     """The file ``pyproject-metadata`` joined onto the project directory is
     read there, and named relative to it, else by its name alone."""
@@ -477,7 +470,7 @@ def test_resolve_license_hint_names_the_file_project_relative(
     tmp = tmp_path.as_posix()
     license_obj = SimpleNamespace(text="", file=Path(file.format(tmp=tmp)))
     got = _resolve_license_hint(license_obj, Path(project_dir.format(tmp=tmp)))
-    assert got == expected
+    assert (got[0], stated_licence_entry(got[1]), got[2]) == (*expected, None)
 
 
 @pytest.mark.platform

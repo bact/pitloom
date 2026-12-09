@@ -35,6 +35,13 @@ and this project adheres to
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
+- Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
+  (`ROLE=`) to `describes` (`DESCRIBES=`) ([#712])
+- Renamed to `detector`: `--content-type-method` (flag, Action input), config
+  key `[tool.pitloom.content-type] method`, argument `content_type_method`
+  ([#712])
+- A renamed config key (`method`, a fragment entry's `role`) is not read: its
+  unknown-key warning names the key to use ([#712])
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched, its record two entries
   ([#NNN])
@@ -51,6 +58,7 @@ and this project adheres to
 [#702]: https://github.com/bact/pitloom/pull/702
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
+[#712]: https://github.com/bact/pitloom/pull/712
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03

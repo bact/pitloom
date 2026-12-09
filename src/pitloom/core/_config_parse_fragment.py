@@ -30,7 +30,7 @@ def _read_fragments(pitloom_data: dict[str, Any]) -> list[FragmentConfig]:
 
     Each entry is either a plain path string (shorthand for
     ``FragmentConfig(path=...)``) or an inline table with ``path`` plus any
-    of ``role``, ``description``, ``required``, ``sha256`` (64 hex digits,
+    of ``describes``, ``description``, ``required``, ``sha256`` (64 hex digits,
     kept in lower case), ``link-to-main``.
     """
     raw = _read_table(pitloom_data, "fragment", _FRAGMENT).get("files", [])
@@ -65,7 +65,7 @@ def _read_fragment_entry(entry: dict[str, Any], place: ConfigPlace) -> FragmentC
         raise config_invalid(
             place.at("path"), "non-empty", got=entry.get("path", MISSING)
         )
-    role = _optional_str(entry, "role", place)
+    describes = _optional_str(entry, "describes", place)
     description = _optional_str(entry, "description", place)
     required = _read_bool_setting(entry, "required", False, place)
     sha256 = _optional_str(entry, "sha256", place)
@@ -77,7 +77,7 @@ def _read_fragment_entry(entry: dict[str, Any], place: ConfigPlace) -> FragmentC
     link_to_main = _optional_str(entry, link_key, place)
     return FragmentConfig(
         path=declared,
-        role=role,
+        describes=describes,
         description=description,
         required=required,
         sha256=sha256,

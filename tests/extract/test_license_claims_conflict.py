@@ -58,8 +58,8 @@ from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     ClaimRecords,
     Unmapped,
-    conclusion_claims,
 )
+from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, conclude
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract.license_statement_rows import BSD3_TEXT, read_rows, stated
