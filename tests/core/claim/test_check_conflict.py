@@ -133,7 +133,17 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
     ),
     "two-selected": (
         dataclasses.replace(_COUNT, candidates=(_SUM, _SUM)),
-        (("selected-repeated", "candidate[1].slot"),),
+        (
+            ("selected-repeated", "candidate[1].slot"),
+            ("candidate-repeated", "candidate[1]"),
+        ),
+    ),
+    "candidate-twice": (
+        dataclasses.replace(_COUNT, candidates=(_SUM, _HUB, _HUB, _HUB)),
+        (
+            ("candidate-repeated", "candidate[2]"),
+            ("candidate-repeated", "candidate[3]"),
+        ),
     ),
     "other-party-slot": (
         _with(_PAGE, 0, asserter="other-party"),
@@ -344,7 +354,8 @@ def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
         rules=rules,
     )
     found = found_in(conflict_problems(dataclasses.replace(record, field="license")))
-    assert [item for item in found if "repeated" in item[0]] == [
+    kept = ("selected-repeated", "rule-repeated")
+    assert [item for item in found if item[0] in kept] == [
         ("selected-repeated", "candidate[3].slot"),
         ("selected-repeated", "candidate[4].slot"),
         ("rule-repeated", "rule[2]"),
@@ -367,7 +378,10 @@ def test_a_slot_is_checked_against_the_field_only_when_given() -> None:
         ("coexisting-wrong-slot", "candidate[0].slot"),
         ("licence-slot-wrong", "candidate[0].slot"),
     )
-    assert not conflict_problems(_with(_COUNT, 1, slot=None))
+    # No slot: the slot is missing, and is not also another field's.
+    assert found_in(conflict_problems(_with(_COUNT, 0, slot=None))) == (
+        ("slot-missing", "candidate[0].slot"),
+    )
 
 
 def test_a_rule_names_a_slot_of_its_field() -> None:

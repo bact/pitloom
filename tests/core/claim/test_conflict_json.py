@@ -30,7 +30,6 @@ from pitloom.core.claim._conflict_json import (
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
     conflict_statement,
-    ordered_conflict,
     parse_conflict_statement,
 )
 from pitloom.core.claim._records import (
@@ -413,58 +412,13 @@ def test_the_parser_names_the_element_it_is_given() -> None:
     assert not parsed.problems
 
 
-def test_the_candidates_are_sorted_and_the_grades_follow_them() -> None:
-    """Status first (``selected``, ``coexisting``, ``passed-over``, an
-    unknown word last), then slot, value and source label; equal ones in
-    the order given."""
-    bad: Any = "won"
-    passed = dataclasses.replace(_LOCK, value="b")
-    no_source = dataclasses.replace(passed, source=None)
-    other_label = dataclasses.replace(passed, source=SourceRef(label="a.lock"))
-    given = (
-        dataclasses.replace(_MIT, status=bad),  # 0 -> 8
-        passed,  # 1 -> 7
-        dataclasses.replace(passed, value="a"),  # 2 -> 4
-        other_label,  # 3 -> 6
-        no_source,  # 4 -> 5
-        _MIT,  # 5 -> 3
-        _APACHE,  # 6 -> 2
-        dataclasses.replace(_MIT, status="selected", slot=_CONC),  # 7 -> 0
-        dataclasses.replace(_MIT, slot=_CONC),  # 8 -> 1
+def test_an_empty_tuple_location_is_written_as_none_and_reads_as_none() -> None:
+    """What does not come back equal: the printer leaves an empty tuple
+    out, and the checks report such a location."""
+    empty = SourceRef(label="pylock.toml", kind="lock-file", location=())
+    record = dataclasses.replace(
+        VERSION, candidates=(_PIN, dataclasses.replace(_LOCK, source=empty))
     )
-    record = ConflictRecord(
-        field="license",
-        candidates=given,
-        grades=(Grade((5, 6), "compatible"), Grade((6, 9), "compatible")),
-    )
-    found = ordered_conflict(record)
-    assert [given.index(one) for one in found.candidates] == [7, 8, 6, 5, 2, 4, 3, 1, 0]
-    # A place outside the list stays as given; the checks report it.
-    assert found.grades == (Grade((3, 2), "compatible"), Grade((2, 9), "compatible"))
-    assert ordered_conflict(found) == found
-
-
-def test_candidates_equal_in_every_sort_key_keep_their_order() -> None:
-    first = dataclasses.replace(_LOCK, note="first")
-    second = dataclasses.replace(_LOCK, note="second")
-    record = dataclasses.replace(VERSION, candidates=(first, second, _PIN))
-    assert ordered_conflict(record).candidates == (_PIN, first, second)
-    turned = dataclasses.replace(VERSION, candidates=(second, first, _PIN))
-    assert ordered_conflict(turned).candidates == (_PIN, second, first)
-
-
-@pytest.mark.parametrize("record", [PAGE, VERSION], ids=["licence", "version"])
-def test_an_ordered_record_breaks_no_rule_and_comes_back(
-    record: ConflictRecord,
-) -> None:
-    turned = dataclasses.replace(
-        record,
-        candidates=record.candidates[::-1],
-        grades=tuple(
-            Grade((1 - g.pair[0], 1 - g.pair[1]), g.grade) for g in record.grades
-        ),
-    )
-    found = ordered_conflict(turned)
-    assert not conflict_problems(found)
-    assert _round_trip(found) == _marked(found)
-    assert found.candidates[0].status != "passed-over"
+    assert _statement(record) == _statement(VERSION)
+    assert _round_trip(VERSION) == _marked(VERSION)
+    assert [item.code for item in conflict_problems(record)] == ["location-not-several"]

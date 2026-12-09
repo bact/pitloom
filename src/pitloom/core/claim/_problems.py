@@ -104,6 +104,7 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "grade-pair-invalid": "R15",
         "grade-pair-repeated": "R15",
         "candidates-too-few": "R15",
+        "candidate-repeated": "R15",
         "no-conclusion-unknown": "R15",
         "record-kind-wrong": "R15",
         "record-schema-wrong": "R15",

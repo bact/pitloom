@@ -27,7 +27,7 @@ claim's does (a ``|`` becomes ``/``), so a selected candidate reads as
 its standing claim. Every object has its keys in the order of RFC 8785.
 
 :func:`parse_conflict_statement` is the inverse. :func:`ordered_conflict`
-sorts the candidates of a record its builder made.
+puts the candidates and grades of a record its builder made in one order.
 
 Nothing Pitloom writes reads this module yet.
 
@@ -37,6 +37,7 @@ record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final, TypeGuard, TypeVar
@@ -187,10 +188,19 @@ class ParsedConflict:
     when the statement cannot be read whole, and the *problems* met, those
     of the statement's shape or, for a statement read whole, those of
     :func:`~pitloom.core.claim._check_conflict.conflict_problems`. A
-    reader takes a record only when there is no problem."""
+    reader takes the record from :attr:`usable_record`, never from
+    *record* alone: *record* is for a report of what was read."""
 
     record: ConflictRecord | None = None
     problems: tuple[ClaimProblem, ...] = ()
+
+    @property
+    def usable_record(self) -> ConflictRecord | None:
+        """The record, when it was read whole and breaks no rule; else
+        ``None``."""
+        if self.problems:
+            return None
+        return self.record
 
 
 class _Reader:
@@ -303,7 +313,9 @@ def _rules(
     statement: Mapping[object, object], problems: list[ClaimProblem]
 ) -> tuple[tuple[str, str], ...]:
     """The ``(slot, rule)`` pairs of the map ``rule``, in the order of
-    RFC 8785; absent, none; no object, or empty, none (a problem)."""
+    RFC 8785; absent, none; no object, or empty, none (a problem). A rule
+    that is no string is at ``rule[<n>]``, *n* counting the slots in that
+    order, as the checks count them."""
     if "rule" not in statement:
         return ()
     value = statement["rule"]
@@ -312,15 +324,19 @@ def _rules(
         return ()
     if not value:
         problems.append(problem("map-empty", "rule"))
-    found: dict[str, str] = {}
-    for index, (slot, rule) in enumerate(value.items()):
-        if not isinstance(slot, str):
-            problems.append(problem("key-not-string", "rule"))
-        elif not isinstance(rule, str):
-            problems.append(problem("value-not-string", f"rule[{index}]"))
+    slots: dict[str, object] = {}
+    for slot, rule in value.items():
+        if isinstance(slot, str):
+            slots[slot] = rule
         else:
-            found[slot] = rule
-    return tuple(_sorted(found).items())
+            problems.append(problem("key-not-string", "rule"))
+    found: list[tuple[str, str]] = []
+    for index, (slot, rule) in enumerate(_sorted(slots).items()):
+        if isinstance(rule, str):
+            found.append((slot, rule))
+        else:
+            problems.append(problem("value-not-string", f"rule[{index}]"))
+    return tuple(found)
 
 
 def _is_place(value: object) -> TypeGuard[int]:
@@ -366,7 +382,9 @@ def parse_conflict_statement(
     The inverse of :func:`conflict_statement`: the statement it wrote of
     a record that breaks no rule comes back equal, with ``schema`` and
     ``kind`` set, the rules in the order of their slots (RFC 8785), and a
-    value the sanitiser changed as its sanitised text.
+    value the sanitiser changed as its sanitised text. What the printer
+    does not write does not come back: an empty tuple ``location`` reads
+    as ``None`` (the checks report such a location).
 
     Nothing is guessed and no part is left out: a statement of another
     schema or kind, one that is no object, a key that is not the
@@ -421,33 +439,43 @@ def _text(value: str | None) -> str:
     return value
 
 
-def _candidate_order(candidate: Candidate) -> tuple[int, str, str, str]:
+def _candidate_order(
+    field: str, candidate: Candidate
+) -> tuple[int, str, str, str, str]:
     label = None
     if candidate.source is not None:
         label = candidate.source.label
     rank = _STATUS_RANK.get(candidate.status, len(_STATUS_RANK))
-    return rank, _text(candidate.slot), candidate.value, _text(label)
+    # The whole candidate as written breaks a tie of the four: two that
+    # differ in any key written have one order, whatever order is given.
+    written = json.dumps(_candidate_record(field, candidate))
+    return rank, _text(candidate.slot), candidate.value, _text(label), written
 
 
 def ordered_conflict(record: ConflictRecord) -> ConflictRecord:
-    """*record* with its candidates sorted: by status (``selected``,
-    ``coexisting``, ``passed-over``, any other word last), then slot,
-    value and source label, candidates equal in all four in the order
-    given; each grade's pair names the new places of its two candidates
-    (a place outside the list stays as given). For the builder of a
-    record: the printer writes the order it is given."""
+    """*record* in the one order of its candidates and grades, whatever
+    order its builder met them in.
+
+    The candidates: by status (``selected``, ``coexisting``,
+    ``passed-over``, any other word last), then slot, value and source
+    label, then by everything else a candidate writes (its JSON text);
+    only candidates written alike keep the order given (the checks
+    report equal candidates). The grades: each pair names the new places
+    of its two candidates, the lower first (a place outside the list
+    stays as given), and the grades are sorted by pair, then word. The
+    printer writes the order it is given."""
     order = sorted(
         range(len(record.candidates)),
-        key=lambda index: _candidate_order(record.candidates[index]),
+        key=lambda index: _candidate_order(record.field, record.candidates[index]),
     )
     moved = {old: new for new, old in enumerate(order)}
-    grades = tuple(
-        Grade((moved.get(first, first), moved.get(second, second)), grade.grade)
-        for grade in record.grades
-        for first, second in (grade.pair,)
-    )
+    grades: list[Grade] = []
+    for grade in record.grades:
+        first, second = (moved.get(place, place) for place in grade.pair)
+        grades.append(Grade((min(first, second), max(first, second)), grade.grade))
+    grades.sort(key=lambda grade: (grade.pair, grade.grade))
     return replace(
         record,
         candidates=tuple(record.candidates[index] for index in order),
-        grades=grades,
+        grades=tuple(grades),
     )

@@ -129,8 +129,16 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
     "rule-empty": (_with("rule", to={}), [("map-empty", "rule")]),
     "rule-key": (_with("rule", to={1: "latest"}), [("key-not-string", "rule")]),
     "rule-value": (
-        _with("rule", to={"a": "latest", "b": None}),
-        [("value-not-string", "rule[1]")],
+        _with("rule", to={"zz": None, 1: "x", "a": "latest", "b": None}),
+        [
+            ("key-not-string", "rule"),
+            ("value-not-string", "rule[1]"),
+            ("value-not-string", "rule[2]"),
+        ],
+    ),
+    "status-and-own-keys": (
+        _with(*_C0, to={"status": 5, "value": "x", "slot": 5, "ref": 1}),
+        [("value-not-string", "candidate[0].status")],
     ),
     "grade-map": (_with("grade", to={}), [("list-not-array", "grade")]),
     "grade-empty": (_with("grade", to=[]), [("list-empty", "grade")]),
@@ -181,9 +189,10 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
 def test_the_statement_the_cases_change_is_read_whole() -> None:
     """Guard against a vacuous refusal: unchanged, it gives its record."""
     parsed = parse_conflict_statement(_good())
-    assert parsed.record is not None
+    assert parsed.usable_record is not None
+    assert parsed.usable_record is parsed.record
     assert not parsed.problems
-    assert conflict_statement(parsed.record) == _good()
+    assert conflict_statement(parsed.usable_record) == _good()
 
 
 @pytest.mark.parametrize("name", sorted(BAD_CONFLICT_STATEMENTS))
@@ -193,6 +202,7 @@ def test_a_bad_statement_gives_its_problems_and_no_record(name: str) -> None:
     parsed = parse_conflict_statement(statement)
     assert _found(parsed.problems) == expected
     assert parsed.record is None
+    assert parsed.usable_record is None
 
 
 def test_a_statement_read_whole_that_breaks_a_rule_has_its_record_and_problem() -> None:
@@ -204,6 +214,7 @@ def test_a_statement_read_whole_that_breaks_a_rule_has_its_record_and_problem() 
     assert _found(parsed.problems) == [("candidates-too-few", "candidate")]
     assert parsed.record is not None
     assert len(parsed.record.candidates) == 1
+    assert parsed.usable_record is None  # read whole, and not to be used
     turned = _with(*_G0, "pair", to=[0, 2])
     assert _found(parse_conflict_statement(turned).problems) == [
         ("grade-pair-invalid", "grade[0]")

@@ -157,6 +157,11 @@ def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
     problems: list[ClaimProblem] = []
     if len(record.candidates) < 2:
         problems.append(problem("candidates-too-few", "candidate"))
+    seen: set[Candidate] = set()
+    for index, candidate in enumerate(record.candidates):
+        if candidate in seen:
+            problems.append(problem("candidate-repeated", f"candidate[{index}]"))
+        seen.add(candidate)
     if record.no_conclusion not in (None, *v.NO_CONCLUSION_REASONS):
         problems.append(problem("no-conclusion-unknown", "no_conclusion"))
     if record.kind not in (None, v.CONFLICT_KIND):
@@ -178,7 +183,8 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     ``selected`` per slot and no ``no_conclusion`` beside a ``selected``
     candidate (a value concluded and "nothing concluded" contradict each
     other), one rule per slot from the registries, each for a slot of the
-    field, the grades, and the record's own keys (R15). A place names a
+    field, the grades, and the record's own keys (R15: two candidates at
+    least, none given twice, each equal one after the first reported). A place names a
     key as the statement spells it (``no_conclusion``); ``rule[<n>]`` is
     the *n*-th pair of :attr:`ConflictRecord.rules`."""
     problems = [
