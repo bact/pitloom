@@ -159,6 +159,9 @@ def test_the_hub_and_the_index_answer_on_loopback(
         base = servers.base
         assert base.startswith("http://127.0.0.1:")
         assert servers.git == ""
+        # Git's global configuration: an empty file, the same on every OS.
+        assert Path(servers.git_config).read_bytes() == b""
+        assert Path(servers.git_config).parent == tmp_path
         status, body = _get(f"{base}/api/models/sweep/full")
         assert (status, json.loads(body)["sha"]) == (200, hub.SHA)
         # Another letter case, and a moved model: the Hub's own id.
@@ -291,6 +294,8 @@ def test_the_environment_of_a_loopback_run(remote_sweep: dict[str, ModuleType]) 
     assert env["no_proxy"] == env["NO_PROXY"] == "*"
     # No Git configuration of the user's or of the system's is read.
     assert env["GIT_CONFIG_GLOBAL"] == os.devnull
+    given_file = env_of.Servers(servers.base, "", "empty.gitconfig")
+    assert env_of.loopback_env({}, given_file)["GIT_CONFIG_GLOBAL"] == "empty.gitconfig"
     assert env["GIT_CONFIG_NOSYSTEM"] == "1"
     dropped = ("HF_HUB_OFFLINE", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "https_proxy")
     assert not [name for name in (*dropped, "ALL_PROXY") if name in env]
@@ -318,7 +323,9 @@ def _saved(remote_sweep: dict[str, ModuleType], tmp_path: Path, port: int) -> by
     script.write_bytes(
         b"import os, sys\n"
         b"base = os.environ['HF_ENDPOINT']\n"
-        b"sys.stdout.write(base + ' ' + base.replace(':', '%3A') + ' 4321 2026\\n')\n"
+        b"said = base + ' ' + base.replace(':', '%3A') + ' 4321 2026\\n'\n"
+        # Bytes: text-mode stdout writes CRLF on Windows.
+        b"sys.stdout.buffer.write(said.encode('ascii'))\n"
     )
     case = remote_sweep["_cs_corpus"].Case("say", "loom", script, configured=False)
     servers = remote_sweep["_cs_remote_env"].Servers(f"http://127.0.0.1:{port}", "")
@@ -466,7 +473,8 @@ def test_a_run_that_connects_to_loopback_only_is_kept(
         b"import os, socket, sys\n"
         b"port = int(os.environ['HF_ENDPOINT'].rsplit(':', 1)[1])\n"
         b"socket.create_connection(('127.0.0.1', port)).close()\n"
-        b"sys.stdout.write('reached\\n')\n"
+        # Bytes: text-mode stdout writes CRLF on Windows.
+        b"sys.stdout.buffer.write(b'reached\\n')\n"
     )
     with _listening() as server:
         files = _run_script(remote_sweep, tmp_path, body, server.getsockname()[1])

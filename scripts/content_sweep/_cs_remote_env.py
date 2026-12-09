@@ -56,10 +56,13 @@ _DROPPED = (
 
 class Servers(NamedTuple):
     """The base URLs of the running servers (``http://127.0.0.1:<port>``);
-    *git* is ``""`` where Git cannot serve."""
+    *git* is ``""`` where Git cannot serve. *git_config*: an empty file a
+    run's ``git`` reads as its global configuration (``""``: the null
+    device, which this module's tests use)."""
 
     base: str
     git: str
+    git_config: str = ""
 
 
 def loopback_env(env: Mapping[str, str], servers: Servers) -> dict[str, str]:
@@ -67,8 +70,9 @@ def loopback_env(env: Mapping[str, str], servers: Servers) -> dict[str, str]:
     with the guard letting ``127.0.0.1`` through, the Hub named by
     ``HF_ENDPOINT``, the Hub's offline switch and every token dropped, no
     stored login read, no proxy asked for any host, and no Git
-    configuration of the user's or the system's read (Pitloom passes the
-    settings its fetch needs with ``-c``)."""
+    configuration of the user's or the system's read (an empty file, which
+    every OS's ``git`` reads alike; Pitloom passes the settings its fetch
+    needs with ``-c``)."""
     out = {
         name: value
         for name, value in env.items()
@@ -81,7 +85,7 @@ def loopback_env(env: Mapping[str, str], servers: Servers) -> dict[str, str]:
             BASE_ENV: servers.base,
             "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",  # nosec B105
             "HF_HUB_DISABLE_TELEMETRY": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_GLOBAL": servers.git_config or os.devnull,
             "GIT_CONFIG_NOSYSTEM": "1",
             "no_proxy": "*",
             "NO_PROXY": "*",

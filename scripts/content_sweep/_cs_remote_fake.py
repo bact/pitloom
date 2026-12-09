@@ -37,11 +37,15 @@ __all__ = ["serving_corpus"]
 @contextmanager
 def serving_corpus(stage: Path, with_git: bool = True) -> Iterator[Servers]:
     """Serve the corpus; the Git repositories are made below *stage* when
-    *with_git* and Git can serve them. Stopped on exit."""
+    *with_git* and Git can serve them, beside an empty file every run's
+    ``git`` reads as its global configuration. Stopped on exit."""
+    stage.mkdir(parents=True, exist_ok=True)
+    config = stage / "empty.gitconfig"
+    config.write_bytes(b"")
     with serving(hub_routes()) as fake:
         publish_projects(fake)
         if with_git and git_available():
             with serving_git(stage / "git") as git_base:
-                yield Servers(fake.base, git_base)
+                yield Servers(fake.base, git_base, str(config))
         else:
-            yield Servers(fake.base, "")
+            yield Servers(fake.base, "", str(config))
