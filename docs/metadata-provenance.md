@@ -362,8 +362,9 @@ part is spelt as its directory lists it. On Linux and macOS a backslash
 can be part of a file name (`c\d.py`); it stays, and is not read as a
 separator. The dataset readers of the library (`read_croissant`,
 `read_dataset_card`) write the path in Unicode normalisation form C (NFC)
-on every operating system, as an ID registry key is; a `loom` run writes
-the label as its own helper gives it, not yet NFC. In NFC a name one file system
+on every operating system, as an ID registry key is; project files, model
+files and the labels of a `loom` run are not yet NFC in this version: they
+are written as listed or typed. In NFC a name one file system
 stores decomposed (`e` and a combining accent) and another composed is
 one `Source`; two files of one Linux directory whose names differ only in
 that form share a `Source`. The claim form keeps the name as the
