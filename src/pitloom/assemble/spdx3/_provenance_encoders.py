@@ -25,7 +25,9 @@ from pitloom.core.claim import (
     FIELDS_KIND,
     FIELDS_SCHEMA_V2,
     KIND_BUILD_BACKEND,
+    KIND_CARD,
     KIND_MANIFEST,
+    KIND_REPOSITORY,
     ORIGINATOR,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
@@ -62,12 +64,16 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
     }
 )
 
-#: The source kinds of a transparent, re-readable manifest: a claim of one
+#: The source kinds of a transparent, re-readable source: a claim of one
 #: of them that says nothing but where its value was stated is dropped at
 #: the ``minimal`` detail (the kind does the work of the labels above for
 #: the claim form; a label of that set still counts for an area not yet
-#: flipped).
-TRANSPARENT_KINDS: frozenset[str] = frozenset({KIND_MANIFEST, KIND_BUILD_BACKEND})
+#: flipped): a manifest, a build backend's reading of it, a repository's
+#: card and its files. Not ``registry``: what a registry's API answers is
+#: kept.
+TRANSPARENT_KINDS: frozenset[str] = frozenset(
+    {KIND_MANIFEST, KIND_BUILD_BACKEND, KIND_CARD, KIND_REPOSITORY}
+)
 
 #: A dependency's installed copy, read for a project SBOM: a record of the
 #: local environment, which need not be the artifact the SBOM describes.

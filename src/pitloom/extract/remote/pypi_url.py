@@ -31,12 +31,13 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Final
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.logging_config import loggable
 from pitloom.messages import (
     CodedValueError,
@@ -51,6 +52,8 @@ from pitloom.messages.pypi import (
     PYPI_URL_CREDENTIALS_LINE,
     PYPI_URL_FORM_LINE,
     PYPI_URL_INVALID,
+    PYPI_URL_INVISIBLE_LINE,
+    PYPI_URL_LONG_LINE,
     PYPI_URL_SCHEME_LINE,
     PYPI_VERSION_INVALID_LINE,
 )
@@ -61,6 +64,7 @@ __all__ = [
     "PYPI_JSON_API",
     "PYPI_PROJECT_HOSTS",
     "PypiTarget",
+    "asked_address",
     "is_pypi_url",
     "parse_pypi_url",
     "project_page_url",
@@ -180,7 +184,7 @@ def project_page_url(canonical: str, version: str | None) -> str:
     return page + (f"{quote(version, safe='')}/" if version is not None else "")
 
 
-def _refuse(text: str, line: Line, **values: str) -> CodedValueError:
+def _refuse(text: str, line: Line, **values: object) -> CodedValueError:
     """The error for *text* refused with *line*. It is raised, not logged:
     the CLI prints it once as ``ERROR:`` and a library caller gets it as the
     exception."""
@@ -200,6 +204,15 @@ def _segments(path: str) -> list[str] | None:
     return [unquote(segment) for segment in segments]
 
 
+def asked_address(text: str) -> str:
+    """The PyPI URL *text* (one :func:`parse_pypi_url` reads) as the run
+    record keeps the address asked for: as given, without the query and
+    fragment (which are cut before the URL is read, and may hold a
+    secret)."""
+    parts = urlsplit(text.strip())
+    return urlunsplit(parts._replace(query="", fragment=""))
+
+
 def parse_pypi_url(text: str) -> PypiTarget:
     """The project, and the release when given, the PyPI URL *text* names.
 
@@ -208,11 +221,19 @@ def parse_pypi_url(text: str) -> PypiTarget:
             another host of the PyPI family (``test.pypi.org``,
             ``pypi.python.org``, a file link on ``files.pythonhosted.org``)
             or any other host, a port other than 443, a
-            path that is not a project or release page, a name that is not
+            path that is not a project or release page, an address over
+            :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX` characters
+            (its query and fragment aside) or holding a character that is
+            not printable (:func:`~pitloom.core.run_settings.run_record_text`),
+            a name that is not
             a valid PEP 508 name or a version that is not PEP 440. Nothing
             is logged: the CLI prints the error once as ``ERROR:``.
     """
     stripped = text.strip()
+    if not stripped.isprintable():
+        # Kept as typed in the run record's asked: what it holds must read
+        # back (run_record_text).
+        raise _refuse(stripped, PYPI_URL_INVISIBLE_LINE)
     try:
         parts = urlsplit(stripped)
         port = parts.port
@@ -244,6 +265,9 @@ def parse_pypi_url(text: str) -> PypiTarget:
         version != version.strip() or parse_version(version) is None
     ):
         raise _refuse(stripped, PYPI_VERSION_INVALID_LINE, version=loggable(version))
+    if len(asked_address(stripped)) > RUN_RECORD_TEXT_MAX:
+        # The run record keeps the address asked for, within its bound.
+        raise _refuse(stripped, PYPI_URL_LONG_LINE, limit=RUN_RECORD_TEXT_MAX)
     canonical = canonicalize_name(name)
     return PypiTarget(
         name=name,

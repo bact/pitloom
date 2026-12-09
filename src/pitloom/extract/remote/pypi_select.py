@@ -115,6 +115,9 @@ class ReleaseFile:
     yanked_reason: str | None
     #: The wheel's tags (none for an sdist).
     tags: frozenset[Tag] = frozenset()
+    #: Its place in the answer's file list (``urls``); ``None`` when not
+    #: read from one.
+    index: int | None = None
 
 
 @dataclass(frozen=True)
@@ -207,9 +210,9 @@ def _declared_sha256(entry: Mapping[str, object]) -> str | None:
 
 
 def _read_entry(
-    entry: object, canonical: str, version: Version
+    entry: object, canonical: str, version: Version, index: int
 ) -> ReleaseFile | tuple[str, str] | None:
-    """*entry* of a release's file list as a :class:`ReleaseFile`; a
+    """*entry*, at *index* of a release's file list, as a :class:`ReleaseFile`; a
     ``(file name, why)`` when it is refused; ``None`` when it is neither a
     wheel nor an sdist (an egg, an installer), which is no candidate."""
     if not isinstance(entry, dict):
@@ -234,6 +237,7 @@ def _read_entry(
         yanked=entry.get("yanked") is True,
         yanked_reason=reason if isinstance(reason, str) and reason.strip() else None,
         tags=parse_wheel_filename(filename)[3] if kind == WHEEL else frozenset(),
+        index=index,
     )
 
 
@@ -246,8 +250,8 @@ def read_files(
     lists twice is refused once, and neither entry is a candidate."""
     files: list[ReleaseFile] = []
     refused: list[tuple[str, str]] = []
-    for entry in entries if isinstance(entries, list) else []:
-        read = _read_entry(entry, canonical, version)
+    for index, entry in enumerate(entries if isinstance(entries, list) else []):
+        read = _read_entry(entry, canonical, version, index)
         if isinstance(read, ReleaseFile):
             files.append(read)
         elif read is not None:

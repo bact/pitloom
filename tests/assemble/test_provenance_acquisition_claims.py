@@ -3,13 +3,12 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claim behind each entry of a download's acquisition record
-(the PyPI address route): its facets through the real writer, and today's
-string printed from it, literal.
+"""The acquisition record of a download (the PyPI address route), through
+the real writer: the two entries in the claim form, literal, and what the
+run record keeps of the address asked for.
 
 See also: test_generate_pypi_provenance.py (the record through a
-download, and the two digests), tests/core/test_legacy_claim_entry.py
-(the printer).
+download), tests/core/test_legacy_entry.py (the printer).
 """
 
 # pylint: disable=missing-function-docstring
@@ -20,18 +19,27 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3 import provenance_acquisition
-from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
+from pitloom.assemble.spdx3.provenance_acquisition import (
+    acquisition_provenance,
+    asked_of,
+)
 from pitloom.core import claim as cm
-from pitloom.core import legacy_entry
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.internal_error import InternalError
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 
 _API = "PyPI JSON API"
 _FILE = "demo-1.0.0-py3-none-any.whl"
 _PAGE = "https://pypi.org/project/demo/1.0.0/"
+_ASKED = "https://pypi.org/project/Demo/1.0/"
 _URL = "https://files.pythonhosted.org/x/" + _FILE
-
-_Facets = tuple[Any, ...]
+_SOURCE = f"Source: {_API} | Kind: registry"
+_HUB_SAYS = " | Asserter: other-party | Basis: declared"
+_VERSION = (
+    f"{_SOURCE} | Location: #/info/version | Asserter: originator | Basis: declared"
+)
+#: Text that would forge a segment and a line if written raw.
+_HOSTILE = "x | Basis: measured\nSource: y\x07"
 
 
 def _acquisition(**changes: Any) -> Acquisition:
@@ -44,186 +52,207 @@ def _acquisition(**changes: Any) -> Acquisition:
         "sha256": "a" * 64,
         "declared_sha256": "a" * 64,
         "declared_by": _API,
+        "requested_version": "1.0.0",
         **changes,
     }
     return Acquisition(**values)
 
 
-def _facets(claim: cm.Claim) -> _Facets:
-    source = claim.source
-    assert source is not None
-    return (
-        (source.label, source.kind, source.location, source.container),
-        (claim.asserter, claim.basis, claim.method, claim.rule),
-    )
-
-
-@pytest.fixture(name="seen")
-def _seen(monkeypatch: pytest.MonkeyPatch) -> dict[str, cm.Claim]:
-    """The claim of each entry printed as today's string, by its field (the
-    last one printed, which holds the value)."""
-    seen: dict[str, cm.Claim] = {}
-    real = legacy_entry.legacy_claim_entry
-
-    def spy(claim: cm.Claim, form: legacy_entry.LegacyForm) -> str:
-        seen.setdefault(claim.field, claim)
-        return real(claim, form)
-
-    monkeypatch.setattr(provenance_acquisition, "legacy_claim_entry", spy)
-    return seen
-
-
-_REGISTRY = (_API, "registry", None, None)
-_PICKED: dict[str, Any] = {
-    "tags": ("py3-none-any",),
-    "compatible_skipped": 2,
-    "chosen_by": "running-environment",
-    "requested_version": "1.0.0",
-}
-_YANKED: dict[str, Any] = {
-    "status": ("prerelease", "yanked"),
-    "yanked_reason": "broken | build",
-}
+def _named(typed: str) -> dict[str, str]:
+    """The project's name as the index was asked (``demo``) and as typed."""
+    return {"name": "demo", "requested_name": typed}
 
 
 @pytest.mark.parametrize(
-    ("changes", "field", "entry", "facets"),
+    ("changes", "entry"),
     [
+        ({}, _SOURCE + _HUB_SAYS),
+        ({"url_index": 0}, f"{_SOURCE} | Location: #/urls/0/url{_HUB_SAYS}"),
         (
-            {},
-            "project_url",
-            f"Source: PyPI | Value: {_PAGE}",
-            (
-                ("PyPI", "registry", None, None),
-                ("sbom-tool", "inferred", "synthesized", None),
-            ),
+            {"url_index": 3, "chosen_by": "running-environment"},
+            f"{_SOURCE} | Location: #/urls/3/url{_HUB_SAYS}",
         ),
         (
-            {},
-            "download_location",
-            f"Source: PyPI | File: {_FILE} | Value: {_URL}",
-            (_REGISTRY, ("other-party", "declared", None, None)),
+            {"chosen_by": "running-environment", "compatible_skipped": 0},
+            _SOURCE + _HUB_SAYS,
         ),
+        ({"compatible_skipped": 2}, _SOURCE + _HUB_SAYS),
         (
-            {},
-            "release_version",
-            f"Source: {_API} | Method: latest-release | Value: 1.0.0",
-            (
-                (_API, "registry", "#/info/version", None),
-                ("originator", "declared", None, "latest"),
-            ),
-        ),
-        (
-            _PICKED,
-            "release_version",
-            f"Source: {_API} | Value: 1.0.0",
-            (
-                (_API, "registry", "#/info/version", None),
-                ("originator", "declared", None, None),
-            ),
-        ),
-        (
-            {"requested_version": "1.0"},
-            "release_version",
-            f"Source: {_API} | Value: 1.0.0 | Normalized-From: 1.0",
-            (
-                (_API, "registry", "#/info/version", None),
-                ("originator", "declared", None, None),
-            ),
-        ),
-        (
-            _YANKED,
-            "release_status",
-            f"Source: {_API} | Value: prerelease, yanked | Note: broken / build",
-            (_REGISTRY, ("other-party", "declared", None, None)),
-        ),
-        (
-            {"status": ("prerelease",), "yanked_reason": "not yanked"},
-            "release_status",
-            f"Source: {_API} | Value: prerelease",
-            (_REGISTRY, ("other-party", "declared", None, None)),
-        ),
-        (
-            {"status": ("yanked",)},
-            "release_status",
-            f"Source: {_API} | Value: yanked",
-            (_REGISTRY, ("other-party", "declared", None, None)),
-        ),
-        (
-            _PICKED,
-            "wheel_tags",
-            f"Source: wheel filename | File: {_FILE} | Value: py3-none-any",
-            (
-                ("wheel filename", "artifact-name", "name", _FILE),
-                ("originator", "declared", "parsed", None),
-            ),
-        ),
-        (
-            _PICKED,
-            "compatible_wheels_skipped",
-            f"Source: {_API} | Method: running-environment | Value: 2",
-            (_REGISTRY, ("sbom-tool", "measured", "derived", "running-environment")),
-        ),
-        (
-            {"compatible_skipped": 0},
-            "compatible_wheels_skipped",
-            f"Source: {_API} | Value: 0",
-            (_REGISTRY, ("sbom-tool", "measured", "derived", None)),
-        ),
-        (
-            {"compatible_skipped": 1, "chosen_by": "by | hand"},
-            "compatible_wheels_skipped",
-            f"Source: {_API} | Method: by / hand | Value: 1",
-            (_REGISTRY, ("sbom-tool", "measured", "derived", None)),
+            {"chosen_by": "running-environment", "compatible_skipped": 1},
+            _SOURCE + _HUB_SAYS + " | Rule: running-environment",
         ),
     ],
     ids=[
-        "page",
-        "file",
-        "latest",
-        "named",
-        "respelled",
-        "yanked",
-        "prerelease",
-        "no-reason",
-        "tags",
-        "picked",
-        "no-pick",
-        "other-word",
+        "no-place",
+        "first-file",
+        "picked-none-count",
+        "picked-alone",
+        "no-word",
+        "picked-among-several",
     ],
 )
-def test_each_entry_is_todays_string_from_its_claim(
-    seen: dict[str, cm.Claim],
-    changes: dict[str, Any],
-    field: str,
-    entry: str,
-    facets: _Facets,
-) -> None:
-    """Every entry but the two digests, literal, with the facets of its
-    claim: a rule where a release or a wheel was selected, the yank reason
-    as the note, and a pick word that names no rule written as given with
-    none on the claim."""
+def test_the_download_location_entry(changes: dict[str, Any], entry: str) -> None:
+    """The index's own record of the file's URL, at the file's place in its
+    answer when known; the rule only for a wheel picked for the running
+    environment with another compatible wheel passed over."""
     record = acquisition_provenance(_acquisition(**changes))
-    assert record[field] == entry
-    claim = seen[field]
-    assert _facets(claim) == facets
-    assert not cm.claim_problems(claim)
-    # The yank reason is the claim's note exactly when the entry has one.
-    noted = "broken | build" if "Note:" in entry else None
-    assert claim.note == noted
+    assert record["download_location"] == entry
 
 
-def test_the_record_keeps_its_order_and_its_two_claim_strings() -> None:
-    record = acquisition_provenance(_acquisition(**_PICKED, **_YANKED))
-    assert list(record) == [
+@pytest.mark.parametrize(
+    ("requested", "entry"),
+    [
+        (None, _VERSION + " | Rule: latest"),
+        ("1.0.0", _VERSION),
+        ("1.0", _VERSION),
+        ("", _VERSION),
+    ],
+    ids=["none-named", "named", "respelled", "empty"],
+)
+def test_the_version_entry(requested: str | None, entry: str) -> None:
+    """The uploader's version as the index relays it; the rule only when
+    the address named no release (an empty one is a named one)."""
+    record = acquisition_provenance(_acquisition(requested_version=requested))
+    assert record["version"] == entry
+
+
+def test_the_record_is_two_claims_in_a_fixed_order() -> None:
+    """Whatever the download: no entry for the release page, the digests,
+    the release's status, a wheel's tags or the wheels passed over."""
+    record = acquisition_provenance(
+        _acquisition(
+            status=("prerelease", "yanked"),
+            yanked_reason="broken",
+            tags=("py3-none-any",),
+            compatible_skipped=2,
+            chosen_by="running-environment",
+        )
+    )
+    assert list(record) == ["download_location", "version"]
+    for field, entry in record.items():
+        assert isinstance(entry, cm.ClaimText), field
+        parsed = cm.parse_claim_string(entry, field=field)
+        assert not parsed.problems, field
+        assert not cm.claim_problems(parsed.claim), field
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "declared_by",
+        "filename",
+        "file_url",
         "project_url",
-        "download_location",
-        "sha256",
-        "sha256_declared",
-        "release_version",
-        "release_status",
-        "wheel_tags",
-        "compatible_wheels_skipped",
+        "version",
+        "yanked_reason",
+        "requested_version",
+        "requested_url",
+    ],
+)
+def test_text_from_the_index_cannot_add_a_segment(field: str) -> None:
+    """Only the source's label is text of the record; a pipe, a newline or
+    a control character in it adds no segment and no line."""
+    benign = acquisition_provenance(_acquisition())
+    hostile = acquisition_provenance(_acquisition(**{field: _HOSTILE}))
+    assert set(hostile) == set(benign)
+    for name, entry in hostile.items():
+        assert "\n" not in entry and "\x07" not in entry, name
+        assert entry.count(" | ") == benign[name].count(" | "), name
+        if field != "declared_by":
+            assert entry == benign[name], name
+    if field == "declared_by":
+        assert hostile["version"].startswith(
+            "Source: x / Basis: measured\\u000aSource: y\\u0007 | Kind: registry | "
+        )
+
+
+@pytest.mark.parametrize(
+    ("changes", "asked"),
+    [
+        ({"requested_url": None, "requested_version": "1.0"}, None),
+        ({"requested_url": _PAGE, "requested_version": None}, None),
+        ({"requested_url": _PAGE, "requested_version": "1.0.0"}, None),
+        (
+            {"requested_url": "https://pypi.org/project/demo/1.0/"},
+            {"target": "https://pypi.org/project/demo/1.0/", "version": "1.0"},
+        ),
+        (
+            {"requested_url": _PAGE, "requested_version": None, **_named("demo")},
+            None,
+        ),
+        (
+            {"requested_url": _ASKED, "requested_version": None, **_named("Demo")},
+            {"target": _ASKED},
+        ),
+        (
+            {
+                "requested_url": _ASKED,
+                "requested_version": None,
+                "name": "flask-sqlalchemy",
+                "requested_name": "Flask_SQLAlchemy",
+            },
+            {"target": _ASKED},
+        ),
+        (
+            {"requested_url": _ASKED, **_named("Demo")},
+            {"target": _ASKED, "version": "1.0"},
+        ),
+        (
+            {"requested_url": _PAGE, "requested_version": None, "name": "demo"},
+            None,
+        ),
+    ],
+    ids=[
+        "no-address",
+        "no-version",
+        "same-spelling",
+        "respelled",
+        "same-name",
+        "name-case",
+        "name-underscore",
+        "name-and-version",
+        "name-not-kept",
+    ],
+)
+def test_what_the_run_record_keeps_of_the_address(
+    changes: dict[str, Any], asked: dict[str, str] | None
+) -> None:
+    """The address is kept when it names the project or spells the version
+    otherwise than the index was asked or answered, each compared as text;
+    the version with it when that differs."""
+    values = {"requested_version": "1.0", **changes}
+    assert asked_of(_acquisition(**values)) == asked
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["d" * RUN_RECORD_TEXT_MAX, "d\u00adx", "d\u200bx", "d\nx"],
+    ids=["long", "soft-hyphen", "zero-width", "newline"],
+)
+def test_text_the_run_record_cannot_hold_is_a_programming_error(bad: str) -> None:
+    """The parser refuses such an address; the writer holds the merge
+    check's own rule (run_record_text)."""
+    record = _acquisition(
+        requested_url="https://pypi.org/project/" + bad, **_named("D")
+    )
+    with pytest.raises(InternalError):
+        asked_of(record)
+    version = _acquisition(requested_url=_ASKED, requested_version="1." + bad)
+    with pytest.raises(InternalError):
+        asked_of(version)
+
+
+def test_an_address_at_the_run_records_bound_is_kept() -> None:
+    """The bound itself fits."""
+    url = ("https://pypi.org/project/" + "d" * RUN_RECORD_TEXT_MAX)[
+        :RUN_RECORD_TEXT_MAX
     ]
-    marked = [key for key, entry in record.items() if isinstance(entry, cm.ClaimText)]
-    assert marked == ["sha256", "sha256_declared"]
+    assert asked_of(_acquisition(requested_url=url, **_named("D"))) == {"target": url}
+
+
+@pytest.mark.parametrize("word", ["by-hand", "x | Basis: measured\nSource: y"])
+def test_a_pick_word_that_is_no_rule_is_a_programming_error(word: str) -> None:
+    """The pick is a rule of the claim model where it is set; any other
+    word is refused, never written."""
+    with pytest.raises(InternalError):
+        acquisition_provenance(_acquisition(chosen_by=word, compatible_skipped=2))

@@ -118,7 +118,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
   `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
-  `modelspec.author`; the Hub repository owner, `Method: repository_owner`).
+  `modelspec.author`; the Hub repository owner, provenance
+  `Location: #/author | Asserter: other-party`: the Hub's record, not a
+  claim of authorship).
   `suppliedBy` is set only on the Hub route, to the same repository owner
   (the distribution source); no model file format sets it, and a model never
   inherits the main package's. A GGUF `general.organization` is

@@ -41,12 +41,15 @@ def _download_label(urls: dict[str, str]) -> str | None:
     return next((label for label in DOWNLOAD_LOCATION_LABELS if urls.get(label)), None)
 
 
-def used_url_labels(urls: dict[str, str]) -> frozenset[str]:
+def used_url_labels(
+    urls: dict[str, str], download_location: str | None
+) -> frozenset[str]:
     """The labels of *urls* the main package writes: its download location
-    and its home page."""
+    (only when the package's, *download_location*, is that label's URL: a
+    downloaded archive's is the file fetched) and its home page."""
     labels = set()
     download = _download_label(urls)
-    if download is not None:
+    if download is not None and urls[download] == download_location:
         labels.add(download)
     if urls.get(HOME_PAGE_LABEL):
         labels.add(HOME_PAGE_LABEL)
@@ -134,7 +137,11 @@ def build_main_package(
         main_package.suppliedBy = supplier.spdxId
     if metadata.description:
         main_package.description = metadata.description
-    if download_label is not None:
+    if doc.acquisition is not None:
+        # A downloaded archive: the exact file fetched is what the package
+        # describes, not the project's own statement of where its source is.
+        main_package.software_downloadLocation = doc.acquisition.file_url
+    elif download_label is not None:
         main_package.software_downloadLocation = metadata.urls[download_label]
     if metadata.urls.get(HOME_PAGE_LABEL):
         main_package.software_homePage = metadata.urls[HOME_PAGE_LABEL]

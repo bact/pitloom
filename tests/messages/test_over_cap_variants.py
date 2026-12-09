@@ -18,10 +18,12 @@ import logging
 
 import pytest
 
-from pitloom.core.claim import CATALOGUE_TO_REASON
+from pitloom.core.claim import CATALOGUE_TO_REASON, REASONS
 from pitloom.core.internal_error import InternalError
 from pitloom.core.run_settings import (
     RUN_SETTING_NAMES,
+    SETTING_HUB_FETCH_LIMIT,
+    SETTING_HUB_TIMEOUT,
     SETTING_MODEL_READER,
     setting_reason,
 )
@@ -34,8 +36,15 @@ _LOG = logging.getLogger("pitloom.test_over_cap_variants")
 _PREFIX = "over-cap/"
 #: Each variant's code, the setting it names.
 _VARIANT_CODES = sorted(code for code in MESSAGES if code.startswith(_PREFIX))
-#: Every size setting of the run record: the readers setting is no cap.
-_CAP_SETTINGS = [s for s in RUN_SETTING_NAMES if s != SETTING_MODEL_READER]
+#: The limits of the Hugging Face Hub route: each has its reason in the
+#: SBOM, and its line keeps the code it had (the bare ``over-cap``,
+#: ``download-timeout``) until the catalogue names it for its setting.
+_HUB_LIMITS = (SETTING_HUB_FETCH_LIMIT, SETTING_HUB_TIMEOUT)
+#: Every size setting of the run record with a variant: the readers
+#: setting is no cap.
+_CAP_SETTINGS = [
+    s for s in RUN_SETTING_NAMES if s not in (SETTING_MODEL_READER, *_HUB_LIMITS)
+]
 #: A cap of each setting, as its caller makes it.
 _CAPS = {
     "dataset_hash_size": Cap(
@@ -73,6 +82,15 @@ def test_each_size_setting_has_a_variant_and_a_reason(setting: str) -> None:
     assert set(_CAPS) == set(_CAP_SETTINGS)
     assert CATALOGUE_TO_REASON[code] == setting_reason(setting)
     assert CATALOGUE_TO_REASON[code] == "over-" + setting.replace("_", "-")
+
+
+@pytest.mark.parametrize("setting", _HUB_LIMITS)
+def test_a_hub_limit_has_its_reason_and_no_variant_yet(setting: str) -> None:
+    assert setting in RUN_SETTING_NAMES
+    assert setting_reason(setting) in REASONS
+    assert setting_reason(setting) == "over-" + setting.replace("_", "-")
+    assert _PREFIX + setting.replace("_", "-") not in MESSAGES
+    assert setting not in SETTING_VARIANTS
 
 
 @pytest.mark.parametrize("setting", sorted(_CAPS))

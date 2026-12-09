@@ -15,6 +15,7 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 [../wiring-step-4/pull-requests.md](../wiring-step-4/pull-requests.md)
 (the same pattern for step 4),
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (PR 2.3b),
+[deferred-state.md](deferred-state.md) (PR 6.1's deferred items after 6.2),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool, its `--network` cases W5 and W9).
 
@@ -36,7 +37,12 @@ of 36 cases on loopback servers, its classes and its runs are in
 (the baseline note: `main` against `main`, no difference; and `main`
 against the branch of GitHub PR 715). PR 701 holds no part of PR 6.0;
 the capture that stood in for the sweep in its proof is not in the
-repository.
+repository. PR 6.2 is GitHub PR 715 (in review): what it holds, what it
+leaves in today's form or unbuilt and why, and the before and after of
+every entry are in [claim-form-report.md](claim-form-report.md); its
+proof is that page's fixture comparison and the sweep above. A mutation
+pass of its claim builders killed 57 mutants of 57
+([pr-701-follow-ups.md](pr-701-follow-ups.md), C1).
 
 ## PR 6.1: the conversion that changes no output
 
@@ -102,6 +108,9 @@ part of the two tables (H11, H12), and a card claim at `#/tags` for a
 dataset's `keywords` (D4, below). On the PyPI record: `Rule: latest`
 (A5), `Rule: running-environment` (A8), `#/info/version` (A5), the
 index's API as the source of the file URL (A2).
+
+The state of each row below and of "Found while building" after PR 6.2
+(2026-12-09): [deferred-state.md](deferred-state.md).
 
 Deferred to PR 6.2 (PR 6.3 or step 7 where said), each needing an
 output change, a model change, a wiring change or a registration that
@@ -379,7 +388,7 @@ the Hub strings are held in `tests/extract/remote/`
 (`test_huggingface_producer_count.py`, `test_huggingface_dataset*.py`,
 `test_huggingface_revision.py` by prefix,
 `test_huggingface_metadata.py` by key), `tests/assemble/`
-(`test_annotation_provenance_emit.py`, `test_generator_model_enrichment.py`),
+(`test_annotation_provenance_emit.py`, `test_provenance_minimal_claims.py`),
 and the sweep's own tests (`test_content_sweep_guards.py`,
 `test_content_sweep_writers.py`): `Source: Hugging Face Hub` in 21
 lines of 12 files. The PyPI record: `test_generate_pypi_provenance.py`

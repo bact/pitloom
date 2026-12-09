@@ -35,6 +35,7 @@ from pitloom.core.claim import (
     ChangeSteps,
     Claim,
     ClaimText,
+    SourceKind,
     SourceRef,
     claim_string,
     legacy_lookup,
@@ -107,6 +108,41 @@ _ONE_FAILS: dict[str, dict[str, object]] = {
 }
 
 
+#: A claim of a source KIND, whatever its label: ``card`` and ``repository``
+#: are transparent when plain; ``registry`` is not.
+_KIND_CASES: dict[str, tuple[SourceKind, str, dict[str, object], bool]] = {
+    "card": ("card", "#/license", {}, False),
+    "repository": ("repository", "#/model_type", {}, False),
+    "card-technique": (
+        "card",
+        "#/description",
+        {"method": "parsed", "technique": "first-paragraph"},
+        True,
+    ),
+    "repository-technique": (
+        "repository",
+        "#/description",
+        {"method": "parsed", "technique": "first-paragraph"},
+        True,
+    ),
+    "registry": ("registry", "#/author", {}, True),
+    "card-classifier": ("card", "#/classifiers/0", {}, True),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_KIND_CASES))
+def test_a_transparent_kind_is_dropped_whatever_the_label(name: str) -> None:
+    kind, location, extra, kept = _KIND_CASES[name]
+    source = SourceRef(label="Any label", kind=kind, location=location)
+    # A facet by name, of its own type.
+    claim = dataclasses.replace(
+        _PLAIN,
+        source=source,
+        **extra,  # type: ignore[arg-type]
+    )
+    assert _kept(_marked(claim)) is kept
+
+
 @pytest.mark.parametrize("name", sorted(_ONE_FAILS))
 def test_an_entry_failing_one_condition_is_kept(name: str) -> None:
     changed = dataclasses.replace(_PLAIN, **_ONE_FAILS[name])  # type: ignore[arg-type]
@@ -158,6 +194,11 @@ _CLAIM_ROWS = [
 #: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
 #: resolved here. ``lfs_pointer`` and the header budget's ``array_length``
 #: agree: their technique (``pointer-oid``, ``stated-length``) keeps them.
+#: ``hub_dataset_id`` (``location``) and ``yaml_frontmatter`` are of the
+#: source kind ``card``, transparent whatever the label: they differ on every
+#: label (see :func:`_expected_on_other_label`); the rest differ because the
+#: ruling drops a plain claim of a transparent label that today's rule keeps
+#: for its ``Method``.
 _DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
     ("flit_dynamic_metadata", None, "old-kept-new-dropped"),
     ("hub_dataset_id", "GGUF location", "old-kept-new-dropped"),
