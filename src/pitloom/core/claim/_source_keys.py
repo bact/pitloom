@@ -17,7 +17,16 @@ from typing import Final
 
 from pitloom.core.claim._records import SourceRef
 
-__all__ = ["location_text", "optional_values", "source_values"]
+__all__ = ["SOURCE_KEYS", "location_text", "optional_values", "source_values"]
+
+#: The keys of a source, in the order a string writes them.
+SOURCE_KEYS: Final[tuple[str, ...]] = (
+    "Source",
+    "Kind",
+    "Location",
+    "Container",
+    "Listed",
+)
 
 #: How the keys of a tuple ``Location`` are joined in one text.
 _KEY_SEPARATOR: Final = ", "
@@ -39,18 +48,20 @@ def _location_values(location: str | tuple[str, ...] | None) -> tuple[str, ...]:
 
 
 def source_values(source: SourceRef | None) -> dict[str, tuple[str, ...]]:
-    """The keys of *source* as a string writes them, ``Source``, ``Kind``,
-    ``Location`` (a tuple's keys) and ``Container``, each with its values
+    """The keys of *source* as a string writes them, ``Source``,
+    ``Kind``, ``Location`` (a tuple's keys), ``Container`` and ``Listed``,
+    each with its values
     (none when not written; every one with no source): the one place a
     claim and a source outcome
     (:func:`pitloom.core.claim._outcome.outcome_string`) take them from."""
     if source is None:
-        return {"Source": (), "Kind": (), "Location": (), "Container": ()}
+        return dict.fromkeys(SOURCE_KEYS, ())
     return {
         "Source": (source.label,),
         "Kind": optional_values(source.kind),
         "Location": _location_values(source.location),
         "Container": optional_values(source.container),
+        "Listed": optional_values(source.listed),
     }
 
 

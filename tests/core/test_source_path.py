@@ -28,7 +28,12 @@ from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import file_identity
 from pitloom.core import source_path as sp
 from pitloom.core.path_below import below
-from pitloom.core.source_path import single_file_source, source_path
+from pitloom.core.source_path import (
+    single_file_names,
+    single_file_source,
+    source_names,
+    source_path,
+)
 from pitloom.id_registry import path_key
 from tests.registry_helpers import make_registry
 
@@ -320,3 +325,56 @@ def test_the_loom_label_agrees_on_a_parent_step_after_a_link(witness: Path) -> N
         os.path.join("in", "..", "dsroot", "ds.json"),
     ):
         assert single_file_source(typed) == cwd_relative_label(typed)
+
+
+def test_the_listed_name_is_given_only_when_it_differs(root: Path) -> None:
+    """A file stored decomposed: ``Source`` composed, ``Listed`` as the
+    directory lists it, inside the root and outside it, however typed. A
+    file stored composed, a name with a lone surrogate and a root: none."""
+    (root / "src" / _NFD).write_bytes(b"")
+    (root.parent / "other" / _NFD).write_bytes(b"")
+    listed = next(n for n in os.listdir(root / "src") if n != "pk")
+    if listed != _NFD:
+        pytest.skip("the file system does not keep a decomposed name")
+    base = PurePath(root)
+    for typed in (_NFD, _NFC):
+        names = source_names(root / "src" / typed, base)
+        assert unicodedata.normalize("NFC", names.listed or "") == names.label
+        assert names == (f"src/{_NFC}", f"src/{_NFD}")
+        assert source_names(root.parent / "other" / typed, base) == (_NFC, _NFD)
+    assert source_names(root / "src" / "pk" / "a.py", base) == ("src/pk/a.py", None)
+    assert source_names(root.parent / "other" / "a.py", base) == ("a.py", None)
+    assert source_names(root / "src" / "\udcff.py", base) == ("src/\udcff.py", None)
+    assert source_names(root, base) == (".", None)
+    assert source_names(root.anchor, base) == (".", None)
+
+
+def test_the_listed_name_of_a_file_given_alone(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (root / _NFD).write_bytes(b"")
+    if _NFD not in os.listdir(root):
+        pytest.skip("the file system does not keep a decomposed name")
+    monkeypatch.chdir(root)
+    assert single_file_names(_NFC) == (_NFC, _NFD)
+    assert single_file_names("src/pk/a.py") == ("src/pk/a.py", None)
+
+
+def test_a_file_outside_is_named_as_its_directory_lists_it(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The typed case of a file outside the root does not reach the text:
+    by the file system on a case-insensitive one, else through a hard link
+    the listing hides."""
+    typed = root.parent / "other" / "A.py"
+    try:
+        os.link(root.parent / "other" / "a.py", typed)
+    except FileExistsError:  # case-insensitive: already the same name
+        pass
+    except OSError:
+        pytest.skip("hard links unavailable on this file system")
+    real = os.listdir
+    monkeypatch.setattr(
+        file_identity, "_listdir", lambda d: [n for n in real(d) if n != "A.py"]
+    )
+    assert source_path(typed, PurePath(root)) == "a.py"

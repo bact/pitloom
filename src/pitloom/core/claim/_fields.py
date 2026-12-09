@@ -111,7 +111,12 @@ _V1_KEYS: Final[frozenset[str]] = (
     - _RECORD_KEYS
 )
 _V1_NUMBERED: Final = re.compile(r"(?:resolution|expansion)-[0-9]+")
-_SOURCE_PARTS: Final[tuple[str, ...]] = ("container", "kind", "location")
+_SOURCE_PARTS: Final[tuple[str, ...]] = (
+    "container",
+    "kind",
+    "listed",
+    "location",
+)
 
 _T = TypeVar("_T", bound=str)
 
@@ -189,6 +194,7 @@ class _RecordReader:
             kind=self.term("kind", SOURCE_KINDS),
             location=self.location(),
             container=self.text("container"),
+            listed=self.text("listed"),
         )
 
     def location(self) -> str | tuple[str, ...] | None:

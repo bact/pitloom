@@ -215,6 +215,7 @@ Both say the same things, in this order of segments:
 | `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
+| `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |
 | `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
 | `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
 | `Basis` | How sure the fact is: see below. |
@@ -365,9 +366,12 @@ on every operating system, as an ID registry key is; a `loom` run writes
 the label as its own helper gives it, not yet NFC. In NFC a name one file system
 stores decomposed (`e` and a combining accent) and another composed is
 one `Source`; two files of one Linux directory whose names differ only in
-that form share a `Source`. A name's exact form on disk is not recorded
-in this version; on a volume that stores names decomposed, such as older
-macOS volumes, the listed form can differ from what the author typed.
+that form share a `Source`. The claim form keeps the name as the
+directory lists it beside it, as `Listed`, only when the two differ:
+`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"`. No writer of
+this version sets it yet. On a volume that stores names decomposed, as
+older macOS volumes do, the listed form is the volume's and may not be
+what the author typed.
 
 The escaping of a one-line form ([provenance examples](#provenance-examples))
 applies after the path is made: the file `data/c\d.json` is

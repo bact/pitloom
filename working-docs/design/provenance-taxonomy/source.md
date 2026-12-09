@@ -43,10 +43,10 @@ A source has four parts:
 | location | `Location` | where inside the source: a key, a field, a tag | `project.license`, `License-Expression`, `general.name` |
 | container | `Container` | the archive, repository or directory that holds the source, when the label alone does not find it | `pkg-1.0-py3-none-any.whl`, `pkg.egg-info` |
 
-A fifth part is ruled (2026-12-10) and not built: listed, key `Listed`,
-the name of a file on disk as its directory lists it, present only when
-it differs from the NFC label (`Source: caf\u00e9.py`,
-`Listed: cafe\u0301.py`). It is not `Written`, which is the claim's value
+A fifth part (ruled 2026-12-10; in the claim model, no writer sets it
+yet): listed, key `Listed`, written after `Container`: the name of a
+file on disk as its directory lists it, present only when it differs
+from the NFC label (`Source: caf\u00e9.py`, `Listed: cafe\u0301.py`). It is not `Written`, which is the claim's value
 as written. Shape, checker rules and the accepted limitation of old macOS
 volumes: [source-paths.md](source-paths.md).
 

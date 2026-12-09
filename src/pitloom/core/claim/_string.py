@@ -67,7 +67,11 @@ from typing import TYPE_CHECKING, Final, TypeVar
 from pitloom.core.claim import _agrees
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
-from pitloom.core.claim._source_keys import optional_values, source_values
+from pitloom.core.claim._source_keys import (
+    SOURCE_KEYS,
+    optional_values,
+    source_values,
+)
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
@@ -101,10 +105,7 @@ _K = TypeVar("_K", str, int)
 #: Every key of the string, in the order it is written. ``Resolution`` and
 #: ``Expansion`` are the stems of the numbered keys (:data:`NUMBERED_KEYS`).
 KEY_ORDER: Final[tuple[str, ...]] = (
-    "Source",
-    "Kind",
-    "Location",
-    "Container",
+    *SOURCE_KEYS,
     "Package",
     "Asserter",
     "Method",
@@ -134,7 +135,7 @@ _MAX_NUMBER_DIGITS: Final = 6
 #: Keys whose record value is always a list.
 _LISTED_KEYS: Final[frozenset[str]] = frozenset({"Change", *NUMBERED_KEYS})
 #: Keys that hold a part of :class:`SourceRef` other than its label.
-_SOURCE_PARTS: Final[frozenset[str]] = frozenset({"Kind", "Location", "Container"})
+_SOURCE_PARTS: Final[frozenset[str]] = frozenset(SOURCE_KEYS) - {"Source"}
 
 # The codes of what the parser cannot read (rule `grammar`, but
 # `value-not-in-list`, rule R1):
@@ -146,7 +147,8 @@ _SOURCE_PARTS: Final[frozenset[str]] = frozenset({"Kind", "Location", "Container
 #   is kept.
 # - `value-not-in-list`: a value outside the closed vocabulary of its key
 #   (place `segment[<n>].<key>`); it is dropped.
-# - `no-source`: Kind, Location or Container with no Source; dropped.
+# - `no-source`: Kind, Location, Container or Listed with no Source;
+#   dropped.
 # - `numbering-gap`: the n of a numbered key do not run 1, 2, ...; read in
 #   order of n.
 
@@ -382,6 +384,7 @@ class SegmentReader:
             kind=self.term("Kind", SOURCE_KINDS),
             location=self.text("Location"),
             container=self.text("Container"),
+            listed=self.text("Listed"),
         )
 
     def change(self) -> ChangeSteps | None:

@@ -167,7 +167,8 @@ Tests of today's behaviour say "as built, owner to confirm".
   not depend on where the process runs. `loom model <file>` and
   `generate(<file>)` already write the file name only.
 - **Q2. Unicode form of the text: RULED 2026-12-10, "2A"**, see "Ruled:
-  the text is NFC" below. Ruled beside it, not built: the original form as `Listed`.
+  the text is NFC" below. Ruled beside it: the original form as `Listed` (model built, no writer
+  wired).
 - **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
   member is its `physical_path`, the raw stored name
   (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
@@ -206,9 +207,8 @@ Not moved by this: `cwd_relative_label` (the `loom` labels) and
 
 ## Ruled: the listed form is kept as `Listed`, only when it differs (2026-12-10)
 
-**Status: ruled, not built: own PR after #736 and #740** (it changes
-`core/claim` files that #736 edits). Today the on-disk form is not
-recorded where it differs from the NFC text.
+**Status: the model is built; no writer is wired** (see "Built and not
+wired" below). Today no SBOM holds a `Listed`.
 
 The owner asked to keep the original form for traceability: "the
 normalized form is used for search, the original form is used in case we
@@ -220,7 +220,8 @@ need to find exact file in disk". Ruled 2026-12-10:
   "`Listed`: says what it is: the name as the directory lists it; also
   true on old macOS volumes, where it may not be what the author typed").
 - Shape, as proposed to the owner: `SourceRef.listed`; text key
-  `Listed:`; JSON `"listed"` beside `"label"`.
+  `Listed:`; JSON `"listed"` beside `"label"` (in a claim record the
+  label's key is `source`, so `listed` is beside `source`).
 - Checker rules: a `Listed` without a `Source` is dropped, as the other
   source parts are; a `Listed` equal to its `Source` is a problem; the NFC
   of `Listed` must equal `Source`.
@@ -234,11 +235,11 @@ U+0301). `Source` is NFC (`\u00e9`); `Listed` is the name as the directory
 lists it (`e\u0301`):
 
 ```text
-Source: src/pk/caf\u00e9.py | Listed: src/pk/cafe\u0301.py | Kind: artifact-content | ...
+Source: src/pk/caf\u00e9.py | Kind: artifact-content | Listed: src/pk/cafe\u0301.py | ...
 ```
 
 ```json
-{"label": "src/pk/caf\u00e9.py", "listed": "src/pk/cafe\u0301.py", "kind": "artifact-content"}
+{"kind": "artifact-content", "listed": "src/pk/cafe\u0301.py", "source": "src/pk/caf\u00e9.py"}
 ```
 
 (The escapes stand for the characters, to show the difference on this
@@ -250,6 +251,43 @@ volume reports every name decomposed (NFD), whatever the author typed, so
 there `Listed` is the directory's form and may not be the author's
 (owner: "we have to accept the old macos volume as limitation,
 documented"). `Listed` says what the directory lists, no more.
+
+### Built and not wired (2026-12-10)
+
+Built (RAN, `tests/core/claim/test_listed.py`, `tests/core/test_source_path.py`):
+
+- `SourceRef.listed`; the key `Listed` of a claim string and of a source
+  outcome string, written after `Container` (`Source`, `Kind` stay the
+  first two keys); `listed` in a claim record and among a conflict
+  candidate's keys; the generated schemas. Absent, there is no key.
+- Checks, rule R10: `listed-same-as-source` (a `Listed` equal to its
+  `Source`), `listed-not-of-source` (the NFC of `Listed` is not `Source`);
+  a `Listed` with no `Source` is `no-source` and dropped.
+- One helper for both names:
+  `pitloom.core.source_path.source_names(path, root)` gives
+  `SourceNames(label, listed)`, `listed` `None` when the listed path is
+  already NFC. A file outside the root is now also named as its directory
+  lists it (its typed case no longer reaches the text).
+- Every other constructor of `SourceRef` leaves `listed` unset; the one
+  place that renames a source (`core/legacy_entry._placed`) takes the new
+  name's.
+
+For the wiring step: `pitloom.core.claim.relabel_claim_text` renames the
+`Source` of a claim STRING and would leave the old name's `Listed` beside
+it; it must drop or replace it once a writer sets one (no string has one
+today).
+
+Not wired, and why (STOPPED for the owner; no pick):
+
+| Writer | `Source` of a file stored `cafe\u0301.py` today (RAN) | Why not wired |
+| --- | --- | --- |
+| project files (`_document_files.py:157`, the scan's `physical_path`) | `cafe\u0301.py`: as listed, NOT NFC | its `Source` must become NFC first; the element's name is the same listed text, so this is next to identity |
+| model readers (`file_name=model_path.name`) | `cafe\u0301.gguf`: as typed or listed, NOT NFC | the same; the model's name and PURL come from that text |
+| `loom` labels (`cwd_relative_label`) | `cafe\u0301.json`: NOT NFC | open item: move onto the shared helper |
+| dataset readers (`read_croissant`, `read_dataset_card`) | `caf\u00e9.json`: NFC | they write the old one-line form (`Source: x \| Field: y`), which has no `SourceRef` and no `Listed` key; adding the key to the old form, or moving these readers to claims, is a decision |
+
+So the only writers whose `Source` is NFC today build no `SourceRef`, and
+every writer that builds one from a disk path is not NFC yet.
 
 ## Not built (later steps)
 

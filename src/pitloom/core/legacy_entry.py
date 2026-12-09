@@ -376,5 +376,7 @@ def _placed(claim: cm.Claim, old: str, target: cm.SourceRef) -> cm.Claim:
     container = source.container
     if target.container is not None:
         container = target.container
-    moved = dataclasses.replace(source, label=target.label, container=container)
+    moved = dataclasses.replace(
+        source, label=target.label, container=container, listed=target.listed
+    )
     return dataclasses.replace(claim, source=moved)

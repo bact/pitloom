@@ -126,7 +126,9 @@ def test_the_worked_example_reads_as_the_design_writes_it() -> None:
 def test_every_key_is_written_in_key_order() -> None:
     everything = Claim(
         field="f",
-        source=SourceRef(label="s", kind="config", location="l", container="c"),
+        source=SourceRef(
+            label="s", kind="config", location="l", container="c", listed="li"
+        ),
         package="p",
         asserter="sbom-author",
         method="parsed",

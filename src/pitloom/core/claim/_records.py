@@ -67,6 +67,10 @@ class SourceRef:
     """Where Pitloom read a value: *label* (key ``Source``), its *kind*
     (``Kind``), *location* inside it (``Location``) and the *container*
     that holds it (``Container``: an archive, repository or directory).
+    *listed* (``Listed``) is the name of a file on disk as its directory
+    lists it, set only when it differs from *label*, its NFC form
+    (:func:`pitloom.core.source_path.source_names`); never the name of an
+    archive member, a URL or a label the caller gave.
 
     A value read from several keys of one file has the keys read, in the
     order read, as a tuple *location* (``source.md``, rule 4): a list in
@@ -78,6 +82,7 @@ class SourceRef:
     kind: SourceKind | None = None
     location: str | tuple[str, ...] | None = None
     container: str | None = None
+    listed: str | None = None
 
     def one_location(self) -> str | None:
         """:attr:`location` of one address, for a writer that takes one key.

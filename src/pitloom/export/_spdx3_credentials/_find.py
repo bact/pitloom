@@ -154,6 +154,7 @@ def _outcome_values(text: str) -> list[tuple[str, str]]:
     values = {
         "container": source.container,
         "kind": source.kind,
+        "listed": source.listed,
         "location": location_text(source.location),
         "note": found.note,
         "outcome": found.outcome,

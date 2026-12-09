@@ -32,6 +32,7 @@ rules lean on), :mod:`pitloom.core.claim._techniques`,
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -246,7 +247,25 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
         return [problem("kind-missing", "kind")]
-    return location_problems(facets.source.location)
+    return source_part_problems(facets.source)
+
+
+def listed_problems(source: SourceRef) -> list[ClaimProblem]:
+    """R10: ``Listed`` is written only when it differs from ``Source``,
+    and ``Source`` is its NFC form."""
+    if source.listed is None:
+        return []
+    if source.listed == source.label:
+        return [problem("listed-same-as-source", "listed")]
+    if unicodedata.normalize("NFC", source.listed) != source.label:
+        return [problem("listed-not-of-source", "listed")]
+    return []
+
+
+def source_part_problems(source: SourceRef) -> list[ClaimProblem]:
+    """R10 for the parts of a source beside its label and kind: of a
+    claim's source and of a source outcome's."""
+    return location_problems(source.location) + listed_problems(source)
 
 
 def location_problems(location: str | tuple[str, ...] | None) -> list[ClaimProblem]:
@@ -395,7 +414,7 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
         problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))
-    problems += location_problems(outcome.source.location)
+    problems += source_part_problems(outcome.source)
     return tuple(problems)
 
 

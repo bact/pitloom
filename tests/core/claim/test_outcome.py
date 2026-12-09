@@ -53,6 +53,7 @@ def test_an_outcome_is_written_in_the_page_s_order() -> None:
         "Kind",
         "Location",
         "Container",
+        "Listed",
         "Outcome",
         "Reason",
         "Note",
