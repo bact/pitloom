@@ -18,7 +18,8 @@ pull request, and the
 Status (2026-12-09): built in one pull request, not merged. It ends
 the output-neutral half of step 7 except for what
 [Not built](#not-built) lists. No output changes on the surfaces
-compared, by run, [below](#the-proof-run).
+compared, by run, [below](#the-proof-run), and again after the
+[fix round](#fix-round-2026-12-09) against `main` at `5700b2e`.
 
 ## What was built
 
@@ -94,22 +95,23 @@ only once a writer hands the claim itself to the encoder.
 
 ### One helper for "tool name and version"
 
-`pitloom.core.installed_tool` is the one lookup
-(`installed_version`, kept once read) and the one writer
-(`installed_tool`, `versioned_tool`): `<name>==<version>`, or the name
-alone when the version cannot be read. `extract/_licenseid_tool.py`
-keeps what is LicenseID's own (`with_tool`, `names_version`) and calls
-it. What "cannot be read" means is the set of the first pull request:
-`PackageNotFoundError`, `UnicodeDecodeError`, `KeyError`, `OSError`,
-and a lookup that gives no text. For the PyTorch reader (fickling)
-that is wider than before: it caught `PackageNotFoundError` alone, so
-an `OSError` of the lookup ended the read, and a lookup that gave
-`None` wrote `fickling==None`; both now write `Tool: fickling`. Its
-version is now kept once read.
+As changed by the [fix round](#fix-round-2026-12-09):
+`versioned_tool` of `pitloom.core.installed_tool` is the one writer of
+a claim's `Tool`, in the ruled space form `<name> <version>`
+(`licenseid 0.10.1`, `fickling 0.1.3`, `hatchling 1.29.0`: LicenseID,
+the PyTorch reader and `backend_tool` all write through it). Two
+lookups stay, each with `main`'s behaviour: `installed_version`, the
+lenient one LicenseID reads (kept once read; `PackageNotFoundError`,
+`UnicodeDecodeError`, `KeyError`, `OSError` and a lookup that gives no
+text are no version, silently), and `installed_tool`, the strict one of
+fickling (`PackageNotFoundError` alone names the tool alone; any other
+error of the lookup ends the read; nothing kept).
 
-The owner ruled the space form `<name> <version>` for the output
-change. It is not applied here: both callers write the `==` form, the
-same bytes as before.
+Today's licence entry writes `licenseid==<version>`: the licence
+printer rebuilds that spelling from the claim's tool in one place,
+`legacy_tool_text` of `core/legacy_licence_entry.py` (split at the
+first space; a tool with no space as it is). The string front
+(`with_tool`) writes through it too.
 
 ## Not built
 
@@ -126,8 +128,11 @@ same bytes as before.
 
 1. The hook (W4). [writers.md](writers.md) gives it the facets of W1 to
    W3; its source here is of the kind `build-backend`, as the hook's
-   other fields have been since step 4, and its claim carries no
-   Hatchling `Tool` (theirs do).
+   other fields have been since step 4, and since the fix round its
+   stated claim carries Hatchling in `Tool`, as theirs do
+   ([method.md](../method.md)); `LicenceForm.tool_written` leaves it
+   unprinted, as today. A matched `file` table keeps LicenseID as its
+   one `Tool`.
 2. A dependency's licence (W7). [writers.md](writers.md) gives W7 the
    kind `core-metadata` with the archive as container; a dependency's
    record is named as its authors claim names it (kind `environment`,
@@ -199,11 +204,86 @@ byte-identical, 0 moves.
   classifier, `classifier_provenance`; a setuptools option's entry
   equals the licence printer's; the string front equals the hook's
   claim route.
-- Every literal-string test of `main` passes unchanged, with two
-  exceptions, both of the tool helper:
-  `test_pytorch_tool.py` (an `OSError` of the lookup is now the name
-  alone; a `ValueError` is still raised) and
-  `tests/core/test_installed_tool.py` (rewritten for the one helper).
+- Every literal-string test of `main` passes unchanged since the fix
+  round (`test_pytorch_tool.py` is `main`'s again), except
+  `tests/core/test_installed_tool.py` (extended for the lenient lookup)
+  and the `licenseid==` of a claim's or a change's `Tool` in
+  `tests/extract/test_licenseid_tool.py`, `test_license_change.py` and
+  `test_license_claims.py` (the claim holds the space form; the
+  printed strings there are unchanged). Tests of `core/claim` that
+  give a tool as input (`licenseid==0.10.0`) keep it: any text is a
+  tool there.
+
+## Fix round (2026-12-09)
+
+After an independent review (sound on 37 inputs, not mergeable):
+
+1. `main` merged (`5700b2e`, PR 717: the model readers' `Tool` in the
+   space form). The tool helper as described
+   [above](#one-helper-for-tool-name-and-version): every claim holds
+   `<name> <version>`; the licence printer alone writes `==`
+   (`legacy_tool_text`). Tests pin the space form in the claim
+   (`test_licence_route_claims.py`, `test_license_entries.py`,
+   `test_licence_writer_claims.py`), `==` in the printed entry, and a
+   tool with no version (printed as it is) or a blank one
+   (`licenseid==`, as today) in `test_legacy_licence_entry.py`.
+2. `DeclaredResolution.tool` (`_license_resolve.py`) and both
+   LicenseID writers (`_licenseid_tool.py`) write through
+   `versioned_tool`.
+3. W4: the hook's stated claim carries `hatchling <version>`
+   (`LicenceOrigin.tool`), unprinted (`LicenceForm.tool_written`); the
+   drift guard compares whole claims.
+4. fickling: `main`'s behaviour is back (an `OSError` of the lookup ends
+   the read; `main`'s `test_pytorch_tool.py` unchanged). The ruled form,
+   `Tool: <name>` alone plus one `WARNING:` per tool per run (owner,
+   2026-12-09, "A with one warning"), is for PR 7.3's single tool
+   helper.
+5. `_stated_origin` (`hatchling.py`): the guard `expression is not
+   None` is gone. With an expression `_license_field` gives `license`,
+   and Hatchling reads the expression from the same `project.license`
+   as `core.config`: a table gives `""` (read as `None`), so an
+   expression means no table, and the next test returns the same
+   origin (read in Hatchling's `metadata/core.py`). The licence tests
+   pass with and without the guard.
+
+### The proof of the round
+
+Base `git archive origin/main src` at `5700b2e6`, head this tree;
+LicenseID 0.10.1, Python 3.10.19, macOS, offline.
+
+| Run | Pairs | Differ |
+| --- | ---: | ---: |
+| `scripts/licence_sweep --base --head`: 121 targets, 1,252 records per tree, record files byte-identical | 1,252 | 0 moves |
+| hand-made projects, `loom project`, default and `detail="full" format="both"`: SPDX id, `file`, `text`, `Apache 2` respelled, classifier, conflict (Apache-2.0 over MIT text), two licence files, `UNKNOWN`, nothing, Poetry, a tagged source file; six also as an sdist; a `PKG-INFO` folder (refused alike, exit 1). SBOM, stdout, stderr, exit code | 36 | 0 |
+| `loom model` on `gguf/stories260K.gguf`, two configurations | 2 | 0 |
+| a Flit project (`backend_tool`: `Tool: flit-core 4.2.0`) | 1 | 0 |
+
+The 1,218-pair run of the first proof was not repeated: its driver is
+not in the repository. The Hatchling hook was not run on either tree
+(no build).
+
+### Open or latent (no code)
+
+1. A placeholder (`{text = "UNKNOWN"}`, `License: UNKNOWN`) gets a full
+   originator, declared claim with no marker: the value's strength
+   stays with the reading until PR 7.2.
+2. With no licence header, `core_metadata_license_with_source` still
+   builds a claim, which its callers drop.
+3. `_agrees` checks R1 and the source only, not R3 or R9 (step 7 Q6,
+   open).
+4. The design pages of step 7 (`licences.md`, `writers.md`,
+   `no-record.md`, `agreement-conflict.md`, `questions.md`) show the
+   claim form with `licenseid==0.10.1`; the ruling makes it
+   `licenseid 0.10.1`.
+
+### `==` beside the work
+
+`git grep -n '==' -- src/pitloom | grep -i -E 'tool|version'`, each hit
+read: one more tool written with `==`, a plain string, no claim yet:
+`assemble/spdx3/_document_files.py:195` (`magika==<version>`, the
+`Tool` of a content type). `extract/lock/_uv_graph.py:351` writes
+`name==version`, a pin, not a tool. Every other hit compares, or names
+`==` in a docstring.
 
 ## Found beside the work, not fixed
 
@@ -216,9 +296,9 @@ byte-identical, 0 moves.
 3. `{text = ""}` leaves an entry `Field: project.license` with no
    licence on the manifest route and none on the hook (the known bug of
    the empty table).
-4. A third writer of "tool name and version": `backend_tool` of
-   `core/field_origin.py` writes `<name> <version>` and catches nothing
-   of the lookup.
+4. ~~A third writer of "tool name and version": `backend_tool`~~
+   writes through `versioned_tool` since the fix round; its lookup
+   still catches nothing, as on `main`.
 5. `flake8` fails on `main` in
    `scripts/manual_cli_checks/_order_invariants.py` (known).
 6. `pylint` reports `E1101` in

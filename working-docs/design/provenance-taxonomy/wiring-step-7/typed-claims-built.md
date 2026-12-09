@@ -272,13 +272,14 @@ writer's, not a ruling.
    a `METADATA` with a blank `Version:` gives the empty text, which is
    a version read: `Tool: licenseid==` today (read in the code; not run
    with a real blank `Version:`).
-2. **The form of a tool.** Ruled: `<name> <version>` (a space) for the
-   output change; not applied, both callers of
-   `core/installed_tool.py` write `<name>==<version>`. Open beside it:
-   `backend_tool` of `core/field_origin.py` writes the space form
-   already and catches no error of the lookup. Options: leave it; or
-   route it through the one helper at the output change. Pick: route
-   it, so one lookup decides what "cannot be read" means.
+2. **The form of a tool.** Ruled: `<name> <version>` (a space). Since
+   the second pull request's fix round every claim holds it
+   (`versioned_tool`, the one writer, `backend_tool` included) and the
+   licence printer alone rebuilds today's `licenseid==<version>`
+   ([typed-claims-rest-built.md](typed-claims-rest-built.md#one-helper-for-tool-name-and-version)).
+   Open: the lookups stay two, each as on `main` (LicenseID's lenient,
+   fickling's and `backend_tool`'s strict); one lookup with the ruled
+   `Tool: <name>` plus one `WARNING:` per tool per run is PR 7.3's.
 3. **Where `Agrees` stands in a claim string.** Built: after `Basis`,
    before `Reason`, as the ruled example has it (Q7). Options: there;
    or last before `Value`. Pick: as built.
