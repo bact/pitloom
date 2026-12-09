@@ -21,7 +21,10 @@ each with the owner's ruling, and what was not checked),
 and the rule of the steps), [licences.md](../wiring-step-7/licences.md)
 (step 7, which leaves the licence record to this step).
 
-Status (2026-12-09): a plan. All twelve questions are ruled (owner,
+Status (2026-12-09): a plan. Twelve questions are ruled; one more,
+[step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-open),
+was opened 2026-12-09 by PR 714 and is open (it blocks 8.2c only).
+The twelve are ruled (owner,
 2026-12-09) and the rulings are carried into this page. Built: the
 display escape of today's record (#702), `unification/2` (#703) and
 the typed side of `conflict/2` (its printer, parser, checks and slot

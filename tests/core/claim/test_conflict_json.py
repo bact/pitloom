@@ -24,10 +24,10 @@ import pytest
 
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim._candidate_json import CANDIDATE_OWN_KEYS
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._conflict_json import (
     CANDIDATE_CLAIM_KEYS,
-    CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
     conflict_statement,
     parse_conflict_statement,

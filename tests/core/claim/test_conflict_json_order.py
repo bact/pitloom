@@ -143,3 +143,35 @@ def test_an_ordered_record_breaks_no_rule_and_comes_back(
         found, schema=v.CONFLICT_SCHEMA, kind=v.CONFLICT_KIND
     )
     assert found.candidates[0].status != "passed-over"
+
+
+def test_candidates_written_alike_are_reported_in_either_order() -> None:
+    """A ``|`` is written as ``/``: two candidates that differ only so
+    are one to a reader. No order is promised for them; the checks report
+    the record, whichever comes first."""
+    piped = dataclasses.replace(_LOCK, note="a|b")
+    slashed = dataclasses.replace(_LOCK, note="a/b")
+    assert piped != slashed
+    for pair in ((piped, slashed), (slashed, piped)):
+        record = dataclasses.replace(VERSION, candidates=(_PIN, *pair))
+        found = ordered_conflict(record)
+        assert found.candidates == record.candidates  # the order given
+        codes = [(item.code, item.place) for item in conflict_problems(found)]
+        assert codes == [("candidate-repeated", "candidate[2]")]
+        parsed = parse_conflict_statement(conflict_statement(found))
+        assert parsed.usable_record is None
+
+
+def test_a_location_of_one_key_as_a_tuple_is_written_apart_from_a_string() -> None:
+    """``("k",)`` is written as a list, ``"k"`` as a string: two written
+    forms, so the tie is broken and nothing repeats (the tuple of one key
+    is a problem of its own)."""
+    text = SourceRef(label="pylock.toml", kind="lock-file", location="k")
+    listed = dataclasses.replace(text, location=("k",))
+    one = dataclasses.replace(_LOCK, source=text)
+    other = dataclasses.replace(_LOCK, source=listed)
+    record = dataclasses.replace(VERSION, candidates=(_PIN, one, other))
+    turned = dataclasses.replace(VERSION, candidates=(_PIN, other, one))
+    assert ordered_conflict(record) == ordered_conflict(turned)
+    codes = [item.code for item in conflict_problems(record)]
+    assert codes == ["location-not-several"]

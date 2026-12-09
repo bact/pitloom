@@ -138,6 +138,17 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
             ("candidate-repeated", "candidate[1]"),
         ),
     ),
+    "candidate-written-alike": (
+        dataclasses.replace(
+            _COUNT,
+            candidates=(
+                _SUM,
+                dataclasses.replace(_HUB, note="a|b"),
+                dataclasses.replace(_HUB, note="a/b"),
+            ),
+        ),
+        (("candidate-repeated", "candidate[2]"),),
+    ),
     "candidate-twice": (
         dataclasses.replace(_COUNT, candidates=(_SUM, _HUB, _HUB, _HUB)),
         (

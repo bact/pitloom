@@ -37,16 +37,20 @@ record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final, TypeGuard, TypeVar
 
+from pitloom.core.claim._candidate_json import (
+    CANDIDATE_OWN_KEYS,
+    candidate_record,
+    candidate_text,
+)
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
-from pitloom.core.claim._records import Candidate, Claim, ConflictRecord, Grade
-from pitloom.core.claim._string import KEY_ORDER, claim_record, vocabulary_member
+from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
+from pitloom.core.claim._string import KEY_ORDER, vocabulary_member
 from pitloom.core.claim._vocab import (
     CANDIDATE_STATUSES,
     COEXISTING,
@@ -74,11 +78,6 @@ _V = TypeVar("_V")
 #: Every key a conflict statement may hold.
 CONFLICT_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     {"schema", "kind", "field", "candidate", "rule", "grade", "no_conclusion"}
-)
-#: The keys of a candidate that a claim record has not: ``fragment``, the
-#: fragment file a candidate of a merge-made record came from.
-CANDIDATE_OWN_KEYS: Final[frozenset[str]] = frozenset(
-    {"status", "slot", "ref", "value_type", "fragment"}
 )
 #: The keys of a claim record that a candidate may hold.
 CANDIDATE_CLAIM_KEYS: Final[frozenset[str]] = frozenset(
@@ -117,36 +116,6 @@ def _sorted(found: Mapping[str, _V]) -> dict[str, _V]:
     return dict(sorted(found.items(), key=lambda item: _key_order(item[0])))
 
 
-def _candidate_record(field: str, candidate: Candidate) -> dict[str, str | list[str]]:
-    """*candidate* as an object: its facets as the claim record of the
-    claim it is, then its own keys."""
-    claim = Claim(
-        field=field,
-        source=candidate.source,
-        asserter=candidate.asserter,
-        method=candidate.method,
-        technique=candidate.technique,
-        tool=candidate.tool,
-        basis=candidate.basis,
-        reason=candidate.reason,
-        rule=candidate.rule,
-        value=candidate.value,
-        note=candidate.note,
-    )
-    found = claim_record(claim)
-    own = {
-        "status": candidate.status,
-        "slot": candidate.slot,
-        "ref": candidate.ref,
-        "value_type": candidate.value_type,
-        "fragment": candidate.fragment,
-    }
-    for key, value in own.items():
-        if value is not None:
-            found[key] = sanitize_provenance_text(value)
-    return _sorted(found)
-
-
 def conflict_statement(record: ConflictRecord) -> dict[str, object]:
     """*record* as the object of its Annotation, for JSON (the module's
     docstring has the keys): the candidates and the grades in the order
@@ -163,8 +132,7 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
         "kind": CONFLICT_KIND,
         "field": sanitize_provenance_text(record.field),
         "candidate": [
-            _candidate_record(record.field, candidate)
-            for candidate in record.candidates
+            candidate_record(record.field, candidate) for candidate in record.candidates
         ],
     }
     rules: dict[str, str] = {}
@@ -187,9 +155,12 @@ class ParsedConflict:
     """What :func:`parse_conflict_statement` read: the *record*, ``None``
     when the statement cannot be read whole, and the *problems* met, those
     of the statement's shape or, for a statement read whole, those of
-    :func:`~pitloom.core.claim._check_conflict.conflict_problems`. A
-    reader takes the record from :attr:`usable_record`, never from
-    *record* alone: *record* is for a report of what was read."""
+    :func:`~pitloom.core.claim._check_conflict.conflict_problems`.
+
+    A caller takes the record from :attr:`usable_record`, never from
+    *record* alone: a record that breaks a rule is in *record* too.
+    *record* stays public for a report of what was read and for the
+    round-trip tests of records that break a rule."""
 
     record: ConflictRecord | None = None
     problems: tuple[ClaimProblem, ...] = ()
@@ -314,8 +285,10 @@ def _rules(
 ) -> tuple[tuple[str, str], ...]:
     """The ``(slot, rule)`` pairs of the map ``rule``, in the order of
     RFC 8785; absent, none; no object, or empty, none (a problem). A rule
-    that is no string is at ``rule[<n>]``, *n* counting the slots in that
-    order, as the checks count them."""
+    that is no string is left out and reported at ``rule[<n>]``, *n*
+    counting every slot of the map in that order, the unreadable ones
+    too (the checks count the pairs of a record, so the two agree only
+    for a map read whole, the one case a record is given)."""
     if "rule" not in statement:
         return ()
     value = statement["rule"]
@@ -447,8 +420,9 @@ def _candidate_order(
         label = candidate.source.label
     rank = _STATUS_RANK.get(candidate.status, len(_STATUS_RANK))
     # The whole candidate as written breaks a tie of the four: two that
-    # differ in any key written have one order, whatever order is given.
-    written = json.dumps(_candidate_record(field, candidate))
+    # are written differently have one order, whatever order is given
+    # (two written alike are a problem of the checks).
+    written = candidate_text(field, candidate)
     return rank, _text(candidate.slot), candidate.value, _text(label), written
 
 
@@ -459,8 +433,8 @@ def ordered_conflict(record: ConflictRecord) -> ConflictRecord:
     The candidates: by status (``selected``, ``coexisting``,
     ``passed-over``, any other word last), then slot, value and source
     label, then by everything else a candidate writes (its JSON text);
-    only candidates written alike keep the order given (the checks
-    report equal candidates). The grades: each pair names the new places
+    only candidates written alike keep the order given, and the checks
+    report those (``candidate-repeated``). The grades: each pair names the new places
     of its two candidates, the lower first (a place outside the list
     stays as given), and the grades are sorted by pair, then word. The
     printer writes the order it is given."""

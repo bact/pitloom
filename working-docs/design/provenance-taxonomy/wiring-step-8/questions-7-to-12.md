@@ -8,14 +8,18 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 8: questions 7 to 13 for the owner
 
+The file keeps its name, `questions-7-to-12.md`, though it holds a
+thirteenth question since 2026-12-09 (other pages link to it).
+
 See also: [questions.md](questions.md) (questions 1 to 6, the naming
 convention, how each question was searched for first, what a page
 settled and what was not checked), [conflicts.md](conflicts.md) (the
 plan), [pull-requests.md](pull-requests.md),
 [inventory.md](inventory.md).
 
-Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); Q13,
-found while the typed record was built, is **open**; the
+Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
+Q13, opened by PR 714 while the typed record was built, is **open**
+(it is not step 9's Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
@@ -255,10 +259,12 @@ today); B. a record. Recommendation: A.
 **Ruled (owner, 2026-12-09): A.** A clash of ID registry keys is out
 of the conflict rules: stderr, as today, no record. Not chosen: B.
 
-## Q13. What a candidate holds of its claim (open)
+## Step 8 Q13. What a candidate holds of its claim (open)
 
-Blocks 8.2c; found while the typed record was built (2026-12-09). Not
-ruled, and nothing is built for it.
+Always cited as "step 8 Q13": [step 9](../wiring-step-9/questions.md)
+has a Q13 of its own (the lossless handling of `|`), cited as "step 9
+Q13". Blocks 8.2c; opened by PR 714 (2026-12-09) while the typed record
+was built. Not ruled, and nothing is built for it.
 
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
 claim record); Q3 (a selected candidate is sanitised as, and equals,
@@ -274,13 +280,13 @@ keys in a candidate. So for a claim with `written` or `change` (a
 licence respelled) the selected candidate does not print as the
 standing claim, and 8.2c's two lists cannot be carried.
 
-| Option | Example |
-| --- | --- |
-| a. The eight fields are added to `Candidate` | `Candidate.change`, `.resolutions`, ...: two classes kept alike by hand |
-| b. A candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`) | one printer and one reader by construction; `extract/_license_claims.py` and the checks change |
-| c. The candidate stays as it is; "equals its claim" is compared without those keys | the record does not say how a value was respelled |
+| Option | For | Against |
+| --- | --- | --- |
+| a. The eight fields are added to `Candidate` | the smallest change: no caller of `Candidate` changes, the printer and parser gain eight lines each; the record says all a claim says | two classes kept alike by hand: a key added to `Claim` later is missed in `Candidate` unless a test holds the two together; `Candidate` grows to 23 fields; `rule` and `reason` keep two readings (why passed over, and the claim's own) |
+| b. A candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`) | one printer and one reader by construction, so Q3 holds for every key, also one added later; the facet checks of a claim apply to it unchanged | the widest change: `extract/_license_claims.py`, the checks and every test that builds a `Candidate` change; a candidate's own `rule` and `reason` (why it was passed over) need a place apart from the claim's `rule` and `reason`, or a ruling that they are the same; a `Claim` needs a `field`, which the record already has |
+| c. The candidate stays as it is; "equals its claim" is compared without those keys | no code change; the record stays short | the record does not say how a value was respelled, so it cannot be read alone (conflicts.md, "Its relation to the element's own entry"); 8.2c's `resolution` and `expansion` lists have no place, against its row; Q3's "equals" becomes "equals in the keys a candidate has" |
 
-The builder's pick, not ruled: b.
+The builder's pick, named as the builder's and not ruled: b.
 
 Noted with it, for the same PR or later:
 

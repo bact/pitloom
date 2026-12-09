@@ -25,6 +25,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim._candidate_json import candidate_text
 from pitloom.core.claim._check import facet_problems, member_problems, rule_problems
 from pitloom.core.claim._defaults import licence_slot
 from pitloom.core.claim._problems import ClaimProblem, problem
@@ -157,11 +158,12 @@ def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
     problems: list[ClaimProblem] = []
     if len(record.candidates) < 2:
         problems.append(problem("candidates-too-few", "candidate"))
-    seen: set[Candidate] = set()
+    seen: set[str] = set()
     for index, candidate in enumerate(record.candidates):
-        if candidate in seen:
+        written = candidate_text(record.field, candidate)
+        if written in seen:
             problems.append(problem("candidate-repeated", f"candidate[{index}]"))
-        seen.add(candidate)
+        seen.add(written)
     if record.no_conclusion not in (None, *v.NO_CONCLUSION_REASONS):
         problems.append(problem("no-conclusion-unknown", "no_conclusion"))
     if record.kind not in (None, v.CONFLICT_KIND):
@@ -184,7 +186,9 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     candidate (a value concluded and "nothing concluded" contradict each
     other), one rule per slot from the registries, each for a slot of the
     field, the grades, and the record's own keys (R15: two candidates at
-    least, none given twice, each equal one after the first reported). A place names a
+    least, none written as another is, each such one after the first
+    reported: two that differ only by what the sanitiser changes are
+    one candidate to a reader, and have no one order). A place names a
     key as the statement spells it (``no_conclusion``); ``rule[<n>]`` is
     the *n*-th pair of :attr:`ConflictRecord.rules`."""
     problems = [
