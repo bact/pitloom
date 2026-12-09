@@ -242,8 +242,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed the model by its file, format and hashes only (a
   format-only entry, named after its file), without its metadata, its reader not
-  run. One line per scan names the formats met that no earlier line of the run
-  named.
+  run; the SBOM records the file as a source outcome refused, reason
+  reader-not-run. One line per scan names the formats met that no earlier line
+  of the run named.
 - **Tell the user**: which formats in the wheel were not read, and why. If they
   trust the wheel, they pass --trust-model-files (trust_model_files=True in the
   library, ConfigOverrides.trust_model_files=True for embed_wheel_sbom(); the
@@ -271,7 +272,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed the model by its file, format and hashes only (a
   format-only entry, named after its file), without its metadata, its reader not
-  run.
+  run; the SBOM records the file as a source outcome refused, reason
+  reader-not-run.
 - **Tell the user**: which models from the Git URL or the PyPI URL were not
   read, and why. If they trust the repository's or the release's model files,
   they pass --trust-model-files (trust_model_files=True in the library; for a

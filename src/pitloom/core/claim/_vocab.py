@@ -276,6 +276,7 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # licence database, access denied), then the ruled names of the model
 # readers (wiring step 3).
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
+REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
 REASON_DOWNLOAD_TIMEOUT: Final = "download-timeout"
 REASON_DOWNLOAD_NETWORK_FAILED: Final = "download-network-failed"
@@ -295,6 +296,7 @@ REASON_ACCESS_DENIED: Final = "access-denied"
 REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_MODEL_EXTRACT_SIZE,
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_DOWNLOAD_TIMEOUT,
     REASON_DOWNLOAD_NETWORK_FAILED,

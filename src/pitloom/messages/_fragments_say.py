@@ -65,6 +65,7 @@ from pitloom.messages._fragments_provenance import (
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
+    SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
 from pitloom.messages._types import Line, Message
@@ -402,4 +403,21 @@ def warn_statement_key_unknown(log: logging.Logger, file: str, spdx_id: str) -> 
         line=STATEMENT_KEY_UNKNOWN_LINE,
         file=file,
         spdx_id=spdx_id,
+    )
+
+
+def warn_source_outcome_dropped(
+    log: logging.Logger, file: str, spdx_id: str, number: int
+) -> None:
+    """The one ``WARNING:`` for the fragment *file* whose *number*
+    ``fields`` statements held a malformed list of source outcomes, naming
+    the first of them, the Annotation *spdx_id*."""
+    emit(
+        log,
+        FRAGMENT_INVALID_PROVENANCE,
+        logging.WARNING,
+        line=SOURCE_OUTCOME_INVALID_LINE,
+        file=file,
+        spdx_id=spdx_id,
+        number=number,
     )

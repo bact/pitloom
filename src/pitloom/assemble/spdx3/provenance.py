@@ -19,6 +19,7 @@ See Also:
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any, TypedDict
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -49,7 +50,7 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
     fields_annotation,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import SCHEMA_BASE
+from pitloom.core.claim import SCHEMA_BASE, SourceOutcome
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -62,7 +63,7 @@ from pitloom.core.provenance import (
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
-UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/1"
+UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
 #: Statement-schema URL for a multi-source field-value disagreement (G2).
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
@@ -127,7 +128,11 @@ def build_unification_annotation(
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording why fragment elements were unified (A1)."""
+    """Return an Annotation recording why fragment elements were unified (A1).
+
+    The statement's key ``fragment`` holds the sorted list *fragments*: a
+    statement key is singular even when it holds a list.
+    """
     statement = {
         "schema": UNIFICATION_SCHEMA_URL,
         "kind": "unification",
@@ -136,7 +141,7 @@ def build_unification_annotation(
         # order but not *array* order, so these sorts are load-bearing
         # for output determinism, not redundant with canonical_json().
         "unified": sorted(unified_ids),
-        "fragments": sorted(fragments),
+        "fragment": sorted(fragments),
     }
     return build_json_annotation(
         subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
@@ -149,8 +154,12 @@ def build_conflict_annotation(
     candidates: list[ConflictCandidate],
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording multi-source disagreement (G2)."""
+    """Return an Annotation recording multi-source disagreement (G2),
+    display-escaped (a candidate's value and source are text read from the
+    project, a distribution or a lock file) and noted in *escapes*."""
     statement = {
         "schema": CONFLICT_SCHEMA_URL,
         "kind": "conflict",
@@ -158,7 +167,10 @@ def build_conflict_annotation(
         "candidates": candidates,
     }
     return build_json_annotation(
-        subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
+        subject_spdx_id,
+        display_statement(statement).note_into(escapes, subject_spdx_id),
+        creation_info,
+        annotation_spdx_id,
     )
 
 
@@ -206,11 +218,14 @@ def build_provenance_annotation(
     *,
     annotation_spdx_id: str | None = None,
     escapes: StatementEscapes | None = None,
+    source_outcome: Sequence[SourceOutcome] = (),
 ) -> spdx3.Annotation | None:
     """Return an Annotation recording where each metadata field came from,
-    with *annotation_spdx_id* (default: minted now); a display escape is
-    noted in *escapes*, the collector of *subject_spdx_id*'s model."""
-    if not provenance:
+    and what happened at each source in *source_outcome*, with
+    *annotation_spdx_id* (default: minted now); a display escape is noted
+    in *escapes*, the collector of *subject_spdx_id*'s model. ``None`` with
+    neither."""
+    if not provenance and not source_outcome:
         return None
 
     enc = encoder or resolve_encoder()
@@ -223,7 +238,7 @@ def build_provenance_annotation(
             annotationType=spdx3.AnnotationType.other,
             contentType=enc.content_type,
             subject=subject_spdx_id,
-            statement=encode_display(enc, provenance).note_into(
+            statement=encode_display(enc, provenance, source_outcome).note_into(
                 escapes, subject_spdx_id
             ),
         )
@@ -248,12 +263,14 @@ def emit_provenance(
     encoder: ProvenanceEncoder | None = None,
     annotation_spdx_id: str | None = None,
     escapes: StatementEscapes | None = None,
+    source_outcome: Sequence[SourceOutcome] = (),
 ) -> spdx3.Annotation | None:
     """Write provenance for *subject* as an Annotation, a ``.comment``, or
     both; return the Annotation added, if any. *annotation_spdx_id* is an
     id minted earlier for it (default: minted now). *escapes* collects a
     statement's or comment's display escape for *subject*'s model (``None``:
-    none)."""
+    none). *source_outcome*: the outcomes of *subject*'s sources, written
+    in either form at every detail level (``minimal`` drops none)."""
     config = provenance_config or ProvenanceConfig()
     provenance_format = config.format
     provenance_detail = config.detail
@@ -266,11 +283,11 @@ def emit_provenance(
     if provenance_detail == "minimal":
         provenance = filter_high_signal(provenance)
 
-    if not provenance:
+    if not provenance and not source_outcome:
         return None
 
     if provenance_format in ("comment", "both"):
-        write_provenance_comment(subject, provenance, escapes)
+        write_provenance_comment(subject, provenance, escapes, source_outcome)
 
     if provenance_format in ("annotation", "both"):
         annotation = build_provenance_annotation(
@@ -282,6 +299,7 @@ def emit_provenance(
             encoder=encoder,
             annotation_spdx_id=annotation_spdx_id,
             escapes=escapes,
+            source_outcome=source_outcome,
         )
         if annotation is not None:
             exporter.add_annotation(annotation)

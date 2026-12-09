@@ -103,13 +103,15 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    - **Provenance and enrichment statements.** Provenance text quoting a
      file or key name (`Source:`, `Field:`) is escaped the same way, and
      so is every string, key or value, of a provenance annotation's
-     `fields` statement and of an enrichment annotation's `changes`
-     (`field`, `after`), where a new dataset is named as its package is,
-     cut to the name cap. The warning names such a statement of the
-     model's elements `statement`, after the element's label (`license
-     statement`), and a provenance `comment` quoting such a name
-     `comment`. A file or key name that holds the six characters `\u202e`
-     as its own text is named too: it reads the same. Two keys of one
+     `fields` statement, of a conflict annotation's `candidates` (`value`,
+     `source`; a `ref` is an id Pitloom minted, which holds none) and of
+     an enrichment annotation's `changes` (`field`, `after`), where a new
+     dataset is named as its package is, cut to the name cap. The warning
+     names such a statement of the model's elements `statement`, after the
+     element's label (`license statement`), and a provenance `comment`
+     quoting such a name `comment`. A file or key name that holds the
+     six characters `\u202e` as its own text is named too: it reads
+     the same. Two keys of one
      `fields` or `field` object that differ only in a code point and its escape are
      one entry, and a `fields` or `field` key that held a control differs from the
      raw key in the artifact-metadata annotation. In the provenance
@@ -156,7 +158,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
 | :---- | :---- | :---------- | :---------- |
 | Caps | Name, labels, lists, annotation | No | Read the file |
 | Scalar text | Properties, `ai_hyperparameter`, annotation | Yes, by type | `valueTypes` |
-| Display escape | Display properties, URLs, `fields` and enrichment statements | No (see below) | Read the annotation `metadata` |
+| Display escape | Display properties, URLs, `fields`, conflict and enrichment statements | No (see below) | Read the annotation `metadata` |
 | JSON (RFC 8785) | Embedded JSON texts, the SBOM | Yes | Any JSON parser |
 
 ## Reading order

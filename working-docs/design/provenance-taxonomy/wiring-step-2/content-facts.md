@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 2: content facts (plan; PR 2.0 to 2.2 merged)
+# Wiring step 2: content facts (plan; PR 2.0 to 2.4 merged)
 
 See also: [README.md](../README.md) (the claim model),
 [handover-0-25-2.md](../handover-0-25-2.md) (the claim model as built),
@@ -20,10 +20,10 @@ on the flip, as recorded),
 
 Status (2026-12-09): a plan from a read-only inventory of the code. PR 2.0
 (679), PR 2.1 (680), PR 2.2 (681,
-[typed-claims.md](typed-claims.md)) and PR 2.3a (683) are merged. PR 2.3b
-(content facts in the claim form, the run record) is built in this pull
-request, not merged; PR 2.4 is designed in [flip.md](flip.md), not built. Line numbers and
-counts are as read on the day of the inventory; check them again before use.
+[typed-claims.md](typed-claims.md)), PR 2.3a (683), PR 2.3b (694) and PR 2.4
+(705) are merged; see [flip.md](flip.md) for what each built and left.
+Line numbers and counts are as read on the day of the inventory; check them
+again before use.
 
 ## Scope
 
@@ -63,7 +63,7 @@ was read from the code, not run.
 | 6 | Hub, Git and PyPI ([plan](../wiring-step-6/remote-routes.md): 20 Hub sites and 8 acquisition entries, run with the network stood in for; the Git route writes none) | 20 Hub sites (the first reading said about 19) |
 | 7 | licences: the typed modules wired, a record when there is no conclusion (plan: [licences.md](../wiring-step-7/licences.md)) | 204 entries |
 | 8 | the conflict record (`conflict/2`, with who won and by which rule); enrichment, unification and artifact metadata in the new form | 21 conflict records |
-| 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release | none |
+| 9 | clean-up: the `legacy` map and the old comment line go, the labels that belong to no one area, the term namespace, the schema files published, the release (plan: [final-switch.md](../wiring-step-9/final-switch.md)) | none |
 
 Licences come before the conflict record because 17 of the 21 conflict
 records measured are about a licence, and the typed licence modules
@@ -172,8 +172,8 @@ its `not-measured` claim ([basis.md](../basis.md#outcome-of-a-source)).
 | 2.1 | a sweep script on the machinery of `scripts/licence_sweep` (`scripts/content_sweep`), with a baseline note | none | merged (680) |
 | 2.2 | typed claims at W1 to W9 through `claim_entry`, rendered in today's strings; sweep with no difference, golden file unchanged | none | merged (681) |
 | 2.3a | the schema markers written today move to `https://bact.github.io/pitloom/provenance/`; nothing else | markers | merged (683) |
-| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | built, not merged ([flip](flip.md)) |
-| 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | designed ([flip](flip.md)) |
+| 2.3b | content facts in the claim form, the run record, no entry for a measured hash, bracketed locations by kind; docs, skill references, message lines, golden file, manual CLI checks, CHANGELOG, format-gap ledger | changes | merged (694) ([flip](flip.md)) |
+| 2.4 | two source outcomes: a model over the extract cap, a model reader not allowed | changes | merged (705) ([flip](flip.md)) |
 
 ## The sweep
 

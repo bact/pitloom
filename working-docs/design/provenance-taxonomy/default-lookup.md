@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Defaults, and how a reader looks a value's provenance up
 
-See also: [README.md](README.md#keys) (the claim model),
+See also: [README.md](README.md#keys) (the claim model; the key names
+of a statement: [README.md](README.md#rules-for-every-vocabulary), rule 3),
 [flip-rulings.md](wiring-step-2/flip-rulings.md) (the run record as
 ruled: RR-3, RR-8, O-15 to O-18), [flip.md](wiring-step-2/flip.md)
 (the table of rulings by id),
@@ -183,7 +184,8 @@ Drawn by hand for step 6 (not built). One run record, scope
 
 ## Open
 
-Not built, or where the code and the rulings part; none is ruled.
+Not built, or where the code and the rulings part; none is ruled but
+item 6.
 
 1. No reader in Pitloom resolves a field through a default: the code
    writes both layers, and only the merge reads a record, to find the
@@ -210,8 +212,12 @@ Not built, or where the code and the rulings part; none is ruled.
    but a fragment record with another valid `verified_using` default
    (other `applies_to` words, item 5) is adopted, and a fold can join
    it to an element another record reaches (`_run_record_merge.py`,
-   `RunReach.fold`). So it can happen in a merge today; no rule says
-   which answers.
+   `RunReach.fold`). So it can happen in a merge today. Ruled (owner,
+   2026-12-09;
+   [wiring-step-8/questions.md](wiring-step-8/questions.md), Q6): an
+   element lies in at most one run-record scope; in two scopes that
+   differ it leaves both, and its entries are written out on the
+   element, with an `INFO:` line. Not built (planned as PR 8.5).
 7. The comment form: the run record is only an Annotation, and the
    comment line holds what `minimal` keeps at every level (R-2s), so a
    read value's own entry can be missing from the line at `full` too,

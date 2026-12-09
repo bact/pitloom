@@ -37,9 +37,12 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
-from pitloom.core.ai_metadata import MODEL_NAME_CAP, cap_model_name
 from pitloom.core.dataset_metadata import FOLLOWER_FIELDS, DatasetMetadata
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_name_cap import (
+    MODEL_NAME_CAP,
+    cap_model_name,
+)
 from pitloom.core.provenance import ProvenanceConfig, provenance_segment
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.enrich.readme import DATASET_CARD
@@ -224,7 +227,7 @@ def write_metadata(
     text, labelled for :func:`escape_display_text`. With
     *preprocessing_declared* (``data_preprocessing=`` given on the call,
     even ``[]``), *package*'s own is kept. The creator's name is cut as a
-    model's is (:func:`~pitloom.core.ai_metadata.cap_model_name`). Keywords
+    model's is (:func:`~pitloom.core.model_name_cap.cap_model_name`). Keywords
     are not written: an SPDX 3.0.1 dataset has no such property."""
     meta = dataclasses.replace(meta, provenance=written_provenance(meta))
     meta.name = str(package.name)

@@ -27,10 +27,12 @@ from itertools import islice
 from pitloom.core.ai_metadata import (
     MAX_MODEL_ENTRIES,
     MODEL_ENTRIES_CAP,
-    MODEL_NAME_CAP,
     AiModelFormat,
     AiModelMetadata,
     model_cap,
+)
+from pitloom.core.model_name_cap import (
+    MODEL_NAME_CAP,
 )
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model.formats import Limits
@@ -224,7 +226,7 @@ def settle_read_text(meta: AiModelMetadata, fmt: str, where: str) -> None:
 
 def warn_name_cut(meta: AiModelMetadata, fmt: str, where: str) -> None:
     """Say once, naming *where*, that the name *meta* shows was cut to
-    :data:`~pitloom.core.ai_metadata.MODEL_NAME_CAP` code points
+    :data:`~pitloom.core.model_name_cap.MODEL_NAME_CAP` code points
     (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`); quiet
     when it was not. Called once per model, by :func:`settle_read_text`."""
     if meta.name_cut_length() is not None:

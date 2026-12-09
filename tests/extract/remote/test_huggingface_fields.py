@@ -40,7 +40,9 @@ def test_extract_description_empty_result_sets_no_provenance() -> None:
         return_value=None,
     ):
         provenance: dict[str, str] = {}
-        desc = _extract_description(hf_data, provenance)
+        desc = _extract_description(
+            hf_data, provenance, repository="https://huggingface.co/o/m"
+        )
 
     assert desc is None
     assert "description" not in provenance

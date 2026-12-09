@@ -25,15 +25,17 @@ import pytest
 
 from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
-    cap_model_name,
 )
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from tests.warning_helpers import logged_warnings

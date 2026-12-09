@@ -155,17 +155,19 @@ def test_only_the_dist_info_the_wheel_name_names_is_not_scanned(
     ]
 
 
-# (wheel name, version, a directory beside its own, whether it is the same one)
+# (wheel name, version, the one top-level directory, whether it is the
+# wheel's own): one top-level ``.dist-info`` is the wheel's own whatever the
+# file name names (read_wheel()'s rule), so the scan skips it.
 _DIST_INFO_CASES = [
     ("My.Pkg", "1.0", "my_pkg-1.0.0.dist-info", True),  # PEP 503 + PEP 440
     ("my_pkg", "1.0.0", "My.Pkg-1.0.dist-info", True),
     ("my_pkg", "1.0", "MY__PKG-1.0.dist-info", True),
     ("demo", "1.0+local.1", "demo-1.0+local.1.dist-info", True),
-    ("demo", "1.0", "demo-1.0.1.dist-info", False),  # another version
-    ("demo", "1.0", "demo-1.0+local.dist-info", False),
-    ("demo", "1.0", "demo2-1.0.dist-info", False),  # another name
-    ("demo", "1.0", "demo.dist-info", False),  # no version
-    ("demo", "1.0", "demo-x.dist-info", False),  # not a version
+    ("demo", "1.0", "demo-1.0.1.dist-info", True),  # another version
+    ("demo", "1.0", "demo-1.0+local.dist-info", True),
+    ("demo", "1.0", "demo2-1.0.dist-info", True),  # another name
+    ("demo", "1.0", "demo.dist-info", True),  # no version
+    ("demo", "1.0", "demo-x.dist-info", True),  # not a version
     ("demo", "1.0", "demo-1.0.dist-inf0", False),  # not the suffix
     ("demo", "1.0", "demo-1.0.dist-info.d", False),
 ]
@@ -190,14 +192,15 @@ def test_the_wheels_own_dist_info_is_compared_as_the_ecosystem_does(
     assert found == ([] if own else [member])
 
 
-def test_every_member_is_scanned_when_the_name_is_not_a_wheel_name(
+def test_the_own_dist_info_is_skipped_when_the_name_is_not_a_wheel_name(
     tmp_path: Path,
 ) -> None:
-    """A library caller may pass any path: nothing is then the wheel's own."""
+    """A library caller may pass any path: the one top-level ``.dist-info``
+    is still the wheel's own, found from the archive, not the file name."""
     member = "demo-1.0.0.dist-info/m.safetensors"
     wheel = write_model_wheel(tmp_path, {member: safetensors_bytes()})
     other = wheel.rename(tmp_path / "model.whl")
-    assert [m.format_info.file_path_relative for m in _scan_wheel(other)] == [member]
+    assert [m.format_info.file_path_relative for m in _scan_wheel(other)] == []
 
 
 _LIBRARY_CASES = [

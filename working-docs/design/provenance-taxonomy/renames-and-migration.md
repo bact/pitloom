@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -245,7 +245,9 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    checked again.
 5. **Fragments in the wild.** A fragment written with `Role: inferred` must
    still be read (as `Asserter: ai-agent`). Read the old keys and values for
-   one release; write only the new ones.
+   one release; write only the new ones. **Withdrawn** (ruled, owner,
+   2026-12-09: "we don't have to care about old form of provenance annotation";
+   [step 9, Q1](wiring-step-9/questions.md)): no old form is read.
 6. **Readers of the comment form.** The fragment merge reads `method` and
    `evidence` back from the element comment and the `fields` Annotation
    (`_fragments_generated.py`, `_fragments_evidence.py`,
@@ -275,6 +277,20 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    (`export/_spdx3_credentials/_fields.py`), compared with `==` in
    `_find.py` (`_statement_values`): a new schema silently stops the
    splitting of notes there. The comment form carries no version.
+   Since then (ruled, owner, 2026-12-09, none built but
+   `unification/2`, #703;
+   [wiring-step-8/questions.md](wiring-step-8/questions.md) and
+   [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md)): "they
+   stay" no longer holds. `unification/2` writes `fragment`;
+   the artifact metadata record keeps `value_type`, `truncated`,
+   `truncated_key_count`, `truncated_key` (the middle two unless the
+   builder's check finds them derivable; outcome not ruled), and its
+   two limits move to the run record (Q8); `enrichment/2` has the shape of a `fields`
+   statement, `field` a map from field name to claim record, with no
+   `before`, `role` or `change` list (Q7); `conflict/2` has the words
+   of Q2; every record kind gets the id `Annotation-<kind>-<n>` (Q4);
+   a fragment's old `conflict/1` passes a merge unchanged, with no
+   line (Q9, as superseded).
 8. **Drift guards to update:** `tests/test_provenance_method_rows.py`,
    `tests/test_provenance_builders_lint.py`,
    `tests/test_provenance_key_sets.py`, `tests/test_provenance_hostile_*.py`,

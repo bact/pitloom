@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,12 +62,12 @@ lists its open entries first, ranked as described under
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 28 |
 | [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 2 | 10 | - | 15 | 21 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 13 | 1 | 15 | 15 |
-| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 21 | - | 23 | 20 |
+| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 22 | - | 24 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 24 | - | 24 | 12 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 21 | - | 33 | 14 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 23 | - | 35 | 14 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 9 | 2 | 17 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 9 | - | 11 | 11 |
-| **Total** | **-** | **1** | **7** | **52** | **116** | **3** | **179** | **127** |
+| **Total** | **-** | **1** | **7** | **52** | **119** | **3** | **182** | **127** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

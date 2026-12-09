@@ -24,7 +24,12 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
-from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.ai_metadata import (
+    AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls

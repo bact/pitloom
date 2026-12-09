@@ -6,8 +6,9 @@
 """A fragment's provenance records the merge does not take as they are
 (``fragment-invalid/provenance``): a run record that breaks its own rules
 (not adopted), one whose scope names elements outside its fragment (they
-get no default from it), and a ``fields`` statement holding a key its
-schema has not (not read).
+get no default from it), a ``fields`` statement holding a key its
+schema has not (not read), and a list of source outcomes that breaks the
+grammar or the rules of an outcome (dropped from its statement).
 
 See also: :mod:`pitloom.messages._fragments_say` (its helpers),
 :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller)
@@ -54,6 +55,17 @@ STATEMENT_KEY_UNKNOWN_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The ``source_outcome`` lists of a fragment's ``fields`` statements
+#: that break the grammar or the rules of a source outcome: dropped, the
+#: rest of each statement kept. Said once per fragment, naming the first
+#: statement (by id) and how many there are.
+SOURCE_OUTCOME_INVALID_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}source outcomes malformed in %(number)s provenance "
+    "statement(s) of the fragment; dropped from each, the rest kept",
+    since="0.26.0",
+)
+
 FRAGMENT_INVALID_PROVENANCE: Final = Message(
     code="fragment-invalid/provenance",
     condition="invalid",
@@ -62,16 +74,19 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
         RUN_RECORD_OUTSIDE_LINE,
         RUN_RECORD_EMPTY_LINE,
         STATEMENT_KEY_UNKNOWN_LINE,
+        SOURCE_OUTCOME_INVALID_LINE,
     ),
     summary="A provenance record of an SBOM fragment breaks the rules of "
     "its schema: a run record with an unknown key, a setting or default "
     "Pitloom does not write, or a scope naming elements of another "
     "fragment, or a scope reaching none of the fragment's hashed files and "
-    "models; or a fields statement with a key its schema has not.",
+    "models; a fields statement with a key its schema has not; or a list of "
+    "source outcomes that is not a list of distinct, valid outcome strings.",
     did="Did not take the record as it is: a malformed run record is left "
     "out, so no default reaches the elements of its run; a scope reaches "
     "only its own fragment's elements; a statement with an unknown key is "
-    "kept but not read.",
+    "kept but not read; a malformed list of source outcomes is dropped from "
+    "its statement, the rest of the statement kept.",
     effect="thinner",
     actor="user",
     advice="Tell the user which fragment's record is malformed, as the line "

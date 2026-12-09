@@ -19,7 +19,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3.provenance import EnrichedFieldEntry
-from pitloom.core.ai_metadata import cap_model_name
 from pitloom.core.creation import (
     VALID_CREATOR_TYPES,
     CreationMetadata,
@@ -30,6 +29,9 @@ from pitloom.core.creation import (
     resolve_source_date_epoch,
 )
 from pitloom.core.internal_error import InternalError
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id

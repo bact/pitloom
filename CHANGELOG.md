@@ -31,9 +31,23 @@ and this project adheres to
   with a run record in every SBOM ([#694])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]` ([#694])
+- A merge's unification record is `unification/2`: its key `fragments` is now
+  `fragment` ([#703])
+- A model file not read, over `max-model-extract-bytes` or its reader not
+  run, records why as a source outcome in its provenance ([#705])
+
+### Fixed
+
+- Invisible and bidi controls in a conflict record's candidate values and
+  sources are escaped as in other provenance statements ([#702])
+- A lone surrogate in a provenance, conflict or enrichment value is written as
+  text, no longer a crash ([#702])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
+[#702]: https://github.com/bact/pitloom/pull/702
+[#703]: https://github.com/bact/pitloom/pull/703
+[#705]: https://github.com/bact/pitloom/pull/705
 
 ## [0.25.2] - 2026-12-03
 

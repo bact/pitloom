@@ -124,6 +124,15 @@ list (printed as today's fixed text), `Tool`.
 
 ## PR 4.2: the output change
 
+The container rule (owner, 2026-12-09): a claim read from a wheel's core
+metadata names the wheel by the canonical file name its own `METADATA` and
+`WHEEL` give, never the file name as given (today `wheel METADATA | File:
+<given name>`), with the same helper as PR 2.4's source outcomes:
+`pitloom.core.wheel_canonical_name.wheel_canonical_name(zf, members,
+archive) -> str | None` (`canonical_wheel_name(name, version, tags, build)`
+from values), `None` giving the kind word `wheel`; an sdist takes
+`{name}-{version}.tar.gz` (PEP 625), no helper yet.
+
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the
 rulings (no builder exists), trimmed to the keys that matter, and

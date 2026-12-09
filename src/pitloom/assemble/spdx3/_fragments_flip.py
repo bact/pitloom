@@ -22,7 +22,8 @@ The rule: the claim form is kept wherever it loses nothing.
 - A merged comment: an entry of today's form goes only when a claim of
   its field on a ``Metadata provenance/2:`` line states the same fact; an
   entry given twice is kept once; two different claims of one field both
-  stay (nothing is lost); a provenance line left empty goes.
+  stay (nothing is lost); a provenance line left empty goes; a source
+  outcome's line given twice is kept once.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_props` (the callers) and
 :mod:`pitloom.assemble.spdx3._provenance_fields_read` (the statements).
@@ -37,6 +38,7 @@ from typing import Any
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
+    read_source_outcome_line,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core.claim import ParsedClaim, parse_claim_record, parse_claim_string
@@ -120,9 +122,23 @@ def _covered(text: str, claims: Iterable[ParsedClaim]) -> bool:
 
 
 def one_comment_form(comment: str) -> str:
-    """*comment* with one form per field (see the module): the lines that
-    are not provenance kept as they are."""
+    """*comment* with one form per field (see the module): a source
+    outcome's line given twice kept once, the other lines that are not
+    provenance kept as they are."""
     lines = comment.split("\n")
+    claimed = _claimed(lines)
+    seen: set[str] = set()
+    kept: list[str] = []
+    for line in lines:
+        found = _kept(line, claimed, seen)
+        if found is not None:
+            kept.append(found)
+    return "\n".join(kept)
+
+
+def _claimed(lines: list[str]) -> dict[str, list[ParsedClaim]]:
+    """Each field's claims on the ``Metadata provenance/2:`` lines of
+    *lines*, parsed."""
     claimed: dict[str, list[ParsedClaim]] = {}
     for line in lines:
         found = read_provenance_comment_line(line)
@@ -132,22 +148,31 @@ def one_comment_form(comment: str) -> str:
                 claimed.setdefault(name, []).append(
                     parse_claim_string(unescape_comment_part(text), field=name)
                 )
-    seen: set[str] = set()
-    kept: list[str] = []
-    for line in lines:
-        found = read_provenance_comment_line(line)
-        if found is None:
-            kept.append(line)
+    return claimed
+
+
+def _kept(
+    line: str, claimed: dict[str, list[ParsedClaim]], seen: set[str]
+) -> str | None:
+    """*line* as :func:`one_comment_form` keeps it, ``None`` when it goes;
+    *seen* holds the entries and outcome lines already kept."""
+    found = read_provenance_comment_line(line)
+    if found is None:
+        if read_source_outcome_line(line) is None:
+            return line
+        if line in seen:
+            return None  # a source outcome given twice is kept once
+        seen.add(line)
+        return line
+    claims = found.prefix == CLAIM_COMMENT_PREFIX
+    parts = []
+    for part in found.parts:
+        name, _, text = part.partition(": ")
+        key = f"{found.prefix}{part}"
+        if key in seen or (not claims and _covered(text, claimed.get(name, ()))):
             continue
-        claims = found.prefix == CLAIM_COMMENT_PREFIX
-        parts = []
-        for part in found.parts:
-            name, _, text = part.partition(": ")
-            key = f"{found.prefix}{part}"
-            if key in seen or (not claims and _covered(text, claimed.get(name, ()))):
-                continue
-            seen.add(key)
-            parts.append(part)
-        if parts:
-            kept.append(found.with_parts(parts))
-    return "\n".join(kept)
+        seen.add(key)
+        parts.append(part)
+    if not parts:
+        return None
+    return found.with_parts(parts)

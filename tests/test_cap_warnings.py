@@ -146,6 +146,13 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
+    # extract/_wheel_container.py warns with its own Cap of it (wheel-name).
+    "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (
+        "warned by its caller, the wheel scan"
+    ),
+    "core/wheel_canonical_name.py:_MAX_TAGS": (
+        "a format rule: more tags give no canonical name, the kind word"
+    ),
     "extract/ai_model/formats/gguf_header.py:MAX_DIMS": (
         "a format rule: ggml refuses more dimensions"
     ),

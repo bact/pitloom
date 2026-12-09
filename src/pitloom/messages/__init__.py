@@ -77,6 +77,7 @@ from pitloom.messages._field_tables import (
 )
 from pitloom.messages._field_type import Field
 from pitloom.messages._field_writers import (
+    cut_name,
     escaped_name,
     size_text,
     url_text,
@@ -193,6 +194,7 @@ __all__ = [
     "code_extra_of",
     "code_of",
     "current_surface",
+    "cut_name",
     "emit",
     "escaped_name",
     "line_kind",

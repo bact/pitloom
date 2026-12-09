@@ -38,6 +38,10 @@ _STUB: Final = (
     "Listed the model by its file, format and hashes only (a format-only "
     "entry, named after its file), without its metadata"
 )
+#: What a gated model's entry records of why (its source outcome).
+_NOT_RUN: Final = (
+    "; the SBOM records the file as a source outcome refused, reason reader-not-run"
+)
 
 #: A model reader's library missing, in a scan or for a model file named on
 #: its own: the model is a stub.
@@ -171,8 +175,8 @@ READER_UNSAFE: Final = Message(
     summary="A wheel holds AI models in formats whose reader Pitloom does not "
     "run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and "
     ".pth): a hostile file could crash or hang it, or exhaust its memory.",
-    did=f"{_STUB}, its reader not run. One line per scan names the formats "
-    "met that no earlier line of the run named.",
+    did=f"{_STUB}, its reader not run{_NOT_RUN}. One line per scan names the "
+    "formats met that no earlier line of the run named.",
     effect="thinner",
     actor="user",
     advice="Tell the user which formats in the wheel were not read, and why. If "
@@ -231,7 +235,7 @@ READER_UNSAFE_REMOTE: Final = Message(
     "reader Pitloom does not run on a downloaded file (fastText, GGUF, HDF5, "
     "ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or "
     "exhaust its memory.",
-    did=f"{_STUB}, its reader not run.",
+    did=f"{_STUB}, its reader not run{_NOT_RUN}.",
     effect="thinner",
     actor="user",
     advice="Tell the user which models from the Git URL or the PyPI URL were "

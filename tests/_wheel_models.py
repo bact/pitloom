@@ -38,16 +38,24 @@ def write_model_wheel(
     members: dict[str, bytes],
     name: str = "demo",
     version: str = "1.0.0",
+    tags: tuple[str, ...] = (),
 ) -> Path:
-    """A wheel of *members* (raw arcname -> bytes) plus its ``.dist-info``."""
+    """A wheel of *members* (raw arcname -> bytes) plus its ``.dist-info``;
+    with *tags*, a ``WHEEL`` member stating them (else none: the wheel's
+    metadata gives no canonical file name)."""
     directory.mkdir(parents=True, exist_ok=True)
     dist_info = f"{name}-{version}.dist-info"
     metadata = f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n".encode()
+    extra: dict[str, bytes] = {}
+    if tags:
+        lines = "".join(f"Tag: {tag}\n" for tag in tags)
+        extra[f"{dist_info}/WHEEL"] = f"Wheel-Version: 1.0\n{lines}".encode()
     return write_raw_zip(
         directory / f"{name}-{version}-py3-none-any.whl",
         {
             **members,
             f"{dist_info}/METADATA": metadata,
             f"{dist_info}/RECORD": b"",
+            **extra,
         },
     )

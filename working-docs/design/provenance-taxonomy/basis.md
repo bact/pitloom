@@ -406,8 +406,11 @@ silent: no field gets a mark of its own for the source that failed
 ([value-strength.md](value-strength.md), S1). `not-measured` stays for
 a content fact: it is the case where the source is the artefact itself,
 so the field it would have given is known (ruled 2026-11-28,
-[resweep-rulings.md](resweep-rulings.md), C1). Not built: today only
-the content-fact case is written, as below.
+[resweep-rulings.md](resweep-rulings.md), C1). Built for two cases only
+(PR 2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)): a model file
+`refused` with `over-model-extract-size` or `reader-not-run`, in the list
+`source_outcome` of the model's `fields/2` statement; every other source
+records only the content-fact case, as below.
 
 | Outcome | Recorded as | Was |
 | --- | --- | --- |
@@ -480,8 +483,9 @@ page of their own: [basis-mappings.md](basis-mappings.md).
    the source, `failed`, `download-timeout`. Left to the plan: the
    carrier (which Annotation holds it).
 4. Closed 2026-12-05 (C2, [reason.md](reason.md)): the six classes as
-   put; the class is not recorded, the reason alone is; `denied` is
-   kept for HTTP 401 and 403.
+   put; `denied` is kept for HTTP 401 and 403. "The class is not
+   recorded" is superseded (owner, 2026-12-09): the class is written
+   beside the reason ([reason.md](reason.md)).
 5. Under C7 (ruled 2026-11-28): the four stand-ins are ruled
    (rule 5; [method.md](method.md), "Stand-ins"). Left: a trace that
    each reaches the SBOM, in the plan.

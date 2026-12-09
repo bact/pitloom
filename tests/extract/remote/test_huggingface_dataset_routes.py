@@ -37,6 +37,7 @@ from tests.extract.ai_model.gguf_builders import (
 pytestmark = pytest.mark.platform
 
 _PAGE = "https://huggingface.co/datasets/o/d"
+_REPO = "https://huggingface.co/o/m"
 _ENTRIES = [_PAGE, "o/d"]
 
 
@@ -72,7 +73,9 @@ def _found(model: AiModelMetadata) -> list[tuple[str, str | None]]:
 def test_each_route_names_and_locates_a_page_and_its_id_alike(
     tmp_path: Path,
 ) -> None:
-    card = _extract_datasets({"card_data": {"datasets": _ENTRIES}}, [], {}, "m")
+    card = _extract_datasets(
+        {"card_data": {"datasets": _ENTRIES}}, [], {}, "m", repository=_REPO
+    )
     routes = {
         "hub-card": [(r.metadata.name, r.metadata.download_url) for r in card],
         "gguf": _found(_gguf(tmp_path, _ENTRIES)),
