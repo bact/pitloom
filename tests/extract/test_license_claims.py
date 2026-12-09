@@ -48,17 +48,16 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
-from pitloom.extract import _license_claims as claims_module
 from pitloom.extract import _license_conclude as conclude_module
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     UNMAPPED,
     Unmapped,
-    conclusion_claims,
     licenseid_tool,
     statement_claims,
     statement_source,
 )
+from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract.license_statement_rows import (
     APACHE_WHOLE,
@@ -200,11 +199,12 @@ def test_respelled_and_expanded_in_one_value_keep_their_order() -> None:
     assert claim.change.tool != TOOL
 
 
-def test_a_change_licenseid_cannot_read_is_reported(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(claims_module, "resolve_value", lambda value: None)
-    found = statement_claims(stated("GPLv2"), source=MANIFEST_SOURCE)
+def test_a_change_with_no_reading_is_reported() -> None:
+    """A written value that differs from the value recorded, on a statement
+    that carries no reading of it (built by hand): reported, never looked
+    up again."""
+    statement = replace(stated("GPLv2"), resolution=None)
+    found = statement_claims(statement, source=MANIFEST_SOURCE)
     assert found.claims[0].change is None
     assert found.unmapped == (Unmapped("change", "GPLv2", "project.license"),)
 

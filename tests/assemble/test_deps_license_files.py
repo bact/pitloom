@@ -240,7 +240,7 @@ def test_license_from_dist_files(
     # A file under licenses/ is listed, as PEP 639 writes it.
     listed = [p.split("/licenses/", 1)[1] for p in files if "/licenses/" in p]
     meta = _FakeMetadata({}, license_files=listed, classifiers=classifiers)
-    found = license_from_dist_files("dep", meta, stated, "Source: s | Package: dep")
+    found = license_from_dist_files("dep", meta, stated, "s")
     assert (found and found[0]) == expected
     if found:
         path = next(iter(files))
