@@ -274,9 +274,9 @@ def test_each_part_of_extra_lists_has_its_sources_claim() -> None:
         ["hf.tags", "hf.other", "hf.arxiv", "hf.language"], _REPO
     )
     assert [(c.field, c.source.location, c.note) for c in claims if c.source] == [
-        ("extra_lists.hf.tags", "#/tags", "task names left out"),
-        ("extra_lists.hf.arxiv", "#/tags", "prefix arxiv:"),
-        ("extra_lists.hf.language", "#/language", None),
+        ("extra_list.hf.tags", "#/tags", "task names left out"),
+        ("extra_list.hf.arxiv", "#/tags", "prefix arxiv:"),
+        ("extra_list.hf.language", "#/language", None),
     ]
     assert [c.source.kind for c in claims if c.source] == ["card", "registry", "card"]
 

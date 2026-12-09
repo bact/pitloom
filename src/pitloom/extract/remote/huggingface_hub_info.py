@@ -20,7 +20,6 @@ from typing import Any, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
-    ORIGINATORS_PROVENANCE_KEY,
     SUPPLIER_PROVENANCE_KEY,
     originator_names,
 )
@@ -39,6 +38,10 @@ from pitloom.extract.remote._hub_claims import (
 )
 
 _log = logging.getLogger(__name__)
+
+#: The entry key of the model's originator on this route: singular, where
+#: the model file readers still write ``originators``.
+HUB_ORIGINATOR_KEY = "originator"
 
 
 def _stated_count_claim(pointer: str) -> cm.Claim:
@@ -78,7 +81,7 @@ def hub_producer_and_count(
     originators = originator_names(hub_info.get("author"))
     supplier = originators[0] if originators else None
     if originators:
-        for field in (ORIGINATORS_PROVENANCE_KEY, SUPPLIER_PROVENANCE_KEY):
+        for field in (HUB_ORIGINATOR_KEY, SUPPLIER_PROVENANCE_KEY):
             provenance[field] = hub_entry(owner_claim(field))
     key, pointer = "gguf_total", "#/gguf/total"
     if "safetensors_total" in hub_info:

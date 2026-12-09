@@ -47,7 +47,9 @@ __all__ = [
 
 #: The field of the ``extra_data`` table, and the prefix of its parts'.
 EXTRA_DATA: Final = "extra_data"
-_EXTRA_LISTS: Final = "extra_lists"
+#: The prefix of the entries of the parts of ``extra_lists`` (a key is
+#: singular; the part's own key follows as the table holds it).
+_EXTRA_LISTS: Final = "extra_list"
 
 #: The parts the API answer states: its pointer, who asserts it and the
 #: rule of the revision (the commit only).
