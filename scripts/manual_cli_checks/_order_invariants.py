@@ -131,40 +131,38 @@ class Checker:
         prev: Captured | None = None
         for cap in self._captured:
             if cap.step.kind in ("v2", "badjson"):
-                for code, message in injected(cap):
-                    self.fail(code, cap, None, message)
+                self._each(cap, injected(cap))
                 continue
-            self._clean(cap)
-            reg = cap.registry
-            if reg is not None:
-                self._typed(cap, reg)
-                self._paths(cap, reg)
-            before = prev.registry if prev is not None else None
-            if cap.step.kind == "readonly":
-                for code, message in read_only(cap, prev):
-                    self.fail(code, cap, None, message)
-            elif reg is not None:
-                if before is not None:
-                    self._stable(cap, before, reg)
-                self._records(cap, reg)
-            if before is not None:
-                self._pinned(cap, before)
-            self._repeat(cap, prev)
-            prev = cap
+            prev = self._step(cap, prev)
         self._agree()
         return self.found
 
-    # D: every step runs cleanly.
-    def _clean(self, cap: Captured) -> None:
-        for code, message in clean(cap):
+    # Every rule of one step that is not an injected registry; *cap* back.
+    def _step(self, cap: Captured, prev: Captured | None) -> Captured:
+        self._each(cap, clean(cap))
+        if (reg := cap.registry) is not None:
+            self._typed(cap, reg)
+            self._paths(cap, reg)
+        before = prev.registry if prev is not None else None
+        if cap.step.kind == "readonly":
+            self._each(cap, read_only(cap, prev))
+        elif reg is not None:
+            if before is not None:
+                self._stable(cap, before, reg)
+            self._records(cap, reg)
+        if before is not None:
+            self._pinned(cap, before)
+        self._repeat(cap, prev)
+        return cap
+
+    # D (clean runs) and H (injected failures): each (code, message) found.
+    def _each(self, cap: Captured, found: list[tuple[str, str]]) -> None:
+        for code, message in found:
             self.fail(code, cap, None, message)
 
     def _paths(self, cap: Captured, reg: dict[Key, Entry]) -> None:
         """The path-key rules (``_order_paths.py``)."""
-        found = [
-            *model_rules(self.profile, reg),
-            *spelling_rules(reg, self._disk(cap)),
-        ]
+        found = [*model_rules(self.profile, reg), *spelling_rules(reg, self._disk(cap))]
         for code, key, message in found:
             self.fail(code, cap, key, message)
 

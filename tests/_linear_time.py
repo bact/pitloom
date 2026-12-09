@@ -4,55 +4,96 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Measure that a call's time grows linearly with its text's length: the
-ratio of the time on a text five times as long, not a wall-clock bound, so
-a slow or loaded runner, or coverage tracing, cancels out.
+ratio of the time on a text sixteen times as long, not a wall-clock bound,
+so a slow or loaded runner, or coverage tracing, cancels out.
+
+The shorter text is sized by the clock: from a sixteenth of the size a
+caller gives (or the first size it names), four times larger each step,
+until one run takes long enough to time (5 ms and four steps of the
+clock), so a run too fast to time does not make the ratio noise.
 
 See also: tests/core/url_masking/test_url_masking_linear_time.py,
-tests/test_log_text.py, tests/export/test_spdx3_credentials_linear_time.py,
-tests/core/test_model_originators.py and
-tests/core/url_masking/test_url_masking_checkout.py, which use it;
-tests/test_linear_time.py (its own tests);
-``_growth`` in tests/core/url_masking/test_url_masking_hits.py, a second
-helper for the same job (factor 16, bound 64, the size chosen by the clock).
+tests/core/url_masking/test_url_masking_hits.py,
+tests/core/url_masking/test_url_masking_modes.py,
+tests/core/url_masking/test_url_masking_query.py,
+tests/core/url_masking/test_url_masking_checkout.py, tests/test_log_text.py,
+tests/export/test_spdx3_credentials_linear_time.py and
+tests/core/test_model_originators.py, which use it; tests/test_linear_time.py
+(its own tests).
 """
 
 from __future__ import annotations
 
+import functools
 import time
 from collections.abc import Callable
+from typing import NamedTuple
 
-#: The ratio of five times the text that a linear call stays under (about 5,
-#: up to 15 on a loaded runner; a quadratic one gives about 25, one with a
-#: linear part as large at 100k characters 15.3). Counting the characters
-#: the masker's patterns scan would be deterministic (roadmap follow-up).
-RATIO_BOUND = 15
+#: How many times longer the long text is than the short one.
+FACTOR = 16
+
+#: The ratio a linear call stays under: about 16, up to about 65 on a loaded
+#: runner (a try is repeated); a quadratic call gives about 256, one whose
+#: quadratic part is as large as its linear part at the short size 136, both
+#: over :data:`CLEAR_RATIO`. A call passes only while its quadratic part is
+#: under a quarter of its linear part at the short size.
+RATIO_BOUND = 64
 
 #: A ratio over this is not noise: it fails without a further try.
 CLEAR_RATIO = 2 * RATIO_BOUND
 
-#: Seconds :func:`assert_linear_time` may spend: no try starts after them
-#: (a linear call's whole measurement takes under a second); the ratio
-#: carries the meaning.
+#: Seconds a measurement may spend: no try starts after them (a linear
+#: call's whole measurement takes about a second); the ratio carries the
+#: meaning. Also the bound of :func:`assert_ends_in_budget`.
 HANG_SECONDS = 60
 
-#: The shortest time a measurement counts as, so a run too fast to time does
-#: not make the ratio noise.
+#: The least time one run of the short text must take to count as timed.
+#: Lower makes the check cheaper but times smaller texts, where a quadratic
+#: part is too small a share to show: at 2.5 ms two seeded quadratic
+#: rescans passed.
 _FLOOR_SECONDS = 0.005
+
+#: The step between two sizes tried for the short text, and how far below
+#: the size a caller gives the first one is.
+_STEP = 4
+_SPAN = 16
 
 #: A clock in seconds, :func:`time.perf_counter` unless a test fakes it.
 Clock = Callable[[], float]
+
+
+@functools.cache
+def clock_step() -> float:
+    """The step of :func:`time.perf_counter`: what two readings differ by at
+    least (100 ns on Windows, 15.6 ms on a coarse clock)."""
+    steps = []
+    for _ in range(3):
+        started = now = time.perf_counter()
+        while now == started:
+            now = time.perf_counter()
+        steps.append(now - started)
+    return min(steps)
+
+
+def floor_seconds(clock: Clock) -> float:
+    """The least time a run counts as: 5 ms, and four steps of the real
+    clock when *clock* is it (a fake clock has no step)."""
+    if clock is time.perf_counter:
+        return max(_FLOOR_SECONDS, 4 * clock_step())
+    return _FLOOR_SECONDS
+
+
+def _timed(run: Callable[[str], object], text: str, clock: Clock) -> float:
+    started = clock()
+    run(text)
+    return clock() - started
 
 
 def best_time(
     run: Callable[[str], object], text: str, clock: Clock = time.perf_counter
 ) -> float:
     """The shortest of three runs of *run* on *text*."""
-    times = []
-    for _ in range(3):
-        started = clock()
-        run(text)
-        times.append(clock() - started)
-    return min(times)
+    return min(_timed(run, text, clock) for _ in range(3))
 
 
 def check_budget(clock: Clock, started: float | None) -> None:
@@ -65,6 +106,28 @@ def check_budget(clock: Clock, started: float | None) -> None:
         raise AssertionError(
             f"too slow to measure: {spent:.0f} s spent, the budget is {HANG_SECONDS} s"
         )
+
+
+def timed_size(
+    run: Callable[[str], object],
+    make: Callable[[int], str],
+    short: int,
+    clock: Clock = time.perf_counter,
+    first: int | None = None,
+) -> int:
+    """The first size, from *first* (default a sixteenth of *short*) up by
+    four times, at which the best of three runs of *run* on ``make(size)``
+    takes :func:`floor_seconds` or longer; *short* when none under it does.
+    One run first, untimed: a cost paid once (an import, a cache filled)
+    would size the text too small."""
+    floor = floor_seconds(clock)
+    size = max(1, short // _SPAN if first is None else first)
+    run(make(size))
+    while size < short:
+        if best_time(run, make(size), clock) >= floor:
+            return size
+        size *= _STEP
+    return short
 
 
 def settled_ratio(
@@ -87,21 +150,42 @@ def settled_ratio(
     return ratio
 
 
+class Timing(NamedTuple):
+    """What :func:`linear_ratio` measured: the *ratio*, the short *size*, and
+    whether the search reached *short* with no run as long as the floor and
+    the short run stayed under it on every try (*floored*):
+    the ratio is then the long run's time over the floor, so the check is
+    only that the long run takes under the floor times the bound."""
+
+    ratio: float
+    size: int
+    floored: bool
+
+
 def linear_ratio(
     run: Callable[[str], object],
     make: Callable[[int], str],
-    short: int = 100_000,
-    clock: Clock = time.perf_counter,
-    started: float | None = None,
-) -> float:
-    """The settled ratio of *run*'s best time on ``make(5 * short)`` to its
-    best time on ``make(short)`` (at least 5 ms)."""
+    short: int,
+    clock: Clock,
+    started: float,
+    first: int | None = None,
+) -> Timing:
+    """The settled ratio of *run*'s best time on ``make(16 * size)`` to its
+    best time on ``make(size)`` (at least the floor), *size* from
+    :func:`timed_size`, within the budget from *started*."""
+    check_budget(clock, started)
+    size = timed_size(run, make, short, clock, first)
+    floor = floor_seconds(clock)
+    smalls: list[float] = []
 
     def measure() -> float:
-        first = max(best_time(run, make(short), clock), _FLOOR_SECONDS)
-        return best_time(run, make(5 * short), clock) / first
+        smalls.append(best_time(run, make(size), clock))
+        return best_time(run, make(FACTOR * size), clock) / max(smalls[-1], floor)
 
-    return settled_ratio(measure, clock=clock, started=started)
+    ratio = settled_ratio(measure, clock=clock, started=started)
+    # Sized at *short* without reaching the floor in the search: untimed.
+    floored = size == short and all(small < floor for small in smalls)
+    return Timing(ratio, size, floored)
 
 
 def assert_linear_time(
@@ -109,24 +193,37 @@ def assert_linear_time(
     make: Callable[[int], str],
     short: int = 100_000,
     clock: Clock = time.perf_counter,
+    first: int | None = None,
+    *,
+    floor_ok: bool = False,
 ) -> None:
-    """Fail unless :func:`linear_ratio` of *run* is under :data:`RATIO_BOUND`
-    (a quadratic call: about 25), measured at a twentieth of *short* first,
-    then at *short*. A try (the best of three runs at each size) is repeated
-    only for a ratio between the bound and :data:`CLEAR_RATIO`; no try starts
-    once :data:`HANG_SECONDS` are spent, and a measurement still running then
+    """Fail unless :func:`linear_ratio` of *run* is under :data:`RATIO_BOUND`.
+    A try (the best of three runs at each size) is repeated only for a ratio
+    between the bound and :data:`CLEAR_RATIO`; no try starts once
+    :data:`HANG_SECONDS` are spent, and a measurement still running then
     fails when it ends ("too slow to measure"). So a call failing costs at
     most the budget and one try.
 
-    Two limits of the measure. A run at *short* under the floor (5 ms) counts
-    as 5 ms, so the check is in effect only that the run at five times
-    *short* takes under 75 ms (floor times bound): choose *short* so that one
-    run takes 5 ms or more where the call allows. And a quadratic term as
-    large as the linear part at *short* gives a ratio of 15 (linear 5,
-    quadratic 25), at the bound: only a quadratic part that dominates
-    fails surely."""
+    A short run still under the floor at *short* fails too ("too fast to
+    time"): give a larger *short*, or, for a call that ends without scanning
+    its text, *floor_ok* to accept knowingly that the check is then only the
+    absolute one (the long run under the floor times the bound)."""
     started = clock()
-    for size in (short // 20, short):
-        ratio = linear_ratio(run, make, size, clock, started)
-        assert ratio < RATIO_BOUND, f"ratio {ratio:.1f} at {size} characters"
+    timing = linear_ratio(run, make, short, clock, started, first)
+    assert timing.ratio < RATIO_BOUND, f"ratio {timing.ratio:.1f}"
+    assert floor_ok or not timing.floored, (
+        f"too fast to time: under {floor_seconds(clock) * 1000:.1f} ms at "
+        f"{timing.size} characters; give a larger short size"
+    )
+    check_budget(clock, started)
+
+
+def assert_ends_in_budget(
+    call: Callable[[], object], clock: Clock = time.perf_counter
+) -> None:
+    """Fail unless *call* ends within :data:`HANG_SECONDS`: a guard against
+    a hang on one large input, where a scan once took minutes; how its time
+    grows is :func:`assert_linear_time`'s check."""
+    started = clock()
+    call()
     check_budget(clock, started)

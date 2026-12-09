@@ -15,13 +15,14 @@ writer and the round trip).
 
 from __future__ import annotations
 
-import time
+from collections.abc import Callable
 
 import pytest
 
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import ChangeSteps, SourceRef
 from pitloom.core.claim._string import parse_claim_string
+from tests._linear_time import assert_linear_time
 
 # The closed-list check the parser shares with the checks (R1).
 _NOT_IN_LIST = "value-not-in-list"
@@ -163,38 +164,45 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
     assert parsed.claim.basis is None
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Note: " + "a" * 100_000,
-        "Note: " + ": " * 50_000,
-        " | ".join(["Note: x"] * 10_000),
-        " | ".join(f"Resolution-{n}: v" for n in range(1, 8_000)),
-        "|" * 100_000,
-        " |" * 50_000,
-        "Resolution-" + "9" * 100_000 + ": x",
-        "Change: " + "form," * 20_000,
-        "Note: " + chr(0x5C) * 100_000,
-        "Note: " + (chr(0x5C) + "u000") * 20_000,
-    ],
-    ids=[
-        "long-note",
-        "colons",
-        "repeats",
-        "numbered",
-        "pipes",
-        "half-seps",
-        "huge-n",
-        "change",
-        "backslashes",
-        "near-escapes",
-    ],
-)
-def test_parse_time_is_linear_on_a_long_input(text: str) -> None:
-    assert len(text) >= 70_000
-    start = time.monotonic()
-    parse_claim_string(text, field="f")
-    assert time.monotonic() - start < 2.0
+#: Each long input, the most its short size grows to, and whether its
+#: parse is too fast to time even there (a scan in C: ``str.find`` and
+#: ``str.split`` over a run of one character), so its check is only that the
+#: parse of sixteen times that size takes under 320 ms (tests/_linear_time.py).
+_LONG_INPUTS: dict[str, tuple[Callable[[int], str], int, bool]] = {
+    "long-note": (lambda n: "Note: " + "a" * n, 100_000, True),
+    "colons": (lambda n: "Note: " + ": " * (n // 2), 100_000, True),
+    "repeats": (lambda n: " | ".join(["Note: x"] * (n // 10)), 100_000, False),
+    "numbered": (
+        lambda n: " | ".join(f"Resolution-{k}: v" for k in range(1, n // 12)),
+        400_000,
+        False,
+    ),
+    "pipes": (lambda n: "|" * n, 100_000, True),
+    "half-seps": (lambda n: " |" * (n // 2), 100_000, False),
+    "huge-n": (lambda n: "Resolution-" + "9" * n + ": x", 100_000, True),
+    "change": (lambda n: "Change: " + "form," * (n // 5), 100_000, False),
+    "backslashes": (lambda n: "Note: " + chr(0x5C) * n, 400_000, False),
+    "near-escapes": (
+        lambda n: "Note: " + (chr(0x5C) + "u000") * (n // 5),
+        1_600_000,
+        False,
+    ),
+}
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("name", list(_LONG_INPUTS))
+def test_parse_time_is_linear_on_a_long_input(name: str) -> None:
+    """Sixteen times the text takes about sixteen times as long (a quadratic
+    parse: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
+    make, short, floor_ok = _LONG_INPUTS[name]
+    assert len(make(100_000)) >= 70_000
+    assert_linear_time(
+        lambda text: parse_claim_string(text, field="f"),
+        make,
+        short,
+        floor_ok=floor_ok,
+    )
 
 
 def test_a_six_digit_number_is_read() -> None:

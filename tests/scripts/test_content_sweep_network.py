@@ -367,7 +367,7 @@ def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_two_
         args = main._parser().parse_args(  # pylint: disable=protected-access
             ["--base", ".", "--out", "o", *flags]
         )
-        return list(main._expected_writers(args))  # pylint: disable=protected-access
+        return list(main.expected_writers(args))
 
     plain, net = expected(), expected("--network")
     given = expected("--network", "--expect-writers", "W1")
