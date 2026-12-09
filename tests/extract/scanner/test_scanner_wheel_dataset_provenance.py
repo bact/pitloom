@@ -79,8 +79,8 @@ def test_dataset_provenance_is_restored_by_exact_prefix_only() -> None:
     second = DatasetMetadata(name="e", provenance={"name": "Source: 0.gguf"})
     meta = AiModelMetadata(
         datasets=[
-            DatasetReference(role="trainedOn", metadata=data),
-            DatasetReference(role="testedOn", metadata=second),
+            DatasetReference(relationship_type="trainedOn", metadata=data),
+            DatasetReference(relationship_type="testedOn", metadata=second),
         ]
     )
     _restore_source_name(meta, Path("0.gguf"), "real.gguf")

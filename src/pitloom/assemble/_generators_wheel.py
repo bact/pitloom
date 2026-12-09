@@ -70,7 +70,7 @@ def generate_wheel_sbom(
     id_registry: str | Path | IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool | None = None,
-    content_type_method: str | None = None,
+    content_type_detector: str | None = None,
     update_id_registry: bool | None = None,
     max_source_metadata_bytes: int | None = None,
     max_model_extract_bytes: int | None = None,
@@ -132,7 +132,7 @@ def generate_wheel_sbom(
     ``extract_file_header``/``content_type``/``enrich`` have no parameter
     here: reading a built wheel scans no file headers or content types, and
     its AI models are not enriched (see :data:`pitloom.core.inert_options.INERT`).
-    ``content_type_method`` does apply, because it also steers whether
+    ``content_type_detector`` does apply, because it also steers whether
     dependency originator enrichment fetches a remote authors file.
 
     Raises:
@@ -178,7 +178,7 @@ def generate_wheel_sbom(
             id_registry=id_registry,
             provenance=provenance,
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             update_id_registry=update_id_registry,
             max_source_metadata_bytes=max_source_metadata_bytes,
             max_model_extract_bytes=max_model_extract_bytes,
@@ -197,7 +197,7 @@ def generate_wheel_sbom(
         id_registry=id_registry,
         provenance=provenance,
         offline=offline,
-        content_type_method=content_type_method,
+        content_type_detector=content_type_detector,
         update_id_registry=update_id_registry,
         max_source_metadata_bytes=max_source_metadata_bytes,
         max_model_extract_bytes=max_model_extract_bytes,
@@ -223,7 +223,7 @@ def generate_wheel_sbom_with_metadata(
     id_registry: str | Path | IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     offline: bool | None = None,
-    content_type_method: str | None = None,
+    content_type_detector: str | None = None,
     update_id_registry: bool | None = None,
     max_source_metadata_bytes: int | None = None,
     max_model_extract_bytes: int | None = None,
@@ -293,7 +293,7 @@ def generate_wheel_sbom_with_metadata(
         ConfigOverrides(
             provenance=provenance,
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             pretty=pretty,
             describe_relationship=describe_relationship,
             update_id_registry=update_id_registry,

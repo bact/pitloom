@@ -208,7 +208,7 @@ def test_skip_merkle_root_with_content_type_detection_still_reads_bytes(
     _root, files, _ = get_wheel_files(
         tmp_path,
         detect_content_type=True,
-        content_type_method="extension",
+        content_type_detector="extension",
         skip_merkle_root=True,
     )
 

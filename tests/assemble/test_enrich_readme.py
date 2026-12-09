@@ -205,7 +205,7 @@ def test_enrich_adds_dataset_references() -> None:
         "tiny-imagenet",
         "imagenet-val",
     ]
-    assert all(ref.role == "trainedOn" for ref in model.datasets)
+    assert all(ref.relationship_type == "trainedOn" for ref in model.datasets)
     assert len(result.fields) == 2
     assert {f.field for f in result.fields} == {
         "datasets:tiny-imagenet",
@@ -223,9 +223,7 @@ def test_enrich_dedupes_datasets_by_name() -> None:
         )
         model = AiModelMetadata(
             datasets=[
-                DatasetReference(
-                    role="trainedOn", metadata=DatasetMetadata(name="already-there")
-                )
+                DatasetReference("trainedOn", DatasetMetadata(name="already-there"))
             ]
         )
         result = ReadmeEnricher().enrich(model, model_dir=p)

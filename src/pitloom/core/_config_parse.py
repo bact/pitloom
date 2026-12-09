@@ -356,7 +356,7 @@ def _parse_pitloom_config(
     update_id_registry = _read_update_id_registry(pitloom_data)
     (
         content_type_enabled,
-        content_type_method,
+        content_type_detector,
         content_type_overrides,
     ) = _read_content_type_settings(pitloom_data)
     pretty = _read_bool_setting(pitloom_data, "pretty", default=False)
@@ -406,7 +406,7 @@ def _parse_pitloom_config(
         max_dataset_hash_bytes=max_dataset_hash_bytes,
         max_download_bytes=max_download_bytes,
         content_type_enabled=content_type_enabled,
-        content_type_method=content_type_method,
+        content_type_detector=content_type_detector,
         content_type_overrides=content_type_overrides,
         offline=offline,
         use_lockfile=use_lockfile,

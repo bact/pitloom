@@ -108,18 +108,20 @@ CONFIG_MOVED: Final = Message(
 )
 
 
-def _unknown(prefix: str, hint: str) -> Line:
+def _unknown(prefix: str, hint: str, since: str | None = None) -> Line:
     """A ``WARNING`` line naming an unknown key of a table, after *prefix*,
-    then *hint*."""
+    then *hint*; *since* when later than its message."""
     return Line(
         level="WARNING",
         template=f"{prefix}%(config_key)s: unknown key %(entry)s{hint}",
+        since=since,
     )
 
 
 _FILE: Final = "FILE=%(file)s: "
 _CLOSE: Final = "; did you mean %(setting)s?"
 _ELSEWHERE: Final = "; it belongs in %(tables)s"
+_RENAMED: Final = "; renamed to %(setting)s, use that key"
 
 #: An unknown key close to a known one.
 UNKNOWN_CLOSE_FILE_LINE: Final = _unknown(_FILE, _CLOSE)
@@ -127,6 +129,10 @@ UNKNOWN_CLOSE_LINE: Final = _unknown("", _CLOSE)
 #: An unknown key that another table knows.
 UNKNOWN_ELSEWHERE_FILE_LINE: Final = _unknown(_FILE, _ELSEWHERE)
 UNKNOWN_ELSEWHERE_LINE: Final = _unknown("", _ELSEWHERE)
+#: An unknown key that was a key once: its name today. The key is
+#: still not read.
+UNKNOWN_RENAMED_FILE_LINE: Final = _unknown(_FILE, _RENAMED, "0.26.0")
+UNKNOWN_RENAMED_LINE: Final = _unknown("", _RENAMED, "0.26.0")
 #: An unknown key, no hint.
 UNKNOWN_FILE_LINE: Final = _unknown(_FILE, "")
 UNKNOWN_LINE: Final = _unknown("", "")
@@ -143,16 +149,20 @@ CONFIG_UNKNOWN_KEY: Final = Message(
     lines=(
         UNKNOWN_CLOSE_FILE_LINE,
         UNKNOWN_ELSEWHERE_FILE_LINE,
+        UNKNOWN_RENAMED_FILE_LINE,
         UNKNOWN_FILE_LINE,
         UNKNOWN_CLOSE_LINE,
         UNKNOWN_ELSEWHERE_LINE,
+        UNKNOWN_RENAMED_LINE,
         UNKNOWN_LINE,
         HOOK_UNKNOWN_LINE,
     ),
     summary="A configuration table holds a key Pitloom does not know: most "
     "often a misspelt one (the line names the known key it is closest to, "
     "never its opposite: no-creation-tool is not creation-tool), or one "
-    "that belongs in another table (the line names it). As an ERROR, the "
+    "that belongs in another table (the line names it), or one that was "
+    "renamed (the line names the key to use; the old one is not read). "
+    "As an ERROR, the "
     "build hook's [tool.hatch.build.hooks.pitloom] holds keys other than "
     "enabled and Hatchling's own hook keys.",
     did=f"Said by {_SURFACES}, once per file and key in a run. As a "

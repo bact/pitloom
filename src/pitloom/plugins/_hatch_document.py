@@ -111,7 +111,7 @@ def build_document_model(
         project_dir,
         scan_file_headers=pitloom_config.extract_file_header,
         detect_content_type=pitloom_config.content_type.enabled,
-        content_type_method=pitloom_config.content_type.method,
+        content_type_detector=pitloom_config.content_type.detector,
         content_type_overrides=pitloom_config.content_type.overrides,
         # Skips get_wheel_files()'s pyproject.toml re-parse and backend
         # detection.

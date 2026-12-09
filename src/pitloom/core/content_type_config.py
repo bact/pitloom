@@ -49,7 +49,7 @@ class ContentTypeConfig:
             default -- this has a real measured per-file cost (``magika``
             inference, ~5ms/file), so it's opt-in rather than on by
             default.
-        method: Which detector resolves ``contentType`` when ``enabled``
+        detector: Which detector resolves ``contentType`` when ``enabled``
             is on: ``"auto"`` (default -- try ``magika``, fall back to a
             filename-extension guess via stdlib ``mimetypes`` when
             ``magika`` isn't installed or its result is inconclusive),
@@ -68,7 +68,7 @@ class ContentTypeConfig:
     """
 
     enabled: bool = False
-    method: str = "auto"
+    detector: str = "auto"
     overrides: tuple[ContentTypeOverride, ...] = ()
 
     def __post_init__(self) -> None:

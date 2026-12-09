@@ -111,7 +111,7 @@ def _model_with_dataset(download_url: str | None, version: str | None = None) ->
     dataset = DatasetMetadata(name="corpus", version=version, download_url=download_url)
     model = AiModelMetadata(
         name="m",
-        datasets=[DatasetReference(role="trainedOn", metadata=dataset)],
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=dataset)],
         format_info=AiModelFormatInfo(
             file_name=None, model_format=AiModelFormat.UNKNOWN
         ),

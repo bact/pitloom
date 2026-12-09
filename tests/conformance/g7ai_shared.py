@@ -124,7 +124,7 @@ def library_sbom(dataset: DatasetMetadata) -> str:
         license="Apache-2.0",
         originators=["Alice"],
         parameter_count=7,
-        datasets=[DatasetReference(role="trainedOn", metadata=dataset)],
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=dataset)],
         format_info=AiModelFormatInfo(
             file_name="m.gguf", model_format=AiModelFormat.GGUF
         ),

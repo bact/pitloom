@@ -32,7 +32,7 @@ supply already-read bytes:
   author already knows the content type of.
 - :func:`require_magika_available` raises when ``magika`` isn't
   installed -- called once, up front, when
-  ``[tool.pitloom.content-type] method = "magika"`` is explicitly
+  ``[tool.pitloom.content-type] detector = "magika"`` is explicitly
   configured, so a misconfigured project fails immediately rather than
   after silently degrading every file's ``contentType``.
 """
@@ -327,7 +327,7 @@ def require_magika_available() -> None:
     installed one) when ``magika`` isn't importable.
 
     Called once, up front (not per file), when
-    ``[tool.pitloom.content-type] method = "magika"`` is explicitly
+    ``[tool.pitloom.content-type] detector = "magika"`` is explicitly
     configured -- the config author demanded ``magika`` specifically, so
     silently degrading every file's ``contentType`` to the extension
     guess (as ``"auto"`` would) would hide that the SBOM's content types

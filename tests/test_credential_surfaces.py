@@ -233,7 +233,7 @@ def _croissant(
         ),
         encoding="utf-8",
     )
-    dataset = DatasetReference(role="trainedOn", metadata=read_croissant(card))
+    dataset = DatasetReference("trainedOn", read_croissant(card))
     sbom = build_model(AiModelMetadata(name="m", datasets=[dataset]), CREATED)
     config = PitloomConfig(
         accept_url_credentials=tuple(accept), url_credentials=_mode(refusing)

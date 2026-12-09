@@ -104,7 +104,9 @@ A key Pitloom does not know -- in `[tool.pitloom]`, one of its sub-tables
 or an entry of `creator`, `creation-tool`, `content-type.override` or
 `fragment.files` -- is ignored with one `WARNING:` naming the file, the
 table and the key, and either the table that does know it
-(`it belongs in [tool.pitloom.provenance]`) or the closest known key
+(`it belongs in [tool.pitloom.provenance]`), the key a renamed one has now
+(`renamed to detector, use that key`; the old key is not read) or the
+closest known key
 (`unknown key ofline; did you mean offline?`). It is not an error, and warns once
 per file per run, on every source: `pyproject.toml`, `setup.cfg`, an
 sdist's own config (named `archive:member`), `--config` and the Hatchling
