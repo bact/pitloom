@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-License-Identifier: CC0-1.0
+
+# Hand-written, never resolved: the versions disagree with pyproject.toml
+# on purpose, and cfgv is pinned at two versions (see ../README.md).
+
+lock-version = "1.0"
+created-by = "hand"
+
+[[packages]]
+name = "six"
+version = "1.16.0"
+
+[[packages]]
+name = "idna"
+version = "3.6"
+
+[[packages]]
+name = "certifi"
+version = "2024.2.2"
+
+[[packages]]
+name = "cfgv"
+version = "3.4.0"
+
+[[packages]]
+name = "cfgv"
+version = "3.5.0"

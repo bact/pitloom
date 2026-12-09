@@ -20,9 +20,9 @@ import pytest
 
 from pitloom.assemble.spdx3._dep_claims import dependency_entries, is_lock_listing
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
-from pitloom.assemble.spdx3.provenance import ConflictCandidate
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
@@ -43,11 +43,13 @@ _UV = lock_provenance(LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock"))
 _PINS = lock_provenance(LockOrigin("requirements.txt", "pinned_requirements"))
 
 
-#: A conflict's candidates, as one string's resolution records them.
-_CONFLICT: list[ConflictCandidate] = [
-    {"value": "1.0", "role": "declared", "source": "a"},
-    {"value": "2.0", "role": "declared", "source": "b"},
-]
+#: A conflict, as one string's resolution holds it.
+_CONFLICT = UntypedConflict(
+    (
+        {"value": "1.0", "role": "declared", "source": "a"},
+        {"value": "2.0", "role": "declared", "source": "b"},
+    )
+)
 
 
 def _group(

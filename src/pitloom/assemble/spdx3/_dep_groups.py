@@ -26,15 +26,21 @@ from typing import NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
+from pitloom.assemble.spdx3._dep_version_conflict import (
+    resolve_dependency_with_conflict,
+)
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
     VersionFrom,
-    _resolve_dependency_with_conflict,
 )
-from pitloom.assemble.spdx3.provenance import ConflictCandidate
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.field_conflict import FieldConflict
+from pitloom.core.lock_origin import lock_conflicts
+from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import is_same_version
@@ -61,13 +67,15 @@ _VERSION_FROM_ORDER: tuple[VersionFrom, ...] = (
 @dataclass(frozen=True)
 class Declared:
     """One declared dependency string, resolved: its name, its version,
-    where the version came from and its G2 conflict candidates."""
+    where the version came from and its conflict with the lock's version
+    (``build_dependency_version_conflict``,
+    :mod:`pitloom.assemble.spdx3._dep_version_conflict`)."""
 
     dep: str
     name: str
     version: str
     version_from: VersionFrom | None
-    conflict: list[ConflictCandidate] | None
+    conflict: FieldConflict | None
 
 
 @dataclass(frozen=True)
@@ -133,15 +141,15 @@ def group_dependencies(
     dep_provenance: str = "Unknown source",
     locked_provenance: str | None = None,
 ) -> DependencyGroups:
-    """Resolve *dependencies* once
-    (:func:`~pitloom.assemble.spdx3.deps_installed._resolve_dependency_with_conflict`,
-    which logs its ``WARNING:`` lines) and group them by PEP 503 name and
+    """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
+    :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
+    ``WARNING:`` lines) and group them by PEP 503 name and
     PEP 440 version; a string naming *project_name* itself adds no package
     (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`)."""
     scopes = DependencyScopes(dependencies, project_name)
     resolved = tuple(
         Declared(
-            *_resolve_dependency_with_conflict(
+            *resolve_dependency_with_conflict(
                 dep, locked_versions, dep_provenance, locked_provenance
             )
         )
@@ -170,25 +178,47 @@ def group_dependencies(
 class ProjectDependencies(NamedTuple):
     """A project's dependency lists, resolved once: the declared ones
     (*direct*), the lock-resolved ones no declared string names
-    (*transitive*), and the provenance of the lock file's versions."""
+    (*transitive*), the provenance of the lock file's versions, and
+    *locked_conflicts*, the conflict record of each package its lock pins
+    at several versions (field ``locked_dependency``; held, not written)."""
 
     direct: DependencyGroups
     transitive: DependencyGroups
     locked_provenance: str
+    locked_conflicts: tuple[cm.ConflictRecord, ...] = ()
 
     def release_pairs(self) -> list[tuple[str, str]]:
         """:meth:`DependencyGroups.release_pairs` of both lists."""
         return [*self.direct.release_pairs(), *self.transitive.release_pairs()]
 
 
+def _locked_conflicts(
+    metadata: ProjectMetadata, several: Sequence[SeveralVersions]
+) -> tuple[cm.ConflictRecord, ...]:
+    """The held records of the packages pinned at several versions: those
+    its lock reader met (:func:`~pitloom.core.lock_origin.lock_conflicts`),
+    then those of *several*, met in *metadata*'s list, from the one claim
+    of its ``locked_dependencies`` entry (none for an entry of today's
+    form, or of several claims)."""
+    origin = metadata.stated_lock_origin()
+    held = () if origin is None else lock_conflicts(origin)
+    entry = metadata.provenance.get("locked_dependencies")
+    if several and isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
+        held += several_versions_conflicts(entry.claims[0], several)
+    return held
+
+
 def project_dependencies(
     metadata: ProjectMetadata,
     transitive_only: Sequence[str],
     locked_versions: dict[str, str],
+    several_versions: Sequence[SeveralVersions] = (),
 ) -> ProjectDependencies:
     """*metadata*'s declared dependencies, a range pinned by
     *locked_versions*, and its lock-resolved *transitive_only* ones, each
-    list :func:`group_dependencies`'d once."""
+    list :func:`group_dependencies`'d once; the records of its packages
+    pinned at several versions (:func:`_locked_conflicts`), of which
+    *several_versions* are those left out of its list."""
     locked_provenance = metadata.provenance.get(
         "locked_dependencies", _DEFAULT_LOCKED_PROVENANCE
     )
@@ -202,4 +232,9 @@ def project_dependencies(
     transitive = group_dependencies(
         transitive_only, metadata.name, dep_provenance=locked_provenance
     )
-    return ProjectDependencies(direct, transitive, locked_provenance)
+    return ProjectDependencies(
+        direct,
+        transitive,
+        locked_provenance,
+        _locked_conflicts(metadata, several_versions),
+    )

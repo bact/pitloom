@@ -14,6 +14,7 @@ sites that record a conflict).
 from __future__ import annotations
 
 import dataclasses
+import logging
 
 import pytest
 
@@ -26,6 +27,7 @@ from pitloom.core.field_conflict import (
     UntypedConflict,
     claim_candidate,
     conflict_candidates,
+    ruled_conflict,
     source_order_conflict,
     with_conflict,
 )
@@ -125,6 +127,32 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
     assert conflict_candidates([record]) == _as_written(*sides)
 
 
+@pytest.mark.parametrize("kept_first", [True, False])
+def test_a_ruled_record_keeps_the_order_written(kept_first: bool) -> None:
+    """The record holds its candidates in the order ``conflict/1`` writes
+    them; the winner and the rule are the same either way; a side's
+    ``value_type`` reaches its candidate."""
+    kept = _side("2.0", _PY)
+    dropped = ConflictSide(">=3", _entry(_CFG), "specifier")
+    record = ruled_conflict(
+        "version", cm.RULE_EXPLICIT_PIN, kept, dropped, kept_first=kept_first
+    )
+    assert isinstance(record, cm.ConflictRecord)
+    selected = claim_candidate(_PY, "2.0", "selected", "version")
+    passed = claim_candidate(_CFG, ">=3", "passed-over", None, "specifier")
+    expected = (selected, passed) if kept_first else (passed, selected)
+    assert record.candidates == expected
+    assert record.rules == (("version", "explicit-pin"),)
+    sides = (kept, dropped) if kept_first else (dropped, kept)
+    assert conflict_candidates([record]) == _as_written(*sides)
+    old = ConflictSide("2.0", "old form")
+    untyped = ruled_conflict(
+        "version", cm.RULE_EXPLICIT_PIN, old, dropped, kept_first=kept_first
+    )
+    old_sides = (old, dropped) if kept_first else (dropped, old)
+    assert untyped == UntypedConflict(tuple(_as_written(*old_sides)))
+
+
 def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:
     """The record :func:`source_order_conflict` would hold for *claim*
     over ``setup.cfg``'s, with none of its checks."""
@@ -138,27 +166,42 @@ def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:
     )
 
 
-def test_a_record_that_breaks_a_rule_is_not_held() -> None:
-    """Only the check fails: the record would print as the sides are."""
+def test_a_record_that_breaks_a_rule_is_not_held(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Only the check fails: the record would print as the sides are. A
+    ``DEBUG`` line names the field and the problem codes."""
     claim = dataclasses.replace(_PY, basis="measured")  # the originator's: R4
     sides = (_side("2.0", claim), _side("1.0", _CFG))
-    assert cm.conflict_problems(_unchecked(claim))
+    codes = sorted({found.code for found in cm.conflict_problems(_unchecked(claim))})
+    assert codes
     assert conflict_candidates([_unchecked(claim)]) == _as_written(*sides)
-    assert source_order_conflict("version", *sides) == UntypedConflict(
-        tuple(_as_written(*sides))
+    with caplog.at_level(logging.DEBUG, logger="pitloom.core.field_conflict"):
+        held = source_order_conflict("version", *sides)
+    assert held == UntypedConflict(tuple(_as_written(*sides)))
+    (record,) = caplog.records
+    assert record.levelno == logging.DEBUG
+    assert record.getMessage() == (
+        f"conflict of version held untyped: the record breaks {', '.join(codes)}"
     )
 
 
-def test_a_claim_facet_a_candidate_cannot_hold_keeps_the_conflict_untyped() -> None:
+def test_a_claim_facet_a_candidate_cannot_hold_keeps_the_conflict_untyped(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Only the print fails: the record breaks no rule, and would lose
-    the claim's ``Package``."""
+    the claim's ``Package``. A ``DEBUG`` line says so."""
     claim = dataclasses.replace(_PY, package="p")
     sides = (_side("2.0", claim), _side("1.0", _CFG))
     assert not cm.conflict_problems(_unchecked(claim))
     assert conflict_candidates([_unchecked(claim)]) != _as_written(*sides)
-    assert source_order_conflict("version", *sides) == UntypedConflict(
-        tuple(_as_written(*sides))
-    )
+    with caplog.at_level(logging.DEBUG, logger="pitloom.core.field_conflict"):
+        held = source_order_conflict("version", *sides)
+    assert held == UntypedConflict(tuple(_as_written(*sides)))
+    (record,) = caplog.records
+    assert record.levelno == logging.DEBUG
+    assert "conflict of version held untyped" in record.getMessage()
+    assert "print another conflict/1" in record.getMessage()
 
 
 @pytest.mark.parametrize(
