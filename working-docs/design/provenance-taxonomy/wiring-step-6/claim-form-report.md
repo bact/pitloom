@@ -57,13 +57,13 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 | `description` | `model card` | `CARD \| REPO \| Asserter: originator \| Method: parsed \| Technique: first-paragraph \| Basis: declared`, and `\| Change: cut` over 500 characters |
 | `type_of_model` | `config.json (model_type)` | `Source: config.json \| Kind: repository \| Location: #/model_type \| REPO \| ORIG` |
 | `architecture` | `config.json (architectures)` | the same, `#/architectures/0` |
-| `hyperparameters.<key>` | `<key>` | the same, `#/<key>`; `generation.<key>`: `generation_config.json`, `#/<key>` |
+| `hyperparameter.<key>` (was `hyperparameters.<key>`) | `<key>` | the same, `#/<key>`; `generation.<key>`: `generation_config.json`, `#/<key>` |
 | `domain` | `model card YAML (pipeline_tag)` | `CARD \| Location: #/pipeline_tag \| REPO \| ORIG`; with task tags `Location: #/pipeline_tag, #/tags ... \| Note: task names only` |
-| `datasets` | `model card YAML (datasets)` | `CARD \| Location: #/datasets \| REPO \| ORIG` |
-| `datasets` (from tags) | `model_info tags (dataset:*)` | `API \| Location: #/tags \| TAG \| Note: prefix dataset:` |
+| `dataset` (was `datasets`) | `model card YAML (datasets)` | `CARD \| Location: #/datasets \| REPO \| ORIG` |
+| `dataset` (from tags) | `model_info tags (dataset:*)` | `API \| Location: #/tags \| TAG \| Note: prefix dataset:` |
 | `base_model` | `model card YAML (base_model)` | `CARD \| Location: #/base_model/0 \| REPO \| ORIG` (`#/base_model` for one string) |
 | `base_model_relation`, `doi` | `model_info tags (...)` | `API \| Location: #/tags/<i> \| TAG`, where `TAG` is `Asserter: other-party \| Method: parsed \| Technique: tag-prefix \| Basis: detected` |
-| `originators`, `supplier` | `model_info author \| Method: repository_owner` | `API \| Location: #/author \| HUB` |
+| `originator` (was `originators`), `supplier` | `model_info author \| Method: repository_owner` | `API \| Location: #/author \| HUB` |
 | `version` | `model_info sha` | `API \| Location: #/sha \| ORIG \| Rule: default-branch` |
 | `release_time` | `model_info last_modified` | `API \| Location: #/lastModified \| HUB` |
 | parameter count | claim form already (`Location: model_info safetensors.total`) | `API \| Location: #/safetensors/total` (or `#/gguf/total`) `\| Asserter: other-party \| Basis: detected` |
@@ -130,10 +130,14 @@ the URL of the file fetched (Q6 C).
   ("Step 6 Q-a A") and not built here; it replaces the table entry in the
   same change that builds it. A Hub model always holds `hf.url`, so every
   Hub model keeps the entry.
-- Keys the model file readers write too, still plural until their own
-  output change (PR 717) renames them at the shared place: `datasets`,
-  `originators`, `hyperparameters.<key>`. An SBOM of this branch shows
-  them plural on the Hub route.
+- Keys the model file readers write too: singular since the merge of
+  PR 717, through its shared constants (`core/model_keys.py`:
+  `DATASET_KEY`, `HYPERPARAMETER_PREFIX`; `ORIGINATORS_PROVENANCE_KEY`),
+  which the Hub route uses: `dataset`, `originator`,
+  `hyperparameter.<key>`. No plural Pitloom key is left on the Hub or
+  PyPI route (`git grep` of the plural spellings over `src`: what remains
+  is a card's or an API's own key, a message's field list, and the loom
+  SDK's `hyperparameters.<key>` in `_loom_caller.py`, another area's).
 - The Git URL route: it writes no entry of its own (0 before, 0 after);
   the readers it hands the checkout to are other steps'. Its commit and
   ref are PR 6.3.
@@ -202,8 +206,9 @@ ordered by id alone, which the new settings exposed
 Commit 4229d67d ("Write the Hub route's provenance keys singular")
 renamed `datasets`, `originators` and `hyperparameters.<key>` on the Hub
 route as well as `extra_lists`; the merge eaf27b56 reverted the first
-three, which the model readers' pull request (717) renames at their
-shared place. The branch writes `extra_list.<key>` alone singular.
+three, which the model readers' pull request (717) renamed at their
+shared place; the merge 42ce3909 of `main` after PR 717 brought them, and
+the Hub route writes them through PR 717's constants.
 
 ## Owner questions, as ruled (2026-12-09)
 

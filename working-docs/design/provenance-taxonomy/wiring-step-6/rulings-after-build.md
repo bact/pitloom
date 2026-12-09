@@ -76,6 +76,22 @@ with `over-reader-field-limit`. Built: `Change: cut`. Not built: the
 outcome `partial` and the reason `over-reader-field-limit` (and its
 setting `reader_field_limit`): neither word is registered.
 
+## A Hub dataset's page composed from its id: a follow-up
+
+PR 717 (step 3, Q-d, form A) writes a GGUF dataset's page built from a
+Hub id as a claim `Asserter: sbom-tool | Method: synthesized | Technique:
+identifier-composition | Basis: inferred`, no `Written`
+(`extract/ai_model/_gguf_datasets.py`, `_hub_entry`). The Hub and local
+card route builds the same page (`core/hub_dataset_id.py`,
+`hub_card_dataset`, `locate_ids`) and writes no `download_url` entry for
+it, as before. Not built here: the composition sits inline in PR 717's
+GGUF reader, not in a builder both routes can share, and the shared card
+module is the model readers'; one identity rule needs that builder
+first. Step 6's Q11 A also ruled a run-record default for this
+`download_url`, which the per-element claim of Q-d would override: the
+two rulings meet here and the follow-up must say which form the card
+route writes.
+
 ## Two `version` statements on the PyPI route
 
 The PyPI record's `version` claim is written in an Annotation of its own,
