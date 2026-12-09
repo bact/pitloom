@@ -168,23 +168,19 @@ def seconds_text(seconds: float) -> str:
     """A time as Pitloom's run record writes it
     (``pitloom.core.run_settings.seconds_text``): the shortest decimal of
     the float, no exponent, no trailing zero, then `` s``."""
-    text = format(Decimal(repr(seconds)), "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return f"{text} s"
+    return f"{format(Decimal(repr(seconds)).normalize(), 'f')} s"
 
 
 def hub_setting(name: str, timeout: str | None) -> str | None:
     """The value a run that asks the Hub with the socket time limit
     *timeout* (``""``: the default; ``None``: not a Hub run) writes for
-    the setting *name*; ``None`` where it writes none."""
+    the Hub setting *name* (one of :data:`HUB_SETTING_NAMES`); ``None``
+    where it writes none."""
     if timeout is None:
         return None
     if name == "hub_fetch_limit":
         return "fixed"
-    if name == "hub_timeout":
-        return seconds_text(float(timeout or DEFAULT_HUB_TIMEOUT))
-    return None
+    return seconds_text(float(timeout or DEFAULT_HUB_TIMEOUT))
 
 
 #: A key the Hub route writes singular since PR 717's shared keys, by its

@@ -112,10 +112,7 @@ def seconds_text(seconds: float) -> str:
     value = Decimal(repr(float(seconds)))
     if not value.is_finite() or value.is_signed():
         raise InternalError(f"no time limit is {seconds!r} seconds")
-    text = format(value, "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return f"{text} s"
+    return f"{format(value.normalize(), 'f')} s"
 
 
 #: The model extract cap (``max-model-extract-bytes``).
