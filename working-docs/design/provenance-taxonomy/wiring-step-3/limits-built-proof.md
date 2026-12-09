@@ -22,7 +22,9 @@ form), on macOS, Python 3.10, base `main` 58205a29 (its `src` as `git
 archive` gives it), head: this tree. A third run, on macOS, base `main`
 6e81ce3d (after #715, the Hub route's claims, its run settings and
 reasons merged here), and a fourth against `main` 859c922e (after #723,
-the claim schema generator), gave the same counts. Every run gave the counts
+the claim schema generator) and a fifth of the outcome sweep against
+`main` 2cda4bf2 (after #726, no constant ONNX or NumPy type, and #731)
+gave the same counts. Every run gave the counts
 below; the `Note` quoted is the last run's. The other gates are the
 first run's unless they say otherwise.
 
@@ -65,7 +67,7 @@ The group the code names `control` is no control: it is a model read
 whole, no limit reached, compared `main` against this tree, and it
 differs in the two settings only (14 runs, 28 records, all
 `setting-added`). The true controls, run on 2026-12-09 after the fix
-round with `--same-tree`: `main` 51f218ee, then 6e81ce3d and 859c922e, against itself on the seven
+round with `--same-tree`: `main` 51f218ee, then 6e81ce3d, 859c922e and 2cda4bf2, against itself on the seven
 whole-model cases (14 runs, 0 records differ), and this tree against
 itself on every case (90 runs, 0 records differ; exit 2 only because
 the guard below finds no difference of any class). The sweep fails (exit 2) when a class
