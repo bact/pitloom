@@ -201,8 +201,10 @@ surrogate (an undecodable byte of a name) has no composed form and stays
 (RAN). The stated cost holds: one Linux directory with both forms of a
 name gives one `Source` for two files.
 
-Not moved by this: `cwd_relative_label` (the `loom` labels) and
-`project_relative_or_fallback` callers write the text they are given.
+NFC in this version: the two dataset readers only. Not yet NFC (RAN, a
+file stored `cafe\u0301.*`: each writes that text): project files (the
+scan's `physical_path`, `project_relative_or_fallback` callers), model
+files (`model_path.name`) and the `loom` labels (`cwd_relative_label`).
 
 ## Ruled: the listed form is kept as `Listed`, only when it differs (2026-12-10)
 
