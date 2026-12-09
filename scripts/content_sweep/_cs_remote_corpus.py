@@ -28,7 +28,14 @@ from _cs_corpus import Case
 from _cs_remote_driver import TIMEOUT_ENV
 from _cs_remote_git import MODEL_PATH, REPOS
 
-__all__ = ["CONFIGS", "DRIVER", "GIT_SKIPPED", "TIMEOUT_ENV", "build_corpus"]
+__all__ = [
+    "CONFIGS",
+    "DRIVER",
+    "GIT_SKIPPED",
+    "HUB_TARGETS",
+    "TIMEOUT_ENV",
+    "build_corpus",
+]
 
 #: ``(name, provenance format, provenance detail)`` of every run, as the
 #: project-metadata sweep varies them.
@@ -72,6 +79,12 @@ _HUB: dict[str, tuple[str, tuple[str, ...], tuple[tuple[str, str], ...], int]] =
     "hub-name-case": ("Sweep/Full", (), (), 0),
     "hub-url-revision": (f"{_HUB_PAGE}sweep/full/tree/v1.0", (), (), 0),
     "hub-offline-variable": ("sweep/full", (), (("HF_HUB_OFFLINE", "1"),), 0),
+}
+#: Each Hub case -> the model id it types (the model the invocation's
+#: claim may name).
+HUB_TARGETS = {
+    **{case_id: target for case_id, (target, *_) in _HUB.items()},
+    "hub-endpoint-refused": "sweep/full",
 }
 #: PyPI cases through the driver: id -> (command, target, exit status).
 _PYPI: dict[str, tuple[str, str, int]] = {
@@ -122,7 +135,12 @@ def build_corpus(git_base: str) -> list[Case]:
     ]
     # ``HF_ENDPOINT`` is plain http here, which Pitloom refuses for the Hub.
     cases.append(
-        Case("hub-endpoint-refused", "model", Path("hub"), address="sweep/full")
+        Case(
+            "hub-endpoint-refused",
+            "model",
+            Path("hub"),
+            address=HUB_TARGETS["hub-endpoint-refused"],
+        )
     )
     if git_base:
         cases += [

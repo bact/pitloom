@@ -140,8 +140,9 @@ def test_a_part_of_a_table_has_its_own_source(
     remote_sweep: dict[str, ModuleType],
 ) -> None:
     rules = remote_sweep["_cs_remote_rules"]
-    api = {"kind": "registry", "source": API}
-    card = {"kind": "card", "source": "README.md"}
+    said = {"asserter": "originator", "basis": "declared"}
+    api = {**said, "kind": "registry", "source": API}
+    card = {**said, "kind": "card", "source": "README.md"}
     assert rules.part_source("extra_data.hf.author", {**api, "location": "#/author"})
     assert rules.part_source("extra_list.hf.arxiv", {**api, "location": "#/tags"})
     assert rules.part_source(
@@ -154,6 +155,11 @@ def test_a_part_of_a_table_has_its_own_source(
     assert not rules.part_source("extra_data.hf.author", {**api, "location": "#/sha"})
     assert not rules.part_source("extra_list.hf.tags", {**api, "location": "#/tags"})
     assert not rules.part_source("extra_data.hf.other", {**api, "location": "#/x"})
+    # A part's claim that does not say who asserts it, or on what basis.
+    full = {**api, "location": "#/author", "asserter": "x", "basis": "declared"}
+    assert rules.part_source("extra_data.hf.author", full)
+    for facet in ("asserter", "basis"):
+        assert not rules.part_source("extra_data.hf.author", {**full, facet: ""})
 
 
 def test_is_complete_needs_asserter_and_basis(
@@ -170,18 +176,23 @@ def test_the_invocation_claim_is_written_for_a_hub_models_name_only(
     remote_sweep: dict[str, ModuleType],
 ) -> None:
     place = remote_sweep["_cs_remote_rules"].invocation_place
-    model = "ai_AIPackage sweep/full"
+    model, target = "ai_AIPackage sweep/full", "sweep/full"
     hub_id = {"source": HUB, "location": "model_id"}
-    assert place("hub-moved/annotation-full", model, hub_id)
-    assert place("hub-401/comment-minimal", model, None)
-    assert place("hub-401/comment-full", model, {**hub_id, "field": "model_id"})
-    # Another route, another element, another entry replaced.
-    assert not place("git-model-file/annotation-full", model, None)
-    assert not place("pypi-yanked/annotation-full", model, None)
-    assert not place("hub-full/annotation-full", "software_Package demo", None)
-    assert not place("hub-full/annotation-full", model, {"source": "PyPI"})
+    assert place("hub-moved/annotation-full", model, hub_id, target)
+    assert place("hub-401/comment-minimal", model, None, target)
+    assert place("hub-401/comment-full", model, {**hub_id, "field": "model_id"}, target)
+    assert place("hub-401/comment-full", f"{model} (model)", None, target)
+    # Another route, element, model or entry replaced; no target.
+    run = "hub-full/annotation-full"
+    assert not place("git-model-file/annotation-full", model, None, target)
+    assert not place("pypi-yanked/annotation-full", model, None, target)
+    assert not place(run, "software_Package demo", None, target)
+    assert not place(run, "ai_AIPackage other/model", None, target)
+    assert not place(run, f"{model}x", None, target)
+    assert not place(run, model, None, None)
+    assert not place(run, model, {"source": "PyPI"}, target)
     other = {**hub_id, "location": "model card YAML (model_name)"}
-    assert not place("hub-full/annotation-full", model, other)
+    assert not place(run, model, other, target)
 
 
 def test_the_error_a_refusal_replaces(remote_sweep: dict[str, ModuleType]) -> None:

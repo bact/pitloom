@@ -22,6 +22,7 @@ from typing import Any
 
 import _cs_remote_rules as r
 from _cs_project_rules import UNEXPLAINED, Finding
+from _cs_remote_corpus import HUB_TARGETS
 from _cs_remote_records import RUN, Key
 
 __all__ = ["classify_run", "entry_count"]
@@ -72,6 +73,8 @@ class _Run:
         self.base, self.head = sides
         self.reference: Records | None = reference
         self.minimal = run.endswith("-minimal")
+        #: The model id the run's case types, if it is a Hub case.
+        self.target = HUB_TARGETS.get(run.split("/", 1)[0])
         self.found: list[Finding] = []
         #: The head keys a base entry was matched to: each matches one.
         self.matched: set[Key] = set()
@@ -212,7 +215,7 @@ class _Run:
             for k, claim in found
             if fld == r.INVOCATION_FIELD
             and r.is_invocation(claim)
-            and r.invocation_place(self.run, element, entry)
+            and r.invocation_place(self.run, element, entry, self.target)
         ]
         same = [
             k
@@ -301,7 +304,7 @@ class _Run:
         if (
             fld == r.INVOCATION_FIELD
             and any(r.is_invocation(c) for c in claims)
-            and r.invocation_place(self.run, key[0], None)
+            and r.invocation_place(self.run, key[0], None, self.target)
             and not self._base_entry(key[0], fld)
         ):
             self.add(*self._invocation(key))
@@ -310,6 +313,8 @@ class _Run:
         elif self.minimal and not self._base_entry(key[0], fld):
             if all(r.is_transparent(claim) for claim in claims):
                 self.add(UNEXPLAINED, key, "transparent claim written at minimal")
+            elif not all(r.is_complete(claim) for claim in claims):
+                self.add(UNEXPLAINED, key, "claim with no asserter or basis")
             elif not self._in_reference(key[0], fld, claims):
                 self.add(UNEXPLAINED, key, "claim at minimal that full lacks")
             else:

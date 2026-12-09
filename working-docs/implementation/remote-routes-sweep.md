@@ -177,19 +177,14 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `dropped-by-ruling` | step 4 Q8 point 2, plan example (j); for the PyPI `project_url` with step 6 Q6 C; a Hub dataset's `keywords`: step 6 `questions.md`, "Later rulings of 2026-12-09" (on the branch of GitHub PR 715; follow-up R4 of `pr-701-follow-ups.md`) | a base entry of `project_url`, `sha256`, `sha256_declared`, `release_status`, `wheel_tags` or `compatible_wheels_skipped` on a `software_Package`, or of `keywords` on a `dataset_DatasetPackage`, the head writing no entry of that key on the element | that the SBOM holds no such value elsewhere (not checked) |
 | `source-outcome` | step 6 plan, PR 6.2 examples (g), (i); Q4 A, Q5 B | a head `source_outcome` item or `Source outcome/1: ` comment line with a source, a kind, `failed` or `refused`, and a reason | that the reason fits the failure |
 | `run-record` | step 6 Q5 B, plan example (g), Q9 | a head key `setting.hub_fetch_limit`, `setting.hub_timeout`, `asked.target` or `asked.version` the base lacks | the value |
-| `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for a part under `extra_list.hf.<key>`, each of the source the reader gives that part (the table `PARTS`, from `_hub_part_claims.py` of PR 715); in a comment or at `minimal` every part of the head's `annotation-full` run that the head lacks is transparent (a registry part, kept at `minimal` by step 6 Q7 A, may not be missing) | that every part has one |
-| `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B), as PR 715 builds it (`core/invocation.py`, called only by `_hub_claims.name_entry`) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, on an `ai_AIPackage` of a Hub case (`hub-*`), in place of the base's `Source: Hugging Face Hub \| Field: model_id` entry or where the base wrote no `name` entry, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
+| `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for a part under `extra_list.hf.<key>`, each of the source the reader gives that part (the table `PARTS`, from `_hub_part_claims.py` of PR 715) and stating an asserter and a basis; in a comment or at `minimal` every part of the head's `annotation-full` run that the head lacks is transparent (a registry part, kept at `minimal` by step 6 Q7 A, may not be missing) | that every part has one |
+| `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B), as PR 715 builds it (`core/invocation.py`, called only by `_hub_claims.name_entry`) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, on the `ai_AIPackage` named by the id its Hub case types (`HUB_TARGETS`), in place of the base's `Source: Hugging Face Hub \| Field: model_id` entry or where the base wrote no `name` entry, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
 | `refusal` | step 6 Q9 as PR 715 builds it (`asked.target` holds at most 2,048 characters); the invisible-character refusal is on no ruling page | a head `ERROR:` line with `[pypi-url-invalid]` that says the address holds an invisible or control character or is longer than 2048 characters; a base `ERROR:` line it replaces, which has the refusal's code, its URL, or names (`PYPI=`) the project of the PyPI page that URL is; an exit status or a missing SBOM that changed with it | every other refusal (they are the same on both trees) |
-| `table-part` | step 6 plan, PR 6.2 example (c) | a head claim under `extra_data.hf.<key>` while the element's `extra_data` entry is the same on both sides, of the source `PARTS` gives that part; in a comment or at `minimal` not transparent and held by the head's `annotation-full` run (same source, kind and location) | the facets but kind, label and pointer |
+| `table-part` | step 6 plan, PR 6.2 example (c) | a head claim under `extra_data.hf.<key>` while the element's `extra_data` entry is the same on both sides, of the source `PARTS` gives that part, stating an asserter and a basis; in a comment or at `minimal` not transparent and held by the head's `annotation-full` run (same source, kind and location) | the facets but kind, label and pointer |
 | `transparent-omitted` | step 6 Q7 A with step 4 R-2s | in a `comment` run at `full`: a base entry with no head claim, where the head's `annotation-full` run of the same input holds the claim, of the same source, under a key no other base entry was left out for, and every claim of that key there is a plain read of a card or a repository file (`originator`, `declared`, no method, technique, change or superseded value) | nothing more |
-| `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of (for a part of `extra_lists`: no `extra_lists` entry), not transparent, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
+| `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of (for a part of `extra_lists`: no `extra_lists` entry), not transparent, stating an asserter and a basis, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
 | `download-location` | step 6 Q6 C, plan example (k) | a head `software_downloadLocation` equal to the URL the base's `download_location` entry names (the file fetched) | nothing more |
 | `statement-added` | follows from the classes above | the keys of a fields statement, and its Annotation's properties, that the base did not write, on an element with at least one explained entry | nothing more |
-
-The brief for this sweep named seven classes and `UNEXPLAINED`; `table-part`,
-`transparent-omitted`, `kept-at-minimal`, `download-location` and
-`statement-added` were added because the first run showed those
-differences and a ruling or plan row covers each.
 
 `UNEXPLAINED`, besides anything no class takes: an entry of today's form
 added or changed; a base entry lost with no claim; a claim of another
@@ -207,11 +202,26 @@ any stderr line that is not one of the two refusals or a base error of
 the same code or address; an element or a property on one side only; a
 run on one side only.
 
-Limits of the classes, stated plainly: `dropped-by-ruling` does not check
-that the SBOM holds no value of the dropped key elsewhere; a class checks
-a claim's kind, label, pointer and that an asserter and a basis are
-stated, not their values; `scripts/` imports helpers from `tests/`
-(above).
+Asserter and basis: every class that explains a claim requires both to
+be stated: `claim-form`, `key-singular`, `table-part`, `kept-at-minimal`;
+`transparent-omitted` and `invocation-claim` require their exact values
+(`originator` and `declared`; `sbom-author` and `declared`). No class
+checks the values otherwise.
+
+Limits, stated plainly:
+
+- `dropped-by-ruling` does not check that the SBOM holds no value of the
+  dropped key elsewhere.
+- The `annotation-full` run has no reference, so there `key-singular`
+  takes any one valid part, and a part that lost its entry in that run
+  is not seen.
+- `refusal` matches the base error on the message code, the URL or the
+  `PYPI=` name, as raw text (no PEP 503 normalisation: it errs towards
+  `UNEXPLAINED`). The 2,048-character refusal is "as PR 715 builds it":
+  no ruling page states it yet.
+- The corpus is 36 cases; the classifier of the fix round ran on macOS
+  only.
+- `scripts/` imports helpers from `tests/` (above).
 
 What the sweep does not prove at all: the facets of a claim. They are
 proved by the literal tests of the routes
@@ -324,6 +334,9 @@ Base `main` 9a8b4e9df50064c68d3d82b000ff680eec711a65, head
 (GitHub PR 715): 36 inputs, 144 runs for each tree, 2,306 differences,
 **0 unexplained**, exit 0. No run lost every provenance entry (`LOST=`:
 none). Run twice: the same data lines and byte-identical saved files.
+Run (d) and (e) again after the second review round (asserter and basis
+on parts and kept claims; the invocation claim on the case's model only):
+the same counts.
 
 | Class | Count |
 | --- | --- |

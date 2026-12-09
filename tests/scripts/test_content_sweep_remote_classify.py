@@ -216,7 +216,7 @@ def test_the_list_table_has_an_entry_for_each_part(
     assert ("key-singular", "extra_lists") not in classes(remote_sweep, base, plural)
 
 
-HUB_RUN = "hub-moved/annotation-full"
+HUB_RUN = "hub-offline-variable/annotation-full"
 
 
 def test_a_name_taken_from_the_invocation(remote_sweep: dict[str, ModuleType]) -> None:

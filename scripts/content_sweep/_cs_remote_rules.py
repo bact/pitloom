@@ -276,7 +276,8 @@ def is_complete(claim: dict[str, Any]) -> bool:
 
 def part_source(fld: str, claim: dict[str, Any]) -> bool:
     """Whether the claim of the table part *fld* names the source
-    :data:`PARTS` gives that part (a part not in it: never)."""
+    :data:`PARTS` gives that part (a part not in it: never) and is
+    :func:`is_complete`."""
     if fld not in PARTS:
         return False
     kind, label, pointer = PARTS[fld]
@@ -284,6 +285,7 @@ def part_source(fld: str, claim: dict[str, Any]) -> bool:
         claim.get("kind") == kind
         and claim.get("source") == label
         and at_pointer(claim.get("location"), pointer)
+        and is_complete(claim)
     )
 
 
@@ -292,13 +294,18 @@ def is_invocation(claim: dict[str, Any]) -> bool:
     return claim == INVOCATION_CLAIM
 
 
-def invocation_place(run: str, element: str, entry: dict[str, Any] | None) -> bool:
+def invocation_place(
+    run: str, element: str, entry: dict[str, Any] | None, target: str | None
+) -> bool:
     """Whether the run *run* (``<case>/<config>``) and *element* are where
     GitHub PR 715 writes the invocation's claim, in place of *entry* (the
-    base entry; ``None``: the base wrote none)."""
+    base entry; ``None``: the base wrote none): the model the case names
+    by *target* (the id typed; ``None``: the case names none)."""
+    named = f"{INVOCATION_TYPE} {target}"
     return (
-        run.startswith(INVOCATION_ROUTE)
-        and element.split(" ", 1)[0] == INVOCATION_TYPE
+        target is not None
+        and run.startswith(INVOCATION_ROUTE)
+        and (element == named or element.startswith(named + " ("))
         and (
             entry is None
             or all(entry.get(k) == v for k, v in INVOCATION_REPLACES.items())

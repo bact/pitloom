@@ -135,3 +135,63 @@ def test_a_moved_claim_must_say_who_and_on_what_basis(
     after = {**before, "source": "Hugging Face Hub API", "location": "#/safetensors"}
     changed = classes(remote_sweep, {key: json.dumps(before)}, {key: json.dumps(after)})
     assert changed == [("UNEXPLAINED", "parameter_count")]
+
+
+def _empty(claim: str, facet: str) -> str:
+    """*claim* with *facet* empty."""
+    return json.dumps({**json.loads(claim), facet: ""})
+
+
+FACETS = pytest.mark.parametrize("facet", ["asserter", "basis"])
+
+
+@FACETS
+def test_a_table_part_must_say_who_and_on_what_basis(
+    remote_sweep: dict[str, ModuleType], facet: str
+) -> None:
+    table = {(MODEL, "statement.legacy", "extra_data"): legacy_json("hub API")}
+    part = (MODEL, "statement.field", "extra_data.hf.author")
+    head = {**table, part: _empty(api_json("#/author"), facet)}
+    assert classes(remote_sweep, table, head) == [
+        ("UNEXPLAINED", "extra_data.hf.author")
+    ]
+
+
+@FACETS
+def test_a_list_part_must_say_who_and_on_what_basis(
+    remote_sweep: dict[str, ModuleType], facet: str
+) -> None:
+    lists = {(MODEL, "statement.legacy", "extra_lists"): legacy_json("tags")}
+    arxiv = (MODEL, "statement.field", "extra_list.hf.arxiv")
+    found = classes(remote_sweep, lists, {arxiv: _empty(api_json("#/tags"), facet)})
+    assert ("key-singular", "extra_lists") not in found
+
+
+@FACETS
+def test_a_claim_kept_at_minimal_must_say_who_and_on_what_basis(
+    remote_sweep: dict[str, ModuleType], facet: str
+) -> None:
+    head = {(MODEL, "statement.field", "version"): _empty(api_json("#/sha"), facet)}
+    run = "case/annotation-minimal"
+    assert classes(remote_sweep, {}, head, run, head) == [("UNEXPLAINED", "version")]
+
+
+def test_the_invocation_claim_names_the_cases_model_only(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    run = "hub-offline-variable/annotation-minimal"
+    said = {
+        "source": "command line",
+        "kind": "config",
+        "location": "target",
+        "asserter": "sbom-author",
+        "basis": "declared",
+    }
+    head = {(MODEL, "statement.field", "name"): json.dumps(said)}
+    assert classes(remote_sweep, {}, head, run) == [("invocation-claim", "name")]
+    other = {("ai_AIPackage other/model", "statement.field", "name"): json.dumps(said)}
+    assert classes(remote_sweep, {}, other, run) == [("UNEXPLAINED", "name")]
+    # A case that types no Hub id names no model.
+    assert classes(remote_sweep, {}, head, "hub-x/annotation-minimal") == [
+        ("UNEXPLAINED", "name")
+    ]
