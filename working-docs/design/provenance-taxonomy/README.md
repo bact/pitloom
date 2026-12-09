@@ -285,6 +285,7 @@ mapping targets; none is written into an SBOM.
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
+| `Eligibility-Rule` | the rule by which a candidate was shut out before any selection (`not-comparable`); JSON key `eligibility_rule`; on a candidate `Rule` and `Reason` are the claim's own (ruled 2026-12-09, step 8 Q13-b: A; ruled, not built) | (new) |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
 
 A one-line key is the JSON key with `_` written as `-` and each word
