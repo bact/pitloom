@@ -53,6 +53,8 @@ OMITTED = "transparent-omitted"
 KEPT = "kept-at-minimal"
 LOCATION = "download-location"
 STATEMENT = "statement-added"
+HUB_SETTINGS = "hub-settings"
+RENAMED = "key-renamed"
 #: Each class -> the ruling or the plan row it rests on.
 RULINGS = {
     CLAIM_FORM: "step 6 plan, PR 6.2 examples (a), (b), (d), (e) and (j): each "
@@ -64,8 +66,7 @@ RULINGS = {
     '"Later rulings of 2026-12-09" (follow-up R4 of PR 701: "drop for now")',
     OUTCOME: "step 6 plan, PR 6.2 examples (g) and (i), with Q4 A "
     "(`address-refused`) and Q5 B (`over-hub-fetch-limit`)",
-    RUN_RECORD: "step 6 Q5 B (`hub_fetch_limit`), plan example (g) "
-    "(`hub_timeout`) and Q9 (`asked`)",
+    RUN_RECORD: "step 6 Q9 (`asked`); the Hub's settings are :data:`HUB_SETTINGS`",
     SINGULAR: 'step 5 "Names are singular" (`extra_lists.hf.*` is `extra_list.hf.*`)',
     INVOCATION: 'owner ruling "D" of 2026-12-09, which supersedes step 6 Q1 B '
     "(a value taken from the invocation gets a claim): built for the `name` of "
@@ -83,6 +84,15 @@ RULINGS = {
     "download location is the URL of the file fetched)",
     STATEMENT: "follows from the classes above: a fields statement the base "
     "did not write holds the entries they explain",
+    HUB_SETTINGS: 'owner, 2026-12-09, "A: only Hub runs" '
+    "(wiring-step-6/rulings-after-build.md, section "
+    '"The Hub\'s settings in the run record"): '
+    "`hub_fetch_limit` (`fixed`) and `hub_timeout` (the limit in force) in a "
+    "run that asks the Hub, and in no other",
+    RENAMED: 'step 5 "Names are singular" (owner, 2026-12-09), the shared keys '
+    "of GitHub PR 717 (`core/model_keys.py`), which the Hub route writes since "
+    "PR 715 merged it: `datasets` is `dataset`, `hyperparameters.<key>` is "
+    "`hyperparameter.<key>`, each claim of the base entry's source",
 }
 CLASSES = (UNEXPLAINED, *RULINGS)
 
@@ -140,11 +150,48 @@ DROPPED_FIELDS = {
     ),
     "dataset_DatasetPackage": ("keywords",),
 }
-#: The run record's new keys, by its map.
+#: The run record's new keys, by its map (the Hub's settings: their own
+#: class, :data:`HUB_SETTINGS`).
 RUN_RECORD_KEYS = {
-    "run.setting": ("hub_fetch_limit", "hub_timeout"),
     "run.asked": ("target", "version"),
 }
+#: The map of the run record's settings.
+RUN_SETTING_MAP = "run.setting"
+#: The default socket time limit, as the run record writes it.
+DEFAULT_HUB_TIMEOUT = "30"
+
+
+def hub_setting(name: str, timeout: str | None) -> str | None:
+    """The value a run that asks the Hub with the socket time limit
+    *timeout* (``""``: the default; ``None``: not a Hub run) writes for
+    the setting *name*; ``None`` where it writes none."""
+    if timeout is None:
+        return None
+    if name == "hub_fetch_limit":
+        return "fixed"
+    if name == "hub_timeout":
+        return f"{float(timeout or DEFAULT_HUB_TIMEOUT):g} s"
+    return None
+
+
+#: A key the Hub route writes singular since PR 717's shared keys, by its
+#: element type: the base's key (or key prefix) -> the head's.
+RENAMED_KEYS = {"ai_AIPackage": {"datasets": "dataset"}}
+RENAMED_PREFIXES = {"ai_AIPackage": {"hyperparameters.": "hyperparameter."}}
+
+
+def renamed_key(element_type: str, fld: str) -> str | None:
+    """The head's key of the base key *fld* on an element of
+    *element_type*, where PR 717's singular keys renamed it; else ``None``."""
+    found = RENAMED_KEYS.get(element_type, {}).get(fld)
+    if found is not None:
+        return found
+    for old, new in RENAMED_PREFIXES.get(element_type, {}).items():
+        if fld.startswith(old):
+            return new + fld[len(old) :]
+    return None
+
+
 #: The claim of a value taken from the command line, every facet of it.
 INVOCATION_CLAIM = {
     "source": "command line",

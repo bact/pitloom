@@ -176,7 +176,9 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `claim-form` | step 6 plan, PR 6.2 examples (a), (b), (d), (e), (j) | a base entry of today's form is gone and the same element holds a new claim under the same key (`release_version` under `version`) whose kind, source label and JSON pointer are the ones the base entry's source maps to (the table `SOURCES`: card, repository file, Hub API, PyPI JSON API; a pointer is the row's or lies below it, never a text that holds it; a description has no location, step 6 Q2 A) and that states an asserter and a basis; each head claim stands for one base entry; or a claim changed in place in its label and pointer only | the values of asserter and basis, method, technique, rule, note, container |
 | `dropped-by-ruling` | step 4 Q8 point 2, plan example (j); for the PyPI `project_url` with step 6 Q6 C; a Hub dataset's `keywords`: step 6 `questions.md`, "Later rulings of 2026-12-09" (on the branch of GitHub PR 715; follow-up R4 of `pr-701-follow-ups.md`) | a base entry of `project_url`, `sha256`, `sha256_declared`, `release_status`, `wheel_tags` or `compatible_wheels_skipped` on a `software_Package`, or of `keywords` on a `dataset_DatasetPackage`, the head writing no entry of that key on the element | that the SBOM holds no such value elsewhere (not checked) |
 | `source-outcome` | step 6 plan, PR 6.2 examples (g), (i); Q4 A, Q5 B | a head `source_outcome` item or `Source outcome/1: ` comment line with a source, a kind, `failed` or `refused`, and a reason | that the reason fits the failure |
-| `run-record` | step 6 Q5 B, plan example (g), Q9 | a head key `setting.hub_fetch_limit`, `setting.hub_timeout`, `asked.target` or `asked.version` the base lacks | the value |
+| `run-record` | step 6 Q9 | a head key `asked.target` or `asked.version` the base lacks | the value |
+| `hub-settings` | owner, 2026-12-09, "A: only Hub runs" (`wiring-step-6/rulings-after-build.md`) | a head `setting.hub_fetch_limit` (`fixed`) or `setting.hub_timeout` the base lacks, on a run of a Hub case only, `hub_timeout` the limit that run had (`0.5 s` for `hub-timeout`, else `30 s`); a Hub run that lost them, a non-Hub run that gained them, another value: unexplained | nothing more |
+| `key-renamed` | step 5 "Names are singular", the shared keys of GitHub PR 717 (`core/model_keys.py`) | on an `ai_AIPackage`, a base entry of `datasets` or `hyperparameters.<key>` and a head claim of the same source under `dataset` or `hyperparameter.<key>`, held as `claim-form` holds it; or, in a comment at `full`, left out as `transparent-omitted` leaves it out | as `claim-form` |
 | `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for a part under `extra_list.hf.<key>`, each of the source the reader gives that part (the table `PARTS`, from `_hub_part_claims.py` of PR 715) and stating an asserter and a basis; in a comment or at `minimal` every part of the head's `annotation-full` run that the head lacks is transparent (a registry part, kept at `minimal` by step 6 Q7 A, may not be missing) | that every part has one |
 | `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B), as PR 715 builds it (`core/invocation.py`, called only by `_hub_claims.name_entry`) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, on the `ai_AIPackage` named by the id its Hub case types (`HUB_TARGETS`), in place of the base's `Source: Hugging Face Hub \| Field: model_id` entry or where the base wrote no `name` entry, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
 | `refusal` | step 6 Q9 as PR 715 builds it (`asked.target` holds at most 2,048 characters); the invisible-character refusal is on no ruling page | a head `ERROR:` line with `[pypi-url-invalid]` that says the address holds an invisible or control character or is longer than 2048 characters; a base `ERROR:` line it replaces, which has the refusal's code, its URL, or names (`PYPI=`) the project of the PyPI page that URL is; an exit status or a missing SBOM that changed with it | every other refusal (they are the same on both trees) |
@@ -361,6 +363,43 @@ changed class under the stricter rules. A dataset's
 already dropped it), so its new `dropped-by-ruling` row counts none here.
 Runs that end with a status other than 0, and the differences by input,
 are as in run (b).
+
+### (f) `main` against GitHub PR 715, after the merge of PR 717 and PR 724
+
+2026-12-09, macOS 26.6, Python 3.10.19, `huggingface_hub` 2.5.0, git
+2.56.1, `--jobs 4`, each tree a `git archive` copy of `src`; the driver
+also sets the limit where the head holds it (`core/run_settings.py`).
+Control, base against base (`--same-tree`), `main`
+5392714f: 36 inputs, 144 runs for each tree, **0 differences**, exit 0.
+Base `main` 5392714f, head d49d5ce0 (PR 715 after both merges): 36
+inputs, 144 runs for each tree, 2,226 differences, **0 unexplained**, no
+input lost, exit 0. Run once.
+
+| Class | Count |
+| --- | --- |
+| `UNEXPLAINED` | 0 |
+| `claim-form` | 728 |
+| `dropped-by-ruling` | 160 |
+| `source-outcome` | 32 |
+| `run-record` | 12 |
+| `hub-settings` | 176 |
+| `key-singular` | 28 |
+| `key-renamed` | 148 |
+| `invocation-claim` | 36 |
+| `refusal` | 16 |
+| `table-part` | 422 |
+| `transparent-omitted` | 76 |
+| `kept-at-minimal` | 310 |
+| `download-location` | 32 |
+| `statement-added` | 50 |
+
+Against run (e): the Hub settings left the run record of every non-Hub
+run (they were 268 `run-record` differences there; here 176 on Hub runs
+only, and 12 `asked` keys); `hub-timeout` writes `0.5 s`; the Hub
+route's `datasets` and `hyperparameters.<key>` are `dataset` and
+`hyperparameter.<key>` (`key-renamed`, which takes what `claim-form` and
+`transparent-omitted` took before). Items 1 and 2 below are settled by
+the ruling "A: only Hub runs" and the fix of the limit in force.
 
 ### Seen in runs (b) and (e), not fixed here
 

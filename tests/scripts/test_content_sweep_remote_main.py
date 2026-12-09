@@ -283,6 +283,7 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # pylint: disable=import-outside-toplevel
+    from pitloom.core import run_settings
     from pitloom.extract.remote import (
         _http_fetch,
         huggingface_dataset,
@@ -297,9 +298,7 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
         (_http_fetch, "ALLOWED_SCHEMES"),
         (pypi_url, "API_BASE"),
         (pypi_url, "FILE_HOSTS"),
-        (_http_fetch, "SOCKET_TIMEOUT_SECONDS"),
-        (huggingface_fetch, "SOCKET_TIMEOUT_SECONDS"),
-        (huggingface_dataset, "SOCKET_TIMEOUT_SECONDS"),
+        (run_settings, "SOCKET_TIMEOUT_SECONDS"),
     ):
         monkeypatch.setattr(module, name, getattr(module, name))
     monkeypatch.setattr(sys, "argv", list(sys.argv))
@@ -322,9 +321,11 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
         assert pypi_url.FILE_HOSTS == frozenset({servers.base.split("//")[1]})
     assert code == 0
     assert _http_fetch.ALLOWED_SCHEMES == frozenset({"http", "https"})
-    assert _http_fetch.SOCKET_TIMEOUT_SECONDS == 7.5
-    for module in (huggingface_fetch, huggingface_dataset):
-        assert getattr(module, "SOCKET_TIMEOUT_SECONDS") == 7.5  # noqa: B009
+    # This tree holds the limit in one place; the modules that held it in
+    # an earlier tree get none.
+    assert run_settings.SOCKET_TIMEOUT_SECONDS == 7.5
+    for module in (_http_fetch, huggingface_fetch, huggingface_dataset):
+        assert not hasattr(module, "SOCKET_TIMEOUT_SECONDS")
     assert os.environ["SOURCE_DATE_EPOCH"] == "1767225600"
     assert (tmp_path / "config.toml").read_bytes() == (
         b'[tool.pitloom.provenance]\nformat = "comment"\ndetail = "minimal"\n'
@@ -343,10 +344,11 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
     # With no time limit given the constants stay as they are; a module
     # of a tree that has no such constant gets none.
     driver.point_at("http://127.0.0.1:9", "")
-    assert _http_fetch.SOCKET_TIMEOUT_SECONDS == 7.5
-    monkeypatch.delattr(huggingface_dataset, "SOCKET_TIMEOUT_SECONDS")
+    assert run_settings.SOCKET_TIMEOUT_SECONDS == 7.5
+    monkeypatch.setattr(_http_fetch, "SOCKET_TIMEOUT_SECONDS", 7.5, raising=False)
     driver.point_at("http://127.0.0.1:9", "2")
-    assert _http_fetch.SOCKET_TIMEOUT_SECONDS == 2.0
+    assert run_settings.SOCKET_TIMEOUT_SECONDS == 2.0
+    assert _http_fetch.SOCKET_TIMEOUT_SECONDS == 2.0  # an earlier tree's place
     assert not hasattr(huggingface_dataset, "SOCKET_TIMEOUT_SECONDS")
 
 
