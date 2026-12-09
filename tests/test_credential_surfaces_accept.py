@@ -101,7 +101,9 @@ def test_every_provenance_statement_stays_json(
     credentialed: bool, tmp_path: Path
 ) -> None:
     """The strip once read ``"}}`` of a statement's JSON as part of a direct
-    reference's URL and cut it: the check never rewrites a value."""
+    reference's URL and cut it: the check never rewrites a value. Every
+    statement still parses; the URL itself is written nowhere now (PR
+    #721, Q-e: no entry holds a dependency's requirement text)."""
     dep = DEP if credentialed else "foo @ https://h.example/x.whl"
     proj = tmp_path / "p"
     proj.mkdir()
@@ -119,7 +121,8 @@ def test_every_provenance_statement_stays_json(
         for e in graph
         if e.get("contentType") == "application/json"
     ]
-    assert any(dep in json.dumps(note) for note in notes)
+    assert notes
+    assert "h.example" not in out.read_text(encoding="utf-8")
 
 
 def test_embed_wheel_sbom_embeds_an_accepted_file_unchanged(

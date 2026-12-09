@@ -103,7 +103,9 @@ def test_a_project_with_planted_secrets_is_written_in_a_real_process(
     tmp_path: Path, verbose: bool
 ) -> None:
     """Exit 0; stdout and stderr (also under ``-v``) hold no secret; each
-    value is named once, with its fingerprint; the SBOM is written."""
+    value is named once, with its fingerprint; the SBOM is written. The
+    Homepage is the one value written and named: the direct reference's
+    URL is written nowhere (PR #721, Q-e), so it is not named either."""
     proj = _project(tmp_path, HOME)
     args = ["generate", str(proj), "-o", str(tmp_path / "out.json")]
     done = run(tmp_path, *args, *(["-v"] if verbose else []))
@@ -111,8 +113,10 @@ def test_a_project_with_planted_secrets_is_written_in_a_real_process(
     assert done.returncode == 0, err
     assert not leaks(done.stdout.decode(), err)
     assert "ERROR: " not in err
-    assert err.count(f"[{WRITTEN}]") == len(set(_NAMED.findall(err))) >= 2
-    assert leaks((tmp_path / "out.json").read_text(encoding="utf-8"))
+    assert err.count(f"[{WRITTEN}]") == len(set(_NAMED.findall(err))) == 1
+    assert "e.example" in err and "h.example" not in err
+    sbom = (tmp_path / "out.json").read_text(encoding="utf-8")
+    assert leaks(sbom) and "h.example" not in sbom
 
 
 def _written(caplog: pytest.LogCaptureFixture) -> list[str]:
