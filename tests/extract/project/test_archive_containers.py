@@ -138,8 +138,12 @@ def test_wheel_container(tmp_path: Path, tag: str, expected: str) -> None:
 
 
 def test_a_renamed_wheel_gives_the_same_sbom(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Two runs are compared byte for byte: the clock must not stamp them.
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     first = generate_wheel_sbom(
         _wheel(tmp_path / "demo-1.0-py3-none-any.whl"), offline=True, provenance=_FULL
     )
