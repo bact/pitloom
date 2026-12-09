@@ -15,14 +15,27 @@ See also: [pull-requests.md](pull-requests.md) (the plan, row 6.2),
 [questions.md](questions.md) and
 [questions-9-to-11.md](questions-9-to-11.md) (the rulings).
 
-Status: built on the branch `remote-routes-claim-form`, not pushed, no
-pull request. "Before" is `origin/main` at c25f7dd1, read from its tests
+Status: built on the branch `remote-routes-claim-form-2`, not pushed, no
+pull request. "Before" is `origin/main` (c25f7dd1, then c78dca4d after
+the merge), read from its tests
 (`git show origin/main:tests/extract/remote/test_hub_route_claims.py`,
 `tests/assemble/test_generate_pypi_provenance.py`); "after" is the
 literal of the tests named in each section, which run the real reader
 over mocks of the Hub's answers and over the loopback fake index
 (`tests/_fake_pypi_server.py`). No real host was asked; the sweep of
 PR 6.0 does not exist, so no corpus was run through both trees.
+
+One comparison was run through both trees (2026-12-09, c78dca4d's `src`
+as a `git archive` copy on `PYTHONPATH`, the same test helpers): the
+Hub model of `test_hub_route_claims.py` (`_patch_hf_calls`, three
+datasets) in five cases (as served; a model the Hub knows by another id;
+no API answer; no `sha`; licence `other`), every entry key of the model
+and of each dataset at `full` and after `filter_high_signal`
+(`minimal`). A key counts as kept when it, or a part of it
+(`extra_data.<key>`), is written after. Lost: only the model's `name`
+with no API answer (Q1 B, below). At `minimal` nothing was lost: the
+model kept 2 entries before and 6 to 16 after; a looked-up dataset 1
+before and 3 after.
 
 ## Hugging Face Hub: a model
 
@@ -37,7 +50,7 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 
 | Entry | Before (`Field:`) | After |
 | --- | --- | --- |
-| `name` | `model_id` | `API \| Location: #/id \| HUB`, only when the Hub's answer states that id; else no entry (Q1 B) |
+| `name` | `model_id` | `API \| Location: #/id \| HUB` when the Hub's answer states that id; under another id (a moved model) today's entry; with no answer no entry (Q1 B) |
 | `description` | `model card` | `CARD \| REPO \| Asserter: originator \| Method: parsed \| Technique: first-paragraph \| Basis: declared`, and `\| Change: cut` over 500 characters |
 | `type_of_model` | `config.json (model_type)` | `Source: config.json \| Kind: repository \| Location: #/model_type \| REPO \| ORIG` |
 | `architecture` | `config.json (architectures)` | the same, `#/architectures/0` |
@@ -51,7 +64,7 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 | `version` | `model_info sha` | `API \| Location: #/sha \| ORIG \| Rule: default-branch` |
 | `release_time` | `model_info last_modified` | `API \| Location: #/lastModified \| HUB` |
 | parameter count | claim form already (`Location: model_info safetensors.total`) | `API \| Location: #/safetensors/total` (or `#/gguf/total`) `\| Asserter: other-party \| Basis: detected` |
-| `extra_data` | `hub API / model card / tokenizer_config.json` (one entry for the table) | one entry per part, `extra_data.hf.<key>`, each its source's claim; none for `hf.url` |
+| `extra_data` | `hub API / model card / tokenizer_config.json` (one entry for the table) | today's one entry for the table, kept (it stands for `hf.url` and the licence parts), and one entry per other part, `extra_data.hf.<key>`, each its source's claim |
 | `extra_lists` | `model card YAML (language / tags) / model_info tags (arxiv:*)` | one entry per part, `extra_lists.hf.<key>` |
 
 With no `sha` in the Hub's answer every `CARD` and file claim ends
@@ -103,9 +116,16 @@ the URL of the file fetched (Q6 C).
 
 ## Unchanged entries
 
-- Every licence entry of the Hub route (`license`, the detection forms,
-  and today's one `extra_data` entry, kept beside the parts only when the
-  table holds `hf.license_name` or `hf.license_raw`): step 7 owns them.
+- Every licence entry of the Hub route (`license`, the detection forms):
+  step 7 owns them.
+- Today's one `extra_data` entry, beside the parts: it is the only entry
+  of `hf.url` (whose run-record default needs `identifier-composition`,
+  not registered) and of the licence parts. A Hub model always holds
+  `hf.url`, so every Hub model keeps it.
+- A model's `name` when the Hub answers under another id (a moved model):
+  `Source: Hugging Face Hub | Field: model_id`, as before. Q1 B names the
+  case with an answer (`#/id`) and the case with none (no entry), not
+  this one.
 - The Git URL route: it writes no entry of its own (0 before, 0 after);
   the readers it hands the checkout to are other steps'. Its commit and
   ref are PR 6.3.
@@ -116,19 +136,26 @@ the URL of the file fetched (Q6 C).
 
 ## Inputs that lost every record
 
-By design, each from a ruling or the plan; none found by a sweep, since
-none was run:
+None lost its last record without a dated owner ruling; each entry
+dropped:
 
-- A model's `name` when the Hub did not answer, or answers with another
-  id: the old `Field: model_id` entry is gone (Q1 B).
-- `extra_data.hf.url`: it was under the table's one entry; it has none
-  (the planned run-record default for composed values is not built,
-  below).
-- The six PyPI entries above, and the yank reason: the SBOM no longer
-  holds those values at all (plan row 6.2; format gap FG-15).
-- At `minimal`, plain reads of the card and of a JSON file (Q7 A).
-  Whether `main` kept today's strings for them at `minimal` was not
-  measured.
+- A model's `name` when the Hub did not answer: Q1, ruled B (owner,
+  2026-12-09): "when it did not, the id as typed is the user's input,
+  with no entry" ([questions.md](questions.md)). Seen in the comparison
+  above.
+- The six PyPI entries above (`project_url`, `sha256`,
+  `sha256_declared`, `release_status`, `wheel_tags`,
+  `compatible_wheels_skipped`), and with `release_status` the yank
+  reason: step 4, Q8 point 2 (owner, 2026-12-08, final): "entries for
+  values the SBOM does not hold are dropped at the output change ... The
+  rule, for every area: an entry is about a value the SBOM holds"
+  ([../wiring-step-4/questions.md](../wiring-step-4/questions.md)); this
+  step's plan applies it to these six ([git-and-pypi.md](git-and-pypi.md)).
+  Not compared through both trees: read from the tests of each tree.
+- At `minimal`: none. Plain reads of the card and of a JSON file were
+  dropped before too (the label `Hugging Face Hub` was transparent) and
+  are dropped after (kinds `card`, `repository`, Q7 A); the comparison
+  above found no key kept before and dropped after.
 
 ## Left in today's form or not built, and why
 
@@ -136,8 +163,8 @@ The rule was: use the registered words, never invent one.
 
 | Item of the plan | State | Why |
 | --- | --- | --- |
-| Run-record defaults for `download_url` and `extra_data.hf.url` (Q11 A) | not built | the technique `identifier-composition` is not ruled; so no second default exists and the checks P5 to P8 of step 9 Q8 are not triggered (`_run_record.py` writes `verified_using` alone) |
-| Setting `hub_access` (Q4 A) | not built | its value needs `huggingface_hub` read on every run; the address-refused outcome is written without it |
+| Run-record defaults for `download_url` and `extra_data.hf.url` (Q11 A) | not built; `hf.url` keeps today's table entry | the technique `identifier-composition` is not registered (proposed, [default-lookup.md](../default-lookup.md), section 6); so no second default exists and the checks P5 to P8 of step 9 Q8 are not triggered (`_run_record.py` writes `verified_using` alone; `_run_record_check.py`, `_DEFAULT_FIELDS`, accepts it alone) |
+| Setting `hub_access` (Q4 A) | not built | written in every SBOM as the other settings are, its value would follow `HF_HUB_OFFLINE` and `HF_ENDPOINT` on a run that never asks the Hub; whether it is written only on a Hub run is not ruled; the address-refused outcome is written without it |
 | A card with malformed front matter, a JSON file that does not parse, an API answer of the wrong shape, a field cut under a reader limit | `WARNING:` only | needs `source-malformed`, `partial`, `over-reader-field-limit`, `reader_field_limit`: not registered |
 | A file past a time limit | `WARNING:` only | the error does not tell the 30 s socket limit from the whole-download one; `hub_file_timeout` is not ruled |
 | A file over the cap of `max-download-bytes`, too many redirects, a copy not saved | `WARNING:` only | no setting or reason registered (`download_size`) |
@@ -152,6 +179,21 @@ the merged document's own record by its id
 (`_run_record_merge.RunReach.own`); two records of one namespace were
 ordered by id alone, which the new settings exposed
 (`tests/core/test_fragments_merge_ids.py`).
+
+## Owner questions
+
+1. The run-record defaults of Q11 need the technique
+   `identifier-composition`. A: register it (the facets of
+   [default-lookup.md](../default-lookup.md), section 6) and build both
+   defaults, with the checks P5 to P8 of step 9; B: an entry on each
+   element instead (Q11's B, not chosen). Pick: A. Until then `hf.url`
+   keeps today's table entry.
+2. A model's `name` when the Hub answers under another id (a moved
+   model). A: no entry, the id as typed being the user's input, as with
+   no answer; B: today's entry, as built; C: the API's claim at `#/id`
+   with a `Note` that the name written is the id given. Pick: A.
+3. `hub_access` (Q4 A): A: in every run record; B: only in a run that
+   asks the Hub. Pick: B.
 
 ## For PR 6.3
 

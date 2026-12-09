@@ -70,9 +70,9 @@ carry another address and are not read as Pitloom's by this version.
 
 A `fields/2` statement has two maps. `field` holds the claim record of a
 [content fact](#content-facts-the-claim-form) (a parameter count, an array
-length, an archive's member count, a hash or size of a dataset, a digest
-read from a PyPI URL); `legacy` holds every other entry (name, licence,
-version and so on) in the form above. A model file Pitloom did not read
+length, an archive's member count, a hash or size of a dataset, an entry
+of the Hub or PyPI URL routes); `legacy` holds every other entry (name,
+licence, version and so on) in the form above. A source that gave nothing
 adds a list, `source_outcome` ([source outcomes](metadata-provenance-source-outcomes.md)).
 A map or list with nothing in it is left out. A content fact reads, for
 example:
@@ -180,8 +180,9 @@ A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
 hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
-Every entry of the Hugging Face Hub route but its licence entries, and the
-[download record](#the-download-record-a-file-read-from-a-pypi-url) of a file
+Every entry of the Hugging Face Hub route but its licence entries, the one
+`extra_data` entry for the whole table and the name of a model the Hub
+knows by another id, and the [download record](#the-download-record-a-file-read-from-a-pypi-url) of a file
 read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. Both say the same
@@ -420,10 +421,8 @@ version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Ass
   (measured, and checked against the one PyPI declares: a mismatch is
   refused), a pre-release or yanked status, a wheel's tags and the count of
   wheels passed over are in no element, so have no entry (gap FG-15).
-  The run's `INFO:` lines say which release was read when the URL named
-  none, that a file read is yanked, and which wheel was picked among several
-  ([Messages](pypi-urls.md#messages)); a pre-release shows in its PEP 440
-  version.
+  The run's `INFO:` lines say which release and wheel were read and a
+  yank ([Messages](pypi-urls.md#messages)).
 - When the URL spelled the version differently from PyPI (`1.0` for
   `1.0.0`), [the run record](#the-run-record) keeps what was asked for:
   `"asked": {"target": "<the URL without query and fragment>", "version": "1.0"}`.

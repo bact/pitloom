@@ -19,7 +19,9 @@ commit, says so (``Rule: default-branch``, :attr:`HubRepo.unpinned`); read
 at the commit the Hub states, it says nothing of the revision: the
 commit's own claim does.
 
-:func:`hub_entry` writes a claim as its entry in the claim form.
+:func:`hub_entry` writes a claim as its entry in the claim form;
+:func:`todays_entry` writes an entry no claim of a registered word can
+state yet in today's form.
 
 See also: :mod:`pitloom.extract.remote._hub_part_claims` (the parts of
 ``extra_data`` and ``extra_lists``), :mod:`pitloom.core.legacy_entry` (the
@@ -28,10 +30,12 @@ printer) and :mod:`pitloom.extract.remote.huggingface_field` (the writers).
 
 from __future__ import annotations
 
-from typing import Final, NamedTuple
+from collections.abc import Mapping
+from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
     "CARD_FILE",
@@ -44,10 +48,15 @@ __all__ = [
     "card_claim",
     "file_claim",
     "hub_entry",
+    "name_claim",
+    "name_entry",
     "owner_claim",
     "tag_claim",
+    "todays_entry",
 ]
 
+#: The one label of every Hub entry in today's form.
+_TODAYS_LABEL: Final = "Hugging Face Hub"
 #: The label of the Hub's API answer (``model_info()``, ``dataset_info()``).
 HUB_API: Final = "Hugging Face Hub API"
 #: The card of a repository.
@@ -186,3 +195,35 @@ def hub_entry(claim: cm.Claim) -> cm.ClaimText:
             :func:`pitloom.core.legacy_entry.claim_entry`.
     """
     return claim_entry(claim)
+
+
+def todays_entry(where: str) -> str:
+    """The entry in today's form of a value read from the Hub at *where*
+    (``Source: Hugging Face Hub | Field: <where>``), for a value whose claim
+    needs a word the claim model does not register yet."""
+    return provenance_segment(provenance_source(_TODAYS_LABEL), "Field", where)
+
+
+def name_claim(model_id: str, hub_info: Mapping[str, Any]) -> cm.Claim | None:
+    """The claim of a model's name *model_id*: the Hub's own spelling when
+    its API answer names the repository so (``#/id``); ``None`` for the
+    target as the user gave it (the Hub did not answer, or answered with
+    another id for a model it has moved)."""
+    if hub_info.get("id") != model_id:
+        return None
+    return api_claim("name", "#/id", cm.OTHER_PARTY)
+
+
+def name_entry(model_id: str, hub_info: Mapping[str, Any]) -> str | None:
+    """The entry of a model's name *model_id*: the claim of
+    :func:`name_claim`; for a model the Hub answered for under another id
+    (one it has moved), today's entry, as no ruling says what that case
+    writes; ``None`` when the Hub stated no id: the id as typed is the
+    user's input."""
+    named = name_claim(model_id, hub_info)
+    if named is not None:
+        return hub_entry(named)
+    stated = hub_info.get("id")
+    if isinstance(stated, str) and stated:
+        return todays_entry("model_id")
+    return None

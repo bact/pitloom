@@ -30,11 +30,13 @@ the naming ruling
 makes them singular at each output change.
 
 Status (2026-12-09): PR 6.1, the conversion that changes no output, is
-built and not merged: every writing site of the Hub route and of the
-acquisition record builds a typed claim and prints today's string
-([pull-requests.md](pull-requests.md#built-in-pr-61): what each claim
-carries, what is deferred, the proof). Not built: PR 6.0 (the sweep's
-offline drivers), PR 6.2 and PR 6.3. The plan below was read and run at
+merged (GitHub PR 701): every writing site of the Hub route and of the
+acquisition record builds a typed claim
+([pull-requests.md](pull-requests.md#built-in-pr-61)). PR 6.2, the
+output change, is built in part on a branch, not merged; what it writes,
+what it leaves in today's form and why, the before and after and the
+owner questions: [claim-form-report.md](claim-form-report.md). Not
+built: PR 6.0 (the sweep's offline drivers) and PR 6.3. The plan below was read and run at
 `main` 5b267982 (the merge of PR 687), before any file under `src/`,
 `tests/`, `docs/`, `skills/` or `scripts/` was changed. Line numbers and
 counts are of that commit; check them again before use.

@@ -10,11 +10,12 @@ Each part has one source (the API answer, the card, the tokenizer's file),
 so each has its own claim and its own entry, under ``extra_data.<key>`` or
 ``extra_lists.<key>``.
 
-Parts with no claim here: ``hf.url``, which Pitloom composes from the id,
-and ``hf.license_name`` and ``hf.license_raw``, whose claims are the
-licence's; while the licence entries keep today's form, a table that holds
-one of the two keeps today's one entry for the table beside its parts'
-(:func:`licence_parts_entry`).
+Parts with no claim here: ``hf.url``, which Pitloom composes from the id
+(its run-record default needs a technique not registered yet), and
+``hf.license_name`` and ``hf.license_raw``, whose claims are the licence's
+(their entries keep today's form). A table that holds one of the three
+keeps today's one entry for the table beside its parts'
+(:func:`unclaimed_parts_entry`).
 
 See also: :mod:`pitloom.extract.remote._hub_claims` (the claims of one
 source each) and :mod:`pitloom.extract.remote.huggingface_field` (the
@@ -28,7 +29,6 @@ from collections.abc import Iterable, Mapping
 from typing import Final
 
 from pitloom.core import claim as cm
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.remote._hub_claims import (
     TOKENIZER_CONFIG_FILE,
     HubRepo,
@@ -36,13 +36,14 @@ from pitloom.extract.remote._hub_claims import (
     card_claim,
     file_claim,
     tag_claim,
+    todays_entry,
 )
 
 __all__ = [
     "EXTRA_DATA",
     "extra_data_claims",
     "extra_lists_claims",
-    "licence_parts_entry",
+    "unclaimed_parts_entry",
 ]
 
 #: The field of the ``extra_data`` table, and the prefix of its parts'.
@@ -67,8 +68,9 @@ _TOKENIZER_PARTS: Final[Mapping[str, str]] = {
     "hf.tokenizer_class": "#/tokenizer_class",
     "hf.tokenizer_max_length": "#/model_max_length",
 }
-#: The parts whose claims are the licence's, written with the licence.
-_LICENCE_PARTS: Final = frozenset({"hf.license_name", "hf.license_raw"})
+#: The parts with no claim of their own: the URL Pitloom composes, and the
+#: parts whose claims are the licence's, written with the licence.
+_UNCLAIMED_PARTS: Final = frozenset({"hf.url", "hf.license_name", "hf.license_raw"})
 
 #: The lists the card's front matter states: where, and what was taken.
 _CARD_LISTS: Final[Mapping[str, tuple[str, str | None]]] = {
@@ -102,16 +104,12 @@ def extra_data_claims(
     return claims
 
 
-def licence_parts_entry(keys: Iterable[str]) -> str | None:
+def unclaimed_parts_entry(keys: Iterable[str]) -> str | None:
     """Today's one entry of the ``extra_data`` table, when *keys* (its
-    parts held) name a part whose claim is the licence's; else ``None``."""
-    if _LICENCE_PARTS.isdisjoint(keys):
+    parts held) name a part with no claim of its own; else ``None``."""
+    if _UNCLAIMED_PARTS.isdisjoint(keys):
         return None
-    return provenance_segment(
-        provenance_source("Hugging Face Hub"),
-        "Field",
-        "hub API / model card / tokenizer_config.json",
-    )
+    return todays_entry("hub API / model card / tokenizer_config.json")
 
 
 def extra_lists_claims(keys: Iterable[str], repo: HubRepo) -> list[cm.Claim]:

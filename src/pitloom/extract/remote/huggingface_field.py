@@ -35,10 +35,10 @@ from pitloom.extract.remote._hub_claims import (
     CONFIG_FILE,
     GENERATION_CONFIG_FILE,
     HubRepo,
-    api_claim,
     card_claim,
     file_claim,
     hub_entry,
+    name_claim,
     tag_claim,
 )
 from pitloom.extract.remote._hub_domain_tags import DOMAIN_TAGS as _DOMAIN_TAGS
@@ -46,7 +46,7 @@ from pitloom.extract.remote._hub_part_claims import (
     EXTRA_DATA,
     extra_data_claims,
     extra_lists_claims,
-    licence_parts_entry,
+    unclaimed_parts_entry,
 )
 
 # config.json keys that map directly to SPDX AI hyperparameters
@@ -361,16 +361,6 @@ def _populate_tokenizer_info(
         extra_data["hf.tokenizer_max_length"] = int(max_len)
 
 
-def name_claim(model_id: str, hub_info: Mapping[str, Any]) -> cm.Claim | None:
-    """The claim of a model's name *model_id*: the Hub's own spelling when
-    its API answer names the repository so (``#/id``); ``None`` for the
-    target as the user gave it (the Hub did not answer, or answered with
-    another id for a model it has moved), which has no entry."""
-    if hub_info.get("id") != model_id:
-        return None
-    return api_claim("name", "#/id", cm.OTHER_PARTY)
-
-
 def _repeated_parts(
     extra_data: Mapping[str, Any],
     card_data: Mapping[str, Any],
@@ -409,7 +399,8 @@ def _build_extra_data(
     has its own claim and entry
     (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`),
     but ``hf.url``, which Pitloom composes, and the licence's parts, kept
-    under today's one entry for the table."""
+    under today's one entry for the table
+    (:func:`~pitloom.extract.remote._hub_part_claims.unclaimed_parts_entry`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     # The parts that repeat a field of the model, each with its claim.
@@ -444,7 +435,7 @@ def _build_extra_data(
     for claim in shared.values():
         if claim.field != "name":
             provenance[claim.field] = hub_entry(claim)
-    table = licence_parts_entry(extra_data)
+    table = unclaimed_parts_entry(extra_data)
     if table is not None:
         provenance[EXTRA_DATA] = table
     for part in extra_data_claims(extra_data, shared, repo):

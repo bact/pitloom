@@ -84,7 +84,7 @@ from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
-from pitloom.extract.remote._hub_claims import HubRepo, hub_entry
+from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.extract.remote._hub_url import (
@@ -114,7 +114,6 @@ from pitloom.extract.remote.huggingface_field import (
     _parse_config_data,
     _parse_info_tags,
     _resolve_base_model_id,
-    name_claim,
 )
 from pitloom.extract.remote.huggingface_hub_info import (
     hub_producer_and_count,
@@ -226,11 +225,11 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # branch (_fetch_all_hf_data).
     repo = HubRepo(hf_url, unpinned=not hub_info.get("sha"))
     provenance: dict[str, str] = {}
-    # The name is the Hub's when its answer spells the id so; else the
-    # target as given, which has no entry.
-    named = name_claim(model_id, hub_info)
+    # The name is the Hub's when its answer spells the id so; the target as
+    # given has no entry, but under a moved model's other id (name_entry).
+    named = name_entry(model_id, hub_info)
     if named is not None:
-        provenance["name"] = hub_entry(named)
+        provenance["name"] = named
     description = _extract_description(hf_data, provenance, repo)
     license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(

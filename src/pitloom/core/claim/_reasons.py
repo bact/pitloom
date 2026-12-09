@@ -90,8 +90,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_ACCESS_DENIED: "denied",
         REASON_TOOL_INCOMPATIBLE: "not-able",
         REASON_OVER_HUB_TIMEOUT: "limit",
-        # Read as the classes of their nearest reasons; the owner has not
-        # ruled either (reason.md).
+        # The owner's classes of 2026-12-09 (not yet in reason.md).
         REASON_OVER_HUB_FETCH_LIMIT: "limit",
         REASON_ADDRESS_REFUSED: "policy",
     }

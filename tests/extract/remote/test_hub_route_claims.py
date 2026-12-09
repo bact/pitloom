@@ -52,6 +52,9 @@ def _file(name: str, pointer: str) -> str:
     )
 
 
+_TABLE = (
+    "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
+)
 _CARD_DATA = _make_card_data(
     tags=["text-classification", "demo"],
     language=["en"],
@@ -94,6 +97,7 @@ _MODEL: dict[str, str] = {
     "base_model": _card("#/base_model/0"),
     "base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
     "doi": _API + "#/tags/1" + _TAG_SAYS,
+    "extra_data": _TABLE,
     "extra_data.hf.model_id": _API + "#/id" + _HUB_SAYS,
     "extra_data.hf.author": _API + "#/author" + _HUB_SAYS,
     "extra_data.hf.sha": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
@@ -140,7 +144,7 @@ def test_each_model_entry_is_its_claim() -> None:
     assert provenance == _MODEL
     assert list(provenance) == list(_MODEL)
     for field, entry in provenance.items():
-        if field == "license":
+        if field in ("license", "extra_data"):
             assert not isinstance(entry, cm.ClaimText)
             continue
         assert isinstance(entry, cm.ClaimText), field
@@ -149,14 +153,17 @@ def test_each_model_entry_is_its_claim() -> None:
         assert not cm.claim_problems(parsed.claim), field
 
 
-def test_a_composed_part_and_the_table_have_no_entry() -> None:
+def test_a_composed_part_keeps_todays_table_entry() -> None:
     """Each part of the two tables held has its own entry, but ``hf.url``,
-    which Pitloom composes; the table itself has none."""
+    which Pitloom composes: its run-record default needs a technique not
+    registered, so today's one entry of the ``extra_data`` table stays;
+    ``extra_lists`` has none."""
     meta = _read()
     held = {f"extra_data.{key}" for key in meta.extra_data}
     held |= {f"extra_lists.{key}" for key in meta.extra_lists}
     assert held - set(meta.provenance) == {"extra_data.hf.url"}
-    assert not {"extra_data", "extra_lists"} & set(meta.provenance)
+    assert meta.provenance["extra_data"] == _TABLE
+    assert "extra_lists" not in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -210,7 +217,11 @@ def test_each_dataset_entry_is_its_claim() -> None:
     ("changes", "field", "entry"),
     [
         ({"hub_info": {"author": "acme"}}, "name", None),
-        ({"hub_info": {**_INFO, "id": "other/name"}}, "name", None),
+        (
+            {"hub_info": {**_INFO, "id": "other/name"}},
+            "name",
+            "Source: Hugging Face Hub | Field: model_id",
+        ),
         ({"hub_info": {"author": "acme"}}, "extra_data.hf.model_id", None),
         (
             {"hub_info": {"id": "acme/model"}},
@@ -264,10 +275,10 @@ def test_each_dataset_entry_is_its_claim() -> None:
 def test_an_entry_follows_where_the_value_came_from(
     changes: dict[str, Any], field: str, entry: str | None
 ) -> None:
-    """The id the user typed has no entry (the Hub did not answer, or names
-    the model otherwise); a base model stated alone; the DOI tag kept; a
-    domain from the pipeline tag, the task tags or both; a field its source
-    does not state has no entry."""
+    """The id the user typed has no entry when the Hub did not answer;
+    under a moved model's other id it keeps today's entry; a base model
+    stated alone; the DOI tag kept; a domain from the pipeline tag, the task
+    tags or both; a field its source does not state has no entry."""
     assert _read(**changes).provenance.get(field) == entry
 
 
@@ -334,7 +345,7 @@ def test_files_read_at_the_default_branch_say_so() -> None:
     meta = _read(hub_info=info, datasets=datasets)
     rule = " | Rule: default-branch"
     for field, entry in meta.provenance.items():
-        if field != "license":
+        if field not in ("license", "extra_data"):
             assert (rule in entry) == ("Kind: registry" not in entry), field
     assert rule in meta.provenance["type_of_model"]
     assert "version" not in meta.provenance

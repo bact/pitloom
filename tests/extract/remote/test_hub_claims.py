@@ -25,15 +25,16 @@ from pitloom.extract.remote._hub_claims import (
     card_claim,
     file_claim,
     hub_entry,
+    name_claim,
+    name_entry,
     owner_claim,
     tag_claim,
 )
 from pitloom.extract.remote._hub_part_claims import (
     extra_data_claims,
     extra_lists_claims,
-    licence_parts_entry,
+    unclaimed_parts_entry,
 )
-from pitloom.extract.remote.huggingface_field import name_claim
 
 _URL = "https://huggingface.co/o/m"
 _REPO = HubRepo(_URL)
@@ -202,6 +203,35 @@ def test_the_name_has_a_claim_only_when_the_hub_states_it(
         return
     assert claim is not None
     assert hub_entry(claim) == _API + "#/id | Asserter: other-party | Basis: declared"
+    assert name_entry(model_id, info) == hub_entry(claim)
+
+
+_TODAYS_NAME = "Source: Hugging Face Hub | Field: model_id"
+
+
+@pytest.mark.parametrize(
+    ("info", "entry"),
+    [
+        ({"id": "o/m"}, _API + "#/id | Asserter: other-party | Basis: declared"),
+        ({"id": "other/m"}, _TODAYS_NAME),
+        ({"id": "O/M"}, _TODAYS_NAME),
+        ({"id": ""}, None),
+        ({"id": None}, None),
+        ({"id": 7}, None),
+        ({"author": "o"}, None),
+        ({}, None),
+    ],
+    ids=["same", "moved", "other-case", "empty", "none", "not-text", "no-id", "absent"],
+)
+def test_a_moved_models_name_keeps_todays_entry(
+    info: dict[str, object], entry: str | None
+) -> None:
+    """A model the Hub answered for under another id keeps today's entry
+    (no ruling says what it writes); an answer stating no id, or none, is
+    the id as typed, with no entry."""
+    found = name_entry("o/m", info)
+    assert found == entry
+    assert isinstance(found, cm.ClaimText) == (info == {"id": "o/m"})
 
 
 def test_each_part_of_extra_data_has_its_sources_claim() -> None:
@@ -255,15 +285,16 @@ def test_each_part_of_extra_lists_has_its_sources_claim() -> None:
     ("keys", "kept"),
     [
         ([], False),
-        (["hf.url", "hf.sha"], False),
+        (["hf.sha", "hf.author"], False),
+        (["hf.url", "hf.sha"], True),
         (["hf.license_name"], True),
         (["hf.sha", "hf.license_raw"], True),
     ],
 )
-def test_todays_table_entry_only_beside_a_licence_part(
+def test_todays_table_entry_only_beside_an_unclaimed_part(
     keys: list[str], kept: bool
 ) -> None:
-    entry = licence_parts_entry(keys)
+    entry = unclaimed_parts_entry(keys)
     text = (
         "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
     )
