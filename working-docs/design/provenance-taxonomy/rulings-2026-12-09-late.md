@@ -139,3 +139,14 @@ proposed with A and not separately ruled.
 
 **Not decided.** Where exactly the outcome text goes (its own page or
 under `reason.md`).
+
+**Done so far (2026-12-09).** [summary.md](summary.md) and
+[talk-outline.md](talk-outline.md) show `Reason` as the sixth facet.
+**Still to do**, after the open pull requests that edit these pages
+merge (README.md: PR 715; basis.md: PR 721; reason.md: PRs 715 and
+721): the README facet table gains the `Reason` row and its Basis row
+says "6, closed"; the README keys table splits `Basis, Reason`; the
+reason part of `basis.md` ("Reason codes") points to `reason.md`; the
+section "Outcome of a source" moves out of `basis.md`, with a stub that
+keeps the anchor `basis.md#outcome-of-a-source` (about 20 links in this
+folder use it).
