@@ -1,0 +1,191 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The classes of the remote-route sweep (``scripts/content_sweep
+--remote``) that are not about one entry: a source outcome, the run
+record, the download location, the output of a refused run, a statement
+the base did not write; and what a finding holds.
+
+See also: ``test_content_sweep_remote_classify.py`` (the entries).
+"""
+
+import json
+from types import ModuleType
+
+import pytest
+
+from tests._remote_sweep_seed import (
+    DATA,
+    MODEL,
+    OUTCOME,
+    REFUSED,
+    URL,
+    WHEEL,
+    api_json,
+    classes,
+    legacy_json,
+)
+
+pytestmark = pytest.mark.platform
+
+
+def test_a_source_outcome_in_both_formats(remote_sweep: dict[str, ModuleType]) -> None:
+    head = {
+        (MODEL, "statement.source_outcome", OUTCOME): "present",
+        (MODEL, "comment.line", f"Source outcome/1: {OUTCOME}"): "present",
+    }
+    assert classes(remote_sweep, {}, head) == [
+        ("source-outcome", "comment.line"),
+        ("source-outcome", "statement.source_outcome"),
+    ]
+    # One lost, one with no reason, another comment line: unexplained.
+    assert classes(remote_sweep, head, {}) == [
+        ("UNEXPLAINED", "comment.line"),
+        ("UNEXPLAINED", "statement.source_outcome"),
+    ]
+    odd = {
+        (MODEL, "statement.source_outcome", "Source: x | Kind: card"): "present",
+        (MODEL, "statement.source_outcome", OUTCOME.replace("failed", "ok")): "present",
+        (MODEL, "comment.line", "Another line"): "present",
+    }
+    assert {cls for cls, _ in classes(remote_sweep, {}, odd)} == {"UNEXPLAINED"}
+
+
+def test_the_run_records_new_keys(remote_sweep: dict[str, ModuleType]) -> None:
+    head = {
+        ("run", "run.setting", "hub_fetch_limit"): "fixed",
+        ("run", "run.setting", "hub_timeout"): "30 s",
+        ("run", "run.asked", "target"): "https://pypi.org/project/Demo/",
+        ("run", "run.asked", "version"): "1.0",
+    }
+    found = classes(remote_sweep, {}, head)
+    assert found == sorted(("run-record", key[2]) for key in head)
+    # A key of another map, an unknown key, a key lost or changed.
+    odd = {
+        ("run", "run.setting", "target"): "x",
+        ("run", "run.default", "hub_timeout"): "x",
+        ("run", "run.setting", "hub_access"): "offline",
+    }
+    assert {cls for cls, _ in classes(remote_sweep, {}, odd)} == {"UNEXPLAINED"}
+    changed = {("run", "run.setting", "hub_timeout"): "1 s"}
+    assert classes(remote_sweep, head, {**head, **changed}) == [
+        ("UNEXPLAINED", "hub_timeout")
+    ]
+    assert len(classes(remote_sweep, head, {})) == 4
+    assert {cls for cls, _ in classes(remote_sweep, head, {})} == {"UNEXPLAINED"}
+
+
+def test_the_download_location_is_the_file_fetched(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    entry = json.dumps({"file": "f.whl", "source": "PyPI", "value": URL})
+    base = {(WHEEL, "statement.legacy", "download_location"): entry}
+    prop = (WHEEL, "prop", "software_downloadLocation")
+    head = {**base, prop: URL}
+    found = classes(remote_sweep, base, head)
+    assert found == [("download-location", "software_downloadLocation")]
+    # Another URL, another property, no base entry, an element gone.
+    assert classes(remote_sweep, base, {**base, prop: URL + "x"}) == [
+        ("UNEXPLAINED", "software_downloadLocation")
+    ]
+    other = (WHEEL, "prop", "software_homePage")
+    assert classes(remote_sweep, base, {**base, other: URL}) == [
+        ("UNEXPLAINED", "software_homePage")
+    ]
+    assert classes(remote_sweep, {}, {prop: URL}) == [
+        ("UNEXPLAINED", "software_downloadLocation")
+    ]
+    assert classes(remote_sweep, {(WHEEL, "element", ""): "present"}, {}) == [
+        ("UNEXPLAINED", "element")
+    ]
+
+
+def test_a_new_refusal_and_what_it_replaces(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    said = (
+        "ERROR: loom wheel: URL=x: 'a' is not a valid project name [pypi-url-invalid]"
+    )
+    base = {
+        ("stderr", "line", said): "present",
+        ("stderr", "line", "INFO: asked"): "present",
+        ("stdout", "line", "SBOM=x"): "present",
+        ("exit", "status", ""): "0",
+        ("sbom", "written", ""): "yes",
+    }
+    head = {
+        ("stderr", "line", REFUSED): "present",
+        ("exit", "status", ""): "1",
+        ("sbom", "written", ""): "no",
+    }
+    found = classes(remote_sweep, base, head)
+    assert sorted(found) == [
+        ("UNEXPLAINED", "line"),
+        ("UNEXPLAINED", "line"),
+        ("refusal", "line"),
+        ("refusal", "line"),
+        ("refusal", "status"),
+        ("refusal", "written"),
+    ]
+    # With no refusal on the head nothing of the output is explained.
+    plain = {key: value for key, value in head.items() if key[0] != "stderr"}
+    assert {cls for cls, _ in classes(remote_sweep, base, plain)} == {"UNEXPLAINED"}
+    # A refusal that still writes an SBOM, or still exits 0, does not
+    # explain the status.
+    for key, value in ((("sbom", "written", ""), "yes"), (("exit", "status", ""), "0")):
+        still = classes(remote_sweep, base, {**head, key: value})
+        assert ("refusal", "status") not in still
+        assert ("refusal", "written") not in still
+
+
+def test_a_statement_the_base_did_not_write(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    header = {
+        (MODEL, "statement", "kind"): "fields",
+        (f"Annotation of {MODEL}", "prop", "type"): "Annotation",
+    }
+    entry = {(MODEL, "statement.field", "version"): api_json("#/sha")}
+    run = "case/annotation-minimal"
+    found = classes(remote_sweep, {}, {**header, **entry}, run, entry)
+    assert found == [
+        ("kept-at-minimal", "version"),
+        ("statement-added", "kind"),
+        ("statement-added", "type"),
+    ]
+    # With no explained entry, of another element, or lost: unexplained.
+    assert {cls for cls, _ in classes(remote_sweep, {}, header, run)} == {"UNEXPLAINED"}
+    elsewhere = {(DATA, "statement.field", "version"): api_json("#/sha")}
+    found = classes(remote_sweep, {}, {**header, **elsewhere}, run)
+    assert ("statement-added", "kind") not in found
+    assert {cls for cls, _ in classes(remote_sweep, header, {}, run)} == {"UNEXPLAINED"}
+
+
+def test_a_finding_holds_both_texts_and_the_place(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    base = {(MODEL, "statement.legacy", "name"): legacy_json("model_id")}
+    head = {(MODEL, "statement.field", "name #2"): api_json("#/id")}
+    (finding,) = remote_sweep["_cs_remote_classify"].classify_run(
+        "hub-full/annotation-full", (base, head), None
+    )
+    assert finding.run == "hub-full/annotation-full"
+    assert finding.detail.startswith(f"{MODEL} | statement.legacy: ")
+    assert finding.base == base[(MODEL, "statement.legacy", "name")]
+    assert finding.head == api_json("#/id")
+    line = {("stderr", "line", "WARNING: new"): "present"}
+    (finding,) = remote_sweep["_cs_remote_classify"].classify_run(
+        "r/c", ({}, line), None
+    )
+    assert (finding.field, finding.base, finding.head) == ("line", "-", "WARNING: new")
+
+
+def test_entry_count_counts_both_forms(remote_sweep: dict[str, ModuleType]) -> None:
+    records = {
+        (MODEL, "statement.legacy", "a"): "x",
+        (MODEL, "comment.v2", "b"): "x",
+        (MODEL, "prop", "name"): "x",
+        ("run", "run.setting", "c"): "x",
+    }
+    assert remote_sweep["_cs_remote_classify"].entry_count(records) == 2
