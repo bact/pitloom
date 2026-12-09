@@ -8,20 +8,22 @@ recorded -- the one rule for every producer of
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts`.
 
 See also: :mod:`pitloom.extract.project._installed_reconcile` (static vs
-in-tree installed metadata) and
-:mod:`pitloom.extract.project._setuptools_options` (``setup.py`` vs
-``setup.cfg``).
+in-tree installed metadata),
+:mod:`pitloom.extract.project._setuptools_conflicts` (``setup.py`` vs
+``setup.cfg``) and :mod:`pitloom.core.field_conflict` (what is held for a
+conflict).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import Any
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.field_conflict import FieldConflict, with_conflict
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.project import ConflictCandidate, ProjectMetadata
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import classify_license, is_weak_licence
 from pitloom.extract.lock.common import is_same_version
 from pitloom.logging_config import one_line
@@ -90,14 +92,11 @@ def values_agree(field_name: str, a: str | None, b: str | None) -> bool:
     return _FIELD_COMPARATORS[field_name](a or "", b or "")
 
 
-def add_conflict(
-    metadata: ProjectMetadata, key: str, candidates: Sequence[ConflictCandidate]
-) -> None:
-    """Record *candidates* under *key* in *metadata*'s ``field_conflicts``,
-    after any already recorded there, each once. The list is rebuilt, never
-    extended in place: a shallow copy of the metadata may share it."""
-    recorded = list(metadata.field_conflicts.get(key, []))
-    for candidate in candidates:
-        if candidate not in recorded:
-            recorded.append(candidate)
-    metadata.field_conflicts[key] = recorded
+def add_conflict(metadata: ProjectMetadata, key: str, conflict: FieldConflict) -> None:
+    """Record *conflict* under *key* in *metadata*'s ``field_conflicts``,
+    after any already recorded there
+    (:func:`~pitloom.core.field_conflict.with_conflict`). The tuple held is
+    replaced, never changed in place: a shallow copy of the metadata may
+    share it."""
+    held = metadata.field_conflicts.get(key, ())
+    metadata.field_conflicts[key] = with_conflict(held, conflict)

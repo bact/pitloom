@@ -140,16 +140,16 @@ def claim_of_text(text: str) -> dict[str, Any]:
     return out
 
 
-def transparent(claim: Any) -> bool:
+def transparent(claim: Any, kinds: tuple[str, ...] = _TRANSPARENT_KINDS) -> bool:
     """Whether *claim* is a transparent-manifest claim: a manifest or
-    build-backend file the originator declares, read with no method or
-    technique, change or superseded value, not from the ``classifiers``
-    (the claims the ``minimal`` rule drops; a field stays while one of its
-    claims is not transparent)."""
+    build-backend file (a source of one of *kinds*) the originator
+    declares, read with no method or technique, change or superseded
+    value, not from the ``classifiers`` (the claims the ``minimal`` rule
+    drops; a field stays while one of its claims is not transparent)."""
     if not isinstance(claim, dict):
         return False
     return (
-        claim.get("kind") in _TRANSPARENT_KINDS
+        claim.get("kind") in kinds
         and claim.get("asserter") == "originator"
         and claim.get("basis") == "declared"
         and not any(key in claim for key in _HOW)

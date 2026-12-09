@@ -30,22 +30,19 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
-The before and after proof of PR 6.2 is the fixture comparison of
-[claim-form-report.md](claim-form-report.md) and the offline remote
-sweep of GitHub PR 724 (PR 6.0's drivers, built by another session, not
-merged when this was written), which its session ran on PR 715: 36
-inputs, 2,306 differences, 0 unexplained, 0 inputs lost. A mutation pass
-of the claim builders killed 57 mutants of 57
+Built so far: PR 6.1 (merged, GitHub PR 701) and PR 6.0: the sweep's
+remote-route mode (`python scripts/content_sweep --remote`), its corpus
+of 36 cases on loopback servers, its classes and its runs are in
+[remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md)
+(the baseline note: `main` against `main`, no difference; and `main`
+against the branch of GitHub PR 715). PR 701 holds no part of PR 6.0;
+the capture that stood in for the sweep in its proof is not in the
+repository. PR 6.2 is GitHub PR 715 (in review): what it holds, what it
+leaves in today's form or unbuilt and why, and the before and after of
+every entry are in [claim-form-report.md](claim-form-report.md); its
+proof is that page's fixture comparison and the sweep above. A mutation
+pass of its claim builders killed 57 mutants of 57
 ([pr-701-follow-ups.md](pr-701-follow-ups.md), C1).
-
-Built so far: PR 6.1 (merged, GitHub PR 701) and, on the branch
-`remote-routes-claim-form-2` (not pushed), most of PR 6.2: what it
-holds, what it leaves in today's form or unbuilt and why, and the before
-and after of every entry are in [claim-form-report.md](claim-form-report.md).
-Neither holds any part of PR 6.0: no sweep driver and no baseline note,
-and `scripts/content_sweep` is unchanged (its `PROV_OWN_DIGEST_KEYS`
-names two entries 6.2 no longer writes). The capture that stood in for
-the sweep in the proof of 6.1 is not in the repository.
 
 ## PR 6.1: the conversion that changes no output
 
@@ -65,8 +62,11 @@ builds its claims in `provenance_acquisition.py`. No technique, reason or
 rule was registered: `tag-prefix` and `first-paragraph` wait for PR 6.2,
 as "Also in 6.2" below says. What each claim carries, what is deferred
 and the proof: [Built in PR 6.1](#built-in-pr-61), at the end of this
-section. PR 6.0 (the sweep's offline drivers) is not built; the proof
-below was run without it.
+section. PR 6.0 (the sweep's offline drivers) was built after; the
+proof below was run without it, and run again with it across the merge
+of PR 701
+([remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md),
+run (c)).
 
 Each writer builds a `Claim` and prints today's string from it. Order,
 smallest risk first:
@@ -184,8 +184,8 @@ with `-o pythonpath=`):
   per tree, 90 pairs, 0 differences.
 - No provenance golden file changed.
 - Not run: Windows and macOS, any test marked `network`, and the sweep
-  drivers of PR 6.0, which are not built (the capture above stands in
-  for them and is not in the repository).
+  drivers of PR 6.0, which were not built then (the capture above stood
+  in for them and is not in the repository).
 
 ## PR 6.2: the output change
 

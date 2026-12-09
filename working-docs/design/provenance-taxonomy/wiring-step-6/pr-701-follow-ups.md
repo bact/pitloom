@@ -42,7 +42,7 @@ Evidence levels: **run** (a command was run and its result read),
 
 | # | What | Where | Evidence | Pick |
 |---|---|---|---|---|
-| W1 | PR 6.0 is not built: no offline sweep driver for the Hub, PyPI or Git routes, no baseline note. The capture harness and the scratch Hub driver that proved PR 701 were never in the repository | `scripts/content_sweep` (unchanged) | run (the harness ran; it is lost with its session) | build it first: the output change needs a repeatable before and after |
+| ~~W1~~ | ~~PR 6.0 is not built: no offline sweep driver for the Hub, PyPI or Git routes, no baseline note.~~ Built: `python scripts/content_sweep --remote`, with its corpus, classes and runs in [remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md). The capture harness and the scratch Hub driver that proved PR 701 were never in the repository and are not rebuilt | `scripts/content_sweep/_cs_remote_*.py` | run (`main` against `main`: 36 inputs, 144 runs, no difference) | done |
 | W2 | `Rule: default-branch` is on the API claim of the revision only; card and file claims take no rule and their callers are not told whether the Hub stated a `sha` (Q9) | `src/pitloom/extract/remote/_hub_claims.py:109`, `:140` | read | pass the rule down from where `sha` is read |
 | W3 | A dataset element's own claim per index (`#/datasets/<index>`) is not built: the string passes through a module shared with the local card and GGUF | `src/pitloom/core/hub_dataset_id.py:102` | read | convert with the other readers that share it |
 | W4 | `Change: cut` is not carried: the reader does not say that it cut a description | `src/pitloom/extract/remote/_card_description.py:99` | read | return the fact from `card_description` |
@@ -54,7 +54,7 @@ Evidence levels: **run** (a command was run and its result read),
 |---|---|---|---|---|
 | C1 | Mutation testing was not run on the claim builders. Line and branch coverage is 100%, which does not show that each facet assertion fails on a wrong facet | `src/pitloom/extract/remote/_hub_claims.py`, `_hub_part_claims.py`; `src/pitloom/assemble/spdx3/provenance_acquisition.py` | not run | run it before the output change merges |
 | C2 | No independent review: PR 701 merged with no review on GitHub and no fresh-context read of the diff | GitHub PR 701 | run (the PR's reviews were listed: none) | one fresh read against [claims.md](claims.md) |
-| C3 | The before and after proof (1,152 records, 0 differences) and the per-file coverage were run on the first commit only, not on the second ("Refuse an empty table in joint_entry; require the repository"). CI was green on it on every OS, full suite | GitHub PR 701 | run for CI; not run for the proof | covered once W1 exists |
+| C3 | The before and after proof (1,152 records, 0 differences) and the per-file coverage were run on the first commit only, not on the second ("Refuse an empty table in joint_entry; require the repository"). CI was green on it on every OS, full suite | GitHub PR 701 | run for CI; not run for the proof | covered in part: the remote-route sweep across the merge of PR 701 (`main` aca98a36 before it against d6accf72, which holds both commits) differs in nothing on 36 inputs, 144 runs ([remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md), run (c)). That is the sweep's own corpus, not the 1,152 records of the lost harness, and the per-file coverage was not run again on the second commit |
 | C4 | The pointers `#/lastModified` and `#/createdAt` are not checked against a real Hub answer | `src/pitloom/extract/remote/_hub_part_claims.py:48`, `:49`; `src/pitloom/extract/remote/huggingface_hub_info.py:121` | inferred | one `network` run of the gpt2 case |
 | C5 | The manual CLI checks were not run for PR 701 (they can build fixture projects, which the brief forbade) | `scripts/manual_cli_checks` | not run | run the `extract` and `assemble` sets |
 | C6 | The plan names `tests/assemble/test_generator_model_enrichment.py`; no file of that name exists | [pull-requests.md](pull-requests.md), lines 137 and 374 | run (the file was looked for) | name the real file or drop the mention |
@@ -97,5 +97,5 @@ is in [deferred-state.md](deferred-state.md).
 
 ## Order proposed
 
-W1 first, then the rulings R1 to R7, then W2 to W5 with the output
-change; C1 and C2 before that change merges.
+W1 first (done), then the rulings R1 to R7, then W2 to W5 with the
+output change; C1 and C2 before that change merges.
