@@ -320,7 +320,7 @@
         "note": {"type": "string"},
         "package": {"type": "string"},
         "reason": {
-          "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "outside-project", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused"],
+          "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "outside-project", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported"],
           "type": "string"
         },
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
@@ -397,6 +397,8 @@
         },
         "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
+        "reader_field_limit": {"pattern": "^(?:fixed)$", "type": "string"},
+        "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
       },
       "required": [],
