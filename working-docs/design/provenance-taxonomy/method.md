@@ -157,7 +157,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `derived` | `environment-inspection` | a value read from an installed environment (ruled 2026-12-09, step 5; in place of the proposed `installed-version`; class from the step 5 claims page) | the note `Version resolved: Build-time environment (importlib.metadata)` |
-| `derived` | `dependency-tree` | edges taken from a resolver's tree output (ruled 2026-12-09, step 5; class from the step 5 claims page) | (none) |
+| `matched` | `installed-requirement-match` | a requirement in installed metadata matched to an installed package (RULED 2026-12-09, owner "B"; class `matched`, basis `detected`, `Tool: pipdeptree <version>`: the builder's pick, [wiring-step-5/output-change-rulings.md](wiring-step-5/output-change-rulings.md)) | (none: no edge entry before) |
 | `synthesized` | `bundled-library` | a library found vendored inside another package (ruled 2026-12-09, step 5; class from the step 5 claims page) | the note `Phantom dependency bundled in distribution artifact` |
 | `synthesized` | `template-composition` | text built from values by a fixed template (ruled 2026-12-09, step 5; in place of the proposed `reference-sentence`; class from the step 5 claims page) | the note `Fetched from AUTHORS at <url>` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
@@ -165,6 +165,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
+
+Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm). Ruled and not registered: `library-file-suffix` (`matched`, "an element recognised as a native library by its file name suffix", owner "A"): the facets ruled for its site (`sbom-tool`, `matched`, `inferred`, no `Tool`) break checks R3 and R9, an owner question in [wiring-step-5/output-change-rulings.md](wiring-step-5/output-change-rulings.md).
 
 Old values that need no technique, because another facet already says it:
 

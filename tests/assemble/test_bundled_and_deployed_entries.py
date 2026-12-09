@@ -47,6 +47,17 @@ def test_a_library_is_vendored_only_in_a_vendoring_directory(
     assert [dep.vendored for dep in found] == [vendored]
 
 
+def test_a_vendoring_directory_alone_finds_no_library() -> None:
+    """The three legs: a vendoring directory alone finds nothing (a
+    library is told by its suffix first); a suffix alone is a library with
+    no ``bundled-library`` edge; both give the edge (the directory wins)."""
+    path = "s4demo.libs/README.txt"
+    assert in_vendor_directory(path)
+    assert not find_phantom_dependencies(
+        [ProjectFile(physical_path=path, distribution_path=path)]
+    )
+
+
 def test_a_vendored_library_is_a_bundled_library() -> None:
     entries = bundled_library_entries(
         PhantomDependency("libfoo", "s4.libs/libfoo.so", vendored=True)
@@ -68,21 +79,27 @@ def test_a_library_found_by_its_suffix_keeps_the_note() -> None:
 
 
 def test_a_package_of_an_environment() -> None:
-    entries = package_entries("pyyaml", "6.0")
+    entries = package_entries("PyYAML", "pyyaml", "6.0", required=True)
     tool = pipdeptree_tool()
+    head = "Source: pipdeptree | Kind: environment | Package: pyyaml"
     assert entries == {
-        "name": "Source: pipdeptree | Kind: environment | Package: pyyaml"
-        f" | Asserter: originator | Tool: {tool} | Basis: declared",
-        "version": "Source: pipdeptree | Kind: environment | Package: pyyaml"
-        " | Asserter: sbom-tool | Method: derived"
+        "name": f"{head} | Asserter: originator | Tool: {tool}"
+        " | Basis: declared | Change: form",
+        "version": f"{head} | Asserter: sbom-tool | Method: derived"
         f" | Technique: environment-inspection | Tool: {tool} | Basis: measured",
+        "dependency": f"{head} | Asserter: sbom-tool | Method: matched"
+        f" | Technique: installed-requirement-match | Tool: {tool}"
+        " | Basis: detected",
     }
     for entry in entries.values():
         assert not cm.parse_claim_string(entry, field="x").problems
 
 
 def test_no_version_no_version_entry() -> None:
-    assert set(package_entries("x", "unknown")) == {"name"}
+    entries = package_entries("x", "x", "unknown", required=False)
+    assert set(entries) == {"name", "dependency"}
+    assert "Change" not in entries["name"]
+    assert "Technique" not in entries["dependency"]
 
 
 def test_the_tool_is_named_alone_without_its_version(

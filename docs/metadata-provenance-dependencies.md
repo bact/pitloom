@@ -77,8 +77,14 @@ the installed environment: `name` (`Source: pipdeptree`, `Kind:
 environment`, `Asserter: originator`, `Basis: declared`) and `version`
 (`Asserter: sbom-tool`, `Method: derived`, `Technique:
 environment-inspection`, `Basis: measured`), each with `Package: <name>`
-and `Tool: pipdeptree <version>`. The root's `dependency` entry keeps
-today's form.
+and `Tool: pipdeptree <version>`. The name is the distribution's own,
+written in its PEP 503 form (`PyYAML` is `pyyaml`): `Change: form` where
+the two differ. Each package's `dependency` says why it is listed: required
+by another package (pipdeptree matched a requirement of that package's
+metadata to it: `Method: matched`, `Technique:
+installed-requirement-match`, `Basis: detected`), else required by none, so
+listed under the root (`Method: derived`, `Basis: measured`, no
+technique); the root's `dependency` is that same finding.
 
 ## A bundled library
 

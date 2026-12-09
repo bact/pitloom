@@ -174,6 +174,7 @@ project file does not show) 12 of them fail.
 | a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | both are in the conflict part of the typed modules, which nothing wired reads yet: they go with the reading (PR 7.2) |
 | a claim per licence file for the copyright notices | PR 7.3 | one entry of joined names today: two claims are an output change |
 | the `file` table's facets printed (`project.license.file`) | PR 7.3 | today's entry names `project.license`, or the file read; the claim holds the ruled place |
+| `Tool` written `name==version`, not `name <version>` as `loom env` writes it: `core/installed_tool.py:19`, `extract/_licenseid_tool.py:81`, `extract/_license_resolve.py:224` | a step 7 follow-up | found in the review of PR #721 (step 5), not that PR's; one form for every `Tool` is an output change |
 
 ## Where the plan and the code differ
 

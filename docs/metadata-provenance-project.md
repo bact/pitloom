@@ -135,7 +135,7 @@ comment form is proposed, not settled):
 | `stand-in-name` | the name `unknown` of a wheel or sdist that states none |
 
 ```json
-{"kind": "fields", "legacy": {"dependency": {"source": "pipdeptree"}}, "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
+{"field": {"dependency": {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}}, "kind": "fields", "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
 ```
 
 A copyright text of `NOASSERTION` is the format's own word, written on

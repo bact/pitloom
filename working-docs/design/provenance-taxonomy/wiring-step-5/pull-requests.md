@@ -55,8 +55,10 @@ every D3 copy of D1 follows), D7 (`dependency_author_claim` in
 `split_claim` moved to `core/field_origin.py`, shared with
 `_setuptools_claims.py`. Left as planned: D2 to D6, D8, D10, every
 licence entry; H1 to H4 not built (row 5 left to 5.2). No technique
-registered: `installed-version` and `dependency-tree` are still
-proposed, so the claims carry none (as step 4 did for `call-keyword`).
+registered: ~~`installed-version` and `dependency-tree` are still
+proposed, so the claims carry none~~ (superseded 2026-12-09: 5.2
+writes `environment-inspection` and `installed-requirement-match`;
+`dependency-tree` is not registered).
 The proof, run: the offline CLI on the 73 inputs, scratch `s1`, `s1b`,
 `s2`, the wheel `s4` and `loom env`, both formats, `detail = "full"`,
 `SOURCE_DATE_EPOCH=1767225600`, on `main` (`de82e29d`) and this tree:
@@ -74,9 +76,9 @@ Facets deferred to 5.2, each needing an output change or a model change:
 | D1 | the note on the claim | printed from the form, as row 1 says; the claim holds it when the claim form is printed |
 | D7 | the header as location (`Author-email`, ...) | the reader returns pairs, not headers, and one pair can come from two headers (a location list: model change, as step 4's P9) |
 | D7, PyPI with no version | `Package: <name>==<release>`, `Rule: latest` | needs `info.version` read (left out of step 5) and prints new text |
-| D9 | label `pipdeptree`; `Package: <name>`; `Tool: pipdeptree <version>`; two claims (name; version `sbom-tool`, `measured`, `derived`, `installed-version`) | each prints a changed or new segment; pipdeptree's version is not read; one entry today; the technique is not registered. The 5.1 claim has the name's facets |
-| D9, R2, R3, the tree | the edge claim on each package, field `dependencies` (Q1, ruled A): `pipdeptree`, `environment`, `sbom-tool`, `measured`, `derived`, `dependency-tree` ([claims.md](claims.md), the D9 tree row) | no entry today on a package for the tree (a new entry is an output change); the technique is not registered |
-| D11 | technique `dependency-tree`; `Tool`; the claim's place | not registered; `Tool` is not printed and the version not read; by Q1 (ruled A) the tree claim sits on each dependency package, so the root's one entry moves at 5.2. In 5.1 `tree_claim` is printed on the root as today |
+| D9 | label `pipdeptree`; `Package: <name>`; `Tool: pipdeptree <version>`; two claims (name; version `sbom-tool`, `measured`, `derived`, ~~`installed-version`~~ `environment-inspection`) | each prints a changed or new segment; pipdeptree's version is not read; one entry today; the technique is not registered. The 5.1 claim has the name's facets |
+| D9, R2, R3, the tree | the edge claim on each package, field `dependencies` (Q1, ruled A): `pipdeptree`, `environment`, `sbom-tool`, ~~`measured`, `derived`, `dependency-tree`~~ `detected`, `matched`, `installed-requirement-match` (R-b, 2026-12-09) ([claims.md](claims.md), the D9 tree row) | no entry today on a package for the tree (a new entry is an output change); the technique is not registered |
+| D11 | technique ~~`dependency-tree`~~ none (R-b: plain `derived`, OPEN for step 9); `Tool`; the claim's place | not registered; `Tool` is not printed and the version not read; by Q1 (ruled A) the tree claim sits on each dependency package, so the root's one entry moves at 5.2. In 5.1 `tree_claim` is printed on the root as today |
 
 `claim_entry` prints `Package` after `File` and before `Field`
 (`tests/core/test_legacy_entry.py` pins it); no entry of today has both,
@@ -191,7 +193,7 @@ after   "version": {"source": "uv.lock", "kind": "lock-file", "package": "jinja2
 
 No `rule`: nothing else was read (Q2, ruled A).
 
-**(d) A version from the environment** (scratch `s1b`, `idna`):
+**(d) A version from the environment** (scratch `s1b`, `idna`; superseded 2026-12-09: the technique is `environment-inspection`, [output-change-examples.md](output-change-examples.md)):
 
 ```text
 before  "version": {"note": "Version resolved: Build-time environment (importlib.metadata)"}
@@ -240,14 +242,14 @@ after   "author": {"source": "deployed package metadata", "kind": "environment",
 The header that gave the authors is not in today's output; the reader
 knows it (`dependency_originator_pairs`) and has to pass it on.
 
-**(j) The attribution sentence, offline** (`real-world-extras/flit/etils-1.14.0`, `numpy`):
+**(j) The attribution sentence, offline** (`real-world-extras/flit/etils-1.14.0`, `numpy`; superseded 2026-12-09: R-c ruled C, a run-record default with `template-composition`, follow-up PR; today's form kept in 5.2):
 
 ```text
 before  "software_attributionText": {"note": "Fetched from AUTHORS at https://github.com/numpy/numpy"}
 after   "attribution_text": {"asserter": "sbom-tool", "method": "synthesized", "technique": "reference-sentence", "basis": "inferred"}   (Q8, ruled)
 ```
 
-**(k) A package of an environment** (`loom env`, `pipdeptree`):
+**(k) A package of an environment** (`loom env`, `pipdeptree`; superseded 2026-12-09: the technique is `environment-inspection`, plus a `dependency` claim (R-b), [output-change-examples.md](output-change-examples.md)):
 
 ```text
 before  "package": {"source": "pipdeptree (deployed environment)"}

@@ -43,7 +43,7 @@ _PAGE = {
         "copyright-lines",
         "url-path",
     ],
-    "matched": ["license-text", "content-type"],
+    "matched": ["license-text", "content-type", "installed-requirement-match"],
     "derived": [
         "content-hash",
         "file-stat",
@@ -55,7 +55,6 @@ _PAGE = {
         "caller-frame",
         "format-signature",
         "environment-inspection",
-        "dependency-tree",
     ],
     "synthesized": [
         "file-name-stem",

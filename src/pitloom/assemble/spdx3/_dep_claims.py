@@ -48,6 +48,7 @@ from pitloom.assemble.spdx3.deps_installed import (
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
@@ -55,23 +56,16 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 __all__ = [
     "DEPENDENCY",
     "dependency_entries",
-    "environment_version_claim",
     "is_lock_listing",
     "set_package_version",
 ]
 
-#: The field of how a package came to be listed (singular, ruled
-#: 2026-12-09).
-DEPENDENCY: Final = "dependency"
 #: The source kinds of a list a lock or pin file gives.
 _LOCK_KINDS: Final = frozenset({cm.KIND_LOCK_FILE, cm.KIND_PIN_FILE})
 #: The key of a lock record that holds its version.
 _LOCK_VERSION_KEY: Final = "version"
-#: Today's notes of a version from a lock of today's form, and from the
-#: environment.
+#: Today's note of a version from a lock of today's form.
 _LOCK_NOTE: Final = "Version resolved: Project lock file"
-#: The technique of a version read from an installed environment.
-_ENVIRONMENT_INSPECTION: Final = "environment-inspection"
 
 
 def _claims(entry: str) -> tuple[cm.Claim, ...] | None:
@@ -180,21 +174,6 @@ def _version(group: DependencyGroup, listing: str, lock_entry: str) -> str | Non
         return _lock_version(lock_entry, group.name, rule)
     return claims_entry(
         environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
-    )
-
-
-def environment_version_claim(package: str, label: str) -> cm.Claim:
-    """The claim that the version of *package* was read from the
-    environment *label* names (``installed metadata``, ``pipdeptree``):
-    ``sbom-tool``, ``measured``, ``derived``, ``environment-inspection``."""
-    return cm.Claim(
-        field="version",
-        source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
-        package=package,
-        asserter=cm.SBOM_TOOL,
-        method=cm.DERIVED,
-        technique=_ENVIRONMENT_INSPECTION,
-        basis=cm.MEASURED,
     )
 
 

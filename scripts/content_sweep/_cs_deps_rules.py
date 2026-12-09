@@ -71,12 +71,13 @@ SINGULAR = frozenset({"locked_dependencies", "dependencies"})
 #: found in a vendoring tool's directory (its name and edge).
 PACKAGE_PARTS = {
     "pipdeptree (deployed environment)": {
-        "name": ("pipdeptree", None),
-        "version": ("pipdeptree", "environment-inspection"),
+        "name": ("pipdeptree", (None,)),
+        "version": ("pipdeptree", ("environment-inspection",)),
+        "dependency": ("pipdeptree", (None, "installed-requirement-match")),
     },
     "Phantom dependency bundled in distribution artifact": {
-        "name": (None, "file-name-stem"),
-        "dependency": (None, "bundled-library"),
+        "name": (None, ("file-name-stem",)),
+        "dependency": (None, ("bundled-library",)),
     },
 }
 ENVIRONMENT_VERSION_NOTE = (
@@ -207,14 +208,14 @@ def package_split(
     parts = PACKAGE_PARTS.get(str(base.get("source") or base.get("note")))
     if parts is None:
         return False
-    for field, (label, technique) in parts.items():
+    for field, (label, techniques) in parts.items():
         claims = head.get(field) or []
         if len(claims) != 1 or not is_claim(claims[0]):
             return False
         claim = claims[0]
         if label is not None and claim.get("source") != label:
             return False
-        if claim.get("technique") != technique:
+        if claim.get("technique") not in techniques:
             return False
         if label is not None and claim.get("package") != package:
             return False

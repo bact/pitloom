@@ -19,7 +19,8 @@ Ruled (owner, 2026-12-09, word "A", then "will measurement help"): four
 words, each applied only where the code is measured to fit its definition:
 `environment-inspection` (a value read from an installed environment; in
 place of the proposed `installed-version`, **superseded**),
-`dependency-tree` (edges taken from a resolver's tree output),
+~~`dependency-tree` (edges taken from a resolver's tree output)~~
+(withdrawn by R-b below: not registered),
 `bundled-library` (a library found vendored inside another package),
 `template-composition` (text built from values by a fixed template; in place
 of the proposed `reference-sentence`, **superseded**). The method class of
@@ -40,19 +41,63 @@ Read in the code at the tree of the change; "run" where marked.
 | D10, a library found by its suffix alone | `extract/binary.py:37` (the fallback of `_is_phantom_binary`) | any `.so`, `.dylib` or `.dll` that is no extension module, anywhere in the wheel | as above (scratch `s5demo`, `pkg/libbar.so`) | `name` as above; the edge keeps today's `package` note | **no** for the edge: nothing shows the file was vendored (it may be the project's own library); the name (`file-name-stem`, registered) fits |
 | D8, the attribution sentence | `assemble/spdx3/deps_originator.py:279` to `:285` | two ways: online, the text of the fetched `AUTHORS` file (read, not composed); else the fixed sentence "Attribution: This package includes contributions from additional authors detailed in the {filename} file at {repo_url}." with the file name taken from the author field (`see X`) | `attribution_text: {"note": "Fetched from AUTHORS at https://github.com/numpy/numpy"}` (`extras-flit-etils-1.14.0`, `numpy`) | not converted | the composed sentence fits `template-composition`; not converted: [claims.md](claims.md) gives it no source, and the claim printer refuses a claim with no source; one entry today does not say which of the two ways was taken |
 
-Owner questions from the table, today's form kept:
+The three questions the table raised, RULED (owner, 2026-12-09):
 
-1. D11, R2, R3: `dependency-tree` names a resolver's tree; pipdeptree is a
-   report of installed metadata, and R3 is Pitloom's own computation.
-   Options: (a) a definition widened to "edges a tool reports from an
-   installed environment" (then R3 still needs its own word); (b) a new word
-   for each; (c) leave the tree in today's form. Pick: (a) for D11 and R2,
-   and R3 stated as `derived` from them with no technique of its own.
-2. D10 by suffix alone: options: (a) leave the note; (b) a word for "a
-   shared library found by its suffix in a package". Pick: (b).
-3. D8: options: (a) a claim with no source for a composed value (the
-   printer to allow it); (b) the author field as the source; (c) leave it.
-   Pick: (a), and split the two ways (fetched, composed) first.
+1. **RULED R-b** (owner, "B"; D11, R2, R3): a new technique
+   `installed-requirement-match`, "a requirement in installed metadata
+   matched to an installed package", with `Tool: pipdeptree <version>`;
+   `dependency-tree` is not registered (no site; owner to confirm). Built:
+   each package of `loom env` that another package requires carries a
+   `dependency` claim `Source: pipdeptree | Kind: environment | Package:
+   <name> | Asserter: sbom-tool | Method: matched | Technique:
+   installed-requirement-match | Tool: pipdeptree <version> | Basis:
+   detected`. **Class `matched`, basis `detected`, asserter `sbom-tool`**
+   (the builder's pick): pipdeptree states no edge; it pairs each name of a
+   distribution's `Requires-Dist` with an installed distribution, a match
+   of a text against a reference set (the installed packages), which is
+   `matched` by [../method.md](../method.md) (not `read`: no source holds
+   the edge as one value); `matched` is `sbom-tool`'s with basis
+   `detected` ([../method.md](../method.md), class table; a tool's report
+   Pitloom starts is Pitloom's own look, [../asserter.md](../asserter.md),
+   rule 3, and [../basis.md](../basis.md), rule 4). The checks hold it
+   (`Tool` named, R9). R3 (the root's edges, D11 the root's
+   `dependencies`): Pitloom's own finding of the packages no other
+   requires, written as a claim `sbom-tool`, plain `derived`, `measured`,
+   `Tool: pipdeptree <version>`, no technique; the same claim on each such
+   package's `dependency`. **OPEN for step 9**: a word for that finding.
+2. **RULED R-a** (owner, "A"; D10 by suffix alone): a new technique
+   `library-file-suffix` (`matched`), "an element recognised as a native
+   library by its file name suffix", basis `inferred`; the site writes a
+   `name` claim with it and no `dependency` claim; `bundled-library`
+   stays for `.libs/` and `.dylibs/` only. **Not built, OPEN**: the claim
+   ruled (`sbom-tool`, `matched`, `inferred`, no `Tool`) fails two checks:
+   R3 (`tool-basis-by-method`: `sbom-tool`'s `matched` takes `detected`)
+   and R9 (`tool-missing-matched`: a match names its matcher); the word is
+   not registered (no site writes it). Options: (a) `detected` and a
+   `Tool` (which tool: Pitloom's own suffix list has none); (b) class
+   `synthesized` (a proxy, `inferred`, no `Tool`: passes); (c) keep
+   today's form. Pick: (b). Kept meanwhile: the `name` claim
+   (`file-name-stem`) and the `package` note, which the ruled claim would
+   carry. The three legs, tested
+   (`tests/assemble/test_bundled_and_deployed_entries.py`): a vendoring
+   directory alone finds no library (the suffix is tested first); a suffix
+   alone gives the name and the note, no edge; both give the
+   `bundled-library` edge (the directory wins over the suffix-only leg).
+3. **RULED R-c** (owner, "measure. then decide between C and B"; C): the
+   composed sentence is a run-record default for `attribution_text`
+   (`sbom-tool`, `synthesized`, `template-composition`, `inferred`); a
+   fetched text gets its own read claim; a failed fetch is a source
+   outcome. Not built here: a follow-up PR; today's form kept;
+   `template-composition` stays registered.
+
+**A package name of `loom env`** (review item): the name written is the
+PEP 503 form of pipdeptree's `package_name`. Measured on the repository's
+environment: `package_name` equals the distribution's own metadata `Name`
+for 174 of 174 packages (`key` is pipdeptree's own normalised form,
+`ast-serialize` beside `ast_serialize`). The name claim stays `originator`,
+`declared`, and gains `Change: form` where the PEP 503 form differs from
+`package_name` ([../change.md](../change.md): package name, PEP 503,
+`form`; no `Written`). Tested with `A_b` written `a-b`.
 
 ## A credential in a dependency's direct URL (Q-e)
 
@@ -107,10 +152,11 @@ URL was written); a lock entry with such a source was never written.
 | Point | Finding | Done |
 | --- | --- | --- |
 | `explicit-pin` on the wrong claim | the rule came from the merged conflict of every string of a package | fixed: the rule is the standing string's (`DependencyGroup.standing`); tests for "only the range conflicts" and "only the pin conflicts" |
-| a pin's location | `project.dependencies`, no index of the item | kept: step 4 locates `project.authors` items by the list key with no index; the merged list (base and extras) has no item index to give. Owner question: an index form for a list item, pick `project.dependencies` as built |
-| a pin from a list of several files | no `version` entry, though the conflict record is written | kept: which file holds the string is not recorded per string (the claims name files, not strings). Owner question / later row: carry each string's file from the reader; pick that |
+| a pin's location | `project.dependencies`, no index of the item | kept: step 4 locates `project.authors` items by the list key with no index; the merged list (base and extras) has no item index to give. **OPEN**: an index form for a list item, pick `project.dependencies` as built |
+| a pin from a list of several files | no `version` entry, though the conflict record is written | kept: which file holds the string is not recorded per string (the claims name files, not strings). **OPEN**: carry each string's file from the reader; pick that |
 | a lock-only package's edge copies `Note: supersedes` | right: example (h) of [pull-requests.md](pull-requests.md) draws the note on that edge (Q1, ruled A) | kept |
-| a lock with no usable entry | writes `locked_dependency` and `partial` per entry | kept; owner question: `partial` / `failed` / `inconclusive`; Q7 says `partial` means "the source gave claims and not all of it was used": the list claim (empty) is still given. Pick `partial` |
-| `Foo.Bar` (VCS) and `foo-bar` (directory) | one outcome, by PEP 503 name | kept; Q7 says "the package in `Note`" and does not speak of two entries of one normalised name. Owner question; pick one per package |
+| a lock with no usable entry | writes `locked_dependency` and `partial` per entry | kept; **OPEN**: `partial` / `failed` / `inconclusive`; Q7 says `partial` means "the source gave claims and not all of it was used": the list claim (empty) is still given. Pick `partial` |
+| `Foo.Bar` (VCS) and `foo-bar` (directory) | one outcome, by PEP 503 name | kept; Q7 says "the package in `Note`" and does not speak of two entries of one normalised name. **OPEN**; pick one per package |
+| a pin whose environment marker is false | still beats the lock, as on `main` (not new here) | kept; **OPEN**: drop such a pin from the cascade; pick that |
 | what the sweep proves | see [../../../implementation/dependencies-sweep.md](../../../implementation/dependencies-sweep.md) | written there; the facets of each new version claim are held by literal tests (`tests/assemble/test_deps_claim_form.py`, `tests/assemble/test_dep_claims.py`) |
 | the version `unknown` | removing it (step 4 Q4, 2026-12-08) changes `software_packageVersion` itself: absent where no source gave one, bundled libraries included | said in the CHANGELOG bullet and the user page |

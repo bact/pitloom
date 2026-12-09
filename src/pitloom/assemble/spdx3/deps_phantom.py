@@ -21,6 +21,10 @@ from pitloom.assemble.spdx3._dep_claims import DEPENDENCY
 from pitloom.assemble.spdx3._dep_scope import REQUIRED_EDGE
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import (
+    TECHNIQUE_BUNDLED_LIBRARY,
+    TECHNIQUE_FILE_NAME_STEM,
+)
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -36,11 +40,9 @@ from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 __all__ = ["add_phantom_dependencies", "bundled_library_entries"]
 
 #: Today's note of a library found by its suffix alone (no vendoring
-#: tool's directory), which no ruled technique fits.
+#: tool's directory): kept while its ruled claim (``library-file-suffix``)
+#: cannot be written (the facets ruled break R3 and R9).
 _FOUND_NOTE: Final = "Phantom dependency bundled in distribution artifact"
-#: The techniques of a bundled library's name and of its edge.
-_FILE_NAME_STEM: Final = "file-name-stem"
-_BUNDLED_LIBRARY: Final = "bundled-library"
 
 
 def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
@@ -56,12 +58,14 @@ def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
         source=source,
         asserter=cm.SBOM_TOOL,
         method=cm.SYNTHESIZED,
-        technique=_FILE_NAME_STEM,
+        technique=TECHNIQUE_FILE_NAME_STEM,
         basis=cm.INFERRED,
     )
     entries: dict[str, str] = {"name": claims_entry(found)}
     if dep.vendored:
-        edge = dataclasses.replace(found, field=DEPENDENCY, technique=_BUNDLED_LIBRARY)
+        edge = dataclasses.replace(
+            found, field=DEPENDENCY, technique=TECHNIQUE_BUNDLED_LIBRARY
+        )
         entries[DEPENDENCY] = claims_entry(edge)
     else:
         entries["package"] = _FOUND_NOTE

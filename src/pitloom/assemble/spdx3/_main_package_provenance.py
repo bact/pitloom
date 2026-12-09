@@ -32,6 +32,7 @@ from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.internal_error import InternalError
@@ -50,7 +51,7 @@ URLS: Final = "urls"
 #: A reader's field name -> the SBOM's (a name is singular).
 SBOM_FIELD_NAMES: Final = {
     "authors": "author",
-    "dependencies": "dependency",
+    "dependencies": DEPENDENCY,
     "locked_dependencies": "locked_dependency",
 }
 

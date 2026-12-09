@@ -456,7 +456,8 @@ Recorded in full, with the measurement each rests on, in
 [output-change-rulings.md](output-change-rulings.md):
 
 - the technique words (owner, word "A"): `environment-inspection`
-  (~~`installed-version`~~, superseded), `dependency-tree`,
+  (~~`installed-version`~~, superseded), ~~`dependency-tree`~~ (not
+  registered: no site; owner to confirm),
   `bundled-library`, `template-composition` (~~`reference-sentence`~~,
   superseded); each applied only where the code is measured to fit its
   definition (owner, "will measurement help");
@@ -466,3 +467,25 @@ Recorded in full, with the measurement each rests on, in
 - the class of `entry-unusable`: `unable` (`not-able` in the code until
   step 9 renames it);
 - the key `dependencies` written `dependency` by the naming ruling above.
+- RULED R-a (owner, "A"): `library-file-suffix` (`matched`) for a library
+  found by its suffix alone: a `name` claim, no `dependency` claim; not
+  written yet (its facets break checks R3 and R9: OPEN below);
+- RULED R-b (owner, "B"): `installed-requirement-match` (`matched`,
+  `detected`, `Tool: pipdeptree <version>`) for D11 and R2; R3 plain
+  `derived`, no technique (OPEN for step 9);
+- RULED R-c (owner, "measure. then decide between C and B"; C chosen): a
+  run-record default for `attribution_text` (`template-composition`), the
+  fetched text its own read claim, a failed fetch a source outcome; built
+  in a follow-up PR, today's form kept here.
+
+Still OPEN (options and picks in
+[output-change-rulings.md](output-change-rulings.md)):
+
+1. the facets of `library-file-suffix` (`matched` needs `Tool` and, for
+   `sbom-tool`, `detected`; ruled `inferred`, no tool);
+2. an exact pin located at the list key with no item index;
+3. a pin from a list of several files gets no version claim;
+4. a lock with no usable entry stays `partial`;
+5. two lock entries of one PEP 503 name give one outcome;
+6. a pin whose marker is false still beats the lock (as on `main`);
+7. a word for R3, Pitloom's own finding of the root's edges (step 9).

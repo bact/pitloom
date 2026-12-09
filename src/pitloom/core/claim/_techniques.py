@@ -52,19 +52,24 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_BUNDLED_LIBRARY",
     "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
+    "TECHNIQUE_ENVIRONMENT_INSPECTION",
     "TECHNIQUE_FILE_DIRECTIVE",
+    "TECHNIQUE_FILE_NAME_STEM",
     "TECHNIQUE_FILE_STAT",
     "TECHNIQUE_FORMAT_SIGNATURE",
+    "TECHNIQUE_INSTALLED_REQUIREMENT_MATCH",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TEMPLATE_COMPOSITION",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",
@@ -111,6 +116,20 @@ TECHNIQUE_VCS_TAG: Final = "vcs-tag"
 #: The ``parsed`` technique of a literal keyword argument of a named call
 #: (``setup(name=...)``), found in source without running it.
 TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
+#: The ``synthesized`` technique of a name made from a file's name.
+TECHNIQUE_FILE_NAME_STEM: Final = "file-name-stem"
+#: The ``derived`` technique of a value read from an installed environment
+#: (ruled 2026-12-09).
+TECHNIQUE_ENVIRONMENT_INSPECTION: Final = "environment-inspection"
+#: The ``matched`` technique of a requirement in installed metadata matched
+#: to an installed package (ruled 2026-12-09).
+TECHNIQUE_INSTALLED_REQUIREMENT_MATCH: Final = "installed-requirement-match"
+#: The ``synthesized`` technique of a library found vendored inside another
+#: package (ruled 2026-12-09).
+TECHNIQUE_BUNDLED_LIBRARY: Final = "bundled-library"
+#: The ``synthesized`` technique of text built from values by a fixed
+#: template (ruled 2026-12-09).
+TECHNIQUE_TEMPLATE_COMPOSITION: Final = "template-composition"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -255,22 +274,22 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     # Ruled 2026-12-09 (wiring step 5), each applied only where the code
     # was measured to fit its definition.
     _t(
-        "environment-inspection",
+        TECHNIQUE_ENVIRONMENT_INSPECTION,
         DERIVED,
         "a value read from an installed environment",
     ),
     _t(
-        "dependency-tree",
-        DERIVED,
-        "edges taken from a resolver's tree output",
+        TECHNIQUE_INSTALLED_REQUIREMENT_MATCH,
+        MATCHED,
+        "a requirement in installed metadata matched to an installed package",
     ),
     _t(
-        "bundled-library",
+        TECHNIQUE_BUNDLED_LIBRARY,
         SYNTHESIZED,
         "a library found vendored inside another package",
     ),
     _t(
-        "template-composition",
+        TECHNIQUE_TEMPLATE_COMPOSITION,
         SYNTHESIZED,
         "text built from values by a fixed template",
     ),
@@ -280,7 +299,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "a version a build backend makes from the nearest tag of a repository",
     ),
     _t(
-        "file-name-stem",
+        TECHNIQUE_FILE_NAME_STEM,
         SYNTHESIZED,
         "a name made from the file name",
         "file_name_stem",

@@ -103,11 +103,19 @@ before  originatedBy: {"method": "parsed_author_list", "package": "pipdeptree", 
 after   author: {"asserter": "originator", "basis": "declared", "kind": "environment", "method": "parsed", "package": "pipdeptree", "source": "deployed package metadata", "technique": "list-split"}
         name: {"asserter": "originator", "basis": "declared", "kind": "environment", "package": "pipdeptree", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}
         version: {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "package": "pipdeptree", "source": "pipdeptree", "technique": "environment-inspection", "tool": "pipdeptree 4.2.5"}
+        dependency: {"asserter": "sbom-tool", "basis": "detected", "kind": "environment", "method": "matched", "package": "pipdeptree", "source": "pipdeptree", "technique": "installed-requirement-match", "tool": "pipdeptree 4.2.5"}   (R-b)
 ```
 
-The root's `dependency` (`dependencies` before) keeps today's form: the
-tree does not fit `dependency-tree` as measured
-([output-change-rulings.md](output-change-rulings.md)).
+A package no other requires (`dependency` under the root, R-b), and the
+root's `dependency` (`dependencies` before), are Pitloom's own finding:
+
+```text
+before  dependencies: {"source": "pipdeptree"}   (the root)
+after   dependency: {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}
+```
+
+A name whose PEP 503 form differs from the distribution's own (`PyYAML`)
+adds `"change": ["form"]` to its `name` claim.
 
 **Archive metadata**: an sdist (`real-world-projects/flit/flit-4.0.2`,
 `requests`) and a wheel (scratch `s4demo`, `six`, `Requires-Dist:

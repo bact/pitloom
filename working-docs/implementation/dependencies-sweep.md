@@ -60,7 +60,7 @@ document id that changed) or a changed relationship is unexplained.
 | --- | --- |
 | `claim-form` | today's entry, and a head claim of the field (renamed: `originatedBy` -> `author`) that states its fact: the same source (an archive's or a folder's Core Metadata by its file), the facets its `Method` stands for (`resolved_lockfile`: `lock-file`; `pinned_requirements`: `pin-file`; `parsed_author_list`: `parsed`, `list-split`), the same `Package` and note; a lock's version note against the lock's claim of the package's record; the environment's version note against the `environment-inspection` claim of `installed metadata` |
 | `renamed-singular` | as `claim-form` or `renamed-kept-form`, the key only made singular (`dependencies` -> `dependency`, `locked_dependencies` -> `locked_dependency`; the detail says which form) |
-| `package-split` | today's `package` entry, and the head claims that stand for it: pipdeptree's `name` and `version` (`environment-inspection`), of the package; a vendored library's `name` (`file-name-stem`) and `dependency` (`bundled-library`) |
+| `package-split` | today's `package` entry, and the head claims that stand for it: pipdeptree's `name`, `version` (`environment-inspection`) and `dependency` (`installed-requirement-match`, or plain `derived` under the root), of the package; a vendored library's `name` (`file-name-stem`) and `dependency` (`bundled-library`) |
 | `dropped-by-ruling` | a `declared_constraint` entry the head does not write (ruled 2026-12-08: an entry is about a value the SBOM holds) |
 | `renamed-kept-form` | a `software_attributionText` note written as `attribution_text`, the same text |
 | `version-unknown-gone` | `software_packageVersion: "unknown"` absent on the head |
@@ -123,3 +123,14 @@ per tree, 11666 differences, none unexplained: `claim-form` 2292
 `renamed-kept-form` 88, `outcome-added` 16, `conflict-source-claim-form`
 8. Every `spdxId` and relationship identical; the same 5 runs lost every
 record, by rulings only.
+
+2026-12-09, the same, base `origin/main` 9a8b4e9d against the tree after
+the owner's rulings R-a to R-c (`installed-requirement-match` on each
+package of `loom env` another requires; the root's and the other packages'
+`dependency` plain `derived`; the PEP 503 name with `Change: form`): 81
+inputs, 324 runs per tree, 11666 differences, none unexplained; every
+class count as the run above. What moved inside the classes:
+`renamed-singular` `dependency` 2103 all claim form (the environment root
+now a claim); `package-split` 696 of pipdeptree's packages now stand for
+`dependency`, `name` and `version`. Every `spdxId` and relationship
+identical; the same 5 runs lost every record, by rulings only.
