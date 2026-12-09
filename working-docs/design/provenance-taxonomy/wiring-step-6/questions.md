@@ -92,6 +92,11 @@ second owner question of the build) is ruled by it.
   it is the second default-lookup source, so it comes with the checks P5
   to P8 of step 9 Q8 in a follow-up pull request; until then the
   `extra_data` table keeps today's entry ("never fewer").
+- **A dataset's `keywords` (follow-up R4 of PR 701).** The owner's
+  words: "drop for now. but note that we cloud map this to field like
+  description or comment if we like". The Hub dataset reader writes no
+  `keywords` entry; built. A later idea, not planned: map the keywords to
+  a field such as description or comment, and the entry returns with it.
 - **`hub_access` ("B").** The run-record setting is written only in a run
   that asks the Hub, never in every run record: an environment variable
   such as `HF_HUB_OFFLINE` must not change the SBOM of a run that never
