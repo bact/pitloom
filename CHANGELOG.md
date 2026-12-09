@@ -44,7 +44,7 @@ and this project adheres to
   unknown-key warning names the key to use ([#712])
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched, its record two entries
-  ([#NNN])
+  ([#715])
 
 ### Fixed
 
@@ -59,7 +59,7 @@ and this project adheres to
 [#703]: https://github.com/bact/pitloom/pull/703
 [#705]: https://github.com/bact/pitloom/pull/705
 [#712]: https://github.com/bact/pitloom/pull/712
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#715]: https://github.com/bact/pitloom/pull/715
 
 ## [0.25.2] - 2026-12-03
 

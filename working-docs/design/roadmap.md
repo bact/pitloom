@@ -82,7 +82,7 @@ review before each release tag. See
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
 - [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
-- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions, 16 ruled 2026-12-09 and not built, open: Q17, Q18; 56 items measured).
+- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions, all ruled 2026-12-09, none built; 56 items measured).
   See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).

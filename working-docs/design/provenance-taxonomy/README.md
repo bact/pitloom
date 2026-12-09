@@ -281,7 +281,7 @@ mapping targets; none is written into an SBOM.
 | `Technique` | registered technique | `Method` |
 | `Tool` | tool and version that did it | `Tool` |
 | `Basis`, `Reason` | how the asserter came to the value; why a source gave nothing ([reason.md](reason.md)) | `Evidence`; `Role` (`declared`, `detected`, `inferred`) |
-| `Reason-Class` | the class of the reason beside it, always written with it (ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names provisional; not built) | (new) |
+| `Reason-Class` | the class of the reason beside it, always written with it (ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17; not built) | (new) |
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
 | `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
