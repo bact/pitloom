@@ -69,6 +69,8 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A model's `ai_typeOfModel` is written only when observed: none for NumPy;
+  for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is written with no conflict ([#732])
 - With no other version, the SBOM has none, with one `INFO:`
@@ -91,6 +93,7 @@ and this project adheres to
 [#715]: https://github.com/bact/pitloom/pull/715
 [#717]: https://github.com/bact/pitloom/pull/717
 [#721]: https://github.com/bact/pitloom/pull/721
+[#726]: https://github.com/bact/pitloom/pull/726
 [#732]: https://github.com/bact/pitloom/pull/732
 
 ## [0.25.2] - 2026-12-03

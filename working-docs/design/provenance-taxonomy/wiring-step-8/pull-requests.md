@@ -13,6 +13,7 @@ See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 [questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
 cutting the output change into three; Q15 ruled and built, Q14 and Q16
 open),
+[questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18, open, from 8.1b),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
 waits for: [step 3](../wiring-step-3/pull-requests.md),
@@ -34,12 +35,13 @@ was opened 2026-12-09 by PR 714 and is ruled (b: a candidate holds its
 no longer blocked by it). The model change of b comes first, as its own
 output-neutral PR or inside 8.2a: placement to be planned. "Ruled" below
 names the question. Apart from #702, #703, the typed side of 8.0a (its
-row) and 8.1a for `name` and `version`
-([as built](#81a-as-built-the-project-metadata-sites)) nothing of this
+row), 8.1a for `name` and `version`
+([as built](#81a-as-built-the-project-metadata-sites)) and 8.1b
+([as built](#81b-as-built-a-dependencys-version)) nothing of this
 page is built. The file names and line
 numbers of the tables were read before #702 and #703 merged and not
-read again, except in the rows of 8.0a (#714) and 8.1a (PR 725), which
-were written as those were built.
+read again, except in the rows of 8.0a (#714), 8.1a (PR 725) and
+8.1b, which were written as those were built.
 
 ## Can step 8 be built now, apart from steps 3 to 7?
 
@@ -67,8 +69,8 @@ output change can follow 4.2.
 | --- | --- | --- | --- | --- |
 | 8.0a | printer and parser of `conflict/2` (`conflict_statement`, `parse_conflict_statement`), the candidate order, the record-level checks; the content sweep reads the four statement kinds; two new fixture projects (a `setup.py` against a `setup.cfg`; a pin and a range against a lock) | none | Q2, Q3 (ruled: the words, the slot words `version`, `declared_license`, `concluded_license`, and a value sanitised as a claim's) | **partly**: new `core/claim/_conflict_json.py`, new `scripts/content_sweep/_cs_statements.py`, new `tests/fixtures/projects/setuptools-conflict/` and `dependency-pin-conflict/` are free; shared: `core/claim/_string.py` (a candidate printer sharing the facet part of `claim_record`, which takes a `Claim`, not a `Candidate`; in progress on two branches), `core/claim/_vocab.py` (the rest of 3.0), `core/claim/__init__.py` (exports; the rest of 3.0, 7.0), `core/claim/_records.py` (the `value-type` docstring; 7.0 adds `agrees` to `Claim`), `core/claim/_check_conflict.py` (place names `no-conclusion`), `scripts/content_sweep/_cs_corpus.py`, `_cs_facts.py`, `_cs_writers.py`, `_cs_constants.py`, `_cs_synthetic.py` (3.0a, 4.0, 5.0, 6.0 each extend the sweep), `tests/fixtures/README.md`. **Built in part** (2026-12-09, the pull request that adds `core/claim/_conflict_json.py`; output-neutral, no writer calls it): `conflict_statement`, `parse_conflict_statement` and `ordered_conflict` (one order whatever order the builder met them in: the candidates by status, slot, value and source label, then by everything else a candidate writes; each `grade` pair moved with them, the lower place first, the grades sorted) in `_conflict_json.py`, a candidate's facets printed by `claim_record` itself (so `_string.py` is not edited); `Candidate.fragment`; the slot constants `declared_license` and `concluded_license` (no writer printed the old values: `core/claim/_defaults.py` and `_check_conflict.py` read them for the checks, and `extract/_license_claims.py` builds typed records with them, which nothing in `src` imports); the checks: the place `no_conclusion`, and four new ones (`passed-over-with-slot`, `slot-not-of-field`, `rule-slot-not-of-field`, `candidate-repeated`: two candidates written alike, also two that differ only by what the sanitiser changes, are one to a reader and would have no one order). The parser (this plan's, not ruled): a statement that cannot be read whole gives no record; one read whole gives its record and the problems of the checks, and a reader takes the record from the one accessor `ParsedConflict.usable_record`, which gives none when there is any problem. **Waits**: the sweep's reader of the four statement kinds and the two fixture projects (both need the shared `scripts/content_sweep/_cs_*.py` and `tests/fixtures/README.md`, and no writer makes a `conflict/2` to sweep before 8.2a); the exports from `core/claim/__init__.py` (shared, and at the size limit: the module is imported by its own name until a writer needs it). **Ruled before 8.2c** (2026-12-09: b, then A; not built; [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled); not step 9's Q13, the lossless `|`): what a candidate holds of its claim |
 | 8.0b | today's `conflict/1` through the display escape, with a regression test (the hostile case of [inventory.md](inventory.md); confirmed on `main` by a probe); **merged** as #702 (2026-12-09); it also fixed a lone-surrogate crash in `display_statement`. This row listed two points as open in it (a project run has no `StatementEscapes` collector, so which warning says the escape; a fragment's `conflict/1` still passes a merge unescaped): not read again against the merged PR | only for a value with a control or bidi character | nothing | **merged** (#702): `assemble/spdx3/provenance.py` (`build_conflict_annotation`), `_provenance_encoders.py` (`display_statement`'s docstring excludes a statement naming elements by spdxId, and C1 has `ref`), `_display_text.py`, `scripts/licence_sweep/_sweep_sbom.py` (it compares raw values), a new test file under `tests/assemble/` |
-| 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged (#707) | **built in part** (2026-12-09; [as built](#81a-as-built-the-project-metadata-sites)): a conflict on `name` or `version` is a typed `ConflictRecord` (the one kept `selected` in the slot of the field name, the others `passed-over`, `rule` `source-order`), a conflict on `license` is held as today's candidates; one printer writes `conflict/1` from either. New `core/field_conflict.py` (the holder, the one constructor of a candidate from a claim, the printer; `ConflictCandidate` moved there from `core/project.py`, which is at the size limit); edited: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`; `provenance.py` is not edited (`build_conflict_annotation` takes the candidates printed, as C1 and C3 still give theirs); two fixture projects, `tests/fixtures/projects/setuptools-conflict/` and `setuptools-installed-conflict/` (8.0a's first; its `dependency-pin-conflict/` still waits) |
-| 8.1b | dependency version: typed records at C3; the several versions of one locked package built as a typed record, not written | none, proved | PR 5.2 merged | **no**: `assemble/spdx3/deps_installed.py`, `deps.py`, `_dep_groups.py`, `extract/lock/_pins.py`, `_document_locked_deps.py` (step 5's files) |
+| 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged (#707) | **built in part** (2026-12-09; [as built](#81a-as-built-the-project-metadata-sites)): a conflict on `name` or `version` is a typed `ConflictRecord` (the one kept `selected` in the slot of the field name, the others `passed-over`, `rule` `source-order`), a conflict on `license` is held as today's candidates; one printer writes `conflict/1` from either. New `core/field_conflict.py` (the holder, the one constructor of a candidate from a claim, the printer; `ConflictCandidate` moved there from `core/project.py`, which is at the size limit); edited: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`; `provenance.py` is not edited (`build_conflict_annotation` takes the candidates printed, as C1 and C3 still give theirs); two fixture projects, `tests/fixtures/projects/setuptools-conflict/` and `setuptools-installed-conflict/` (8.0a's first; its `dependency-pin-conflict/` came with 8.1b) |
+| 8.1b | dependency version: typed records at C3; the several versions of one locked package built as a typed record, not written | none, proved | PR 5.2 merged (#721: the claim form) | **built** (2026-12-09; [as built](#81b-as-built-a-dependencys-version)): a version conflict is a typed `ConflictRecord` (`version`, `explicit-pin`) where each side's entry keeps one claim, else today's candidates; the several versions of a locked package a typed record on `locked_dependency` (`no-rule`), held on the `LockOrigin` and on the document's `ProjectDependencies`, not written. New `assemble/spdx3/_dep_version_conflict.py` (moved out of `deps_installed.py`, with `ruled_conflict` added to `core/field_conflict.py`), `core/locked_conflict.py`; edited: `deps.py`, `_dep_groups.py`, `_document_locked_deps.py`, `document.py`, `core/lock_origin.py`, `extract/lock/_pins.py`, `_uv_graph.py`, `_common_warnings.py`, `common.py`, `cascade.py`, `extract/project/pyproject.py`; the fixture `tests/fixtures/projects/dependency-pin-conflict/` (8.0a's second) |
 | 8.1c | licences: C1 writes from step 7's typed `ConflictRecord` | none, proved | PR 7.2 merged (it carries the statements to `build_license_elements`; [agreement-conflict.md](../wiring-step-7/agreement-conflict.md#what-each-site-lacks-for-the-ruled-forms)) | **no**: `assemble/spdx3/deps_license.py`, `_deps_license_files.py`, `src/pitloom/_embed_overlay.py` (step 7's files) |
 | 8.2a | `conflict/2` for project metadata (C2), its records under `Annotation-conflict-<n>` (ruled: Q4; so in 8.2b and 8.2c for theirs); docs page section; CHANGELOG. Ruled for 8.2, placed in the first of the three by this plan: a merge-made candidate's key `fragment` (Q9 b), the `sbom-enrich` `SKILL.md` change (Q11). No `WARNING:` for a fragment's old `conflict/1`: that half of Q9 a is superseded (step 9, Q1) | changes | 8.0a, 8.1a; Q1, Q2 (ruled) | **no** (as 8.1a) |
 | 8.2b | `conflict/2` for a dependency's version (C3) and the record on `locked_dependency` (ruled: step 5, Q7) | changes | 8.1b; Q1, Q2 (ruled) | **no** (as 8.1b) |
@@ -197,72 +199,52 @@ guard). Not run: Python 3.10, Windows and macOS (Linux, Python 3.13
 only); `scripts/manual_cli_checks` beyond `1` and `S1` (`2` and `18`
 build a project; the `M/project/*` cells include `--trust-model-files`).
 
+## 8.1b as built: a dependency's version
+
+Built 2026-12-09, output-neutral. The rule each site names is the one
+the code applies: `_resolve_version` keeps an exact pin over the lock
+and the lock over a range it does not meet, and `_dep_claims` already
+writes `Rule: explicit-pin` on the standing claim for both (ruled: step
+5, Q2 A, the owner accepting that a lock over a range is
+`explicit-pin`).
+
+| Site | Now | Why |
+| --- | --- | --- |
+| C3-pin (`_dep_version_conflict.py`, `build_dependency_version_conflict`) | typed: the pin `selected` in the slot `version`, the lock's version `passed-over`, `rule` `explicit-pin`; the record's field `version` (Q2 e), `conflict/1` still says `dependency_version` | conflict.md, rule 4 |
+| C3-range (the same) | typed: the lock's version `selected`, the range `passed-over` with `value_type: specifier` (Q2 e); held in the order written (the range first) | rule 4, as step 5 Q2 A reads it |
+| C3, the strings of one package (`group_version_conflicts`, in place of `merge_conflict_candidates`) | one record of every candidate when the winner and rule agree (two ranges: three candidates); two spellings of one pin (`==1.15`, `==1.15.0`) are two records, so no record has two winners; printed as before, each candidate once | `with_conflict`, as 8.1a |
+| C3 with an entry that keeps no one claim (a declared list read from two files; a library caller's string; the default lock label) | today's candidates (`UntypedConflict`) | no claim to make a candidate from |
+| several versions, lock reader (`_pins.py`, `_uv_graph.py`, noted while the cascade or `_try_read_poetry` reads: `several_versions_entries`) | typed, held on `LockOrigin.several_versions`, built by `lock_conflicts`: each release a candidate `passed-over`, no slot, `rule` `no-rule`, value `name==version`, sorted | conflict.md, "Sites of rules 9 and 10" (`no-rule`); step 5, Q7 A |
+| several versions, the document (`_dedup_and_locked_versions`) | typed from the lock entry's one claim, held with the reader's on `ProjectDependencies.locked_conflicts` | the same |
+| several versions, not held | a `uv.lock` entry with no version (Q16); a `requirements.txt` refused whole (no lock is used); an entry of today's form | |
+
+Open (not decided, held as today): [Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+(`six===UNKNOWN` stands over the lock: a dependency's version is out of
+the ruling), [Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open)
+(the uv entry with no version), [Q17](questions-17-to-18.md) (a
+`locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
+(a pin that agrees with the lock beside a range that does not: the
+record selects the lock's candidate, the entry is the pin's claim).
+For 8.2b (Q3): the `selected` pin is the list's claim as read, the
+element's entry that claim `parsed` with `Rule: explicit-pin`; the
+record keeps the order written, not `ordered_conflict`'s.
+
+Proof (offline, Python 3.10, macOS; base `git archive origin/main src`
+at 51f218ee): `content_sweep --dependencies` 79 inputs, 316 runs per
+tree, 0 differences; the content sweep 151 runs, 0 files different;
+`loom project --creation-datetime 2026-01-01T00:00:00Z`, default and
+`detail = "full"`, `format = "both"`, on the three conflict fixtures
+and six scratch projects (a pin; a range; two ranges; two spellings of
+a pin; a list from two files, untyped; `===UNKNOWN` and a uv package at
+two versions): SBOM, stdout, stderr and exit status byte-identical (18
+of 18).
+
 ## Q15 C as built
 
-Built 2026-12-09, output-changing (ruling and scope:
-[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)).
-A reader of a project's version takes `UNKNOWN` as not stated
-(`stated_version`, `core/placeholder_words.py`); neither conflict site
-changed: the word no longer reaches them. Hand-made projects, never
-built, `loom project --offline --creation-datetime
-2026-01-01T00:00:00Z`; the same with `[tool.pitloom.provenance]
-detail = "full"`, `format = "both"` (no row differs):
-
-| Project | `main`: version; `conflict/1` | head: version; `conflict/1` | `WARNING:` lines |
-| --- | --- | --- | --- |
-| `setup.py` `UNKNOWN`, `setup.cfg` `1.0.0` | `UNKNOWN`; `UNKNOWN`, `1.0.0` | `1.0.0`; none | 1 -> 0 |
-| `setup.py` `1.0.0`, `setup.cfg` `UNKNOWN` | `1.0.0`; `1.0.0`, `UNKNOWN` | `1.0.0`; none | 1 -> 0 |
-| `setup.py` `UNKNOWN` alone | `UNKNOWN` (PURL `@UNKNOWN`); none | none, no PURL, no claim; none | 0 -> 0 |
-| both `UNKNOWN` | `UNKNOWN`; none | none; none | 0 -> 0 |
-| `setup.cfg` `1.0.0`, `.egg-info` `UNKNOWN` | `1.0.0`; `1.0.0`, `UNKNOWN` | `1.0.0`; none | 1 -> 0 |
-| `setup.py` `UNKNOWN`, `setup.cfg` `1.0.0`, `.egg-info` `2.0.0` | `UNKNOWN`; `UNKNOWN`, `1.0.0`, `2.0.0` | `1.0.0`; `1.0.0`, `2.0.0` | 2 -> 1 |
-| `setup.py` `0.0.0`, `setup.cfg` `UNKNOWN` | `0.0.0`; `0.0.0`, `UNKNOWN` | `0.0.0`; none | 1 -> 0 |
-| `setup.py` `unknown`, `setup.cfg` `1.0.0` | `unknown`; `unknown`, `1.0.0` | unchanged | 1 -> 1 |
-
-A version written or gone also changes the document's id. This table
-is of the first build, silent; since the ruling "A" on Q15 a and b the
-rows "alone" and "both" also print one `INFO:`
-(`project-version-missing`): the table of the wheel round below.
-
-Found on `main` (859c922e), not built (step 8 Q15's page): the PURL and the document id
-compare a version with Pitloom's own stand-in spelling `unknown`
-exactly (`assemble/spdx3/_document_main_package.py:166`,
-`core/models.py:74`; the id: `core/document.py:170`, `version or
-"unknown"`), not with PEP 440. Measured (`setup.py` alone):
-
-| `version=` | `software_packageVersion` | PURL | document id |
-| --- | --- | --- | --- |
-| `'0.0.0'` | `0.0.0` | `pkg:pypi/p@0.0.0` | its own |
-| `'unknown'` | `unknown` | none | the no-version id |
-| `'UNKNOWN'` | `UNKNOWN` | `pkg:pypi/p@UNKNOWN` | its own |
-| none | none | none | the no-version id |
-
-So on `main` a source's `unknown` is half read as Pitloom's stand-in,
-and `UNKNOWN`, no PEP 440 version, gets a PURL. With Q15 C `UNKNOWN`
-now gives the last row; `unknown` is unchanged.
-
-Wheel round (ruling "A" on Q15 a and b, 2026-12-09), hand-made inputs
-(never built), `main` 859c922e -> the tree, `--offline`; version, PURL,
-stderr codes. `main` wrote `UNKNOWN` and `pkg:pypi/p@UNKNOWN` in every
-"UNKNOWN" row, also beside a real version except `setup.cfg` +
-`setup.py` and `.dist-info` + `setup.cfg` (`metadata-conflict` there):
-
-| Input | Tree: version, PURL | Tree: stderr |
-| --- | --- | --- |
-| `setup.py` / `setup.cfg` / `[tool.poetry]` / sdist `PKG-INFO` / wheel `METADATA` / `.dist-info`, each `UNKNOWN` alone | none, none | one `INFO` `project-version-missing` |
-| `setup.py` `UNKNOWN` + `setup.cfg` `1.0.0` (and the mirror) | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
-| `[tool.poetry]` `UNKNOWN` + `.dist-info` `1.0.0` | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
-| sdist `PKG-INFO` `UNKNOWN` + `[project]` `1.0.0` | `1.0.0`, `@1.0.0` | `INFO` `wheel-name-conflict/sdist`: the archive's file name, not `p-1.0.0.tar.gz`, now differs from the name its metadata gives |
-| `.dist-info` `UNKNOWN` + `setup.cfg` `1.0.0` | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
-| wheel `METADATA` `1.0` (control) | `1.0`, `@1.0` | none, as main |
-
-Proof, `main` at 51f218ee against the tree, offline: `content_sweep`
-151 runs, no difference, no input lost a record;
-`content_sweep --project` 78 inputs, 312 runs (8 the two allow-listed
-failures, on both sides), no difference (status 2 from the
-base-coverage check of the classes of PR 4.2, as in 8.1a). No input of
-either corpus states `UNKNOWN` as a version: the table above is the
-only evidence of the change. Each new regression test fails on `main`.
+Built 2026-12-09, output-changing: a project's version stated as
+`UNKNOWN` is no version in any format, with one `INFO:` when nothing
+better is read. Tables and proof:
+[placeholder-version-as-built.md](placeholder-version-as-built.md).
 
 ## Docs, skills, CHANGELOG, catalogue
 
@@ -271,7 +253,7 @@ only evidence of the change. Each new regression test fails on `main`.
 | 8.0a | none (a working doc for the sweep, as `content-facts-sweep.md`) | none | none (tests and a script) |
 | 8.0b | none | none | one bullet: a control or bidi character in a conflict value is escaped |
 | 8.1a-c | none | none | none |
-| Q15 C | `metadata-provenance-project.md` (Conflicts), `cli.md` (setuptools) | none (no skill quotes the case) | one bullet |
+| Q15 C | `metadata-provenance-project.md` (Conflicts), `cli.md` (setuptools), the message reference (`project-version-missing`) | the generated message references only (no skill quotes the case) | two bullets |
 | 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | `sbom-enrich/SKILL.md` changes (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one, and says so in its report | one bullet for the record, merged across 8.2a-c |
 | 8.3a | `fragments.md` | `sbom-enrich/references/examples.md` read again | one bullet |
 | 8.3b | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md` | `sbom-generate/references/known-limitations-ai-models.md` and the pages of [inventory.md](inventory.md#docs-and-skills-that-show-the-old-forms) | one bullet |

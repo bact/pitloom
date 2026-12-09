@@ -84,17 +84,18 @@ model, and most of them are missing.
 ## How much the checker finds
 
 Share of the checked rules that are `present`, per cluster, for Pitloom's test
-models (figures of 2026-10-18, unchanged up to 0.23.0; `--`: nothing of that
-kind to check). A tiny test model
+models (figures of 2026-10-18, unchanged up to 0.23.0; the ONNX and NumPy
+rows of 2026-12-09, after their constant type of model went; `--`: nothing of
+that kind to check). A tiny test model
 carries little metadata, so these figures are low by nature; a model with a
 card, an author and a version scores higher.
 
 | SBOM of | Metadata | System | Model | Dataset | All |
 | :------ | -------: | -----: | ----: | ------: | --: |
 | Safetensors file | 86% | 11% | 29% | -- | 34% |
-| ONNX file | 86% | 33% | 62% | -- | 58% |
+| ONNX file | 86% | 33% | 48% | -- | 50% |
 | GGUF file | 86% | 11% | 43% | -- | 42% |
-| NumPy file | 86% | 11% | 38% | -- | 39% |
+| NumPy file | 86% | 11% | 19% | -- | 29% |
 | fastText file | 86% | 44% | 62% | -- | 61% |
 | Hugging Face model | 86% | 56% | 57% | 28% | 50% |
 | Model with a licensed dataset (library) | 86% | 33% | 43% | 44% | 46% |

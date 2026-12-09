@@ -33,6 +33,11 @@ key together and names each by a class of the model readers' output
 change (`claim-form`, `claim-form-contained`, `claim-form-stem-name`,
 `container-named`, `dropped-ruled`), else `unexplained` (exit 1); its run:
 [output-change.md](../design/provenance-taxonomy/wiring-step-3/output-change.md).
+`scripts/content_sweep/_cs_type_classes.py OUT` reads every property value
+(`_cs_type_values.py`): a model's type removed or added is `type-not-observed`
+or `type-from-operator`, any other value move `UNEXPLAINED`; it lists each
+value with no entry (`NO_ENTRY=`). Run:
+[pull-requests-built.md](../design/provenance-taxonomy/wiring-step-3/pull-requests-built.md).
 
 ## What it is for
 

@@ -90,27 +90,25 @@ def _npz(tmp_path: Path) -> AiModelMetadata:
 def test_the_numpy_entries(tmp_path: Path) -> None:
     """The entries of N2 to N4. The version bytes are addressed as a field
     at fixed bytes, ``<part>/<label>[bytes a-b]``, counted from 0 and
-    inclusive (ruled); the format version (N1) has no entry; the constant
-    type (N5) keeps today's form."""
+    inclusive (ruled); the format version (N1) has no entry; no type of
+    model and so no entry for one (N5: written only when observed)."""
     assert _npy(tmp_path).provenance == {
         "property.header_encoding": made(
             "a.npy", "header/version[bytes 6-7]", "code-lookup"
         ),
         "property.array_shape": stated("a.npy", "header/shape"),
         "property.array_dtype": stated("a.npy", "header/descr"),
-        "type_of_model": legacy("a.npy", "format type"),
     }
     assert _npz(tmp_path).provenance == {
         "property.array_count": made("b.npz", None, "element-count"),
-        "type_of_model": legacy("b.npz", "format type"),
     }
 
 
 def test_the_numpy_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The encoding is looked up from the version bytes, the shape and the
     dtype are read at their header keys, the member count is Pitloom's own
-    with no location; the format version and the constant type have no
-    claim."""
+    with no location; the format version has no claim, and no type of
+    model is written."""
     seen = spy_claims(monkeypatch)
     _npy(tmp_path)
     _npz(tmp_path)

@@ -34,6 +34,11 @@ from pitloom.extract.ai_model._content_claims import (
     record_looked_up,
     record_model_claim,
 )
+from pitloom.extract.ai_model.coined_words import (
+    NATURAL_LANGUAGE_PROCESSING,
+    PRODUCT_QUANTIZATION,
+    TEXT_CLASSIFICATION,
+)
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.fasttext_layout import (
     MAXN_RESET_VERSION,
@@ -86,7 +91,7 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
 
 #: fastText's only quantiser (``FastText::quantize``): a quantised model's
 #: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
-_FASTTEXT_QUANTIZATION = "product quantization"
+_FASTTEXT_QUANTIZATION = PRODUCT_QUANTIZATION
 #: Why a load the binding refused for its bytes name failed, said instead of
 #: the binding's own text.
 _NAME_REFUSED = "the fastText binding cannot open this file name"
@@ -315,9 +320,9 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     supervised = type_of_model == "supervised"
     read_labels = _extract_fasttext_labels(model) if supervised else []
     # fastText is a text library; a supervised model classifies text.
-    domain = ["natural language processing"]
+    domain = [NATURAL_LANGUAGE_PROCESSING]
     if supervised:
-        domain.insert(0, "text classification")
+        domain.insert(0, TEXT_CLASSIFICATION)
     labels: list[str] = []
     if len(read_labels) > _LABELS_CAP.limit:
         warn_over_cap(log, _LABELS_CAP, str(model_path), NO_LABEL)
