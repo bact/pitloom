@@ -49,6 +49,12 @@ of scratch projects and wheels::
     python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
         --scratch-inputs SCRATCH
 
+``--remote`` runs the remote-route sweep instead: the Hugging Face Hub,
+PyPI address and Git URL routes against servers of this machine
+(``127.0.0.1``), every difference classified (``_cs_remote_main.py``)::
+
+    python scripts/content_sweep --remote --base MAIN --head TREE --out OUT
+
 ``--network`` adds two cases that reach a real Hugging Face Hub model and a
 real PyPI wheel (writers W5 and W9; every other run keeps the network
 blocked). A fetch that failed is exit 2, to run again.
@@ -190,6 +196,11 @@ def _parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="with --project: a folder of scratch projects and wheels to add",
     )
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="the remote-route sweep (loopback Hub, index and Git) instead",
+    )
     return parser
 
 
@@ -213,6 +224,8 @@ def _check_args(args: argparse.Namespace) -> list[str]:
             f"--base and --head are the same directory ({args.base}); "
             "name the tree to compare, or give --same-tree"
         )
+    if args.remote and (args.project or args.network):
+        problems.append("--remote goes with neither --project nor --network")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
     for flag, known, names in (
@@ -335,6 +348,12 @@ def _summary(
 def _sweep(args: argparse.Namespace) -> int:
     if args.project:
         return project_sweep(args, _run_trees)
+    if args.remote:
+        # Imported here: its servers are the test suite's helpers.
+        # pylint: disable-next=import-outside-toplevel
+        from _cs_remote_main import sweep as remote_sweep
+
+        return remote_sweep(args, _run_trees)
     corpus_root = args.corpus_root.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out.resolve()

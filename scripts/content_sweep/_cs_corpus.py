@@ -81,7 +81,8 @@ class Case:
     expected to end with (anything but 0: no SBOM is expected either; the
     allow-list of failures that are the output). A *network* case reaches a
     real remote object (``--network`` only): its *source* is then nominal,
-    never opened, and *address* is the target given to Pitloom."""
+    never opened, and *address* is the target given to Pitloom. *env*:
+    variables added to the environment of its run, as ``(name, value)``."""
 
     id: str
     command: str
@@ -92,6 +93,7 @@ class Case:
     exit_code: int = 0
     network: bool = False
     address: str = ""
+    env: tuple[tuple[str, str], ...] = ()
 
 
 def _is_model(path: Path) -> bool:

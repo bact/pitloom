@@ -43,7 +43,7 @@ from _cs_project_rules import CLASSES, DROPPED, UNEXPLAINED, Finding
 from _cs_report import markdown_table, quote, status_line
 from _cs_run import RunFiles, Setting, plan
 
-__all__ = ["sweep"]
+__all__ = ["findings_jsonl", "stdout_lines", "sweep"]
 
 RunTrees = Callable[
     [tuple[Path, Path], list[tuple[Case, str, str]], Setting],
@@ -120,11 +120,11 @@ def _input(run: str) -> str:
     return run.split("/", 1)[0]
 
 
-def stdout_lines(found: list[Finding]) -> list[str]:
-    """The data lines: a count for each class with any, then each
+def stdout_lines(found: list[Finding], classes: tuple[str, ...] = CLASSES) -> list[str]:
+    """The data lines: a count for each of *classes* with any, then each
     unexplained difference (both values in ``findings.jsonl``)."""
     counts = Counter(f.cls for f in found)
-    lines = [f"CLASS={c} COUNT={counts[c]}" for c in CLASSES if counts[c]]
+    lines = [f"CLASS={c} COUNT={counts[c]}" for c in classes if counts[c]]
     lines += [
         f"UNEXPLAINED={f.run} FIELD={quote(f.field)} DETAIL={quote(f.detail)}"
         for f in found
