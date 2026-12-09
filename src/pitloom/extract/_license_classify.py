@@ -238,16 +238,13 @@ def is_weak_licence(value: str | None) -> bool:
 
 
 def tag_license_normalization(
-    provenance: str,
-    raw: str,
-    normalized: str,
-    resolved: DeclaredResolution | None = None,
+    provenance: str, raw: str, normalized: str, resolved: DeclaredResolution | None
 ) -> str:
     """Append a note to *provenance* when normalisation changed the value:
     ``Normalized-From``, and the resolver's keys from *resolved*, its
     reading of *raw* (:func:`~pitloom.extract._license_change.\
-normalization_notes`; ``None`` when no reading was involved, as for
-    ``UNKNOWN`` -> ``NOASSERTION``)."""
+normalization_notes`; ``None``, which the caller says, when no reading
+    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
     return provenance + normalization_notes(raw, normalized, resolved)
 
 

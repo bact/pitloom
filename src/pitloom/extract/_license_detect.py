@@ -25,7 +25,6 @@ from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
-    stated_licence_entry,
 )
 from pitloom.messages.files import (
     Cap,
@@ -187,13 +186,6 @@ class LicenseCandidate(NamedTuple):
     value: str
     origin: LicenceOrigin
     file: str
-
-    @property
-    def source(self) -> str:
-        """The provenance of the source, with nothing said of the reading:
-        the entry of a licence it states
-        (:func:`~pitloom.extract._license_entries.stated_licence_entry`)."""
-        return stated_licence_entry(self.origin)
 
 
 def member_file(label: str, archive: str | None) -> str:

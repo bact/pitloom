@@ -34,13 +34,14 @@ from pitloom.extract._license_detect import (
     read_license_file,
     read_license_members,
 )
+from pitloom.extract._license_entries import stated_licence_entry
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests._unreadable import deny
 
 
 def _rows(candidates: list[LicenseCandidate]) -> list[tuple[str, str, str]]:
     """Each candidate as its value, its source entry and its file."""
-    return [(c.value, c.source, c.file) for c in candidates]
+    return [(c.value, stated_licence_entry(c.origin), c.file) for c in candidates]
 
 
 @pytest.mark.parametrize(

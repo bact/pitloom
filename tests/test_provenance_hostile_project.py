@@ -39,6 +39,7 @@ from pitloom.core.provenance import ProvenanceConfig, sanitize_provenance_text
 from pitloom.extract._license_change import normalization_notes
 from pitloom.extract._license_classify import tag_license_normalization
 from pitloom.extract._license_detect import license_candidates_from_members
+from pitloom.extract._license_entries import stated_licence_entry
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract.copyright_notices import copyright_from_members
 from tests.provenance_helpers import (
@@ -291,7 +292,7 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 
     def sources(archive: str) -> list[str]:
         found = [
-            candidate.source
+            stated_licence_entry(candidate.origin)
             for candidate in license_candidates_from_members(members, archive)
         ]
         copyright_ = copyright_from_members(members, archive)
@@ -308,8 +309,8 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
 def test_hostile_licence_text_in_normalized_from(hostile: str) -> None:
     base = "Source: pyproject.toml | Field: project.license"
-    benign = tag_license_normalization(base, "mit x", "MIT")  # read by none
-    note = tag_license_normalization(base, f"mit {hostile}", "MIT")
+    benign = tag_license_normalization(base, "mit x", "MIT", None)  # read by none
+    note = tag_license_normalization(base, f"mit {hostile}", "MIT", None)
     assert keys_of([note]) == keys_of([benign])
     assert "normalized-from" in keys_of([note])[0]
     assert_escaped([note], sanitize_provenance_text(f"mit {hostile}"))

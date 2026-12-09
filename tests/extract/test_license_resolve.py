@@ -388,7 +388,7 @@ def test_resolving_is_idempotent_and_deterministic(raw: str) -> None:
     assert classify_license(raw, warn=False) == first
     again = classify_license(first.value, warn=False)
     assert again is not None and again.value == first.value
-    assert tag_license_normalization("P", first.value, again.value) == "P"
+    assert tag_license_normalization("P", first.value, again.value, None) == "P"
 
 
 def test_a_spdx_only_field_says_the_reading_and_does_not_warn(

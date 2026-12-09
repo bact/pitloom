@@ -188,7 +188,7 @@ def with_dist_license_files(
         return found[0], found[1], (None, None)
     text = str(license_id)
     if stated_text_agrees(text, found[0], hint=_classifier_expression(pkg_meta)):
-        noted = tag_license_normalization(found[1], text, found[0])
+        noted = tag_license_normalization(found[1], text, found[0], None)
         return found[0], noted, (None, None)
     return license_id, provenance, found
 
