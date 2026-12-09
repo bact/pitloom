@@ -15,6 +15,7 @@ cleanup, hostile names), :mod:`tests.extract.scanner.test_scanner_project`.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import sys
 import zipfile
@@ -24,6 +25,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import ProjectFile
@@ -80,8 +82,9 @@ def _pf(name: str) -> ProjectFile:
 def test_a_wheel_model_equals_the_same_file_in_a_project(
     tmp_path: Path, fixture: str
 ) -> None:
-    """One model, both producers, a flat layout: the whole result agrees --
-    including the provenance ``Source:`` (never the copy's name)."""
+    """One model, both producers, a flat layout: the whole result agrees
+    but for how a claim names its source: in the wheel, the file's path
+    there with the wheel as ``Container`` (never the copy's name)."""
     data = (_FIXTURES / fixture).read_bytes()
     try:
         read_ai_model(_FIXTURES / fixture)
@@ -96,8 +99,28 @@ def test_a_wheel_model_equals_the_same_file_in_a_project(
     )
     from_wheel = _scan_wheel(write_model_wheel(tmp_path / "dist", {name: data}))
     assert len(from_wheel) == 1
-    assert from_wheel == from_project
-    assert any(v.startswith("Source: ") for v in from_wheel[0].provenance.values())
+    (held,) = from_wheel
+    (own,) = from_project
+    info = held.format_info
+    assert info.source_label == name and info.container is not None
+    plain = dataclasses.replace(info, source_label=None, container=None)
+    assert dataclasses.replace(held, format_info=plain, provenance={}) == (
+        dataclasses.replace(own, provenance={})
+    )
+    assert held.provenance.keys() == own.provenance.keys()
+    assert any(isinstance(v, cm.ClaimText) for v in held.provenance.values())
+    for key, entry in own.provenance.items():
+        assert isinstance(held.provenance[key], cm.ClaimText) == (
+            isinstance(entry, cm.ClaimText)
+        )
+        if not isinstance(entry, cm.ClaimText):  # today's form: the file's name
+            assert held.provenance[key] == entry
+            continue
+        want = cm.parse_claim_string(entry, field=key).claim
+        got = cm.parse_claim_string(held.provenance[key], field=key).claim
+        assert want.source is not None and want.source.label == Path(name).name
+        source = dataclasses.replace(want.source, label=name, container=info.container)
+        assert got == dataclasses.replace(want, source=source)
 
 
 def test_a_nonconforming_name_keeps_its_raw_physical_path(tmp_path: Path) -> None:

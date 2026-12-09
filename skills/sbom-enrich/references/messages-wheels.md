@@ -229,15 +229,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   same number, are the same name.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Named the wheel by the name its metadata gives in the
-  Container of a model's source outcome, so that record does not depend on the
-  file name; the package's own provenance still names the file as given. Said
-  once per scan, only where a model of the wheel has a source outcome.
-- **Nothing to do**: Nothing to do; the line says which name the source outcome
-  uses.
+  Container of a model's claims and source outcome, so those records do not
+  depend on the file name; the package's own provenance still names the file as
+  given. Said once per scan, only where a model of the wheel has a source
+  outcome or a provenance entry.
+- **Nothing to do**: Nothing to do; the line says which name the model's records
+  use.
 - **Lines**:
 
   ```text
-  INFO: ARCHIVE='<archive>': not the file name its metadata gives; the source outcome names the wheel <name> [wheel-name-conflict]
+  INFO: ARCHIVE='<archive>': not the file name its metadata gives; a model's records name the wheel <name> [wheel-name-conflict]
   ```
 
 ### `wheel-unreadable`

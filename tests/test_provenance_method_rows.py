@@ -48,14 +48,9 @@ _UNSEEN_FILES = {
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
-    "comma_list",
     "copyright_notice_lines",
-    "crfsuite_model_type",
-    "derived_from_format",
     "extension_guess",
-    "file_name_stem",
     "flit_dynamic_metadata",
-    "generated_from_labels",
     "hub_dataset_id",
     "inspect_caller",
     "latest-release",
@@ -65,7 +60,6 @@ _SCANNED = [
     "parsed_author_list",
     "repository_owner",
     "resolved_lockfile",
-    "semver_bit_packed",
     "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes

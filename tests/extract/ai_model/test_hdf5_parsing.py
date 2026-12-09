@@ -33,6 +33,7 @@ from pitloom.extract.ai_model.hdf5_config import (
     parse_model_config,
 )
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
+from tests.extract.ai_model.entry_text import stated
 
 # ---------------------------------------------------------------------------
 # _decode_h5_attr -- direct unit tests
@@ -87,7 +88,9 @@ def test_extract_input_from_layers_non_input_layer_build_config() -> None:
     prov: dict[str, str] = {}
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 32]}]
-    assert "layers[0].build_config.input_shape" in prov["inputs"]
+    assert prov["inputs"] == stated(
+        "model.h5", "/@model_config#/config/layers/0/build_config/input_shape"
+    )
 
 
 def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
@@ -100,7 +103,10 @@ def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
     prov: dict[str, str] = {}
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 10]}]
-    assert "InputLayer" in prov["inputs"]
+    # the index the reader used, not a selection by class
+    assert prov["inputs"] == stated(
+        "model.h5", "/@model_config#/config/layers/1/config/batch_shape"
+    )
 
 
 def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -> None:
@@ -113,7 +119,9 @@ def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -
     prov: dict[str, str] = {}
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 16]}]
-    assert "layers[1].build_config.input_shape" in prov["inputs"]
+    assert prov["inputs"] == stated(
+        "model.h5", "/@model_config#/config/layers/1/build_config/input_shape"
+    )
 
 
 def test_extract_input_from_layers_no_match_returns_empty() -> None:
@@ -180,7 +188,7 @@ def test_parse_model_config_name_provenance_cites_its_field(
     raw = _json.dumps({"class_name": "Sequential", "config": config})
     _, name, _ = parse_model_config(raw, "m.h5", {}, [], {}, provenance)
     assert name == "m"
-    assert provenance["name"] == f"Source: m.h5 | Field: model_config.config.{field}"
+    assert provenance["name"] == stated("m.h5", f"/@model_config#/config/{field}")
 
 
 def test_parse_model_config_config_not_a_dict_is_a_problem() -> None:
@@ -227,8 +235,8 @@ def test_parse_model_config_top_level_build_config_fallback() -> None:
     parse_model_config(raw, "m.h5", hyperparameters, inputs, properties, provenance)
 
     assert inputs == [{"shape": [None, 4]}]
-    assert provenance["inputs"] == (
-        "Source: m.h5 | Field: model_config.build_config.input_shape"
+    assert provenance["inputs"] == stated(
+        "m.h5", "/@model_config#/build_config/input_shape"
     )
 
 

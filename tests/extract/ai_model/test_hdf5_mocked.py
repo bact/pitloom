@@ -27,6 +27,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model.hdf5 import read_hdf5
+from tests.extract.ai_model.entry_text import stated
 
 # ---------------------------------------------------------------------------
 # HDF5 extractor (mocked) -- generic HDF5 with optional Keras legacy attrs
@@ -119,7 +120,7 @@ def test_read_hdf5_keras_version_in_framework_version(tmp_path: Path) -> None:
         meta = read_hdf5(model_file)
     assert meta.format_info.framework_version == "2.15.0"
     assert meta.version is None
-    assert "framework_version" in meta.provenance
+    assert "framework_version" not in meta.provenance  # no value in the SBOM
 
 
 def test_read_hdf5_format_version_v1(tmp_path: Path) -> None:
@@ -281,8 +282,8 @@ def test_read_hdf5_unparseable_model_config_stores_raw_text(
     assert meta.type_of_model is None
     assert meta.name is None
     assert meta.properties.get("model_config_raw") == "not valid json {{{"
-    assert meta.provenance["properties.model_config_raw"].endswith(
-        " | Field: model_config attribute (unparsed)"
+    assert meta.provenance["properties.model_config_raw"] == stated(
+        "model.h5", "/@model_config"
     )
 
 

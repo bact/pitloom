@@ -31,7 +31,7 @@ _KEYS = ("general.author", "general.organization")
 
 
 def _claim(location: str | tuple[str, ...] | None) -> cm.Claim:
-    return model_claim("originators", "m.gguf", location)[0]
+    return model_claim("originators", "m.gguf", location)
 
 
 @pytest.mark.parametrize(
@@ -151,7 +151,7 @@ def test_a_gguf_dataset_claim_fits_only_its_own_row() -> None:
     """A wiring slip (the name's ``url-path`` dropped) is refused although
     it would print the same string."""
     form = LegacyForm(method="hub_dataset_id")
-    named = model_claim("name", "m.gguf", "general.dataset.0.repo_url")[0]
+    named = model_claim("name", "m.gguf", "general.dataset.0.repo_url")
     picked = dataclasses.replace(
         named, method=cm.PARSED, technique=cm.TECHNIQUE_URL_PATH
     )
@@ -172,19 +172,18 @@ def test_a_json_pointer(parts: tuple[str, ...], pointer: str) -> None:
     assert json_pointer(*parts) == pointer
 
 
-def test_the_key_claims_are_today_s_map_entries_in_sorted_order() -> None:
+def test_the_key_claims_are_claims_in_sorted_order() -> None:
     """The claim form of ``record_dict_field_provenance``: sorted by key,
-    each its own claim, ``Field`` the text given."""
+    each its own claim, at the location given."""
     provenance: dict[str, str] = {}
     record_key_claims(
         provenance, "properties", ["b", "a"], "m.x", location="/{}".format
     )
-    record_key_claims(
-        provenance, "hyper", ["k"], "m.x", location="/{}".format, text="t.{}".format
-    )
+    tail = " | Asserter: originator | Basis: declared"
     assert provenance == {
-        "properties.a": "Source: m.x | Field: /a",
-        "properties.b": "Source: m.x | Field: /b",
-        "hyper.k": "Source: m.x | Field: t.k",
+        f"properties.{key}": f"Source: m.x | Kind: artifact-content"
+        f" | Location: /{key}{tail}"
+        for key in ("a", "b")
     }
-    assert list(provenance)[:2] == ["properties.a", "properties.b"]
+    assert all(isinstance(entry, cm.ClaimText) for entry in provenance.values())
+    assert list(provenance) == ["properties.a", "properties.b"]

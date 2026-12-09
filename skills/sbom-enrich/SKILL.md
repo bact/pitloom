@@ -142,8 +142,8 @@ Steps:
    the frontmatter has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
-   `ai_AIPackage` is a **stub** (no `ai_*` property and no `comment` entry
-   `Source: <the model file> | Field: ...`: Pitloom did not read the file), a
+   `ai_AIPackage` is a **stub** (no `ai_*` property and no entry
+   `Source: <the model file> | ... | Location: ...`: Pitloom did not read the file), a
    name ends `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no
    `labels`, or `\uXXXX` appears in a name or description, read
    `references/model-stub-diagnosis.md` and tell the user the cause before

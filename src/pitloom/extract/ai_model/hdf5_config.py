@@ -29,7 +29,6 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import LegacyForm
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     pointer_location,
@@ -234,9 +233,9 @@ def extract_input_from_layers(
     for i, entry in enumerate(layers):
         layer = _object(entry, f"layers[{i}]")
         if layer.get("class_name", "") == "InputLayer":
-            part, key, shown = "config", "batch_shape", "InputLayer"
+            part, key = "config", "batch_shape"
         else:
-            part, key, shown = "build_config", "input_shape", str(i)
+            part, key = "build_config", "input_shape"
         shape = member_object(layer, part, f"layers[{i}].{part}").get(key)
         if shape is not None:
             record_model_claim(
@@ -244,7 +243,6 @@ def extract_input_from_layers(
                 "inputs",
                 label,
                 layout.location("config", "layers", str(i), part, key),
-                f"{layout.where}.config.layers[{shown}].{part}.{key}",
             )
             return [{"shape": shape}]
     return []
@@ -290,8 +288,7 @@ class _Progress:
     def record(self, name: str, *keys: str) -> None:
         """Record that the field *name* is read at *keys* of the model config."""
         location = self.layout.location(*keys)
-        text = self.key_at(".".join(keys))
-        record_model_claim(self.provenance, name, self.label, location, text)
+        record_model_claim(self.provenance, name, self.label, location)
 
     def text_at(
         self, parent: dict[str, Any], key: str, under: str
@@ -333,7 +330,6 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
         "properties.layer_count",
         counted,
         TECHNIQUE_ELEMENT_COUNT,
-        LegacyForm(field=done.key_at("config.layers (count)")),
     )
     done.inputs.extend(
         extract_input_from_layers(layers, done.label, done.provenance, done.layout)
@@ -353,7 +349,6 @@ def _read_hyperparameters(config: dict[str, Any], done: _Progress) -> None:
         done.hyperparameters,
         done.label,
         location=lambda key: done.layout.location("config", key),
-        text=lambda key: done.key_at(f"config.{key}"),
     )
     done.lost.remove("hyperparameters")
 

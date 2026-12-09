@@ -66,8 +66,7 @@ from pitloom.core.ai_metadata import (
     value_text,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_legacy_claim
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_type
 from pitloom.extract.ai_model._content_claims import (
@@ -180,26 +179,16 @@ def _read_attr(attrs: Any, name: str) -> _Attribute:
     return _Attribute(text, value if scalar_type(value) is not None else None)
 
 
-def _keras_format_version(
-    keras_version: str, label: str, provenance: dict[str, str]
-) -> str:
+def _keras_format_version(keras_version: str) -> str:
     """The Keras HDF5 format generation, ``v1`` for Keras 1.x and ``v2``
-    for any later (or unparsable) version, recording the provenance of
-    ``keras_version`` (the Keras library version, e.g. ``2.15.0``, not the
-    model's) as the framework version too. Both entries are strings with
-    no claim: the SBOM holds neither value."""
-    source = provenance_source(label)
-    provenance["framework_version"] = provenance_segment(
-        source, "Field", "keras_version attribute"
-    )
+    for any later (or unparsable) version of ``keras_version`` (the Keras
+    library version, e.g. ``2.15.0``, not the model's). No entry: the SBOM
+    holds neither the format version nor the framework's."""
     try:
         keras_major = int(keras_version.split(".")[0])
     except (ValueError, IndexError) as exc:
         reraise_internal(exc)
         keras_major = 2
-    provenance["format_version"] = provenance_segment(
-        source, "Field", "keras_version attribute (major version)"
-    )
     return "v1" if keras_major == 1 else "v2"
 
 
@@ -207,15 +196,10 @@ def _record_raw_config(raw: str, label: str, provenance: dict[str, str]) -> str:
     """The start of *raw*, a ``model_config`` no class or name was read
     from, kept as it is; its claim, read at the attribute, says ``Change:
     cut`` when *raw* is longer than what is kept."""
-    claim, form = model_claim(
-        f"properties.{RAW_CONFIG_KEY}",
-        label,
-        "/@model_config",
-        "model_config attribute (unparsed)",
-    )
+    claim = model_claim(f"properties.{RAW_CONFIG_KEY}", label, "/@model_config")
     if len(raw) > RAW_CONFIG_CHARS:
         claim = cut_claim(claim)
-    record_legacy_claim(provenance, claim, form)
+    record_claim(provenance, claim)
     return raw[:RAW_CONFIG_CHARS]
 
 
@@ -290,17 +274,11 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         if keras_version_raw:
             framework = "keras"
             framework_version = keras_version_raw
-            format_version = _keras_format_version(keras_version_raw, label, provenance)
+            format_version = _keras_format_version(keras_version_raw)
 
         if backend.text:
             properties["backend"] = backend.text
-            record_model_claim(
-                provenance,
-                "properties.backend",
-                label,
-                "/@backend",
-                "backend attribute",
-            )
+            record_model_claim(provenance, "properties.backend", label, "/@backend")
 
         if model_config_raw:
             type_of_model, name, problem = parse_model_config(

@@ -26,9 +26,8 @@ from typing import Any
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.field_origin import split_claim
-from pitloom.core.legacy_entry import LegacyForm, record_legacy_claim
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
-    COMMA_LIST_METHOD,
     ORIGINATOR_PARTS_CAP,
     ORIGINATOR_PARTS_SKIPPED,
     ORIGINATORS_PROVENANCE_KEY,
@@ -36,9 +35,11 @@ from pitloom.core.model_originators import (
 )
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    measured_claim,
     model_claim,
     record_key_claims,
+    record_licence_claim,
+    record_measured_claim,
+    record_model_claim,
 )
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
@@ -50,7 +51,6 @@ from pitloom.messages.model_fields import (
 
 __all__ = [
     "onnx_properties",
-    "record_read",
     "record_version",
     "resolve_onnx_license",
     "resolve_onnx_originators",
@@ -118,7 +118,6 @@ def onnx_properties(
         properties,
         label,
         location=locations.__getitem__,
-        text=str,
     )
     return properties, natives, locations
 
@@ -138,14 +137,6 @@ def _warn_repeated_keys(keys: list[str]) -> None:
     )
 
 
-def record_read(
-    provenance: dict[str, str], field: str, label: str, location: str, text: str
-) -> None:
-    """Record that *field* is read at *location* of the file *label*,
-    today's ``Field`` *text*."""
-    record_legacy_claim(provenance, *model_claim(field, label, location, text))
-
-
 def resolve_onnx_license(
     properties: dict[str, str],
     label: str,
@@ -158,7 +149,7 @@ def resolve_onnx_license(
     if not license_expr:
         return None
     location = locations[_MODEL_LICENSE_KEY]
-    record_read(provenance, "license", label, location, _MODEL_LICENSE_KEY)
+    record_licence_claim(provenance, label, location, _MODEL_LICENSE_KEY)
     return license_expr
 
 
@@ -171,9 +162,8 @@ def resolve_onnx_originators(
 ) -> list[str]:
     """The names in the ``model_author`` metadata property, which the IR spec
     defines as a comma-separated list; a text with a comma to split on is
-    ``parsed`` with ``list-split`` and ``Change: split``, recorded today as
-    ``Method: comma_list``. One ``WARNING:`` naming *where* (the model) when
-    the parts bound leaves names unread."""
+    ``parsed`` with ``list-split`` and ``Change: split``. One ``WARNING:``
+    naming *where* (the model) when the parts bound leaves names unread."""
     text = properties.get(_MODEL_AUTHOR_KEY, "")
     names, cut = originator_names_cut(text, comma_list=True)
     if cut:
@@ -181,26 +171,20 @@ def resolve_onnx_originators(
     if not names:
         return names
     location = locations[_MODEL_AUTHOR_KEY]
-    claim = model_claim(ORIGINATORS_PROVENANCE_KEY, label, location)[0]
-    if "," not in text:
-        record_legacy_claim(provenance, claim, LegacyForm(field=_MODEL_AUTHOR_KEY))
-        return names
-    claim = dataclasses.replace(
-        split_claim(claim), change=cm.ChangeSteps(kinds=(cm.CHANGE_SPLIT,))
-    )
-    form = LegacyForm(field=_MODEL_AUTHOR_KEY, method=COMMA_LIST_METHOD)
-    record_legacy_claim(provenance, claim, form)
+    claim = model_claim(ORIGINATORS_PROVENANCE_KEY, label, location)
+    if "," in text:
+        claim = dataclasses.replace(
+            split_claim(claim), change=cm.ChangeSteps(kinds=(cm.CHANGE_SPLIT,))
+        )
+    record_claim(provenance, claim)
     return names
 
 
 def record_version(provenance: dict[str, str], label: str, *, is_semver: bool) -> None:
     """Record the claim of ``model_version``: decoded from a bit-packed
-    SemVer (``derived``, ``packed-version``; today ``Method:
-    semver_bit_packed``), else read as it is."""
+    SemVer (``derived``, ``packed-version``), else read as it is."""
     if not is_semver:
-        record_read(provenance, "version", label, "/model_version", "model_version")
+        record_model_claim(provenance, "version", label, "/model_version")
         return
     source = content_source(label, "/model_version")
-    claim = measured_claim("version", source, cm.TECHNIQUE_PACKED_VERSION)
-    form = LegacyForm(field="model_version", method="semver_bit_packed")
-    record_legacy_claim(provenance, claim, form)
+    record_measured_claim(provenance, "version", source, cm.TECHNIQUE_PACKED_VERSION)

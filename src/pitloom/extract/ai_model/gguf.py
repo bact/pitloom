@@ -21,12 +21,11 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, record_claim, record_legacy_claim
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
 )
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_text
 from pitloom.extract.ai_model._content_claims import (
@@ -36,6 +35,7 @@ from pitloom.extract.ai_model._content_claims import (
     measured_claim,
     model_claim,
     record_key_claims,
+    record_model_claim,
 )
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
@@ -162,7 +162,7 @@ def _first_stated(
         else:
             text = None if value is None else value_text(value)
         if text:
-            record_legacy_claim(provenance, *model_claim(field, label, key))
+            record_model_claim(provenance, field, label, key)
             return text
     return None
 
@@ -172,7 +172,7 @@ def _quantization_claim(label: str, quantization: str, code: Any) -> Claim:
     stands for (``derived``, ``code-lookup``), or the code itself, read,
     when the enum does not know it."""
     if quantization == str(code):
-        return model_claim("quantization", label, _GGUF_FILE_TYPE_KEY)[0]
+        return model_claim("quantization", label, _GGUF_FILE_TYPE_KEY)
     source = content_source(label, _GGUF_FILE_TYPE_KEY)
     return measured_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
 
@@ -191,17 +191,14 @@ def _extract_gguf_core_fields(
 
     version = stated_text(fields.get(_GGUF_VERSION_KEY), scalar=True)
     if version:
-        record_legacy_claim(
-            provenance, *model_claim("version", label, _GGUF_VERSION_KEY)
-        )
+        record_model_claim(provenance, "version", label, _GGUF_VERSION_KEY)
 
     quantization: str | None = None
     if _GGUF_FILE_TYPE_KEY in fields:
         code = fields[_GGUF_FILE_TYPE_KEY]
         quantization = _resolve_quantization(code)
         if quantization:
-            claim = _quantization_claim(label, quantization, code)
-            record_legacy_claim(provenance, claim, PLAIN_FORM)
+            record_claim(provenance, _quantization_claim(label, quantization, code))
 
     return name, description, architecture, version, quantization
 
@@ -211,13 +208,15 @@ def _originators(
 ) -> list[str]:
     """The producer names of ``general.author`` then ``general.organization``,
     each one name (not split); a value that is no string stays in
-    ``properties`` only. One claim, at the keys read."""
+    ``properties`` only. One claim, at the keys read (both keys: an entry
+    of today's form,
+    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
     used = [k for k in _GGUF_ORIGINATOR_KEYS if stated_text(fields.get(k))]
     names = originator_names(*(fields.get(k) for k in used))
     if names:
-        location = keys_location(used)
-        claim, form = model_claim(ORIGINATORS_PROVENANCE_KEY, label, location)
-        record_legacy_claim(provenance, claim, form)
+        record_model_claim(
+            provenance, ORIGINATORS_PROVENANCE_KEY, label, keys_location(used)
+        )
     return names
 
 
@@ -252,8 +251,9 @@ def _categorize_gguf_fields(
 
     A derived key (an array's length, see
     :func:`~pitloom.extract.ai_model._gguf_fields.read_fields`) is always a
-    property, recorded as derived from the array's own key, and as
-    ``Evidence: declared`` when the read did not reach the array's end.
+    property, recorded as counted at the array's own key, or as the length
+    its header states (``declared``) when the read did not reach the
+    array's end.
     """
     fields, derived = loaded.fields, loaded.derived
     hyperparameters: dict[str, Any] = {}
@@ -269,9 +269,7 @@ def _categorize_gguf_fields(
     record_key_claims(
         provenance, "hyperparameters", hyperparameters, label, location=_location
     )
-    record_key_claims(
-        provenance, "properties", properties, label, location=_location, text=str
-    )
+    record_key_claims(provenance, "properties", properties, label, location=_location)
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
         claim = array_length_claim(
@@ -389,9 +387,6 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         provenance["datasets"] = loaded.datasets_provenance
     # The header version is always read (2 or 3).
     format_version = stated_text(fields.get(FORMAT_VERSION_KEY), scalar=True)
-    provenance["format_version"] = provenance_segment(
-        provenance_source(label), "Field", FORMAT_VERSION_KEY
-    )
 
     (
         name,

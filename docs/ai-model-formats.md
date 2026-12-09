@@ -119,7 +119,8 @@ an organisation is not decided here; a [fragment](fragments.md) can add a
 know:
 
 - ONNX defines `model_author` as a comma-separated list, so the text is
-  split on commas, and `Method: comma_list` is recorded when it has one. A
+  split on commas, and its claim says so (`Technique: list-split`,
+  `Change: split`) when it has one. A
   name that itself holds a comma (`Doe, Jane`, `Foo, Inc.`) is split wrongly.
 - The Hub's `author` is the account that owns the repository, recorded with
   `Method: repository_owner` for both `originators` and `supplier`. A

@@ -26,6 +26,7 @@ from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract import _wheel_container, scanner
 from pitloom.extract._model_named import read_model_file
+from pitloom.extract._wheel_container import WheelContainer, say_container
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ModelOverCap, ScanBudgetExceeded
 from pitloom.extract.scanner_project import path_inside
@@ -124,8 +125,8 @@ def test_the_wheel_is_named_by_its_metadata(
     assert len(lines) == int(said)
     if said:
         assert lines[0] == (
-            f"ARCHIVE='{given}': not the file name its metadata gives; the "
-            f"source outcome names the wheel {_WHEEL}"
+            f"ARCHIVE='{given}': not the file name its metadata gives; a "
+            f"model's records name the wheel {_WHEEL}"
         )
 
 
@@ -143,17 +144,31 @@ def test_a_wheel_whose_metadata_names_no_file_is_the_kind_word(
     assert "wheel-name-conflict" not in codes
 
 
-def test_a_wheel_without_an_outcome_says_nothing_of_its_name(
+def test_a_read_models_claims_name_the_wheel_too(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """A model read whole has no source outcome; its claims name the wheel
+    as their ``Container``, so the name is said all the same, once."""
     wheel = write_model_wheel(
         tmp_path / "w", {"demo/m.safetensors": safetensors_bytes()}, tags=_TAGS
     )
     renamed = wheel.rename(wheel.with_name("x.whl"))
     caplog.set_level(logging.INFO)
-    assert _scan(renamed, trust=False).source_outcome == []
+    model = _scan(renamed, trust=False)
+    assert model.source_outcome == []
+    assert model.format_info.container == _WHEEL
     codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
-    assert "wheel-name-conflict" not in codes
+    assert codes.count("wheel-name-conflict") == 1
+
+
+def test_a_wheel_whose_models_name_nothing_says_nothing() -> None:
+    """No model with a source outcome or a provenance entry: no record
+    names the wheel, and nothing is said of its name."""
+    bare = AiModelMetadata(name="m")
+    assert not bare.resolve_name()[1]
+    with mock.patch.object(_wheel_container, "_say_name", autospec=True) as said:
+        say_container([bare], "x.whl", WheelContainer(_WHEEL))
+    said.assert_not_called()
 
 
 def test_a_model_over_the_extract_cap_records_the_setting(tmp_path: Path) -> None:
@@ -302,22 +317,25 @@ def test_a_container_longer_than_its_cap_is_the_kind_word(
     assert model.source_outcome == expected
     lines = [
         f"WHEEL={_WHEEL}: larger than the {limit}-character wheel-name cap; "
-        "the source outcome names it wheel"
+        "a model's records name it wheel"
     ]
     assert _said(caplog, "over-cap") == lines[: int(capped)]
 
 
-def test_a_long_name_with_no_outcome_says_nothing(
+def test_a_long_name_with_no_outcome_is_said_for_the_claims(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A wheel whose models were all read (no source outcome) writes no
-    container: its name over the cap is not said."""
+    """A wheel whose models were all read (no source outcome) names the
+    wheel in its claims: its name over the cap is said, once, and the
+    claims name the kind word."""
     members = {"demo/m.safetensors": safetensors_bytes()}
     wheel = write_model_wheel(tmp_path / "w", members, tags=_TAGS)
     _lower_cap(monkeypatch, len(_WHEEL) - 1)
     caplog.set_level(logging.INFO)
-    assert _scan(wheel, trust=False).source_outcome == []
-    assert not _said(caplog, "over-cap")
+    model = _scan(wheel, trust=False)
+    assert model.source_outcome == []
+    assert model.format_info.container == "wheel"
+    assert len(_said(caplog, "over-cap")) == 1
 
 
 @pytest.mark.parametrize("capped", [False, True])

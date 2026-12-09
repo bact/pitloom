@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract.ai_model.gguf import _resolve_quantization, read_gguf
+from tests.extract.ai_model.entry_text import legacy, made, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     FLOAT32,
@@ -63,7 +64,10 @@ def test_format_version_is_read_in_the_files_byte_order(
     path.write_bytes(gguf_file(0, 0, endian=endian))
     meta = read_gguf(path)
     assert meta.format_info.format_version == "3"
-    assert meta.provenance["format_version"] == "Source: m.gguf | Field: GGUF.version"
+    assert meta.provenance["properties.GGUF.version"] == stated(
+        "m.gguf", "header/version"
+    )
+    assert "format_version" not in meta.provenance  # the SBOM holds none
 
 
 @pytest.mark.parametrize(
@@ -119,9 +123,16 @@ def test_a_value_that_states_nothing_leaves_the_field_absent(
 def test_a_stated_value_is_read(
     tmp_path: Path, key: bytes, vtype: int, value: bytes, field: str, expected: str
 ) -> None:
+    """A code is looked up, a version read as written; a licence's entry
+    keeps today's form."""
+    entry = {
+        "quantization": made("m.gguf", "general.file_type", "code-lookup"),
+        "version": stated("m.gguf", "general.version"),
+        "license": legacy("m.gguf", "general.license"),
+    }[field]
     pytest.importorskip("gguf")
     path = tmp_path / "m.gguf"
     path.write_bytes(gguf_file(0, 1, kv(key, vtype, value)))
     meta = read_gguf(path)
     assert getattr(meta, field) == expected
-    assert meta.provenance[field] == f"Source: m.gguf | Field: {key.decode()}"
+    assert meta.provenance[field] == entry

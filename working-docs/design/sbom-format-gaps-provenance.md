@@ -175,3 +175,29 @@ ledger's.
   (Q12); [reason.md](provenance-taxonomy/reason.md)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-27 A model file's format version and framework have no property
+
+- Format and version: SPDX 3.0.1, AI and Software profiles (read in the
+  bindings: no `ai_*` or `software_*` property for either; `framework` is
+  only a `SoftwarePurpose` value)
+- Element or property: `ai_AIPackage`; none
+- Fact to record: three values a model reader finds in the file: the
+  file format's version (`format_version`: GGUF header version, ONNX
+  `ir_version`, `.npy` format version, PT2 `archive_version`, CRFsuite
+  version, Keras HDF5 generation), the framework that wrote it
+  (`framework`: Safetensors `format`, CRFsuite magic, Keras) and that
+  framework's version (`framework_version`: Keras `keras_version`, PT2
+  `torch_version`)
+- Pitloom today: kept in `AiModelMetadata`, written nowhere, and with no
+  provenance entry (owner's ruling, question Q3 of wiring step 3: an entry
+  only for a value the SBOM holds); until then each had an entry citing
+  where it was read
+- Why imprecise: no property
+- Proposal: a model file's format and format version, and the framework
+  and its version, on `ai_AIPackage` or a software artefact, to SPDX 3.1
+  [maintainer to add link and wording]
+- Evidence: [wiring-step-3/claims.md](provenance-taxonomy/wiring-step-3/claims.md)
+  ("Goes (question Q3)"); `docs/ai-model-formats-fields.md` (the last table)
+- Status: noted
+- Date: 2026-12-09

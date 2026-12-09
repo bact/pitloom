@@ -16,9 +16,10 @@ to tell the user), `deterministic-pass.md` (the stub case in step 2) and
 ## Is the `ai_AIPackage` a stub?
 
 An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
-`ai_*` property and no `comment` entry `Source: <the model file> | Field: ...`
-(its `name` is then the file's stem, `Method: file_name_stem`). A read model
-has such entries. A `comment` citing the README (`Source: README.md | Method:
+`ai_*` property and no provenance entry of the model file with a
+`Location` (`Source: <the model file> | Kind: artifact-content |
+Location: ...`; its `name` is then the file's stem, `Technique:
+file-name-stem`). A read model has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
 Two stubs also say why in the SBOM itself, as a source outcome: a

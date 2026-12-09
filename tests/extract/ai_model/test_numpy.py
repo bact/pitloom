@@ -173,7 +173,8 @@ def test_read_numpy_npy_version_in_provenance(tmp_path: Path) -> None:
     mock_np.load.return_value = mock_arr
     with patch.dict("sys.modules", {"numpy": mock_np}):
         meta = read_numpy(model_file)
-    assert "format_version" in meta.provenance
+    assert meta.format_info.format_version == "1.0"
+    assert "format_version" not in meta.provenance  # no value in the SBOM
 
 
 def test_read_numpy_npy_invalid_magic(tmp_path: Path) -> None:

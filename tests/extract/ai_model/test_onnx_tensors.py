@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract.ai_model.onnx import read_onnx
+from tests.extract.ai_model.entry_text import stated
 
 onnx = pytest.importorskip("onnx")
 helper = onnx.helper
@@ -113,7 +114,7 @@ def test_initializers_listed_as_inputs_are_inputs_from_ir4(
     meta = read_onnx(path)
     assert [spec["name"] for spec in meta.inputs] == names
     assert meta.inputs[0] == {"name": "x", "dtype": "float32", "shape": ["N"]}
-    assert meta.provenance["inputs"] == "Source: m.onnx | Field: graph.input"
+    assert meta.provenance["inputs"] == stated("m.onnx", "/graph/input")
 
 
 @pytest.mark.parametrize(

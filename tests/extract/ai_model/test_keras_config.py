@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
-from tests.extract.ai_model._keras_helpers import ADAM, MODEL, SOURCE, read
+from tests.extract.ai_model._keras_helpers import ADAM, MODEL, at, read
 
 
 @pytest.mark.parametrize(
@@ -64,8 +64,9 @@ def test_compile_config_gives_optimizer_loss_and_metrics(
     assert {k: meta.properties[k] for k in keys if k in meta.properties} == expected
     assert "learning_rate" not in json.dumps(meta.properties)
     if field is not None:
-        assert meta.provenance["properties.optimizer"] == (
-            f"{SOURCE}config.compile_config.{field}"
+        where = field.replace(".", "/")
+        assert meta.provenance["properties.optimizer"] == at(
+            f"config.json#/compile_config/{where}"
         )
     assert meta.type_of_model == "Sequential"  # the model config is read too
 
@@ -152,8 +153,8 @@ def test_loss_and_metrics_as_stated(
     assert meta.properties.get(key) == text
     assert meta.raw_metadata.get(key) == (value if text is not None else None)
     if text is not None:
-        assert meta.provenance[f"properties.{key}"] == (
-            f"{SOURCE}config.compile_config.{key}"
+        assert meta.provenance[f"properties.{key}"] == at(
+            f"config.json#/compile_config/{key}"
         )
 
 

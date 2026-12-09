@@ -43,8 +43,8 @@ class TrainingLayout(NamedTuple):
     """Where a training config sits in its file, and what it may hold.
 
     Attributes:
-        where: The key path of the training config, as today's entries and
-            a problem name it (``training_config`` in HDF5,
+        where: The key path of the training config, as a problem names it
+            (``training_config`` in HDF5,
             ``config.compile_config`` in ``.keras``).
         text_optimizer: Whether the optimiser may be a string, its
             identifier (``"adam"``), as Keras 3 keeps the one ``compile()``
@@ -67,8 +67,7 @@ class TrainingLayout(NamedTuple):
         """Record that *field* is read at *keys* of the training config of
         the file *label*."""
         location = pointer_location(self.part, *self.under, *keys)
-        text = ".".join((self.where, *keys))
-        record_model_claim(provenance, field, label, location, text)
+        record_model_claim(provenance, field, label, location)
 
 
 #: The layout of the ``training_config`` root attribute of an HDF5 model.

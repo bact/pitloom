@@ -215,9 +215,10 @@ def _claim_of_golden(text: str) -> Claim:
 def test_the_two_rules_agree_on_every_golden_string() -> None:
     golden: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
     every = [text for entries in golden.values() for text in entries.values()]
-    # A content fact is a claim string already (it has a ``Kind``): no
-    # legacy string to map.
+    # A claim string (it has a ``Kind``) has no legacy string to map: the
+    # strings left are the entries a model reader keeps in today's form
+    # stay (NumPy's constant type of model, 4; a PT2 licence, 1).
     strings = [text for text in every if " | Kind: " not in text]
-    assert len(strings) >= 240 and len(strings) < len(every)
+    assert len(strings) == 5 and len(strings) < len(every)
     for text in strings:
         assert _kept(text) == _kept(_marked(_claim_of_golden(text))), text

@@ -3,15 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claims of the HDF5 and Keras readers (wiring step 3): each
-site carries the facets of ``claims.md`` while its entry stays today's
-string.
+"""The claims of the HDF5 and Keras readers (wiring step 3): each site
+carries the facets of ``claims.md`` and writes them in the claim form.
 
-The ``*_entries`` tests pin today's strings and read no claim, so they
-pass on the tree before the conversion as well; the ``*_facets`` tests
-read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`),
-so a wiring slip that keeps the string (a technique or a location
-dropped) fails them.
+The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
+read the claims through a spy (:mod:`tests.extract.ai_model.claim_spy`).
 
 See also: tests/extract/ai_model/test_model_reader_claims_formats.py (the
 other formats), test_model_reader_claims.py (GGUF).
@@ -29,6 +25,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.hdf5 import read_hdf5
 from tests.extract.ai_model._keras_helpers import ADAM, META, read
 from tests.extract.ai_model.claim_spy import COUNTED, row, spy_claims, written
+from tests.extract.ai_model.entry_text import made, stated
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -78,100 +75,66 @@ def _hdf5(tmp_path: Path, **attrs: Any) -> AiModelMetadata:
     return read_hdf5(path)
 
 
-def _entry(label: str, text: str) -> str:
-    return f"Source: {label} | Field: {text}"
-
-
-#: Per case: the root attributes, today's ``Field`` text per field, and the
-#: location of each field's claim.
-_HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, tuple[str, str]]]] = {
+#: Per case: the root attributes and the location of each field's claim.
+_HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, str]]] = {
     "model": (
         {"model_config": _MODEL, "backend": "tensorflow", "keras_version": "2.1"},
         {
-            "type_of_model": ("model_config.class_name", "/@model_config#/class_name"),
-            "name": ("model_config.config.name", "/@model_config#/config/name"),
-            "hyperparameters.a/b~c": (
-                "model_config.config.a/b~c",
-                "/@model_config#/config/a~1b~0c",
-            ),
-            "inputs": (
-                "model_config.config.layers[InputLayer].config.batch_shape",
-                "/@model_config#/config/layers/1/config/batch_shape",
-            ),
-            "properties.backend": ("backend attribute", "/@backend"),
+            "type_of_model": "/@model_config#/class_name",
+            "name": "/@model_config#/config/name",
+            "hyperparameters.a/b~c": "/@model_config#/config/a~1b~0c",
+            # the index of the layer used, not a selection by its class
+            "inputs": "/@model_config#/config/layers/1/config/batch_shape",
+            "properties.backend": "/@backend",
         },
     ),
     "built": (
         {"model_config": _BUILT},
         {
-            "name": (
-                "model_config.config.model_name",
-                "/@model_config#/config/model_name",
-            ),
-            # The key is no skipped one: a hyperparameter too, as before.
-            "hyperparameters.model_name": (
-                "model_config.config.model_name",
-                "/@model_config#/config/model_name",
-            ),
-            "inputs": (
-                "model_config.config.layers[1].build_config.input_shape",
-                "/@model_config#/config/layers/1/build_config/input_shape",
-            ),
+            "name": "/@model_config#/config/model_name",
+            # The key is no skipped one: a hyperparameter too.
+            "hyperparameters.model_name": "/@model_config#/config/model_name",
+            "inputs": "/@model_config#/config/layers/1/build_config/input_shape",
         },
     ),
     "top": (
         {"model_config": _TOP},
         {
-            "type_of_model": ("model_config.class_name", "/@model_config#/class_name"),
-            "inputs": (
-                "model_config.build_config.input_shape",
-                "/@model_config#/build_config/input_shape",
-            ),
+            "type_of_model": "/@model_config#/class_name",
+            "inputs": "/@model_config#/build_config/input_shape",
         },
     ),
     "training": (
         {"training_config": _TRAINING},
         {
-            "properties.optimizer": (
-                "training_config.optimizer_config.class_name",
-                "/@training_config#/optimizer_config/class_name",
-            ),
-            "properties.loss": ("training_config.loss", "/@training_config#/loss"),
-            "properties.metrics": (
-                "training_config.metrics",
-                "/@training_config#/metrics",
-            ),
+            "properties.optimizer": "/@training_config#/optimizer_config/class_name",
+            "properties.loss": "/@training_config#/loss",
+            "properties.metrics": "/@training_config#/metrics",
         },
     ),
     "optimizer": (
         {"training_config": _OPTIMIZER},
-        {
-            "properties.optimizer": (
-                "training_config.optimizer.class_name",
-                "/@training_config#/optimizer/class_name",
-            )
-        },
+        {"properties.optimizer": "/@training_config#/optimizer/class_name"},
     ),
 }
-_COUNT_TEXT = "model_config.config.layers (count)"
-_RAW_TEXT = "model_config attribute (unparsed)"
 
 
 @pytest.mark.parametrize("case", sorted(_HDF5_CASES))
 def test_the_hdf5_entries(tmp_path: Path, case: str) -> None:
-    """Today's strings of H3, K1 to K4, KT1 and KT2, and of H1 and H2, which
-    get no claim."""
+    """The entries of H3, K1 to K4, KT1 and KT2, whole; H1 and H2 (the
+    Keras version as framework and format version) write none: the SBOM
+    holds neither value."""
     attrs, fields = _HDF5_CASES[case]
-    provenance = _hdf5(tmp_path, **attrs).provenance
-    expected = {field: _entry(_H, text) for field, (text, _) in fields.items()}
+    meta = _hdf5(tmp_path, **attrs)
+    expected = {field: stated(_H, location) for field, location in fields.items()}
     if "model_config" in attrs and case != "top":
-        expected["properties.layer_count"] = _entry(_H, _COUNT_TEXT)
-    if case == "model":
-        expected["framework_version"] = _entry(_H, "keras_version attribute")
-        expected["format_version"] = _entry(
-            _H, "keras_version attribute (major version)"
+        expected["properties.layer_count"] = made(
+            _H, "/@model_config#/config/layers", "element-count"
         )
-    assert provenance == expected
+    assert meta.provenance == expected
+    if case == "model":
+        info = meta.format_info
+        assert (info.framework_version, info.format_version) == ("2.1", "v2")
 
 
 @pytest.mark.parametrize("case", sorted(_HDF5_CASES))
@@ -185,7 +148,7 @@ def test_the_hdf5_facets(
     attrs, fields = _HDF5_CASES[case]
     seen = spy_claims(monkeypatch)
     _hdf5(tmp_path, **attrs)
-    for field, (_, location) in fields.items():
+    for field, location in fields.items():
         assert written(seen, field) == [row(field, _H, location)], field
     counted = [
         row("properties.layer_count", _H, "/@model_config#/config/layers", *COUNTED)
@@ -207,11 +170,13 @@ _RAW_FIELD = "properties.model_config_raw"
 def test_the_raw_config_entries(
     tmp_path: Path, raw: str, kinds: tuple[str, ...]
 ) -> None:
-    """Today's string of H4, a ``model_config`` kept as text."""
+    """The entry of H4, a ``model_config`` kept as text: read at the
+    attribute, ``Change: cut`` when longer than what is kept."""
     meta = _hdf5(tmp_path, model_config=raw)
     assert meta.properties["model_config_raw"] == raw[:500]
     assert (len(raw) > 500) == bool(kinds)
-    assert meta.provenance == {_RAW_FIELD: _entry(_H, _RAW_TEXT)}
+    more = " | Change: cut" if kinds else ""
+    assert meta.provenance == {_RAW_FIELD: stated(_H, "/@model_config", more)}
 
 
 @_RAW_CASES
@@ -222,44 +187,39 @@ def test_the_raw_config_facets(
     the 500 characters kept."""
     seen = spy_claims(monkeypatch)
     _hdf5(tmp_path, model_config=raw)
-    stated = ("originator", None, None, "declared", kinds)
-    assert written(seen, _RAW_FIELD) == [row(_RAW_FIELD, _H, "/@model_config", *stated)]
+    read = ("originator", None, None, "declared", kinds)
+    assert written(seen, _RAW_FIELD) == [row(_RAW_FIELD, _H, "/@model_config", *read)]
 
 
 _KERAS_CONFIG = {**_MODEL, "compile_config": {"optimizer": "adam", "loss": "mse"}}
-#: Field -> today's ``Field`` text and the claim's location.
+#: Field -> the claim's location.
 _KERAS_FIELDS = {
-    "type_of_model": ("config.class_name", "config.json#/class_name"),
-    "name": ("config.config.name", "config.json#/config/name"),
-    "hyperparameters.a/b~c": ("config.config.a/b~c", "config.json#/config/a~1b~0c"),
-    "inputs": (
-        "config.config.layers[InputLayer].config.batch_shape",
-        "config.json#/config/layers/1/config/batch_shape",
-    ),
-    "properties.optimizer": (
-        "config.compile_config.optimizer",
-        "config.json#/compile_config/optimizer",
-    ),
-    "properties.loss": (
-        "config.compile_config.loss",
-        "config.json#/compile_config/loss",
-    ),
-    "properties.date_saved": ("metadata.json date_saved", "metadata.json#/date_saved"),
+    "type_of_model": "config.json#/class_name",
+    "name": "config.json#/config/name",
+    "hyperparameters.a/b~c": "config.json#/config/a~1b~0c",
+    "inputs": "config.json#/config/layers/1/config/batch_shape",
+    "properties.optimizer": "config.json#/compile_config/optimizer",
+    "properties.loss": "config.json#/compile_config/loss",
+    "properties.date_saved": "metadata.json#/date_saved",
 }
 
 
 def test_the_keras_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """Today's strings of K1, K3a to K3c, K4, KC1, KT1 and KT2 in a
-    ``.keras`` archive, and of the Keras version, which gets no claim."""
-    provenance = read(tmp_path, caplog, _KERAS_CONFIG, META)[0].provenance
-    expected = {field: _entry(_K, text) for field, (text, _) in _KERAS_FIELDS.items()}
-    expected["properties.layer_count"] = _entry(_K, "config.config.layers (count)")
-    expected["framework_version"] = _entry(_K, "metadata.json keras_version")
+    """The entries of K1, K3a to K3c, K4, KC1, KT1 and KT2 in a ``.keras``
+    archive; the Keras version writes none (the SBOM holds no framework
+    version)."""
+    meta = read(tmp_path, caplog, _KERAS_CONFIG, META)[0]
+    provenance = meta.provenance
+    expected = {field: stated(_K, where) for field, where in _KERAS_FIELDS.items()}
+    expected["properties.layer_count"] = made(
+        _K, "config.json#/config/layers", "element-count"
+    )
     assert {k: provenance[k] for k in expected} == expected
     assert set(provenance) - set(expected) == {
         "properties.archive_contents",
         "properties.archive_member_count",
     }
+    assert meta.format_info.framework_version == META["keras_version"]
 
 
 def test_the_keras_facets(
@@ -269,7 +229,7 @@ def test_the_keras_facets(
     the save date in ``metadata.json``."""
     seen = spy_claims(monkeypatch)
     read(tmp_path, caplog, _KERAS_CONFIG, META)
-    for field, (_, location) in _KERAS_FIELDS.items():
+    for field, location in _KERAS_FIELDS.items():
         assert written(seen, field) == [row(field, _K, location)], field
     assert written(seen, "properties.layer_count") == [
         row("properties.layer_count", _K, "config.json#/config/layers", *COUNTED)
@@ -283,11 +243,11 @@ _OBJECT_CONFIG = {"compile_config": {"optimizer": ADAM}}
 def test_the_keras_optimizer_object_entry(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Today's string of KT1 in a ``.keras`` archive whose optimiser is an
+    """The entry of KT1 in a ``.keras`` archive whose optimiser is an
     object."""
     provenance = read(tmp_path, caplog, _OBJECT_CONFIG)[0].provenance
-    text = "config.compile_config.optimizer.class_name"
-    assert provenance["properties.optimizer"] == _entry(_K, text)
+    where = "config.json#/compile_config/optimizer/class_name"
+    assert provenance["properties.optimizer"] == stated(_K, where)
 
 
 def test_the_keras_optimizer_object_facets(

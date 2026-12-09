@@ -66,8 +66,8 @@ An element can come from a fragment that holds its content facts in the older st
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a
 CRFsuite model built from its labels, the `domain` of a fastText model, the
-outputs a format fixes (their provenance says `Method: generated_from_labels`
-or `derived_from_format`). A fragment's different value for that property
+outputs a format fixes (their claim's technique is `label-summary`
+or `format-implied`). A fragment's different value for that property
 replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]`,
 and the property's provenance is dropped, with what a fragment that restated
 the generated value says of it. A property whose provenance says it

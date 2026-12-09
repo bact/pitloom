@@ -31,6 +31,7 @@ from pitloom.extract.ai_model.pytorch import (
     _read_pytorch_zip,
     read_pytorch,
 )
+from tests.extract.ai_model.entry_text import made
 
 # ---------------------------------------------------------------------------
 # Classic PyTorch extractor (mocked / stdlib ZIP)
@@ -105,8 +106,8 @@ def test_read_pytorch_raw_pickle_format_detail(tmp_path: Path) -> None:
         meta = read_pytorch(model_file)
     assert meta.format_info.model_format == AiModelFormat.PYTORCH
     assert meta.properties.get("format_detail") == "raw pickle"
-    assert meta.provenance["properties.format_detail"] == (
-        "Source: model.pt | Field: raw pickle format"
+    assert meta.provenance["properties.format_detail"] == made(
+        "model.pt", None, "format-signature"
     )
 
 
@@ -264,9 +265,12 @@ def test_read_pytorch_raw_pickle_with_class(tmp_path: Path) -> None:
         ):
             meta = read_pytorch(fake_pt)
             assert meta.type_of_model == "torch.nn.Linear"
-            assert meta.provenance["type_of_model"] == (
-                "Source: model.pt | Field: raw pickle (fickling)"
+            entry = meta.provenance["type_of_model"]
+            assert entry.startswith(
+                "Source: model.pt | Kind: artifact-content | Asserter: originator"
+                " | Method: parsed | Tool: fickling"
             )
+            assert entry.endswith(" | Basis: declared")
 
 
 def test_fickling_get_top_class_no_title_case_returns_none() -> None:

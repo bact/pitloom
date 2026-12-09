@@ -106,6 +106,25 @@ def _statement(sbom: str) -> dict[str, Any]:
     return statement
 
 
+_WHEEL = "demo-1.0.0-py3-none-any.whl"
+#: The claim of a name made from the stem of the file's name, which the
+#: wheel holds: its record and its string.
+_STEM_RECORD = {
+    "asserter": "sbom-tool",
+    "basis": "inferred",
+    "container": _WHEEL,
+    "kind": "artifact-name",
+    "method": "synthesized",
+    "source": "demo/m.gguf",
+    "technique": "file-name-stem",
+}
+_STEM_STRING = (
+    f"Source: demo/m.gguf | Kind: artifact-name | Container: {_WHEEL} | "
+    "Asserter: sbom-tool | Method: synthesized | Technique: file-name-stem | "
+    "Basis: inferred"
+)
+
+
 @pytest.mark.parametrize(
     ("capped", "outcome"), [(True, _CAPPED), (False, _GATED)], ids=["cap", "gate"]
 )
@@ -113,18 +132,17 @@ def test_the_record_is_written_in_both_forms(
     tmp_path: Path, capped: bool, outcome: str
 ) -> None:
     """The literal record: one string of the list ``source_outcome``, beside
-    the name's ``legacy`` entry, and one entry of the ``/2`` comment line."""
+    the claim of the name made from the file's name, and one entry of the
+    ``/2`` comment line."""
     sbom = _sbom(tmp_path, capped=capped)
     assert _statement(sbom) == {
+        "field": {"name": _STEM_RECORD},
         "kind": "fields",
-        "legacy": {"name": {"method": "file_name_stem", "source": "Pitloom generator"}},
         "schema": "https://bact.github.io/pitloom/provenance/fields/2",
         "source_outcome": [outcome],
     }
     assert _model(sbom)["comment"] == (
-        "Metadata provenance: name: Source: Pitloom generator | "
-        "Method: file_name_stem\n"
-        f"Source outcome/1: {outcome}"
+        f"Metadata provenance/2: name: {_STEM_STRING}\nSource outcome/1: {outcome}"
     )
 
 
@@ -237,7 +255,9 @@ def test_the_credential_scan_reads_both_forms_alike(tmp_path: Path) -> None:
     model.pop("comment")
     pointers = [f.pointer for f in find_graph_credentials(graph)]
     assert pointers == ["/statement/source_outcome/0/source"]
-    broken = json.loads(sbom.replace("Source: demo/m.gguf |", f"Note: {secret} |"))
+    outcome_source = "Source: demo/m.gguf | Kind: artifact-content |"
+    noted = f"Note: {secret} | Kind: artifact-content |"
+    broken = json.loads(sbom.replace(outcome_source, noted))
     found = _one(find_graph_credentials(broken["@graph"]))
     assert (found.pointer, found.value) == ("/comment/source_outcome/0/note", secret)
     # The comment's entry is read as an outcome, ``Outcome`` included,

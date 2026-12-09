@@ -55,7 +55,6 @@
 727 tests/extract/remote/test_git_url.py
 524 tests/extract/remote/test_huggingface_fetch.py
 531 tests/extract/scanner/test_scanner.py
-501 tests/extract/scanner/test_scanner_reader_logs.py
 689 tests/extract/test_license_resolve.py
 507 tests/extract/test_model_target.py
 502 tests/messages/test_fragments.py

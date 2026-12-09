@@ -24,6 +24,7 @@ import pytest
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.scanner import read_model_candidate
 from pitloom.extract.scanner_project import local_model_candidate
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.gguf_builders import (
     FLOAT32,
     STRING,
@@ -112,7 +113,7 @@ def test_padded_core_field_is_stripped_with_provenance(tmp_path: Path) -> None:
     path.write_bytes(gguf_file(0, 1, kv(b"general.name", STRING, string("  M  "))))
     meta = read_ai_model(path)
     assert meta.name == "M"
-    assert meta.provenance["name"].endswith("Field: general.name")
+    assert meta.provenance["name"] == stated("m.gguf", "general.name")
 
 
 @pytest.mark.parametrize(
@@ -139,4 +140,4 @@ def test_hyperparameter_keys_of_the_gguf_spec(
     meta = read_ai_model(path)
     assert list(meta.hyperparameters) == [key]
     assert key not in meta.properties
-    assert meta.provenance["hyperparameters." + key].endswith(f"Field: {key}")
+    assert meta.provenance["hyperparameters." + key] == stated("m.gguf", key)

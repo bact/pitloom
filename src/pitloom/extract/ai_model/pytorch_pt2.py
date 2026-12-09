@@ -41,11 +41,11 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
 )
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
+    record_licence_claim,
     record_model_claim,
 )
 from pitloom.extract.ai_model._pt2_graph import (
@@ -100,8 +100,8 @@ def _read_pt2_meta_entry(
             for key in ("name", "model_name"):
                 name: str | None = meta.get(key)
                 if name:
-                    where = pointer_location(meta_entry, key), f"{meta_entry}.{key}"
-                    record_model_claim(provenance, "name", label, *where)
+                    where = pointer_location(meta_entry, key)
+                    record_model_claim(provenance, "name", label, where)
                     return name
     except ModelLimitExceeded:
         raise
@@ -216,8 +216,7 @@ def _read_pt2_extra_files(
         return _read_pt2_text(zf, full, field) if full in file_list else None
 
     def _record(field: str, rel_path: str) -> None:
-        location = f"{prefix}{rel_path}"
-        record_model_claim(provenance, field, label, location, rel_path)
+        record_model_claim(provenance, field, label, f"{prefix}{rel_path}")
 
     name = _read_text("extra/name", "name")
     if name:
@@ -232,7 +231,8 @@ def _read_pt2_extra_files(
         _record("version", f"extra/{version_key}")
     license_expr = _read_text("extra/license", "license")
     if license_expr:
-        _record("license", "extra/license")
+        member = "extra/license"
+        record_licence_claim(provenance, label, f"{prefix}{member}", member)
 
     author = _read_text(_AUTHOR_MEMBER, "properties.author")
     if author:
@@ -294,8 +294,8 @@ def _parse_pt2_tags(tags_raw: str) -> tuple[str, list[object] | None]:
 
 
 def _read_pt2_format_version(
-    zf: ZipFile, prefix: str, file_list: list[str], source: str
-) -> tuple[str | None, str | None]:
+    zf: ZipFile, prefix: str, file_list: list[str]
+) -> str | None:
     """Read the PT2 Archive's ``archive_version`` if present."""
     if f"{prefix}archive_version" in file_list:
         try:
@@ -305,9 +305,7 @@ def _read_pt2_format_version(
                 .strip()
             )
             if arch_ver:
-                return arch_ver, provenance_segment(
-                    source, "Field", f"{prefix}archive_version"
-                )
+                return arch_ver
         except ModelLimitExceeded:
             raise
         # pylint: disable-next=broad-exception-caught
@@ -319,7 +317,7 @@ def _read_pt2_format_version(
                 ("version (archive_version fallback)",),
                 entry=f"{prefix}archive_version",
             )
-    return None, None
+    return None
 
 
 def _find_pt2_metadata_entry(
@@ -353,7 +351,6 @@ def _read_pt2_zip(
 ]:
     """Read metadata from a PT2 Archive ZIP of the file *label*; the last
     item is the PyTorch version that exported it."""
-    source = provenance_source(label)
     file_list = zf.namelist()
     description: str | None = None
     version: str | None = None
@@ -374,14 +371,8 @@ def _read_pt2_zip(
             or None
         )
 
-    format_version, prov_fv = _read_pt2_format_version(zf, prefix, file_list, source)
-    if prov_fv:
-        provenance["format_version"] = prov_fv
-    elif schema_version:
-        format_version = schema_version
-        provenance["format_version"] = provenance_segment(
-            source, "Field", "version file"
-        )
+    # No entry: the SBOM holds no format version.
+    format_version = _read_pt2_format_version(zf, prefix, file_list) or schema_version
 
     name = _find_pt2_metadata_entry(zf, file_list, label, provenance)
 
@@ -502,7 +493,6 @@ def read_pytorch_pt2(model_path: Path) -> AiModelMetadata:
             ORIGINATORS_PROVENANCE_KEY,
             model_path.name,
             f"{prefix}{_AUTHOR_MEMBER}",
-            _AUTHOR_MEMBER,
         )
 
     return AiModelMetadata(

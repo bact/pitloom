@@ -115,7 +115,10 @@ def test_an_onnx_producer_is_written_as_the_writing_tool(tmp_path: Path) -> None
     lines = package["comment"].split("\n")
     assert "Model file written by: mytool 1.0" in lines
     # cited, as the field it is: not the framework, nor the producer
-    assert "writing_tool: Source: m.onnx | Field: producer_name" in package["comment"]
+    assert (
+        "writing_tool: Source: m.onnx | Kind: artifact-content | "
+        "Location: /producer_name | Asserter: originator | Basis: declared"
+    ) in package["comment"]
     assert "originatedBy" not in package
 
 

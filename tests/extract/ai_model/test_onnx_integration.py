@@ -23,6 +23,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
+from tests.extract.ai_model.entry_text import made, stated
 
 _ONNX = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "onnx"
 
@@ -174,7 +175,9 @@ def test_inception_v2_format(inception_v2_metadata: AiModelMetadata) -> None:
 
 def test_inception_v2_name(inception_v2_metadata: AiModelMetadata) -> None:
     assert inception_v2_metadata.name == "inception_v2"
-    assert "graph.name" in inception_v2_metadata.provenance["name"]
+    assert inception_v2_metadata.provenance["name"] == stated(
+        "light-inception-v2.onnx", "/graph/name"
+    )
 
 
 def test_inception_v2_type_of_model(inception_v2_metadata: AiModelMetadata) -> None:
@@ -292,8 +295,9 @@ def test_onnx_integration_format(squeezenet_metadata: AiModelMetadata) -> None:
 def test_onnx_integration_name(squeezenet_metadata: AiModelMetadata) -> None:
     # squeezenet1.1-7.onnx graph name is 'main'
     assert squeezenet_metadata.name == "main"
-    assert "name" in squeezenet_metadata.provenance
-    assert "graph.name" in squeezenet_metadata.provenance["name"]
+    assert squeezenet_metadata.provenance["name"] == stated(
+        "squeezenet1.1-7.onnx", "/graph/name"
+    )
 
 
 def test_onnx_integration_no_description(squeezenet_metadata: AiModelMetadata) -> None:
@@ -395,8 +399,8 @@ def test_onnx_real_stamped_model(tmp_path: Path) -> None:
     assert meta.name is None
     assert meta.resolve_name()[0] == "deepcut"
     assert meta.version == "1.2.3"
-    assert meta.provenance["version"] == (
-        "Source: deepcut.onnx | Field: model_version | Method: semver_bit_packed"
+    assert meta.provenance["version"] == made(
+        "deepcut.onnx", "/model_version", "packed-version"
     )
     assert meta.license == "Apache-2.0"
     assert meta.type_of_model == "neural network"

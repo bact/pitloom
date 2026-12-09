@@ -21,15 +21,12 @@ from unittest import mock
 
 import pytest
 
-from pitloom.core.ai_metadata import (
-    FILE_NAME_STEM_PROVENANCE,
-    AiModelFormat,
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import REGISTRY, crfsuite, read_ai_model
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.formats.crfsuite import CrfsuiteModel, read_crfsuite
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES
+from tests.extract.ai_model.entry_text import implied, made, stated, stem_name
 from tests.warning_helpers import logged_warnings
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "crfsuite"
@@ -110,27 +107,22 @@ def test_labels_property_is_a_json_array_of_str_values(
 def test_provenance_cites_where_each_value_came_from(
     complete: AiModelMetadata,
 ) -> None:
-    src = "Source: complete.crfsuite"
+    """Every entry, whole. The magic and the format version have none:
+    the SBOM holds neither a framework nor a format version."""
+    name = "complete.crfsuite"
+    assert complete.format_info.framework == "crfsuite"
+    assert complete.format_info.format_version
     assert complete.provenance == {
-        "framework": f"{src} | Field: magic",
-        "format_version": f"{src} | Field: version",
-        "type_of_model": f"{src} | Field: header.type | Method: crfsuite_model_type",
-        "description": f"{src} | Field: labels CQDB | Method: generated_from_labels",
-        "outputs": (
-            f"{src} | Field: header.type (one label per item)"
-            " | Method: derived_from_format"
-        ),
-        "properties.labels": f"{src} | Field: labels CQDB",
-        "properties.model_type": f"{src} | Field: header.type",
-        "properties.num_attributes": f"{src} | Field: header.num_attrs",
+        "type_of_model": made(name, "header/type", "code-lookup"),
+        "description": implied(name, "labels", "label-summary"),
+        "outputs": implied(name, "header/type", "format-implied"),
+        "properties.labels": stated(name, "labels"),
+        "properties.model_type": stated(name, "header/type"),
+        "properties.num_attributes": stated(name, "header/num_attrs"),
         # the header's own num_features is always 0
-        "properties.num_features": f"{src} | Field: FEAT.num",
-        "properties.num_labels": f"{src} | Field: header.num_labels",
-        "parameter_count": (
-            f"{src} | Kind: artifact-content | Location: FEAT.num | "
-            "Asserter: sbom-tool | Method: derived | Technique: element-count | "
-            "Basis: measured"
-        ),
+        "properties.num_features": stated(name, "FEAT/num"),
+        "properties.num_labels": stated(name, "header/num_labels"),
+        "parameter_count": made(name, "FEAT.num", "element-count"),
     }
 
 
@@ -204,7 +196,7 @@ def test_blank_name_falls_back_to_the_file_stem() -> None:
     assert meta.name is None
     name, provenance = meta.resolve_name()
     assert name == "complete"
-    assert provenance["name"] == FILE_NAME_STEM_PROVENANCE
+    assert provenance["name"] == stem_name("complete.crfsuite")
     assert "name" not in meta.provenance  # resolve_name copies, never mutates
 
 
@@ -214,8 +206,8 @@ def test_blank_name_falls_back_to_the_file_stem() -> None:
 def test_a_provenance_source_name_is_sanitised(tmp_path: Path) -> None:
     path = tmp_path / "a|b.crfsuite"
     path.write_bytes(_COMPLETE.read_bytes())
-    source = read_ai_model(path).provenance["framework"].split(" | ")[0]
-    assert source.count("|") == 0
+    source = read_ai_model(path).provenance["type_of_model"].split(" | ")[0]
+    assert source == "Source: a/b.crfsuite"
 
 
 def _truncated(tmp: Path) -> Path:

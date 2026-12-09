@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""How a wheel scan names the wheel in its models' source outcomes (the
-``Container``), and what it says of that name.
+"""How a wheel scan names the wheel in its models' claims and source
+outcomes (the ``Container``), and what it says of that name.
 
 See also: :mod:`pitloom.extract.scanner_wheel` (the caller) and
 :mod:`pitloom.core.wheel_canonical_name` (the name).
@@ -71,10 +71,11 @@ def wheel_container(
 def say_container(
     models: list[AiModelMetadata], given: str, container: WheelContainer
 ) -> None:
-    """What the wheel's name in its source outcomes needs said, once and
-    only when a model of the wheel has one (:func:`_say_name`)."""
+    """What the wheel's name in its models' records needs said, once and
+    only when a model of the wheel has a record that names it: a source
+    outcome or a provenance entry (:func:`_say_name`)."""
     for model in models:
-        if model.source_outcome:
+        if model.source_outcome or model.resolve_name()[1]:
             _say_name(given, container)
             return
 
@@ -89,7 +90,7 @@ def _say_name(given: str, container: WheelContainer) -> None:
     another order are the same name); none for the kind word (the wheel's
     reader says why)."""
     if container.over_cap is not None:
-        outcome = f"the source outcome names it {WHEEL_KIND}"
+        outcome = f"a model's records name it {WHEEL_KIND}"
         warn_over_cap(log, _NAME_CAP, cut_name(container.over_cap), outcome)
     elif container.name != WHEEL_KIND and not same_wheel_name(given, container.name):
         emit(log, WHEEL_NAME_CONFLICT, logging.INFO, archive=given, name=container.name)

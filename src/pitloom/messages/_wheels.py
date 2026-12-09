@@ -277,11 +277,11 @@ DIST_INFO_CONFLICT: Final = Message(
 )
 
 #: A wheel whose file name names another wheel than its metadata does: a
-#: model's source outcome names it by the name its metadata gives.
+#: model's claims and source outcome name it by the name its metadata gives.
 WHEEL_NAME_LINE: Final = Line(
     level="INFO",
-    template=f"{_ARCHIVE}: not the file name its metadata gives; the source "
-    "outcome names the wheel %(name)s",
+    template=f"{_ARCHIVE}: not the file name its metadata gives; a model's "
+    "records name the wheel %(name)s",
     since="0.26.0",
 )
 
@@ -294,12 +294,13 @@ WHEEL_NAME_CONFLICT: Final = Message(
     "build or set of tags: a renamed file). Tags in another order or case, "
     "and build tags of the same number, are the same name.",
     did="Named the wheel by the name its metadata gives in the Container of "
-    "a model's source outcome, so that record does not depend on the file "
-    "name; the package's own provenance still names the file as given. Said "
-    "once per scan, only where a model of the wheel has a source outcome.",
+    "a model's claims and source outcome, so those records do not depend on "
+    "the file name; the package's own provenance still names the file as "
+    "given. Said once per scan, only where a model of the wheel has a "
+    "source outcome or a provenance entry.",
     effect="none",
     actor="none",
-    advice="Nothing to do; the line says which name the source outcome uses.",
+    advice="Nothing to do; the line says which name the model's records use.",
     subject_key="ARCHIVE",
     since="0.26.0",
 )

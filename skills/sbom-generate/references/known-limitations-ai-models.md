@@ -21,9 +21,10 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
-entry `Source: <model file> | Field: ...`; its `name` is the file's stem
-(`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
+A **stub** is an `ai_AIPackage` with no `ai_*` property and no provenance
+entry of the model file with a `Location` (`Source: <model file> | Kind:
+artifact-content | Location: ...`); its `name` is the file's stem
+(`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):

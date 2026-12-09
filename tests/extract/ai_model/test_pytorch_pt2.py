@@ -36,6 +36,7 @@ from pitloom.extract.ai_model.pytorch_pt2 import (
     _read_pt2_zip,
     read_pytorch_pt2,
 )
+from tests.extract.ai_model.entry_text import stated
 
 # ---------------------------------------------------------------------------
 # PT2 Archive extractor (mocked / stdlib ZIP)
@@ -67,10 +68,9 @@ def test_read_pytorch_pt2_version_file_is_format_version(tmp_path: Path) -> None
     model_file = tmp_path / "model.pt2"
     model_file.write_bytes(_make_pt2_zip({"version": b"2\n"}))
     meta = read_pytorch_pt2(model_file)
-    assert meta.version is None
-    assert "version" not in meta.provenance
+    assert meta.version is None and "version" not in meta.provenance
     assert meta.format_info.format_version == "2"
-    assert meta.provenance["format_version"].endswith("Field: version file")
+    assert "format_version" not in meta.provenance  # no value in the SBOM
 
 
 def test_read_pytorch_pt2_archive_contents_in_properties(tmp_path: Path) -> None:
@@ -402,7 +402,7 @@ def test_read_pt2_meta_entry_model_name_and_invalid_json() -> None:
     prov: dict[str, str] = {}
     name = _read_pt2_meta_entry(mock_zf, "METADATA.json", "test.pt2", prov)
     assert name == "exec_model"
-    assert prov == {"name": "Source: test.pt2 | Field: METADATA.json.model_name"}
+    assert prov == {"name": stated("test.pt2", "METADATA.json#/model_name")}
 
     # Non-dict JSON
     mock_zf.open.return_value.__enter__.return_value.read.return_value = (

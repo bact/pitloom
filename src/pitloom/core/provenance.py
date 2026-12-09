@@ -57,10 +57,10 @@ _KEY_MAP = {
     "reason": "reason",
 }
 
-#: Provenance ``Method`` values of a field Pitloom made from a file's own format
-#: (the labels of a model, the kind of a model) rather than read from it. A
-#: fragment's value for the same property replaces it.
-GENERATED_METHODS = frozenset({"generated_from_labels", "derived_from_format"})
+#: The techniques of a claim for a value Pitloom made from a file's own
+#: format (the labels of a model, the kind of a model) rather than read from
+#: it. A fragment's value for the same property replaces it.
+GENERATED_TECHNIQUES = frozenset({"label-summary", "format-implied"})
 
 #: SPDX property of an ``ai_AIPackage`` -> the provenance fields that write it,
 #: as ``pitloom.assemble.spdx3._ai_package`` assigns them. A property is

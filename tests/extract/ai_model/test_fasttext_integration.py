@@ -23,6 +23,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import detect_ai_model_format
 from pitloom.extract.ai_model.fasttext import read_fasttext
+from tests.extract.ai_model.entry_text import implied, made
 
 # ---------------------------------------------------------------------------
 # Integration tests -- real fastText file (fasttext/sentimentdemo.bin)
@@ -50,7 +51,9 @@ def test_sentiment_demo_format(sentiment_demo_metadata: AiModelMetadata) -> None
 
 def test_sentiment_demo_type_of_model(sentiment_demo_metadata: AiModelMetadata) -> None:
     assert sentiment_demo_metadata.type_of_model == "supervised"
-    assert "args.model" in sentiment_demo_metadata.provenance["type_of_model"]
+    assert sentiment_demo_metadata.provenance["type_of_model"] == made(
+        "sentimentdemo.bin", "args/model", "code-lookup"
+    )
 
 
 def test_sentiment_demo_hyperparameters(
@@ -186,8 +189,8 @@ def test_sentiment_demo_domain_says_it_is_derived(
         "text classification",
         "natural language processing",
     ]
-    assert sentiment_demo_metadata.provenance["domain"].endswith(
-        "| Field: args.model | Method: derived_from_format"
+    assert sentiment_demo_metadata.provenance["domain"] == implied(
+        "sentimentdemo.bin", "args/model", "format-implied"
     )
 
 
@@ -196,6 +199,6 @@ def test_output_name_is_the_formats_and_says_so(
 ) -> None:
     """The class count is read; the output's name is Pitloom's, from the format."""
     assert sentiment_demo_metadata.outputs[0]["name"] == "label_probabilities"
-    assert sentiment_demo_metadata.provenance["outputs"].endswith(
-        "| Method: derived_from_format"
+    assert sentiment_demo_metadata.provenance["outputs"] == implied(
+        "sentimentdemo.bin", "dictionary", "format-implied"
     )

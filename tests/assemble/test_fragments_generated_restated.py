@@ -26,6 +26,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core import claim as cm
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
@@ -35,21 +36,21 @@ from tests.assemble.test_fragments_generated import (  # noqa: F401
     _MODEL,
     _NS,
     _base,
+    _claim,
     _levels,
     _merge,
     _statement,
-    _statement_version,  # autouse: both statement versions
 )
 from tests.provenance_helpers import statement_entries
 
-_GENERATED = "generated_from_labels"
-_DERIVED = "derived_from_format"
+_GENERATED = "label-summary"
+_DERIVED = "format-implied"
 _APPLICATION = "ai_informationAboutApplication"
 _DIGEST = "ab" * 32
-_LINE = "Metadata provenance: "
-_CLAIM = f"description: Source: m | Method: {_GENERATED}"
-_OWN_CLAIM = f"description: Source: f | Method: {_GENERATED}"
-_FOREIGN = '{"fields": {"description": {"method": "generated_from_labels"}}}'
+_LINE = "Metadata provenance/2: "
+_CLAIM = "description: " + cm.claim_string(_claim("description", _GENERATED))
+_OWN_CLAIM = _CLAIM.replace("Source: m", "Source: f")
+_FOREIGN = '{"fields": {"description": {"method": "label-summary"}}}'
 
 
 def _fields(annotations: list[dict[str, Any]], fragment: int) -> list[str] | None:

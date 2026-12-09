@@ -111,7 +111,7 @@ def test_a_respelt_copy_of_a_value_is_no_conflict_in_any_order(
     """A fragment that holds the curated JSON in other spacing warns of no
     conflict, whether the base value was generated (then replaced) or not."""
     methods: dict[str, str | None] = {
-        "outputs": "derived_from_format" if generated else None
+        "outputs": "format-implied" if generated else None
     }
     base = _base(methods)
     if not generated:  # the base already holds the curated value

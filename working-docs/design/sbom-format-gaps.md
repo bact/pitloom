@@ -476,4 +476,4 @@ within its size; the numbering goes on there.
 FG-23 (a download location that names a repository or a home page) and
 FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling) and FG-26 (nothing says why a field is absent)
-are there too.
+are there too, and FG-27 (a model file's format version and framework).

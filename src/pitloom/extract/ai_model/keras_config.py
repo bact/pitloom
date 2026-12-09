@@ -33,7 +33,6 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
@@ -136,7 +135,8 @@ def member_json(
 
 def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
     """``keras_version`` (the Keras library version, not the model's) ->
-    ``framework_version``; ``date_saved`` -> ``properties["date_saved"]``,
+    ``framework_version``, with no entry (the SBOM holds no framework
+    version); ``date_saved`` -> ``properties["date_saved"]``,
     as stated (no time zone, so no release time). A value that is not a
     string is not recorded: one ``WARNING:`` for the member names it."""
     problems: list[ConfigShapeError] = []
@@ -150,17 +150,12 @@ def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
             continue
         if not value:
             continue
-        text = f"{METADATA_MEMBER} {key}"
         if key == "keras_version":
-            # No claim: the SBOM holds no framework version.
             fields.framework_version = value
-            fields.provenance[field_name] = provenance_segment(
-                provenance_source(fields.label), "Field", text
-            )
             continue
         fields.properties[key] = value
         location = pointer_location(METADATA_MEMBER, key)
-        record_model_claim(fields.provenance, field_name, fields.label, location, text)
+        record_model_claim(fields.provenance, field_name, fields.label, location)
     if problems:
         log_config_kept(ConfigProblem.of(problems, lost))
 

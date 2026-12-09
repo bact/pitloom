@@ -3,14 +3,15 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The typed claims of the ONNX and Safetensors readers (wiring step 3,
-PR 3.1): each site carries the facets of ``claims.md`` and the ruled
-notation of its format (ONNX: the field names of ``onnx.proto`` joined by
-``/``, an entry of a repeated field by its index; Safetensors: ``#`` and a
-JSON Pointer), while its entry stays today's string.
+"""The claims of the ONNX and Safetensors readers (wiring step 3): each
+site carries the facets of ``claims.md`` and the ruled notation of its
+format (ONNX: the field names of ``onnx.proto`` joined by ``/``, an entry
+of a repeated field by its index; Safetensors: ``#`` and a JSON Pointer),
+written in the claim form. A licence's entry keeps today's form (wiring
+step 7).
 
-The ``*_entries`` tests pin today's strings and read no claim; the
-``*_facets`` tests read the claims through a spy.
+The ``*_entries`` tests pin the entries as written; the ``*_facets`` tests
+read the claims through a spy.
 
 See also: tests/extract/ai_model/test_model_reader_claims.py (GGUF, the
 archive listing).
@@ -29,6 +30,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests.extract.ai_model.claim_spy import spy_claims, written
+from tests.extract.ai_model.entry_text import legacy, made, stated
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -66,31 +68,37 @@ def _onnx(tmp_path: Path, author: str, version: int, **props: str) -> AiModelMet
     return read_onnx(path)
 
 
-def _o(key: str, method: str = "") -> str:
-    entry = f"Source: m.onnx | Field: {key}"
-    return f"{entry} | Method: {method}" if method else entry
+def _o(location: str) -> str:
+    return stated("m.onnx", location)
 
 
 def test_the_onnx_entries(tmp_path: Path) -> None:
-    """Today's strings of O1 to O4 and O6 to O11."""
+    """The entries of O1 to O4 and O6 to O11; the IR version (O5) has none:
+    the SBOM holds no format version."""
     meta = _onnx(tmp_path, "A, B", _SEMVER, model_license="MIT")
     expected = {
-        "name": _o("graph.name"),
-        "writing_tool": _o("producer_name"),
-        "writing_tool_version": _o("producer_version"),
-        "description": _o("doc_string"),
-        "version": _o("model_version", "semver_bit_packed"),
-        "license": _o("metadata_props.model_license"),
-        "originators": _o("metadata_props.model_author", "comma_list"),
-        "inputs": _o("graph.input"),
-        "outputs": _o("graph.output"),
-        "properties.producer_name": _o("producer_name"),
-        "properties.opset.ai.onnx": _o("opset.ai.onnx"),
-        "properties.opset.x.y": _o("opset.x.y"),
-        "properties.metadata_props.model_author": _o("metadata_props.model_author"),
-        "format_version": _o("ir_version"),
+        "name": _o("/graph/name"),
+        "writing_tool": _o("/producer_name"),
+        "writing_tool_version": _o("/producer_version"),
+        "description": _o("/doc_string"),
+        "version": made("m.onnx", "/model_version", "packed-version"),
+        "license": legacy("m.onnx", "metadata_props.model_license"),
+        "originators": (
+            "Source: m.onnx | Kind: artifact-content"
+            " | Location: /metadata_props/2/value | Asserter: originator"
+            " | Method: parsed | Technique: list-split | Basis: declared"
+            " | Change: split"
+        ),
+        "inputs": _o("/graph/input"),
+        "outputs": _o("/graph/output"),
+        "properties.producer_name": _o("/producer_name"),
+        "properties.opset.ai.onnx": _o("/opset_import/0/version"),
+        "properties.opset.x.y": _o("/opset_import/1/version"),
+        "properties.metadata_props.model_author": _o("/metadata_props/2/value"),
     }
     assert {k: meta.provenance[k] for k in expected} == expected
+    assert meta.format_info.format_version
+    assert "format_version" not in meta.provenance
 
 
 def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -142,11 +150,11 @@ def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 def test_one_onnx_author_and_a_plain_version_are_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """O4 with no comma and O9 with no SemVer flag: read, no ``Method``."""
+    """O4 with no comma and O9 with no SemVer flag: read as written."""
     seen = spy_claims(monkeypatch)
     meta = _onnx(tmp_path, "A", 7)
-    assert meta.provenance["originators"] == _o("metadata_props.model_author")
-    assert meta.provenance["version"] == _o("model_version")
+    assert meta.provenance["originators"] == _o("/metadata_props/1/value")
+    assert meta.provenance["version"] == _o("/model_version")
     assert written(seen, "originators") == [
         ("originators", "m.onnx", _AC, "/metadata_props/1/value", *_READ)
     ]
@@ -177,29 +185,30 @@ _ST = {
 
 
 def _st(key: str) -> str:
-    return f"Source: m.safetensors | Field: __metadata__.{key}"
+    return stated("m.safetensors", f"#/__metadata__/{key}")
 
 
 def test_the_safetensors_entries(tmp_path: Path) -> None:
-    """Today's strings of S2 to S5 (and S4's ``framework``, not converted)."""
+    """The entries of S2 to S5; S4's ``framework`` has none: the SBOM holds
+    no framework."""
     meta = _safetensors(tmp_path, _ST)
     expected = {
-        "framework": _st("format"),
         "name": _st("modelspec.title"),
         "description": _st("description"),
         "originators": _st("modelspec.author"),
-        "license": _st("license"),
-        "properties.a/b~c": _st("a/b~c"),
+        "license": legacy("m.safetensors", "__metadata__.license"),
+        "properties.a/b~c": _st("a~1b~0c"),
     }
     assert {k: meta.provenance[k] for k in expected} == expected
     assert meta.format_info.framework == "pytorch"
+    assert "framework" not in meta.provenance
 
 
 def test_the_safetensors_facets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``#`` and a JSON Pointer into the header, ``~`` and ``/`` escaped;
-    no claim for the framework, whose entry goes at the output change."""
+    no claim for the framework, which has no entry."""
     seen = spy_claims(monkeypatch)
     _safetensors(tmp_path, {**_ST, "format": "", "modelspec.implementation": "jax"})
     f = "m.safetensors"

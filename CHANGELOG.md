@@ -35,6 +35,8 @@ and this project adheres to
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
+- AI model readers write their provenance as claims with a location in the
+  file; format and framework versions have no entry ([#NNN])
 
 ### Fixed
 

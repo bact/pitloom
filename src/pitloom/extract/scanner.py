@@ -47,9 +47,9 @@ from pitloom.core.ai_metadata import (
     model_cap,
     model_file_suffixes,
 )
-from pitloom.core.claim import REASON_READER_NOT_RUN
+from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.legacy_entry import relabel_entry
+from pitloom.core.legacy_entry import place_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
@@ -233,21 +233,29 @@ class UsageSource:
     open: Callable[[], AbstractContextManager[IO[bytes]]]
 
 
-def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> None:
-    """Rewrite the ``Source: <file name>`` prefix a reader derived from
-    *path* to *dist_name*, when a copy under another name was read: in the
-    model's provenance and in that of each dataset the reader found.
+def _restore_source_name(
+    meta: AiModelMetadata, path: Path, candidate: ModelCandidate
+) -> None:
+    """Name *candidate*'s file in the entries a reader wrote under the name
+    of *path*, the copy it read: in the model's provenance and in that of
+    each dataset the reader found. A claim names the file by its path
+    inside what holds it, with that as its ``Container``
+    (:attr:`ModelCandidate.source_label`, :attr:`ModelCandidate.container`),
+    as its source outcome does; an entry of today's form, and a claim of a
+    file nothing holds, by the file's own name.
 
-    The source label only (:func:`~pitloom.core.legacy_entry.relabel_entry`):
-    a model's own metadata may contain the same text.
+    The source only (:func:`~pitloom.core.legacy_entry.place_entry`): a
+    model's own metadata may contain the same text.
     """
-    if path.name == dist_name:
-        return
+    dist_name = PurePosixPath(candidate.distribution_path).name
+    inside: SourceRef | None = None
+    if candidate.source_label is not None:
+        inside = SourceRef(label=candidate.source_label, container=candidate.container)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            provenance[key] = relabel_entry(value, path.name, dist_name)
+            provenance[key] = place_entry(value, path.name, dist_name, inside)
 
 
 def _relog_reader_records(
@@ -289,7 +297,7 @@ def _read_materialized(
             meta = read_ai_model(path, model_format=fmt)
         finally:
             _relog_reader_records(records, fmt, candidate, path)
-    _restore_source_name(meta, path, PurePosixPath(candidate.distribution_path).name)
+    _restore_source_name(meta, path, candidate)
     return meta
 
 

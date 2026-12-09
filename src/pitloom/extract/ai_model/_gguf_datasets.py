@@ -65,10 +65,16 @@ from pitloom.core.hub_dataset_id import (
 )
 from pitloom.core.legacy_entry import (
     LegacyForm,
+    claim_entry,
     legacy_claim_entry,
+    record_claim,
     record_legacy_claim,
 )
-from pitloom.extract.ai_model._content_claims import keys_location, model_claim
+from pitloom.extract.ai_model._content_claims import (
+    keys_location,
+    model_claim,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.dataset.values import stated_url
 from pitloom.messages.datasets import DatasetModel
@@ -143,7 +149,7 @@ def _read(
 ) -> None:
     """Record on *meta* that *field* is read at *key* of the file *label*,
     and add *key* to the keys *read*."""
-    record_legacy_claim(meta.provenance, *model_claim(field, label, key))
+    record_model_claim(meta.provenance, field, label, key)
     read.append(key)
 
 
@@ -157,19 +163,19 @@ def _hub_entry(
     meta = DatasetMetadata(
         name=hub_id, download_url=page or HUB_DATASETS_PREFIX + hub_id
     )
-    derived = LegacyForm(method=HUB_DATASET_ID_METHOD)
-    named = model_claim("name", label, url_key)[0]
+    named = model_claim("name", label, url_key)
     named = dataclasses.replace(
         named, method=cm.PARSED, technique=cm.TECHNIQUE_URL_PATH
     )
-    record_legacy_claim(meta.provenance, named, derived)
-    located, plain = model_claim("download_url", label, url_key)
+    record_claim(meta.provenance, named)
+    located = model_claim("download_url", label, url_key)
     if page:
-        record_legacy_claim(meta.provenance, located, plain)
+        record_claim(meta.provenance, located)
     else:
-        # Interim facet: the URL composed from the id is a plain read at
-        # repo_url until it carries Written and Change: respelled (the
-        # "Deferred" table of wiring-step-3/pull-requests.md, PR 3.3).
+        # An entry of today's form: the page composed from the id is no
+        # read at repo_url, and its claim (Written, Change: respelled)
+        # needs a Tool no ruling names.
+        derived = LegacyForm(method=HUB_DATASET_ID_METHOD)
         record_legacy_claim(meta.provenance, located, derived)
     return meta
 
@@ -388,8 +394,11 @@ def read_gguf_datasets(
 
 
 def _datasets_entry(label: str, read: list[str], used: list[str]) -> str:
-    """Today's entry of the model's ``datasets``: the claim read at the keys
-    *read* of the file *label*, ``Field`` the spellings *used*
-    (``general.dataset.<id>.*``, ``general.datasets``) joined."""
-    claim = model_claim("datasets", label, keys_location(read))[0]
+    """The entry of the model's ``datasets``, read at the keys *read* of
+    the file *label*: a claim for one key; for several, an entry of today's
+    form (a claim string holds no list of keys), ``Field`` the spellings
+    *used* (``general.dataset.<id>.*``, ``general.datasets``) joined."""
+    claim = model_claim("datasets", label, keys_location(read))
+    if len(read) == 1:
+        return claim_entry(claim)
     return legacy_claim_entry(claim, LegacyForm(field=", ".join(used)))

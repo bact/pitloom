@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.extract.ai_model.safetensors import read_safetensors
+from tests.extract.ai_model.entry_text import stated
 
 
 def _file(path: Path, metadata: dict[str, object] | None) -> Path:
@@ -133,26 +134,22 @@ def test_model_version_is_the_last_version_key(
     meta = read_safetensors(_file(tmp_path / "m.safetensors", metadata))
 
     assert meta.version == expected
-    assert meta.provenance["version"] == (
-        f"Source: m.safetensors | Field: __metadata__.{key}"
+    assert meta.provenance["version"] == stated(
+        "m.safetensors", f"#/__metadata__/{key}"
     )
 
 
 @pytest.mark.parametrize(
-    ("metadata", "framework", "key"),
+    ("metadata", "framework"),
     [
-        ({"format": "pt"}, "pytorch", "format"),
-        ({"format": " tf "}, "tensorflow", "format"),
-        ({"format": "np"}, "numpy", "format"),
-        ({"format": "jax"}, "jax", "format"),
-        ({"format": "PT"}, "PT", "format"),
-        ({"modelspec.implementation": "pt"}, "pt", "modelspec.implementation"),
-        (
-            {"format": " ", "modelspec.implementation": "sgm"},
-            "sgm",
-            "modelspec.implementation",
-        ),
-        ({"format": "  "}, None, None),
+        ({"format": "pt"}, "pytorch"),
+        ({"format": " tf "}, "tensorflow"),
+        ({"format": "np"}, "numpy"),
+        ({"format": "jax"}, "jax"),
+        ({"format": "PT"}, "PT"),
+        ({"modelspec.implementation": "pt"}, "pt"),
+        ({"format": " ", "modelspec.implementation": "sgm"}, "sgm"),
+        ({"format": "  "}, None),
     ],
     ids=[
         "format",
@@ -165,14 +162,10 @@ def test_model_version_is_the_last_version_key(
         "blank",
     ],
 )
-def test_the_framework_cites_its_key_and_a_blank_one_is_none(
-    tmp_path: Path, metadata: dict[str, object], framework: str | None, key: str | None
+def test_the_framework_is_read_with_no_entry_and_a_blank_one_is_none(
+    tmp_path: Path, metadata: dict[str, object], framework: str | None
 ) -> None:
+    """The SBOM holds no framework: the value is read and has no entry."""
     meta = read_safetensors(_file(tmp_path / "m.safetensors", metadata))
     assert meta.format_info.framework == framework
-    if key is None:
-        assert "framework" not in meta.provenance
-    else:
-        assert meta.provenance["framework"] == (
-            f"Source: m.safetensors | Field: __metadata__.{key}"
-        )
+    assert "framework" not in meta.provenance

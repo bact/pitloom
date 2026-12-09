@@ -335,7 +335,6 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
         hyperparameters,
         label,
         location=lambda key: f"args/{key}",
-        text=lambda key: f"args.{key}",
     )
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
@@ -346,25 +345,17 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     if type_of_model:
         record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    record_format_implied(provenance, "domain", label, "args/model", "args.model")
+    record_format_implied(provenance, "domain", label, "args/model")
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
         record_looked_up(provenance, "properties.lossName", label, "args/loss")
     if "labels" in properties:
-        record_model_claim(
-            provenance, "properties.labels", label, "dictionary", "labels"
-        )
+        record_model_claim(provenance, "properties.labels", label, "dictionary")
 
     if outputs:
-        record_format_implied(
-            provenance,
-            "outputs",
-            label,
-            "dictionary",
-            "labels (supervised class count)",
-        )
+        record_format_implied(provenance, "outputs", label, "dictionary")
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

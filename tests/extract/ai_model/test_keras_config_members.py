@@ -25,7 +25,7 @@ import pytest
 
 from pitloom.extract.ai_model.hdf5_config import parse_model_config
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
-from tests.extract.ai_model._keras_helpers import ADAM, META, MODEL, SOURCE, read
+from tests.extract.ai_model._keras_helpers import ADAM, META, MODEL, at, read
 
 
 @pytest.mark.parametrize(
@@ -57,7 +57,8 @@ def test_a_metadata_value_of_the_wrong_type_warns_once(
     assert message.endswith(f"(skipped): {lost}")
     assert meta.format_info.framework_version == version
     assert ("date_saved" in meta.properties) == date
-    assert ("framework_version" in meta.provenance) == (version is not None)
+    assert "framework_version" not in meta.provenance  # no value in the SBOM
+    assert ("properties.date_saved" in meta.provenance) == date
     assert meta.type_of_model == "Sequential"
 
 
@@ -85,12 +86,8 @@ def test_metadata_fields_and_their_provenance(
     assert meta.format_info.framework_version == "3.5.0"
     assert meta.properties["date_saved"] == "2026-01-01@00:00:00"
     assert meta.release_time is None
-    assert meta.provenance["framework_version"] == (
-        f"{SOURCE}metadata.json keras_version"
-    )
-    assert meta.provenance["properties.date_saved"] == (
-        f"{SOURCE}metadata.json date_saved"
-    )
+    assert "framework_version" not in meta.provenance  # no value in the SBOM
+    assert meta.provenance["properties.date_saved"] == at("metadata.json#/date_saved")
 
 
 def test_layers_not_a_list_keeps_the_hyperparameters(
@@ -112,7 +109,7 @@ def test_model_name_is_the_fallback_name(
     meta, messages = read(tmp_path, caplog, config)
     assert messages == []
     assert meta.name == "f"
-    assert meta.provenance["name"] == f"{SOURCE}config.config.model_name"
+    assert meta.provenance["name"] == at("config.json#/config/model_name")
 
 
 def test_dtype_is_no_hyperparameter(
@@ -130,9 +127,7 @@ def test_the_archive_structure_is_recorded(
     assert meta.properties["archive_contents"] == "metadata.json, config.json"
     assert meta.properties["archive_member_count"] == "2"
     assert meta.raw_metadata["archive_contents"] == ["metadata.json", "config.json"]
-    assert meta.provenance["properties.archive_contents"] == (
-        f"{SOURCE}ZIP archive structure"
-    )
+    assert meta.provenance["properties.archive_contents"] == at(None)
 
 
 _SHARED = {
@@ -178,10 +173,8 @@ def test_hdf5_and_keras_read_one_config_alike(
         assert meta.properties[key] == value
     assert props["layer_count"] == "2"
     for key, value in prov.items():
-        expected = value.replace("Field: model_config.", "Field: config.")
-        expected = expected.replace(
-            "Field: training_config.", "Field: config.compile_config."
-        )
+        expected = value.replace("/@model_config#", "config.json#")
+        expected = expected.replace("/@training_config#", "config.json#/compile_config")
         assert expected != value  # every HDF5 path is renamed
         assert meta.provenance[key] == expected
 

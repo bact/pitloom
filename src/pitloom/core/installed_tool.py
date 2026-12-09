@@ -13,9 +13,9 @@ __all__ = ["installed_tool"]
 
 def installed_tool(distribution: str) -> str:
     """The ``Tool`` text for the library *distribution*, which did the work
-    of a claim: ``<name>==<version>`` as installed, or the name alone when
-    it is importable with no distribution metadata."""
+    of a claim: ``<name> <version>`` as installed (``fickling 0.1.3``), or
+    the name alone when it is importable with no distribution metadata."""
     try:
-        return f"{distribution}=={version(distribution)}"
+        return f"{distribution} {version(distribution)}"
     except PackageNotFoundError:
         return distribution

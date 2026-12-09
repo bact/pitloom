@@ -26,6 +26,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import gguf as gguf_reader
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES, cap_and_warn
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.gguf_builders import (
     ARRAY,
     INT32,
@@ -189,9 +190,7 @@ def test_a_real_length_key_wins_over_an_array_length(
     assert body != b"".join(_COLLIDING[::-order])  # the two orders differ
     meta = _read(tmp_path, 2, body)
     assert meta.properties["x.length"] == "99"
-    assert meta.provenance["properties.x.length"] == (
-        "Source: m.gguf | Field: x.length"
-    )
+    assert meta.provenance["properties.x.length"] == stated("m.gguf", "x.length")
     assert meta.raw_metadata["x"] == {"length": "2", "type": "UINT8"}
     assert meta.raw_metadata["x.length"] == "99"
     (message,) = logged_warnings(caplog)
