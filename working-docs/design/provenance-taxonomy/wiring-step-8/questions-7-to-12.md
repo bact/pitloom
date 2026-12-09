@@ -18,8 +18,9 @@ plan), [pull-requests.md](pull-requests.md),
 [inventory.md](inventory.md).
 
 Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
-Q13, opened by PR 714 while the typed record was built, is **open**
-(it is not step 9's Q13, the lossless handling of `|`); the
+Q13, opened by PR 714 while the typed record was built, is ruled
+(owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
+Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
@@ -259,12 +260,13 @@ today); B. a record. Recommendation: A.
 **Ruled (owner, 2026-12-09): A.** A clash of ID registry keys is out
 of the conflict rules: stderr, as today, no record. Not chosen: B.
 
-## Step 8 Q13. What a candidate holds of its claim (open)
+## Step 8 Q13. What a candidate holds of its claim (ruled)
 
 Always cited as "step 8 Q13": [step 9](../wiring-step-9/questions.md)
 has a Q13 of its own (the lossless handling of `|`), cited as "step 9
-Q13". Blocks 8.2c; opened by PR 714 (2026-12-09) while the typed record
-was built. Not ruled, and nothing is built for it.
+Q13". Blocked 8.2c; opened by PR 714 (2026-12-09) while the typed record
+was built. Ruled (below), and nothing is built for it: the code is not
+changed (`Candidate` in `core/claim/_records.py`, `CANDIDATE_OWN_KEYS`).
 
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
 claim record); Q3 (a selected candidate is sanitised as, and equals,
@@ -286,7 +288,37 @@ standing claim, and 8.2c's two lists cannot be carried.
 | b. A candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`) | one printer and one reader by construction, so Q3 holds for every key, also one added later; the facet checks of a claim apply to it unchanged | the widest change: `extract/_license_claims.py`, the checks and every test that builds a `Candidate` change; a candidate's own `rule` and `reason` (why it was passed over) need a place apart from the claim's `rule` and `reason`, or a ruling that they are the same; a `Claim` needs a `field`, which the record already has |
 | c. The candidate stays as it is; "equals its claim" is compared without those keys | no code change; the record stays short | the record does not say how a value was respelled, so it cannot be read alone (conflicts.md, "Its relation to the element's own entry"); 8.2c's `resolution` and `expansion` lists have no place, against its row; Q3's "equals" becomes "equals in the keys a candidate has" |
 
-The builder's pick, named as the builder's and not ruled: b.
+The builder's pick, named as the builder's: b.
+
+**Ruled (owner, 2026-12-09): b.** The owner's words: "Step 8 Q13: b".
+Option b: a candidate holds its `Claim`, plus its own keys (`status`,
+`slot`, `ref`, `value_type`, `fragment`). As put to the owner: the JSON
+record stays flat (Q2 a: claim keys beside the candidate's own keys); b
+changes the Python model, not the record's shape; so a selected
+candidate equals its standing claim for every key (Q3), also one added
+later, and a claim's `written`, `change`, `superseded`, `package`,
+`budget`, `count`, `resolution` and `expansion` have their place. Not
+chosen: a, c. Ruled, not built.
+
+**Ruled (owner, 2026-12-09): A**, on the clash b leaves. The owner's
+words: "Step 8 Q13-b: A". With b, two meanings want the key `rule` on
+one candidate: (1) the claim's own rule, by which its value was
+arrived at (`variant-default`, `default-branch`, `explicit-pin`); (2)
+the rule by which the candidate was shut out before any selection
+(`not-comparable`), which the ruling of 2026-12-08 in
+[conflict.md](../conflict.md) ("why a candidate was passed over" sits
+on the candidate, as `rule` ... or `reason` ..., never both) put under
+`rule`. `reason` has no clash: a candidate's reason is the no-claim
+reason of the source that named it, which is the claim's own reason.
+Option A: on a candidate `rule` and `reason` always mean the claim's
+own; the shut-out rule gets its own candidate key `eligibility_rule`
+(one-line form `Eligibility-Rule`, by the general rule that a one-line
+key is the JSON key with `_` as `-` and each word capitalised).
+Example given to the owner:
+`{"source": "setup.cfg", "value": "GPL-2.0-only", "rule": "variant-default", "eligibility_rule": "not-comparable", "status": "passed-over"}`.
+Ruled, not built. **Open, not ruled:** whether `eligibility_rule` and a
+`reason` may stand together ("never both" of 2026-12-08 was about the
+shut-out rule and the reason); the owner was not asked.
 
 Noted with it, for the same PR or later:
 

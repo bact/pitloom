@@ -1,0 +1,73 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 6: follow-ups to GitHub PR 701
+
+See also: [pull-requests.md](pull-requests.md) ("Built in PR 6.1": the
+deferred facets and the proof), [claims.md](claims.md),
+[questions.md](questions.md), [remote-routes.md](remote-routes.md) (the
+step page).
+
+GitHub PR 701 (PR 6.1 of the plan, merged 2026-12-08) built the Hub and
+PyPI address entries from typed claims with no output change. This page
+lists what its author found or left open, in one place. Nothing here is
+a ruling, and no fix is started.
+
+Line numbers are those of `main` at `5d75740`. GitHub PR 715 (the output
+change, in review when this page was written) was not compared with
+this list: an item it settles is to be struck here.
+
+Evidence levels: **run** (a command was run and its result read),
+**read** (the code or page was read, nothing run), **inferred**
+(concluded from other facts). "Pick" is the author's proposal.
+
+## Needs a ruling
+
+| # | What | Where | Evidence | Pick |
+|---|---|---|---|---|
+| R1 | The claim for a model id as typed (H1) has facets the plan does not rule: `target as given`, `config`, `sbom-author`, `declared` | `src/pitloom/extract/remote/_hub_claims.py:156` | read | rule them as built, or drop the entry (an output change) |
+| R2 | The facets of A1, A6, A7 and A8 are taken by the build, not ruled; the claims would not validate without an asserter and a basis | `src/pitloom/assemble/spdx3/provenance_acquisition.py:62`, `:120`, `:138`, `:189` | run (`claim_problems` refused the claims without them) | the plan drops these entries, so rule only if one is kept |
+| R3 | `Acquisition.chosen_by` is free text: a pick word that names no rule is written as given, through a claim with no rule | `src/pitloom/assemble/spdx3/provenance_acquisition.py:189` | run (existing tests give `c` and hostile text) | make the field one of the registered rules at the place it is set, then remove the branch |
+| R4 | A dataset's `keywords` (D4): the reader writes an entry the assembler drops, so the claim behind it was not planned | `src/pitloom/extract/remote/huggingface_dataset.py:184`; `src/pitloom/assemble/spdx3/dataset.py:135` | read | stop writing it in the reader, with the output change |
+| R5 | `identifier-composition` is proposed, not ruled, so the composed `download_url` and `hf.url` (H7) have no technique to carry | `src/pitloom/extract/remote/_hub_part_claims.py` (no claim for `hf.url`) | read | rule it before the run-record defaults are written |
+| R6 | A model the Hub has moved: the name written is still the id given, which does not fit the Q1 ruling as written | `src/pitloom/extract/remote/huggingface.py:220` to `:224` | run (the "moved" case of `tests/extract/remote/test_hub_route_claims.py`) | say in the ruling which id is the name, then one claim for it |
+| R7 | The legacy row of `hub_dataset_id` asks for a `card` source; the tag form (`model_info tags (dataset:*)`) fits no row | `src/pitloom/extract/remote/huggingface_field.py:262`; `src/pitloom/core/hub_dataset_id.py:111` | read | a `registry` row for the tag form |
+
+## Work not done
+
+| # | What | Where | Evidence | Pick |
+|---|---|---|---|---|
+| W1 | PR 6.0 is not built: no offline sweep driver for the Hub, PyPI or Git routes, no baseline note. The capture harness and the scratch Hub driver that proved PR 701 were never in the repository | `scripts/content_sweep` (unchanged) | run (the harness ran; it is lost with its session) | build it first: the output change needs a repeatable before and after |
+| W2 | `Rule: default-branch` is on the API claim of the revision only; card and file claims take no rule and their callers are not told whether the Hub stated a `sha` (Q9) | `src/pitloom/extract/remote/_hub_claims.py:109`, `:140` | read | pass the rule down from where `sha` is read |
+| W3 | A dataset element's own claim per index (`#/datasets/<index>`) is not built: the string passes through a module shared with the local card and GGUF | `src/pitloom/core/hub_dataset_id.py:102` | read | convert with the other readers that share it |
+| W4 | `Change: cut` is not carried: the reader does not say that it cut a description | `src/pitloom/extract/remote/_card_description.py:99` | read | return the fact from `card_description` |
+| W5 | The run record key `asked` (a revision in the URL, a moved repository) is not built | `src/pitloom/extract/remote/huggingface.py:220` | read | as planned, in the output change and PR 6.3 |
+
+## Checks not made
+
+| # | What | Where | Evidence | Pick |
+|---|---|---|---|---|
+| C1 | Mutation testing was not run on the claim builders. Line and branch coverage is 100%, which does not show that each facet assertion fails on a wrong facet | `src/pitloom/extract/remote/_hub_claims.py`, `_hub_part_claims.py`; `src/pitloom/assemble/spdx3/provenance_acquisition.py` | not run | run it before the output change merges |
+| C2 | No independent review: PR 701 merged with no review on GitHub and no fresh-context read of the diff | GitHub PR 701 | run (the PR's reviews were listed: none) | one fresh read against [claims.md](claims.md) |
+| C3 | The before and after proof (1,152 records, 0 differences) and the per-file coverage were run on the first commit only, not on the second ("Refuse an empty table in joint_entry; require the repository"). CI was green on it on every OS, full suite | GitHub PR 701 | run for CI; not run for the proof | covered once W1 exists |
+| C4 | The pointers `#/lastModified` and `#/createdAt` are not checked against a real Hub answer | `src/pitloom/extract/remote/_hub_part_claims.py:48`, `:49`; `src/pitloom/extract/remote/huggingface_hub_info.py:121` | inferred | one `network` run of the gpt2 case |
+| C5 | The manual CLI checks were not run for PR 701 (they can build fixture projects, which the brief forbade) | `scripts/manual_cli_checks` | not run | run the `extract` and `assemble` sets |
+| C6 | The plan names `tests/assemble/test_generator_model_enrichment.py`; no file of that name exists | [pull-requests.md](pull-requests.md), lines 137 and 374 | run (the file was looked for) | name the real file or drop the mention |
+
+## Seen in the sandbox, not caused by PR 701
+
+- Pylint on Python 3.13 reports 14 `E1101` in
+  `tests/extract/scanner/test_scanner_project.py`, on a clean `main` as
+  well; CI on Python 3.10 is green (run).
+- 77 tests under `tests/scripts/action/` fail in a container whose
+  `PATH` has no `rm`, on a clean `main` as well (run).
+
+## Order proposed
+
+W1 first, then the rulings R1 to R7, then W2 to W5 with the output
+change; C1 and C2 before that change merges.
