@@ -68,6 +68,35 @@ no entry. The other options put to the owner, not chosen: A, C. Taken by
 this session, not ruled: `extra_data.hf.model_id` follows `name`, as
 the question put the two together (the ruling as noted names `name`).
 
+**Superseded (owner, 2026-12-09, "D")**, kept above as ruled. A value
+taken from what the user typed gets an ordinary claim, never no entry:
+`name: Source: command line | Kind: config | Location: target |
+Asserter: sbom-author | Basis: declared` on the command line; through the
+library kind `caller`, labelled as the loom library labels its caller.
+It applies when the written `name` is the user's input: the Hub gave no
+answer, or answers for a moved model under another id. When the Hub's
+own answer is written, its registry claim stays. The definition of
+`config` is widened to "a CLI flag or argument"; one fixed label per
+surface where no file is named (`command line`, `action input`);
+[source.md](../source.md), rule 5a. Built for `name`
+(`core/invocation.py`); `extra_data.hf.model_id` stays under the
+table's entry. The question it answers (a moved model's `name`, the
+second owner question of the build) is ruled by it.
+
+## Later rulings of 2026-12-09
+
+- **`identifier-composition` ("Step 6 Q-a A").** The technique word is
+  registered as "a value built from an identifier by a fixed pattern",
+  and the Hub URL composed from a model id is written as ONE default in
+  the run record instead of an entry on each element. Ruled, not built:
+  it is the second default-lookup source, so it comes with the checks P5
+  to P8 of step 9 Q8 in a follow-up pull request; until then the
+  `extra_data` table keeps today's entry ("never fewer").
+- **`hub_access` ("B").** The run-record setting is written only in a run
+  that asks the Hub, never in every run record: an environment variable
+  such as `HF_HUB_OFFLINE` must not change the SBOM of a run that never
+  touches the Hub. Ruled, not built.
+
 ## Q2. The notation of a card's front matter and of the Hub API answer
 
 Facts: the card's YAML front matter is the part of `README.md` that

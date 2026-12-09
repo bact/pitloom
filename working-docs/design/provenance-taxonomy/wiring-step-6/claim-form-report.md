@@ -15,8 +15,8 @@ See also: [pull-requests.md](pull-requests.md) (the plan, row 6.2),
 [questions.md](questions.md) and
 [questions-9-to-11.md](questions-9-to-11.md) (the rulings).
 
-Status: built on the branch `remote-routes-claim-form-2`, not pushed, no
-pull request. "Before" is `origin/main` (c25f7dd1, then c78dca4d after
+Status: built on the branch `remote-routes-claim-form-2` (GitHub PR 715,
+draft). "Before" is `origin/main` (c25f7dd1, then c78dca4d after
 the merge), read from its tests
 (`git show origin/main:tests/extract/remote/test_hub_route_claims.py`,
 `tests/assemble/test_generate_pypi_provenance.py`); "after" is the
@@ -32,10 +32,13 @@ datasets) in five cases (as served; a model the Hub knows by another id;
 no API answer; no `sha`; licence `other`), every entry key of the model
 and of each dataset at `full` and after `filter_high_signal`
 (`minimal`). A key counts as kept when it, or a part of it
-(`extra_data.<key>`), is written after. Lost: only the model's `name`
-with no API answer (Q1 B, below). At `minimal` nothing was lost: the
-model kept 2 entries before and 6 to 16 after; a looked-up dataset 1
-before and 3 after.
+(`extra_data.<key>`), is written after. Lost then: only the model's
+`name` with no API answer (Q1 B). Since the owner's ruling "D" of the
+same day the name the user typed is a claim of that input, so the loss
+count for `name` is zero (by the tests of `name_entry`, which give an
+entry in every case; the comparison was not run again). At `minimal`
+nothing was lost: the model kept 2 entries before and 6 to 16 after; a
+looked-up dataset 1 before and 3 after.
 
 ## Hugging Face Hub: a model
 
@@ -50,7 +53,7 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 
 | Entry | Before (`Field:`) | After |
 | --- | --- | --- |
-| `name` | `model_id` | `API \| Location: #/id \| HUB` when the Hub's answer states that id; under another id (a moved model) today's entry; with no answer no entry (Q1 B) |
+| `name` | `model_id` | `API \| Location: #/id \| HUB` when the Hub's answer states that id; else (no answer, or a moved model) the id typed: `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, or through the library `Source: <calling script> \| Kind: caller \| ...` (ruling "D", which supersedes Q1 B) |
 | `description` | `model card` | `CARD \| REPO \| Asserter: originator \| Method: parsed \| Technique: first-paragraph \| Basis: declared`, and `\| Change: cut` over 500 characters |
 | `type_of_model` | `config.json (model_type)` | `Source: config.json \| Kind: repository \| Location: #/model_type \| REPO \| ORIG` |
 | `architecture` | `config.json (architectures)` | the same, `#/architectures/0` |
@@ -65,7 +68,7 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 | `release_time` | `model_info last_modified` | `API \| Location: #/lastModified \| HUB` |
 | parameter count | claim form already (`Location: model_info safetensors.total`) | `API \| Location: #/safetensors/total` (or `#/gguf/total`) `\| Asserter: other-party \| Basis: detected` |
 | `extra_data` | `hub API / model card / tokenizer_config.json` (one entry for the table) | today's one entry for the table, kept (it stands for `hf.url` and the licence parts), and one entry per other part, `extra_data.hf.<key>`, each its source's claim |
-| `extra_lists` | `model card YAML (language / tags) / model_info tags (arxiv:*)` | one entry per part, `extra_lists.hf.<key>` |
+| `extra_lists` | `model card YAML (language / tags) / model_info tags (arxiv:*)` | one entry per part, `extra_list.hf.<key>` (singular: a key the Hub route alone writes) |
 
 With no `sha` in the Hub's answer every `CARD` and file claim ends
 `| Rule: default-branch` (before a `Note`); there is then no `version`
@@ -109,8 +112,12 @@ the URL of the file fetched (Q6 C).
   <n> bytes`); a dataset past the twenty looked up (`refused`,
   `over-hub-fetch-limit`, `Note: limit 20 dataset lookups`).
 - The run record: settings `hub_fetch_limit` (`fixed`) and `hub_timeout`
-  (`30 s`) in every SBOM; the key `asked` (`target`, `version`) when a
-  PyPI URL spelled the version otherwise than the index.
+  (`30 s`) in every SBOM; the key `asked` when a PyPI URL names the
+  project otherwise than PyPI was asked (letter case, `_` for `-`:
+  `target`) or spells the version otherwise (`target`, `version`), each
+  compared as text (Q9). `target` is at most 2,048 characters, one bound
+  for the parser, the writer and the merge check
+  (`core/run_settings.py`, `RUN_RECORD_TEXT_MAX`).
 - `minimal` detail drops a plain read of a card or a repository file
   (Q7 A); a registry's claim is kept.
 
@@ -119,13 +126,14 @@ the URL of the file fetched (Q6 C).
 - Every licence entry of the Hub route (`license`, the detection forms):
   step 7 owns them.
 - Today's one `extra_data` entry, beside the parts: it is the only entry
-  of `hf.url` (whose run-record default needs `identifier-composition`,
-  not registered) and of the licence parts. A Hub model always holds
-  `hf.url`, so every Hub model keeps it.
-- A model's `name` when the Hub answers under another id (a moved model):
-  `Source: Hugging Face Hub | Field: model_id`, as before. Q1 B names the
-  case with an answer (`#/id`) and the case with none (no entry), not
-  this one.
+  of `hf.url` and of the licence parts. The default for `hf.url` is ruled
+  ("Step 6 Q-a A") and not built here; it replaces the table entry in the
+  same change that builds it. A Hub model always holds `hf.url`, so every
+  Hub model keeps the entry.
+- Keys the model file readers write too, still plural until their own
+  output change (PR 717) renames them at the shared place: `datasets`,
+  `originators`, `hyperparameters.<key>`. An SBOM of this branch shows
+  them plural on the Hub route.
 - The Git URL route: it writes no entry of its own (0 before, 0 after);
   the readers it hands the checkout to are other steps'. Its commit and
   ref are PR 6.3.
@@ -139,10 +147,6 @@ the URL of the file fetched (Q6 C).
 None lost its last record without a dated owner ruling; each entry
 dropped:
 
-- A model's `name` when the Hub did not answer: Q1, ruled B (owner,
-  2026-12-09): "when it did not, the id as typed is the user's input,
-  with no entry" ([questions.md](questions.md)). Seen in the comparison
-  above.
 - The six PyPI entries above (`project_url`, `sha256`,
   `sha256_declared`, `release_status`, `wheel_tags`,
   `compatible_wheels_skipped`), and with `release_status` the yank
@@ -163,8 +167,10 @@ The rule was: use the registered words, never invent one.
 
 | Item of the plan | State | Why |
 | --- | --- | --- |
-| Run-record defaults for `download_url` and `extra_data.hf.url` (Q11 A) | not built; `hf.url` keeps today's table entry | the technique `identifier-composition` is not registered (proposed, [default-lookup.md](../default-lookup.md), section 6); so no second default exists and the checks P5 to P8 of step 9 Q8 are not triggered (`_run_record.py` writes `verified_using` alone; `_run_record_check.py`, `_DEFAULT_FIELDS`, accepts it alone) |
-| Setting `hub_access` (Q4 A) | not built | written in every SBOM as the other settings are, its value would follow `HF_HUB_OFFLINE` and `HF_ENDPOINT` on a run that never asks the Hub; whether it is written only on a Hub run is not ruled; the address-refused outcome is written without it |
+| Run-record default for `extra_data.hf.url` (Q11 A, Q-a A) | ruled, not built; `hf.url` keeps today's table entry | the second default-lookup source: it comes with the checks P5 to P8 of step 9 Q8 as tests in a follow-up pull request; so no second default exists here and P5 to P8 are not triggered (`_run_record.py` writes `verified_using` alone; `_run_record_check.py`, `_DEFAULT_FIELDS`, accepts it alone) |
+| Setting `hub_access` (Q4 A; ruled "B": only in a run that asks the Hub) | ruled, not built | knowing that a run asked the Hub needs a flag carried to the run record from the route; left to a follow-up with its determinism test |
+| A dataset named by a `dataset:` tag whose text is a page URL | `Technique: tag-prefix` only | the id is also cut out of the URL (`url-path`); a claim holds one technique and no page rules a two-step read: not invented |
+| The `action input` label | not written | the Action runs the command line, and Pitloom cannot tell the two apart: its runs write `command line` |
 | A card with malformed front matter, a JSON file that does not parse, an API answer of the wrong shape, a field cut under a reader limit | `WARNING:` only | needs `source-malformed`, `partial`, `over-reader-field-limit`, `reader_field_limit`: not registered |
 | A file past a time limit | `WARNING:` only | the error does not tell the 30 s socket limit from the whole-download one; `hub_file_timeout` is not ruled |
 | A file over the cap of `max-download-bytes`, too many redirects, a copy not saved | `WARNING:` only | no setting or reason registered (`download_size`) |
@@ -180,20 +186,21 @@ the merged document's own record by its id
 ordered by id alone, which the new settings exposed
 (`tests/core/test_fragments_merge_ids.py`).
 
-## Owner questions
+## Owner questions, as ruled (2026-12-09)
 
-1. The run-record defaults of Q11 need the technique
-   `identifier-composition`. A: register it (the facets of
-   [default-lookup.md](../default-lookup.md), section 6) and build both
-   defaults, with the checks P5 to P8 of step 9; B: an entry on each
-   element instead (Q11's B, not chosen). Pick: A. Until then `hf.url`
-   keeps today's table entry.
-2. A model's `name` when the Hub answers under another id (a moved
-   model). A: no entry, the id as typed being the user's input, as with
-   no answer; B: today's entry, as built; C: the API's claim at `#/id`
-   with a `Note` that the name written is the id given. Pick: A.
-3. `hub_access` (Q4 A): A: in every run record; B: only in a run that
-   asks the Hub. Pick: B.
+1. `identifier-composition`: "Step 6 Q-a A", the word and one default in
+   the run record for the composed Hub URL. Ruled, not built.
+2. A moved model's `name`: "D", a claim of the user's input (above);
+   built. It supersedes Q1 B.
+3. `hub_access`: "B", only in a run that asks the Hub. Ruled, not built.
+
+Open for a network check before release: whether a Hub 404 without the
+Hub's `RepoNotFound` code (a mirror's) is rightly `download-network-failed`
+(read: a mirror's 404 says nothing of the repository, so it is a failure
+of the request, as `reason.md` rules "a 404 stays a fault"); and whether
+a `dataset:` tag, which the Hub builds from the card's `datasets`, is
+the Hub's (`other-party`, `detected`, as written) or the card's claim
+relayed (`originator`, `declared`).
 
 ## For PR 6.3
 

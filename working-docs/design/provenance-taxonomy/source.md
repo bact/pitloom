@@ -65,7 +65,7 @@ produced it.
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
 | `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is `package-file` (ruled 2026-12-08, below, "Open points") |
-| `config` | Pitloom's own configuration: `[tool.pitloom]`, a CLI flag, an Action input. | (none today; the file is named) |
+| `config` | Pitloom's own configuration: `[tool.pitloom]`, a CLI flag or argument, an Action input (widened to "a CLI flag or argument": owner, 2026-12-09, "D"). | `command line`, with `Location:` the argument or flag as the parser names it (`target`); `action input` (ruled, not written: the Action runs the command line); a configuration file is named |
 | `caller` | Code that calls Pitloom's library or SDK. | a caller script path |
 | `session` | The SBOM author's answer in an interactive session. | `SBOM author` |
 | `fragment` | An SBOM fragment merged into the document. | (fragment file name) |
@@ -93,6 +93,17 @@ No kind for "Pitloom made it up": such a claim has no source. It has
 4. **One source per claim.** A value built from two files
    (`setup.py, setup.cfg`) is two claims and a [conflict](conflict.md) or a
    merge rule, or one claim whose `Location` lists the keys of one file.
+5a. **A value from the invocation is an ordinary claim** (owner,
+   2026-12-09, "D"; it reverses step 6 Q1 B): a value taken from what the
+   user typed (a model id given as the command's target) is written
+   `Asserter: sbom-author | Basis: declared`, its source the invocation.
+   Where no file is named the label is one fixed label per surface:
+   `command line` (kind `config`, `Location` the argument's name as the
+   parser names it) and `action input`; a library call is kind `caller`,
+   labelled as the loom library labels its caller (the calling script's
+   path from the current directory). Built for a Hub model's `name`
+   (`core/invocation.py`); `action input` is not written yet (the Action
+   runs the command line).
 5. **No default label.** A value with no recorded source gets none; the
    fallbacks `AI model metadata`, `model file / Hugging Face Hub`,
    `Dataset metadata`, `LICENSE`, `lock file`, `Unknown source` stay

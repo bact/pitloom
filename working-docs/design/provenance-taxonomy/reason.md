@@ -272,8 +272,9 @@ The classes of both were ruled on 2026-12-09
 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). The same ruling (Q4) adds the run-record setting `hub_access`
 (`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
 `HF_ENDPOINT`), at which no reason on an element points, as for
-`network_access`. Not built: none of the three words is in
-`src/pitloom/core/claim/` (searched).
+`network_access`. The three reasons are in `src/pitloom/core/claim/`
+(`_vocab.py`) and written by the Hub route; `hub_access` is not built
+(ruled 2026-12-09, "B": written only in a run that asks the Hub).
 
 ## Ruled 2026-12-09: the reason class is written
 

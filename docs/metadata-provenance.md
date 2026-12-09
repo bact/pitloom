@@ -187,9 +187,8 @@ A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
 hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
-Every entry of the Hugging Face Hub route but its licence entries, the one
-`extra_data` entry for the whole table and the name of a model the Hub
-knows by another id, and the [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url) of a file
+Every entry of the Hugging Face Hub route but its licence entries and the
+one `extra_data` entry for the whole table, and the [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url) of a file
 read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. Both say the same
@@ -201,7 +200,7 @@ things, in this order of segments:
 | `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service). |
+| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`). |
 | `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
 | `Basis` | How sure the fact is: see below. |
 | `Reason` | Only with `Basis: not-measured`: why. |
