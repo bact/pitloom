@@ -17,6 +17,7 @@ import re
 
 import pytest
 
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.extract.remote import pypi_url
 from pitloom.extract.remote.git_url import is_git_url
 from pitloom.extract.remote.pypi_url import (
@@ -137,6 +138,7 @@ def test_the_name_is_kept_as_given() -> None:
         ("https://pypi.org/project/x/1.0%20/", PYPI_VERSION_INVALID_LINE),
         ("https://pypi.org/project/x/..%2F1/", PYPI_VERSION_INVALID_LINE),
         ("https://pypi.org/project/x/1." + "9" * 5000 + "/", PYPI_VERSION_INVALID_LINE),
+        ("https://pypi.org/project/" + "a" * 2023 + "/", PYPI_URL_FORM_LINE),
         ("https://pypi.org/project/\u212aeras/", PYPI_NAME_INVALID_LINE),
         ("https://pypi.org/project/%E2%84%AAeras/", PYPI_NAME_INVALID_LINE),
         ("https://pypi.org/project/\u017fix/", PYPI_NAME_INVALID_LINE),
@@ -175,6 +177,7 @@ def test_the_name_is_kept_as_given() -> None:
         "space-version",
         "traversal-version",
         "overlong-version",
+        "overlong-address",
         "kelvin",
         "kelvin-percent",
         "long-s",
@@ -322,3 +325,11 @@ def test_the_address_asked_for_keeps_no_query_and_no_fragment(
 ) -> None:
     """As the run record keeps it: as given, but for what may hold a secret."""
     assert pypi_url.asked_address(text) == kept
+
+
+def test_an_address_at_the_run_records_bound_is_read() -> None:
+    """The bound is on the address as the run record keeps it: 2,048
+    characters read, the query and fragment aside."""
+    url = "https://pypi.org/project/" + "a" * 2022 + "/"
+    assert len(url) == RUN_RECORD_TEXT_MAX
+    assert parse_pypi_url(url + "?" + "q" * 5000).canonical == "a" * 2022

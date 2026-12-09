@@ -31,7 +31,9 @@ from typing import Final
 
 from pitloom.core import claim
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 
 __all__ = [
     "DOWNLOAD_LOCATION_FIELD",
@@ -103,15 +105,32 @@ def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
 
 def asked_of(acquisition: Acquisition) -> dict[str, str] | None:
     """What the run record keeps of a request the SBOM differs from (key
-    ``asked``): the address asked for (``target``) and the version as it
-    spelled it (``version``), when the index spells that release
-    otherwise; ``None`` when nothing differs, or the record keeps no
-    address."""
-    requested = acquisition.requested_version
-    if (
-        acquisition.requested_url is None
-        or requested is None
-        or requested == acquisition.version
-    ):
+    ``asked``, ruling Q9 of wiring step 6): the address asked for
+    (``target``) when it names the project otherwise than the index was
+    asked for it (another letter case, ``_`` for ``-``), and with it the
+    version as it spelled it (``version``) when the index spells that
+    release otherwise; each compared as text, as typed and as read.
+    ``None`` when nothing differs, or the record keeps no address.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The address is over
+            :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX`, which
+            :func:`~pitloom.extract.remote.pypi_url.parse_pypi_url` refuses.
+    """
+    target = acquisition.requested_url
+    if target is None:
         return None
-    return {"target": acquisition.requested_url, "version": requested}
+    asked: dict[str, str] = {}
+    if acquisition.requested_name is not None and (
+        acquisition.requested_name != acquisition.name
+    ):
+        asked["target"] = target
+    requested = acquisition.requested_version
+    if requested is not None and requested != acquisition.version:
+        asked["target"] = target
+        asked["version"] = requested
+    if not asked:
+        return None
+    if len(target) > RUN_RECORD_TEXT_MAX:
+        raise InternalError("an address asked for over the run record's bound")
+    return asked

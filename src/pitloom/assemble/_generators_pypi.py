@@ -122,6 +122,8 @@ def _acquisition_of(download: PypiDownload, url: str) -> Acquisition:
         requested_version=download.requested_version,
         requested_url=asked_address(url),
         url_index=download.url_index,
+        name=download.name,
+        requested_name=download.requested_name,
     )
 
 

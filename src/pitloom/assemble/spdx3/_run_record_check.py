@@ -28,6 +28,7 @@ from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
     MODEL_READERS_SAFE_ONLY,
+    RUN_RECORD_TEXT_MAX,
     SETTING_DATASET_HASH_SIZE,
     SETTING_FIXED,
     SETTING_HUB_FETCH_LIMIT,
@@ -67,7 +68,7 @@ _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
 #: The fields a default may be written for.
 _DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
 #: The longest id or namespace a scope may name, in characters.
-_MAX_ID_CHARS: Final = 2048
+_MAX_ID_CHARS: Final = RUN_RECORD_TEXT_MAX
 
 
 def _settings_valid(setting: object) -> bool:

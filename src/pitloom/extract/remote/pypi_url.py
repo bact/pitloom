@@ -37,6 +37,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.logging_config import loggable
 from pitloom.messages import (
     CodedValueError,
@@ -218,7 +219,9 @@ def parse_pypi_url(text: str) -> PypiTarget:
             another host of the PyPI family (``test.pypi.org``,
             ``pypi.python.org``, a file link on ``files.pythonhosted.org``)
             or any other host, a port other than 443, a
-            path that is not a project or release page, a name that is not
+            path that is not a project or release page, an address over
+            :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX` characters
+            (its query and fragment aside), a name that is not
             a valid PEP 508 name or a version that is not PEP 440. Nothing
             is logged: the CLI prints the error once as ``ERROR:``.
     """
@@ -254,6 +257,9 @@ def parse_pypi_url(text: str) -> PypiTarget:
         version != version.strip() or parse_version(version) is None
     ):
         raise _refuse(stripped, PYPI_VERSION_INVALID_LINE, version=loggable(version))
+    if len(asked_address(stripped)) > RUN_RECORD_TEXT_MAX:
+        # The run record keeps the address asked for, within its bound.
+        raise _refuse(stripped, PYPI_URL_FORM_LINE)
     canonical = canonicalize_name(name)
     return PypiTarget(
         name=name,

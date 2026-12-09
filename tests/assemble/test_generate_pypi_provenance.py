@@ -139,6 +139,25 @@ def test_a_url_spelling_of_the_release_is_kept_in_the_run_record(
     assert "hunter2secret" not in sbom and "hunter3" not in sbom
 
 
+@pytest.mark.parametrize(
+    ("typed", "asked"),
+    [
+        (f"{PAGE}{NAME.upper()}/{VERSION}/", {}),
+        (f"{PAGE}{NAME.upper()}/1.0/", {"version": "1.0"}),
+    ],
+    ids=["name", "name-and-version"],
+)
+def test_a_name_typed_otherwise_keeps_the_address_asked_for(
+    fake: FakePypi, typed: str, asked: dict[str, str]
+) -> None:
+    """PyPI was asked for ``demo``; the address typed names ``DEMO``: the run
+    record keeps it, and the version as spelled when that differs too."""
+    publish_demo(fake)
+    sbom = generate_pypi_sbom(typed, creation_metadata=CREATION)
+    assert _main_package(sbom)["software_packageVersion"] == VERSION
+    assert _asked(sbom) == {"target": typed, **asked}
+
+
 def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
     """Two wheels match the environment: the best-ranked is read, and the
     claim of its URL says it was picked for the running environment."""

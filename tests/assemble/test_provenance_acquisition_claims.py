@@ -25,10 +25,13 @@ from pitloom.assemble.spdx3.provenance_acquisition import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.internal_error import InternalError
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 
 _API = "PyPI JSON API"
 _FILE = "demo-1.0.0-py3-none-any.whl"
 _PAGE = "https://pypi.org/project/demo/1.0.0/"
+_ASKED = "https://pypi.org/project/Demo/1.0/"
 _URL = "https://files.pythonhosted.org/x/" + _FILE
 _SOURCE = f"Source: {_API} | Kind: registry"
 _HUB_SAYS = " | Asserter: other-party | Basis: declared"
@@ -53,6 +56,11 @@ def _acquisition(**changes: Any) -> Acquisition:
         **changes,
     }
     return Acquisition(**values)
+
+
+def _named(typed: str) -> dict[str, str]:
+    """The project's name as the index was asked (``demo``) and as typed."""
+    return {"name": "demo", "requested_name": typed}
 
 
 @pytest.mark.parametrize(
@@ -171,13 +179,59 @@ def test_text_from_the_index_cannot_add_a_segment(field: str) -> None:
             {"requested_url": "https://pypi.org/project/demo/1.0/"},
             {"target": "https://pypi.org/project/demo/1.0/", "version": "1.0"},
         ),
+        (
+            {"requested_url": _PAGE, "requested_version": None, **_named("demo")},
+            None,
+        ),
+        (
+            {"requested_url": _ASKED, "requested_version": None, **_named("Demo")},
+            {"target": _ASKED},
+        ),
+        (
+            {
+                "requested_url": _ASKED,
+                "requested_version": None,
+                "name": "flask-sqlalchemy",
+                "requested_name": "Flask_SQLAlchemy",
+            },
+            {"target": _ASKED},
+        ),
+        (
+            {"requested_url": _ASKED, **_named("Demo")},
+            {"target": _ASKED, "version": "1.0"},
+        ),
+        (
+            {"requested_url": _PAGE, "requested_version": None, "name": "demo"},
+            None,
+        ),
     ],
-    ids=["no-address", "no-version", "same-spelling", "respelled"],
+    ids=[
+        "no-address",
+        "no-version",
+        "same-spelling",
+        "respelled",
+        "same-name",
+        "name-case",
+        "name-underscore",
+        "name-and-version",
+        "name-not-kept",
+    ],
 )
 def test_what_the_run_record_keeps_of_the_address(
     changes: dict[str, Any], asked: dict[str, str] | None
 ) -> None:
-    """Only a version the index spells otherwise is kept, with the address
-    that named it."""
+    """The address is kept when it names the project or spells the version
+    otherwise than the index was asked or answered, each compared as text;
+    the version with it when that differs."""
     values = {"requested_version": "1.0", **changes}
     assert asked_of(_acquisition(**values)) == asked
+
+
+def test_an_address_over_the_run_records_bound_is_a_programming_error() -> None:
+    """The parser refuses such an address; the writer holds the same bound."""
+    long_url = "https://pypi.org/project/" + "d" * RUN_RECORD_TEXT_MAX
+    record = _acquisition(requested_url=long_url, **_named("D"))
+    with pytest.raises(InternalError):
+        asked_of(record)
+    fits = _acquisition(requested_url=long_url[:RUN_RECORD_TEXT_MAX], **_named("D"))
+    assert asked_of(fits) == {"target": long_url[:RUN_RECORD_TEXT_MAX]}

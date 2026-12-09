@@ -55,6 +55,10 @@ class Acquisition:
             ``None``: the URL named none and the latest release was read.
         requested_url: The address asked for, without credentials, query
             or fragment; ``None`` when not kept.
+        name: The project's name as the index was asked for it (PEP 503);
+            ``None`` when not kept.
+        requested_name: The project's name as the address spelled it;
+            ``None`` when not kept.
         url_index: The file's place in the index's list of the release's
             files; ``None`` when not kept.
     """
@@ -75,3 +79,5 @@ class Acquisition:
     requested_version: str | None = None
     requested_url: str | None = None
     url_index: int | None = None
+    name: str | None = None
+    requested_name: str | None = None
