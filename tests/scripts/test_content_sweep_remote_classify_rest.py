@@ -85,8 +85,8 @@ def test_the_hub_settings_only_on_a_hub_run(
         assert {c for c, _ in found} == {"UNEXPLAINED"}
     lost = classes(remote_sweep, _HUB_SETTINGS, {}, run=hub)
     assert {c for c, _ in lost} == {"UNEXPLAINED"}
-    other = {("run", "run.setting", "model_reader"): "all"}
-    lost_other = classes(remote_sweep, other, {}, run="pypi-project-page/x")
+    reader = {("run", "run.setting", "model_reader"): "all"}
+    lost_other = classes(remote_sweep, reader, {}, run="pypi-project-page/x")
     assert lost_other == [("UNEXPLAINED", "model_reader")]
     assert classes(
         remote_sweep, {}, {("run", "run.setting", "hub_access"): "on"}, run=hub

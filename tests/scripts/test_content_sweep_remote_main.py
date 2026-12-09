@@ -22,6 +22,9 @@ from typing import Any
 
 import pytest
 
+#: The name of the socket time limit the driver sets.
+_LIMIT = "SOCKET_TIMEOUT_SECONDS"
+
 pytestmark = pytest.mark.platform
 
 REPO = Path(__file__).resolve().parents[2]
@@ -324,8 +327,10 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
     # This tree holds the limit in one place; the modules that held it in
     # an earlier tree get none.
     assert run_settings.SOCKET_TIMEOUT_SECONDS == 7.5
-    for module in (_http_fetch, huggingface_fetch, huggingface_dataset):
-        assert not hasattr(module, "SOCKET_TIMEOUT_SECONDS")
+    assert not any(
+        hasattr(m, _LIMIT)
+        for m in (_http_fetch, huggingface_fetch, huggingface_dataset)
+    )
     assert os.environ["SOURCE_DATE_EPOCH"] == "1767225600"
     assert (tmp_path / "config.toml").read_bytes() == (
         b'[tool.pitloom.provenance]\nformat = "comment"\ndetail = "minimal"\n'
@@ -335,9 +340,12 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
     assert "demo-one" in names
     assert "2026-01-01T00:00:00Z" in json.dumps(document)
     # Run as the sweep runs it, on an address the route refuses.
-    refused = "https://user:secret@pypi.org/project/demo-one/"
-    argv = ["driver", str(REPO), "wheel", refused, "annotation", "full", "1767225600"]
-    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["driver", str(REPO), "wheel", "https://user:secret@pypi.org/project/demo-one/"]
+        + ["annotation", "full", "1767225600"],
+    )
     with pytest.raises(SystemExit) as ended:
         runpy.run_path(str(SCRIPT / "_cs_remote_driver.py"), run_name="__main__")
     assert ended.value.code == 1
@@ -345,11 +353,14 @@ def test_the_driver_points_the_tree_at_the_server_and_runs_its_command_line(
     # of a tree that has no such constant gets none.
     driver.point_at("http://127.0.0.1:9", "")
     assert run_settings.SOCKET_TIMEOUT_SECONDS == 7.5
+    # An earlier tree's place of the limit is set where a module holds it.
     monkeypatch.setattr(_http_fetch, "SOCKET_TIMEOUT_SECONDS", 7.5, raising=False)
     driver.point_at("http://127.0.0.1:9", "2")
-    assert run_settings.SOCKET_TIMEOUT_SECONDS == 2.0
-    assert _http_fetch.SOCKET_TIMEOUT_SECONDS == 2.0  # an earlier tree's place
-    assert not hasattr(huggingface_dataset, "SOCKET_TIMEOUT_SECONDS")
+    assert (run_settings.SOCKET_TIMEOUT_SECONDS, vars(_http_fetch)[_LIMIT]) == (
+        2.0,
+        2.0,
+    )
+    assert not hasattr(huggingface_dataset, _LIMIT)
 
 
 # --- a real run ------------------------------------------------------------
