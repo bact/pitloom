@@ -221,3 +221,5 @@ byte-identical, 0 moves.
    of the lookup.
 5. `flake8` fails on `main` in
    `scripts/manual_cli_checks/_order_invariants.py` (known).
+6. `pylint` reports `E1101` in
+   `tests/extract/scanner/test_scanner_project.py`, on `main` as here.
