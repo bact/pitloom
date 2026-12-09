@@ -23,6 +23,7 @@ from dataclasses import fields
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.agrees import AGREES_KEY, AGREES_VOCABULARIES
 from scripts.claim_schemas.parts import (
     TEXT,
     Rule,
@@ -101,21 +102,22 @@ def own_methods() -> list[cm.MethodClass]:
 
 def _agreeing() -> Schema:
     """An entry of ``agrees``: the keys of
-    :class:`pitloom.core.claim.Agreeing`, ``source`` always. Its
-    ``technique`` is any string: the check asks it to be kebab-case only.
+    :class:`pitloom.core.claim.Agreeing`, ``source`` always, each closed
+    list that of :data:`pitloom.core.claim.agrees.AGREES_VOCABULARIES`.
+    Its ``technique`` is any string: the check asks it to be kebab-case
+    only.
 
     Raises:
         ValueError: The entry's keys and the code's differ.
     """
     entry: Schema = {
         "source": {"type": "string", "minLength": 1},
-        "kind": words(cm.SOURCE_KINDS),
-        "asserter": words(cm.ASSERTERS),
-        "basis": words(cm.BASES),
-        "method": words(cm.METHOD_CLASSES),
         "technique": TEXT,
         "tool": TEXT,
     }
+    entry.update(
+        {key: words(vocabulary) for key, vocabulary in AGREES_VOCABULARIES.items()}
+    )
     same_keys("agrees entry", entry, [f.name for f in fields(cm.Agreeing)])
     return closed(entry, ["source"])
 
@@ -145,7 +147,7 @@ def claim_properties() -> Schema:
                 "uniqueItems": True,
             },
             "location": {"anyOf": [TEXT, texts(2)]},
-            "agrees": {"type": "array", "items": _agreeing(), "minItems": 1},
+            AGREES_KEY: {"type": "array", "items": _agreeing(), "minItems": 1},
         }
     )
     for stem in sorted(cm.NUMBERED_KEYS):
