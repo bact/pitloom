@@ -8,6 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Provenance taxonomy: the claim model
 
+On one page, for a first read: [summary.md](summary.md).
+
 See also: [asserter.md](asserter.md) (with
 [asserter-licence.md](asserter-licence.md) for the licence field, its
 points in [asserter-licence-points.md](asserter-licence-points.md) and

@@ -70,7 +70,8 @@ review before each release tag. See
   7 (docs PRs among #684 to #696) and the plan of step 8 (#700). Not on
   `main`: step 2 PR 2.4; the rest of step 3; any PR of steps 6 and 7;
   step 4 PR 4.2; the output change of step 5; the rest of step 8; the
-  plan of step 9 (#704, open). Start from
+  plan of step 9 (#704, open). The model on one page:
+  [summary.md](provenance-taxonomy/summary.md). Start from
   [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
   (the step table), then
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
