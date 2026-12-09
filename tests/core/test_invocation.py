@@ -16,20 +16,24 @@ Hub route).
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
 from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
+from pitloom.core import invocation
 from pitloom.core.internal_error import InternalError
 from pitloom.core.invocation import (
     COMMAND_LINE,
     TARGET_ARGUMENT,
     caller_file,
     invocation_claim,
+    under,
 )
 from pitloom.messages import SURFACE_CLI, SURFACE_HOOK, advice_surface
+
+pytestmark = pytest.mark.platform  # paths and frames, every OS
 
 
 def test_on_the_command_line_the_argument_is_the_source() -> None:
@@ -62,6 +66,31 @@ def test_the_caller_is_the_first_frame_outside_the_package() -> None:
     assert Path(caller_file()) == Path(__file__)
 
 
-def test_no_frame_outside_the_package_is_a_programming_error() -> None:
+def test_no_frame_outside_the_package_is_a_programming_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every frame inside the package: no caller. Arranged by the check
+    itself, not by a root path: on Windows no one root holds every frame
+    (the interpreter's own files may lie on another drive than the tests)."""
+    monkeypatch.setattr(invocation, "_inside", lambda filename, root: True)
     with pytest.raises(InternalError):
-        caller_file(Path(Path(__file__).anchor))
+        caller_file()
+
+
+@pytest.mark.parametrize(
+    ("path", "root", "inside"),
+    [
+        (r"C:\Users\A\Pitloom\core\x.py", r"c:\users\a\pitloom", True),
+        ("C:/Users/A/pitloom/core/x.py", r"C:\Users\A\pitloom", True),
+        (r"D:\a\pitloom\src\pitloom\core\x.py", "C:\\", False),
+        (r"C:\Users\A\pitloom-other\x.py", r"C:\Users\A\pitloom", False),
+    ],
+    ids=["letter-case", "separator", "other-drive", "name-prefix"],
+)
+def test_a_windows_path_is_compared_the_windows_way(
+    path: str, root: str, inside: bool
+) -> None:
+    """Dry run of Windows on every OS: the package check compares as
+    Windows does (a drive and a name in any case, either separator), and
+    a name that only starts like the package's is not inside it."""
+    assert under(PureWindowsPath(path), PureWindowsPath(root)) is inside

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import inspect
 import os
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Final
 
 from pitloom._loom_caller import cwd_relative_label
@@ -30,7 +30,7 @@ from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.messages import SURFACE_CLI, current_surface
 
-__all__ = ["COMMAND_LINE", "TARGET_ARGUMENT", "invocation_claim"]
+__all__ = ["COMMAND_LINE", "TARGET_ARGUMENT", "invocation_claim", "under"]
 
 #: The label of a value typed on the command line.
 COMMAND_LINE: Final = "command line"
@@ -40,9 +40,16 @@ TARGET_ARGUMENT: Final = "target"
 _PACKAGE_DIR: Final = Path(__file__).resolve().parents[1]
 
 
+def under(path: PurePath, root: PurePath) -> bool:
+    """Whether *path* lies under *root*, compared as their flavour compares
+    (on Windows a drive letter and a name in any letter case, either
+    separator); both made absolute and resolved by the caller."""
+    return path.is_relative_to(root)
+
+
 def _inside(filename: str, root: Path) -> bool:
     """Whether the code file *filename* lies under *root*."""
-    return Path(os.path.abspath(filename)).resolve().is_relative_to(root)
+    return under(Path(os.path.abspath(filename)).resolve(), root)
 
 
 def caller_file(root: Path = _PACKAGE_DIR) -> str:
