@@ -24,12 +24,14 @@ agree, and the writer of ``field_conflicts``),
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Final, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.logging_config import loggable
 
 __all__ = [
     "ConflictCandidate",
@@ -42,6 +44,8 @@ __all__ = [
     "source_order_conflict",
     "with_conflict",
 ]
+
+log = logging.getLogger(__name__)
 
 #: The ``role`` ``conflict/1`` writes for every project-metadata candidate.
 _ROLE: Final = "declared"
@@ -220,9 +224,20 @@ def ruled_conflict(
         candidates=pair if kept_first else (pair[1], pair[0]),
         rules=((field, rule),),
     )
-    if cm.conflict_problems(record):
+    problems = cm.conflict_problems(record)
+    if problems:
+        log.debug(
+            "conflict of %s held untyped: the record breaks %s",
+            loggable(field),
+            ", ".join(sorted({found.code for found in problems})),
+        )
         return untyped
     if conflict_candidates([record]) != list(untyped.candidates):
+        log.debug(
+            "conflict of %s held untyped: its candidates would print another"
+            " conflict/1",
+            loggable(field),
+        )
         return untyped
     return record
 

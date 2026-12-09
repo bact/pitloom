@@ -14,6 +14,7 @@ note such a package), tests/core/test_lock_origin.py.
 from __future__ import annotations
 
 import itertools
+import logging
 
 import pytest
 
@@ -32,9 +33,11 @@ _CLAIM = lock_claim(_ORIGIN)
 
 
 def test_every_version_is_passed_over_by_no_rule() -> None:
-    (record,) = several_versions_conflicts(
+    records = several_versions_conflicts(
         _CLAIM, [SeveralVersions("cfgv", ("cfgv==3.5.0", "cfgv==3.4.0"))]
     )
+    assert len(records) == 1
+    record = records[0]
     assert record.field == LOCKED_DEPENDENCY_FIELD == "locked_dependency"
     assert record.rules == (("locked_dependency", cm.RULE_NO_RULE),)
     assert [(c.value, c.status, c.slot) for c in record.candidates] == [
@@ -71,9 +74,20 @@ def test_three_packages_three_records_in_the_order_given() -> None:
     [("cfgv==3.4.0",), ("cfgv==1|2", "cfgv==1/2")],
     ids=["one-pin", "alike-once-sanitised"],
 )
-def test_a_record_that_breaks_a_rule_is_not_held(pins: tuple[str, ...]) -> None:
-    """One pin is no conflict; two that print alike are one to a reader."""
-    assert not several_versions_conflicts(_CLAIM, [SeveralVersions("cfgv", pins)])
+def test_a_record_that_breaks_a_rule_is_not_held(
+    pins: tuple[str, ...], caplog: pytest.LogCaptureFixture
+) -> None:
+    """One pin is no conflict; two that print alike are one to a reader.
+    A ``DEBUG`` line names the package and the problem codes."""
+    with caplog.at_level(logging.DEBUG, logger="pitloom.core.locked_conflict"):
+        assert not several_versions_conflicts(_CLAIM, [SeveralVersions("cf\ngv", pins)])
+    (record,) = caplog.records
+    assert record.levelno == logging.DEBUG
+    code = "candidates-too-few" if len(pins) == 1 else "candidate-repeated"
+    # The package's line feed is escaped: one line.
+    assert record.getMessage() == (
+        f"locked_dependency record of 'cf\\ngv' not held: it breaks {code}"
+    )
 
 
 def test_the_note_of_a_superseding_lock_is_on_each_candidate() -> None:

@@ -18,6 +18,13 @@ Status (2026-12-09): both OPEN, opened by the pull request of row 8.1b
 (a dependency's version, output-neutral). Nothing is decided here: the
 code holds what it did before, and the record it builds is not written.
 
+Step 8 Q15 is ruled for the project's own version (owner, 2026-12-09:
+C, a placeholder `UNKNOWN` is no candidate; built in #732). That ruling
+does not cover a dependency's version: a declared `six===UNKNOWN`
+standing over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
+listed under Q15) stays held as today, typed record and `conflict/1`
+alike, until a ruling names the dependency case.
+
 ## Step 8 Q17. The value of a `locked_dependency` candidate (open)
 
 Opened by the pull request of row 8.1b, which builds the record of a

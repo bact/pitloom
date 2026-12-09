@@ -310,6 +310,11 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 - [ ] **Marker-conditional dependencies**: `tomli` (`python_version <
   "3.11"`) and `auditwheel` (Linux only) are recorded as plain `dependsOn`
   runtime dependencies; the environment marker is lost.
+- [ ] **A pin whose marker is false still conflicts with the lock**
+  (`six==1.15.0; python_version < '3'` against a lock's `1.16.0`: a
+  `dependency-pin-conflict` line and a `conflict/1`; read on `main`
+  6e81ce3d, older than #731). See
+  [questions-17-to-18.md](provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 - [ ] **Uninstalled optional dependencies** (version `unknown`, yet licence
   and authors of the latest PyPI release): absorbed by wiring step 5, PR
   5.2, not built; no version, each claim names its release. See

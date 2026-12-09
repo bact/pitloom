@@ -24,13 +24,17 @@ release).
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.field_conflict import claim_candidate
+from pitloom.logging_config import loggable
 
 __all__ = ["LOCKED_DEPENDENCY_FIELD", "SeveralVersions", "several_versions_conflicts"]
+
+log = logging.getLogger(__name__)
 
 #: The main package's field that holds its lock's pins (singular, ruled
 #: 2026-12-09; ``locked_dependencies`` in older text).
@@ -63,5 +67,17 @@ def several_versions_conflicts(
     *claim*, the lock's claim of its list; a record that breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems` (fewer than two pins,
     two that print alike) is not held, as nothing writes it."""
-    records = (_record(claim, found) for found in several)
-    return tuple(record for record in records if not cm.conflict_problems(record))
+    held: list[cm.ConflictRecord] = []
+    for found in several:
+        record = _record(claim, found)
+        problems = cm.conflict_problems(record)
+        if problems:
+            log.debug(
+                "%s record of %s not held: it breaks %s",
+                LOCKED_DEPENDENCY_FIELD,
+                loggable(found.package),
+                ", ".join(sorted({problem.code for problem in problems})),
+            )
+            continue
+        held.append(record)
+    return tuple(held)
