@@ -401,6 +401,13 @@ route's `datasets` and `hyperparameters.<key>` are `dataset` and
 `transparent-omitted` took before). Items 1 and 2 below are settled by
 the ruling "A: only Hub runs" and the fix of the limit in force.
 
+### (g) After the merge of PRs 719, 721 and 727
+
+Control `main` 58205a29 against itself: **0 differences**. Base `main`
+58205a29, head 255bd93f: 2,226 differences, **0 unexplained**, no input
+lost; every class count as in run (f) (the dependency entries changed on
+both sides alike, so none shows here).
+
 ### Seen in runs (b) and (e), not fixed here
 
 None is unexplained by the classes; each is for the author of PR 715 to
