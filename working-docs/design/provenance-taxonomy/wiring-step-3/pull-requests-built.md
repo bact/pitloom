@@ -6,14 +6,14 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (726, not merged)
+# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (merged, 726)
 
 See also: [pull-requests.md](pull-requests.md) (the plan these sections
 report on, split from it to keep it within its size),
 [output-change.md](output-change.md) (PR 3.3), [claims.md](claims.md),
 [locations.md](locations.md),
 [limits-built.md](limits-built.md) and
-[limits-built-proof.md](limits-built-proof.md) (row 3.4, #728, in review).
+[limits-built-proof.md](limits-built-proof.md) (row 3.4, #728, merged).
 
 Keys in this page are in their plural form, as written then; PR 3.3 makes
 them singular.
@@ -188,7 +188,7 @@ project, wheel and merge cases; Windows and macOS.
 
 ## Built: PR 3.5 (2026-12-09)
 
-Pull request 726, not merged. Base `main` 5700b2e.
+Pull request 726, merged. Built on base `main` 5700b2e.
 
 - `onnx_type_of_model` (`extract/ai_model/onnx_type.py`) returns a type
   only when the top-level graph has a node of the table below, every

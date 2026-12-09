@@ -17,8 +17,8 @@ second pull request: the rest of the writers, `agrees`, the sweep),
 (the same kind of page for step 4).
 
 Status (2026-12-09): this page's pull request is merged: part of
-PR 7.0 and part of PR 7.1, listed below. A second pull request, not
-merged, builds most of what [Deferred](#deferred) lists
+PR 7.0 and part of PR 7.1, listed below. A second pull request,
+merged as #719, builds most of what [Deferred](#deferred) lists
 ([typed-claims-rest-built.md](typed-claims-rest-built.md)); the table
 says what stays open after it. No output changes on the surfaces
 compared, by run, below; the questions for the output change are
@@ -169,7 +169,7 @@ project file does not show) 12 of them fail.
 
 What this page's pull request left out, and where it stands after the
 second one ([typed-claims-rest-built.md](typed-claims-rest-built.md),
-not merged):
+merged as #719):
 
 | What | Planned for | After the second pull request |
 | --- | --- | --- |

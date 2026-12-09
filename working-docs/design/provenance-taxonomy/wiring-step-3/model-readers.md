@@ -30,10 +30,10 @@ and PR 3.2 (all but X1 and X2) built, output-neutral, on the branch
 PT2, fastText and CRFsuite readers do the same, and the sweep has a
 reader of every entry (what was built, what was deferred and the proof:
 [pull-requests-built.md](pull-requests-built.md)); merged
-since as PR 706. PR 3.3, the output change, built on the branch
-`model-readers-claim-form-2`, not merged (what changed, the sweep, what
-was left: [output-change.md](output-change.md)). PR 3.4 and PR 3.5 are
-not built. The rest of this page is the plan, updated
+since as PR 706. PR 3.3, the output change, merged as #717 (what
+changed, the sweep, what was left: [output-change.md](output-change.md));
+PR 3.4 (limits and failures) merged as #728; PR 3.5 (the type of a model
+only when observed) merged as #726. Step 3 is built. The rest of this page is the plan, updated
 to the owner's rulings of 2026-12-08 and 2026-12-09. Step 3 wires the model readers,
 `src/pitloom/extract/ai_model/`, to the claim model: first
 output-neutral, then one change of output for the claims, then the

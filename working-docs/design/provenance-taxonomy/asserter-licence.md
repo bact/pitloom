@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -342,8 +342,8 @@ named yet. Today the claim is written `Source: LICENSE | Method:
 licenseid_detection | Tool: licenseid==0.10.0`.
 
 ```text
-A  Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.9.0 | Basis: declared
-B  Asserter: originator | Written: (the text, by its hash) | Change: (a further step kind) | Tool: licenseid==0.9.0 | Basis: declared
+A  Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.9.0 | Basis: declared
+B  Asserter: originator | Written: (the text, by its hash) | Change: (a further step kind) | Tool: licenseid 0.9.0 | Basis: declared
 ```
 
 | Question | A: the `matched` exception | B: a `Change` step |
