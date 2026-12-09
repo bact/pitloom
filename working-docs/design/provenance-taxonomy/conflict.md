@@ -391,7 +391,7 @@ concluded licence. The second candidate writes its match as `method`,
      "slot": "declared_license", "asserter": "originator",
      "basis": "declared",
      "method": "matched", "technique": "license-text",
-     "tool": "licenseid==0.10.0",
+     "tool": "licenseid 0.10.0",
      "source": "LICENSE", "kind": "package-file",
      "ref": "<spdxId of the Apache-2.0 licence element>"}
   ],

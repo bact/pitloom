@@ -22,6 +22,7 @@ Status (2026-12-09): a plan from a read-only inventory of the code. PR 2.0
 (679), PR 2.1 (680), PR 2.2 (681,
 [typed-claims.md](typed-claims.md)), PR 2.3a (683), PR 2.3b (694) and PR 2.4
 (705) are merged; see [flip.md](flip.md) for what each built and left.
+Where every step stands on `main`: [summary.md](../summary.md#status).
 Line numbers and counts are as read on the day of the inventory; check them
 again before use.
 

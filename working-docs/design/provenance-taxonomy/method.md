@@ -161,6 +161,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `bundled-library` | a library found vendored inside another package (ruled 2026-12-09, step 5; class from the step 5 claims page) | the note `Phantom dependency bundled in distribution artifact` |
 | `synthesized` | `library-file-suffix` | an element recognised as a native library by its file name suffix (RULED 2026-12-09, owner "A: primary_purpose": the claim on `primary_purpose` of a bundled library; first ruled `matched`, superseded: it broke checks R3 and R9) | the note `Phantom dependency bundled in distribution artifact` |
 | `synthesized` | `template-composition` | text built from values by a fixed template (ruled 2026-12-09, step 5; in place of the proposed `reference-sentence`; class from the step 5 claims page) | the note `Fetched from AUTHORS at <url>` |
+| `synthesized` | `vcs-tag` | a version a build backend makes from the nearest tag of a repository, both on a tag and off one (ruled 2026-12-08, [wiring-step-4/claims.md](wiring-step-4/claims.md); registered in PR 4.2, written by PDM `scm`) | `pdm_dynamic_version(scm)` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
 | `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |

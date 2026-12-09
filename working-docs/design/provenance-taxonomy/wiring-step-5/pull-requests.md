@@ -120,7 +120,7 @@ of a conflict candidate, every licence entry.
 
 ## PR 5.2: the output change
 
-Status (2026-12-09): the first part built, not merged; the rest waits
+Status (2026-12-09): the first part merged (#721); the rest waits
 (below). Built: the claim form of the main package's dependency list,
 key `dependency` (every project reader; a file's keys one location, another file or
 another way of reading a claim of its own) and of its lock, under the
