@@ -225,11 +225,9 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # branch (_fetch_all_hf_data).
     repo = HubRepo(hf_url, unpinned=not hub_info.get("sha"))
     provenance: dict[str, str] = {}
-    # The name is the Hub's when its answer spells the id so; the target as
-    # given has no entry, but under a moved model's other id (name_entry).
-    named = name_entry(model_id, hub_info)
-    if named is not None:
-        provenance["name"] = named
+    # The name is the Hub's when its answer spells the id so; else the
+    # target as the user gave it (name_entry).
+    provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
     license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = _parse_config_data(

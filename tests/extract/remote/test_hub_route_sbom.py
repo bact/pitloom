@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -25,6 +25,7 @@ from pitloom.assemble import generate_model_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.remote._hub_outcomes import api_outcome
 from tests._spdx3_validate import assert_spdx3_valid
+from tests.conformance.g7ai_surfaces import MODEL_SURFACES
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,
@@ -98,3 +99,29 @@ def test_a_target_with_user_information_is_refused_masked() -> None:
         _generate("https://user:hunter2secret@huggingface.co/o/m")
     assert "hunter2secret" not in str(caught.value)
     assert "***:***@" in str(caught.value)
+
+
+#: The ``name`` entry of a model the Hub answers for under another id, per
+#: surface: the command line's argument, or the library's caller (the
+#: surfaces' module, outside the current directory: its bare name).
+_TYPED_NAME = {
+    "library": "Source: g7ai_surfaces.py | Kind: caller",
+    "cli-model": "Source: command line | Kind: config | Location: target",
+    "cli-generate": "Source: command line | Kind: config | Location: target",
+}
+
+
+@pytest.mark.parametrize("surface", list(MODEL_SURFACES))
+def test_a_name_typed_by_the_user_says_where_on_each_surface(
+    surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Hub answers for a model it has moved: the name written is the id
+    typed, an ordinary claim of that input (owner, 2026-12-09, "D"). The
+    build hook reads no Hub model; the Action runs the command line."""
+    monkeypatch.chdir(tmp_path)  # "o/m" must not name a local path
+    with _patch_hf_calls(hub_info={**_INFO, "id": "p/m"}, card_data=_CARD):
+        source = cast(Path, "o/m")  # a Hub id: a Path would turn the slash
+        sbom = MODEL_SURFACES[surface](source, tmp_path, monkeypatch)
+    expected = _TYPED_NAME[surface] + " | Asserter: sbom-author | Basis: declared"
+    assert f"name: {expected}" in sbom
+    assert "name: Source: Hugging Face Hub" not in sbom  # no other name entry

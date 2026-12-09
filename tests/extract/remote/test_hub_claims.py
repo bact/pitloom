@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._hub_claims import (
@@ -206,32 +207,36 @@ def test_the_name_has_a_claim_only_when_the_hub_states_it(
     assert name_entry(model_id, info) == hub_entry(claim)
 
 
-_TODAYS_NAME = "Source: Hugging Face Hub | Field: model_id"
+#: The name as the user typed it, given through the library: its caller.
+_TYPED = (
+    f"Source: {cwd_relative_label(__file__)} | Kind: caller"
+    " | Asserter: sbom-author | Basis: declared"
+)
 
 
 @pytest.mark.parametrize(
     ("info", "entry"),
     [
         ({"id": "o/m"}, _API + "#/id | Asserter: other-party | Basis: declared"),
-        ({"id": "other/m"}, _TODAYS_NAME),
-        ({"id": "O/M"}, _TODAYS_NAME),
-        ({"id": ""}, None),
-        ({"id": None}, None),
-        ({"id": 7}, None),
-        ({"author": "o"}, None),
-        ({}, None),
+        ({"id": "other/m"}, _TYPED),
+        ({"id": "O/M"}, _TYPED),
+        ({"id": ""}, _TYPED),
+        ({"id": None}, _TYPED),
+        ({"id": 7}, _TYPED),
+        ({"author": "o"}, _TYPED),
+        ({}, _TYPED),
     ],
     ids=["same", "moved", "other-case", "empty", "none", "not-text", "no-id", "absent"],
 )
-def test_a_moved_models_name_keeps_todays_entry(
-    info: dict[str, object], entry: str | None
+def test_a_name_the_hub_does_not_state_is_the_users_input(
+    info: dict[str, object], entry: str
 ) -> None:
-    """A model the Hub answered for under another id keeps today's entry
-    (no ruling says what it writes); an answer stating no id, or none, is
-    the id as typed, with no entry."""
+    """The Hub's claim when its answer states the very id; else the name is
+    what the user typed, an ordinary claim of that input (owner, 2026-12-09,
+    "D"): never no entry."""
     found = name_entry("o/m", info)
     assert found == entry
-    assert isinstance(found, cm.ClaimText) == (info == {"id": "o/m"})
+    assert isinstance(found, cm.ClaimText)
 
 
 def test_each_part_of_extra_data_has_its_sources_claim() -> None:

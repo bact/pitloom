@@ -34,6 +34,7 @@ from collections.abc import Mapping
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.invocation import TARGET_ARGUMENT, invocation_claim
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import provenance_segment, provenance_source
 
@@ -214,16 +215,14 @@ def name_claim(model_id: str, hub_info: Mapping[str, Any]) -> cm.Claim | None:
     return api_claim("name", "#/id", cm.OTHER_PARTY)
 
 
-def name_entry(model_id: str, hub_info: Mapping[str, Any]) -> str | None:
+def name_entry(model_id: str, hub_info: Mapping[str, Any]) -> cm.ClaimText:
     """The entry of a model's name *model_id*: the claim of
-    :func:`name_claim`; for a model the Hub answered for under another id
-    (one it has moved), today's entry, as no ruling says what that case
-    writes; ``None`` when the Hub stated no id: the id as typed is the
-    user's input."""
+    :func:`name_claim` when the Hub's answer states that id; else, the name
+    being the id the user gave (the Hub did not answer, or answered for a
+    model it has moved), the claim of that input
+    (:func:`~pitloom.core.invocation.invocation_claim`, the command's
+    ``target``)."""
     named = name_claim(model_id, hub_info)
-    if named is not None:
-        return hub_entry(named)
-    stated = hub_info.get("id")
-    if isinstance(stated, str) and stated:
-        return todays_entry("model_id")
-    return None
+    if named is None:
+        named = invocation_claim("name", TARGET_ARGUMENT)
+    return hub_entry(named)

@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.remote._card_description import MAX_DESCRIPTION_CHARS
@@ -30,6 +31,11 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
 )
 
 _REPO = "https://huggingface.co/acme/model"
+#: The id as typed, given through the library: its caller.
+_TYPED = (
+    f"Source: {cwd_relative_label(__file__)} | Kind: caller"
+    " | Asserter: sbom-author | Basis: declared"
+)
 _DATA = "https://huggingface.co/datasets/o/d"
 _SHA = "0123456789abcdef0123456789abcdef01234567"
 _API = "Source: Hugging Face Hub API | Kind: registry | Location: "
@@ -220,12 +226,8 @@ def test_each_dataset_entry_is_its_claim() -> None:
 @pytest.mark.parametrize(
     ("changes", "field", "entry"),
     [
-        ({"hub_info": {"author": "acme"}}, "name", None),
-        (
-            {"hub_info": {**_INFO, "id": "other/name"}},
-            "name",
-            "Source: Hugging Face Hub | Field: model_id",
-        ),
+        ({"hub_info": {"author": "acme"}}, "name", _TYPED),
+        ({"hub_info": {**_INFO, "id": "other/name"}}, "name", _TYPED),
         ({"hub_info": {"author": "acme"}}, "extra_data.hf.model_id", None),
         (
             {"hub_info": {"id": "acme/model"}},
@@ -279,8 +281,8 @@ def test_each_dataset_entry_is_its_claim() -> None:
 def test_an_entry_follows_where_the_value_came_from(
     changes: dict[str, Any], field: str, entry: str | None
 ) -> None:
-    """The id the user typed has no entry when the Hub did not answer;
-    under a moved model's other id it keeps today's entry; a base model
+    """The id the user typed is a claim of that input when the Hub did not
+    answer or names a moved model otherwise; a base model
     stated alone; the DOI tag kept; a domain from the pipeline tag, the task
     tags or both; a field its source does not state has no entry."""
     assert _read(**changes).provenance.get(field) == entry

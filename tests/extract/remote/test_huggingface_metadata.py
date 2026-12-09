@@ -11,6 +11,7 @@ import sys
 
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.extract.remote.huggingface import read_huggingface
@@ -115,8 +116,12 @@ def test_read_huggingface_provenance_populated() -> None:
         meta = read_huggingface("mistralai/Mistral-7B-v0.1")
     repo = "https://huggingface.co/mistralai/Mistral-7B-v0.1"
     declared = f" | Container: {repo} | Asserter: originator | Basis: declared"
-    # The Hub's answer here states no id: the name has no entry.
-    assert "name" not in meta.provenance
+    # The Hub's answer here states no id: the name is the id as typed, a
+    # claim of the library's caller.
+    assert meta.provenance["name"] == (
+        f"Source: {cwd_relative_label(__file__)} | Kind: caller"
+        " | Asserter: sbom-author | Basis: declared"
+    )
     assert meta.provenance["type_of_model"] == (
         "Source: config.json | Kind: repository | Location: #/model_type" + declared
     )

@@ -1,0 +1,78 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The claim of a value taken from how Pitloom was started: what the user
+typed, an ordinary claim of the SBOM's author (``sbom-author``,
+``declared``) whose source is that invocation.
+
+On the command line the source is ``command line``, kind ``config``, at
+the argument's name as the command's parser names it. Called as a library
+it is the caller, kind ``caller``, labelled as the loom library labels its
+caller: the calling script's path from the current directory
+(:func:`pitloom._loom_caller.cwd_relative_label`). The GitHub Action runs
+the command line, so its runs are the command line's.
+
+See also: :mod:`pitloom.messages` (:func:`~pitloom.messages.current_surface`,
+which says which surface runs).
+"""
+
+from __future__ import annotations
+
+import inspect
+import os
+from pathlib import Path
+from typing import Final
+
+from pitloom._loom_caller import cwd_relative_label
+from pitloom.core import claim as cm
+from pitloom.core.internal_error import InternalError
+from pitloom.messages import SURFACE_CLI, current_surface
+
+__all__ = ["COMMAND_LINE", "TARGET_ARGUMENT", "invocation_claim"]
+
+#: The label of a value typed on the command line.
+COMMAND_LINE: Final = "command line"
+#: The name of a command's positional target, as its parser names it.
+TARGET_ARGUMENT: Final = "target"
+#: The package directory: a frame of code under it is Pitloom's own.
+_PACKAGE_DIR: Final = Path(__file__).resolve().parents[1]
+
+
+def _inside(filename: str, root: Path) -> bool:
+    """Whether the code file *filename* lies under *root*."""
+    return Path(os.path.abspath(filename)).resolve().is_relative_to(root)
+
+
+def caller_file(root: Path = _PACKAGE_DIR) -> str:
+    """The file of the nearest frame whose code lies outside *root* (the
+    package): the code that called Pitloom.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: Every frame is inside
+            *root*: no caller outside it, which a library call always has.
+    """
+    frame = inspect.currentframe()
+    while frame is not None:
+        if not _inside(frame.f_code.co_filename, root):
+            return frame.f_code.co_filename
+        frame = frame.f_back
+    raise InternalError("no caller outside the package")
+
+
+def invocation_claim(field: str, argument: str) -> cm.Claim:
+    """The claim that *field* is what the user gave when starting the run:
+    on the command line the value of *argument*, else the library caller's
+    argument (the caller is the source; no location)."""
+    if current_surface() == SURFACE_CLI:
+        source = cm.SourceRef(
+            label=COMMAND_LINE, kind=cm.KIND_CONFIG, location=argument
+        )
+    else:
+        source = cm.SourceRef(
+            label=cwd_relative_label(caller_file()), kind=cm.KIND_CALLER
+        )
+    return cm.Claim(
+        field=field, source=source, asserter=cm.SBOM_AUTHOR, basis=cm.DECLARED
+    )
